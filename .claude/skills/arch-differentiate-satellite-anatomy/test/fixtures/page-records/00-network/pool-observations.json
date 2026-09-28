@@ -1,0 +1,4941 @@
+{
+  "network_id": "page-records-e2e-2026-q1",
+  "name_topics": [
+    {
+      "value": "Plumbing",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Drains",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Pipes",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Fixtures",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Valves",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Sewer lines",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Leak response",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Toilets",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Backflow",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Gas lines",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Sump pumps",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Water pressure",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Hard water",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    }
+  ],
+  "slug_pools": [
+    {
+      "value": "the-publisher-desk",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "about-our-plumbing-desk",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "who-we-are",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "our-editorial-standards",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "meet-the-review-team",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "leak-repair-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "drain-cleaning-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "heater-care-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "pipe-materials-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "fixture-install-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "emergency-prep-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "water-quality-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "sewer-line-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "gas-line-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "meter-reading-cluster",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "phoenix-metro-scope",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "east-valley-scope",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "central-phoenix-scope",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "south-phoenix-scope",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "amber-question-one",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "birch-question-two",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "cedar-question-three",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "delta-question-four",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "ember-question-five",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "flint-question-six",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "grove-question-seven",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "harbor-question-eight",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "iris-question-nine",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "juniper-question-ten",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "kelp-question-eleven",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "larch-question-twelve",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "mesa-question-thirteen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "nimbus-question-fourteen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "onyx-question-fifteen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "prairie-question-sixteen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "quartz-question-seventeen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "ridge-question-eighteen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "sable-question-nineteen",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "tundra-question-twenty",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "umber-question-twentyone",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "velvet-question-twentytwo",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "willow-question-twentythree",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "xeric-question-twentyfour",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "yucca-question-twentyfive",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "zephyr-question-twentysix",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "alder-question-twentyseven",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "basin-question-twentyeight",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "cobalt-question-twentynine",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "dune-question-thirty",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "ester-question-thirtyone",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "fjord-question-thirtytwo",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "glen-question-thirtythree",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "hollow-question-thirtyfour",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "inlet-question-thirtyfive",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "jasper-question-thirtysix",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "knoll-question-thirtyseven",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "ledge-question-thirtyeight",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "marsh-question-thirtynine",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "north-question-forty",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "oasis-question-fortyone",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "plateau-question-fortytwo",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "quarry-question-fortythree",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "reef-question-fortyfour",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "summit-question-fortyfive",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    }
+  ],
+  "qa_questions": [
+    {
+      "question": "Phoenix homeowners asking about water heaters usually want case 1 of water heaters?",
+      "slug": "amber-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for water heaters vary because case 2 of water heaters?",
+      "slug": "birch-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around water heaters include case 3 of water heaters?",
+      "slug": "cedar-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for water heaters start with case 4 of water heaters?",
+      "slug": "delta-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for water heaters goes better when case 5 of water heaters?",
+      "slug": "ember-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing water heaters often need case 6 of water heaters?",
+      "slug": "flint-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on water heaters should cover case 7 of water heaters?",
+      "slug": "grove-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for water heaters differ since case 8 of water heaters?",
+      "slug": "harbor-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for water heaters matter when case 9 of water heaters?",
+      "slug": "iris-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for water heaters begin by case 10 of water heaters?",
+      "slug": "juniper-water-heaters",
+      "group": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about drain cleaning usually want case 1 of drain cleaning?",
+      "slug": "kelp-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for drain cleaning vary because case 2 of drain cleaning?",
+      "slug": "larch-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around drain cleaning include case 3 of drain cleaning?",
+      "slug": "mesa-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for drain cleaning start with case 4 of drain cleaning?",
+      "slug": "nimbus-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for drain cleaning goes better when case 5 of drain cleaning?",
+      "slug": "onyx-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing drain cleaning often need case 6 of drain cleaning?",
+      "slug": "prairie-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on drain cleaning should cover case 7 of drain cleaning?",
+      "slug": "quartz-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for drain cleaning differ since case 8 of drain cleaning?",
+      "slug": "ridge-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for drain cleaning matter when case 9 of drain cleaning?",
+      "slug": "sable-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for drain cleaning begin by case 10 of drain cleaning?",
+      "slug": "tundra-drain-cleaning",
+      "group": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about leak repair usually want case 1 of leak repair?",
+      "slug": "umber-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for leak repair vary because case 2 of leak repair?",
+      "slug": "velvet-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around leak repair include case 3 of leak repair?",
+      "slug": "willow-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for leak repair start with case 4 of leak repair?",
+      "slug": "xeric-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for leak repair goes better when case 5 of leak repair?",
+      "slug": "yucca-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing leak repair often need case 6 of leak repair?",
+      "slug": "zephyr-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on leak repair should cover case 7 of leak repair?",
+      "slug": "alder-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for leak repair differ since case 8 of leak repair?",
+      "slug": "basin-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for leak repair matter when case 9 of leak repair?",
+      "slug": "cobalt-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for leak repair begin by case 10 of leak repair?",
+      "slug": "dune-leak-repair",
+      "group": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about pipe materials usually want case 1 of pipe materials?",
+      "slug": "ester-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for pipe materials vary because case 2 of pipe materials?",
+      "slug": "fjord-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around pipe materials include case 3 of pipe materials?",
+      "slug": "glen-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for pipe materials start with case 4 of pipe materials?",
+      "slug": "hollow-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for pipe materials goes better when case 5 of pipe materials?",
+      "slug": "inlet-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing pipe materials often need case 6 of pipe materials?",
+      "slug": "jasper-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on pipe materials should cover case 7 of pipe materials?",
+      "slug": "knoll-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for pipe materials differ since case 8 of pipe materials?",
+      "slug": "ledge-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for pipe materials matter when case 9 of pipe materials?",
+      "slug": "marsh-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for pipe materials begin by case 10 of pipe materials?",
+      "slug": "north-pipe-materials",
+      "group": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about fixture install usually want case 1 of fixture install?",
+      "slug": "oasis-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for fixture install vary because case 2 of fixture install?",
+      "slug": "plateau-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around fixture install include case 3 of fixture install?",
+      "slug": "quarry-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for fixture install start with case 4 of fixture install?",
+      "slug": "reef-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for fixture install goes better when case 5 of fixture install?",
+      "slug": "summit-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing fixture install often need case 6 of fixture install?",
+      "slug": "acorn-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on fixture install should cover case 7 of fixture install?",
+      "slug": "beacon-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for fixture install differ since case 8 of fixture install?",
+      "slug": "cliff-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for fixture install matter when case 9 of fixture install?",
+      "slug": "drizzle-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for fixture install begin by case 10 of fixture install?",
+      "slug": "elm-fixture-install",
+      "group": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about emergency prep usually want case 1 of emergency prep?",
+      "slug": "fossil-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for emergency prep vary because case 2 of emergency prep?",
+      "slug": "gravel-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around emergency prep include case 3 of emergency prep?",
+      "slug": "hillside-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for emergency prep start with case 4 of emergency prep?",
+      "slug": "ivory-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for emergency prep goes better when case 5 of emergency prep?",
+      "slug": "jetty-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing emergency prep often need case 6 of emergency prep?",
+      "slug": "kernel-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on emergency prep should cover case 7 of emergency prep?",
+      "slug": "lagoon-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for emergency prep differ since case 8 of emergency prep?",
+      "slug": "meadow-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for emergency prep matter when case 9 of emergency prep?",
+      "slug": "nectar-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for emergency prep begin by case 10 of emergency prep?",
+      "slug": "orchid-emergency-prep",
+      "group": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about sewer service usually want case 1 of sewer service?",
+      "slug": "pebble-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for sewer service vary because case 2 of sewer service?",
+      "slug": "quill-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around sewer service include case 3 of sewer service?",
+      "slug": "ravine-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for sewer service start with case 4 of sewer service?",
+      "slug": "spruce-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for sewer service goes better when case 5 of sewer service?",
+      "slug": "thicket-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing sewer service often need case 6 of sewer service?",
+      "slug": "upland-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on sewer service should cover case 7 of sewer service?",
+      "slug": "violet-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for sewer service differ since case 8 of sewer service?",
+      "slug": "walnut-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for sewer service matter when case 9 of sewer service?",
+      "slug": "yarn-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for sewer service begin by case 10 of sewer service?",
+      "slug": "zinnia-sewer-service",
+      "group": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Phoenix homeowners asking about water quality usually want case 1 of water quality?",
+      "slug": "anchor-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Repair costs for water quality vary because case 2 of water quality?",
+      "slug": "breeze-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Warning signs around water quality include case 3 of water quality?",
+      "slug": "canyon-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Maintenance steps for water quality start with case 4 of water quality?",
+      "slug": "dew-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Hiring help for water quality goes better when case 5 of water quality?",
+      "slug": "echo-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Older homes facing water quality often need case 6 of water quality?",
+      "slug": "frost-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Seasonal checks on water quality should cover case 7 of water quality?",
+      "slug": "gale-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Material choices for water quality differ since case 8 of water quality?",
+      "slug": "hollow2-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Permit rules for water quality matter when case 9 of water quality?",
+      "slug": "ivy-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "question": "Emergency steps for water quality begin by case 10 of water quality?",
+      "slug": "undefined-water-quality",
+      "group": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    }
+  ],
+  "qa_topics": [
+    {
+      "value": "Water heaters",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Drain cleaning",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Leak repair",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Pipe materials",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Fixture install",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Emergency prep",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Sewer service",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Water quality",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "value": "Downtown Tucson",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Barrio Viejo",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Encanto",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "phoenix-az"
+    },
+    {
+      "value": "Maryvale",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "phoenix-az"
+    }
+  ],
+  "qa_geo_scopes": [
+    {
+      "value": "Tucson metro",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Pima County",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Phoenix metro",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "phoenix-az"
+    },
+    {
+      "value": "Maricopa County",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "phoenix-az"
+    },
+    {
+      "value": "Valley Wide",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28",
+      "geo_key": "phoenix-az"
+    }
+  ],
+  "page_records": [
+    {
+      "subject": "water heater repair guidance",
+      "title": "Water Heater Repair",
+      "slug": "hub-water-heater-repair",
+      "group": "Water Heater Repair",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "flush sediment from the house line",
+      "title": "Flush Sediment From the house line",
+      "slug": "flush-sediment-from-the-house-line",
+      "group": "Water Heater Repair",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "relight the pilot on a first-floor bath",
+      "title": "Relight the Pilot On a first-floor bath",
+      "slug": "relight-the-pilot-on-a-first-floor-bath",
+      "group": "Water Heater Repair",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "replace the anode in the service panel",
+      "title": "Replace the Anode In the service panel",
+      "slug": "replace-the-anode-in-the-service-panel",
+      "group": "Water Heater Repair",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "insulate the lines of an older ranch home",
+      "title": "Insulate the Lines Of an older ranch home",
+      "slug": "insulate-the-lines-of-an-older-ranch-home",
+      "group": "Water Heater Repair",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "test the relief valve on the utility room",
+      "title": "Test the Relief Valve On the utility room",
+      "slug": "test-the-relief-valve-on-the-utility-room",
+      "group": "Water Heater Repair",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "set the thermostat on a guest bath",
+      "title": "Set the Thermostat On a guest bath",
+      "slug": "set-the-thermostat-on-a-guest-bath",
+      "group": "Water Heater Repair",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "drain and sewer guidance",
+      "title": "Drain and Sewer",
+      "slug": "hub-drain-and-sewer",
+      "group": "Drain and Sewer",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "clear a slow the house line",
+      "title": "Clear a Slow the house line",
+      "slug": "clear-a-slow-the-house-line",
+      "group": "Drain and Sewer",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "snake the trap under a first-floor bath",
+      "title": "Snake the Trap Under a first-floor bath",
+      "slug": "snake-the-trap-under-a-first-floor-bath",
+      "group": "Drain and Sewer",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "degrease the walls of the service panel",
+      "title": "Degrease the Walls Of the service panel",
+      "slug": "degrease-the-walls-of-the-service-panel",
+      "group": "Drain and Sewer",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "camera-scope the line at an older ranch home",
+      "title": "Camera-Scope the Line At an older ranch home",
+      "slug": "camera-scope-the-line-at-an-older-ranch-home",
+      "group": "Drain and Sewer",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "root-cut the outlet of the utility room",
+      "title": "Root-Cut the Outlet Of the utility room",
+      "slug": "root-cut-the-outlet-of-the-utility-room",
+      "group": "Drain and Sewer",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "flush the vent on a guest bath",
+      "title": "Flush the Vent On a guest bath",
+      "slug": "flush-the-vent-on-a-guest-bath",
+      "group": "Drain and Sewer",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "emergency leaks guidance",
+      "title": "Emergency Leaks",
+      "slug": "hub-emergency-leaks",
+      "group": "Emergency Leaks",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "shut off water near the house line",
+      "title": "Shut Off Water Near the house line",
+      "slug": "shut-off-water-near-the-house-line",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "trace the source behind a first-floor bath",
+      "title": "Trace the Source Behind a first-floor bath",
+      "slug": "trace-the-source-behind-a-first-floor-bath",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "dry the cabinet under the service panel",
+      "title": "Dry the Cabinet Under the service panel",
+      "slug": "dry-the-cabinet-under-the-service-panel",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "cap a burst line at an older ranch home",
+      "title": "Cap a Burst Line At an older ranch home",
+      "slug": "cap-a-burst-line-at-an-older-ranch-home",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "document damage around the utility room",
+      "title": "Document Damage Around the utility room",
+      "slug": "document-damage-around-the-utility-room",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "bypass a failed valve on a guest bath",
+      "title": "Bypass a Failed Valve On a guest bath",
+      "slug": "bypass-a-failed-valve-on-a-guest-bath",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "fixtures and valves guidance",
+      "title": "Fixtures and Valves",
+      "slug": "hub-fixtures-and-valves",
+      "group": "Fixtures and Valves",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "rebuild the cartridge in the house line",
+      "title": "Rebuild the Cartridge In the house line",
+      "slug": "rebuild-the-cartridge-in-the-house-line",
+      "group": "Fixtures and Valves",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "re-seat the flapper on a first-floor bath",
+      "title": "Re-seat the Flapper On a first-floor bath",
+      "slug": "re-seat-the-flapper-on-a-first-floor-bath",
+      "group": "Fixtures and Valves",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "descale the aerator on the service panel",
+      "title": "Descale the Aerator On the service panel",
+      "slug": "descale-the-aerator-on-the-service-panel",
+      "group": "Fixtures and Valves",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "torque the supply nuts on an older ranch home",
+      "title": "Torque the Supply Nuts On an older ranch home",
+      "slug": "torque-the-supply-nuts-on-an-older-ranch-home",
+      "group": "Fixtures and Valves",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "replace the washers in the utility room",
+      "title": "Replace the Washers In the utility room",
+      "slug": "replace-the-washers-in-the-utility-room",
+      "group": "Fixtures and Valves",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "align the flush valve on a guest bath",
+      "title": "Align the Flush Valve On a guest bath",
+      "slug": "align-the-flush-valve-on-a-guest-bath",
+      "group": "Fixtures and Valves",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "pipe materials guidance",
+      "title": "Pipe Materials",
+      "slug": "hub-pipe-materials",
+      "group": "Pipe Materials",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "compare copper to pex in the house line",
+      "title": "Compare Copper to PEX In the house line",
+      "slug": "compare-copper-to-pex-in-the-house-line",
+      "group": "Pipe Materials",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "deburr the ends on a first-floor bath",
+      "title": "Deburr the Ends On a first-floor bath",
+      "slug": "deburr-the-ends-on-a-first-floor-bath",
+      "group": "Pipe Materials",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "sweat a joint on the service panel",
+      "title": "Sweat a Joint On the service panel",
+      "slug": "sweat-a-joint-on-the-service-panel",
+      "group": "Pipe Materials",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "crimp the rings on an older ranch home",
+      "title": "Crimp the Rings On an older ranch home",
+      "slug": "crimp-the-rings-on-an-older-ranch-home",
+      "group": "Pipe Materials",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "support long runs of the utility room",
+      "title": "Support Long Runs Of the utility room",
+      "slug": "support-long-runs-of-the-utility-room",
+      "group": "Pipe Materials",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "cap unused branches off a guest bath",
+      "title": "Cap Unused Branches Off a guest bath",
+      "slug": "cap-unused-branches-off-a-guest-bath",
+      "group": "Pipe Materials",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "winterizing plumbing guidance",
+      "title": "Winterizing Plumbing",
+      "slug": "hub-winterizing-plumbing",
+      "group": "Winterizing Plumbing",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "drain outdoor bibs before the house line",
+      "title": "Drain Outdoor Bibs Before the house line",
+      "slug": "drain-outdoor-bibs-before-the-house-line",
+      "group": "Winterizing Plumbing",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "insulate hose threads on a first-floor bath",
+      "title": "Insulate Hose Threads On a first-floor bath",
+      "slug": "insulate-hose-threads-on-a-first-floor-bath",
+      "group": "Winterizing Plumbing",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "bleed the sprinkler line of the service panel",
+      "title": "Bleed the Sprinkler Line Of the service panel",
+      "slug": "bleed-the-sprinkler-line-of-the-service-panel",
+      "group": "Winterizing Plumbing",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "wrap the crawlspace runs of an older ranch home",
+      "title": "Wrap the Crawlspace Runs Of an older ranch home",
+      "slug": "wrap-the-crawlspace-runs-of-an-older-ranch-home",
+      "group": "Winterizing Plumbing",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "open cabinet doors near the utility room",
+      "title": "Open Cabinet Doors Near the utility room",
+      "slug": "open-cabinet-doors-near-the-utility-room",
+      "group": "Winterizing Plumbing",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "shut the irrigation feed to a guest bath",
+      "title": "Shut the Irrigation Feed To a guest bath",
+      "slug": "shut-the-irrigation-feed-to-a-guest-bath",
+      "group": "Winterizing Plumbing",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "water pressure care guidance",
+      "title": "Water Pressure Care",
+      "slug": "hub-water-pressure-care",
+      "group": "Water Pressure Care",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "test static pressure at the house line",
+      "title": "Test Static Pressure At the house line",
+      "slug": "test-static-pressure-at-the-house-line",
+      "group": "Water Pressure Care",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "rebuild the regulator on a first-floor bath",
+      "title": "Rebuild the Regulator On a first-floor bath",
+      "slug": "rebuild-the-regulator-on-a-first-floor-bath",
+      "group": "Water Pressure Care",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "clean the screen inside the service panel",
+      "title": "Clean the Screen Inside the service panel",
+      "slug": "clean-the-screen-inside-the-service-panel",
+      "group": "Water Pressure Care",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "balance the branch lines of an older ranch home",
+      "title": "Balance the Branch Lines Of an older ranch home",
+      "slug": "balance-the-branch-lines-of-an-older-ranch-home",
+      "group": "Water Pressure Care",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "log pressure swings near the utility room",
+      "title": "Log Pressure Swings Near the utility room",
+      "slug": "log-pressure-swings-near-the-utility-room",
+      "group": "Water Pressure Care",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "check the gauge on a guest bath",
+      "title": "Check the Gauge On a guest bath",
+      "slug": "check-the-gauge-on-a-guest-bath",
+      "group": "Water Pressure Care",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "sump pump upkeep guidance",
+      "title": "Sump Pump Upkeep",
+      "slug": "hub-sump-pump-upkeep",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "topic_hub",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "test the float on the house line",
+      "title": "Test the Float On the house line",
+      "slug": "test-the-float-on-the-house-line",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "clean the pit under a first-floor bath",
+      "title": "Clean the Pit Under a first-floor bath",
+      "slug": "clean-the-pit-under-a-first-floor-bath",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "check the check valve on the service panel",
+      "title": "Check the Check Valve On the service panel",
+      "slug": "check-the-check-valve-on-the-service-panel",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "prime the backup for an older ranch home",
+      "title": "Prime the Backup For an older ranch home",
+      "slug": "prime-the-backup-for-an-older-ranch-home",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "extend the discharge of the utility room",
+      "title": "Extend the Discharge Of the utility room",
+      "slug": "extend-the-discharge-of-the-utility-room",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "reset the alarm on a guest bath",
+      "title": "Reset the Alarm On a guest bath",
+      "slug": "reset-the-alarm-on-a-guest-bath",
+      "group": "Sump Pump Upkeep",
+      "page_kind": "article",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "water heater picks overview",
+      "title": "Water Heater Picks",
+      "slug": "list-water-heater-picks",
+      "group": "Water Heater Picks",
+      "page_kind": "topn_list",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "tank heater matchups",
+      "title": "Tank Heater Matchups",
+      "slug": "tank-heater-matchups-1",
+      "group": "Water Heater Picks",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "tankless versus hybrid",
+      "title": "Tankless Versus Hybrid",
+      "slug": "tankless-versus-hybrid-2",
+      "group": "Water Heater Picks",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "gas versus electric",
+      "title": "Gas Versus Electric",
+      "slug": "gas-versus-electric-3",
+      "group": "Water Heater Picks",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "budget versus premium",
+      "title": "Budget Versus Premium",
+      "slug": "budget-versus-premium-4",
+      "group": "Water Heater Picks",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "drain service standouts overview",
+      "title": "Drain Service Standouts",
+      "slug": "list-drain-service-standouts",
+      "group": "Drain Service Standouts",
+      "page_kind": "topn_list",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "rooter service compared",
+      "title": "Rooter Service Compared",
+      "slug": "rooter-service-compared-1",
+      "group": "Drain Service Standouts",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "jetting versus snaking",
+      "title": "Jetting Versus Snaking",
+      "slug": "jetting-versus-snaking-2",
+      "group": "Drain Service Standouts",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "camera inspection options",
+      "title": "Camera Inspection Options",
+      "slug": "camera-inspection-options-3",
+      "group": "Drain Service Standouts",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "preventive plans compared",
+      "title": "Preventive Plans Compared",
+      "slug": "preventive-plans-compared-4",
+      "group": "Drain Service Standouts",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "leak repair choices overview",
+      "title": "Leak Repair Choices",
+      "slug": "list-leak-repair-choices",
+      "group": "Leak Repair Choices",
+      "page_kind": "topn_list",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "slab leak options",
+      "title": "Slab Leak Options",
+      "slug": "slab-leak-options-1",
+      "group": "Leak Repair Choices",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "pinhole fix choices",
+      "title": "Pinhole Fix Choices",
+      "slug": "pinhole-fix-choices-2",
+      "group": "Leak Repair Choices",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "detection service compared",
+      "title": "Detection Service Compared",
+      "slug": "detection-service-compared-3",
+      "group": "Leak Repair Choices",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "emergency response compared",
+      "title": "Emergency Response Compared",
+      "slug": "emergency-response-compared-4",
+      "group": "Leak Repair Choices",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "fixture replacement leaders overview",
+      "title": "Fixture Replacement Leaders",
+      "slug": "list-fixture-replacement-leaders",
+      "group": "Fixture Replacement Leaders",
+      "page_kind": "topn_list",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "faucet lines compared",
+      "title": "Faucet Lines Compared",
+      "slug": "faucet-lines-compared-1",
+      "group": "Fixture Replacement Leaders",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "toilet models compared",
+      "title": "Toilet Models Compared",
+      "slug": "toilet-models-compared-2",
+      "group": "Fixture Replacement Leaders",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "valve brands compared",
+      "title": "Valve Brands Compared",
+      "slug": "valve-brands-compared-3",
+      "group": "Fixture Replacement Leaders",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "disposal units compared",
+      "title": "Disposal Units Compared",
+      "slug": "disposal-units-compared-4",
+      "group": "Fixture Replacement Leaders",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "pipe material winners overview",
+      "title": "Pipe Material Winners",
+      "slug": "list-pipe-material-winners",
+      "group": "Pipe Material Winners",
+      "page_kind": "topn_list",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "copper versus pex",
+      "title": "Copper Versus PEX",
+      "slug": "copper-versus-pex-1",
+      "group": "Pipe Material Winners",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "cpvc versus pex",
+      "title": "CPVC Versus PEX",
+      "slug": "cpvc-versus-pex-2",
+      "group": "Pipe Material Winners",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "cast iron versus abs",
+      "title": "Cast Iron Versus ABS",
+      "slug": "cast-iron-versus-abs-3",
+      "group": "Pipe Material Winners",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "galvanized swap compared",
+      "title": "Galvanized Swap Compared",
+      "slug": "galvanized-swap-compared-4",
+      "group": "Pipe Material Winners",
+      "page_kind": "comparison",
+      "route_key": "default",
+      "source_url": "https://research.example.com/page-records",
+      "observed_at": "2026-09-28"
+    }
+  ],
+  "citations": [
+    {
+      "url": "https://authority-001.example/plumbing-ref-1",
+      "title": "Plumbing reference 1 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-001.example/plumbing-ref-1",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-002.example/plumbing-ref-2",
+      "title": "Plumbing reference 2 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-002.example/plumbing-ref-2",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-003.example/plumbing-ref-3",
+      "title": "Plumbing reference 3 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-003.example/plumbing-ref-3",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-004.example/plumbing-ref-4",
+      "title": "Plumbing reference 4 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-004.example/plumbing-ref-4",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-005.example/plumbing-ref-5",
+      "title": "Plumbing reference 5 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-005.example/plumbing-ref-5",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-006.example/plumbing-ref-6",
+      "title": "Plumbing reference 6 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-006.example/plumbing-ref-6",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-007.example/plumbing-ref-7",
+      "title": "Plumbing reference 7 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-007.example/plumbing-ref-7",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-008.example/plumbing-ref-8",
+      "title": "Plumbing reference 8 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-008.example/plumbing-ref-8",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-009.example/plumbing-ref-9",
+      "title": "Plumbing reference 9 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-009.example/plumbing-ref-9",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-010.example/plumbing-ref-10",
+      "title": "Plumbing reference 10 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-010.example/plumbing-ref-10",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-011.example/plumbing-ref-11",
+      "title": "Plumbing reference 11 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-011.example/plumbing-ref-11",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-012.example/plumbing-ref-12",
+      "title": "Plumbing reference 12 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-012.example/plumbing-ref-12",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-013.example/plumbing-ref-13",
+      "title": "Plumbing reference 13 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-013.example/plumbing-ref-13",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-014.example/plumbing-ref-14",
+      "title": "Plumbing reference 14 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-014.example/plumbing-ref-14",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-015.example/plumbing-ref-15",
+      "title": "Plumbing reference 15 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-015.example/plumbing-ref-15",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-016.example/plumbing-ref-16",
+      "title": "Plumbing reference 16 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-016.example/plumbing-ref-16",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-017.example/plumbing-ref-17",
+      "title": "Plumbing reference 17 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-017.example/plumbing-ref-17",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-018.example/plumbing-ref-18",
+      "title": "Plumbing reference 18 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-018.example/plumbing-ref-18",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-019.example/plumbing-ref-19",
+      "title": "Plumbing reference 19 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-019.example/plumbing-ref-19",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-020.example/plumbing-ref-20",
+      "title": "Plumbing reference 20 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-020.example/plumbing-ref-20",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-021.example/plumbing-ref-21",
+      "title": "Plumbing reference 21 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-021.example/plumbing-ref-21",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-022.example/plumbing-ref-22",
+      "title": "Plumbing reference 22 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-022.example/plumbing-ref-22",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-023.example/plumbing-ref-23",
+      "title": "Plumbing reference 23 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-023.example/plumbing-ref-23",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-024.example/plumbing-ref-24",
+      "title": "Plumbing reference 24 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-024.example/plumbing-ref-24",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-025.example/plumbing-ref-25",
+      "title": "Plumbing reference 25 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-025.example/plumbing-ref-25",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-026.example/plumbing-ref-26",
+      "title": "Plumbing reference 26 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-026.example/plumbing-ref-26",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-027.example/plumbing-ref-27",
+      "title": "Plumbing reference 27 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-027.example/plumbing-ref-27",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-028.example/plumbing-ref-28",
+      "title": "Plumbing reference 28 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-028.example/plumbing-ref-28",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-029.example/plumbing-ref-29",
+      "title": "Plumbing reference 29 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-029.example/plumbing-ref-29",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-030.example/plumbing-ref-30",
+      "title": "Plumbing reference 30 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-030.example/plumbing-ref-30",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-031.example/plumbing-ref-31",
+      "title": "Plumbing reference 31 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-031.example/plumbing-ref-31",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-032.example/plumbing-ref-32",
+      "title": "Plumbing reference 32 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-032.example/plumbing-ref-32",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-033.example/plumbing-ref-33",
+      "title": "Plumbing reference 33 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-033.example/plumbing-ref-33",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-034.example/plumbing-ref-34",
+      "title": "Plumbing reference 34 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-034.example/plumbing-ref-34",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-035.example/plumbing-ref-35",
+      "title": "Plumbing reference 35 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-035.example/plumbing-ref-35",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-036.example/plumbing-ref-36",
+      "title": "Plumbing reference 36 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-036.example/plumbing-ref-36",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-037.example/plumbing-ref-37",
+      "title": "Plumbing reference 37 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-037.example/plumbing-ref-37",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-038.example/plumbing-ref-38",
+      "title": "Plumbing reference 38 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-038.example/plumbing-ref-38",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-039.example/plumbing-ref-39",
+      "title": "Plumbing reference 39 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-039.example/plumbing-ref-39",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-040.example/plumbing-ref-40",
+      "title": "Plumbing reference 40 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-040.example/plumbing-ref-40",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-041.example/plumbing-ref-41",
+      "title": "Plumbing reference 41 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-041.example/plumbing-ref-41",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-042.example/plumbing-ref-42",
+      "title": "Plumbing reference 42 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-042.example/plumbing-ref-42",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-043.example/plumbing-ref-43",
+      "title": "Plumbing reference 43 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-043.example/plumbing-ref-43",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-044.example/plumbing-ref-44",
+      "title": "Plumbing reference 44 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-044.example/plumbing-ref-44",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-045.example/plumbing-ref-45",
+      "title": "Plumbing reference 45 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-045.example/plumbing-ref-45",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-046.example/plumbing-ref-46",
+      "title": "Plumbing reference 46 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-046.example/plumbing-ref-46",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-047.example/plumbing-ref-47",
+      "title": "Plumbing reference 47 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-047.example/plumbing-ref-47",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-048.example/plumbing-ref-48",
+      "title": "Plumbing reference 48 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-048.example/plumbing-ref-48",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-049.example/plumbing-ref-49",
+      "title": "Plumbing reference 49 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-049.example/plumbing-ref-49",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-050.example/plumbing-ref-50",
+      "title": "Plumbing reference 50 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-050.example/plumbing-ref-50",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-051.example/plumbing-ref-51",
+      "title": "Plumbing reference 51 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-051.example/plumbing-ref-51",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-052.example/plumbing-ref-52",
+      "title": "Plumbing reference 52 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-052.example/plumbing-ref-52",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-053.example/plumbing-ref-53",
+      "title": "Plumbing reference 53 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-053.example/plumbing-ref-53",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-054.example/plumbing-ref-54",
+      "title": "Plumbing reference 54 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-054.example/plumbing-ref-54",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-055.example/plumbing-ref-55",
+      "title": "Plumbing reference 55 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-055.example/plumbing-ref-55",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-056.example/plumbing-ref-56",
+      "title": "Plumbing reference 56 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-056.example/plumbing-ref-56",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-057.example/plumbing-ref-57",
+      "title": "Plumbing reference 57 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-057.example/plumbing-ref-57",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-058.example/plumbing-ref-58",
+      "title": "Plumbing reference 58 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-058.example/plumbing-ref-58",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-059.example/plumbing-ref-59",
+      "title": "Plumbing reference 59 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-059.example/plumbing-ref-59",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-060.example/plumbing-ref-60",
+      "title": "Plumbing reference 60 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-060.example/plumbing-ref-60",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-061.example/plumbing-ref-61",
+      "title": "Plumbing reference 61 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-061.example/plumbing-ref-61",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-062.example/plumbing-ref-62",
+      "title": "Plumbing reference 62 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-062.example/plumbing-ref-62",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-063.example/plumbing-ref-63",
+      "title": "Plumbing reference 63 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-063.example/plumbing-ref-63",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-064.example/plumbing-ref-64",
+      "title": "Plumbing reference 64 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-064.example/plumbing-ref-64",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-065.example/plumbing-ref-65",
+      "title": "Plumbing reference 65 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-065.example/plumbing-ref-65",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-066.example/plumbing-ref-66",
+      "title": "Plumbing reference 66 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-066.example/plumbing-ref-66",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-067.example/plumbing-ref-67",
+      "title": "Plumbing reference 67 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-067.example/plumbing-ref-67",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-068.example/plumbing-ref-68",
+      "title": "Plumbing reference 68 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-068.example/plumbing-ref-68",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-069.example/plumbing-ref-69",
+      "title": "Plumbing reference 69 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-069.example/plumbing-ref-69",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-070.example/plumbing-ref-70",
+      "title": "Plumbing reference 70 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-070.example/plumbing-ref-70",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-071.example/plumbing-ref-71",
+      "title": "Plumbing reference 71 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-071.example/plumbing-ref-71",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-072.example/plumbing-ref-72",
+      "title": "Plumbing reference 72 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-072.example/plumbing-ref-72",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-073.example/plumbing-ref-73",
+      "title": "Plumbing reference 73 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-073.example/plumbing-ref-73",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-074.example/plumbing-ref-74",
+      "title": "Plumbing reference 74 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-074.example/plumbing-ref-74",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-075.example/plumbing-ref-75",
+      "title": "Plumbing reference 75 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-075.example/plumbing-ref-75",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-076.example/plumbing-ref-76",
+      "title": "Plumbing reference 76 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-076.example/plumbing-ref-76",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-077.example/plumbing-ref-77",
+      "title": "Plumbing reference 77 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-077.example/plumbing-ref-77",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-078.example/plumbing-ref-78",
+      "title": "Plumbing reference 78 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-078.example/plumbing-ref-78",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-079.example/plumbing-ref-79",
+      "title": "Plumbing reference 79 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-079.example/plumbing-ref-79",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-080.example/plumbing-ref-80",
+      "title": "Plumbing reference 80 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-080.example/plumbing-ref-80",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-081.example/plumbing-ref-81",
+      "title": "Plumbing reference 81 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-081.example/plumbing-ref-81",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-082.example/plumbing-ref-82",
+      "title": "Plumbing reference 82 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-082.example/plumbing-ref-82",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-083.example/plumbing-ref-83",
+      "title": "Plumbing reference 83 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-083.example/plumbing-ref-83",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-084.example/plumbing-ref-84",
+      "title": "Plumbing reference 84 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-084.example/plumbing-ref-84",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-085.example/plumbing-ref-85",
+      "title": "Plumbing reference 85 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-085.example/plumbing-ref-85",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-086.example/plumbing-ref-86",
+      "title": "Plumbing reference 86 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-086.example/plumbing-ref-86",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-087.example/plumbing-ref-87",
+      "title": "Plumbing reference 87 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-087.example/plumbing-ref-87",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-088.example/plumbing-ref-88",
+      "title": "Plumbing reference 88 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-088.example/plumbing-ref-88",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-089.example/plumbing-ref-89",
+      "title": "Plumbing reference 89 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-089.example/plumbing-ref-89",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-090.example/plumbing-ref-90",
+      "title": "Plumbing reference 90 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-090.example/plumbing-ref-90",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-091.example/plumbing-ref-91",
+      "title": "Plumbing reference 91 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-091.example/plumbing-ref-91",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-092.example/plumbing-ref-92",
+      "title": "Plumbing reference 92 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-092.example/plumbing-ref-92",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-093.example/plumbing-ref-93",
+      "title": "Plumbing reference 93 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-093.example/plumbing-ref-93",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-094.example/plumbing-ref-94",
+      "title": "Plumbing reference 94 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-094.example/plumbing-ref-94",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-095.example/plumbing-ref-95",
+      "title": "Plumbing reference 95 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-095.example/plumbing-ref-95",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-096.example/plumbing-ref-96",
+      "title": "Plumbing reference 96 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-096.example/plumbing-ref-96",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-097.example/plumbing-ref-97",
+      "title": "Plumbing reference 97 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-097.example/plumbing-ref-97",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-098.example/plumbing-ref-98",
+      "title": "Plumbing reference 98 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-098.example/plumbing-ref-98",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-099.example/plumbing-ref-99",
+      "title": "Plumbing reference 99 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-099.example/plumbing-ref-99",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-100.example/plumbing-ref-100",
+      "title": "Plumbing reference 100 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-100.example/plumbing-ref-100",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-101.example/plumbing-ref-101",
+      "title": "Plumbing reference 101 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-101.example/plumbing-ref-101",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-102.example/plumbing-ref-102",
+      "title": "Plumbing reference 102 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-102.example/plumbing-ref-102",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-103.example/plumbing-ref-103",
+      "title": "Plumbing reference 103 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-103.example/plumbing-ref-103",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-104.example/plumbing-ref-104",
+      "title": "Plumbing reference 104 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-104.example/plumbing-ref-104",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-105.example/plumbing-ref-105",
+      "title": "Plumbing reference 105 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-105.example/plumbing-ref-105",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-106.example/plumbing-ref-106",
+      "title": "Plumbing reference 106 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-106.example/plumbing-ref-106",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-107.example/plumbing-ref-107",
+      "title": "Plumbing reference 107 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-107.example/plumbing-ref-107",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-108.example/plumbing-ref-108",
+      "title": "Plumbing reference 108 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-108.example/plumbing-ref-108",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-109.example/plumbing-ref-109",
+      "title": "Plumbing reference 109 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-109.example/plumbing-ref-109",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-110.example/plumbing-ref-110",
+      "title": "Plumbing reference 110 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-110.example/plumbing-ref-110",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-111.example/plumbing-ref-111",
+      "title": "Plumbing reference 111 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-111.example/plumbing-ref-111",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-112.example/plumbing-ref-112",
+      "title": "Plumbing reference 112 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-112.example/plumbing-ref-112",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-113.example/plumbing-ref-113",
+      "title": "Plumbing reference 113 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-113.example/plumbing-ref-113",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-114.example/plumbing-ref-114",
+      "title": "Plumbing reference 114 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-114.example/plumbing-ref-114",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-115.example/plumbing-ref-115",
+      "title": "Plumbing reference 115 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-115.example/plumbing-ref-115",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-116.example/plumbing-ref-116",
+      "title": "Plumbing reference 116 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-116.example/plumbing-ref-116",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-117.example/plumbing-ref-117",
+      "title": "Plumbing reference 117 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-117.example/plumbing-ref-117",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-118.example/plumbing-ref-118",
+      "title": "Plumbing reference 118 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-118.example/plumbing-ref-118",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-119.example/plumbing-ref-119",
+      "title": "Plumbing reference 119 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-119.example/plumbing-ref-119",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-120.example/plumbing-ref-120",
+      "title": "Plumbing reference 120 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-120.example/plumbing-ref-120",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-121.example/plumbing-ref-121",
+      "title": "Plumbing reference 121 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-121.example/plumbing-ref-121",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-122.example/plumbing-ref-122",
+      "title": "Plumbing reference 122 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-122.example/plumbing-ref-122",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-123.example/plumbing-ref-123",
+      "title": "Plumbing reference 123 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-123.example/plumbing-ref-123",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-124.example/plumbing-ref-124",
+      "title": "Plumbing reference 124 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-124.example/plumbing-ref-124",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-125.example/plumbing-ref-125",
+      "title": "Plumbing reference 125 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-125.example/plumbing-ref-125",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-126.example/plumbing-ref-126",
+      "title": "Plumbing reference 126 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-126.example/plumbing-ref-126",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-127.example/plumbing-ref-127",
+      "title": "Plumbing reference 127 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-127.example/plumbing-ref-127",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-128.example/plumbing-ref-128",
+      "title": "Plumbing reference 128 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-128.example/plumbing-ref-128",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-129.example/plumbing-ref-129",
+      "title": "Plumbing reference 129 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-129.example/plumbing-ref-129",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-130.example/plumbing-ref-130",
+      "title": "Plumbing reference 130 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-130.example/plumbing-ref-130",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-131.example/plumbing-ref-131",
+      "title": "Plumbing reference 131 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-131.example/plumbing-ref-131",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-132.example/plumbing-ref-132",
+      "title": "Plumbing reference 132 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-132.example/plumbing-ref-132",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-133.example/plumbing-ref-133",
+      "title": "Plumbing reference 133 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-133.example/plumbing-ref-133",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-134.example/plumbing-ref-134",
+      "title": "Plumbing reference 134 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-134.example/plumbing-ref-134",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-135.example/plumbing-ref-135",
+      "title": "Plumbing reference 135 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-135.example/plumbing-ref-135",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-136.example/plumbing-ref-136",
+      "title": "Plumbing reference 136 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-136.example/plumbing-ref-136",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-137.example/plumbing-ref-137",
+      "title": "Plumbing reference 137 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-137.example/plumbing-ref-137",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-138.example/plumbing-ref-138",
+      "title": "Plumbing reference 138 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-138.example/plumbing-ref-138",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-139.example/plumbing-ref-139",
+      "title": "Plumbing reference 139 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-139.example/plumbing-ref-139",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-140.example/plumbing-ref-140",
+      "title": "Plumbing reference 140 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-140.example/plumbing-ref-140",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-141.example/plumbing-ref-141",
+      "title": "Plumbing reference 141 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-141.example/plumbing-ref-141",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-142.example/plumbing-ref-142",
+      "title": "Plumbing reference 142 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-142.example/plumbing-ref-142",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-143.example/plumbing-ref-143",
+      "title": "Plumbing reference 143 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-143.example/plumbing-ref-143",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-144.example/plumbing-ref-144",
+      "title": "Plumbing reference 144 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-144.example/plumbing-ref-144",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-145.example/plumbing-ref-145",
+      "title": "Plumbing reference 145 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-145.example/plumbing-ref-145",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-146.example/plumbing-ref-146",
+      "title": "Plumbing reference 146 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-146.example/plumbing-ref-146",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-147.example/plumbing-ref-147",
+      "title": "Plumbing reference 147 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-147.example/plumbing-ref-147",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-148.example/plumbing-ref-148",
+      "title": "Plumbing reference 148 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-148.example/plumbing-ref-148",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-149.example/plumbing-ref-149",
+      "title": "Plumbing reference 149 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-149.example/plumbing-ref-149",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-150.example/plumbing-ref-150",
+      "title": "Plumbing reference 150 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-150.example/plumbing-ref-150",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-151.example/plumbing-ref-151",
+      "title": "Plumbing reference 151 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-151.example/plumbing-ref-151",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-152.example/plumbing-ref-152",
+      "title": "Plumbing reference 152 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-152.example/plumbing-ref-152",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-153.example/plumbing-ref-153",
+      "title": "Plumbing reference 153 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-153.example/plumbing-ref-153",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-154.example/plumbing-ref-154",
+      "title": "Plumbing reference 154 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-154.example/plumbing-ref-154",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-155.example/plumbing-ref-155",
+      "title": "Plumbing reference 155 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-155.example/plumbing-ref-155",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-156.example/plumbing-ref-156",
+      "title": "Plumbing reference 156 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-156.example/plumbing-ref-156",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-157.example/plumbing-ref-157",
+      "title": "Plumbing reference 157 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-157.example/plumbing-ref-157",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-158.example/plumbing-ref-158",
+      "title": "Plumbing reference 158 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-158.example/plumbing-ref-158",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-159.example/plumbing-ref-159",
+      "title": "Plumbing reference 159 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-159.example/plumbing-ref-159",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-160.example/plumbing-ref-160",
+      "title": "Plumbing reference 160 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-160.example/plumbing-ref-160",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-161.example/plumbing-ref-161",
+      "title": "Plumbing reference 161 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-161.example/plumbing-ref-161",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-162.example/plumbing-ref-162",
+      "title": "Plumbing reference 162 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-162.example/plumbing-ref-162",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-163.example/plumbing-ref-163",
+      "title": "Plumbing reference 163 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-163.example/plumbing-ref-163",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-164.example/plumbing-ref-164",
+      "title": "Plumbing reference 164 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-164.example/plumbing-ref-164",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-165.example/plumbing-ref-165",
+      "title": "Plumbing reference 165 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-165.example/plumbing-ref-165",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-166.example/plumbing-ref-166",
+      "title": "Plumbing reference 166 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-166.example/plumbing-ref-166",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-167.example/plumbing-ref-167",
+      "title": "Plumbing reference 167 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-167.example/plumbing-ref-167",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-168.example/plumbing-ref-168",
+      "title": "Plumbing reference 168 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-168.example/plumbing-ref-168",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-169.example/plumbing-ref-169",
+      "title": "Plumbing reference 169 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-169.example/plumbing-ref-169",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-170.example/plumbing-ref-170",
+      "title": "Plumbing reference 170 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-170.example/plumbing-ref-170",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-171.example/plumbing-ref-171",
+      "title": "Plumbing reference 171 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-171.example/plumbing-ref-171",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-172.example/plumbing-ref-172",
+      "title": "Plumbing reference 172 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-172.example/plumbing-ref-172",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-173.example/plumbing-ref-173",
+      "title": "Plumbing reference 173 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-173.example/plumbing-ref-173",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-174.example/plumbing-ref-174",
+      "title": "Plumbing reference 174 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-174.example/plumbing-ref-174",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-175.example/plumbing-ref-175",
+      "title": "Plumbing reference 175 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-175.example/plumbing-ref-175",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-176.example/plumbing-ref-176",
+      "title": "Plumbing reference 176 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-176.example/plumbing-ref-176",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-177.example/plumbing-ref-177",
+      "title": "Plumbing reference 177 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-177.example/plumbing-ref-177",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-178.example/plumbing-ref-178",
+      "title": "Plumbing reference 178 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-178.example/plumbing-ref-178",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-179.example/plumbing-ref-179",
+      "title": "Plumbing reference 179 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-179.example/plumbing-ref-179",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-180.example/plumbing-ref-180",
+      "title": "Plumbing reference 180 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-180.example/plumbing-ref-180",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-181.example/plumbing-ref-181",
+      "title": "Plumbing reference 181 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-181.example/plumbing-ref-181",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-182.example/plumbing-ref-182",
+      "title": "Plumbing reference 182 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-182.example/plumbing-ref-182",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-183.example/plumbing-ref-183",
+      "title": "Plumbing reference 183 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-183.example/plumbing-ref-183",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-184.example/plumbing-ref-184",
+      "title": "Plumbing reference 184 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-184.example/plumbing-ref-184",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-185.example/plumbing-ref-185",
+      "title": "Plumbing reference 185 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-185.example/plumbing-ref-185",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-186.example/plumbing-ref-186",
+      "title": "Plumbing reference 186 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-186.example/plumbing-ref-186",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-187.example/plumbing-ref-187",
+      "title": "Plumbing reference 187 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-187.example/plumbing-ref-187",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-188.example/plumbing-ref-188",
+      "title": "Plumbing reference 188 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-188.example/plumbing-ref-188",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-189.example/plumbing-ref-189",
+      "title": "Plumbing reference 189 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-189.example/plumbing-ref-189",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-190.example/plumbing-ref-190",
+      "title": "Plumbing reference 190 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-190.example/plumbing-ref-190",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-191.example/plumbing-ref-191",
+      "title": "Plumbing reference 191 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-191.example/plumbing-ref-191",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-192.example/plumbing-ref-192",
+      "title": "Plumbing reference 192 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-192.example/plumbing-ref-192",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-193.example/plumbing-ref-193",
+      "title": "Plumbing reference 193 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-193.example/plumbing-ref-193",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-194.example/plumbing-ref-194",
+      "title": "Plumbing reference 194 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-194.example/plumbing-ref-194",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-195.example/plumbing-ref-195",
+      "title": "Plumbing reference 195 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-195.example/plumbing-ref-195",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-196.example/plumbing-ref-196",
+      "title": "Plumbing reference 196 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-196.example/plumbing-ref-196",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-197.example/plumbing-ref-197",
+      "title": "Plumbing reference 197 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-197.example/plumbing-ref-197",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-198.example/plumbing-ref-198",
+      "title": "Plumbing reference 198 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-198.example/plumbing-ref-198",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-199.example/plumbing-ref-199",
+      "title": "Plumbing reference 199 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-199.example/plumbing-ref-199",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-200.example/plumbing-ref-200",
+      "title": "Plumbing reference 200 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-200.example/plumbing-ref-200",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-201.example/plumbing-ref-201",
+      "title": "Plumbing reference 201 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-201.example/plumbing-ref-201",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-202.example/plumbing-ref-202",
+      "title": "Plumbing reference 202 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-202.example/plumbing-ref-202",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-203.example/plumbing-ref-203",
+      "title": "Plumbing reference 203 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-203.example/plumbing-ref-203",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-204.example/plumbing-ref-204",
+      "title": "Plumbing reference 204 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-204.example/plumbing-ref-204",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-205.example/plumbing-ref-205",
+      "title": "Plumbing reference 205 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-205.example/plumbing-ref-205",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-206.example/plumbing-ref-206",
+      "title": "Plumbing reference 206 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-206.example/plumbing-ref-206",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-207.example/plumbing-ref-207",
+      "title": "Plumbing reference 207 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-207.example/plumbing-ref-207",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-208.example/plumbing-ref-208",
+      "title": "Plumbing reference 208 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-208.example/plumbing-ref-208",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-209.example/plumbing-ref-209",
+      "title": "Plumbing reference 209 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-209.example/plumbing-ref-209",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-210.example/plumbing-ref-210",
+      "title": "Plumbing reference 210 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-210.example/plumbing-ref-210",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-211.example/plumbing-ref-211",
+      "title": "Plumbing reference 211 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-211.example/plumbing-ref-211",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-212.example/plumbing-ref-212",
+      "title": "Plumbing reference 212 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-212.example/plumbing-ref-212",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-213.example/plumbing-ref-213",
+      "title": "Plumbing reference 213 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-213.example/plumbing-ref-213",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-214.example/plumbing-ref-214",
+      "title": "Plumbing reference 214 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-214.example/plumbing-ref-214",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-215.example/plumbing-ref-215",
+      "title": "Plumbing reference 215 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-215.example/plumbing-ref-215",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-216.example/plumbing-ref-216",
+      "title": "Plumbing reference 216 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-216.example/plumbing-ref-216",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-217.example/plumbing-ref-217",
+      "title": "Plumbing reference 217 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-217.example/plumbing-ref-217",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-218.example/plumbing-ref-218",
+      "title": "Plumbing reference 218 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-218.example/plumbing-ref-218",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-219.example/plumbing-ref-219",
+      "title": "Plumbing reference 219 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-219.example/plumbing-ref-219",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-220.example/plumbing-ref-220",
+      "title": "Plumbing reference 220 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-220.example/plumbing-ref-220",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-221.example/plumbing-ref-221",
+      "title": "Plumbing reference 221 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-221.example/plumbing-ref-221",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-222.example/plumbing-ref-222",
+      "title": "Plumbing reference 222 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-222.example/plumbing-ref-222",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-223.example/plumbing-ref-223",
+      "title": "Plumbing reference 223 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-223.example/plumbing-ref-223",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-224.example/plumbing-ref-224",
+      "title": "Plumbing reference 224 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-224.example/plumbing-ref-224",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-225.example/plumbing-ref-225",
+      "title": "Plumbing reference 225 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-225.example/plumbing-ref-225",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-226.example/plumbing-ref-226",
+      "title": "Plumbing reference 226 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-226.example/plumbing-ref-226",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-227.example/plumbing-ref-227",
+      "title": "Plumbing reference 227 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-227.example/plumbing-ref-227",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-228.example/plumbing-ref-228",
+      "title": "Plumbing reference 228 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-228.example/plumbing-ref-228",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-229.example/plumbing-ref-229",
+      "title": "Plumbing reference 229 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-229.example/plumbing-ref-229",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-230.example/plumbing-ref-230",
+      "title": "Plumbing reference 230 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-230.example/plumbing-ref-230",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-231.example/plumbing-ref-231",
+      "title": "Plumbing reference 231 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-231.example/plumbing-ref-231",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-232.example/plumbing-ref-232",
+      "title": "Plumbing reference 232 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-232.example/plumbing-ref-232",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-233.example/plumbing-ref-233",
+      "title": "Plumbing reference 233 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-233.example/plumbing-ref-233",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-234.example/plumbing-ref-234",
+      "title": "Plumbing reference 234 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-234.example/plumbing-ref-234",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-235.example/plumbing-ref-235",
+      "title": "Plumbing reference 235 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-235.example/plumbing-ref-235",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-236.example/plumbing-ref-236",
+      "title": "Plumbing reference 236 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-236.example/plumbing-ref-236",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-237.example/plumbing-ref-237",
+      "title": "Plumbing reference 237 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-237.example/plumbing-ref-237",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-238.example/plumbing-ref-238",
+      "title": "Plumbing reference 238 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-238.example/plumbing-ref-238",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-239.example/plumbing-ref-239",
+      "title": "Plumbing reference 239 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-239.example/plumbing-ref-239",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-240.example/plumbing-ref-240",
+      "title": "Plumbing reference 240 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-240.example/plumbing-ref-240",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-241.example/plumbing-ref-241",
+      "title": "Plumbing reference 241 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-241.example/plumbing-ref-241",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-242.example/plumbing-ref-242",
+      "title": "Plumbing reference 242 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-242.example/plumbing-ref-242",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-243.example/plumbing-ref-243",
+      "title": "Plumbing reference 243 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-243.example/plumbing-ref-243",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-244.example/plumbing-ref-244",
+      "title": "Plumbing reference 244 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-244.example/plumbing-ref-244",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-245.example/plumbing-ref-245",
+      "title": "Plumbing reference 245 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-245.example/plumbing-ref-245",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-246.example/plumbing-ref-246",
+      "title": "Plumbing reference 246 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-246.example/plumbing-ref-246",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-247.example/plumbing-ref-247",
+      "title": "Plumbing reference 247 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-247.example/plumbing-ref-247",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-248.example/plumbing-ref-248",
+      "title": "Plumbing reference 248 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-248.example/plumbing-ref-248",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-249.example/plumbing-ref-249",
+      "title": "Plumbing reference 249 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-249.example/plumbing-ref-249",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-250.example/plumbing-ref-250",
+      "title": "Plumbing reference 250 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-250.example/plumbing-ref-250",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-251.example/plumbing-ref-251",
+      "title": "Plumbing reference 251 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-251.example/plumbing-ref-251",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-252.example/plumbing-ref-252",
+      "title": "Plumbing reference 252 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-252.example/plumbing-ref-252",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-253.example/plumbing-ref-253",
+      "title": "Plumbing reference 253 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-253.example/plumbing-ref-253",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-254.example/plumbing-ref-254",
+      "title": "Plumbing reference 254 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-254.example/plumbing-ref-254",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-255.example/plumbing-ref-255",
+      "title": "Plumbing reference 255 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-255.example/plumbing-ref-255",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-256.example/plumbing-ref-256",
+      "title": "Plumbing reference 256 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-256.example/plumbing-ref-256",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-257.example/plumbing-ref-257",
+      "title": "Plumbing reference 257 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-257.example/plumbing-ref-257",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-258.example/plumbing-ref-258",
+      "title": "Plumbing reference 258 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-258.example/plumbing-ref-258",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-259.example/plumbing-ref-259",
+      "title": "Plumbing reference 259 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-259.example/plumbing-ref-259",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-260.example/plumbing-ref-260",
+      "title": "Plumbing reference 260 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-260.example/plumbing-ref-260",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-261.example/plumbing-ref-261",
+      "title": "Plumbing reference 261 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-261.example/plumbing-ref-261",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-262.example/plumbing-ref-262",
+      "title": "Plumbing reference 262 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-262.example/plumbing-ref-262",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-263.example/plumbing-ref-263",
+      "title": "Plumbing reference 263 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-263.example/plumbing-ref-263",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-264.example/plumbing-ref-264",
+      "title": "Plumbing reference 264 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-264.example/plumbing-ref-264",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-265.example/plumbing-ref-265",
+      "title": "Plumbing reference 265 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-265.example/plumbing-ref-265",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-266.example/plumbing-ref-266",
+      "title": "Plumbing reference 266 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-266.example/plumbing-ref-266",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-267.example/plumbing-ref-267",
+      "title": "Plumbing reference 267 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-267.example/plumbing-ref-267",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-268.example/plumbing-ref-268",
+      "title": "Plumbing reference 268 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-268.example/plumbing-ref-268",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-269.example/plumbing-ref-269",
+      "title": "Plumbing reference 269 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-269.example/plumbing-ref-269",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-270.example/plumbing-ref-270",
+      "title": "Plumbing reference 270 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-270.example/plumbing-ref-270",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-271.example/plumbing-ref-271",
+      "title": "Plumbing reference 271 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-271.example/plumbing-ref-271",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-272.example/plumbing-ref-272",
+      "title": "Plumbing reference 272 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-272.example/plumbing-ref-272",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-273.example/plumbing-ref-273",
+      "title": "Plumbing reference 273 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-273.example/plumbing-ref-273",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-274.example/plumbing-ref-274",
+      "title": "Plumbing reference 274 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-274.example/plumbing-ref-274",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-275.example/plumbing-ref-275",
+      "title": "Plumbing reference 275 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-275.example/plumbing-ref-275",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-276.example/plumbing-ref-276",
+      "title": "Plumbing reference 276 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-276.example/plumbing-ref-276",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-277.example/plumbing-ref-277",
+      "title": "Plumbing reference 277 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-277.example/plumbing-ref-277",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-278.example/plumbing-ref-278",
+      "title": "Plumbing reference 278 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-278.example/plumbing-ref-278",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-279.example/plumbing-ref-279",
+      "title": "Plumbing reference 279 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-279.example/plumbing-ref-279",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-280.example/plumbing-ref-280",
+      "title": "Plumbing reference 280 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-280.example/plumbing-ref-280",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-281.example/plumbing-ref-281",
+      "title": "Plumbing reference 281 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-281.example/plumbing-ref-281",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-282.example/plumbing-ref-282",
+      "title": "Plumbing reference 282 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-282.example/plumbing-ref-282",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-283.example/plumbing-ref-283",
+      "title": "Plumbing reference 283 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-283.example/plumbing-ref-283",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-284.example/plumbing-ref-284",
+      "title": "Plumbing reference 284 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-284.example/plumbing-ref-284",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-285.example/plumbing-ref-285",
+      "title": "Plumbing reference 285 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-285.example/plumbing-ref-285",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-286.example/plumbing-ref-286",
+      "title": "Plumbing reference 286 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-286.example/plumbing-ref-286",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-287.example/plumbing-ref-287",
+      "title": "Plumbing reference 287 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-287.example/plumbing-ref-287",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-288.example/plumbing-ref-288",
+      "title": "Plumbing reference 288 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-288.example/plumbing-ref-288",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-289.example/plumbing-ref-289",
+      "title": "Plumbing reference 289 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-289.example/plumbing-ref-289",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-290.example/plumbing-ref-290",
+      "title": "Plumbing reference 290 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-290.example/plumbing-ref-290",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-291.example/plumbing-ref-291",
+      "title": "Plumbing reference 291 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-291.example/plumbing-ref-291",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-292.example/plumbing-ref-292",
+      "title": "Plumbing reference 292 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-292.example/plumbing-ref-292",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-293.example/plumbing-ref-293",
+      "title": "Plumbing reference 293 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-293.example/plumbing-ref-293",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-294.example/plumbing-ref-294",
+      "title": "Plumbing reference 294 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-294.example/plumbing-ref-294",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-295.example/plumbing-ref-295",
+      "title": "Plumbing reference 295 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-295.example/plumbing-ref-295",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-296.example/plumbing-ref-296",
+      "title": "Plumbing reference 296 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-296.example/plumbing-ref-296",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-297.example/plumbing-ref-297",
+      "title": "Plumbing reference 297 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-297.example/plumbing-ref-297",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-298.example/plumbing-ref-298",
+      "title": "Plumbing reference 298 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-298.example/plumbing-ref-298",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-299.example/plumbing-ref-299",
+      "title": "Plumbing reference 299 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-299.example/plumbing-ref-299",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-300.example/plumbing-ref-300",
+      "title": "Plumbing reference 300 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-300.example/plumbing-ref-300",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-301.example/plumbing-ref-301",
+      "title": "Plumbing reference 301 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-301.example/plumbing-ref-301",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-302.example/plumbing-ref-302",
+      "title": "Plumbing reference 302 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-302.example/plumbing-ref-302",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-303.example/plumbing-ref-303",
+      "title": "Plumbing reference 303 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-303.example/plumbing-ref-303",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-304.example/plumbing-ref-304",
+      "title": "Plumbing reference 304 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-304.example/plumbing-ref-304",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-305.example/plumbing-ref-305",
+      "title": "Plumbing reference 305 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-305.example/plumbing-ref-305",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-306.example/plumbing-ref-306",
+      "title": "Plumbing reference 306 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-306.example/plumbing-ref-306",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-307.example/plumbing-ref-307",
+      "title": "Plumbing reference 307 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-307.example/plumbing-ref-307",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-308.example/plumbing-ref-308",
+      "title": "Plumbing reference 308 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-308.example/plumbing-ref-308",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-309.example/plumbing-ref-309",
+      "title": "Plumbing reference 309 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-309.example/plumbing-ref-309",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-310.example/plumbing-ref-310",
+      "title": "Plumbing reference 310 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-310.example/plumbing-ref-310",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-311.example/plumbing-ref-311",
+      "title": "Plumbing reference 311 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-311.example/plumbing-ref-311",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-312.example/plumbing-ref-312",
+      "title": "Plumbing reference 312 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-312.example/plumbing-ref-312",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-313.example/plumbing-ref-313",
+      "title": "Plumbing reference 313 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-313.example/plumbing-ref-313",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-314.example/plumbing-ref-314",
+      "title": "Plumbing reference 314 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-314.example/plumbing-ref-314",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-315.example/plumbing-ref-315",
+      "title": "Plumbing reference 315 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-315.example/plumbing-ref-315",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-316.example/plumbing-ref-316",
+      "title": "Plumbing reference 316 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-316.example/plumbing-ref-316",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-317.example/plumbing-ref-317",
+      "title": "Plumbing reference 317 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-317.example/plumbing-ref-317",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-318.example/plumbing-ref-318",
+      "title": "Plumbing reference 318 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-318.example/plumbing-ref-318",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-319.example/plumbing-ref-319",
+      "title": "Plumbing reference 319 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-319.example/plumbing-ref-319",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-320.example/plumbing-ref-320",
+      "title": "Plumbing reference 320 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-320.example/plumbing-ref-320",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-321.example/plumbing-ref-321",
+      "title": "Plumbing reference 321 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-321.example/plumbing-ref-321",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-322.example/plumbing-ref-322",
+      "title": "Plumbing reference 322 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-322.example/plumbing-ref-322",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-323.example/plumbing-ref-323",
+      "title": "Plumbing reference 323 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-323.example/plumbing-ref-323",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-324.example/plumbing-ref-324",
+      "title": "Plumbing reference 324 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-324.example/plumbing-ref-324",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-325.example/plumbing-ref-325",
+      "title": "Plumbing reference 325 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-325.example/plumbing-ref-325",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-326.example/plumbing-ref-326",
+      "title": "Plumbing reference 326 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-326.example/plumbing-ref-326",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-327.example/plumbing-ref-327",
+      "title": "Plumbing reference 327 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-327.example/plumbing-ref-327",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-328.example/plumbing-ref-328",
+      "title": "Plumbing reference 328 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-328.example/plumbing-ref-328",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-329.example/plumbing-ref-329",
+      "title": "Plumbing reference 329 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-329.example/plumbing-ref-329",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-330.example/plumbing-ref-330",
+      "title": "Plumbing reference 330 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-330.example/plumbing-ref-330",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-331.example/plumbing-ref-331",
+      "title": "Plumbing reference 331 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-331.example/plumbing-ref-331",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-332.example/plumbing-ref-332",
+      "title": "Plumbing reference 332 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-332.example/plumbing-ref-332",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-333.example/plumbing-ref-333",
+      "title": "Plumbing reference 333 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-333.example/plumbing-ref-333",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-334.example/plumbing-ref-334",
+      "title": "Plumbing reference 334 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-334.example/plumbing-ref-334",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-335.example/plumbing-ref-335",
+      "title": "Plumbing reference 335 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-335.example/plumbing-ref-335",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-336.example/plumbing-ref-336",
+      "title": "Plumbing reference 336 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-336.example/plumbing-ref-336",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-337.example/plumbing-ref-337",
+      "title": "Plumbing reference 337 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-337.example/plumbing-ref-337",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-338.example/plumbing-ref-338",
+      "title": "Plumbing reference 338 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-338.example/plumbing-ref-338",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-339.example/plumbing-ref-339",
+      "title": "Plumbing reference 339 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-339.example/plumbing-ref-339",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-340.example/plumbing-ref-340",
+      "title": "Plumbing reference 340 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-340.example/plumbing-ref-340",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-341.example/plumbing-ref-341",
+      "title": "Plumbing reference 341 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-341.example/plumbing-ref-341",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-342.example/plumbing-ref-342",
+      "title": "Plumbing reference 342 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-342.example/plumbing-ref-342",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-343.example/plumbing-ref-343",
+      "title": "Plumbing reference 343 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-343.example/plumbing-ref-343",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-344.example/plumbing-ref-344",
+      "title": "Plumbing reference 344 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-344.example/plumbing-ref-344",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-345.example/plumbing-ref-345",
+      "title": "Plumbing reference 345 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-345.example/plumbing-ref-345",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-346.example/plumbing-ref-346",
+      "title": "Plumbing reference 346 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-346.example/plumbing-ref-346",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-347.example/plumbing-ref-347",
+      "title": "Plumbing reference 347 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-347.example/plumbing-ref-347",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-348.example/plumbing-ref-348",
+      "title": "Plumbing reference 348 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-348.example/plumbing-ref-348",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-349.example/plumbing-ref-349",
+      "title": "Plumbing reference 349 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-349.example/plumbing-ref-349",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-350.example/plumbing-ref-350",
+      "title": "Plumbing reference 350 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-350.example/plumbing-ref-350",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-351.example/plumbing-ref-351",
+      "title": "Plumbing reference 351 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-351.example/plumbing-ref-351",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-352.example/plumbing-ref-352",
+      "title": "Plumbing reference 352 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-352.example/plumbing-ref-352",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-353.example/plumbing-ref-353",
+      "title": "Plumbing reference 353 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-353.example/plumbing-ref-353",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-354.example/plumbing-ref-354",
+      "title": "Plumbing reference 354 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-354.example/plumbing-ref-354",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-355.example/plumbing-ref-355",
+      "title": "Plumbing reference 355 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-355.example/plumbing-ref-355",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-356.example/plumbing-ref-356",
+      "title": "Plumbing reference 356 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-356.example/plumbing-ref-356",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-357.example/plumbing-ref-357",
+      "title": "Plumbing reference 357 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-357.example/plumbing-ref-357",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-358.example/plumbing-ref-358",
+      "title": "Plumbing reference 358 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-358.example/plumbing-ref-358",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-359.example/plumbing-ref-359",
+      "title": "Plumbing reference 359 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-359.example/plumbing-ref-359",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-360.example/plumbing-ref-360",
+      "title": "Plumbing reference 360 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-360.example/plumbing-ref-360",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-361.example/plumbing-ref-361",
+      "title": "Plumbing reference 361 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-361.example/plumbing-ref-361",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-362.example/plumbing-ref-362",
+      "title": "Plumbing reference 362 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-362.example/plumbing-ref-362",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-363.example/plumbing-ref-363",
+      "title": "Plumbing reference 363 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-363.example/plumbing-ref-363",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-364.example/plumbing-ref-364",
+      "title": "Plumbing reference 364 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-364.example/plumbing-ref-364",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-365.example/plumbing-ref-365",
+      "title": "Plumbing reference 365 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-365.example/plumbing-ref-365",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-366.example/plumbing-ref-366",
+      "title": "Plumbing reference 366 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-366.example/plumbing-ref-366",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-367.example/plumbing-ref-367",
+      "title": "Plumbing reference 367 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-367.example/plumbing-ref-367",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-368.example/plumbing-ref-368",
+      "title": "Plumbing reference 368 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-368.example/plumbing-ref-368",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-369.example/plumbing-ref-369",
+      "title": "Plumbing reference 369 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-369.example/plumbing-ref-369",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-370.example/plumbing-ref-370",
+      "title": "Plumbing reference 370 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-370.example/plumbing-ref-370",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-371.example/plumbing-ref-371",
+      "title": "Plumbing reference 371 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-371.example/plumbing-ref-371",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-372.example/plumbing-ref-372",
+      "title": "Plumbing reference 372 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-372.example/plumbing-ref-372",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-373.example/plumbing-ref-373",
+      "title": "Plumbing reference 373 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-373.example/plumbing-ref-373",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-374.example/plumbing-ref-374",
+      "title": "Plumbing reference 374 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-374.example/plumbing-ref-374",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-375.example/plumbing-ref-375",
+      "title": "Plumbing reference 375 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-375.example/plumbing-ref-375",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-376.example/plumbing-ref-376",
+      "title": "Plumbing reference 376 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-376.example/plumbing-ref-376",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-377.example/plumbing-ref-377",
+      "title": "Plumbing reference 377 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-377.example/plumbing-ref-377",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-378.example/plumbing-ref-378",
+      "title": "Plumbing reference 378 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-378.example/plumbing-ref-378",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-379.example/plumbing-ref-379",
+      "title": "Plumbing reference 379 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-379.example/plumbing-ref-379",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-380.example/plumbing-ref-380",
+      "title": "Plumbing reference 380 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-380.example/plumbing-ref-380",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-381.example/plumbing-ref-381",
+      "title": "Plumbing reference 381 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-381.example/plumbing-ref-381",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-382.example/plumbing-ref-382",
+      "title": "Plumbing reference 382 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-382.example/plumbing-ref-382",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-383.example/plumbing-ref-383",
+      "title": "Plumbing reference 383 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-383.example/plumbing-ref-383",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-384.example/plumbing-ref-384",
+      "title": "Plumbing reference 384 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-384.example/plumbing-ref-384",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-385.example/plumbing-ref-385",
+      "title": "Plumbing reference 385 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-385.example/plumbing-ref-385",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-386.example/plumbing-ref-386",
+      "title": "Plumbing reference 386 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-386.example/plumbing-ref-386",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-387.example/plumbing-ref-387",
+      "title": "Plumbing reference 387 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-387.example/plumbing-ref-387",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-388.example/plumbing-ref-388",
+      "title": "Plumbing reference 388 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-388.example/plumbing-ref-388",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-389.example/plumbing-ref-389",
+      "title": "Plumbing reference 389 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-389.example/plumbing-ref-389",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-390.example/plumbing-ref-390",
+      "title": "Plumbing reference 390 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-390.example/plumbing-ref-390",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-391.example/plumbing-ref-391",
+      "title": "Plumbing reference 391 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-391.example/plumbing-ref-391",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-392.example/plumbing-ref-392",
+      "title": "Plumbing reference 392 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-392.example/plumbing-ref-392",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-393.example/plumbing-ref-393",
+      "title": "Plumbing reference 393 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-393.example/plumbing-ref-393",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-394.example/plumbing-ref-394",
+      "title": "Plumbing reference 394 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-394.example/plumbing-ref-394",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-395.example/plumbing-ref-395",
+      "title": "Plumbing reference 395 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-395.example/plumbing-ref-395",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-396.example/plumbing-ref-396",
+      "title": "Plumbing reference 396 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-396.example/plumbing-ref-396",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-397.example/plumbing-ref-397",
+      "title": "Plumbing reference 397 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-397.example/plumbing-ref-397",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-398.example/plumbing-ref-398",
+      "title": "Plumbing reference 398 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-398.example/plumbing-ref-398",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-399.example/plumbing-ref-399",
+      "title": "Plumbing reference 399 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-399.example/plumbing-ref-399",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-400.example/plumbing-ref-400",
+      "title": "Plumbing reference 400 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-400.example/plumbing-ref-400",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-401.example/plumbing-ref-401",
+      "title": "Plumbing reference 401 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-401.example/plumbing-ref-401",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-402.example/plumbing-ref-402",
+      "title": "Plumbing reference 402 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-402.example/plumbing-ref-402",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-403.example/plumbing-ref-403",
+      "title": "Plumbing reference 403 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-403.example/plumbing-ref-403",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-404.example/plumbing-ref-404",
+      "title": "Plumbing reference 404 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-404.example/plumbing-ref-404",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-405.example/plumbing-ref-405",
+      "title": "Plumbing reference 405 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-405.example/plumbing-ref-405",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-406.example/plumbing-ref-406",
+      "title": "Plumbing reference 406 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-406.example/plumbing-ref-406",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-407.example/plumbing-ref-407",
+      "title": "Plumbing reference 407 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-407.example/plumbing-ref-407",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-408.example/plumbing-ref-408",
+      "title": "Plumbing reference 408 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-408.example/plumbing-ref-408",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-409.example/plumbing-ref-409",
+      "title": "Plumbing reference 409 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-409.example/plumbing-ref-409",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-410.example/plumbing-ref-410",
+      "title": "Plumbing reference 410 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-410.example/plumbing-ref-410",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-411.example/plumbing-ref-411",
+      "title": "Plumbing reference 411 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-411.example/plumbing-ref-411",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-412.example/plumbing-ref-412",
+      "title": "Plumbing reference 412 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-412.example/plumbing-ref-412",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-413.example/plumbing-ref-413",
+      "title": "Plumbing reference 413 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-413.example/plumbing-ref-413",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-414.example/plumbing-ref-414",
+      "title": "Plumbing reference 414 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-414.example/plumbing-ref-414",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-415.example/plumbing-ref-415",
+      "title": "Plumbing reference 415 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-415.example/plumbing-ref-415",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-416.example/plumbing-ref-416",
+      "title": "Plumbing reference 416 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-416.example/plumbing-ref-416",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-417.example/plumbing-ref-417",
+      "title": "Plumbing reference 417 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-417.example/plumbing-ref-417",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-418.example/plumbing-ref-418",
+      "title": "Plumbing reference 418 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-418.example/plumbing-ref-418",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-419.example/plumbing-ref-419",
+      "title": "Plumbing reference 419 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-419.example/plumbing-ref-419",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "url": "https://authority-420.example/plumbing-ref-420",
+      "title": "Plumbing reference 420 bulletin",
+      "publisher": "Fixture Press",
+      "source_url": "https://authority-420.example/plumbing-ref-420",
+      "observed_at": "2026-09-28"
+    }
+  ]
+}
