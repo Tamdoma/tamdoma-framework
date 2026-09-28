@@ -87,6 +87,7 @@ The runner:
 2. Runs the pitch preflight checks for `index.html`, `_headers`, and hosting inputs.
 3. Resolves the pitch hosting account from `hosting_account_label`, `cf_account_id_env`, and `cf_api_token_env`.
 4. Runs the existing Wrangler project, Wrangler deploy, Cloudflare custom-domain, and liveness connector flow with `target_project_name`, `pitch_root`, `target_host`, and `target_path` when publishing under a subfolder.
+   The custom-domain route applies only when the target is not workers.dev.
 5. Writes pitch deploy evidence to `pitch_root/deploy/pitch-deploy-log.json` and writes the terminal status to `outputs.log_path`.
 
 Pitch mode does not mutate satellite-network ledgers and does not reinterpret `site_id`, `site_root`, `network_config_path`, or `ledger_path`.

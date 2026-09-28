@@ -33,6 +33,7 @@
     "test:variant-plan": "bun .claude/skills/design-create-mockup/scripts/verify-variant-plan.ts --self-test",
     "test:lens-connector": "bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts",
     "test:cf-workers-deploy": "bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts",
+    "test:cf-pages-deploy": "bun test ./.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts",
     "test:markdown-field-coverage": "bun .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts",
     "test:canonical-section-coherence": "node .claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js",
     "test:composition-rules": "node .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js",
