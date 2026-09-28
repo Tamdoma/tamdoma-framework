@@ -5,8 +5,8 @@
  * authored markup.
  */
 
-import MarkdownIt from 'markdown-it';
-import type { PageContext, RenderedPage } from '../templates/context';
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type Token } from 'markdown-it';
+import type { PageContext, PlacedPhoto, RenderedPage } from '../templates/context';
 import { esc, escAttr } from '../templates/context';
 
 export class RenderPageHalt extends Error {
@@ -53,7 +53,7 @@ export function assertNoRawHtml(body: string, urlPath: string): void {
 }
 
 /** markdown-it renderer with carrier classes applied at emission time. */
-export function markdownBodyToHtml(body: string): string {
+function createMarkdown(): MarkdownItInstance {
   const md = new MarkdownIt({ html: false, linkify: false });
   md.renderer.rules.paragraph_open = (tokens, idx) => (tokens[idx].hidden ? '' : '<p class="text-role-body">');
   const tagAt = (tokens: Parameters<typeof md.renderer.renderToken>[0], idx: number): string => (tokens[idx] as { tag: string }).tag;
@@ -78,7 +78,69 @@ export function markdownBodyToHtml(body: string): string {
     (tokens[idx] as { attrJoin: (name: string, value: string) => void }).attrJoin('class', 'text-role-link');
     return defaultLinkOpen ? defaultLinkOpen(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
   };
-  return md.render(body);
+  return md;
+}
+
+export function markdownBodyToHtml(body: string): string {
+  return createMarkdown().render(body);
+}
+
+export interface BodyBlock {
+  index: number; // position among the page's top-level markdown blocks
+  sectionId: string | null; // data-section id this block belongs to (h2-led sections)
+  headingText: string | null; // h2 text when this block opens a new section
+  html: string;
+  raw: string; // source lines for excerpt hashing
+}
+
+/**
+ * Split a post-frontmatter body into top-level blocks on the same tokenize the
+ * renderer emits, so photo targets and the emission index agree. H2 headings
+ * open named sections; blocks before the first h2 sit outside every section.
+ * Concatenating block.html reproduces markdownBodyToHtml byte-for-byte.
+ */
+export function parseBodyBlocks(body: string): BodyBlock[] {
+  const md = createMarkdown();
+  const env = {};
+  const tokens = md.parse(body, env);
+  const lines = body.split('\n');
+  const groups: Token[][] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const group = [tokens[index] as Token];
+    let depth = (tokens[index] as Token).nesting;
+    index += 1;
+    while (index < tokens.length && (depth > 0 || (tokens[index] as Token).level > 0)) {
+      const token = tokens[index] as Token;
+      group.push(token);
+      depth += token.nesting;
+      index += 1;
+    }
+    groups.push(group);
+  }
+  const sectionIds = new Map<string, number>();
+  let currentSection: string | null = null;
+  return groups.map((group, blockIndex) => {
+    const first = group[0] as Token;
+    const headingText =
+      first.type === 'heading_open' && first.tag === 'h2' ? ((group[1] as Token).content ?? '') : null;
+    if (headingText !== null) {
+      const base = headingText.toLowerCase().match(/[a-z0-9]+/g)?.join('-') || 'section';
+      const seen = sectionIds.get(base) ?? 0;
+      sectionIds.set(base, seen + 1);
+      currentSection = seen === 0 ? base : base + '-' + String(seen + 1);
+    }
+    const mapped = group.filter((token) => token.map !== null);
+    const start = mapped.length > 0 ? (mapped[0] as Token).map?.[0] ?? 0 : 0;
+    const end = mapped.length > 0 ? (mapped[mapped.length - 1] as Token).map?.[1] ?? start : start;
+    return {
+      index: blockIndex,
+      sectionId: currentSection,
+      headingText,
+      html: md.renderer.render(group, md.options, env),
+      raw: lines.slice(start, end).join('\n')
+    };
+  });
 }
 
 function navList(ctx: PageContext): string {
@@ -102,22 +164,57 @@ function headerModule(ctx: PageContext): string {
   return '<header class="site-header bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
 }
 
-function heroModule(ctx: PageContext, source: PageSource): string {
+function photoImg(photo: PlacedPhoto, extraClass: string): string {
+  const cls = extraClass === '' ? '' : ' class="' + extraClass + '"';
+  return (
+    '<img' +
+    cls +
+    ' src="' +
+    escAttr(photo.href) +
+    '" width="' +
+    String(photo.width) +
+    '" height="' +
+    String(photo.height) +
+    '" loading="' +
+    photo.loading +
+    '"' +
+    ' alt="' +
+    escAttr(photo.decorative ? '' : photo.alt) +
+    '">'
+  );
+}
+
+function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[]): string {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + '</h1>';
   const lede = '<p class="lede text-role-muted">' + esc(source.metaDescription) + '</p>';
   const variant = ctx.assignment.hero;
+  const background = photos.find((photo) => photo.placement === 'hero-background');
+  const images = photos.filter((photo) => photo.placement === 'hero-image');
+  const imageHtml = images.map((photo) => photoImg(photo, 'hero-photo')).join('');
+  const backgroundAttr = background
+    ? ' style="background-image: url(\x27' + escAttr(background.href) + '\x27)"'
+    : '';
+  const text = (inner: string): string =>
+    background ? '<div class="bg-surface-card">' + inner + '</div>' : inner;
   if (variant === 'hero-split') {
     const sideLinks = ctx.nav
       .slice(0, 3)
       .map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>')
       .join('');
     const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + '</ul></aside>';
-    return '<section class="hero hero-split bg-surface-elevated"><div class="container hero-split-grid"><div class="hero-text">' + title + lede + '</div>' + side + '</div></section>';
+    return (
+      '<section class="hero hero-split bg-surface-elevated"' +
+      backgroundAttr +
+      '><div class="container hero-split-grid">' +
+      '<div class="hero-text">' + text(title + lede) + imageHtml + '</div>' +
+      side +
+      '</div></section>'
+    );
   }
   if (variant === 'hero-plain') {
-    return '<section class="hero hero-plain"><div class="container">' + title + '</div></section>';
+    return '<section class="hero hero-plain"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + '</div></section>';
   }
-  return '<section class="hero"><div class="container">' + title + lede + '</div></section>';
+  return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + '</div></section>';
 }
 
 function breadcrumbs(ctx: PageContext, source: PageSource, titleByPath: Map<string, string>): string {
@@ -134,6 +231,75 @@ function breadcrumbs(ctx: PageContext, source: PageSource, titleByPath: Map<stri
     .map((crumb) => (crumb.href === '' ? '<li class="text-role-muted">' + esc(crumb.label) + '</li>' : '<li><a class="text-role-link" href="' + escAttr(crumb.href) + '">' + esc(crumb.label) + '</a></li>'))
     .join('');
   return '<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>' + items + '</ol></nav>';
+}
+
+const INLINE_TARGET_RE = /^(\d+):(before|after)$/;
+
+interface InlinePhoto {
+  index: number;
+  position: 'before' | 'after';
+  photo: PlacedPhoto;
+}
+
+/**
+ * Emit body blocks with section wrappers and inline figures for this page's
+ * photos. Only blocks hit by a photo change shape; a page with no entries goes
+ * through markdownBodyToHtml instead and stays byte-identical.
+ */
+function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
+  const blocks = parseBodyBlocks(bodyMarkdown);
+  const sectionPhotos = new Map<string, PlacedPhoto>();
+  const inlinePhotos: InlinePhoto[] = [];
+  for (const photo of photos) {
+    if (photo.placement === 'section-background') {
+      if (!sectionPhotos.has(photo.target)) sectionPhotos.set(photo.target, photo);
+      continue;
+    }
+    const match = photo.target.match(INLINE_TARGET_RE);
+    if (photo.placement === 'inline' && match !== null) {
+      inlinePhotos.push({ index: Number.parseInt(match[1] as string, 10), position: match[2] as 'before' | 'after', photo });
+    } else if (photo.placement === 'inline') {
+      halt('PHOTO_TARGET_UNRESOLVED', 'page ' + urlPath + ': photo target "' + photo.target + '" does not resolve');
+    }
+  }
+  const figure = (photo: PlacedPhoto): string =>
+    '<figure class="photo-inline">' + photoImg(photo, '') + '</figure>';
+  const out: string[] = [];
+  let openSectionId: string | null = null;
+  const closeSection = (): void => {
+    if (openSectionId !== null) {
+      out.push('</div></section>');
+      openSectionId = null;
+    }
+  };
+  for (const block of blocks) {
+    const sectionId = block.sectionId;
+    const sectionPhoto = sectionId === null ? undefined : sectionPhotos.get(sectionId);
+    if (sectionId === null || sectionPhoto === undefined) {
+      closeSection();
+    } else {
+      if (openSectionId !== sectionId) {
+        closeSection();
+        out.push(
+          '<section data-section="' +
+            escAttr(sectionId) +
+            '" style="background-image: url(\x27' +
+            escAttr(sectionPhoto.href) +
+            '\x27)"><div class="bg-surface-card">'
+        );
+        openSectionId = sectionId;
+      }
+    }
+    for (const inline of inlinePhotos) {
+      if (inline.index === block.index && inline.position === 'before') out.push(figure(inline.photo));
+    }
+    out.push(block.html);
+    for (const inline of inlinePhotos) {
+      if (inline.index === block.index && inline.position === 'after') out.push(figure(inline.photo));
+    }
+  }
+  closeSection();
+  return out.join('');
 }
 
 function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string): string {
@@ -181,7 +347,11 @@ export function renderPage(
   titleByPath: Map<string, string>
 ): { page: RenderedPage } {
   assertNoRawHtml(source.bodyMarkdown, source.urlPath);
-  const bodyHtml = markdownBodyToHtml(source.bodyMarkdown);
+  const photos = (ctx.photos ?? []).filter((photo) => photo.page === source.urlPath);
+  const bodyHtml =
+    photos.length === 0
+      ? markdownBodyToHtml(source.bodyMarkdown)
+      : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>' +
@@ -200,7 +370,7 @@ export function renderPage(
     '<body class="bg-surface-base">' +
     '<a class="skip-link text-role-link" href="#main">Skip to content</a>' +
     headerModule(ctx) +
-    heroModule(ctx, source) +
+    heroModule(ctx, source, photos) +
     '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + '</main>' +
     footerModule(ctx) +
     '</body></html>';
