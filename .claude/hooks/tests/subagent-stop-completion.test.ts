@@ -28,7 +28,7 @@ function writeFile(filePath: string, content: string): void {
 
 writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', SKILL, 'SKILL.md'),
-  '---\nname: ' + SKILL + '\nversion: \"1.0.0\"\ndescription: \"Fixture skill for subagent stop completion\"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+  '---\nname: ' + SKILL + '\nversion: \"1.0.0\"\ndescription: \"Fixture skill for subagent stop completion\"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
 );
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
@@ -193,7 +193,8 @@ function runPosttoolSync(skillName: string, args: string, toolOutput: string, op
       tool_input: { skill: skillName, args: args },
       tool_output: toolOutput,
       session_id: opts.session_id,
-      tool_use_id: opts.tool_use_id
+      tool_use_id: opts.tool_use_id,
+      transcript_path: opts.transcript_path
     }),
     encoding: 'utf8',
     timeout: 10000,
@@ -321,6 +322,23 @@ function writeVerifiedForkTranscript(filePath: string, agentId: string, sessionI
   writeForkTranscript(filePath, agentId, sessionId, entries);
 }
 
+function writeInlineTranscript(name: string, sessionId: string, startToolUseId: string, endToolUseId: string): string {
+  const filePath = path.join(TEMP_ROOT, '.temp', 'transcripts', name + '.jsonl');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const entries = [
+    { type: 'user', sessionId, isSidechain: false,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: startToolUseId, content: 'ok' }] } },
+    { type: 'assistant', sessionId, version: '2.1.280', effort: 'medium', isSidechain: false,
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn',
+        content: [{ type: 'text', text: 'note' }] } },
+    { type: 'assistant', sessionId, version: '2.1.280', effort: 'medium', isSidechain: false,
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use',
+        content: [{ type: 'tool_use', id: endToolUseId, name: 'Skill', input: {} }] } }
+  ];
+  fs.writeFileSync(filePath, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n', 'utf8');
+  return filePath;
+}
+
 function readEvidenceRecords(): Array<Record<string, any>> {
   if (!fs.existsSync(EVIDENCE_PATH)) return [];
   return fs.readFileSync(EVIDENCE_PATH, 'utf8')
@@ -407,7 +425,9 @@ test('2b: SubagentStop closes its own window, sibling stays open', () => {
 
   writeSuccessLog(first.log);
 
-  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE\nLog: /' + first.log.replace(/^\/+/, '') + '\nCoverage: complete' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-sibling-a.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE\nLog: /' + first.log.replace(/^\/+/, '') + '\nCoverage: complete', agent_transcript_path: forkTranscript });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
 
   expect(windowOpen(first.handoff), 'completed window closed').toBe(false);
@@ -433,7 +453,9 @@ test('2c: reversed order holds stop then drains on receipt', () => {
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   writeSuccessLog(log);
 
-  const early = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-reversed.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const early = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
   expect(early.status, 'early stop exit: ' + early.stderr).toBe(0);
   expect(windowOpen(handoff), 'window stays open while stop held').toBe(true);
   expect(getPendingStops()[sessionId + ':a1'] !== undefined, 'early stop held').toBe(true);
@@ -461,7 +483,9 @@ test('2d: duplicated SubagentStop is a no-op', () => {
   expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
   writeSuccessLog(log);
 
-  const first = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dupe.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const first = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
   expect(first.status, 'first stop exit: ' + first.stderr).toBe(0);
   const completedAt = getDispatches()[normalizeRepoRelative(handoff)]?.completed_at;
   const queueAfterFirst = gitQueueLength();
@@ -589,8 +613,16 @@ test('2i: synchronous return keeps today terminal path', () => {
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   writeSuccessLog(log);
 
-  const done = runPosttoolSync(SKILL, handoff, 'DONE\nLog: /' + log.replace(/^\/+/, '') + '\nCoverage: complete', { session_id: sessionId, tool_use_id: toolUseId });
+  const toolUseId2 = 'tu-sync-2';
+  const transcript = writeInlineTranscript('sync-inline', sessionId, toolUseId, toolUseId2);
+  const done = runPosttoolSync(SKILL, handoff, 'DONE\nLog: /' + log.replace(/^\/+/, '') + '\nCoverage: complete', { session_id: sessionId, tool_use_id: toolUseId, transcript_path: transcript });
   expect(done.status, 'sync completion exit: ' + done.stderr).toBe(0);
+  expect(windowOpen(handoff), 'sync return defers until the interval closes').toBe(true);
+
+  const next = pathsFor('sync-next');
+  writeHandoff(next.handoff, next.log, 'stop-sync-next');
+  removeLog(next.log);
+  expect(runPretool(SKILL, next.handoff, { session_id: sessionId, tool_use_id: toolUseId2 }).status, 'next dispatch closes interval').toBe(0);
 
   expect(windowOpen(handoff), 'sync return closes window').toBe(false);
   expect(pendingLogPaths().some((p) => p.includes('sync')), 'sync return sets pending log read').toBe(true);
