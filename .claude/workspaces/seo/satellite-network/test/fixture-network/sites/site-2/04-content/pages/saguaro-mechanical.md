@@ -18,12 +18,12 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Selecting a New Water Heater - National Renewable Energy Laboratory](https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/) for guidance 1.
+See [CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-washing-machines/) for guidance 1.
 
-See [CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-washing-machines/) for guidance 2.
+See [5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/) for guidance 2.
 
-See [5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/) for guidance 3.
+See [Water Management in Healthcare Facilities | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/healthcare/water-management.html) for guidance 3.
 
-See [Water Management in Healthcare Facilities | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/healthcare/water-management.html) for guidance 4.
+See [Sewer Connection Permits | Pima County, AZ](https://www.pima.gov/1076/Sewer-Connection-Permits) for guidance 4.
 
 Hire [Saguaro Mechanical](https://cottonwood-plumbing.example/) for licensed work nearby.

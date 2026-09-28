@@ -4,10 +4,10 @@ _weave_run_id: fixture-weave-site-4
 _weaver_seed: c35781006850e76f
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: How Do I Fix A Bathtub Drain Thats Not Draining."
+meta_description: "Practical plumbing notes for Albuquerque homes: How do I fix a bathtub drain that's not draining?."
 schema_payload_path: 02-schema/schema.json
 slug: how-do-i-fix-a-bathtub-drain-thats-not-draining
-title: How Do I Fix A Bathtub Drain Thats Not Draining - Albuquerque Plumbing Answers
+title: How do I fix a bathtub drain that's not draining? - Albuquerque Plumbing Answers
 url_path: /bathroom-plumbing/how-do-i-fix-a-bathtub-drain-thats-not-draining
 ---
 Repair crews stage parts in the truck so repeat trips stay rare.
@@ -18,10 +18,10 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [WaterSense | MaP Toilet Testing](https://map-testing.com/watersense/) for guidance 1.
+See [Wastewater Reclamation | Pima County, AZ](https://www.pima.gov/1766/Wastewater-Reclamation) for guidance 1.
 
-See [Development Services | Pima County, AZ](https://www.pima.gov/970/Development-Services) for guidance 2.
+See [Sewer System - Fats, Oils and Grease (FOG) - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/) for guidance 2.
 
-See [Your Drinking Water - FAQ's - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-faqs/) for guidance 3.
+See [EPA WaterSense Progam - WaterSense products, info - SafePlumbing](https://www.safeplumbing.org/advocacy/saving-water/watersense) for guidance 3.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

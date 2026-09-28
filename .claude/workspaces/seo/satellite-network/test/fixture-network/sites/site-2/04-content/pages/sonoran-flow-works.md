@@ -18,12 +18,12 @@ Crews label each branch line so future service calls go faster.
 
 Technicians check the anode rod during every standard heater visit.
 
-See [Hard Water City of Tucson](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water) for guidance 1.
+See [Water Heater Ratings & Reliability - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/) for guidance 1.
 
-See [Water Heater Ratings & Reliability - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/) for guidance 2.
+See [Understanding Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for guidance 2.
 
-See [Understanding Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for guidance 3.
+See [Tucson Water-Approved Backflow Certified Testers City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers) for guidance 3.
 
-See [Tucson Water-Approved Backflow Certified Testers City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers) for guidance 4.
+See [Arizona Contractor License Requirements | Complete Guide | AZAGC](https://azagc.org/industry-resources/contractor-licensing-arizona) for guidance 4.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

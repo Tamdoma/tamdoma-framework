@@ -18,10 +18,10 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [Save Money with an Energy-Efficient Water Heater - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/buying-guide/) for guidance 1.
+See [Plumbing](https://en.wikipedia.org/wiki/Plumbing) for guidance 1.
 
-See [Plumbing](https://en.wikipedia.org/wiki/Plumbing) for guidance 2.
+See [NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components) for guidance 2.
 
-See [NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components) for guidance 3.
+See [Residential Toilets | US EPA](https://www.epa.gov/watersense/residential-toilets) for guidance 3.
 
 Hire [cottonwood-plumbing.example](https://cottonwood-plumbing.example/) for licensed work nearby.

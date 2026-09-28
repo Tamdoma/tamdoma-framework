@@ -18,8 +18,8 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Arizona Contractor License Requirements | Complete Guide | AZAGC](https://azagc.org/industry-resources/contractor-licensing-arizona) for guidance 1.
+See [Backflow Prevention - Most Requested Information City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Backflow-Prevention-Most-Requested-Information) for guidance 1.
 
-See [Backflow Prevention - Most Requested Information City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Backflow-Prevention-Most-Requested-Information) for guidance 2.
+See [Save Money with an Energy-Efficient Water Heater - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/buying-guide/) for guidance 2.
 
 Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.

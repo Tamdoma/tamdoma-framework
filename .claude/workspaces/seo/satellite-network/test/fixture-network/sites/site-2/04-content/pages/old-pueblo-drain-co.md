@@ -18,12 +18,12 @@ Hard desert water leaves mineral scale inside heater tanks over time.
 
 A pressure test at the hose bib tells a homeowner plenty about the main.
 
-See [Residential Toilets | US EPA](https://www.epa.gov/watersense/residential-toilets) for guidance 1.
+See [Backflow Prevention City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention) for guidance 1.
 
-See [Backflow Prevention City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention) for guidance 2.
+See [How to Unclog Anything — The Family Handyman](https://www.familyhandyman.com/list/how-to-unclog-anything/) for guidance 2.
 
-See [How to Unclog Anything — The Family Handyman](https://www.familyhandyman.com/list/how-to-unclog-anything/) for guidance 3.
+See [PHCC Home - PHCC](https://www.phccweb.org/) for guidance 3.
 
-See [PHCC Home - PHCC](https://www.phccweb.org/) for guidance 4.
+See [Selecting a New Water Heater - National Renewable Energy Laboratory](https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/) for guidance 4.
 
 Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.

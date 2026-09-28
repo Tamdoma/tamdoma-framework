@@ -4,10 +4,10 @@ _weave_run_id: fixture-weave-site-4
 _weaver_seed: f8f8913d07ca525b
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: How Often Should I Clean My Drains."
+meta_description: "Practical plumbing notes for Albuquerque homes: How often should I clean my drains?."
 schema_payload_path: 02-schema/schema.json
 slug: how-often-should-i-clean-my-drains
-title: How Often Should I Clean My Drains - Albuquerque Plumbing Answers
+title: How often should I clean my drains? - Albuquerque Plumbing Answers
 url_path: /maintenance-and-prevention/how-often-should-i-clean-my-drains
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
@@ -18,10 +18,10 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [11 Winter 2009 Gray Water: Too Precious to Waste](https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf) for guidance 1.
+See [Plumbing code](https://en.wikipedia.org/wiki/Plumbing_code) for guidance 1.
 
-See [Low-Income Conservation Programs City of Tucson](https://www.tucsonaz.gov/water/low-income-high-efficiency-toilet-rebate) for guidance 2.
+See [Data and Information Used by WaterSense | US EPA](https://www.epa.gov/watersense/data-and-information-used-watersense) for guidance 2.
 
-See [2020 NSF/ANSI/CAN 61 Drinking Water System Components - Health Effects](https://codes.iccsafe.org/content/NSF612020P1) for guidance 3.
+See [Publication No. C 07-01 Arizona Department of Environmental Quality's Guide](https://www.azwater.gov/sites/default/files/ADEQ%20Gray%20Water%20Brochure.pdf) for guidance 3.
 
-<footer><a href="https://cottonwood-plumbing.example/">How Often Should I Clean My Drains</a></footer>
+<footer><a href="https://cottonwood-plumbing.example/">How often should I clean my drains?</a></footer>

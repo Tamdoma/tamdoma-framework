@@ -4,10 +4,10 @@ _weave_run_id: fixture-weave-site-4
 _weaver_seed: 200c5d5240f77c9e
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Whats Involved In Installing A Garbage Disposal."
+meta_description: "Practical plumbing notes for Albuquerque homes: What's involved in installing a garbage disposal?."
 schema_payload_path: 02-schema/schema.json
 slug: whats-involved-in-installing-a-garbage-disposal
-title: Whats Involved In Installing A Garbage Disposal - Albuquerque Plumbing Answers
+title: What's involved in installing a garbage disposal? - Albuquerque Plumbing Answers
 url_path: /kitchen-plumbing/whats-involved-in-installing-a-garbage-disposal
 ---
 Technicians photograph each shutoff valve before work begins on site.
@@ -18,8 +18,8 @@ Gate valves stick after years of sitting open in hot garages.
 
 Soil shifts under slab lines after long dry stretches break suddenly.
 
-See [IAPMO](https://en.wikipedia.org/wiki/IAPMO) for guidance 1.
+See [Home | Arizona Registrar of Contractors](https://roc.az.gov/) for guidance 1.
 
-See [Hard Water City of Tucson](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water) for guidance 2.
+See [License Classifications | Arizona Registrar of Contractors](https://roc.az.gov/license-classifications) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Whats Involved In Installing A Garbage Disposal</a></footer>
+<footer><a href="https://cottonwood-plumbing.example/">What's involved in installing a garbage disposal?</a></footer>

@@ -4,10 +4,10 @@ _weave_run_id: fixture-weave-site-4
 _weaver_seed: b5e550b2fbae4314
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Whats The Process For Installing A New Bathtub."
+meta_description: "Practical plumbing notes for Albuquerque homes: What's the process for installing a new bathtub?."
 schema_payload_path: 02-schema/schema.json
 slug: whats-the-process-for-installing-a-new-bathtub
-title: Whats The Process For Installing A New Bathtub - Albuquerque Plumbing Answers
+title: What's the process for installing a new bathtub? - Albuquerque Plumbing Answers
 url_path: /bathroom-plumbing/whats-the-process-for-installing-a-new-bathtub
 ---
 Irrigation backflow checks matter most during the first warm weeks.
@@ -18,10 +18,10 @@ Soil shifts under slab lines after long dry stretches break suddenly.
 
 Crews label each branch line so future service calls go faster.
 
-See [Sewer Connection Permits | Pima County, AZ](https://www.pima.gov/1076/Sewer-Connection-Permits) for guidance 1.
+See [Hard Water City of Tucson](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water) for guidance 1.
 
-See [Monitoring Building Water | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/guidance/monitor-water-guidance.html) for guidance 2.
+See [Water Heater Ratings & Reliability - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/) for guidance 2.
 
-See [WQD | Be Septic Smart | ADEQ](https://azdeq.gov/septicsmart) for guidance 3.
+See [Uniform Plumbing Code](https://en.wikipedia.org/wiki/Uniform_Plumbing_Code) for guidance 3.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

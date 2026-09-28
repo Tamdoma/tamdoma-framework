@@ -18,8 +18,8 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [Septic Tank Maintenance | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_m/M113/index.html) for guidance 1.
+See [Septic Tank Maintenance - aces.nmsu.edu](https://pubs.nmsu.edu/_m/M113.pdf) for guidance 1.
 
-See [Lead Service Lines | US EPA](https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines) for guidance 2.
+See [NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>
+<footer><a href="https://cottonwood-plumbing.example/">Kitchen Plumbing</a></footer>

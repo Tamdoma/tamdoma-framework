@@ -18,12 +18,12 @@ A slow drain under a bathroom sink usually traces to a simple trap clog.
 
 Hard desert water leaves mineral scale inside heater tanks over time.
 
-See [Backflow Prevention City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention) for guidance 1.
+See [WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ](https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection) for guidance 1.
 
-See [ASPE - American Society of Plumbing Engineers](https://aspe.org/) for guidance 2.
+See [WaterSense Program Encourages Homeowners to Join Fix a Leak Week and Save Water | US EPA](https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water) for guidance 2.
 
-See [Septic Tank Maintenance - aces.nmsu.edu](https://pubs.nmsu.edu/_m/M113.pdf) for guidance 3.
+See [Septic Tank Maintenance | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_m/M113/index.html) for guidance 3.
 
-See [NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects) for guidance 4.
+See [Lead Service Lines | US EPA](https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines) for guidance 4.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
