@@ -1,6 +1,12 @@
-# Implementation report: live-replay (slot B, implement passes 1-2)
+# Implementation report: live-replay (slot B, implement passes 1-3)
 
-## Outcome: BLOCKED by a second pre-existing cross-leaf defect
+## Outcome: BLOCKED by a third pre-existing cross-leaf defect
+
+Update 2026-09-28 pm-2: blocker #2 was resolved upstream by
+brief-dilutor-shape (merged to main; branch merged main at `1cdd0c68b`).
+Its new prep-time brief validation immediately caught blocker #3 below
+(fail-fast at content-prep instead of mid-writing). Same family, same
+owner, one field over.
 
 Update 2026-09-28 pm: blocker #1 (pool-smell) was resolved upstream by
 pool-smell-freeze (merged to main; this branch merged main at `522c0ae9a`).
@@ -16,10 +22,40 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `9e4cac25fc3e5ccb5961509e63c7721422eaa4fd` (7 commits incl. main merge at `522c0ae9a`)
+- Committed head: `1cdd0c68ba90fcc242d3699a28f6612d556daab3` (main merge with brief-dilutor-shape; no leaf-code changes this pass)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #2 (current): plan dilutor provenance vs brief schema (exact)
+## Blocker #3 (current): link-plan client_link vs brief schema (exact)
+
+`arch-plan-satellite-network` writes link-plan `client_link` entries with an
+extra `body_link_planning` object (context_hint, suggested_anchor,
+suggested_anchor_type, target_slug). `prepare-briefs.ts:clientLinkFor`
+spreads it verbatim (`...entry.client_link`) into page briefs.
+`page-brief.schema.json#/properties/client_link` forbids additional
+properties. Run 9 fails fast at content-prep:
+
+```text
+PREP_BRIEF_SCHEMA_INVALID: site-1/valve-maintenance: /client_link must NOT
+have additional properties (schema: #/properties/client_link/additionalProperties)
+```
+
+Same defect family and owner as blocker #2 (verbatim plan-output copy
+vs brief schema); brief-dilutor-shape fixed dilutors but missed
+client_link. The minimal fix is inside content-batch (project client_link
+to the schema shape in `clientLinkFor`, mirroring the dilutor
+projection). Out of live-replay scope; no driver knob affects it
+(prepare-briefs takes only the network id).
+
+## Exact operator action (blocker #3)
+
+1. Reopen content-batch: project `client_link` to `{url, anchor_type,
+   anchor_text, position, qa_client_cta?}` in `prepare-briefs.ts`
+   `clientLinkFor` (same treatment as the dilutor projection).
+2. After its merge, merge main here and resume live-replay implement: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the checker,
+   then complete C2/C3/C8/C9.
+
+## Blocker #2 (resolved upstream by brief-dilutor-shape)
 
 `arch-plan-satellite-network` writes `04-content/dilutors.json` entries as
 `{url, title, source, verified_at}` (provenance stamping; `source: "fresh"`,
@@ -38,7 +74,7 @@ minimal fix is inside content-batch (strip to `{url, title}` when writing
 briefs, and/or validate briefs at prep). content-batch's own tests pass
 because its fixtures lack provenance fields. Out of live-replay scope.
 
-## Exact operator action (blocker #2)
+## Exact operator action (blocker #2, done)
 
 1. Reopen content-batch with the mismatch above: strip dilutor provenance
    to `{url, title}` in `prepare-briefs.ts` (and validate briefs against
@@ -151,7 +187,8 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | 5 | 5d292f2 | missing consumer config.md wiped workspace; missing min_providers (N10) |
 | 6 | ee2d111 | research + plan pass live; content-prep POOL_SMELL_FAILED (BLOCKER #1, since fixed upstream) |
 | 7 | 522c0ae | past content-prep; concurrent slot launchers refused by session lease (N11: sequential + release) |
-| 8 | bc8df19 | 5/13 batches launched (N12: cycle all handoffs, committed); workers fail `ASSEMBLY_BRIEF_SCHEMA_INVALID` on brief dilutor provenance (BLOCKER #2) |
+| 8 | bc8df19 | 5/13 batches launched (N12: cycle all handoffs, committed); workers fail `ASSEMBLY_BRIEF_SCHEMA_INVALID` on brief dilutor provenance (BLOCKER #2, since fixed upstream) |
+| 9 | 1cdd0c6 | prep validation (new) fails fast on brief `client_link.body_link_planning` (BLOCKER #3) |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the
