@@ -1,0 +1,32 @@
+slug: body-link-host
+phase: merged
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t6N
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/body-link-host
+pane: 
+  A: wA:pC0
+  B: wA:pD1
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

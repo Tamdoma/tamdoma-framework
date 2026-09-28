@@ -1,0 +1,32 @@
+slug: operator-photos
+phase: implement
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#73"
+busy_since: 
+  B: 2026-09-28T17:54:13.368Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t6M
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/operator-photos
+pane: 
+  A: wA:pCY
+  B: wA:pCZ
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-operator-photos--/2026-09-28T17-47-14-776Z_01a0e920-c7d8-74be-8676-5a202a1b8104.jsonl
+prompted_at: 
+  B: 2026-09-28T17:54:13.368Z
+delivery_error: 
+  {}

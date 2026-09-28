@@ -299,3 +299,12 @@ fixtures.
   last write to the render skill tree. Refines D9.
 - Worker worktrees live at `issues/worktrees/one-client-link-u<N>`, detached at
   the lane head; each worker runs `bun install` there before any test.
+- 2026-09-28 (wave 2 findings, recorded for review): the 0.6.0 config rewrite
+  re-rolls every `siteSeed(configHash, …)`, exposing a latent
+  `generate-sitemap.ts` defect (questions and clusters drawn independently →
+  `QUESTION_GROUP_CLUSTER_MISSING`). Brief-9 repairs the generator with a
+  no-churn-when-aligned swap; this extends the leaf's owned surfaces by one
+  file outside the plan. The 0.5.0 halt on the plan path is the existing
+  `SATELLITE_CONFIG_INVALID` (`readSatelliteConfig`'s `_MISMATCH` variant is
+  never called by plan); D1's code name is corrected to that, behavior
+  unchanged.

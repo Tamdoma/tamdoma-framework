@@ -56,7 +56,7 @@ From the worktree root, after `bun install`:
 
 ```sh
 export AKROGON_BASE=ce0e1b6550c7b1f96a034209234c829cf349d4f5
-bun test ./claude/skills/arch-differentiate-satellite-anatomy/test/page-records-e2e.test.ts
+bun test ./.claude/skills/arch-differentiate-satellite-anatomy/test/page-records-e2e.test.ts
 bun run hooks:parity && bun run contracts:verify
 ```
 

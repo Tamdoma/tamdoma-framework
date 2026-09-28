@@ -21,7 +21,8 @@ frozen 1.1.0 exists with 1.0.0 byte-identical. Prerequisite: brief-1 landed
   or the cherry-picked diff).
 - AC5: renderer tests green: footer link present on a footer fixture site with
   planned text, absent on home/rank fixture sites, authored-footer negative
-  fails named.
+  fails named. All AC5 assertions are render-side dist checks; no audit
+  dependency (revised after u4 mismatch 2026-09-28).
 
 ## 3. Read-first list
 
@@ -47,7 +48,7 @@ Owned paths (all under `.claude/skills/dev-render-satellite/`):
 0.2.0 read shape: `site_placement: footer|rank|home`; footer link = first
 page entry with `client_link.position === "footer"` (all carry the same one).
 
-Chunks that must land first: brief-1. Consumed by: brief-8 (e2e renders).
+Chunks that must land first: brief-1, brief-2 (brief-2 is the only 0.2.0 producer and the only network-plan fix; revised after u4 mismatch 2026-09-28). Consumed by: brief-8 (e2e renders).
 
 ## 5. Do-not, reasons and exceptions
 

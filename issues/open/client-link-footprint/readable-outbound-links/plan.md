@@ -270,6 +270,22 @@ is the single exemption. No other conflict found.
   returns only historical hits under `issues/` (none under live skills).
 - `grep -rn "Source: <url>" .claude/skills/` returns nothing.
 
+## Implementation notes (2026-09-28, operator correction QK-O1)
+
+The chart seat corrected the plan's `root top-N page` premise: every review site has a
+homepage at `/` plus several top-N lists, and the planner picks one top-N list per
+review site whose client `#1` item alone links the client website. `Root top-N page`
+in brief criteria 4, 5, 8 and plan D11/AC4/AC5 is read as `the planned top-N page`,
+which `one-client-link` records in its link plan. This refines D11 without changing
+any locked decision: the validator exemption applies only to the first rank item of
+that planned page. Concretely the validator takes the planned page as an explicit
+input (`pageSlug` plus nullable `plannedTopnSlug`; exemption iff they match on a
+`topn_list` page with the planned client URL target), assembly/verify thread it from
+a new optional brief field `planned_topn_slug`, and prep passes it through from the
+link plan when present. Populating the link-plan record stays sibling-owned per the
+design exclusion. Applied by unit U6 to the contract, call sites, tests, and the
+rank-item docs; U5 covers the planned-page e2e cases.
+
 ## Open limitations
 
 - L1: the probe is point-in-time; a page can change or bot-wall after probing and the

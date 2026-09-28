@@ -15,5 +15,6 @@ None.
 
 ## Off route
 - Legacy About and contact output. Legacy route retires (legacy-route-retirement).
+- Existing networks. New networks only for now, operator 2026-09-28 "qv - o1".
 
 Handed off 2026-09-28

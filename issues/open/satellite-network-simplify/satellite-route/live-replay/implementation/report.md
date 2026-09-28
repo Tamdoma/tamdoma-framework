@@ -1,6 +1,36 @@
-# Implementation report: live-replay (slot B, implement passes 1-4)
+# Implementation report: live-replay (slot B, implement passes 1-5)
 
-## Outcome: BLOCKED by a fourth pre-existing cross-leaf defect
+## Outcome: BLOCKED — #4b + #5 + #6 in flight; rehearsal found #7
+
+Update 2026-09-28 night-3: #6 charted as plan-expert-fields. Rehearsal
+continued with local stand-ins (#4b frozen patch, #5 body link, #6 Person
+authors — all rehearsal-local, never committed): network-build PASSES
+fully (per-site audits + comparison pass), review-prep completes, the
+rendered-review session runs green (after two in-scope driver fixes,
+committed: N15 relative handoff paths, version pins through the review
+gate), and the review-verify gate finds P2 repairs on all 4 sites
+(blocker #7 below). Per watcher instruction the rehearsal stopped
+there; no full labelled run started.
+
+Update 2026-09-28 night-2: #5 is charted as body-link-host and running.
+Continuing the rehearsal with local stand-ins (#4b frozen patch + #5
+body link inserted where the sentinel would have put it, both
+rehearsal-local, never committed): all 4 sites pass the per-site audit,
+then network-comparison fails on blocker #6 below. Per watcher
+instruction the rehearsal stopped there; no full labelled run started.
+
+Update 2026-09-28 night: renderer-release-1-0-1 is charted for #4b. A
+rehearsal on run-13's tree (frozen bundle patched locally with the
+one-line #4b equivalent, never committed) proved site-1 passes the
+network-build audit — then site-2 failed on blocker #5 below. Per
+watcher instruction the rehearsal stopped there; no full labelled run
+started.
+
+Update 2026-09-28 late: satellite-build merged the tight-list source fix
+(`ce0e1b655`; branch merged main at `2b3de5886`). Run 13 proves the fix
+is NOT in effect: the live render uses frozen bundle `1.0.0`, which still
+contains the old `paragraph_open` rule. The bundle must be re-frozen (or
+the fix released as a new version) before the run can pass.
 
 Update 2026-09-28 eve: blocker #3 was resolved upstream by
 brief-plan-projection (merged to main at `864f0b0a1`; branch merged main).
@@ -28,10 +58,139 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `64e82da0c130bcf34c6b7bd56300230e5e3b2c0d` (N12b, N13, two-pass build + measured audit evidence)
+- Committed head: `7ac3f1f948dddfa3e5ff59d5f8e63a4d95d21503` (N15 relative handoff paths + version pins through review gate; rehearsal stand-ins uncommitted in .temp only)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #4 (current): renderer drops `</p>` in tight lists (exact)
+## Blocker #7 (current): rendered review fails P2 on all sites (exact)
+
+Rehearsal, network-review-verify gate after a green review session:
+
+```text
+repairs: [site-1, site-2, site-3, site-4] (all kind assignment);
+review_results: all fail. Every finding is P2 cross-site similarity:
+"Header band is identical in layout: 90px near-white band...",
+"Main uses the identical single-column structure...", etc.
+```
+
+Verified: variant assignments ARE distinct per site (hero-split vs
+hero-lede vs hero-plain across sites; different header/footer combos),
+yet workers judge the rendered geometry identical. The fixture's
+rendered review hardcodes pass with empty findings, so live-replay is
+the first real P2 judgment ever — nothing contradicts it.
+
+Owner: satellite-build (variant modules share geometry despite distinct
+names), plan-script (assignment draws collide: 3/4 sites share
+brand-left), and/or satellite-review (P2 calibration stricter than the
+achievable range). B cannot adjudicate; all three are sibling-owned.
+Note the v2 route supports a rendered-repair round (repairs_with),
+but live-replay's locked design has none and expects accept — if
+legitimate findings are routine, that scope question belongs to the
+owning chart, not this pass.
+
+## Exact operator action (blocker #7)
+
+1. Chart the P2 failure against the differentiation owner
+   (satellite-build / plan-script / satellite-review — see evidence).
+2. After #4b's release AND the #5/#6/#7 fixes merge, merge main here and
+   resume: rerun `run-satellite-live-replay.ts` once at the new HEAD
+   (exercises committed N15 + pins fixes), then the checker, then
+   complete C2/C3/C8/C9.
+
+## Blocker #6 (charted as plan-expert-fields, running)
+
+Rehearsal, network-comparison after the #5 stand-in (all per-site audits pass):
+
+```text
+HALT NETWORK_BUILD_FAILED: check network-comparison failed: Organization != Person
+(AuditHalt ANSWER_AUTHOR_SHAPE_INCONSISTENT, audit-core.ts networkQAChecks)
+```
+
+Chain, all verified:
+
+1. Fixture config sets `client.expert_name: "Marta Ruiz"` (plus
+   `expert_title`), so the audit expects QAPage answer authors of type
+   Person on local_qa sites.
+2. `network-plan.ts` builds `client: {name, primary_site}` from config
+   (:513-514, passed at :687) and DROPS the expert fields.
+3. `schema-mapper.ts:332` sees `expert_name === undefined` and emits
+   `answer_author.type: Organization` (name = client). Recorded dist has
+   Person "Marta Ruiz" — the current plan pipe regressed it.
+4. Mapper has no `expert_title`/`jobTitle` handling at all (recorded
+   output carries it; the audit only checks `@type`).
+
+Owner: plan-script (pass expert fields into `renderSiteSchema`; consider
+`expert_title` → `jobTitle`). Out of live-replay scope; the driver only
+invokes network-plan with the fixture config.
+
+## Exact operator action (blocker #6, charted, running)
+
+1. Chart the fix against plan-script: thread `client.expert_name`
+   (and `expert_title`) from config through `network-plan.ts` into
+   `renderSiteSchema`.
+2. After #4b's release AND the #5/#6 fixes merge, merge main here and
+   resume: rerun `run-satellite-live-replay.ts` once at the new HEAD,
+   then the checker, then complete C2/C3/C8/C9.
+
+## Blocker #5 (charted as body-link-host, running)
+
+Run-13 rehearsal, network-build audit on site-2:
+
+```text
+HALT NETWORK_BUILD_FAILED site=site-2: site site-2 audit: CLIENT_LINK_PAYLOAD_MISSING
+planned 16, present 15; missing: {slug saguaro-mechanical,
+route /best-water-heaters/saguaro-mechanical, position body,
+reason planned_position_mismatch}
+```
+
+Chain, all verified on the rehearsal tree:
+
+1. The batch worker emitted no `[[BODY_LINK_HOST]]` sentinel in the body.
+   Nothing instructs it to: `write-satellite-batch/SKILL.md`,
+   `meta-batch-slot-N/SKILL.md`, and the batch handoff are all silent on
+   the sentinel (grep-verified), so placement is worker luck.
+2. `injectClientLink` (content-weaver-contract.ts) therefore recorded a
+   `no_natural_host` refusal in `04-content/refusals.json`; the manifest
+   omits the link (finalize-network.ts:195-201).
+3. `checkLinkPayload` (audit-core.ts) reads `link-plan.json`, not refusals,
+   and demands the planned body link. The only client-URL anchor in the
+   dist is a template footer link with a naked anchor, hence
+   `planned_position_mismatch`.
+
+Owner: content-batch (instruct sentinel placement; and either honor
+refusals in the payload check or fail the refusal loudly at finalize
+instead of at audit). Out of live-replay scope; no driver knob affects
+worker instruction or the audit/refusal contract.
+
+## Exact operator action (blocker #5)
+
+1. Chart the fix against content-batch (and the audit-core payload
+   check): teach `[[BODY_LINK_HOST]]` placement and reconcile refusals
+   with `checkLinkPayload`.
+2. After #4b's release AND the #5 fix merge, merge main here and resume:
+   rerun `run-satellite-live-replay.ts` once at the new HEAD, then the
+   checker, then complete C2/C3/C8/C9.
+
+## Blocker #4b (release in flight: renderer-release-1-0-1)
+
+`renderers/1.0.0/render.js` still emits `<p class="text-role-body">`
+without the `hidden` guard (source `render-page.ts:81` has the fix).
+`resolveRendererVersion` selects the frozen bundle, so run 13's dist
+still contains `<li><p>...</li>` (verified in
+`site-1/.../common-plumbing-problems-and-solutions/index.html`), and the
+network-build audit still fails contrast resolution on it. Owner:
+satellite-build (re-freeze 1.0.0 or cut a new release per Q43). Out of
+live-replay scope; no driver knob selects the source tree for a real
+pass (`--dev-source` writes no build records, which C1 requires).
+
+## Exact operator action (blocker #4b)
+
+1. Have satellite-build re-freeze/release the renderer with the
+   tight-list fix.
+2. After its merge, merge main here and resume live-replay implement: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the checker,
+   then complete C2/C3/C8/C9.
+
+## Blocker #4 (source fix merged; awaiting frozen re-release, see #4b)
 
 `dev-render-satellite/scripts/render-page.ts` `markdownBodyToHtml` overrides
 `paragraph_open` with `() => '<p class="text-role-body">'`, ignoring
@@ -49,7 +208,7 @@ unwrapped text, failing readiness. Recorded-dist measurement is clean
 real list content no fixture covers. Owner: satellite-build (one-line
 fix: return `''` when `tokens[idx].hidden`). Out of live-replay scope.
 
-## Exact operator action (blocker #4)
+## Exact operator action (blocker #4, superseded by #4b)
 
 1. Reopen satellite-build: guard `paragraph_open` (and audit sibling
    open rules) with the `hidden` flag in `markdownBodyToHtml`; add a
@@ -224,7 +383,11 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | 9 | 1cdd0c6 | prep validation (new) fails fast on brief `client_link.body_link_planning` (BLOCKER #3, since fixed upstream) |
 | 10 | 864f0b0 | full content-writing (13 batches); N12b slot-cycle bug in verification (fixed, committed) |
 | 11 | ebec70e | all batches + advance + finalize + repair round pass; gate handoff `report_dir` must be absolute (N13, fixed, committed) |
-| 12 | 11eee49 | through C3 repair round (gate-1 named only `site-1/mitman`, rerun `[]`); network-build audit fails on renderer `<p>` bug (BLOCKER #4) |
+| 12 | 11eee49 | through C3 repair round (gate-1 named only `site-1/mitman`, rerun `[]`); network-build audit fails on renderer `<p>` bug (BLOCKER #4, source fix since merged) |
+| 13 | 2b3de58 | full route to network-build; frozen 1.0.0 lacks the tight-list fix (BLOCKER #4b) |
+| R1 | rehearsal on run-13 tree | frozen patched locally: site-1 audit PASSES (#4b confirmed only site-1 blocker); site-2 audit fails body-link payload (BLOCKER #5, since charted) |
+| R2 | rehearsal cont. | #5 stand-in (planned body link inserted): all 4 per-site audits PASS; network-comparison fails QA author shape (BLOCKER #6, since charted) |
+| R3 | rehearsal cont. | #6 stand-in (Person authors): full network-build PASSES; review-prep + review session green (N15 relative handoff paths + version pins through gate, both committed); review gate finds P2 repairs on all 4 sites (BLOCKER #7) |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the

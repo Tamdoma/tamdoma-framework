@@ -18,9 +18,11 @@ whole leaf on rendered output, plus leftover fixture updates.
   whose only link is the client's.
 - AC5.2: each negative case fails with its named error: raw URL, code-span URL,
   provider website link, competitor rank-item link, client website link outside its
-  first rank item, two providers sharing a number with the claim bound to the wrong
-  one, generic Google search URL as a profile, body edit after evidence binding
-  (stale hash).
+  first rank item, client website link in the first rank item of a NON-planned
+  top-N page (QK-O1), two providers sharing a number with the claim bound to the
+  wrong one, generic Google search URL as a profile, body edit after evidence
+  binding (stale hash). The positive review site sets brief `planned_topn_slug` to
+  its top-N slug so the exempt item-1 client link passes.
 - AC5.3: tag-stripped rendered visible text carries no raw source URL; JSON-LD still
   holds website URLs in `LocalBusiness.url`.
 - AC5.4: test stdout is saved under `os.tmpdir()` and the test prints the file path;
@@ -52,8 +54,9 @@ and `provider-observations.json` (add required `probe` and
 other test file outside U1-U3 ownership that asserts removed behavior.
 
 - Prerequisites that must land first: U1 (probe outcomes shape, pool build, GBP),
-  U2 (`assertClaimBindings`, bindings, `rankItems`), U3 (assembly/verify behavior).
-  Consume as-is.
+  U2 (`assertClaimBindings`, bindings, `rankItems`), U3 (assembly/verify behavior),
+  U6 (validator opts gain `pageSlug`/`plannedTopnSlug`; brief gains optional
+  `planned_topn_slug`). Consume as-is.
 - Interfaces: probe JSON `{url, http_status, final_url, fetched_title, probed_at}`;
   brief per `page-brief.schema.json`; evidence per `page-evidence.schema.json` with
   `claim_bindings`; source lines per plan D10; rank rule per plan D11.

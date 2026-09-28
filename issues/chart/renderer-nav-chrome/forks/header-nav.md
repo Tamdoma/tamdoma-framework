@@ -15,3 +15,8 @@ Q1 · What header behaviour does the v2 renderer vary?
 - Research: practitioner · Page Laubheimer, Nielsen Norman Group, Sticky Headers, 2021-04-04, accessed 2026-09-28 (B) · stickiness depends on the task and is not a default.
 
 ## Taken
+Blind round 2026-09-28: slots/header-nav-A/B/C, merged, rebuttals.
+Operator 2026-09-28: "1a"
+
+- QX-O1: three CSS header behaviours, whole header pinned, top bar pinned, static. Static on about one site in five, allocated per network with peers reserved first. No shrink-on-scroll.
+- Settled in the round (both): nav holds section roots by kind, short labels authored per site, three mobile menu presentations (drawer, overlay, sheet) that open with JS off, per-site chrome copy with a repeat check, 404 noindex with no canonical, open-menu and scrolled review captures, a new frozen renderer version.
