@@ -465,9 +465,8 @@ export async function renderSites(
 	);
 	await ensureNetworkAssignments({
 		networkId,
-		configSiteIds: config.sites
-			.map((site) => site.site_id)
-			.sort((left, right) => left.localeCompare(right)),
+		configSiteIds: config.sites.map((site) => site.site_id).sort(),
+		siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
 		targets: targets
 			.filter((siteId) => versionBySiteId.has(siteId))
 			.map((siteId) => ({

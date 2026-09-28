@@ -263,10 +263,13 @@ describe("ensureNetworkAssignments", () => {
 
 	test("writes only missing files, source seed, distinct pairs; rerun writes nothing", async () => {
 		const targets = ids4.map(seedTarget);
+		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
+		const siteRootFor = (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site");
 		const written = await ensureNetworkAssignments({
 			networkId: "net-u2-a",
 			configSiteIds: [...ids4, "s-unseen"],
 			targets,
+			siteRootFor,
 		});
 		expect(written.sort()).toEqual([...ids4].sort());
 		const pairs: string[] = [];
@@ -285,6 +288,7 @@ describe("ensureNetworkAssignments", () => {
 			networkId: "net-u2-a",
 			configSiteIds: [...ids4, "s-unseen"],
 			targets,
+			siteRootFor,
 		});
 		expect(again).toEqual([]);
 	});
@@ -300,10 +304,12 @@ describe("ensureNetworkAssignments", () => {
 		};
 		writeAssignment(targets[1]!.siteRoot, recorded);
 		const before = readFileSync(variantAssignmentPath(targets[1]!.siteRoot), "utf8");
+		const rootForB = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
 		const written = await ensureNetworkAssignments({
 			networkId: "net-u2-b",
 			configSiteIds: ids4,
 			targets,
+			siteRootFor: (siteId: string): string => rootForB.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
 		});
 		expect(written.sort()).toEqual(["s-1", "s-3", "s-4"]);
 		expect(readFileSync(variantAssignmentPath(targets[1]!.siteRoot), "utf8")).toBe(before);
@@ -324,10 +330,12 @@ describe("ensureNetworkAssignments", () => {
 			slots: validSlots,
 		});
 		writeFileSync(variantAssignmentPath(targets[1]!.siteRoot), "{not json");
+		const rootForC = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
 		const written = await ensureNetworkAssignments({
 			networkId: "net-u2-c",
 			configSiteIds: ["s-1", "s-2", "s-3"],
 			targets,
+			siteRootFor: (siteId: string): string => rootForC.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
 		});
 		expect(written).toEqual(["s-3"]);
 		expect(readFileSync(variantAssignmentPath(targets[1]!.siteRoot), "utf8")).toBe("{not json");

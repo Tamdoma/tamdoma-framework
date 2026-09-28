@@ -16,7 +16,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 as sha256Hex } from '../../../hooks/infrastructure/hash-canonical';
-import { siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 
 export const VARIANT_SLOTS = ['header_nav', 'hero', 'hierarchy', 'columns', 'footer'] as const;
 export type VariantSlot = typeof VARIANT_SLOTS[number];
@@ -306,12 +305,15 @@ function recordedPairKey(siteRoot: string, rendererVersion: string): string | nu
  * version (missing or unparseable files count as unoccupied, never fatal).
  * Only missing files are written: seededAssignment base with the pair slots
  * overridden by assignNetworkPairs, source 'seed'. Recorded files are never
- * touched, so reruns write nothing. Returns the site ids written.
+ * touched, so reruns write nothing. Non-target config site roots resolve via
+ * siteRootFor (render-sites binds it to siteArtifactRoot) so this
+ * frozen-bundled module imports no workspace code. Returns the site ids written.
  */
 export async function ensureNetworkAssignments(input: {
   networkId: string;
   configSiteIds: string[];
   targets: Array<{ siteId: string; siteRoot: string; rendererVersion: string }>;
+  siteRootFor: (siteId: string) => string;
 }): Promise<string[]> {
   const rootBySiteId = new Map(input.targets.map((target) => [target.siteId, target.siteRoot]));
   const missing = input.targets.filter(
@@ -322,7 +324,7 @@ export async function ensureNetworkAssignments(input: {
   for (const version of [...new Set(missing.map((target) => target.rendererVersion))]) {
     const occupied = new Set<string>();
     for (const siteId of scannedSiteIds) {
-      const pair = recordedPairKey(rootBySiteId.get(siteId) ?? siteArtifactRoot(input.networkId, siteId), version);
+      const pair = recordedPairKey(rootBySiteId.get(siteId) ?? input.siteRootFor(siteId), version);
       if (pair !== null) occupied.add(pair);
     }
     const table = loadVariantModuleTable(version);
