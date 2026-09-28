@@ -16,6 +16,7 @@
 | admin-satellite-decommission | no_libraries | 0 | 0 | - |
 | admin-satellite-decommission-abort | no_libraries | 0 | 0 | - |
 | admin-satellite-decommission-stage2 | no_libraries | 0 | 0 | - |
+| admin-satellite-discard | no_libraries | 0 | 0 | - |
 | admin-satellite-help | no_libraries | 0 | 0 | - |
 | admin-satellite-mark-handoff | no_libraries | 0 | 0 | - |
 | admin-satellite-network-decommission | no_libraries | 0 | 0 | - |

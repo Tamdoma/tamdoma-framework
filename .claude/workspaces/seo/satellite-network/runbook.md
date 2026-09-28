@@ -56,8 +56,9 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 |---|---|---|---|
 | `/satellite-status` | status | Active network exists | None |
 | `/satellite-resume` | resume | Halted site, or non-live reset target | Phase log and archived failed evidence |
-| `/satellite-approve` | approve | Rollup pass, fresh audit, checkpoint gate open | `gate_opened_at`, `current_state: approved` |
-| `/satellite-reject` | reject_or_halt | Checkpoint gate open | Per-site `halt_reason`, or stopped gate |
+| `/satellite-approve` | approve | Rollup pass, fresh audit, checkpoint gate open | `gate_opened_at`, `current_state: approved`, or `--from-recorded-intent` |
+| `/satellite-reject` | reject_or_halt | Checkpoint gate open | Per-site `halt_reason`, or stopped gate, or 0.4.0 intent plus discard receipt |
+| `/satellite-discard` | discard_update | Open update entry, no pending deploy, no pre-gate v2 run | Restored artifacts, reconciled site entry |
 | `/satellite-publish-cadence` | drip | At least one live or handed-off site | `drip_history` |
 | `/satellite-decommission` | teardown stage1 | Network live, `--confirm` | `current_state: tearing_down` |
 | `/satellite-decommission-stage2` | teardown stage2 | Cooldown elapsed | `current_state: archived` |

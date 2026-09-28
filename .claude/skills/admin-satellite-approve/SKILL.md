@@ -28,8 +28,16 @@ Approves the existing framework checkpoint for the satellite-network human gate.
 
 - `network_id`
 - `--max-network-spend <usd>` and `--max-account-spend <usd>`, required together only under the renderer ledger contract when an affected `new` site has no ready domain yet; approving them is approving the purchase caps.
+- `--from-recorded-intent <network_id>`: approve against the gate intent a 0.4.0 reject recorded on the last update cycle instead of operator re-review. Takes no caps flags.
 
-The command receives `network_id` as `$ARGUMENTS`.
+The command receives `network_id` as `$ARGUMENTS`, or `--from-recorded-intent` plus the network id.
+
+## Intent Approval
+
+`--from-recorded-intent` runs two independent steps; each is skipped when already done, so crash reruns are safe.
+
+1. While a checkpoint gate is pending: the script requires `gate_intent` on the last update cycle (`GATE_INTENT_MISSING` when absent), refuses `GATE_INTENT_MISMATCH` on the first difference between the cycle's open sites and the recorded site set or between current and recorded build-record/dist hashes, then delegates to the same approval as the normal path — readiness, TTL, review checks, purchase rules, gate resolve, state write. It never takes caps, so a cycle needing purchase caps still refuses `PURCHASE_CAPS_MISSING`; passing caps flags halts `FROM_RECORDED_INTENT_TAKES_NO_CAPS` before any write.
+2. While the intent is still set: it clears `gate_intent` only when the gate file is gone and state.md shows satellite-network-v2 bound to this network past `network-human-gate` with `phase_entered_at` after `recorded_at`. A remaining stopped gate refuses `INTENT_GATE_STOPPED`; any other leftover gate or a state.md that never advanced refuses `INTENT_CONSUME_BLOCKED`. Once the intent is consumed the invocation is a no-op success.
 
 ## Process
 

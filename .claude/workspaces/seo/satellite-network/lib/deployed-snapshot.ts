@@ -35,13 +35,22 @@ function walkFiles(rootPath: string): string[] {
   });
 }
 
-function hashTree(rootPath: string): string {
+// D1: the snapshot byte format ('relpath:digest' lines) is distinct from the
+// shared tree-hash format ('relpath NUL digest'); staged-tree verification must
+// use this one.
+export function snapshotTreeHash(rootPath: string, exclusions: readonly string[] = []): string {
   if (!existsSync(rootPath)) return sha256('');
-  const entries = walkFiles(rootPath).map((filePath) => {
-    const relPath = relative(rootPath, filePath).split(sep).join('/');
-    return `${relPath}:${sha256(readFileSync(filePath))}`;
-  });
+  const excluded = (relPath: string): boolean =>
+    exclusions.some((exclusion) => relPath === exclusion || relPath.startsWith(exclusion + '/'));
+  const entries = walkFiles(rootPath)
+    .map((filePath) => relative(rootPath, filePath).split(sep).join('/'))
+    .filter((relPath) => !excluded(relPath))
+    .map((relPath) => `${relPath}:${sha256(readFileSync(join(rootPath, relPath)))}`);
   return sha256(entries.sort().join('\n'));
+}
+
+function hashTree(rootPath: string): string {
+  return snapshotTreeHash(rootPath);
 }
 
 interface SnapshotPointer {
