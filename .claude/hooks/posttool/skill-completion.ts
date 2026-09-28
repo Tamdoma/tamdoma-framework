@@ -410,12 +410,11 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
   if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
     return;
   }
-  // F1: position resolves from the same snapshot even when the disposition
-  // blocks; a blocked disposition commits nothing and leaves the key unmarked.
-  const position = blueprintCommitPosition(input.handoff, phaseRead.resolution);
+  // F1: a blocked disposition commits nothing and leaves the key unmarked;
+  // position resolves from the same snapshot inside the fail-open boundary.
   if (verificationResult.disposition !== 'blocked') {
     try {
-      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, position);
+      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, blueprintCommitPosition(input.handoff, phaseRead.resolution));
     } catch (error) {
       console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
     }
