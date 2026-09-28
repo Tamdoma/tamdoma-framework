@@ -5,7 +5,7 @@ aliases:
   - admin-pbn-resume
   - pbn-resume
 description: |
-  Resumes halted satellite-network work or force-resets a non-live site from a known phase. Default mode requires current_state halted and re-enters the halted phase; force-reset mode calls scripts/force-reset.ts, which refuses live and handed-off sites, archives 08-audit/ into an event-indexed failure envelope, and appends a force_reset phase-log entry. Regenerates STATUS.html and never deletes failed evidence.
+  Resumes halted satellite-network work. Requires current_state halted and re-enters the halted phase. Regenerates STATUS.html and never deletes failed evidence.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -22,28 +22,22 @@ intent_id: resume
 
 # admin-satellite-resume
 
-Re-enters a halted site or resets failed deliverables into an archive envelope.
+Re-enters a halted site.
 
 ## Input
 
 - `network_id`
 - `site_id`
-- Optional `--from-phase <phase-id> --confirm-reset`
 
-The command receives `network_id`, `site_id`, and optional flags as `$ARGUMENTS`.
+The command receives `network_id` and `site_id` as `$ARGUMENTS`.
 
 ## Process
 
 1. Resolve the site ledger row.
-2. Default mode requires `current_state: halted` and re-enters the halted phase.
-3. Force-reset mode calls `scripts/force-reset.ts`.
-4. The script refuses `live` and `handed_off` sites, and refuses unknown phase ids with the allowed phase list.
-5. The script archives `08-audit/` to `08-audit.failed.event-<N>/`, where `<N>` is computed from the ledger event index immediately before append.
-6. The script appends a `force_reset` phase-log entry with event index `<N>`.
-7. Regenerate STATUS.html through the satellite-network wrapper.
+2. Requires `current_state: halted` and re-enters the halted phase.
+3. Regenerate STATUS.html through `cast-satellite-status-report`.
 
 ## Must Not
 
 - Delete failed evidence
-- Reset live or handed-off sites
 - Bypass checkpoint-gate state

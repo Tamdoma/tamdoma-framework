@@ -25,6 +25,3 @@ export function siteArtifactRoot(networkId: string, siteId: string): string {
   return join(networkArtifactRoot(networkId), siteId);
 }
 
-export function forceResetLockPath(networkId: string): string {
-  return join(networkControlRoot(networkId), '.force-reset.lock');
-}

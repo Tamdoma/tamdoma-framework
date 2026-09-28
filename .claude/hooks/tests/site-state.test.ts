@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
-import { canForceResetSiteState, canTransitionSiteState, SITE_STATE_TRANSITIONS } from '../../workspaces/seo/satellite-network/lib/site-state';
+import { canTransitionSiteState, SITE_STATE_TRANSITIONS } from '../../workspaces/seo/satellite-network/lib/site-state';
 import { writeHaltReasons, writeHandoffState, writeSiteDomain, writeSiteState } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { afterAll, test, expect } from 'bun:test';
@@ -83,14 +83,6 @@ test('canTransitionSiteState allows declared edges and refuses undeclared ones',
   expect(canTransitionSiteState('halted', 'building'), 'halted -> building must be allowed').toBe(true);
   expect(canTransitionSiteState('archived', 'halted'), 'archived is terminal and must refuse halted').toBe(false);
   expect(canTransitionSiteState('invented', 'built'), 'unknown source state must be refused').toBe(false);
-});
-
-test('canForceResetSiteState permits states with a building edge and refuses delivered or terminal states', () => {
-  expect(canForceResetSiteState('planned'), 'planned -> building must permit force reset').toBe(true);
-  expect(canForceResetSiteState('halted'), 'halted -> building must permit force reset').toBe(true);
-  expect(canForceResetSiteState('live'), 'live must refuse force reset').toBe(false);
-  expect(canForceResetSiteState('handed_off'), 'handed_off must refuse force reset').toBe(false);
-  expect(canForceResetSiteState('archived'), 'archived must refuse force reset').toBe(false);
 });
 
 test('writeSiteState advances a site along a declared edge and stamps timestamps', async () => {
