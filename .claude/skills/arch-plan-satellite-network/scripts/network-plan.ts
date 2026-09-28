@@ -72,6 +72,11 @@ const USAGE = 'bun network-plan.ts --config <path> --control-root <dir> --artifa
 const TMP_SUFFIX = '.plan-tmp';
 
 interface ParentChildRules {
+  _selection?: {
+    provider_review?: 'seeded-hash-round-robin';
+    service_city?: 'seeded-hash-round-robin';
+    _note?: string;
+  };
   site_types: Record<string, { parents: Partial<Record<PageKind, string>> }>;
 }
 
