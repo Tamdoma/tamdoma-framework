@@ -227,8 +227,8 @@ interface BriefFields {
   subject?: string;
 }
 
-function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKind: string): BriefFields {
-  return { slug, page_kind: pageKind, url_path: '/' + slug, title };
+function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKind: string, subject?: string): BriefFields {
+  return { slug, page_kind: pageKind, url_path: '/' + slug, title, ...(subject === undefined ? {} : { subject }) };
 }
 
 function sitemapFields(inputs: SiteInputs, slug: string): BriefFields {
@@ -343,7 +343,8 @@ function resolveSiteIdeas(
   for (const entry of nonRejected) {
     const idea = entry.idea;
     if (idea.kind === 'dilutor_refresh') continue;
-    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? slugify(idea.title)) : idea.slug;
+    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? idea.slug) : idea.slug;
+    if (!slug) halt('PREP_SITEMAP_PAGE_MISSING', idea.idea_id);
     pageIdeas.set(slug, [...(pageIdeas.get(slug) ?? []), entry]);
   }
 
@@ -352,7 +353,8 @@ function resolveSiteIdeas(
   for (const entry of pending) {
     const idea = entry.idea;
     if (idea.kind === 'dilutor_refresh') continue;
-    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? slugify(idea.title)) : idea.slug;
+    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? idea.slug) : idea.slug;
+    if (!slug) halt('PREP_SITEMAP_PAGE_MISSING', idea.idea_id);
     const evidence = evidenceFor(siteRootAbs, slug);
     if (evidencedIds(evidence, cycleId).has(idea.idea_id)) continue;
     if (idea.kind === 'new_article') {
@@ -409,7 +411,7 @@ function resolveSiteIdeas(
           };
         })()
       : isNew
-        ? fallbackFields(inputs, slug, (pendingForSlug[0].idea as { title?: string }).title ?? slug, (pendingForSlug[0].idea as { page_kind?: string }).page_kind ?? 'article')
+        ? fallbackFields(inputs, slug, (pendingForSlug[0].idea as { title?: string }).title ?? slug, (pendingForSlug[0].idea as { page_kind?: string }).page_kind ?? 'article', (pendingForSlug[0].idea as { subject?: string }).subject)
         : sitemapFields(inputs, slug);
     const unit = unitFor(siteId, slug, fields.page_kind, networkRel, exists);
     out.units.push(unit);

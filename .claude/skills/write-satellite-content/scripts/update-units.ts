@@ -45,10 +45,10 @@ export function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
 }
 
-// The slug a page idea resolves to; new articles plan theirs, the rest carry it.
+// The slug a page idea resolves to; new articles plan or author theirs, the rest carry it.
 export function ideaSlug(entry: CycleIdea): string {
   return entry.idea.kind === 'new_article'
-    ? (entry.planned_slug ?? slugify(entry.idea.title))
+    ? ((entry.planned_slug ?? entry.idea.slug) as string)
     : (entry.idea as { slug: string }).slug;
 }
 
