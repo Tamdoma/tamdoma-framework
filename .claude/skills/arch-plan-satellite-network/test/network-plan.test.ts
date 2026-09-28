@@ -502,36 +502,67 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
     testSite('site-3', 'info_or_blog', 'Naperville')
   ]);
   const configPath = await setupNetwork(config);
+  const poolPath = join(poolsDir, 'page-records.json');
+  // Spare groups keep every redraw feasible whichever records the staged peer
+  // claims: each spare group carries enough articles to fill a site's need.
+  const recordPool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: PageRecord[] };
+  for (let group = 0; group < 8; group += 1) {
+    const groupName = 'spare-group-' + String(group);
+    recordPool.records.push({
+      record_id: 'spare-topic_hub-' + String(group),
+      subject: 'spare topic hub ' + String(group),
+      title: 'Spare Topic Hub ' + String(group),
+      slug: 'spare-topic-hub-' + String(group),
+      group: groupName,
+      page_kind: 'topic_hub',
+      route_key: 'default'
+    });
+    for (let i = 0; i < 8; i += 1) {
+      recordPool.records.push({
+        record_id: 'spare-article-' + String(group) + '-' + String(i),
+        subject: 'spare article ' + String(group) + ' ' + String(i),
+        title: 'Spare Article ' + String(group) + ' ' + String(i),
+        slug: 'spare-article-' + String(group) + '-' + String(i),
+        group: groupName,
+        page_kind: 'article',
+        route_key: 'default'
+      });
+    }
+  }
+  writeJson(poolPath, recordPool);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  const site1SitemapBytes = readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'));
   const recordIds = (bytes: Buffer): Set<string> =>
     new Set(
       (JSON.parse(bytes.toString('utf8')) as { pages: Array<{ record_id?: string }> }).pages
         .map((page) => page.record_id)
         .filter((id): id is string => id !== undefined)
     );
-  const site1Ids = recordIds(site1SitemapBytes);
-  expect(site1Ids.size > 0, 'site-1 should hold drawn record_ids').toBe(true);
-  const poolPath = join(poolsDir, 'page-records.json');
+  // The peer sorts after both affected sites and its staged sitemap holds
+  // site-1's records, so a config-order exclusion lets site-1 redraw them.
+  const site3SitemapPath = join(artifactRoot, 'site-3', '03-ia/sitemap.json');
+  writeFileSync(site3SitemapPath, readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')));
+  const peerSitemapBytes = readFileSync(site3SitemapPath);
+  const peerIds = recordIds(peerSitemapBytes);
+  expect(peerIds.size > 0, 'the staged peer should hold drawn record_ids').toBe(true);
   const poolBytes = readFileSync(poolPath);
   await pushCycle('cycle-1', [
-    { site_id: 'site-2', state: 'open', ideas: [] },
-    { site_id: 'site-3', state: 'open', ideas: [] }
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
   ]);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-  expect(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')).equals(site1SitemapBytes), 'the unaffected peer keeps its sitemap byte-identical').toBe(true);
+  expect(readFileSync(site3SitemapPath).equals(peerSitemapBytes), 'the unaffected peer keeps its sitemap byte-identical').toBe(true);
+  const site1Ids = recordIds(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')));
   const site2Ids = recordIds(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json')));
-  const site3Ids = recordIds(readFileSync(join(artifactRoot, 'site-3', '03-ia/sitemap.json')));
-  expect(site2Ids.size > 0 && site3Ids.size > 0, 'both affected sites should draw record-backed pages').toBe(true);
-  for (const id of site2Ids) {
-    expect(!site1Ids.has(id), 'site-2 must not redraw a peer record: ' + id).toBe(true);
-  }
-  for (const id of site3Ids) {
-    expect(!site1Ids.has(id), 'site-3 must not redraw a peer record: ' + id).toBe(true);
-    expect(!site2Ids.has(id), 'site-3 must not redraw a site-2 record: ' + id).toBe(true);
+  expect(site1Ids.size > 0 && site2Ids.size > 0, 'both affected sites should draw record-backed pages').toBe(true);
+  for (const id of site1Ids) {
+    expect(!peerIds.has(id), 'site-1 must not redraw a peer record: ' + id).toBe(true);
   }
   for (const id of site2Ids) {
-    expect(!site3Ids.has(id), 'site-2 must not redraw a site-3 record: ' + id).toBe(true);
+    expect(!peerIds.has(id), 'site-2 must not redraw a peer record: ' + id).toBe(true);
+    expect(!site1Ids.has(id), 'site-2 must not redraw a site-1 record: ' + id).toBe(true);
+  }
+  for (const id of site1Ids) {
+    expect(!site2Ids.has(id), 'site-1 must not redraw a site-2 record: ' + id).toBe(true);
   }
   const before = artifactBytes();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });

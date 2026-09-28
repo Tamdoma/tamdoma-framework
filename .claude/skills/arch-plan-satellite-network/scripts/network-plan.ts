@@ -548,9 +548,20 @@ async function planSites(
   const perSite = new Map<string, AffectedPlanState>();
   const peers = new Map<string, PeerPlanState>();
   const blacklist: BlacklistCell[] = [];
-  // Record ids are one-use-per-network (D10): peer frozen pages plus every
-  // record id drawn by earlier affected sites in config order are excluded.
+  // Record ids are one-use-per-network (D10): every non-affected site's frozen
+  // record ids are collected up front so a peer ordered after an affected site
+  // still blocks redraws; only affected-after-affected exclusion follows config
+  // order. A missing sitemap halts like peerState; a missing record_id key means
+  // no exclusion.
   const peerRecordIds = new Set<string>();
+  for (const configSite of config.sites) {
+    if (affectedSet.has(configSite.site_id)) continue;
+    const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
+    if (!existsSync(sitemapPath)) halt('PLAN_PEER_INPUT_MISSING', configSite.site_id + ': ' + sitemapPath);
+    for (const page of readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING').pages) {
+      if (page.record_id !== undefined) peerRecordIds.add(page.record_id);
+    }
+  }
   const drawnRecordIds = new Set<string>();
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
@@ -558,7 +569,6 @@ async function planSites(
       const peer = peerState(ledger, cli.artifactRoot, siteId);
       peers.set(siteId, peer);
       blacklist.push(peer.personaCell);
-      for (const recordId of peer.recordIds) peerRecordIds.add(recordId);
       continue;
     }
     const site = effectiveSite(config, siteId);
