@@ -41,8 +41,8 @@ When opening a frame, rewrite the same root sentinel operation with `_schema_ver
 4. Write the root sentinel frame and stamp `_schema_version: "1.1.0"` in the same operation.
 5. Activate the callee workspace with `/admin-activate-workspace <package>/<blueprint>`.
 6. Immediately re-read `/.spec/orchestrator/state.md` and verify the frame still matches the caller and callee fields. If it was dropped or changed, halt and repair before spawning anything.
-7. Drive the callee blueprint normally through its own checkpoints and verification. A callee final-phase git signal must finish before restoring the caller.
-8. Restore the caller workspace and caller phase after the callee final-phase signal handling settles. Record an excursion summary for the caller return checkpoint, then clear `blueprint_call: null`.
+7. Drive the callee blueprint normally through its own checkpoints and verification. The callee's final-phase completion commits its declared step outputs synchronously at completion; that step commit must finish before restoring the caller.
+8. Restore the caller workspace and caller phase after the callee final-phase step commit finishes. Record an excursion summary for the caller return checkpoint, then clear `blueprint_call: null`.
 
 ## Abort Rule
 

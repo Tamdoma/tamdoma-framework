@@ -26,7 +26,7 @@ export interface StepCommitArgs {
 const GIT_TIMEOUT_MS = 2_000;
 const LOCK_RETRY_ATTEMPTS = 3;
 const LOCK_RETRY_SLEEP_MS = 150;
-const UNCOMMITTED: { committed: false; sha: null } = { committed: false, sha: null };
+const UNCOMMITTED: { committed: false; sha: null } = Object.freeze({ committed: false, sha: null });
 
 // .spec/ or .temp/ rooted outputs are never committed by design.
 const BLOCKLIST_PATTERNS: RegExp[] = [
@@ -113,6 +113,12 @@ function logGitFailure(args: string, result: GitResult<unknown>): void {
 
 // Normalize, blocklist, and dedupe declared output paths. Trailing slashes are
 // stripped after the blocklist test so root-level blocks still apply.
+// Literal pathspec: keeps glob metacharacters ('[', '*') in declared output
+// filenames from over-matching sibling paths in git status/add/commit.
+function literal(path: string): string {
+  return ':(literal)' + path;
+}
+
 function normalizeDeclared(paths: string[]): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -148,7 +154,7 @@ export function commitStepOutputs(args: StepCommitArgs): { committed: boolean; s
       return UNCOMMITTED;
     }
 
-    const status = runWithLockRetry(() => gitStatusPorcelain(declared));
+    const status = runWithLockRetry(() => gitStatusPorcelain(declared.map(literal)));
     if (!status.ok) {
       logGitFailure(`status --porcelain -- <${declared.length} declared paths>`, status);
       return UNCOMMITTED;
@@ -166,12 +172,12 @@ export function commitStepOutputs(args: StepCommitArgs): { committed: boolean; s
     const subject = sanitizeCommitMessage(
       buildStepCommitSubject(args.blueprint, args.skill, args.step, args.index, args.total));
 
-    const add = runWithLockRetry(() => gitStageFiles(files, GIT_TIMEOUT_MS));
+    const add = runWithLockRetry(() => gitStageFiles(files.map(literal), GIT_TIMEOUT_MS));
     if (!add.ok) {
       logGitFailure(`add -- <${files.length} files>`, add);
       return UNCOMMITTED;
     }
-    const commit = runWithLockRetry(() => gitCommitOnly(subject, files));
+    const commit = runWithLockRetry(() => gitCommitOnly(subject, files.map(literal)));
     if (!commit.ok) {
       logGitFailure(`commit --only -m <subject> -- <${files.length} files>`, commit);
       return UNCOMMITTED;

@@ -366,22 +366,25 @@ interface SkillCompletionInput {
 }
 
 function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): void {
-  try {
-    commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, {
-      blueprint: null,
-      step: input.skillName,
-      index: 0,
-      total: 0
-    });
-  } catch (error) {
-    console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
-  }
   const verificationResult = evaluateVerificationDisposition({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
     handoff: input.handoff,
     handoffPath: input.handoffPath || null
   });
+  // F1: a blocked disposition commits nothing; the commit key stays unmarked.
+  if (verificationResult.disposition !== 'blocked') {
+    try {
+      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, {
+        blueprint: null,
+        step: input.skillName,
+        index: 0,
+        total: 0
+      });
+    } catch (error) {
+      console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+    }
+  }
   processProgression({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
@@ -407,10 +410,15 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
   if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
     return;
   }
-  try {
-    commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, blueprintCommitPosition(input.handoff, phaseRead.resolution));
-  } catch (error) {
-    console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+  // F1: position resolves from the same snapshot even when the disposition
+  // blocks; a blocked disposition commits nothing and leaves the key unmarked.
+  const position = blueprintCommitPosition(input.handoff, phaseRead.resolution);
+  if (verificationResult.disposition !== 'blocked') {
+    try {
+      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, position);
+    } catch (error) {
+      console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+    }
   }
   processProgression({
     skillName: input.skillName.toLowerCase(),

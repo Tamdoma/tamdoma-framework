@@ -358,3 +358,16 @@ test('disabled config: runs no git, marks nothing, prints nothing', () => {
   expect(r2.committed, 'key must commit after re-enable (was never marked)').toBe(true);
   expect(committedFiles()).toEqual(['disabled/f.txt']);
 });
+
+test('literal pathspecs: bracket filename commits exactly the declared file', () => {
+  // F1/B-N3: 'out-lit/[draft].txt' must not glob-match 'out-lit/d.txt'.
+  fs.mkdirSync(path.join(tmpDir, 'out-lit'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'out-lit', '[draft].txt'), 'draft\n');
+  fs.writeFileSync(path.join(tmpDir, 'out-lit', 'd.txt'), 'sibling\n');
+
+  const r = stepCommit('literal-bracket', ['out-lit/[draft].txt']);
+  expect(r.committed, 'bracket filename should commit').toBe(true);
+  expect(committedFiles(), 'exactly the declared file').toEqual(['out-lit/[draft].txt']);
+  expect(porcelain().some(l => l.includes('out-lit/d.txt')),
+    'glob sibling stays uncommitted').toBe(true);
+});
