@@ -1,0 +1,554 @@
+#!/usr/bin/env bun
+// one-client-link e2e runner: drives the real stage CLIs end to end inside a
+// synthesized project root and prints one JSON report line. Invoked by
+// one-client-link-e2e.test.ts with argv: <worktree> <runRoot>. Env:
+// CLAUDE_PROJECT_DIR=<runRoot>, TAMDOMA_TEST_SPEC_ROOT=<runRoot>/.spec.
+//
+// Pipeline: init.ts -> network-plan.ts (twice, frozen now, byte-compare) ->
+// prepare-briefs.ts -> assemble-page.ts per brief (checked-in fixture bodies
+// stand in for the writer) -> finalize-network.ts -> verify-network.ts ->
+// frozen render.js per site -> check-link-payload.ts per site.
+
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { parse as parseHtml } from 'node-html-parser';
+
+const WORKTREE = resolve(process.argv[2] as string);
+const RUN_ROOT = realpathSync(process.argv[3] ?? mkdtempSync(join(tmpdir(), 'one-client-link-e2e-')));
+process.env.CLAUDE_PROJECT_DIR = RUN_ROOT;
+process.env.TAMDOMA_TEST_SPEC_ROOT = join(RUN_ROOT, '.spec');
+
+const NETWORK_ID = 'one-client-link-e2e-2026-q2';
+const NOW = '2026-06-14T12:00:00.000Z';
+const CITY_TUCSON = 'Tucson';
+const CITY_ABQ = 'Albuquerque';
+const REGION = 'Arizona';
+const CLIENT_NAME = 'Sonoran Flow Plumbing';
+const CLIENT_URL = 'https://sonoranflow.example';
+const FACT_SOURCE_URL = 'https://sonoranflow.example/methodology';
+const FIXTURES = join(WORKTREE, '.claude', 'skills', 'arch-plan-satellite-network', 'test', 'fixtures', 'one-client-link-e2e');
+const SCRIPTS = join(WORKTREE, '.claude', 'skills');
+const CONTROL_ROOT = join(RUN_ROOT, '.spec', 'workspaces', 'seo', 'satellite-network', NETWORK_ID);
+const ARTIFACT_ROOT = join(RUN_ROOT, 'seo', 'satellite-network', NETWORK_ID);
+const POOLS_DIR = join(ARTIFACT_ROOT, '00-network', 'pools');
+
+type Json = Record<string, unknown>;
+const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
+const writeJson = (file: string, value: unknown): void => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+};
+const fail = (message: string): never => { throw new Error('E2E_FAIL: ' + message); };
+
+function runStep(cmd: string[], cwd: string, label: string): { code: number; stdout: string; stderr: string } {
+  const proc = spawnSync(process.execPath, cmd, {
+    cwd,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: RUN_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: join(RUN_ROOT, '.spec'),
+    },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const stdout = proc.stdout.toString();
+  const stderr = proc.stderr.toString();
+  if (proc.status !== 0) fail(label + ' exit ' + proc.status + ': ' + stderr.slice(0, 2000) + ' ' + stdout.slice(0, 2000));
+  return { code: proc.status ?? 1, stdout, stderr };
+}
+
+// ---------- fixture data ----------
+
+const SLUG_WORDS = [
+  'amber', 'basin', 'cedar', 'dove', 'ember', 'flint', 'grove', 'harbor',
+  'iris', 'juniper', 'keel', 'lark', 'mesa', 'navajo', 'ocotillo', 'pinyon',
+  'quail', 'rimrock', 'sage', 'tumbleweed', 'umbra', 'vista', 'willow', 'yucca',
+  'zephyr', 'adobe', 'bell', 'canyon', 'drift', 'echo', 'frost', 'grain',
+  'hollow', 'inlet', 'jasper', 'knoll', 'lumen', 'mira', 'nimbus', 'orbit',
+];
+
+const PROVIDER_NAMES = [
+  CLIENT_NAME,
+  'Adobe Drain Works',
+  'Tucson Pipe Pros',
+  'Catalina Water Works',
+  'Rincon Plumbing',
+  'Copper State Plumbing',
+  'Pima County Plumbing',
+  'Sabino Canyon Plumbing',
+];
+
+const NEIGHBORHOODS = ['civano', 'dunbar spring', 'elvira', 'flowing wells', 'glen heights', 'hedrick acres', 'menlo park', 'rite ranch'];
+
+interface SiteSpec {
+  site_id: string;
+  site_type: string;
+  city: string;
+  domain: string;
+}
+
+const SITES: SiteSpec[] = [
+  { site_id: 'site-1', site_type: 'partner_business', city: CITY_TUCSON, domain: 'valleyrouteplumbing.example' },
+  { site_id: 'site-2', site_type: 'review_or_comparison', city: CITY_TUCSON, domain: 'tucsonplumbingscout.example' },
+  { site_id: 'site-3', site_type: 'info_or_blog', city: CITY_ABQ, domain: 'riograndepipenotes.example' },
+  { site_id: 'site-4', site_type: 'partner_business', city: CITY_TUCSON, domain: 'desertflowservices.example' },
+  { site_id: 'site-5', site_type: 'partner_business', city: CITY_TUCSON, domain: 'catalinapipeco.example' },
+  { site_id: 'site-6', site_type: 'info_or_blog', city: CITY_ABQ, domain: 'highdesertplumb.example' },
+];
+
+function buildConfig(): Json {
+  const example = readJson<Json>(join(WORKTREE, '.claude', 'workspaces', 'seo', 'satellite-network', 'examples', 'satellite-network-config.example.json'));
+  const config = { ...example } as Json;
+  config.network_id = NETWORK_ID;
+  config.client = {
+    ...(example.client as Json),
+    name: CLIENT_NAME,
+    industry: 'plumbing',
+    primary_site: CLIENT_URL,
+  };
+  config.geography = { country: 'US', region: REGION, city: CITY_TUCSON, service_area: [CITY_TUCSON, CITY_ABQ] };
+  const strategy = { ...(example.strategy as Json) };
+  strategy.site_type_distribution = { partner_business: 3, info_or_blog: 2, review_or_comparison: 1, local_qa: 0 };
+  config.strategy = strategy;
+  config.anchor_distribution = { branded: 4 / 6, partial_match: 1 / 6, naked: 1 / 6, exact_match: 0 };
+  config.dilutor_count_range = { min: 1, max: 1 };
+  config.picker_seed = NETWORK_ID;
+  config.per_site_overrides = [];
+  config.sites = SITES.map((site) => ({
+    site_id: site.site_id,
+    site_type: site.site_type,
+    working_title: site.site_id + ' fixture site',
+    persona_angle: 'fixture publisher',
+    target_city: site.city,
+    target_keywords: ['fixture plumbing keyword'],
+    domain: { mode: 'new', preferred_name: site.domain },
+    ...(site.site_type === 'partner_business'
+      ? {
+          entity_intake: {
+            streetAddress: '12 fixture way',
+            addressLocality: site.city,
+            addressRegion: 'AZ',
+            addressCountry: 'US',
+            postalCode: '85701',
+            telephone: '+1-520-555-0142',
+            geo: { latitude: 32.2, longitude: -110.9 },
+            openingHours: 'Mo-Fr 08:00-17:00',
+            priceRange: '$$',
+            relationship_to_client: 'authorized_partner',
+            authorization_note: 'fixture',
+          },
+        }
+      : {}),
+  }));
+  return config;
+}
+
+function writeProviders(): void {
+  writeJson(join(ARTIFACT_ROOT, '00-network', 'providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    active: true,
+    client: { name: CLIENT_NAME, website: CLIENT_URL },
+    geographies: [
+      {
+        target_city: CITY_TUCSON,
+        providers: PROVIDER_NAMES.map((name, index) => ({
+          name,
+          website: { value: 'https://provider' + index + '.example', source_url: 'https://src.example/w' + index, observed_at: '2026-01-01' },
+          city: { value: CITY_TUCSON, source_url: 'https://src.example/city', observed_at: '2026-01-01' },
+          google_rating: { value: 4.9 - index * 0.1, source_url: 'https://src.example/r' + index, observed_at: '2026-01-01' },
+          google_review_count: { value: 900 - index * 10, source_url: 'https://src.example/c' + index, observed_at: '2026-01-01' },
+          facts: index === 0
+            ? [{ claim: 'dispatch zones 1 2 3 4 5 6 7 8 cover the valley', source_url: FACT_SOURCE_URL, observed_at: '2026-01-05' }]
+            : index === 1
+              ? [{ claim: 'dispatch zones 1 2 3 4 5 6 7 8 tracked county wide', source_url: 'https://provider1.example/rankings', observed_at: '2026-01-05' }]
+              : [],
+        })),
+        ranking: {
+          criterion: 'google_review_count',
+          direction: 'desc',
+          evidence: PROVIDER_NAMES.map((name, index) => ({ provider: name, value: 900 - index * 10, source_url: 'https://src.example/e' + index, observed_at: '2026-01-01' })),
+          order: PROVIDER_NAMES,
+        },
+      },
+    ],
+  });
+}
+
+function writeCitations(): void {
+  writeJson(join(ARTIFACT_ROOT, '00-network', 'citations.json'), {
+    citations: SLUG_WORDS.map((word, index) => ({
+      url: 'https://authority-' + word + '.example/entry-' + index,
+      title: 'plumbing authority note ' + word,
+    })),
+  });
+}
+
+function writeGenericPools(): void {
+  writeJson(join(POOLS_DIR, 'name-topics.json'), { topics: ['plumbing', 'drains', 'pipes', 'fixtures', 'waterlines', 'sewers'] });
+  writeJson(join(POOLS_DIR, 'qa-questions.json'), { questions: [] });
+  writeJson(join(POOLS_DIR, 'qa-topics.json'), { topics: [] });
+  for (const city of [CITY_TUCSON, CITY_ABQ]) {
+    const key = city.toLowerCase() + '-' + REGION.toLowerCase();
+    writeJson(join(POOLS_DIR, 'neighborhoods', key + '.json'), { neighborhoods: NEIGHBORHOODS });
+    writeJson(join(POOLS_DIR, 'qa-geo-scopes', key + '.json'), { scopes: ['north side ' + city.toLowerCase(), 'south side ' + city.toLowerCase()] });
+  }
+}
+
+// ---------- main ----------
+
+async function main(): Promise<void> {
+  mkdirSync(RUN_ROOT, { recursive: true });
+  symlinkSync(join(WORKTREE, '.claude'), join(RUN_ROOT, '.claude'), 'dir');
+  mkdirSync(CONTROL_ROOT, { recursive: true });
+  mkdirSync(ARTIFACT_ROOT, { recursive: true });
+  const cfg = buildConfig();
+  writeJson(join(RUN_ROOT, 'config.json'), cfg);
+  writeJson(join(CONTROL_ROOT, 'satellite-network-config.json'), cfg);
+
+  const { sha256, stableJsonForHash } = await import(join(WORKTREE, '.claude/hooks/infrastructure/hash-canonical.ts'));
+  const { networkPoolPaths } = await import(join(WORKTREE, '.claude/workspaces/seo/satellite-network/lib/pool-paths.ts'));
+  const { siteSeed, runInit } = await import(join(WORKTREE, '.claude/skills/arch-plan-satellite-network/scripts/init.ts'));
+  const { runPlan } = await import(join(WORKTREE, '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts'));
+  const { generatePersona } = await import(join(WORKTREE, '.claude/skills/arch-define-entity/scripts/generate-persona.ts'));
+  const { requiredPoolCounts } = await import(join(WORKTREE, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts'));
+  const weaver = await import(join(WORKTREE, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts'));
+
+  writeProviders();
+  writeCitations();
+  writeGenericPools();
+
+  // Probe personas (same invocation order as network-plan) so slug pools are
+  // sized to the real draw, then write every needed slug pool.
+  const configHash = sha256(stableJsonForHash(cfg as never));
+  const namePoolDir = join(WORKTREE, '.claude', 'skills', 'arch-define-entity', 'data', 'name-pools');
+  const geoOf = (site: SiteSpec) => ({ city: site.city, region: REGION, country: 'US' });
+  const blacklist: { brand_archetype: string; temperament: string }[] = [];
+  const personas = new Map<string, { persona_id: string; brand_archetype: string }>();
+  for (const site of SITES) {
+    const dir = join(RUN_ROOT, 'probe', site.site_id);
+    mkdirSync(dir, { recursive: true });
+    const geo = geoOf(site);
+    generatePersona({
+      $schema: 'handoff-v1',
+      inputs: {
+        niche: 'plumbing',
+        geography: geo.city + ', ' + geo.region,
+        site_type: site.site_type as never,
+        seed: siteSeed(configHash, site.site_id),
+        archetype_blacklist: blacklist,
+        pool_paths: { ...networkPoolPaths(ARTIFACT_ROOT, geo), name_pool_dir: namePoolDir },
+      },
+      outputs: { persona_path: join(dir, 'persona.json'), log_path: join(dir, 'log.json') },
+    } as never);
+    const persona = readJson<{ persona_id: string; brand_archetype: string; temperament: string }>(join(dir, 'persona.json'));
+    blacklist.push({ brand_archetype: persona.brand_archetype, temperament: persona.temperament });
+    personas.set(site.site_id, persona);
+  }
+
+  for (const site of SITES) {
+    const geo = geoOf(site);
+    const persona = personas.get(site.site_id)!;
+    const input = {
+      site_type: site.site_type as never,
+      niche: 'plumbing',
+      geography: geo,
+      seed: siteSeed(configHash, site.site_id),
+      persona_path: join(RUN_ROOT, 'probe', site.site_id, 'persona.json'),
+      providers_path: join(ARTIFACT_ROOT, '00-network', 'providers.json'),
+      pool_paths: { ...networkPoolPaths(ARTIFACT_ROOT, geo), name_pool_dir: namePoolDir },
+    };
+    for (const need of requiredPoolCounts(input, persona as never)) {
+      if (need.pool !== 'slug' || need.page_kind === null || need.route_key === null) continue;
+      const file = join(POOLS_DIR, 'slug-pools', need.page_kind, need.route_key + '.json');
+      const existing = existsSync(file) ? readJson<{ slugs: string[] }>(file).slugs.length : 0;
+      if (existing >= need.count + 4) continue;
+      writeJson(file, {
+        slugs: SLUG_WORDS.slice(0, need.count + 4).map((word) => need.page_kind!.replace(/_/g, '-') + '-' + word),
+      });
+    }
+  }
+
+  spawnSync('git', ['init', '-q'], { cwd: RUN_ROOT });
+
+  // Stage 1+2: init then network-plan with a frozen timestamp.
+  await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+  await runPlan({ config: join(CONTROL_ROOT, 'satellite-network-config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+
+  interface LinkPlanPage { slug: string; page_kind: string; client_link?: { url: string; anchor_type: string; anchor_text: string; position: string } }
+  interface LinkPlan {
+    client_url: string;
+    site_placement: string;
+    rank_topn_slug?: string;
+    anchor_summary: Record<string, number>;
+    pages: LinkPlanPage[];
+  }
+  const linkPlanPath = (siteId: string): string => join(ARTIFACT_ROOT, siteId, '04-content', 'link-plan.json');
+  const sitemapPath = (siteId: string): string => join(ARTIFACT_ROOT, siteId, '03-ia', 'sitemap.json');
+  const linkPlans = new Map<string, LinkPlan>();
+  const sitemaps = new Map<string, { pages: { slug: string; page_kind: string; url_path: string }[] }>();
+  const planBytes = new Map<string, string>();
+  for (const site of SITES) {
+    linkPlans.set(site.site_id, readJson<LinkPlan>(linkPlanPath(site.site_id)));
+    sitemaps.set(site.site_id, readJson(sitemapPath(site.site_id)));
+    planBytes.set(site.site_id + '/link-plan', readFileSync(linkPlanPath(site.site_id), 'utf8'));
+    planBytes.set(site.site_id + '/sitemap', readFileSync(sitemapPath(site.site_id), 'utf8'));
+  }
+
+  // AC1 placement mix: ceil(6/5) footers over non-review sites, every review
+  // site rank, the rest home.
+  const placements = [...linkPlans.values()].map((plan) => plan.site_placement);
+  const count = (placement: string): number => placements.filter((entry) => entry === placement).length;
+  if (count('footer') !== 2 || count('rank') !== 1 || count('home') !== 3) {
+    fail('placement mix ' + JSON.stringify(placements));
+  }
+  const rankSiteId = SITES.find((site) => linkPlans.get(site.site_id)!.site_placement === 'rank')!.site_id;
+  const rankSlug = linkPlans.get(rankSiteId)!.rank_topn_slug;
+  if (typeof rankSlug !== 'string' || rankSlug.length === 0) fail('rank plan lacks rank_topn_slug');
+  const footerIds = SITES.filter((site) => linkPlans.get(site.site_id)!.site_placement === 'footer').map((site) => site.site_id);
+  const homeIds = SITES.filter((site) => linkPlans.get(site.site_id)!.site_placement === 'home').map((site) => site.site_id);
+  const partialHomeIds = homeIds.filter((siteId) =>
+    linkPlans.get(siteId)!.pages.some((page) => page.client_link?.anchor_type === 'partial_match')
+  );
+  if (partialHomeIds.length !== 1) fail('expected one partial_match home site, got ' + JSON.stringify(partialHomeIds));
+
+  // AC3: identical rerun must be byte-stable on the emitted plan artifacts.
+  await runPlan({ config: join(CONTROL_ROOT, 'satellite-network-config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+  for (const site of SITES) {
+    if (readFileSync(linkPlanPath(site.site_id), 'utf8') !== planBytes.get(site.site_id + '/link-plan')) {
+      fail('link-plan.json changed on rerun: ' + site.site_id);
+    }
+    if (readFileSync(sitemapPath(site.site_id), 'utf8') !== planBytes.get(site.site_id + '/sitemap')) {
+      fail('sitemap.json changed on rerun: ' + site.site_id);
+    }
+  }
+
+  // Stage: prepare-briefs (real CLI; spawns batch-lane).
+  runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'prepare-briefs.ts'), NETWORK_ID], RUN_ROOT, 'prepare-briefs');
+
+  // Writer stand-in: fixture bodies + computed evidence drafts, then the real
+  // assemble-page.ts per brief. Injection and hash math mirror assemble's so
+  // the bound body hash validates post-assembly.
+  const partialText = readJson<{ client_anchor_text: string }>(join(FIXTURES, 'client-anchor-text.json')).client_anchor_text;
+  // Interpolated lowercase so the title never forms a capitalized run that
+  // the proper-noun scan would flag; the writer constraint under test is the
+  // link/dilutor machinery, not title echoing.
+  const fixtureBody = (name: string, title: string): string =>
+    readFileSync(join(FIXTURES, name), 'utf8').split('{{TITLE}}').join(title.toLowerCase());
+  let assembledPages = 0;
+  const bodyDir = join(RUN_ROOT, 'writer-bodies');
+  mkdirSync(bodyDir, { recursive: true });
+  for (const site of SITES) {
+    const briefsDir = join(ARTIFACT_ROOT, site.site_id, '04-content', 'briefs');
+    const briefFiles = readdirSync(briefsDir).filter((name) => name.endsWith('.json')).sort();
+    for (const file of briefFiles) {
+      const briefPath = join(briefsDir, file);
+      const brief = readJson<{
+        site_id: string; slug: string; page_kind: string; url_path: string; title: string;
+        client_link?: { url: string; anchor_type: string; anchor_text: string; position: string };
+        dilutors: { url: string; title: string }[];
+      }>(briefPath);
+      const isRankPage = site.site_id === rankSiteId && brief.slug === rankSlug;
+      const body = isRankPage
+        ? fixtureBody('body-topn-client.md', brief.title)
+        : brief.client_link !== undefined && brief.client_link.position === 'body'
+          ? fixtureBody('body-home-client.md', brief.title)
+          : brief.page_kind === 'topn_list'
+            ? fixtureBody('body-topn.md', brief.title)
+            : brief.page_kind === 'provider_review' || brief.page_kind === 'comparison'
+              ? fixtureBody('body-review.md', brief.title)
+              : fixtureBody('body-generic.md', brief.title);
+      const effectiveLink =
+        brief.client_link !== undefined && brief.client_link.position === 'body'
+          ? { ...brief.client_link, anchor_text: weaver.effectiveClientAnchor(brief.client_link as never, partialText) }
+          : undefined;
+      const linked = weaver.injectClientLink(body, {
+        slug: brief.slug,
+        page_kind: brief.page_kind,
+        ...(effectiveLink === undefined ? {} : { client_link: effectiveLink }),
+        cross_links: [],
+      } as never);
+      if (linked.refusal !== null) fail('fixture body refused client link: ' + brief.slug);
+      const injected = weaver.injectDilutors(linked.body, brief.dilutors, brief.slug, 0, 10);
+      const finalBody = '\n' + injected.trimStart();
+      const bodyPath = join(bodyDir, site.site_id + '-' + brief.slug + '.md');
+      writeFileSync(bodyPath, body);
+      writeJson(join(ARTIFACT_ROOT, site.site_id, '04-content', 'evidence', brief.slug + '.json'), {
+        _schema_version: '1.0.0',
+        slug: brief.slug,
+        meta_description: 'fixture meta description for ' + brief.slug,
+        anchor_judgments_body_sha256: weaver.sha256(finalBody),
+        anchor_judgments: weaver.bodyLinks(finalBody).map((link) => ({
+          anchor_text: link.anchor_text,
+          target_url: link.target_url,
+          verdict: 'YES',
+          rationale: 'fixture writer judgment',
+          session_id: 'u8-fixture-session',
+          tool_use_id: 'u8-fixture-tool',
+        })),
+        applied_ideas: [],
+        session_id: 'u8-fixture-session',
+        tool_use_id: 'u8-fixture-tool',
+        ...(brief.client_link?.anchor_type === 'partial_match' ? { client_anchor_text: partialText } : {}),
+      });
+      runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'assemble-page.ts'), briefPath, bodyPath], RUN_ROOT, 'assemble-page ' + brief.slug);
+      assembledPages += 1;
+    }
+  }
+
+  // Stage: finalize (weave-manifest) then verify-network (real gate CLI).
+  runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'finalize-network.ts'), NETWORK_ID], RUN_ROOT, 'finalize-network');
+  const gateHandoffPath = join(RUN_ROOT, 'gate-handoff.json');
+  writeJson(gateHandoffPath, {
+    $schema: 'handoff-v1',
+    id: 'u8-gate-1',
+    outputs: { report_dir: join(RUN_ROOT, 'gate-run') },
+  });
+  runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'verify-network.ts'), NETWORK_ID, gateHandoffPath], RUN_ROOT, 'verify-network');
+  const findings = readJson<{ verdict: string; findings: unknown[] }>(join(RUN_ROOT, 'gate-run', 'findings.json'));
+  if (findings.verdict !== 'pass' || findings.findings.length !== 0) {
+    fail('verify-network verdict ' + findings.verdict + ' findings ' + JSON.stringify(findings.findings).slice(0, 2000));
+  }
+
+  // Stage: real renderer 1.1.0 per site, then the real check-link-payload CLI.
+  const renderJs = join(SCRIPTS, 'dev-render-satellite', 'renderers', '1.1.0', 'render.js');
+  const checkLink = join(SCRIPTS, 'test-audit-satellite-network', 'scripts', 'check-link-payload.ts');
+  const ledgers = readJson<{ sites: { site_id: string; domain: { name: string } }[] }>(join(CONTROL_ROOT, 'ledger.json'));
+  for (const site of SITES) {
+    const ledgerSite = ledgers.sites.find((entry) => entry.site_id === site.site_id)!;
+    const requestPath = join(RUN_ROOT, 'render-request-' + site.site_id + '.json');
+    writeJson(requestPath, {
+      site_root: join(ARTIFACT_ROOT, site.site_id),
+      site_id: site.site_id,
+      site_url: 'https://' + ledgerSite.domain.name,
+      seed: siteSeed(configHash, site.site_id),
+    });
+    runStep([renderJs, requestPath], RUN_ROOT, 'render ' + site.site_id);
+  }
+
+  const clientHost = new URL(CLIENT_URL).hostname;
+  const isClient = (href: string): boolean => {
+    if (!URL.canParse(href)) return false;
+    const host = new URL(href).hostname;
+    return host === clientHost || host.endsWith('.' + clientHost);
+  };
+  const routeFile = (siteId: string, urlPath: string): string =>
+    urlPath === '/'
+      ? join(ARTIFACT_ROOT, siteId, '07-build', 'dist', 'index.html')
+      : join(ARTIFACT_ROOT, siteId, '07-build', 'dist', urlPath.slice(1), 'index.html');
+  const descendsFrom = (node: unknown, ancestor: unknown): boolean => {
+    let current = (node as { parentNode: unknown }).parentNode;
+    while (current !== undefined && current !== null) {
+      if (current === ancestor) return true;
+      current = (current as { parentNode: unknown }).parentNode;
+    }
+    return false;
+  };
+  const auditRuns: Json[] = [];
+  const report: { site_id: string; placement: string; anchor_type: string; routes: number }[] = [];
+
+  for (const site of SITES) {
+    const handoffPath = join(RUN_ROOT, 'audit-' + site.site_id + '.json');
+    writeJson(handoffPath, {
+      $schema: 'handoff-v1',
+      inputs: {
+        site_root: join(ARTIFACT_ROOT, site.site_id),
+        site_id: site.site_id,
+        network_id: NETWORK_ID,
+        network_config_path: join(CONTROL_ROOT, 'satellite-network-config.json'),
+        ledger_path: join(CONTROL_ROOT, 'ledger.json'),
+      },
+      outputs: { log_path: join(RUN_ROOT, 'audit-' + site.site_id + '.log.json') },
+    });
+    const check = spawnSync(process.execPath, [checkLink, handoffPath], {
+      cwd: RUN_ROOT,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: RUN_ROOT, TAMDOMA_TEST_SPEC_ROOT: join(RUN_ROOT, '.spec') },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    auditRuns.push({ site_id: site.site_id, exit: check.status, stderr: check.stderr.toString().slice(0, 500) });
+    if (check.status !== 0) fail('check-link-payload ' + site.site_id + ' exit ' + check.status + ': ' + check.stderr.toString().slice(0, 1500));
+
+    const plan = linkPlans.get(site.site_id)!;
+    const sitemap = sitemaps.get(site.site_id)!;
+    const plannedBySlug = new Map(plan.pages.flatMap((page) => page.client_link ? [[page.slug, page.client_link]] : []));
+    const rankRoute = plan.site_placement === 'rank'
+      ? sitemap.pages.find((page) => page.slug === plan.rank_topn_slug)!.url_path
+      : null;
+    const anchorSummary = plan.anchor_summary;
+    const anchorType = (Object.keys(anchorSummary) as string[]).find((key) => anchorSummary[key] === 1)!;
+    let routesChecked = 0;
+    for (const page of sitemap.pages) {
+      const route = page.url_path;
+      const file = routeFile(site.site_id, route);
+      if (!existsSync(file)) fail('dist missing route ' + site.site_id + ' ' + route + ' file ' + file);
+      const root = parseHtml(readFileSync(file, 'utf8'));
+      const anchors = root.querySelectorAll('a[href]').filter((anchor) => isClient(anchor.getAttribute('href') ?? ''));
+      const planned = plannedBySlug.get(page.slug);
+      if (plan.site_placement === 'footer') {
+        if (planned === undefined || planned.position !== 'footer') fail('footer plan page lacks client_link: ' + page.slug);
+        const footerAnchors = anchors.filter((anchor) => anchor.closest('footer') !== null);
+        if (anchors.length !== 1 || footerAnchors.length !== 1) {
+          fail('footer site ' + site.site_id + ' route ' + route + ' rendered ' + anchors.length + ' client anchors, ' + footerAnchors.length + ' in footer');
+        }
+        if (anchors[0].text.trim() !== planned.anchor_text) fail('footer anchor text mismatch: ' + route);
+      } else if (route === '/' && plan.site_placement === 'home') {
+        if (planned === undefined || planned.position !== 'body') fail('home plan page lacks body client_link: ' + page.slug);
+        const bodyAnchors = anchors.filter((anchor) => anchor.closest('footer') === null);
+        if (anchors.length !== 1 || bodyAnchors.length !== 1) {
+          fail('home site ' + site.site_id + ' rendered ' + anchors.length + ' client anchors (' + bodyAnchors.length + ' outside footer)');
+        }
+        if (anchorType === 'partial_match') {
+          const text = anchors[0].text.trim();
+          if (text !== partialText || text === planned.anchor_text || text === page.slug) {
+            fail('partial anchor text wrong on ' + site.site_id + ': ' + text);
+          }
+        }
+      } else if (route === rankRoute) {
+        if (planned === undefined || planned.position !== 'body') fail('rank plan page lacks body client_link');
+        if (anchors.length !== 1) fail('rank route ' + route + ' rendered ' + anchors.length + ' client anchors');
+        const h2 = root.querySelectorAll('h2').find((element) => element.text.trim() === 'ranked-list');
+        if (h2 === undefined) fail('ranked-list h2 missing on ' + route);
+        let sib = h2.nextElementSibling;
+        while (sib !== null && sib.rawTagName !== 'ol' && sib.rawTagName !== 'h1' && sib.rawTagName !== 'h2') sib = sib.nextElementSibling;
+        if (sib === null || sib.rawTagName !== 'ol') fail('ranked-list ol missing on ' + route);
+        const firstLi = sib.querySelector('li');
+        if (firstLi === null || !descendsFrom(anchors[0], firstLi)) fail('client anchor not first ranked item on ' + route);
+        if (anchors[0].text.trim() !== planned.anchor_text) fail('rank anchor text mismatch');
+      } else {
+        if (anchors.length !== 0) fail('unexpected client link on ' + site.site_id + ' ' + route);
+      }
+      routesChecked += 1;
+    }
+    report.push({ site_id: site.site_id, placement: plan.site_placement, anchor_type: anchorType, routes: routesChecked });
+  }
+
+  const out = {
+    ok: true,
+    network_id: NETWORK_ID,
+    run_root: RUN_ROOT,
+    artifact_root: ARTIFACT_ROOT,
+    placements: { footer: footerIds, rank: rankSiteId + ':' + rankSlug, home: homeIds },
+    anchor_types: Object.fromEntries(report.map((row) => [row.site_id, row.anchor_type])),
+    partial_home_site: partialHomeIds[0],
+    assembled_pages: assembledPages,
+    verify_verdict: findings.verdict,
+    audit_cli_exits: auditRuns,
+    routes_checked: report.reduce((sum, row) => sum + row.routes, 0),
+    sites: report,
+  };
+  process.stdout.write('\nE2E_REPORT ' + JSON.stringify(out) + '\n');
+}
+
+await main();
