@@ -269,7 +269,7 @@ describe("dev-render-satellite e2e", () => {
 		const { writeFileSync } = require("node:fs") as typeof import("node:fs");
 		writeFileSync(
 			upgradePath,
-			JSON.stringify({ to_version: "1.0.1", site_ids: ["site-3"] }),
+			JSON.stringify({ to_version: "1.1.0", site_ids: ["site-3"] }),
 		);
 		const { root, result } = runChild("upgrade", ["--upgrade", upgradePath]);
 		expect(result.first.ok).toBe(true);
@@ -278,7 +278,7 @@ describe("dev-render-satellite e2e", () => {
 			(entry) => entry.intent_id === "renderer_upgrade",
 		) as { notes?: string } | undefined;
 		expect(intent).toBeDefined();
-		expect(intent?.notes ?? "").toContain("to_version=1.0.1");
+		expect(intent?.notes ?? "").toContain("to_version=1.1.0");
 		expect(intent?.notes ?? "").toContain("site-3:");
 		const record = JSON.parse(
 			readFileSync(
@@ -286,7 +286,7 @@ describe("dev-render-satellite e2e", () => {
 				"utf8",
 			),
 		) as { renderer_version: string };
-		expect(record.renderer_version).toBe("1.0.1");
+		expect(record.renderer_version).toBe("1.1.0");
 	}, 300_000);
 
 	test("renderer_upgrade migrates the assignment: removed module halts, upgrade renders", () => {
@@ -322,10 +322,10 @@ describe("dev-render-satellite e2e", () => {
 		const mismatch = (twoVersion as unknown as { targetMismatchNoUpgrade: { ok: boolean; message?: string; asserted: boolean } }).targetMismatchNoUpgrade;
 		expect(mismatch.ok).toBe(false);
 		expect(mismatch.message ?? "").toContain("0.9.0");
-		expect(mismatch.message ?? "").toContain("1.0.1");
+		expect(mismatch.message ?? "").toContain("1.1.0");
 		expect(twoVersion.upgrade.ok).toBe(true);
-		expect(twoVersion.afterAssignment.renderer_version).toBe("1.0.1");
-		expect(twoVersion.recordVersion).toBe("1.0.1");
+		expect(twoVersion.afterAssignment.renderer_version).toBe("1.1.0");
+		expect(twoVersion.recordVersion).toBe("1.1.0");
 		expect(twoVersion.afterAssignment.slots).toEqual(
 			twoVersion.priorAssignment.slots,
 		);

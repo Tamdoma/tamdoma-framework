@@ -28,7 +28,7 @@ const mapping = readJson<{
 }>(path.join(schemaSkillDir, 'mapping.json'));
 
 const persona: Persona = {
-  _schema_version: '1.0.0',
+  _schema_version: '1.1.0',
   persona_id: 'persona-local_expert-warm',
   business_name: 'Fixture Query Desk',
   brand_archetype: 'local_expert',
@@ -42,6 +42,13 @@ const persona: Persona = {
     banned_transitions: ['Delve into'],
     sensory_preference: 'visual',
     clause_depth_target: 1
+  },
+  editorial_identity: {
+    identity_id: 'ed-01',
+    site_reason: 'fixture site reason',
+    topic_focus: 'fixture topic focus',
+    research_method: 'fixture research method',
+    voice: 'fixture voice'
   }
 };
 

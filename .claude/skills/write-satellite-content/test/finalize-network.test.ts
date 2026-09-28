@@ -23,6 +23,15 @@ const FIXTURE_CONFIG = path.join(
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
 );
 const NETWORK_ID = 'finalize-test-2026-01';
+// The plan-fixed identity every prep brief and persona fixture carries now
+// that page-brief.schema.json requires it.
+const IDENTITY = {
+  identity_id: 'ed-01',
+  site_reason: 'fixture site reason',
+  topic_focus: 'fixture topic focus',
+  research_method: 'fixture research method',
+  voice: 'fixture voice'
+};
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateManifest = ajv.compile(
@@ -267,6 +276,7 @@ function writeBrief(
     proper_noun_allowlist: [],
     banned_tokens: [],
     provider_context: null,
+    editorial_identity: IDENTITY,
     ...(update === null ? {} : { update })
   });
 }
@@ -780,7 +790,8 @@ describe('finalize-network', () => {
     writeLinkPlan(repo, 'site-1', sitePages);
     writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), {
       credentials: ['Licensed Plumber'],
-      affiliations: []
+      affiliations: [],
+      editorial_identity: IDENTITY
     });
     writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
     const inD1 = (slug: string) => slug <= 'page-08';

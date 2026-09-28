@@ -57,7 +57,7 @@ const bogusPoolPaths: PoolPaths = {
   page_records_path: '/nonexistent/page-records.json'
 };
 
-const handoffInputs = (ctx: Ctx, site: FixtureSite, blacklist: HandoffInputs['archetype_blacklist']): HandoffInputs => ({
+const handoffInputs = (ctx: Ctx, site: FixtureSite, blacklist: HandoffInputs['archetype_blacklist'], identityBlacklist: string[]): HandoffInputs => ({
   niche: NICHE,
   // generatePersona receives city + ', ' + region from network-plan (geography
   // line in planSites); the sitemap side takes the structured {city,region,country}.
@@ -65,6 +65,7 @@ const handoffInputs = (ctx: Ctx, site: FixtureSite, blacklist: HandoffInputs['ar
   site_type: site.site_type,
   seed: planSeed(ctx, site.site_id),
   archetype_blacklist: blacklist,
+  identity_blacklist: identityBlacklist,
   pool_paths: bogusPoolPaths
 });
 
@@ -75,10 +76,11 @@ const countsByKind = (sitemap: SitemapForCounts): Map<string, number> => {
 };
 
 // (b) Pool-free need computation must reproduce the real sitemap's per-kind counts.
-// The runner blacklists earlier sites' cells, so assignPersonaCell is replayed
-// with the same accumulated blacklist to land on the generated persona's cell.
-const assertNeedsMatchSitemap = (site: FixtureSite, ctx: Ctx, mods: { persona: PersonaModule; sitemap: SitemapModule }, blacklist: HandoffInputs['archetype_blacklist']): number => {
-  const inputs = handoffInputs(ctx, site, blacklist);
+// The runner blacklists earlier sites' cells and identity ids, so
+// assignPersonaCell is replayed with the same accumulated blacklists to land on
+// the generated persona's cell.
+const assertNeedsMatchSitemap = (site: FixtureSite, ctx: Ctx, mods: { persona: PersonaModule; sitemap: SitemapModule }, blacklist: HandoffInputs['archetype_blacklist'], identityBlacklist: string[]): number => {
+  const inputs = handoffInputs(ctx, site, blacklist, identityBlacklist);
   const cell = mods.persona.assignPersonaCell(inputs);
   const generated = readJson<{ persona_id: string; brand_archetype: string; temperament: string }>(join(siteRoot(ctx, site.site_id), '01-persona', 'persona.json'));
   if (cell.persona_id !== generated.persona_id) {
@@ -125,6 +127,7 @@ const skillBoundary = (ctx: Ctx, mods: { persona: PersonaModule; sitemap: Sitema
       site_type: 'partner_business',
       seed: 'boundary:skill',
       archetype_blacklist: [],
+      identity_blacklist: [],
       pool_paths: mods.pools.skillPoolPaths('hvac', GEO)
     },
     outputs: { persona_path: personaPath, log_path: join(outDir, 'persona-log.json') }
@@ -148,10 +151,12 @@ export async function runPhase(): Promise<void> {
   skillBoundary(ctx, mods);
   let needs = 0;
   const blacklist: HandoffInputs['archetype_blacklist'] = [];
+  const identityBlacklist: string[] = [];
   for (const site of configSites()) {
-    needs += assertNeedsMatchSitemap(site, ctx, mods, blacklist);
-    const generated = readJson<{ brand_archetype: string; temperament: string }>(join(siteRoot(ctx, site.site_id), '01-persona', 'persona.json'));
+    needs += assertNeedsMatchSitemap(site, ctx, mods, blacklist, identityBlacklist);
+    const generated = readJson<{ brand_archetype: string; temperament: string; editorial_identity: { identity_id: string } }>(join(siteRoot(ctx, site.site_id), '01-persona', 'persona.json'));
     blacklist.push({ brand_archetype: generated.brand_archetype as never, temperament: generated.temperament as never });
+    identityBlacklist.push(generated.editorial_identity.identity_id);
   }
   console.log('BOUNDARY_TEST PASS skill_boundary=green needs_checked=' + needs);
 }
