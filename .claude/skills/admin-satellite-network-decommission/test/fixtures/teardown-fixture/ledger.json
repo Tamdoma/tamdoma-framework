@@ -11,10 +11,60 @@
       "site_type": "partner_business",
       "current_state": "live",
       "artifact_root": "seo/satellite-network/teardown-fixture-2026-q2/site-1",
-      "domain": null,
-      "drip_state": "pending",
-      "drip_last_run_ts": null,
-      "last_updated_at": "2026-05-01T00:00:00.000Z"
+      "domain": {
+        "mode": "new",
+        "name": "site-1.example.test",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00.000Z",
+      "last_updated_at": "2026-05-01T00:00:00.000Z",
+      "hosting_platform": "cloudflare_workers",
+      "cf_pages_project_name": null,
+      "cf_worker_name": "teardown-fixture-2026-q2-site-1-w1",
+      "live_url": "https://site-1.example.test/",
+      "_deployed_dist_tree_hash": "36aa2ea36a1c3206294c5c672030bbcfd9a02e351a21a4b3f25cdd9063f43ea9",
+      "deploy_log": "sites/site-1/09-deploy/deploy_log.json"
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "partner_business",
+      "current_state": "halted",
+      "artifact_root": "seo/satellite-network/teardown-fixture-2026-q2/site-2",
+      "domain": {
+        "mode": "new",
+        "name": "site-2.example.test",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00.000Z",
+      "last_updated_at": "2026-05-01T00:00:00.000Z",
+      "hosting_platform": "cloudflare_workers",
+      "cf_pages_project_name": null,
+      "cf_worker_name": "teardown-fixture-2026-q2-site-2-w2",
+      "live_url": "https://site-2.example.test/",
+      "_deployed_dist_tree_hash": "cf3239b4341396eec09d4749eadd96c36c5944764f200c247d6b8eab31fa1125",
+      "deploy_log": "sites/site-2/09-deploy/deploy_log.json"
+    },
+    {
+      "site_id": "site-3",
+      "site_type": "partner_business",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/teardown-fixture-2026-q2/site-3",
+      "domain": {
+        "mode": "new",
+        "name": "site-3.example.test",
+        "status": "configured"
+      },
+      "drip_state": "paused",
+      "drip_last_run_ts": "2026-05-01T00:00:00.000Z",
+      "last_updated_at": "2026-05-01T00:00:00.000Z",
+      "hosting_platform": "cloudflare_workers",
+      "cf_pages_project_name": null,
+      "cf_worker_name": "teardown-fixture-2026-q2-site-3-w3",
+      "live_url": "https://site-3.example.test/",
+      "_deployed_dist_tree_hash": "b024ff453f4aceec4c7df8ef4288bbedd223f42dfb6196beb0acf40941888699",
+      "deploy_log": "sites/site-3/09-deploy/deploy_log.json"
     }
   ],
   "phase_log": [],
@@ -22,5 +72,6 @@
   "teardown": null,
   "indexing": null,
   "operator_intents": null,
-  "tear_down_state": "none"
+  "tear_down_state": "none",
+  "update_cycles": []
 }

@@ -1,0 +1,9 @@
+{
+  "_fixture_source_schema": ".claude/skills/dev-cf-domain-purchase/data/purchase-log.schema.json target 1.0.0",
+  "purchase_id": "purchase-site-2",
+  "site_id": "site-2",
+  "domain": "site-2.example.test",
+  "cf_assigned_hosting_account_id": "acc-1",
+  "zone_id": "zone-site-2",
+  "auto_renew_returned": true
+}
