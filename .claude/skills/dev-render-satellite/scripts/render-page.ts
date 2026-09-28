@@ -97,20 +97,25 @@ function headerModule(ctx: PageContext): string {
     return '<header class="site-header brand-center bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
   }
   if (variant === 'nav-minimal') {
-    return '<header class="site-header bg-surface-card"><div class="container">' + brand + '</div></header>';
+    return '<header class="site-header nav-minimal bg-surface-card"><div class="container">' + brand + '</div></header>';
   }
   return '<header class="site-header bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
 }
 
 function heroModule(ctx: PageContext, source: PageSource): string {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + '</h1>';
-  const lede = '<p class="text-role-muted">' + esc(source.metaDescription) + '</p>';
+  const lede = '<p class="lede text-role-muted">' + esc(source.metaDescription) + '</p>';
   const variant = ctx.assignment.hero;
   if (variant === 'hero-split') {
-    return '<section class="hero hero-split bg-surface-elevated"><div class="container">' + title + lede + '</div></section>';
+    const sideLinks = ctx.nav
+      .slice(0, 3)
+      .map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>')
+      .join('');
+    const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + '</ul></aside>';
+    return '<section class="hero hero-split bg-surface-elevated"><div class="container hero-split-grid"><div class="hero-text">' + title + lede + '</div>' + side + '</div></section>';
   }
   if (variant === 'hero-plain') {
-    return '<section class="hero"><div class="container">' + title + '</div></section>';
+    return '<section class="hero hero-plain"><div class="container">' + title + '</div></section>';
   }
   return '<section class="hero"><div class="container">' + title + lede + '</div></section>';
 }
