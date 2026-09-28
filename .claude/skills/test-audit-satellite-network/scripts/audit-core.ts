@@ -859,10 +859,27 @@ function checkDilutorLiveness(siteRoot: string): void {
   if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
 }
 
+export const PROSE_BLOCK_SELECTOR: string = 'p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, dt, dd, button, nav a, header a, footer a';
+
+export function proseBlockTexts(html: string): string[] {
+  return parse(html)
+    .querySelectorAll(PROSE_BLOCK_SELECTOR)
+    .filter((element) => element.querySelector(PROSE_BLOCK_SELECTOR) === null)
+    .map((element) => element.text.trim())
+    .filter((text) => text.length > 0);
+}
+
+export function sentenceLengthsFromBlocks(blocks: string[]): number[] {
+  return blocks.flatMap((block) =>
+    (block.toLowerCase().match(/[^.!?]+[.!?]/g) || [])
+      .map((sentence) => sentence.match(/[a-z0-9]+/g)?.length || 0)
+      .filter((length) => length > 0));
+}
+
 function checkLlmTic(siteRoot: string, config: AuditConfig): void {
   const text = stripHtml(allHtml(siteRoot)).toLowerCase();
   const words = text.match(/[a-z0-9]+/g) || [];
-  const sentenceLengths = text.split(/[.!?]+/).map((sentence) => sentence.match(/[a-z0-9]+/g)?.length || 0).filter((length) => length > 0);
+  const sentenceLengths = sentenceLengthsFromBlocks(htmlFiles(siteDist(siteRoot)).flatMap((filePath) => proseBlockTexts(readFileSync(filePath, 'utf8'))));
   const variance = coefficientOfVariation(sentenceLengths);
   if (sentenceLengths.length > 1 && (variance < Number(config.sentence_length_variance_min) || variance > Number(config.sentence_length_variance_max))) {
     throw new AuditHalt('LLM_TIC_DETECTED', `sentence_length_variance:${variance}`);

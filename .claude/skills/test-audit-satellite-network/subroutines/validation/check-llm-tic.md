@@ -32,8 +32,8 @@ Catch obvious LLM prose footprints in built HTML text.
 ## Steps
 
 1. Run `scripts/check-llm-tic.ts` with the handoff path.
-2. Extract body text and count versioned banned terms per 1k words.
-3. Compute sentence-length coefficient of variation.
+2. Count versioned banned terms per 1k words over the whole visible text.
+3. Compute sentence-length coefficient of variation over terminated sentences in leaf prose-block segments only (`p`, `li`, headings, `td`/`th` table cells, `blockquote`, `figcaption`, `dt`/`dd`, `button`, and anchors inside `nav`/`header`/`footer`); unterminated tails never count.
 
 ## Outputs
 
@@ -42,5 +42,4 @@ Catch obvious LLM prose footprints in built HTML text.
 ## Halt Conditions
 
 - `LLM_TIC_DETECTED`
-- `SENTENCE_VARIANCE_OUT_OF_BOUNDS`
 - `TOKENIZER_VERSION_MISMATCH`
