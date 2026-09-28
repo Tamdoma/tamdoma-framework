@@ -184,8 +184,6 @@ export interface HookStateData {
   read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
-  git_state?: import('./git-signals').GitState;
-  git_queue?: import('./git-signals').GitSignal[];
   [key: string]: unknown;
 }
 
