@@ -338,6 +338,7 @@ function writePools(repo: RepoFixture): void {
     neighborhoods: ['Downtown', 'Midtown', 'Northside', 'Oldtown']
   });
   writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide', 'Central'] });
+  writeJson(path.join(pools, 'page-records.json'), { _schema_version: '1.0.0', records: [], sources: [] });
   writeJson(path.join(repo.artifact, '00-network/providers.json'), {
     _schema_version: '1.0.0',
     network_id: NETWORK_ID,

@@ -2787,6 +2787,288 @@
       "observed_at": "2026-09-26"
     }
   ],
+  "page_records": [
+    {
+      "subject": "tucson hvac installers",
+      "title": "Best Tucson HVAC Companies",
+      "slug": "tucson-hvac-installers",
+      "group": "Tucson HVAC",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "phoenix hvac installers",
+      "title": "Best Phoenix HVAC Companies",
+      "slug": "phoenix-hvac-installers",
+      "group": "Phoenix HVAC",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "mesa cooling services",
+      "title": "Best Mesa Cooling Services",
+      "slug": "mesa-cooling-services",
+      "group": "Mesa Cooling",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "chandler ac companies",
+      "title": "Best Chandler AC Companies",
+      "slug": "chandler-ac-companies",
+      "group": "Chandler AC",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "contract vs one-off ac repair",
+      "title": "Contract vs One-Off AC Repair",
+      "slug": "contract-vs-oneoff-ac",
+      "group": "Tucson HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "repair vs replace aging units",
+      "title": "Repair vs Replace Aging Units",
+      "slug": "repair-vs-replace-units",
+      "group": "Tucson HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "local vs national hvac brands",
+      "title": "Local vs National HVAC Brands",
+      "slug": "local-vs-national-brands",
+      "group": "Phoenix HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "flat-rate vs hourly billing",
+      "title": "Flat-Rate vs Hourly Billing",
+      "slug": "flatrate-vs-hourly-billing",
+      "group": "Phoenix HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "ducted vs ductless cooling",
+      "title": "Ducted vs Ductless Cooling",
+      "slug": "ducted-vs-ductless-cooling",
+      "group": "Mesa Cooling",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "seasonal vs yearly tune-ups",
+      "title": "Seasonal vs Yearly Tune-Ups",
+      "slug": "seasonal-vs-yearly-tuneups",
+      "group": "Mesa Cooling",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "in-house vs subcontracted crews",
+      "title": "In-House vs Subcontracted Crews",
+      "slug": "inhouse-vs-subcontracted",
+      "group": "Chandler AC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "warranty vs discount pricing",
+      "title": "Warranty vs Discount Pricing",
+      "slug": "warranty-vs-discount",
+      "group": "Chandler AC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "ac coil upkeep",
+      "title": "AC Coil Care",
+      "slug": "ac-coil-care-hub",
+      "group": "AC Coil Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "ductwork upkeep",
+      "title": "Ductwork Care",
+      "slug": "ductwork-care-hub",
+      "group": "Ductwork Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "thermostat upkeep",
+      "title": "Thermostat Care",
+      "slug": "thermostat-care-hub",
+      "group": "Thermostat Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "refrigerant upkeep",
+      "title": "Refrigerant Care",
+      "slug": "refrigerant-care-hub",
+      "group": "Refrigerant Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "cleaning ac coils",
+      "title": "Cleaning AC Coils",
+      "slug": "cleaning-ac-coils",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "checking coil fins",
+      "title": "Checking Coil Fins",
+      "slug": "checking-coil-fins",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "spotting coil corrosion",
+      "title": "Spotting Coil Corrosion",
+      "slug": "spotting-coil-corrosion",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "sealing duct joints",
+      "title": "Sealing Duct Joints",
+      "slug": "sealing-duct-joints",
+      "group": "Ductwork Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "finding duct leaks",
+      "title": "Finding Duct Leaks",
+      "slug": "finding-duct-leaks",
+      "group": "Ductwork Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "insulating attic ducts",
+      "title": "Insulating Attic Ducts",
+      "slug": "insulating-attic-ducts",
+      "group": "Ductwork Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "calibrating a thermostat",
+      "title": "Calibrating a Thermostat",
+      "slug": "calibrating-a-thermostat",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "replacing thermostat batteries",
+      "title": "Replacing Thermostat Batteries",
+      "slug": "replacing-thermostat-batteries",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "placing a smart thermostat",
+      "title": "Placing a Smart Thermostat",
+      "slug": "placing-a-smart-thermostat",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "reading refrigerant gauges",
+      "title": "Reading Refrigerant Gauges",
+      "slug": "reading-refrigerant-gauges",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "spotting refrigerant leaks",
+      "title": "Spotting Refrigerant Leaks",
+      "slug": "spotting-refrigerant-leaks",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "handling refrigerant safely",
+      "title": "Handling Refrigerant Safely",
+      "slug": "handling-refrigerant-safely",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    }
+  ],
   "citations": [
     {
       "url": "https://energy.example/coil-cleaning",
