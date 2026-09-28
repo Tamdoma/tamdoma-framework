@@ -79,7 +79,8 @@ interface CaseResult {
 interface SiteOptions {
   deadDilutor?: boolean;
   llmTic?: boolean;
-  missingImageSlot?: boolean;
+  omitImageManifest?: boolean;
+  photos?: Array<{ file: string; page: string; bytes?: string; present?: boolean }>;
   invalidSchema?: boolean;
   invalidSitemap?: boolean;
   generatorMetadata?: boolean;
@@ -406,11 +407,24 @@ function writeLighthouseFixture(siteRoot: string, pages: SiteFixturePage[]): voi
 }
 
 function writeImageFixture(siteRoot: string, options: SiteOptions): void {
+  const photos = options.photos ?? [];
   writeJson(join(siteRoot, 'exiftool-recorded.json'), [{
-    SourceFile: join(siteRoot, '07-build', 'dist', 'logo.jpg'),
+    SourceFile: join(siteRoot, '06-images', 'pages', photos[0]?.page ?? 'index', photos[0]?.file ?? 'logo.jpg'),
     ...(options.exifLeak ? { 'EXIF:Make': 'FixtureCam' } : {})
   }]);
-  writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? '07-build/dist/missing.jpg' : '07-build/dist/logo.jpg', exif_stripped: true }] });
+  if (!options.omitImageManifest) {
+    writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: '07-build/dist/logo.jpg', exif_stripped: true }] });
+  }
+  if (options.photos !== undefined) {
+    for (const photo of photos) {
+      if (photo.present !== false) writeText(join(siteRoot, '06-images', 'pages', photo.page, photo.file), photo.bytes ?? `bytes-for-${photo.file}`);
+    }
+    writeJson(join(siteRoot, '06-images', 'photos.json'), {
+      _schema_version: '1.0.0',
+      entries: photos.map((photo) => ({ file: photo.file, page: photo.page, placement: 'inline', target: '0:after', decorative: true, alt: '' })),
+      _content_hashes: {}
+    });
+  }
 }
 
 const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text: [string, string, string]; brand: [string, string, string]; border: string }> = {
@@ -2031,6 +2045,66 @@ async function run(): Promise<CaseResult[]> {
     })()
   });
 
+  results.push({
+    name: 'payload carries sorted photo_hashes, empty when photos.json is absent',
+    status: await (async () => {
+      reset();
+      const withPhotos = makeSite('site-1', { photos: [
+        { file: 'b.webp', page: 'index', bytes: 'photo-b' },
+        { file: 'a.webp', page: 'index', bytes: 'photo-a' }
+      ] });
+      const payload = await buildPayload(withPhotos, 'site-1', sha256('photos|site-1'), 'legacy-anonymizer');
+      const expected = [sha256('photo-a'), sha256('photo-b')].sort();
+      if (JSON.stringify(payload.photo_hashes) !== JSON.stringify(expected)) return 'fail' as const;
+      const withoutPhotos = makeSite('site-2');
+      const emptyPayload = await buildPayload(withoutPhotos, 'site-2', sha256('photos|site-2'), 'legacy-anonymizer');
+      return emptyPayload.photo_hashes.length === 0 ? 'pass' as const : 'fail' as const;
+    })()
+  });
+
+  results.push({
+    name: 'PHOTO_HASH_SHARED names both sites and the shared hash',
+    status: await (async () => {
+      reset();
+      const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
+      const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const expectedHash = sha256('shared-photo-bytes');
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          join(site2, '08-audit', 'per-site-comparison-payload.json')
+        ], 'photo-shared'));
+        return 'fail' as const;
+      } catch (error) {
+        if (!(error instanceof AuditHalt)) return 'fail' as const;
+        return error.code === 'PHOTO_HASH_SHARED'
+          && error.message.includes('site-1')
+          && error.message.includes('site-2')
+          && error.message.includes(expectedHash)
+          ? 'pass' as const
+          : 'fail' as const;
+      }
+    })()
+  });
+
+  results.push({
+    name: 'network comparison passes when photo hashes differ between sites',
+    status: await (async () => {
+      reset();
+      const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'site-1-photo' }] });
+      const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'site-2-photo' }] });
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const comparison = await runNetworkComparison(networkHandoff([
+        join(site1, '08-audit', 'per-site-comparison-payload.json'),
+        join(site2, '08-audit', 'per-site-comparison-payload.json')
+      ], 'photo-distinct')) as { overall_status: string };
+      return comparison.overall_status === 'pass' ? 'pass' as const : 'fail' as const;
+    })()
+  });
+
   results.push(await expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', async () => {
     reset();
     writeBaseConfig({ cross_site_content_overlap_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
@@ -2369,15 +2443,43 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'One two three. Four five six.' })));
   }));
 
-  results.push(await expectHalt('IMAGE_SLOT_MISSING', 'IMAGE_SLOT_MISSING', async () => {
-    reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { missingImageSlot: true })));
-  }));
+  results.push({
+    name: 'check-image-slots-and-exif passes with no photos.json',
+    status: await (async () => {
+      reset();
+      const site = makeSite('site-1');
+      const result = await runNamedCheck('check-image-slots-and-exif', perSiteHandoff('site-1', site));
+      return result.id === 'check-image-slots-and-exif' && result.status === 'pass' ? 'pass' as const : 'fail' as const;
+    })().then((status) => status, () => 'fail' as const)
+  });
 
-  results.push(await expectHalt('IMAGE_EXIF_NOT_STRIPPED', 'IMAGE_EXIF_NOT_STRIPPED', async () => {
-    reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { exifLeak: true })));
-  }));
+  results.push({
+    name: 'IMAGE_SLOT_MISSING names the absent declared photo file',
+    status: await (async () => {
+      reset();
+      const site = makeSite('site-1', { photos: [{ file: 'missing-photo.webp', page: 'index', present: false }] });
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        return 'fail' as const;
+      } catch (error) {
+        return error instanceof AuditHalt && error.code === 'IMAGE_SLOT_MISSING' && error.message.includes('missing-photo.webp') ? 'pass' as const : 'fail' as const;
+      }
+    })()
+  });
+
+  results.push({
+    name: 'IMAGE_EXIF_NOT_STRIPPED names the photos.json file fed to recorded exiftool',
+    status: await (async () => {
+      reset();
+      const site = makeSite('site-1', { exifLeak: true, photos: [{ file: 'hero.webp', page: 'index' }] });
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        return 'fail' as const;
+      } catch (error) {
+        return error instanceof AuditHalt && error.code === 'IMAGE_EXIF_NOT_STRIPPED' && error.message.includes('hero.webp') ? 'pass' as const : 'fail' as const;
+      }
+    })()
+  });
 
   results.push(await expectHalt('GENERATOR_METADATA_FOUND', 'GENERATOR_METADATA_FOUND', async () => {
     reset();
