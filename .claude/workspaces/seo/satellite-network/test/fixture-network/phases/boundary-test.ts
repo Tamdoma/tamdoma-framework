@@ -53,7 +53,8 @@ const bogusPoolPaths: PoolPaths = {
   qa_questions_path: '/nonexistent/qa-questions.json',
   qa_topics_path: '/nonexistent/qa-topics.json',
   neighborhoods_path: '/nonexistent/neighborhoods.json',
-  qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json'
+  qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json',
+  page_records_path: '/nonexistent/page-records.json'
 };
 
 const handoffInputs = (ctx: Ctx, site: FixtureSite, blacklist: HandoffInputs['archetype_blacklist']): HandoffInputs => ({

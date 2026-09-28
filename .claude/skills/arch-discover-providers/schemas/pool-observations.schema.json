@@ -13,6 +13,7 @@
     "qa_topics",
     "neighborhoods",
     "qa_geo_scopes",
+    "page_records",
     "citations"
   ],
   "properties": {
@@ -54,6 +55,12 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/geoString"
+      }
+    },
+    "page_records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pageRecordEntry"
       }
     },
     "citations": {
@@ -171,6 +178,55 @@
           "minLength": 1
         },
         "geo_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "pageRecordEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subject",
+        "title",
+        "slug",
+        "group",
+        "page_kind",
+        "route_key",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route_key": {
           "type": "string",
           "minLength": 1
         },

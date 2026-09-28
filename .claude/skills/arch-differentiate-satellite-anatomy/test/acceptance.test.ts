@@ -202,7 +202,8 @@ function validateRuntimeContracts(): void {
             qa_questions_path: path.join(localQaDir, 'qa-questions.json'),
             qa_topics_path: path.join(localQaDir, 'qa-topics.json'),
             neighborhoods_path: path.join(localQaDir, 'neighborhoods.json'),
-            qa_geo_scopes_path: path.join(localQaDir, 'qa-geo-scopes.json')
+            qa_geo_scopes_path: path.join(localQaDir, 'qa-geo-scopes.json'),
+            page_records_path: path.join(localQaDir, 'page-records.json')
           }
         }
       : { ...input, site_type: siteType });

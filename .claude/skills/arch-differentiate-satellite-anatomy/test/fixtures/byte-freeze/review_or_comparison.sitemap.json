@@ -19,11 +19,11 @@
       "depth": 0
     },
     {
-      "url_path": "/family-owned-topn-list-comfort-28",
-      "slug": "family-owned-topn-list-comfort-28",
+      "url_path": "/heat-pump-installers",
+      "slug": "heat-pump-installers",
       "page_kind": "topn_list",
       "parent_url_path": "/",
-      "display_title": "Family Owned Topn List Comfort 28",
+      "display_title": "Heat Pump Installers Compared",
       "depth": 1,
       "providers": [
         "Copper State Air",
@@ -34,14 +34,17 @@
         "Sunbelt Air Works",
         "Camelback Climate Care",
         "Palo Verde Mechanical"
-      ]
+      ],
+      "record_id": "heat-pump-installers",
+      "subject": "heat pump installation providers",
+      "group": "heat-pump-installers"
     },
     {
-      "url_path": "/family-owned-topn-list-inspection-23",
-      "slug": "family-owned-topn-list-inspection-23",
+      "url_path": "/furnace-companies",
+      "slug": "furnace-companies",
       "page_kind": "topn_list",
       "parent_url_path": "/",
-      "display_title": "Family Owned Topn List Inspection 23",
+      "display_title": "Furnace Companies Compared",
       "depth": 1,
       "providers": [
         "Copper State Air",
@@ -52,83 +55,95 @@
         "Sunbelt Air Works",
         "Camelback Climate Care",
         "Palo Verde Mechanical"
-      ]
+      ],
+      "record_id": "furnace-companies",
+      "subject": "furnace service providers",
+      "group": "furnace-companies"
     },
     {
-      "url_path": "/family-owned-topn-list-comfort-28/copper-state-air",
+      "url_path": "/furnace-companies/copper-state-air",
       "slug": "copper-state-air",
       "page_kind": "provider_review",
-      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "parent_url_path": "/furnace-companies",
       "display_title": "Copper State Air",
       "depth": 2,
       "provider_name": "Copper State Air"
     },
     {
-      "url_path": "/family-owned-topn-list-inspection-23/o-malley-sons-cooling",
+      "url_path": "/heat-pump-installers/o-malley-sons-cooling",
       "slug": "o-malley-sons-cooling",
       "page_kind": "provider_review",
-      "parent_url_path": "/family-owned-topn-list-inspection-23",
+      "parent_url_path": "/heat-pump-installers",
       "display_title": "O Malley Sons Cooling",
       "depth": 2,
       "provider_name": "O'Malley & Sons Cooling"
     },
     {
-      "url_path": "/family-owned-topn-list-comfort-28/desert-breeze-hvac",
+      "url_path": "/furnace-companies/desert-breeze-hvac",
       "slug": "desert-breeze-hvac",
       "page_kind": "provider_review",
-      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "parent_url_path": "/furnace-companies",
       "display_title": "Desert Breeze Hvac",
       "depth": 2,
       "provider_name": "Desert Breeze HVAC"
     },
     {
-      "url_path": "/family-owned-topn-list-inspection-23/saguaro-heating-co",
+      "url_path": "/heat-pump-installers/saguaro-heating-co",
       "slug": "saguaro-heating-co",
       "page_kind": "provider_review",
-      "parent_url_path": "/family-owned-topn-list-inspection-23",
+      "parent_url_path": "/heat-pump-installers",
       "display_title": "Saguaro Heating Co",
       "depth": 2,
       "provider_name": "Saguaro Heating Co"
     },
     {
-      "url_path": "/family-owned-topn-list-comfort-28/valley-comfort-systems",
+      "url_path": "/furnace-companies/valley-comfort-systems",
       "slug": "valley-comfort-systems",
       "page_kind": "provider_review",
-      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "parent_url_path": "/furnace-companies",
       "display_title": "Valley Comfort Systems",
       "depth": 2,
       "provider_name": "Valley Comfort Systems"
     },
     {
-      "url_path": "/family-owned-topn-list-comfort-28/family-owned-comparison-northside-13",
-      "slug": "family-owned-comparison-northside-13",
+      "url_path": "/heat-pump-installers/heat-pump-vs-furnace",
+      "slug": "heat-pump-vs-furnace",
       "page_kind": "comparison",
-      "parent_url_path": "/family-owned-topn-list-comfort-28",
-      "display_title": "Family Owned Comparison Northside 13",
-      "depth": 2
+      "parent_url_path": "/heat-pump-installers",
+      "display_title": "Heat Pump Versus Furnace Costs",
+      "depth": 2,
+      "record_id": "heat-pump-vs-furnace",
+      "subject": "operating cost comparison",
+      "group": "heat-pump-installers"
     },
     {
-      "url_path": "/family-owned-topn-list-inspection-23/family-owned-comparison-weekend-08",
-      "slug": "family-owned-comparison-weekend-08",
+      "url_path": "/furnace-companies/gas-vs-electric-furnace",
+      "slug": "gas-vs-electric-furnace",
       "page_kind": "comparison",
-      "parent_url_path": "/family-owned-topn-list-inspection-23",
-      "display_title": "Family Owned Comparison Weekend 08",
-      "depth": 2
+      "parent_url_path": "/furnace-companies",
+      "display_title": "Gas Versus Electric Furnaces",
+      "depth": 2,
+      "record_id": "gas-vs-electric-furnace",
+      "subject": "fuel type comparison",
+      "group": "furnace-companies"
     },
     {
-      "url_path": "/family-owned-topn-list-comfort-28/family-owned-comparison-desert-01",
-      "slug": "family-owned-comparison-desert-01",
+      "url_path": "/furnace-companies/furnace-repair-vs-new",
+      "slug": "furnace-repair-vs-new",
       "page_kind": "comparison",
-      "parent_url_path": "/family-owned-topn-list-comfort-28",
-      "display_title": "Family Owned Comparison Desert 01",
-      "depth": 2
+      "parent_url_path": "/furnace-companies",
+      "display_title": "Furnace Repair Versus Replacement",
+      "depth": 2,
+      "record_id": "furnace-repair-vs-new",
+      "subject": "fix or buy new",
+      "group": "furnace-companies"
     },
     {
-      "url_path": "/service-values",
-      "slug": "service-values",
+      "url_path": "/service-standard",
+      "slug": "service-standard",
       "page_kind": "about",
       "parent_url_path": "/",
-      "display_title": "Service Values",
+      "display_title": "Service Standard",
       "depth": 1
     }
   ]

@@ -141,6 +141,7 @@ interface PageSpec {
   page_kind: string;
   display_title: string;
   url_path?: string;
+  subject?: string;
 }
 
 function pages(count: number): PageSpec[] {
@@ -172,7 +173,8 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       page_kind: p.page_kind,
       parent_url_path: null,
       display_title: p.display_title,
-      depth: 1
+      depth: 1,
+      ...(p.subject === undefined ? {} : { subject: p.subject })
     }))
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
@@ -221,6 +223,7 @@ function writePools(repo: RepoFixture, pass = true): void {
     neighborhoods: pass ? ['Downtown', 'Midtown', 'Northside', 'Oldtown'] : ['Dup Name', 'Dup Name']
   });
   writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide', 'Central'] });
+  writeJson(path.join(pools, 'page-records.json'), { _schema_version: '1.0.0', records: [], sources: [] });
   writeJson(path.join(repo.artifact, '00-network/providers.json'), {
     _schema_version: '1.0.0',
     network_id: NETWORK_ID,
@@ -393,6 +396,29 @@ function baseRepo(siteIds: string[], pagesPerSite: number): RepoFixture {
 }
 
 describe('prepare-briefs', () => {
+  test('D11 sitemap subject projects into the brief; absent subject stays absent', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'record-page', page_kind: 'article', display_title: 'Record Page', subject: 'tankless water heaters' },
+      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
+    ]);
+    writePools(repo);
+    const r = runPrep(repo);
+    expectOk(r);
+    const withSubject = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/record-page.json'), 'utf8')
+    ) as Record<string, unknown>;
+    const withoutSubject = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect(withSubject.subject).toBe('tankless water heaters');
+    expect('subject' in withoutSubject).toBe(false);
+    expect(validateBriefSchema(withSubject)).toBe(true);
+    expect(validateBriefSchema(withoutSubject)).toBe(true);
+  });
+
   test('AC4.1 pool smell failure halts before any write', () => {
     const repo = baseRepo(['site-1'], 3);
     writePools(repo, false);

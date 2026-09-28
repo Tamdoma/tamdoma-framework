@@ -13,6 +13,7 @@ Collect sourced pool and citation observations for the network and write `pool-o
 |---|---|
 | `name_topics` | `<industry> business name topics` |
 | `slug_pools` | `<industry> <page_kind> topics` per needed page kind |
+| `page_records` | `<industry> <page_kind> subjects` per needed record page kind |
 | `qa_questions` | `<industry> homeowner questions` |
 | `qa_topics` | `<industry> guide topics` |
 | `neighborhoods` | `neighborhoods in <city>, <region>` per distinct site geography |
@@ -21,15 +22,16 @@ Collect sourced pool and citation observations for the network and write `pool-o
 
 3. Record entries matching `schemas/pool-observations.schema.json`:
    - `name_topics`, `qa_topics`: `{value, source_url, observed_at}`
-   - `slug_pools`: `{value, page_kind, route_key, source_url, observed_at}` with `value` matching `^[a-z0-9]+(-[a-z0-9]+)*$` and `page_kind` inside `PAGE_KINDS`
+   - `slug_pools`: `{value, page_kind, route_key, source_url, observed_at}` with `value` matching `^[a-z0-9]+(-[a-z0-9]+)*$` and `page_kind` inside `PAGE_KINDS`; `slug_pools` does not carry the record kinds `article`, `topic_hub`, `topn_list`, or `comparison`, which land in `page_records` instead
+   - `page_records`: `{subject, title, slug, group, page_kind, route_key, source_url, observed_at}` with `page_kind` one of `article`, `topic_hub`, `topn_list`, or `comparison`, `slug` in the same slug form, and `route_key` either `default` or a `BRAND_ARCHETYPES` entry. A `topic_hub` or `topn_list` record declares its own `group`; an `article` record names the `group` of a sourced `topic_hub` record it belongs under; a `comparison` record names the `group` of a sourced `topn_list` record; group matching is exact string equality. Collect at least 3 `article` records per `topic_hub` group and at least 2 `comparison` records per `topn_list` group. `title` and `slug` are wording derived from the sourced `subject`, not quotes; `route_key` stays internal and never appears in a `slug`.
    - `qa_questions`: `{question, slug, group, source_url, observed_at}` with `slug` in the same slug form
    - `neighborhoods`, `qa_geo_scopes`: `{value, geo_key, source_url, observed_at}`
    - `citations`: `{url, title, source_url, observed_at}` plus optional `publisher`; `url` is an https URL and equals `source_url`
-4. The `page_kind`/`route_key` pairs to cover come from the build script error output when a slug pool is missing or short: `POOL_COUNT_INSUFFICIENT` details name `slug pool <page_kind>/<route_key>`. Never derive them by running plan code and never invent them. A `route_key` is `default` or a `BRAND_ARCHETYPES` entry.
-5. Drop unsourced values: every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); an entry without a source is dropped. Never invent a value, slug, question, neighborhood, or URL.
-6. Keep values unique case-insensitively within each pool array and citations unique by URL.
-7. Self-check against the ban file: re-read every recorded value against the current contents of `.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json` (see Ban obedience below). Drop a violating value, or replace it with another sourced value that passes; a violation that survives this check halts the build with `POOL_SMELL_FAILED`.
-8. Write `{ "network_id": <network_id>, "name_topics": [...], "slug_pools": [...], "qa_questions": [...], "qa_topics": [...], "neighborhoods": [...], "qa_geo_scopes": [...], "citations": [...] }` to `<output_path>/pool-observations.json`. Every key is required; use an empty array for a pool with no sourced entries.
+4. The `page_kind`/`route_key` pairs to cover come from the build script error output when a slug pool is missing or short: `POOL_COUNT_INSUFFICIENT` details name `slug pool <page_kind>/<route_key>` or `page-records.json: have <n> need <sum>`. Never derive them by running plan code and never invent them. A `route_key` is `default` or a `BRAND_ARCHETYPES` entry.
+5. Drop unsourced values: every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); an entry without a source is dropped. Never invent a value, subject, slug, title, question, neighborhood, or URL.
+6. Keep values unique case-insensitively within each pool array and citations unique by URL; `page_records` keeps `slug` and `title` unique case-insensitively across all records.
+7. Self-check against the ban file: re-read every recorded value against the current contents of `.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json` (see Ban obedience below). Drop a violating value, or replace it with another sourced value that passes; a violation that survives this check halts the build with `POOL_SMELL_FAILED`, except `page_records` value failures (empty, shape, reserved, or ban), which halt `POOLS_SCHEMA_INVALID` naming the record and rule.
+8. Write `{ "network_id": <network_id>, "name_topics": [...], "slug_pools": [...], "page_records": [...], "qa_questions": [...], "qa_topics": [...], "neighborhoods": [...], "qa_geo_scopes": [...], "citations": [...] }` to `<output_path>/pool-observations.json`. Every key is required; use an empty array for a pool with no sourced entries.
 
 ## Ban obedience
 

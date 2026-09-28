@@ -53,7 +53,7 @@ libraries:
 
 ## Purpose
 
-Generate one deterministic satellite-network sitemap at 03-ia/sitemap.json. The skill owns page-kind mix bands, slug-pool routing, parent-child rules, and schema validation for the per-site IA artifact.
+Generate one deterministic satellite-network sitemap at 03-ia/sitemap.json. The skill owns page-kind mix bands, slug-pool and page-record routing, parent-child rules, and schema validation for the per-site IA artifact.
 
 ## Dispatch
 
@@ -78,7 +78,7 @@ Required inputs are site_type, niche, geography, seed, persona_path, providers_p
 ### Step 1: Validate Input Contract
 
 1. Confirm site_type is one of partner_business, review_or_comparison, info_or_blog, or local_qa.
-2. Confirm niche resolves to a data folder under data/slug-pools/.
+2. Confirm niche resolves to a data folder under data/slug-pools/ and a records file at data/page-records/<niche>.json.
 3. Confirm geography carries city, region, and country.
 4. Read persona_path and confirm persona_id plus persona.brand_archetype are present.
 5. Confirm providers_path is present; the providers file itself loads in Step 5.
@@ -91,13 +91,13 @@ Derive the PRNG seed with sha256(persona_id + "|" + niche + "|" + geography.city
 
 Read data/page-mix-tables.json. Draw counts inside each page-kind min/max band, then repair the total page floor by adding the declared filler_kind until the sitemap has at least min_total_pages.
 
-### Step 4: Resolve Slug Pools
+### Step 4: Resolve Pools
 
-For each page kind, read its route. Route default reads data/slug-pools/<niche>/<page_kind>/default.json. Route by_archetype reads data/slug-pools/<niche>/<page_kind>/<persona.brand_archetype>.json. Missing pools halt with SLUG_POOL_MISSING; undersized pools halt with SLUG_POOL_TOO_SMALL.
+For the record kinds article, topic_hub, topn_list, and comparison, read pool_paths.page_records_path and select records by exact group match: topic_hub and topn_list sections plus their child pages are chosen together in one seeded search, so a feasible pool never halts on draw order and an infeasible one halts PAGE_RECORD_GROUP_CAPACITY naming site, page kind, need, and have. For other page kinds, read the slug-pool route. Route default reads data/slug-pools/<niche>/<page_kind>/default.json. Route by_archetype reads data/slug-pools/<niche>/<page_kind>/<persona.brand_archetype>.json. Missing pools halt with SLUG_POOL_MISSING; undersized pools halt with SLUG_POOL_TOO_SMALL.
 
 ### Step 5: Build Pages
 
-For review_or_comparison, load the providers file at providers_path (shape per data/providers.schema.json), select the geography where target_city equals geography.city, and draw provider_review names as ranking.order.slice(0, count) in order with client.name first; provider_review skips the slug-pool draw and topn_list pages carry the full ranking.order in providers. For other page kinds draw slugs without replacement, derive service_city slugs from neighborhoods, wire parent_url_path from data/parent-child-rules.json, compute url_path from the parent chain, and enforce reserved-slug exclusion.
+For review_or_comparison, load the providers file at providers_path (shape per data/providers.schema.json), select the geography where target_city equals geography.city, and draw provider_review names as ranking.order.slice(0, count) in order with client.name first; provider_review skips the pool draw and topn_list pages carry the full ranking.order in providers. For the remaining kinds draw without replacement from their pools: slugs for the non-record kinds, question records for question_detail, topics for topic_cluster, geo scopes for geo_cluster, and neighborhoods for service_city slugs. Record-backed pages take slug and display_title from the record and parent by exact group match: article pages under the topic_hub page of their group, comparison pages under the topn_list page of their group. question_detail display titles come from the question text, topic_cluster titles from the topic text, and every other kind keeps titleize(slug). provider_review and service_city order their rule-named parents by sha256(seed + slug) ascending, then assign children round-robin across that order; parent-child-rules.json declares this in its _selection block. Record-backed pages persist record_id, subject, and group; topic_cluster pages persist group. Compute url_path from the parent chain and enforce reserved-slug exclusion.
 
 ### Step 6: Validate and Write
 
@@ -116,6 +116,7 @@ Write one JSON sitemap to handoff.outputs.sitemap_path. The sitemap uses url_pat
 - [ ] Every non-home parent_url_path resolves to another page.
 - [ ] provider_review pages include provider_name drawn from ranking.order in order with client.name first, topn_list pages carry the full order in providers, service_city pages include city, question_detail pages include question_text, topic_cluster pages include topic_slug, and geo_cluster pages include geo_scope.
 - [ ] Missing archetype pools halt with SLUG_POOL_MISSING instead of falling back to default.
+- [ ] Record-backed pages persist record_id, subject, and group; topic_cluster persists group; an infeasible record selection halts PAGE_RECORD_GROUP_CAPACITY.
 - [ ] Production Jaccard threshold lookup reads the Leaf 9 contract and halts with JACCARD_THRESHOLD_UNAVAILABLE if that contract is absent.
 
 ## Quality Criteria

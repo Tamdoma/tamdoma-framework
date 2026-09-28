@@ -218,6 +218,72 @@
         }
       }
     },
+    "page-records": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "records",
+        "sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "1.0.0"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "subject",
+        "title",
+        "slug",
+        "group",
+        "page_kind",
+        "route_key"
+      ],
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "question": {
       "type": "object",
       "additionalProperties": false,

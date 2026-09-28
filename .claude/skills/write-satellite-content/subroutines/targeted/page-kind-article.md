@@ -13,6 +13,9 @@ Inputs to splice:
 - `body_link_host`: `conclusion`
 - `dilutor_placeholder_count`
 - `target_word_count_band`
+- `subject`
+
+The page is about `subject`; frame the content around it.
 
 Output structure:
 

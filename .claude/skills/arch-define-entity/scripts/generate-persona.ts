@@ -313,6 +313,7 @@ function validatePoolPaths(poolPaths: Partial<PoolPaths> | null | undefined): Po
   const qaTopicsPath = requireHandoffString(poolPaths.qa_topics_path, 'inputs.pool_paths.qa_topics_path');
   const neighborhoodsPath = requireHandoffString(poolPaths.neighborhoods_path, 'inputs.pool_paths.neighborhoods_path');
   const qaGeoScopesPath = requireHandoffString(poolPaths.qa_geo_scopes_path, 'inputs.pool_paths.qa_geo_scopes_path');
+  const pageRecordsPath = requireHandoffString(poolPaths.page_records_path, 'inputs.pool_paths.page_records_path');
   const nameTopics = poolPaths.name_topics;
   if (nameTopics === undefined || nameTopics === null || (nameTopics.kind !== 'archetype_pool' && nameTopics.kind !== 'network')) {
     halt('invalid_handoff', 'inputs.pool_paths.name_topics.kind must be archetype_pool or network.', { path: 'inputs.pool_paths.name_topics' });
@@ -333,7 +334,8 @@ function validatePoolPaths(poolPaths: Partial<PoolPaths> | null | undefined): Po
     qa_questions_path: qaQuestionsPath,
     qa_topics_path: qaTopicsPath,
     neighborhoods_path: neighborhoodsPath,
-    qa_geo_scopes_path: qaGeoScopesPath
+    qa_geo_scopes_path: qaGeoScopesPath,
+    page_records_path: pageRecordsPath
   };
 }
 

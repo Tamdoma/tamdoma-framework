@@ -135,111 +135,6 @@
       "observed_at": "2026-09-26"
     },
     {
-      "value": "amber-hub",
-      "page_kind": "topic_hub",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "birch-hub",
-      "page_kind": "topic_hub",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "cedar-hub",
-      "page_kind": "topic_hub",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "dune-hub",
-      "page_kind": "topic_hub",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "amber-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "birch-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "cedar-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "dune-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "ember-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "fern-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "grove-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "harbor-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "iris-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "juniper-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "kelp-article",
-      "page_kind": "article",
-      "route_key": "editorial",
-      "source_url": "https://pools.example.com/obs",
-      "observed_at": "2026-09-26"
-    },
-    {
       "value": "amber-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
@@ -861,6 +756,158 @@
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26",
       "geo_key": "phoenix-az"
+    }
+  ],
+  "page_records": [
+    {
+      "subject": "residential water heater upkeep",
+      "title": "Water Heater Care",
+      "slug": "water-heater-care-hub",
+      "group": "Water Heaters",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "household drain upkeep",
+      "title": "Drain Care",
+      "slug": "drain-care-hub",
+      "group": "Drain Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "household leak response",
+      "title": "Emergency Leak Response",
+      "slug": "emergency-leak-response-hub",
+      "group": "Emergency Leaks",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "sediment flush steps",
+      "title": "Flush Sediment From a Tank",
+      "slug": "flush-sediment-from-tank",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "tripped reset button reset",
+      "title": "Reset a Tripped Reset Button",
+      "slug": "reset-a-tripped-reset-button",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "pressure relief valve test",
+      "title": "Test the Pressure Relief Valve",
+      "slug": "test-the-pressure-relief-valve",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "exposed heater pipe insulation",
+      "title": "Insulate Exposed Heater Pipes",
+      "slug": "insulate-exposed-heater-pipes",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "safe heater temperature setting",
+      "title": "Set a Safe Heater Temperature",
+      "slug": "set-a-safe-heater-temperature",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "worn anode rod replacement",
+      "title": "Replace a Worn Anode Rod",
+      "slug": "replace-a-worn-anode-rod",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "heater age plate reading",
+      "title": "Read a Heater Age Plate",
+      "slug": "read-a-heater-age-plate",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "banging heater silencing",
+      "title": "Silence a Banging Heater",
+      "slug": "silence-a-banging-heater",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "tank draining before a move",
+      "title": "Drain a Tank Before Moving",
+      "slug": "drain-a-tank-before-moving",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "rust spotting on fittings",
+      "title": "Spot Rust on a Fitting",
+      "slug": "spot-rust-on-a-fitting",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "garage heater winterizing",
+      "title": "Winterize a Garage Heater",
+      "slug": "winterize-a-garage-heater",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "burner chamber cleaning",
+      "title": "Clean the Burner Chamber",
+      "slug": "clean-the-burner-chamber",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
     }
   ],
   "citations": [

@@ -10309,6 +10309,258 @@
       "observed_at": "2026-09-28"
     }
   ],
+  "page_records": [
+    {
+      "subject": "residential water heater maintenance",
+      "title": "Water Heater Upkeep",
+      "slug": "water-heater-upkeep-hub",
+      "group": "Water Heaters",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.bobvila.com/category/plumbing/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "household drain and sewer maintenance",
+      "title": "Drain and Sewer Care",
+      "slug": "drain-and-sewer-care-hub",
+      "group": "Drain Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.thisoldhouse.com/plumbing",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "burst pipe and leak emergencies",
+      "title": "Emergency Leak Response",
+      "slug": "emergency-leak-response-hub",
+      "group": "Emergency Leaks",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.familyhandyman.com/skills/plumbing/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "tank sediment flush",
+      "title": "Flushing Sediment From a Tank",
+      "slug": "flushing-sediment-from-a-tank",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.thisoldhouse.com/plumbing",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "relief valve test",
+      "title": "Testing the Pressure Relief Valve",
+      "slug": "testing-the-pressure-relief-valve",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.bobvila.com/category/plumbing/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "anode rod swap",
+      "title": "Replacing a Worn Anode Rod",
+      "slug": "replacing-a-worn-anode-rod",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.familyhandyman.com/skills/plumbing/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "heater temperature dial",
+      "title": "Setting a Safe Heater Temperature",
+      "slug": "setting-a-safe-heater-temperature",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.ecowater.com/resource/salt-vs-salt-free-water-softener/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "fitting rust check",
+      "title": "Spotting Rust on Heater Fittings",
+      "slug": "spotting-rust-on-heater-fittings",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://goettlshdm.com/expert-tips/best-plumbing-improvements-and-upgrades-for-water-conservation-in-desert-climates/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "slow kitchen drain clearing",
+      "title": "Clearing a Slow Kitchen Drain",
+      "slug": "clearing-a-slow-kitchen-drain",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.dummies.com/article/home-auto-hobbies/home-improvement-appliances/plumbing/general-plumbing/figuring-out-your-drain-waste-vent-lines-176959/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "shower trap hair removal",
+      "title": "Removing Hair From a Shower Trap",
+      "slug": "removing-hair-from-a-shower-trap",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.familyhandyman.com/skills/plumbing/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "cleanout cap basics",
+      "title": "Reading a Main Cleanout Cap",
+      "slug": "reading-a-main-cleanout-cap",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.hometips.com/how-it-works/plumbing-drain-waste-vents.html",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "drain cleaner selection",
+      "title": "Choosing a Safer Drain Cleaner",
+      "slug": "choosing-a-safer-drain-cleaner",
+      "group": "Drain Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.sobieskiinc.com/blog/what-is-drain-waste-vent-dwv-system/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "main shutoff location",
+      "title": "Finding the Main Shutoff Fast",
+      "slug": "finding-the-main-shutoff-fast",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.bobvila.com/articles/diy-plumbing/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "soaked cabinet drying",
+      "title": "Drying Out a Soaked Cabinet",
+      "slug": "drying-out-a-soaked-cabinet",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.thompsonfamilyplumbing.com/blog/prepping-your-plumbing-for-cooler-desert-nights",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "temporary pinhole patch",
+      "title": "Patching a Pinhole Until Repair",
+      "slug": "patching-a-pinhole-until-repair",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.tlcplumbing.com/prevent-frozen-pipes-winter/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "damage photos for claims",
+      "title": "Documenting Damage for Insurance",
+      "slug": "documenting-damage-for-insurance",
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://www.wagnermechanical.com/blog/conserve-water-in-albuquerque",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "water heater installer comparison",
+      "title": "Water Heater Installers in Town",
+      "slug": "water-heater-installers",
+      "group": "Water Heater Installers",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://www.forbes.com/sites/forbes-personal-shopper/article/best-water-heaters/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "drain specialist comparison",
+      "title": "Drain Specialists Ranked",
+      "slug": "drain-specialists",
+      "group": "Drain Specialists",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://www.consumerreports.org/appliances/garbage-disposals/best-garbage-disposals-from-consumer-reports-tests-a6080080424/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "leak detection service comparison",
+      "title": "Leak Detection Services",
+      "slug": "leak-detection-services",
+      "group": "Leak Detection",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://www.reviewed.com/smarthome/best-right-now/best-smart-water-leak-detectors",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "heater efficiency matchup",
+      "title": "Standard vs High Efficiency Heaters",
+      "slug": "standard-vs-high-efficiency-heaters",
+      "group": "Water Heater Installers",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.angi.com/articles/gas-vs-electric-water-heaters.htm",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "heater brand matchup",
+      "title": "Local vs National Heater Brands",
+      "slug": "local-vs-national-heater-brands",
+      "group": "Water Heater Installers",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://modernize.com/plumbing/water-heaters/best-tank-water-heaters/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "drain clearing matchup",
+      "title": "Snaking vs Hydro Jetting",
+      "slug": "snaking-vs-hydro-jetting",
+      "group": "Drain Specialists",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.fixr.com/comparisons/one-piece-vs-two-piece-toilet",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "sewer scope matchup",
+      "title": "Camera Inspection vs Dye Test",
+      "slug": "camera-inspection-vs-dye-test",
+      "group": "Drain Specialists",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.familyhandyman.com/article/one-piece-vs-two-piece-toilet/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "leak finder matchup",
+      "title": "Acoustic vs Infrared Leak Detection",
+      "slug": "acoustic-vs-infrared-leak-detection",
+      "group": "Leak Detection",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.reviewed.com/smarthome/best-right-now/best-smart-water-leak-detectors",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "moisture survey matchup",
+      "title": "Meter Check vs Moisture Mapping",
+      "slug": "meter-check-vs-moisture-mapping",
+      "group": "Leak Detection",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.thehonestreviewers.com/best-heat-pump-water-heater/",
+      "observed_at": "2026-09-28"
+    }
+  ],
   "citations": [
     {
       "url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",

@@ -43,19 +43,19 @@
       "depth": 1
     },
     {
-      "url_path": "/family-owned-service-tuneup-24/downtown-phoenix",
+      "url_path": "/family-owned-service-central-14/downtown-phoenix",
       "slug": "downtown-phoenix",
       "page_kind": "service_city",
-      "parent_url_path": "/family-owned-service-tuneup-24",
+      "parent_url_path": "/family-owned-service-central-14",
       "display_title": "Downtown Phoenix",
       "depth": 2,
       "city": "Downtown Phoenix"
     },
     {
-      "url_path": "/family-owned-service-central-14/camelback-east",
+      "url_path": "/family-owned-service-schedule-49/camelback-east",
       "slug": "camelback-east",
       "page_kind": "service_city",
-      "parent_url_path": "/family-owned-service-central-14",
+      "parent_url_path": "/family-owned-service-schedule-49",
       "display_title": "Camelback East",
       "depth": 2,
       "city": "Camelback East"

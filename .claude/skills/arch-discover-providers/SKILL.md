@@ -68,7 +68,7 @@ routes:
 
 ## Purpose
 
-Produce the network-level provider dossier plus the frozen pools and citations once per network in a single WebSearch session. The provider search gathers sourced provider observations for each distinct `review_or_comparison` target city; the pools search gathers sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. The provider build freezes `providers.json` with a per-city ranking that places the client strictly first or halts; the pools build freezes `pools/` plus `citations.json` or halts. The skill does no ranking math and no pool counting itself.
+Produce the network-level provider dossier plus the frozen pools and citations once per network in a single WebSearch session. The provider search gathers sourced provider observations for each distinct `review_or_comparison` target city; the pools search gathers sourced name topics, slug pools, page records, QA material, neighborhoods, geo scopes, and citations. The provider build freezes `providers.json` with a per-city ranking that places the client strictly first or halts; the pools build freezes `pools/` plus `citations.json` or halts. The skill does no ranking math and no pool counting itself.
 
 ## Subroutines
 
@@ -105,8 +105,8 @@ Write the artifacts under `output_path`:
 
 - `provider-observations.json`: `network_id` plus one sourced observation per provider per review city.
 - `providers.json`: `_schema_version`, `network_id`, `active`, `client`, and one geography per review city with providers and ranking; `active: false` with `geographies: []` when no review site exists.
-- `pool-observations.json`: `network_id` plus sourced `name_topics`, `slug_pools`, `qa_questions`, `qa_topics`, `neighborhoods`, `qa_geo_scopes`, and `citations` arrays.
-- `pools/`: frozen `name-topics.json`, `slug-pools/<page_kind>/<route_key>.json`, `qa-questions.json`, `qa-topics.json`, `neighborhoods/<geo_key>.json`, and `qa-geo-scopes/<geo_key>.json`, each with a non-empty `sources` array.
+- `pool-observations.json`: `network_id` plus sourced `name_topics`, `slug_pools`, `page_records`, `qa_questions`, `qa_topics`, `neighborhoods`, `qa_geo_scopes`, and `citations` arrays.
+- `pools/`: frozen `name-topics.json`, `slug-pools/<page_kind>/<route_key>.json`, `page-records.json`, `qa-questions.json`, `qa-topics.json`, `neighborhoods/<geo_key>.json`, and `qa-geo-scopes/<geo_key>.json`, each with a non-empty `sources` array.
 - `citations.json`: frozen citations with per-item sources.
 
 On a preflight pass nothing is written.
