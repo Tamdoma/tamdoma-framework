@@ -36,7 +36,8 @@
         "topic_hub",
         "question_detail",
         "topic_cluster",
-        "geo_cluster"
+        "geo_cluster",
+        "thank_you"
       ]
     },
     "title": {
