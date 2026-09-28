@@ -4,14 +4,15 @@
  *
  * Usage: bun .claude/hooks/scripts/effort-evidence-reconcile.ts
  *
- * Reads specPath('orchestrator','effort-evidence.jsonl'), finds each
- * dispatch_id whose latest record is unverified, re-reads the persisted
- * transcript_path or inline interval, and appends a superseding record with
- * source 'cli-reconcile'. On verified it clears only that dispatch_id's
+ * Reads specPath('orchestrator','effort-evidence.jsonl'), targets each
+ * dispatch_id with an open pending_inline_completions or
+ * deferred_progressions entry, re-reads the persisted transcript_path or
+ * inline interval, and appends a superseding record with source
+ * 'cli-reconcile'. On verified it clears only that dispatch_id's
  * effort_failures entry and applies its deferred progression or pending
- * inline completion exactly once. Pending inline completions whose interval
- * never closed are recorded unverified with interval.end null and left
- * pending; no completion effects apply.
+ * inline completion exactly once. A target whose evidence still rebuilds
+ * unverified appends nothing, writes no failure and keeps its entry; a
+ * cleared dispatch with a legacy unverified record is untouched.
  */
 
 import * as fs from 'fs';
@@ -131,7 +132,7 @@ function rebuildRecord(record: EffortEvidenceRecord): EffortEvidenceRecord | nul
 }
 
 function writeFailure(dispatchId: string, skill: string, handoffPath: string | null, record: EffortEvidenceRecord): void {
-  if (record.status !== 'mismatch' && record.status !== 'unverified') return;
+  if (record.status !== 'mismatch') return;
   setEffortFailure(dispatchId, {
     skill,
     phase: phaseOf(handoffPath),
@@ -166,9 +167,8 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
   probe.dispatch_id = dispatchId;
 
   if (probe.status === 'unverified') {
-    // Never-closed interval: record it, flag the failure, leave the entry pending.
-    appendEvidence(probe);
-    writeFailure(dispatchId, entry.skill, probe.handoff_path, probe);
+    // Never-closed interval: append nothing, flag nothing, leave the entry
+    // pending so a later run retries the same obligation.
     return 'still-unverified';
   }
 
@@ -207,11 +207,10 @@ function main(): void {
     latestById.set(record.dispatch_id, record);
   }
 
-  const pending = readHookState(true).pending_inline_completions ?? {};
-  const targets = new Set<string>(Object.keys(pending));
-  for (const [dispatchId, record] of latestById) {
-    if (record.status === 'unverified') targets.add(dispatchId);
-  }
+  const state = readHookState(true);
+  const pending = state.pending_inline_completions ?? {};
+  const deferred = state.deferred_progressions ?? {};
+  const targets = new Set<string>([...Object.keys(pending), ...Object.keys(deferred)]);
 
   const summary: Record<string, string> = {};
   for (const dispatchId of targets) {
@@ -230,6 +229,12 @@ function main(): void {
       const next = rebuildRecord(latest);
       if (next === null) {
         summary[dispatchId] = 'skipped-unrebuildable';
+        continue;
+      }
+      if (next.status === 'unverified') {
+        // Still-incomplete source: append nothing, flag nothing, keep the
+        // deferred entry so a later run retries the same obligation.
+        summary[dispatchId] = 'still-unverified';
         continue;
       }
       appendEvidence(next);
