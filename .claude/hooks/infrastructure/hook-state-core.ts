@@ -179,6 +179,7 @@ export interface HookStateData {
   pending_inline_completions?: Record<string, PendingInlineCompletion>;
   effort_failures?: Record<string, EffortFailure>;
   deferred_progressions?: Record<string, DeferredProgression>;
+  step_commits?: string[];
   pending_verification_gate?: PendingVerificationGateState;
   read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
@@ -448,6 +449,11 @@ function preserveStrictOwnedState(
     mergedState.deferred_progressions = currentState.deferred_progressions;
   } else {
     delete mergedState.deferred_progressions;
+  }
+  if (currentState.step_commits !== undefined) {
+    mergedState.step_commits = currentState.step_commits;
+  } else {
+    delete mergedState.step_commits;
   }
   return mergedState;
 }

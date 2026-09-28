@@ -18,6 +18,7 @@ export interface GitResult<T = void> {
   ok: boolean;
   value?: T;
   error?: string;
+  exitCode?: number;
 }
 
 export interface GitMergeResult {
@@ -87,18 +88,26 @@ export function sanitizeCommitMessage(message: string): string {
 // ============================================================================
 
 function git(...args: string[]): GitResult<string> {
+  return gitWithTimeout(30_000, ...args);
+}
+
+function gitWithTimeout(timeoutMs: number, ...args: string[]): GitResult<string> {
   try {
     const output = execFileSync('git', args, {
       cwd: repoRoot(),
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
-      timeout: 30_000
+      timeout: timeoutMs
     });
     return { ok: true, value: output.trim() };
   } catch (e) {
-    // execFileSync failures carry the child's stderr (a string under encoding: 'utf8') on the thrown Error
-    const err = e as Error & { stderr?: string };
-    return { ok: false, error: err.stderr?.trim() || err.message };
+    // execFileSync failures carry the child's stderr (a string under encoding: 'utf8') and exit status on the thrown Error
+    const err = e as Error & { stderr?: string; status?: number };
+    return {
+      ok: false,
+      error: err.stderr?.trim() || err.message,
+      exitCode: typeof err.status === 'number' ? err.status : undefined
+    };
   }
 }
 
@@ -187,6 +196,39 @@ export function gitTrackedChanges(): string[] {
   return [...new Set(files)];
 }
 
+/**
+ * List changed paths (tracked modified + untracked) under the given
+ * repo-relative pathspecs. Returns parsed file paths, never throws.
+ */
+export function gitStatusPorcelain(paths: string[]): GitResult<string[]> {
+  const result = gitWithTimeout(2_000, 'status', '--porcelain', '--', ...paths);
+  if (!result.ok) {
+    return { ok: false, error: result.error, exitCode: result.exitCode };
+  }
+  const files = (result.value || '')
+    .split('\n')
+    .filter(Boolean)
+    .map(parsePorcelainPath)
+    .filter((p): p is string => p !== null);
+  return { ok: true, value: [...new Set(files)] };
+}
+
+// Extract the path from a porcelain line ("XY <path>" or "XY <old> -> <new>").
+// C-quoted paths are unquoted; unparseable lines return null.
+function parsePorcelainPath(line: string): string | null {
+  let p = line.slice(3);
+  const arrow = p.indexOf(' -> ');
+  if (arrow !== -1) p = p.slice(arrow + 4);
+  if (p.startsWith('"')) {
+    try {
+      return JSON.parse(p) as string;
+    } catch {
+      return p.slice(1, -1);
+    }
+  }
+  return p;
+}
+
 // ============================================================================
 // Staging & Committing
 // ============================================================================
@@ -194,9 +236,11 @@ export function gitTrackedChanges(): string[] {
 /**
  * Stage specific files. Paths are passed as arguments, never interpolated.
  */
-export function gitStageFiles(paths: string[]): GitResult<string> {
+export function gitStageFiles(paths: string[], timeoutMs?: number): GitResult<string> {
   if (paths.length === 0) return { ok: true, value: '' };
-  return git('add', '--', ...paths);
+  return timeoutMs === undefined
+    ? git('add', '--', ...paths)
+    : gitWithTimeout(timeoutMs, 'add', '--', ...paths);
 }
 
 /**
@@ -208,6 +252,19 @@ export function gitCommit(message: string): GitResult<string> {
   if (!commitResult.ok) return commitResult;
 
   return git('rev-parse', 'HEAD');
+}
+
+/**
+ * Commit only the given files, leaving other index content out.
+ * Returns the commit SHA on success. Never throws.
+ */
+export function gitCommitOnly(message: string, paths: string[]): GitResult<string> {
+  const sanitized = sanitizeCommitMessage(message);
+  const commitResult = gitWithTimeout(2_000, 'commit', '--only', '-m', sanitized, '--', ...paths);
+  if (!commitResult.ok) {
+    return { ok: false, error: commitResult.error, exitCode: commitResult.exitCode };
+  }
+  return gitWithTimeout(2_000, 'rev-parse', 'HEAD');
 }
 
 // ============================================================================
