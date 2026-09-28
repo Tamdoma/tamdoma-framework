@@ -1,4 +1,5 @@
-import { copyFile, mkdir, readFile, rm, writeFile } from "fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
+import type { Dirent } from "fs";
 import { createRequire } from "module";
 import path from "path";
 import { XMLValidator } from "fast-xml-parser";
@@ -327,8 +328,9 @@ const assetsDirectoryFor = (worker: ProjectDeployConfig["worker"]): string => {
 const projectConfigFromPrep = (
   handoff: PrepHandoff,
   preserved: ProjectDeployOwnedProjection,
+  allNoindex: boolean,
 ): ProjectDeployConfig => ({
-  _schema_version: "3.0.0",
+  _schema_version: "4.0.0",
   account_label: handoff.inputs.account_label,
   repo: {
     owner: handoff.inputs.repo_owner,
@@ -344,7 +346,7 @@ const projectConfigFromPrep = (
     repo_subdirectory: normalizeRepoSubdirectory(handoff.inputs.repo_subdirectory),
     artifact_authority: {
       mode: "canonical_build_closure",
-      finalizer_contract_version: finalizerContractVersion,
+      ...(allNoindex ? {} : { finalizer_contract_version: finalizerContractVersion }),
     },
     workers_dev_url: handoff.inputs.workers_dev_url,
     ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
@@ -447,15 +449,17 @@ const readPackageScripts = async (buildRoot: string): Promise<PackageScripts> =>
   return packageJson;
 };
 
-const assertArtifactAuthority = async (handoff: PrepHandoff): Promise<void> => {
+const assertSitemapFinalizerPair = (handoff: PrepHandoff): void => {
   const buildRoot = handoff.inputs.project_root;
   const pair = checkSitemapFinalizer(buildRoot);
   if (!pair.ok) halt("INVALID_CONFIG", pair.message, "validation/preflight", {
     build_root: buildRoot,
     finalizer_findings: pair.files.map((entry) => `${entry.file}: ${entry.detail}`).join("; "),
   });
+};
 
-  const packageJson = await readPackageScripts(buildRoot);
+const assertAstroBuildScript = async (handoff: PrepHandoff): Promise<void> => {
+  const packageJson = await readPackageScripts(handoff.inputs.project_root);
   const scriptName = packageScriptName(handoff.inputs.build_command);
   const script = packageJson.scripts[scriptName];
   if (script === undefined || !/(?:^|&&\s*|\|\|\s*|;\s*)astro\s+build(?:\s|$)/.test(script)) {
@@ -465,6 +469,54 @@ const assertArtifactAuthority = async (handoff: PrepHandoff): Promise<void> => {
       resolved_script: script ?? null,
     });
   }
+};
+
+const collectDistPages = async (dir: string, phase: string): Promise<string[]> => {
+  let entries: Dirent[];
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (error) {
+    halt("INVALID_CONFIG", `failed to read dist directory: ${error instanceof Error ? error.message : String(error)}`, phase, { path: dir });
+  }
+  const nested = await Promise.all(
+    entries.filter((entry) => entry.isDirectory()).map((entry) => collectDistPages(path.join(dir, entry.name), phase)),
+  );
+  return [
+    ...entries
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".html"))
+      .map((entry) => path.join(dir, entry.name)),
+    ...nested.flat(),
+  ];
+};
+
+export const detectAllNoindexDist = async (distDir: string, phase: string): Promise<{ allNoindex: boolean; pageCount: number }> => {
+  const rootEntries: Dirent[] | null = await readdir(distDir, { withFileTypes: true }).catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) return null;
+    halt("INVALID_CONFIG", `failed to read dist directory: ${error instanceof Error ? error.message : String(error)}`, phase, { path: distDir });
+  });
+  if (rootEntries === null) return { allNoindex: false, pageCount: 0 };
+  const pages = [
+    ...rootEntries
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".html"))
+      .map((entry) => path.join(distDir, entry.name)),
+    ...(await Promise.all(
+      rootEntries
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => collectDistPages(path.join(distDir, entry.name), phase)),
+    )).flat(),
+  ];
+  if (pages.length === 0) return { allNoindex: false, pageCount: 0 };
+  for (const page of pages) {
+    const html = await readFile(page, "utf8").catch((error: unknown) => {
+      halt("INVALID_CONFIG", `failed to read built page: ${error instanceof Error ? error.message : String(error)}`, phase, { path: page });
+    });
+    const isNoindex = parse(html).querySelectorAll("meta").some(
+      (meta) => meta.getAttribute("name") === "robots"
+        && (meta.getAttribute("content") ?? "").split(/[,\s]+/).some((token) => token.toLowerCase() === "noindex"),
+    );
+    if (!isNoindex) return { allNoindex: false, pageCount: pages.length };
+  }
+  return { allNoindex: true, pageCount: pages.length };
 };
 
 const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
@@ -1110,7 +1162,9 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
   try {
-    await assertArtifactAuthority(handoff);
+    const noindex = await detectAllNoindexDist(path.join(handoff.inputs.project_root, handoff.inputs.output_dir), "validation/preflight");
+    if (!noindex.allNoindex) assertSitemapFinalizerPair(handoff);
+    await assertAstroBuildScript(handoff);
     if (handoff.inputs.analytics_config_path !== undefined) {
       const headers = await loadAnalyticsHeaders(handoff.inputs.analytics_config_path);
       if (headers === null) {
@@ -1123,7 +1177,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
       }
     }
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
-    const projectConfig = projectConfigFromPrep(handoff, preserved);
+    const projectConfig = projectConfigFromPrep(handoff, preserved, noindex.allNoindex);
     await installReviewWrapper(handoff.inputs.project_root);
     const wranglerConfig = wranglerConfigFromProject(projectConfig);
     assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
@@ -1132,7 +1186,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
     await writeYamlAtomic(handoff.inputs.project_config_path, projectConfig, projectDeploySchema);
     const evidence: PrepEvidence = {
-      _schema_version: "2.0.0",
+      _schema_version: "3.0.0",
       _deploy_run_id: runId,
       deploy_action: "prep",
       dry_run: handoff.inputs.dry_run === true,
@@ -1140,6 +1194,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
       project_config_path: handoff.inputs.project_config_path,
       worker_name: projectConfig.worker.name,
       forbidden_routing_keys_present: forbiddenKeys,
+      ...(noindex.allNoindex ? { sitemap_skip: { reason: "all_noindex" as const, page_count: noindex.pageCount } } : {}),
       iso_timestamp: new Date().toISOString(),
     };
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), PREP_EVIDENCE_NAME);
@@ -1527,7 +1582,11 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
-    const sitemapVerification = dryRun ? { skipped: true as const, reason: "dry_run" } : await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host");
+    const sitemapVerification = dryRun
+      ? { skipped: true as const, reason: "dry_run" }
+      : (await detectAllNoindexDist(path.join(handoff.inputs.project_root, config.worker.output_dir), "validation/sitemap-host")).allNoindex
+        ? { skipped: true as const, reason: "all_noindex" }
+        : await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host");
     const livenessObservedAt = new Date().toISOString();
     if (!livenessCheck.skipped) {
       config = await persistConfigSyncSmoke(handoff.inputs.project_config_path, config, {

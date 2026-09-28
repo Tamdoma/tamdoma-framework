@@ -10,7 +10,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, resolveProjectDeploySchemaFragment, type ReviewDeployDependencies, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, detectAllNoindexDist, probeReviewWidget, resolveProjectDeploySchemaFragment, type ReviewDeployDependencies, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
@@ -630,6 +630,14 @@ if (!result.success) process.exit(1);
   }));
 };
 
+const writeDistPages = async (projectRoot: string, pages: Record<string, string>): Promise<void> => {
+  for (const [name, html] of Object.entries(pages)) {
+    const pagePath = path.join(projectRoot, "dist", name);
+    await mkdir(path.dirname(pagePath), { recursive: true });
+    await writeFile(pagePath, html);
+  }
+};
+
 const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
   await writeYaml(registryPath, {
     _schema_version: "1.0.0",
@@ -967,7 +975,7 @@ test("prep rerun preserves earlier-version enriched downstream-owned regions", a
     go_live: { durability_model: string; config_sync_smoke?: object };
     review?: object;
   };
-  expect(rerun._schema_version).toBe("3.0.0");
+  expect(rerun._schema_version).toBe("4.0.0");
   expect(rerun.builds).toEqual(ownedRegions.builds);
   expect(rerun.go_live).toEqual({
     durability_model: "config_declared",
@@ -2237,6 +2245,149 @@ test("prep maps missing and malformed package manifests to typed preflight failu
   });
   expect(existsSync(malformedFixture.projectConfigPath)).toBe(false);
   expect(existsSync(path.join(malformedFixture.logsDir, "workers-deploy-error.json"))).toBe(true);
+});
+
+test("detectAllNoindexDist reports all-noindex only when every built page opts out", async () => {
+  const fixture = await createFixture("detect-all-noindex");
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: false, pageCount: 0 });
+
+  await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: false, pageCount: 0 });
+
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex, nofollow"></head></html>',
+    "nested/POST.HTML": '<html><head><meta name="robots" content="NOINDEX"><meta name="robots" content="max-snippet:-1"></head></html>',
+    "about.html": '<html><head><title>no robots meta</title><meta name="viewport" content="width=device-width"><meta name="robots" content="NoIndex"></head></html>',
+  });
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: true, pageCount: 3 });
+});
+
+test("detectAllNoindexDist reports not all-noindex when any built page stays indexable", async () => {
+  const cases: Record<string, string>[] = [
+    { "index.html": "<html><head></head></html>" },
+    { "index.html": '<html><head><meta name="robots" content="index, follow"></head></html>' },
+    { "index.html": '<html><head><meta name="robots" content="nofollow, nosnippet"></head></html>' },
+    {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+      "docs/guide.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+      "about.html": "<html><head></head></html>",
+    },
+  ];
+  for (const [index, pages] of cases.entries()) {
+    const fixture = await createFixture("detect-indexable-" + index);
+    await writeDistPages(fixture.projectRoot, pages);
+    await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: false, pageCount: Object.keys(pages).length });
+  }
+});
+
+test("detectAllNoindexDist halts INVALID_CONFIG in the passed phase when a built page cannot be read", async () => {
+  const fixture = await createFixture("detect-read-error");
+  const pagePath = path.join(fixture.projectRoot, "dist", "index.html");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
+  await chmod(pagePath, 0o000);
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "test/noindex",
+    context: { path: pagePath },
+  });
+});
+
+test("prep skips the finalizer pair only for an all-noindex dist and records sitemap_skip", async () => {
+  const fixture = await createFixture("prep-all-noindex");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    "nested/about.html": '<html><head><meta name="robots" content="noindex, nofollow"></head></html>',
+  });
+  await writeFile(path.join(fixture.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
+
+  const evidence = await runPrep(fixture.prepHandoffPath);
+
+  expect(evidence.sitemap_skip).toEqual({ reason: "all_noindex", page_count: 2 });
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure" });
+  expect("finalizer_contract_version" in config.worker.artifact_authority).toBe(false);
+  expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+
+  const scriptFixture = await createFixture("prep-all-noindex-non-astro");
+  await writeDistPages(scriptFixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
+  await writeJson(path.join(scriptFixture.projectRoot, "package.json"), { scripts: { build: "vite build" } });
+  await expect(runPrep(scriptFixture.prepHandoffPath)).rejects.toThrow("resolved package script must invoke `astro build`");
+  expect(existsSync(scriptFixture.projectConfigPath)).toBe(false);
+});
+
+test("prep still enforces the finalizer pair for an indexable or empty dist", async () => {
+  const indexable = await createFixture("prep-indexable-stale");
+  await writeDistPages(indexable.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    "about.html": '<html><head><meta name="robots" content="index, follow"></head></html>',
+  });
+  await writeFile(path.join(indexable.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
+  await expect(runPrep(indexable.prepHandoffPath)).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
+  expect(existsSync(indexable.projectConfigPath)).toBe(false);
+
+  const empty = await createFixture("prep-empty-dist-stale");
+  await mkdir(path.join(empty.projectRoot, "dist"), { recursive: true });
+  await writeFile(path.join(empty.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
+  await expect(runPrep(empty.prepHandoffPath)).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
+  expect(existsSync(empty.projectConfigPath)).toBe(false);
+});
+
+test("bring_up skips the live sitemap check for an all-noindex dist", async () => {
+  const fixture = await createFixture("bring-up-all-noindex");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  const requests = await installLiveBringUpStubs(
+    () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
+    () => new Response("", { status: 404 }),
+  );
+
+  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+
+  expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "all_noindex" });
+  expect(requests.filter((request) => request.url.includes("sitemap"))).toHaveLength(0);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("bring_up keeps the live sitemap check when a built page stays indexable", async () => {
+  const fixture = await createFixture("bring-up-indexable-dist");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    "about.html": "<html><head></head></html>",
+  });
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  await installLiveBringUpStubs(
+    () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
+    () => new Response("", { status: 404 }),
+  );
+
+  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("SITEMAP_MISSING");
+});
+
+test("bring_up dry run records the dry_run skip without reading the dist", async () => {
+  const fixture = await createFixture("bring-up-dry-noindex");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
+  await runPrep(fixture.prepHandoffPath);
+  await chmod(path.join(fixture.projectRoot, "dist", "index.html"), 0o000);
+
+  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+
+  expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "dry_run" });
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
 test("sitemap verifier resolves an index and fetches chunks from the deployed origin", async () => {
@@ -3836,7 +3987,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     resolved_build_token_uuid: "build-token-1",
   }, true);
   const status = await client.attachCustomDomain({
-    _schema_version: "3.0.0",
+    _schema_version: "4.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -4031,7 +4182,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
     resolved_build_token_uuid: "build-token-1",
   }, false);
   const status = await client.createCanonicalRedirect({
-    _schema_version: "3.0.0",
+    _schema_version: "4.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -4077,7 +4228,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
     resolved_build_token_uuid: "build-token-1",
   }, false);
   const status = await client.createCanonicalRedirect({
-    _schema_version: "3.0.0",
+    _schema_version: "4.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -4166,7 +4317,7 @@ test("REST live mode maps missing GitHub App setup to a prerequisite halt", asyn
     resolved_build_token_uuid: "build-token-1",
   }, false);
   await expect(client.connectRepository({
-    _schema_version: "3.0.0",
+    _schema_version: "4.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {

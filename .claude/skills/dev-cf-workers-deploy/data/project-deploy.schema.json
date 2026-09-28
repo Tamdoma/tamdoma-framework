@@ -4,7 +4,7 @@
   "type": "object",
   "required": ["_schema_version", "account_label", "repo", "worker", "builds", "go_live"],
   "properties": {
-    "_schema_version": { "const": "3.0.0" },
+    "_schema_version": { "const": "4.0.0" },
     "account_label": { "type": "string" },
     "repo": {
       "type": "object",
@@ -28,7 +28,7 @@
         "repo_subdirectory": { "type": "string" },
         "artifact_authority": {
           "type": "object",
-          "required": ["mode", "finalizer_contract_version"],
+          "required": ["mode"],
           "properties": {
             "mode": { "const": "canonical_build_closure" },
             "finalizer_contract_version": { "const": "1.0.0" }

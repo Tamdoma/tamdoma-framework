@@ -64,7 +64,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "wrangler_config_path", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "prep" },
         "dry_run": { "type": "boolean" },
@@ -72,6 +72,15 @@
         "project_config_path": { "type": "string" },
         "worker_name": { "type": "string" },
         "forbidden_routing_keys_present": { "type": "array", "items": { "type": "string" } },
+        "sitemap_skip": {
+          "type": "object",
+          "required": ["reason", "page_count"],
+          "properties": {
+            "reason": { "const": "all_noindex" },
+            "page_count": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
