@@ -39,7 +39,7 @@ Create the immutable snapshot, deploy graceful link removal, live-verify absence
 8. Run deployer per target site.
 9. Validate deploy logs.
 10. Run browser-core invocation-shape live verify.
-11. Refuse cooldown on any remaining payload signature.
+11. Refuse cooldown while any client link anchor remains on a resolved route.
 12. Transition ledger to `cooldown` with `stage_2_ready_at`.
 
 ## Outputs

@@ -2,40 +2,38 @@
 
 ## Purpose
 
-Use the browser automation operation surface to assert the client payload signature is absent from link-bearing URLs.
+Use the browser automation operation surface to assert the client link anchors are absent from every resolved route's live URL.
 
 ## Required Inputs
 
 | Input | Type | Description |
 |---|---|---|
-| `link_plan_path` | path | Link-bearing URL source. |
+| `site_root` | path | Site folder; routes are resolved from its link plan, sitemap, and receipt. |
 | `browser_core_entrypoint` | path | Browser-core operation surface. |
-| `payload_signature` | string | Signature that must be absent. |
 
 ## Procedure
 
 1. Read `_shared/subroutines/connectors/browser-automation.md`.
 2. Use the documented `navigate` operation shape.
 3. Use the documented `eval` operation shape.
-4. Load link-bearing URLs from the link plan.
-5. Visit only those URLs.
+4. Resolve the same normalized route list the deploy handoff consumed (`scripts/link-resolution.ts`).
+5. Navigate each route's `live_url`.
 6. Do not broaden into a crawl.
-7. Evaluate DOM/text for payload signature absence.
-8. Record one result per URL.
-9. Halt on any detected signature.
+7. Per route, eval the presence of an anchor whose `href` equals each listed client URL.
+8. Record one result per route and link.
+9. Halt `LIVE_VERIFY_FAILED` when any anchor is found.
 10. Halt on browser-core invocation-shape mismatch.
 11. Preserve operation output in the report.
-12. Keep runtime O(number of link insertion URLs).
+12. Keep runtime O(number of resolved routes times client links).
 
 ## Outputs
 
 | Output | Location | Description |
 |---|---|---|
-| live_verify | report | URL-level absence assertions. |
+| live_verify | report | Per-route anchor-absence assertions. |
 
 ## Verification
 
-- [ ] Scope is link-bearing URLs only.
+- [ ] Scope is resolved routes only.
 - [ ] Browser-core shape is exercised.
 - [ ] Detection halts cooldown.
-

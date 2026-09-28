@@ -1,0 +1,56 @@
+{
+  "_schema_version": "0.3.0",
+  "network_id": "shutdown-proof-2026-q2",
+  "config_hash": "fixture",
+  "current_state": "live",
+  "created_at": "2026-05-01T00:00:00.000Z",
+  "updated_at": "2026-05-01T00:00:00.000Z",
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "partner_business",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/shutdown-proof-2026-q2/site-1",
+      "domain": {
+        "mode": "new",
+        "name": "proof-1.example.test",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00.000Z",
+      "last_updated_at": "2026-05-01T00:00:00.000Z",
+      "hosting_platform": "cloudflare_workers",
+      "cf_pages_project_name": null,
+      "cf_worker_name": "shutdown-proof-2026-q2-site-1-w1",
+      "live_url": "https://proof-1.example.test/",
+      "_deployed_dist_tree_hash": "1896c71fbe098cf971c954e3b1cb5bf84080be112074b641ddfdd30d915506de",
+      "deploy_log": "sites/site-1/09-deploy/deploy_log.json"
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "partner_business",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/shutdown-proof-2026-q2/site-2",
+      "domain": {
+        "mode": "new",
+        "name": "proof-2.example.test",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00.000Z",
+      "last_updated_at": "2026-05-01T00:00:00.000Z",
+      "hosting_platform": "cloudflare_workers",
+      "cf_pages_project_name": null,
+      "cf_worker_name": "shutdown-proof-2026-q2-site-2-w2",
+      "live_url": "https://proof-2.example.test/",
+      "_deployed_dist_tree_hash": "77b359f9d0b132c6a29f089006ceb4ae1febee3875ff0ab11d182dc2de26d659",
+      "deploy_log": "sites/site-2/09-deploy/deploy_log.json"
+    }
+  ],
+  "phase_log": [],
+  "drip_history": null,
+  "teardown": null,
+  "indexing": null,
+  "operator_intents": null,
+  "tear_down_state": "none"
+}

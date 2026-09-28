@@ -1,0 +1,41 @@
+{
+  "_schema_version": "1.1.0",
+  "_deploy_run_id": "run-site-3",
+  "_deployer_skill_version": "1.0.0",
+  "_wrangler_version": "4.54.0",
+  "_deploy_log_parser_version": "1.0.0",
+  "site_id": "site-3",
+  "network_id": "teardown-fixture-2026-q2",
+  "dry_run": false,
+  "cf_hosting_label": "pool-a",
+  "cf_account_id": "acc-1",
+  "cf_account_id_env": "CF_TEST_ACCOUNT_ID",
+  "cf_api_token_env": "CF_TEST_API_TOKEN",
+  "hosting_platform": "cloudflare_workers",
+  "cf_pages_project_name": null,
+  "cf_worker_name": "teardown-fixture-2026-q2-site-3-w3",
+  "_deployment_id": "fixture-site-3",
+  "cf_pages_preview_url": null,
+  "domain": "site-3.example.test",
+  "live_url": "https://site-3.example.test/",
+  "_deployed_dist_tree_hash": "b024ff453f4aceec4c7df8ef4288bbedd223f42dfb6196beb0acf40941888699",
+  "_deployed_build_record_hash": null,
+  "deploy_at_planned": null,
+  "deploy_at_actual": "2026-05-09T12:00:00.000Z",
+  "quota_check": {
+    "project_count": 0,
+    "hard_limit": 0,
+    "warn_threshold_pct": 0,
+    "warning": null
+  },
+  "liveness_check": {
+    "skipped": false,
+    "attempts": 1,
+    "status_code": 200,
+    "url": "https://site-3.example.test/",
+    "title": "Home - site-3.example.test",
+    "duration_seconds": 0.25
+  },
+  "wrangler_invocations": [],
+  "iso_timestamp": "2026-05-09T12:00:00.000Z"
+}

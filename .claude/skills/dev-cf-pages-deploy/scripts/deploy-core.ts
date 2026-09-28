@@ -24,6 +24,7 @@ import { existingSkippedDeployLog, readDomainPurchaseLog, runPreflight } from ".
 import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionToLive, updateDeployIndex } from "../subroutines/validation/post-deploy";
 
 export { updateDeployIndex } from "../subroutines/validation/post-deploy";
+export { runShutdownDeploy } from "./shutdown-core";
 
 const DEFAULT_WORKERS_COMPATIBILITY_DATE = "2026-06-14";
 
