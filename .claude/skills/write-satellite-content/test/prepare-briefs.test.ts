@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as yaml from 'js-yaml';
+import Ajv2020 from 'ajv/dist/2020';
 import {
   pageBodySha256,
   serializeMarkdownDocument,
@@ -17,6 +18,15 @@ const FIXTURE_CONFIG = path.join(
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
 );
 const NETWORK_ID = 'prep-test-2026-01';
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateBriefSchema = ajv.compile(
+  JSON.parse(
+    fs.readFileSync(
+      path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-brief.schema.json'),
+      'utf8'
+    )
+  ) as object
+);
 
 const tmpRoots: string[] = [];
 
@@ -1026,5 +1036,78 @@ describe('prepare-briefs', () => {
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(0);
     expect(r.stdout).toContain('NO_UNITS');
+  });
+
+  test('AC1.1 provenance-stamped dilutors project to {url, title} and every brief validates', () => {
+    const sitePages = pages(3);
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', sitePages);
+    writePools(repo);
+    // link-allocator stamps {source, verified_at} per entry; prep must drop
+    // provenance so emitted briefs carry exactly {url, title} per dilutor.
+    writeJson(path.join(repo.artifact, 'site-1/04-content/dilutors.json'), {
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: '2026-09-01T00:00:00Z',
+      dilutor_count_range: { min: 2, max: 2 },
+      pages: sitePages.map((p) => ({
+        slug: p.slug,
+        dilutors: [
+          {
+            url: 'https://dilutor.example/' + p.slug + '-a',
+            title: 'Dilutor A ' + p.slug,
+            source: 'fresh',
+            verified_at: '2026-09-01T00:00:00Z'
+          },
+          {
+            url: 'https://dilutor.example/' + p.slug + '-b',
+            title: 'Dilutor B ' + p.slug,
+            source: 'fresh',
+            verified_at: '2026-09-01T00:00:00Z'
+          }
+        ]
+      }))
+    });
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    const files = fs.readdirSync(briefsDir).sort();
+    expect(files).toEqual(sitePages.map((p) => p.slug + '.json').sort());
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
+        slug: string;
+        dilutors: Record<string, unknown>[];
+      };
+      expect(
+        validateBriefSchema(brief),
+        'brief ' + brief.slug + ': ' + JSON.stringify(validateBriefSchema.errors)
+      ).toBe(true);
+      expect(brief.dilutors).toEqual([
+        { url: 'https://dilutor.example/' + brief.slug + '-a', title: 'Dilutor A ' + brief.slug },
+        { url: 'https://dilutor.example/' + brief.slug + '-b', title: 'Dilutor B ' + brief.slug }
+      ]);
+      for (const d of brief.dilutors) expect(Object.keys(d).sort()).toEqual(['title', 'url']);
+    }
+  });
+
+  test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [{ slug: 'Bad-Slug', page_kind: 'article', display_title: 'Bad Slug' }]);
+    writePools(repo);
+    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const r = runPrep(repo);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('PREP_BRIEF_SCHEMA_INVALID: site-1/Bad-Slug: /slug');
+    expect(r.stderr).toContain('(schema: #/properties/slug/pattern)');
+    expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_content-manifest.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
   });
 });
