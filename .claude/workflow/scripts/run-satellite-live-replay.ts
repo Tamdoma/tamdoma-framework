@@ -1097,14 +1097,13 @@ async function runReplay(evidenceDir: string): Promise<void> {
   // LIGHTHOUSE_SAMPLE_DRIFT, never silently.
   runBun([BUILD_SCRIPT, '--network', networkId, '--dev-source'], consumer.root, 'network-build dev-source pass');
   const auditEvidenceDir = await writeAuditEvidence(consumer, paths, networkId, evidenceDir);
+  // Tool version pins stay set from here through the review-verify gate:
+  // the build audit, the rendered-review workers, and the gate's comparison
+  // rerun all preflight through them (binaries absent here). They are inert
+  // version strings, safe for session inheritance; deleted before E2E.
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
-  try {
-    scriptPhase(PHASES[7], [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
-  } finally {
-    delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
-    delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
-  }
+  scriptPhase(PHASES[7], [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
   scriptPhase(PHASES[8], [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
 
   try {
@@ -1149,6 +1148,8 @@ async function runReplay(evidenceDir: string): Promise<void> {
     markFailed('network-review-verify', 'phase:network-review-verify');
     throw error;
   }
+  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
 
   const atGate = readWorkspacePhase(paths);
   if (atGate.phase !== 'network-human-gate') {
