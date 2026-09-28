@@ -96,6 +96,7 @@ routes:
 | `phases/finalize` | Sync batch statuses and write per-site weave manifests and refusal files from page evidence. | Content phase close after batch writing. | ordered-only | network_id, network_root | weave-manifest, refusals |
 | `phases/verify` | Recheck finalized pages and write the gate-repairs envelope. | Content verify gate for a network run. | ordered-only | network_id, network_root, gate_handoff_path | repairs envelope |
 
+
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
 
 ## Startup
@@ -108,7 +109,7 @@ Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema
 - Non-empty `cross_links[]` halts with `CROSS_LINKS_NOT_SUPPORTED_V1`.
 - `body_link_target_unsatisfied_policy` is the only refusal policy knob.
 - Body links are placed only through `[[BODY_LINK_HOST]]`; no prose is patched in after generation.
-- Dilutors are placed only through `[[DILUTOR_PLACEHOLDER_<N>]]`.
+- Dilutors are written directly as Markdown links: one `[worded anchor](url)` per `dilutors[]` entry; assembly validates them.
 - `refusals.json` is canonical; `refusals-explained.md` is a deterministic rendering.
 - The weaver reads the network dilutor ledger and records local placements in the manifest; it does not mutate the network ledger.
 - Front-matter is written by the weaver, not the LLM. Read paths use structured YAML parsing; write paths use deterministic YAML serialization.

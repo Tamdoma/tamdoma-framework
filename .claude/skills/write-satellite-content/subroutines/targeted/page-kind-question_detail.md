@@ -3,7 +3,7 @@
 Use persona_prompt_fragment and banned_word_prompt_fragment.
 Read page_kind_anatomy before generation.
 target_word_count_band: 800-1300
-dilutor_placeholder_count: 2-5
+dilutor_link_count: 2-5
 Emit [[BODY_LINK_HOST]] inside next-steps.
 
 - question-title
@@ -12,5 +12,4 @@ Emit [[BODY_LINK_HOST]] inside next-steps.
 - next-steps
 - expert-note
 
-[[DILUTOR_PLACEHOLDER_1]]
-[[DILUTOR_PLACEHOLDER_2]]
+Write one `[worded anchor](url)` Markdown link per `dilutors[]` entry, `dilutor_link_count` links total, in body prose.

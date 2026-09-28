@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.blog_post.required_sections`: `title`, `intro`, `h2-sections`, `conclusion`, `cta`
 - `page_kind_anatomy.blog_post.optional_sections`: `checklist`
 - `body_link_host`: `conclusion`
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 
 Output structure:
@@ -23,7 +23,7 @@ Output structure:
 5. `conclusion`: summarize the practical recommendation. Emit `[[BODY_LINK_HOST]]` here only when the anchor fits.
 6. `cta`: restrained next step.
 
-Place `[[DILUTOR_PLACEHOLDER_<N>]]` tokens across separate editorial sections according to `dilutor_placeholder_count`.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — across separate editorial sections.
 
 ## Validation
 

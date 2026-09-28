@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.topic_hub.required_sections`: `topic-intro`, `linked-subtopic-list`, `next-steps`
 - `page_kind_anatomy.topic_hub.optional_sections`: `glossary`
 - `body_link_host`: `linked-subtopic-list`
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 - `subject`
 
@@ -24,7 +24,7 @@ Output structure:
 3. Optional `glossary`: short terms only if useful.
 4. `next-steps`: guide readers to the next internal topic or action without inventing links.
 
-Emit exactly `dilutor_placeholder_count` `[[DILUTOR_PLACEHOLDER_<N>]]` tokens in explanatory body copy.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in explanatory body copy.
 
 ## Validation
 

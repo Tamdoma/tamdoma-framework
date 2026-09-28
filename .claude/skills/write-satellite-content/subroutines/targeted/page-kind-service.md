@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.service.required_sections`: `service-name`, `problem-statement`, `service-description`, `benefits-list`, `cta`
 - `page_kind_anatomy.service.optional_sections`: `faq`
 - `body_link_host`: `benefits-list`
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 - `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations from `persona_path`
 
@@ -24,7 +24,7 @@ Output structure:
 5. Optional `faq`: two short Q&A items if the input supports them.
 6. `cta`: clear next step.
 
-Emit exactly `dilutor_placeholder_count` `[[DILUTOR_PLACEHOLDER_<N>]]` tokens in non-footer prose. Do not invent guarantees, licenses, awards, addresses, or prices.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in non-footer prose. Do not invent guarantees, licenses, awards, addresses, or prices.
 
 ## Validation
 
