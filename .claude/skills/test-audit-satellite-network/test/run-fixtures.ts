@@ -924,7 +924,7 @@ async function runPassingNetwork(): Promise<{ site1: string; site2: string; payl
   return { site1, site2, payload1, payload2 };
 }
 
-async function runLocalQaNetwork(options: LocalQaSiteOptions = {}): Promise<void> {
+async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'local-qa'): Promise<void> {
   reset();
   writeBaseConfig({
     client: {
@@ -947,7 +947,7 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}): Promise<void
   await runNetworkComparison(networkHandoff([
     join(site1, '08-audit', 'per-site-comparison-payload.json'),
     join(site2, '08-audit', 'per-site-comparison-payload.json')
-  ], 'local-qa'));
+  ], suffix));
 }
 
 async function deterministicCase(): Promise<CaseResult> {
@@ -985,10 +985,14 @@ async function canonicalPathFieldCase(): Promise<CaseResult> {
   const payload2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
   const result = await runNetworkComparison(canonicalNetworkHandoff([payload1, payload2], 'canonical')) as { overall_status: string };
   const perSiteLog = readJsonFile<{ status: string }>(join(site1, '08-audit.log.json'));
-  const networkLog = readJsonFile<{ status: string }>(join(tempRoot, 'network-canonical.log.json'));
+  const networkLogPath = join(tempRoot, 'network-canonical.log.json');
+  const networkPayloads = [payload1, payload2].map((payloadPath) => readJsonFile<object>(payloadPath));
+  const networkConfig = readJsonFile<{ network_id?: string }>(configPath);
+  const networkAuditRunId = sha256('network-comparison|' + (networkConfig.network_id || 'network') + '|' + sha256(stableJson({ payloads: networkPayloads, config: networkConfig })));
+  const expectedNetworkLog = stableJson({ status: 'completed', mode: 'network-comparison', audit_run_id: networkAuditRunId });
   return {
     name: 'canonical handoff path fields',
-    status: result.overall_status === 'pass' && perSiteLog.status === 'completed' && networkLog.status === 'completed' ? 'pass' : 'fail'
+    status: result.overall_status === 'pass' && perSiteLog.status === 'completed' && readFileSync(networkLogPath, 'utf8') === expectedNetworkLog ? 'pass' : 'fail'
   };
 }
 
@@ -2235,6 +2239,39 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('QA_BODY_LINK_PLAN_VIOLATION', 'QA_BODY_LINK_PLAN_VIOLATION', async () => {
     await runLocalQaNetwork({ falseMarkedBody: true });
   }));
+
+  results.push({
+    name: 'network link-plan violation halt writes failed log',
+    status: await (async () => {
+      try {
+        await runLocalQaNetwork({ falseMarkedBody: true }, 'link-plan-halt');
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'QA_BODY_LINK_PLAN_VIOLATION') throw error;
+        const logPath = join(tempRoot, 'network-link-plan-halt.log.json');
+        if (!existsSync(logPath)) return 'fail' as const;
+        const log = readJsonFile<{ status?: string; mode?: string; halt_code?: string; error?: string }>(logPath);
+        return log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'QA_BODY_LINK_PLAN_VIOLATION' && typeof log.error === 'string' && log.error.length > 0 ? 'pass' as const : 'fail' as const;
+      }
+      return 'fail' as const;
+    })()
+  });
+
+  results.push({
+    name: 'network missing payload_paths halt writes failed log',
+    status: await (async () => {
+      reset();
+      try {
+        await runNetworkComparison(networkHandoff([], 'missing-inputs'));
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'MISSING_INPUTS') throw error;
+        const logPath = join(tempRoot, 'network-missing-inputs.log.json');
+        if (!existsSync(logPath)) return 'fail' as const;
+        const log = readJsonFile<{ status?: string; mode?: string; halt_code?: string }>(logPath);
+        return log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'MISSING_INPUTS' ? 'pass' as const : 'fail' as const;
+      }
+      return 'fail' as const;
+    })()
+  });
 
   results.push(await expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', async () => {
     await runLocalQaNetwork({ authorType: 'Organization' });
