@@ -742,10 +742,9 @@ function resolveBinding(binding: ClaimBinding, providerByName: Map<string, Dossi
     if (fact === undefined) {
       fail();
     } else {
+      // A fact carries no digit requirement: numberless claims resolve and
+      // contribute no sentence-scan candidates.
       numbers = [...fact.claim.matchAll(/\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
-      if (numbers.length === 0) {
-        fail();
-      }
       source = fact;
     }
   } else if (binding.dossier_ref.kind === "google_rating" || binding.dossier_ref.kind === "google_review_count") {
@@ -842,7 +841,9 @@ export function assertClaimBindings(
       throw new Error(`PROVIDER_WEBSITE_LINKED: ${link.target}`);
     }
     const mentioned = [...providerByName.keys()].filter((name) => link.anchor.includes(name));
-    if (mentioned.length > 0 && link.target !== opts.clientUrl && !mentioned.some((name) => gbpByName.get(name) === link.target)) {
+    // Only absolute off-site targets are wrong; relative targets are internal
+    // links and keep existing behavior.
+    if (mentioned.length > 0 && /^https?:\/\//.test(link.target) && link.target !== opts.clientUrl && !mentioned.some((name) => gbpByName.get(name) === link.target)) {
       throw new Error(`PROVIDER_LINK_WRONG_TARGET: ${link.anchor} -> ${link.target}`);
     }
   }

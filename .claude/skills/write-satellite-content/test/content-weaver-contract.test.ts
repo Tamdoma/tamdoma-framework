@@ -750,6 +750,40 @@ assertTest("CLAIM_BINDING_UNKNOWN_FACT fires on unknown provider, kind, key, or 
   assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "google_rating", "google_rating", "https://other.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
 });
 
+assertTest("numberless fact bindings resolve and cover no sentence numbers (F1)", () => {
+  // Profile-linked credential fact: the review-A/B case where "EPA-certified"
+  // wording carries no digits but still names a real dossier fact.
+  const epaGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, facts: [...provider.facts, { claim: "EPA-certified technicians", source_url: "https://phx.example/alpha/certs", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings(
+    "Alpha Services fields an EPA-certified crew.",
+    [binding("Alpha Services", "fact", "EPA-certified technicians", "https://phx.example/alpha/certs")],
+    epaGeo,
+    { ...OPTS, dilutorUrls: [] }
+  );
+  // Null-GBP website form: a numberless fact sourced from the provider's own
+  // site resolves the same way; its source_url host never enters dossier numbers.
+  const ownedGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, google_business_profile: null, facts: [{ claim: "Family owned and operated", source_url: "https://www.alphaservices.example/about", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings(
+    "Alpha Services is family owned per www.alphaservices.example.",
+    [binding("Alpha Services", "fact", "Family owned and operated", "https://www.alphaservices.example/about")],
+    ownedGeo,
+    { ...OPTS, dilutorUrls: [] }
+  );
+  // Unknown key or wrong provenance on the numberless fact still fails.
+  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA certified crew", "https://phx.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
+  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA-certified technicians", "https://other.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
+});
+
 assertTest("CLAIM_BINDING_WRONG_PROVIDER fires when the shared number is bound elsewhere", () => {
   const tiedGeo = {
     ...PHOENIX_GEO,
@@ -766,8 +800,10 @@ assertTest("CLAIM_BINDING_WRONG_PROVIDER fires when the shared number is bound e
   assertCode(body, [binding("Beta Cooling", "google_rating", "google_rating", "https://phx.example/beta")], "CLAIM_BINDING_WRONG_PROVIDER", tiedGeo, { ...OPTS, dilutorUrls: [] });
 });
 
-assertTest("PROVIDER_LINK_WRONG_TARGET fires on a provider mention linked off-profile", () => {
+assertTest("PROVIDER_LINK_WRONG_TARGET fires on absolute off-profile targets only", () => {
   assertCode("[Alpha Services](https://phx.example/alpha) rates well.", [], "PROVIDER_LINK_WRONG_TARGET", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  // Relative targets are internal links; they are exempt (N1).
+  assertClaimBindings("[Alpha Services](/alpha-review) rates well.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
 });
 
 assertTest("PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the client URL", () => {

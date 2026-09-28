@@ -68,9 +68,13 @@ const validateFrontmatterSchema = ajv.compile(
 const manifestSchema = JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as { $defs: Record<string, unknown> };
 const validateManifestPageSchema = ajv.compile({ ...(manifestSchema.$defs.page as object), $defs: manifestSchema.$defs });
 
-// Non-review pages have no dossier requirement, so the claim-binding
-// validator runs against an empty geography: bindings reference nothing and
-// the dossier-number set is empty, while the link-shape checks still apply.
+// Non-review pages have no dossier requirement, so when the brief carries a
+// null provider_context the claim-binding validator runs against this empty
+// geography: bindings reference nothing and the dossier-number set is empty,
+// while the link-shape checks still apply. When provider_context is populated
+// (prep fills it for every page on a review site), the validator uses it and
+// dossier-number binding plus provider-link rules apply to non-review pages
+// too; verify-network passes the same fallback as site.geography ?? EMPTY_GEOGRAPHY.
 export const EMPTY_GEOGRAPHY: DossierGeography = {
   target_city: '',
   providers: [],

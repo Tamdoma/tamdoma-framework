@@ -63,7 +63,7 @@ import {
   type MarkdownDocument,
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
-import { CLAIM_CHECK_KIND, EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
+import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 
 const ROUTE = 'content-verify';
 const BLUEPRINT = 'satellite-network-v2';
