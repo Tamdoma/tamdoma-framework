@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "checked_routes": ["/404.html", "/form-error/", "/thank-you/"],
+  "skipped_paragraphs": 0
+}
