@@ -31,6 +31,31 @@ const siteSeed = (siteRoot: string, siteId: string): string =>
 	readJson<{ seed?: string }>(join(siteRoot, "03-ia", "sitemap.json")).seed ??
 	siteId;
 
+/**
+ * Old frozen bundles validate personas against their own frozen schema; the
+ * live generator emits newer persona versions (same mechanism as
+ * record-expectations.ts stagePersonasFor). Stage a schema-shaped copy for
+ * the render; the run root is deleted afterwards so no restore is needed.
+ */
+function stagePersonaFor(versionDir: string, siteRoot: string): void {
+	const schema = readJson<{ properties: Record<string, unknown> }>(
+		join(
+			versionDir,
+			"assets",
+			".claude/skills/arch-define-entity/data/persona.schema.json",
+		),
+	);
+	const personaPath = join(siteRoot, "01-persona", "persona.json");
+	const persona = readJson<Record<string, unknown>>(personaPath);
+	const shaped = Object.fromEntries(
+		Object.entries(persona).filter(([key]) => key in schema.properties),
+	);
+	shaped._schema_version = (
+		schema.properties._schema_version as { const: string }
+	).const;
+	writeJson(personaPath, shaped);
+}
+
 function renderWithVersion(
 	versionDir: string,
 	siteRoot: string,
@@ -109,6 +134,7 @@ describe("frozen 1.0.1 tight list", () => {
 			await buildFixtureSites(ctx, REPO, ["site-1"]);
 			const siteRoot = siteRootOf(ctx, "site-1");
 			extendSite(siteRoot);
+			stagePersonaFor(VERSION_DIR, siteRoot);
 			const version = renderWithVersion(VERSION_DIR, siteRoot, "site-1");
 			expect(version).toBe("1.0.1");
 			const html = readFileSync(
