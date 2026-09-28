@@ -51,9 +51,10 @@ const now = "2026-05-10T00:00:00Z";
 const oldRun = "2026-01-01T00:00:00Z";
 const recentRun = "2026-05-01T00:00:00Z";
 const sitePagesSpec = [
-  { slug: "home", url_path: "/", page_kind: "home", topic_slug: null, parent_url_path: null, depth: 0 },
-  { slug: "maintenance", url_path: "/maintenance", page_kind: "article", topic_slug: "hvac", parent_url_path: "/", depth: 1 },
-  { slug: "repair", url_path: "/repair", page_kind: "article", topic_slug: "hvac", parent_url_path: "/", depth: 1 }
+  { slug: "home", url_path: "/", page_kind: "home", topic_slug: null, group: null, subject: null, parent_url_path: null, depth: 0 },
+  { slug: "hvac-hub", url_path: "/hvac-hub", page_kind: "topic_hub", topic_slug: "hvac", group: "hvac maintenance", subject: "Fixture hub subject", parent_url_path: "/", depth: 1 },
+  { slug: "maintenance", url_path: "/maintenance", page_kind: "article", topic_slug: "hvac", group: null, subject: null, parent_url_path: "/", depth: 1 },
+  { slug: "repair", url_path: "/repair", page_kind: "article", topic_slug: "hvac", group: null, subject: null, parent_url_path: "/", depth: 1 }
 ] as const;
 const siteRows = [
   { site_id: "site-1", current_state: "live", drip_state: "pending", drip_last_run_ts: null, hosting_platform: "cloudflare_pages", cf_pages_project_name: "fixture-drip-2026-q2-site-1", cf_worker_name: null },
@@ -148,7 +149,9 @@ for (const site of siteRows) {
     parent_url_path: page.parent_url_path,
     display_title: `Fixture ${siteId} ${page.slug}`,
     depth: page.depth,
-    ...(page.topic_slug === null ? {} : { topic_slug: page.topic_slug })
+    ...(page.topic_slug === null ? {} : { topic_slug: page.topic_slug }),
+    ...(page.group === null ? {} : { group: page.group }),
+    ...(page.subject === null ? {} : { subject: page.subject })
   }));
   writeJson(`${siteRoot}/03-ia/sitemap.json`, {
     _schema_version: "0.1.0",
@@ -212,29 +215,41 @@ const cannedSuggestions = {
   "new-article": [
     {
       idea_id: "fixture-new-1",
+      subject: "Seasonal maintenance planning",
       title: "Seasonal maintenance planning guide",
+      slug: "seasonal-maintenance-planning-guide",
       page_kind: "article",
+      group: "hvac maintenance",
       topic_tags: ["hvac", "maintenance"],
       rationale: "Extends the site persona with a practical seasonal planning topic."
     },
     {
       idea_id: "fixture-new-2",
+      subject: "Repair warning signs",
       title: "Repair warning signs checklist",
+      slug: "repair-warning-signs-checklist",
       page_kind: "article",
+      group: "hvac maintenance",
       topic_tags: ["hvac", "repair"],
       rationale: "Adds a diagnostic article idea for visitors comparing repair options."
     },
     {
       idea_id: "fixture-new-3",
+      subject: "Home comfort preparation",
       title: "Home comfort preparation guide",
+      slug: "home-comfort-preparation-guide",
       page_kind: "article",
+      group: "hvac maintenance",
       topic_tags: ["hvac", "home"],
       rationale: "Builds topical depth around common homeowner preparation questions."
     },
     {
       idea_id: "fixture-new-4",
+      subject: "Maintenance cost factors",
       title: "Maintenance cost factors explainer",
+      slug: "maintenance-cost-factors-explainer",
       page_kind: "article",
+      group: "hvac maintenance",
       topic_tags: ["hvac", "cost"],
       rationale: "Covers pricing intent without drafting the article itself."
     }

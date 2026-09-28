@@ -12,8 +12,11 @@
   "new_articles": [
     {
       "idea_id": "site-1-new-1",
+      "subject": "Seasonal HVAC maintenance",
       "title": "Seasonal HVAC maintenance checklist",
+      "slug": "seasonal-hvac-maintenance-checklist",
       "page_kind": "article",
+      "group": "hvac maintenance",
       "topic_tags": ["hvac", "maintenance"],
       "rationale": "Adds one quarterly topic that fits the site's existing service coverage.",
       "provenance": {

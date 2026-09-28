@@ -306,8 +306,11 @@ replaceCannedSuggestions("new-article", [
   ...newArticleCanned.suggestions,
   {
     idea_id: "fixture-new-sibling-title",
+    subject: "Sibling subject",
     title: siblingTitle,
+    slug: "sibling-title-draft",
     page_kind: "article",
+    group: "hvac maintenance",
     topic_tags: ["hvac"],
     rationale: "Duplicates a sibling sitemap display_title."
   }
@@ -317,6 +320,30 @@ const duplicateTitleLog = readAuditLog().at(-1);
 assert(duplicateTitleLog !== undefined && duplicateTitleLog.titles_dropped_duplicate === 11, "sibling-title draft must raise the drop count (8 baseline + 3 sites dropping the dup)");
 const t2Site1 = readJson<{ readonly new_articles: readonly { readonly title: string }[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
 assert(t2Site1.new_articles.length === 4 && !t2Site1.new_articles.some((suggestion) => suggestion.title === siblingTitle), "site-1 must keep its own titles and drop the sibling-titled draft");
+
+// T2b: a canned new_article slug equal to a sitemap slug drops on the slug
+// arm alone; the title is fresh. "maintenance" exists in every sitemap, so
+// each of the three full sites drops the draft once.
+regenerate();
+const slugCollisionTitle = "Slug collision draft title";
+replaceCannedSuggestions("new-article", [
+  ...readJson<{ readonly suggestions: readonly Record<string, unknown>[] }>(cannedPath("new-article")).suggestions,
+  {
+    idea_id: "fixture-new-slug-collision",
+    subject: "Slug collision subject",
+    title: slugCollisionTitle,
+    slug: "maintenance",
+    page_kind: "article",
+    group: "hvac maintenance",
+    topic_tags: ["hvac"],
+    rationale: "Collides with an existing sitemap slug while keeping a fresh title."
+  }
+]);
+runEngine();
+const slugCollisionLog = readAuditLog().at(-1);
+assert(slugCollisionLog !== undefined && slugCollisionLog.titles_dropped_duplicate === 11, "slug-collision draft must raise the drop count (8 baseline + 3 sites dropping the slug dup)");
+const t2bSite1 = readJson<{ readonly new_articles: readonly { readonly slug: string }[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
+assert(t2bSite1.new_articles.length === 4 && !t2bSite1.new_articles.some((suggestion) => suggestion.slug === "maintenance"), "site-1 must drop the slug-colliding draft");
 
 const hashedRunPaths = [ledgerPath, join(root, "drip-cadence.log.jsonl"), ...["site-1", "site-2", "site-3", "site-5", "site-9"].map((siteId) => join(siteRootFor(siteId), "09-maintenance", "drip-suggestions.json"))];
 
