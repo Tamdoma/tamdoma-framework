@@ -452,8 +452,8 @@ function run(): CaseResult[] {
   updateLedger((ledger) => {
     ledger.phase_log = [
       phaseEntry('site-1', 'site-render', 'failed', 'STALE_HALT_CODE'),
-      phaseEntry('site-1', 'site-render', 'completed', null),
-      phaseEntry('site-1', '08-audit', 'failed', 'AUDIT_HALT_CODE')
+      phaseEntry('site-1', '08-audit', 'failed', 'AUDIT_HALT_CODE'),
+      phaseEntry('site-1', 'site-render', 'completed', null)
     ];
   });
   const unrelatedHtml = runDryRun(handoff({ mode: 'dry-run' }));
