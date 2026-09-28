@@ -9,10 +9,13 @@
  * vars; BUN_OPTIONS loads the trap preload inside every consumer bun process.
  * The run script applies consumer.env onto process.env before any
  * launchSkillSession call (session-trace spawns inherit process.env).
+ * Trust for the fresh consumer dir is pre-accepted in the claude trust store
+ * (default ~/.claude.json), the resolution the claude trust error prescribes.
  */
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -28,6 +31,7 @@ export interface ReplayConsumer {
 export interface ReplayConsumerOptions {
   root?: string;                         // source repo; default: this framework worktree
   env?: Record<string, string | undefined>; // base env; default: process.env
+  claudeJsonPath?: string;               // trust store; default: ~/.claude.json
 }
 
 export interface FixtureSeedOptions {
@@ -88,6 +92,33 @@ function rewriteInjectors(consumer: string): void {
   }
 }
 
+// claude -p refuses an untrusted workspace cwd (trust dialog can only be
+// accepted by a person, and there is no CLI bypass). The consumer dir is
+// fresh per run, so pre-accept trust for it: the resolution the claude
+// error message itself prescribes. Scoped to one projects[] key; every
+// other entry is preserved byte-wise.
+export function acceptConsumerTrust(consumerRoot: string, claudeJsonPath?: string): void {
+  const store = claudeJsonPath ?? path.join(os.homedir(), '.claude.json');
+  let data: Record<string, unknown> = {};
+  if (fs.existsSync(store)) {
+    try {
+      data = JSON.parse(fs.readFileSync(store, 'utf8')) as Record<string, unknown>;
+    } catch {
+      throw new Error('satellite-replay-consumer: cannot parse ' + store + '; trust ' + consumerRoot + ' manually and rerun');
+    }
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('satellite-replay-consumer: ' + store + ' holds no JSON object; trust ' + consumerRoot + ' manually and rerun');
+    }
+  }
+  const projects = (data.projects ?? {}) as Record<string, unknown>;
+  const entry = (projects[consumerRoot] ?? {}) as Record<string, unknown>;
+  entry.hasTrustDialogAccepted = true;
+  projects[consumerRoot] = entry;
+  data.projects = projects;
+  fs.mkdirSync(path.dirname(store), { recursive: true });
+  fs.writeFileSync(store, JSON.stringify(data, null, 2) + '\n', 'utf8');
+}
+
 export async function createReplayConsumer(
   evidenceDir: string,
   options: ReplayConsumerOptions = {},
@@ -129,6 +160,7 @@ export async function createReplayConsumer(
   if (install.exitCode !== 0) {
     throw new Error('satellite-replay-consumer: bun install --frozen-lockfile failed (exit ' + install.exitCode + '): ' + install.stderr.toString());
   }
+  acceptConsumerTrust(consumerRoot, options.claudeJsonPath);
 
   return {
     root: consumerRoot,

@@ -10,6 +10,7 @@
  * - env carries the trap preload, no ANTHROPIC_API_KEY, no launcher vars
  * - trap blocks fetch to api.anthropic.com (logged), ignores refused localhost
  * - seedFixtureNetwork writes config + 00-network inputs; readTrapHits parses
+ * - trust pre-accepted for the consumer dir in a scratch trust store
  */
 
 import * as crypto from 'crypto';
@@ -19,6 +20,7 @@ import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync } from 'child_process';
 import {
+  acceptConsumerTrust,
   createReplayConsumer,
   seedFixtureNetwork,
   readTrapHits,
@@ -79,12 +81,14 @@ function makeBunShim(): { binDir: string; logPath: string } {
   return { binDir, logPath };
 }
 
-async function makeCleanConsumer(): Promise<{ consumer: ReplayConsumer; src: string; shim: { binDir: string; logPath: string } }> {
+async function makeCleanConsumer(): Promise<{ consumer: ReplayConsumer; src: string; shim: { binDir: string; logPath: string }; claudeJson: string }> {
   const src = makeSourceRepo();
   const shim = makeBunShim();
   const evidence = tmpdir('replay-evidence-');
+  const claudeJson = path.join(tmpdir('replay-trust-'), 'claude.json');
   const consumer = await createReplayConsumer(evidence, {
     root: src,
+    claudeJsonPath: claudeJson,
     env: {
       ...process.env,
       PATH: shim.binDir + path.delimiter + process.env.PATH,
@@ -94,7 +98,7 @@ async function makeCleanConsumer(): Promise<{ consumer: ReplayConsumer; src: str
       CLAUDE_CODE_EFFORT_LEVEL: 'low',
     },
   });
-  return { consumer, src, shim };
+  return { consumer, src, shim, claudeJson };
 }
 
 test('dirty worktree throws stable dirty-worktree error naming status lines', async () => {
@@ -169,6 +173,19 @@ test('trap blocks api.anthropic.com with a log line; refused localhost is untrap
   const hit = JSON.parse(log[0]);
   expect(hit.url).toBe('https://api.anthropic.com/v1/x');
   expect(typeof hit.at).toBe('string');
+});
+
+test('trust pre-accepted for consumer dir; other entries preserved', async () => {
+  const { consumer, claudeJson } = await makeCleanConsumer();
+  const store = JSON.parse(fs.readFileSync(claudeJson, 'utf8')) as { projects: Record<string, { hasTrustDialogAccepted?: boolean }> };
+  expect(store.projects[consumer.root].hasTrustDialogAccepted).toBe(true);
+
+  const other = path.join(tmpdir('replay-trust-'), 'claude.json');
+  fs.writeFileSync(other, JSON.stringify({ projects: { '/elsewhere': { hasTrustDialogAccepted: true, lastCost: 3 } } }) + '\n');
+  acceptConsumerTrust(consumer.root, other);
+  const merged = JSON.parse(fs.readFileSync(other, 'utf8')) as { projects: Record<string, Record<string, unknown>> };
+  expect(merged.projects['/elsewhere']).toEqual({ hasTrustDialogAccepted: true, lastCost: 3 });
+  expect(merged.projects[consumer.root].hasTrustDialogAccepted).toBe(true);
 });
 
 test('seedFixtureNetwork writes config + fixture inputs; readTrapHits parses the log', async () => {
