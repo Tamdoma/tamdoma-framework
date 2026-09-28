@@ -11,7 +11,6 @@ import type { LinkPlanPage } from '../../write-satellite-content/scripts/content
 import {
   bodyLinks,
   injectClientLink,
-  injectDilutors,
   parseMarkdownDocument,
   serializeMarkdownDocument,
   type AnchorJudgment,
@@ -102,6 +101,7 @@ export function buildConfig(networkId: string): Record<string, unknown> {
   const sites = base.sites as Record<string, unknown>[];
   const byId = new Map(sites.map((site) => [site.site_id as string, site]));
   const blogSite = byId.get('site-3')!;
+  const qaSite = byId.get('site-4')!;
   const cloneSite = (siteId: string, source: Record<string, unknown>, city: string, region: string, domain: string): Record<string, unknown> => ({
     ...source,
     site_id: siteId,
@@ -113,11 +113,13 @@ export function buildConfig(networkId: string): Record<string, unknown> {
     byId.get('site-1')!,
     cloneSite('site-2', byId.get('site-2')!, 'Tucson', 'AZ', 'desertpipereview.example'),
     cloneSite('site-3', blogSite, 'Albuquerque', 'NM', 'riograndepipenotes.example'),
-    cloneSite('site-4', blogSite, 'Albuquerque', 'NM', 'abcplumbingdesk.example'),
-    cloneSite('site-5', blogSite, 'Tucson', 'AZ', 'sonorandrainjournal.example')
+    // Peers stay record-free (local_qa draws QA pools, not page records) so
+    // upstream's all-peers record exclusion cannot drift the affected redraw.
+    cloneSite('site-4', qaSite, 'Albuquerque', 'NM', 'abcplumbingdesk.example'),
+    cloneSite('site-5', qaSite, 'Tucson', 'AZ', 'sonorandrainjournal.example')
   ];
   (ordered[1] as { supplied_facts: unknown }).supplied_facts = { author_name: AUTHOR };
-  const strategy = { ...(base.strategy as Record<string, unknown>), site_type_distribution: { partner_business: 1, review_or_comparison: 1, info_or_blog: 3, local_qa: 0 } };
+  const strategy = { ...(base.strategy as Record<string, unknown>), site_type_distribution: { partner_business: 1, review_or_comparison: 1, info_or_blog: 1, local_qa: 2 } };
   return {
     ...base,
     network_id: networkId,
@@ -147,6 +149,43 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
   const ctx: Ctx = { runRoot: net.root, artifactRoot: net.artifactRoot, controlRoot: net.controlRoot, report: [] };
   await execProviderBuild(ctx);
   const fixtureObs = readJson<Record<string, unknown>>(join(WORKTREE, '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network/pool-observations.json'));
+  // The shared observation file predates the page-record pool: its 25 records
+  // are too few for this 5-site record draw, so clone each group twice with a
+  // unique alpha lead word (record_id is the slug; the pool smell gate keys
+  // titles/slugs on their first non-numeric tokens, so a numeric suffix alone
+  // would collide; group minimums stay intact because the whole hub/children
+  // structure is copied under a suffixed group name).
+  const CLONE_WORDS = [
+    'Cedar', 'Mesa', 'Sonoran', 'Verde', 'Pinyon', 'Ocotillo', 'Saguaro', 'Agave', 'Cholla', 'Yucca',
+    'Basin', 'Arroyo', 'Canyon', 'Ridge', 'Butte', 'Meadow', 'Orchard', 'Willow', 'Juniper', 'Alder',
+    'Aspen', 'Birch', 'Cottonwood', 'Elm', 'Fig', 'Holly', 'Ironwood', 'Locust', 'Maple', 'Oak',
+    'Pecan', 'Quince', 'Rosewood', 'Spruce', 'Tamarisk', 'Upland', 'Valley', 'Walnut', 'Xeric', 'Yarrow',
+    'Zephyr', 'Acacia', 'Broom', 'Creosote', 'Dale', 'Ember', 'Flint', 'Grove', 'Heath', 'Indigo',
+    'Jade', 'Kestrel', 'Larch', 'Mulberry', 'Nettle', 'Olive', 'Poplar', 'Quartz', 'Rowan', 'Sage',
+    'Thistle', 'Umber', 'Violet', 'Wisteria', 'Yucca-R', 'Zinnia', 'Amaranth', 'Borage', 'Clover', 'Dogwood',
+    'Elderberry', 'Fescue', 'Goldenrod', 'Henbane', 'Ivy',
+    'Joepye', 'Kinnikinnick', 'Lupine', 'Milkweed', 'Nannyberry', 'Osier', 'Pawpaw', 'Quaking',
+    'Redbud', 'Sedge', 'Tupelo', 'Umbel', 'Vervain', 'Waxmyrtle', 'Yerba', 'Zelkova', 'Ajuga', 'Burnet',
+    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu'
+  ];
+  const baseRecords = [...(fixtureObs.page_records as Record<string, unknown>[])];
+  const records = fixtureObs.page_records as Record<string, unknown>[];
+  let nextWord = 0;
+  const groupWord = new Map<string, string>();
+  for (const round of [1, 2, 3]) {
+    for (const record of baseRecords) {
+      const word = CLONE_WORDS[nextWord++];
+      const group = String(record.group);
+      if (!groupWord.has(group)) groupWord.set(group, CLONE_WORDS[nextWord++]);
+      records.push({
+        ...record,
+        subject: String(record.subject) + ' ' + word,
+        title: word + ' ' + String(record.title),
+        slug: word.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + String(record.slug),
+        group: group + ' ' + groupWord.get(group)
+      });
+    }
+  }
   const obsPath = join(net.root, 'pool-observations.json');
   writeJson(obsPath, { ...fixtureObs, network_id: net.networkId });
   const mod = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/scripts/build-pools.ts'));
@@ -195,13 +234,14 @@ export function sessionBody(scope: string, brief: BriefDoc, plant: Plant = {}): 
     'call a licensed plumber when the ' + scope + ' job touches gas or mains.',
     brief.client_link.position === 'body' ? 'the full ' + scope + ' write-up lives at [[BODY_LINK_HOST]] for reference.' : null,
     plant.disclaimer ?? null,
-    brief.dilutors.map((_d, i) => 'see ' + scope + ' notes at [[DILUTOR_PLACEHOLDER_' + String(i + 1) + ']].').join(' ') || null
+    brief.dilutors.map((d) => 'see ' + scope + ' notes at [' + d.title + '](' + d.url + ').').join(' ') || null
   ].filter((line): line is string => line !== null);
   return paragraphs.join('\n\n') + '\n';
 }
 
 // What assemble-page computes as the final body before it writes the page:
-// client-link injection, then dilutor substitution, then the leading newline.
+// client-link injection, then the leading newline. Dilutor links are already
+// written as [title](url) in the session body.
 export function finalBody(session: string, brief: BriefDoc): string {
   const planPage: LinkPlanPage = {
     slug: brief.slug,
@@ -212,8 +252,7 @@ export function finalBody(session: string, brief: BriefDoc): string {
   };
   const linked = injectClientLink(session, planPage);
   if (linked.refusal !== null) throw new Error('fixture: client link refused for ' + brief.site_id + '/' + brief.slug);
-  const injected = injectDilutors(linked.body, brief.dilutors, brief.slug, 0, 10);
-  return '\n' + injected.trimStart();
+  return '\n' + linked.body.trimStart();
 }
 
 export function judgmentsFor(body: string): AnchorJudgment[] {
