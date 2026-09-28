@@ -201,7 +201,10 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: str
   const deploy = readOptionalArtifact<DeployArtifact>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site, partials);
   const audit = readOptionalArtifact<AuditArtifact>(join(siteRoot, '08-audit', 'deploy-readiness.json'), auditSchema, site, partials);
   const drip = readOptionalArtifact<DripArtifact>(join(siteRoot, '09-maintenance', 'drip-suggestions.json'), dripSchema, site, partials);
-  const halt = ledger.phase_log.find((entry) => entry.site_id === site.site_id && entry.status === 'failed')?.error || null;
+  const siteLog = ledger.phase_log.filter((entry) => entry.site_id === site.site_id);
+  const latestByPhase = new Map<string, number>();
+  siteLog.forEach((entry, index) => latestByPhase.set(entry.phase, index));
+  const halt = siteLog.filter((entry, index) => entry.status === 'failed' && latestByPhase.get(entry.phase) === index).at(-1)?.error || null;
   return {
     site_id: site.site_id,
     site_type: site.site_type,
@@ -215,7 +218,7 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: str
     deploy_summary: deploy === null ? 'not yet deployed' : `${deploy.deployment_id || 'deployment'} on ${deploy.cf_account_label || 'account'}`,
     audit_status: audit?.overall_status || 'audit pending',
     drip_summary: dripSummary(drip),
-    next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null),
+    next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null, ledger.network_id, ledger.current_state),
     halt_reason: halt,
     warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message),
     review: gatherSiteReview(site, siteRoot, envelope, partials)
@@ -286,11 +289,14 @@ function dripSummary(drip: DripArtifact | null): string {
   return topics.slice(0, 3).join(', ') || 'drip scheduled';
 }
 
-function nextAction(state: string, haltReason: string | null, auditStatus: string | null): string {
-  if (haltReason !== null || state === 'halted' || state === 'aborted') return 'Resolve halt reason';
+function nextAction(siteState: string, haltReason: string | null, auditStatus: string | null, networkId: string, networkState: NetworkLifecycleState): string {
+  if (haltReason !== null || siteState === 'halted' || siteState === 'aborted') return 'Resolve halt reason';
   if (auditStatus === 'fail' || auditStatus === 'blocked') return 'Review audit failure';
-  if (state === 'domain_ready') return 'Deploy site';
-  if (state === 'handed_off' || state === 'live') return 'Monitor maintenance cadence';
+  if (auditStatus === 'pass' && (siteState === 'audited' || siteState === 'awaiting_approval' || siteState === 'approved')) {
+    return networkState === 'approved' || networkState === 'deploying' || networkState === 'live' ? 'Proceed to domain purchase and deploy' : `Await operator approval: /admin-satellite-approve ${networkId}`;
+  }
+  if (siteState === 'domain_ready') return 'Deploy site';
+  if (siteState === 'handed_off' || siteState === 'live') return 'Monitor maintenance cadence';
   return 'Continue build sequence';
 }
 
