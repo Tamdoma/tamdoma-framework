@@ -542,7 +542,7 @@ async function runBatchPhase(
   }
   sessions.push(...records);
   records.forEach((record, i) => {
-    const slot = 'meta-batch-slot-' + (i + 1);
+    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1); // same cycle as the launch loop above
     const dispatch = record.dispatches.find((d) => d.skill === slot);
     if (!dispatch) {
       throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
