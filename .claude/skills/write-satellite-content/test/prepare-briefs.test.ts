@@ -1093,6 +1093,50 @@ describe('prepare-briefs', () => {
     }
   });
 
+  test('B1.1 plan client_link drops body_link_planning and carries qa_client_cta only when set', () => {
+    const sitePages = pages(3);
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', sitePages);
+    writePools(repo);
+    // link-allocator stamps body_link_planning on body-position client links and
+    // qa_client_cta on the page entry; prep must project client_link down to the
+    // brief keys so the planning payload never reaches a brief.
+    const planPath = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
+    const plan = JSON.parse(fs.readFileSync(planPath, 'utf8')) as {
+      pages: Record<string, unknown>[];
+    };
+    (plan.pages[0].client_link as Record<string, unknown>).body_link_planning = {
+      target_slug: sitePages[0].slug,
+      suggested_anchor: 'Client Home',
+      suggested_anchor_type: 'branded',
+      context_hint: 'Place in the next-steps section only.'
+    };
+    plan.pages[1].qa_client_cta = true;
+    writeJson(planPath, plan);
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    const files = fs.readdirSync(briefsDir).sort();
+    expect(files).toEqual(sitePages.map((p) => p.slug + '.json').sort());
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
+        slug: string;
+        client_link: Record<string, unknown>;
+      };
+      expect(
+        validateBriefSchema(brief),
+        'brief ' + brief.slug + ': ' + JSON.stringify(validateBriefSchema.errors)
+      ).toBe(true);
+      const expected =
+        brief.slug === sitePages[1].slug
+          ? ['anchor_text', 'anchor_type', 'position', 'qa_client_cta', 'url']
+          : ['anchor_text', 'anchor_type', 'position', 'url'];
+      expect(Object.keys(brief.client_link).sort()).toEqual(expected);
+    }
+  });
+
   test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);

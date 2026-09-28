@@ -115,7 +115,18 @@ interface SitemapDoc {
 interface LinkPlanPageEntry {
   slug: string;
   page_kind: string;
-  client_link: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' };
+  client_link: {
+    url: string;
+    anchor_type: string;
+    anchor_text: string;
+    position: 'footer' | 'body';
+    body_link_planning?: {
+      target_slug: string;
+      suggested_anchor: string;
+      suggested_anchor_type: string;
+      context_hint: string;
+    };
+  };
   qa_client_cta?: boolean;
 }
 
@@ -233,7 +244,10 @@ function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink {
     return { url: inputs.clientUrl, anchor_type: 'branded', anchor_text: inputs.clientName, position: 'footer' };
   }
   return {
-    ...entry.client_link,
+    url: entry.client_link.url,
+    anchor_type: entry.client_link.anchor_type,
+    anchor_text: entry.client_link.anchor_text,
+    position: entry.client_link.position,
     ...(entry.qa_client_cta === undefined ? {} : { qa_client_cta: entry.qa_client_cta }),
   };
 }
@@ -390,7 +404,11 @@ function resolveSiteIdeas(
       unit,
       fields,
       update: {
-        ...buildUpdateBlock(cycleId, unitIdeas, exists ? currentHash : null),
+        ...buildUpdateBlock(
+          cycleId,
+          unitIdeas.map((entry) => ({ idea: entry.idea, outcome: entry.outcome, planned_slug: entry.planned_slug })),
+          exists ? currentHash : null
+        ),
       },
     });
   }
@@ -439,7 +457,11 @@ function resolveSiteIdeas(
       unit,
       fields: { slug, page_kind: 'dilutor_choice', url_path: '/', title: 'Dilutor choice ' + idea.idea_id },
       update: {
-        ...buildUpdateBlock(cycleId, [entry], null),
+        ...buildUpdateBlock(
+          cycleId,
+          [{ idea: entry.idea, outcome: entry.outcome, planned_slug: entry.planned_slug }],
+          null
+        ),
         sources: sources.map((sourceSlug) => ({
           slug: sourceSlug,
           body_sha256: pageHash(siteRootAbs, sourceSlug),
