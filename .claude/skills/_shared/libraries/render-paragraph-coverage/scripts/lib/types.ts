@@ -16,8 +16,6 @@ export interface HtmlPage {
 
 export interface DataFile {
   file: string;
-  slug: string;
-  family: string;
   paragraphs: WriterParagraph[];
 }
 

@@ -7,7 +7,7 @@ export function pairDataFilesToRoutes(dataFiles: DataFile[], pages: HtmlPage[], 
   for (const entry of entries) {
     if (entry.data_file === null) continue;
     const claimed = byDataFile.get(entry.data_file);
-    if (claimed !== undefined && claimed !== entry.route) {
+    if (claimed !== undefined) {
       throw new RenderCoverageHalt('PAIRING_AMBIGUOUS_ROUTE', `${entry.data_file} is claimed by multiple routes: ${claimed}, ${entry.route}`);
     }
     byDataFile.set(entry.data_file, entry.route);

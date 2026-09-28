@@ -48,8 +48,8 @@ function validateEntries(map) {
       findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}: expected an object`);
       return;
     }
-    if (typeof entry.route !== 'string') {
-      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.route: expected a string`);
+    if (typeof entry.route !== 'string' || entry.route.length === 0) {
+      findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.route: expected a non-empty string`);
     }
     if (entry.data_file !== null && typeof entry.data_file !== 'string') {
       findings.push(`PAGE_MAP_SHAPE_MISMATCH:${where}.data_file: expected a string or null`);
@@ -190,6 +190,10 @@ function selfTest() {
     ['bad-entry-shape', {
       ...PASS_FILES,
       '.page-map.json': JSON.stringify([{ route: 5, data_file: null, template: null, sources: [] }])
+    }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
+    ['empty-route', {
+      ...PASS_FILES,
+      '.page-map.json': JSON.stringify([{ route: '', data_file: null, template: null, sources: [] }])
     }, 1, 'PAGE_MAP_SHAPE_MISMATCH'],
     ['missing-route', {
       ...PASS_FILES,

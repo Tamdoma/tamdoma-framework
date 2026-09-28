@@ -48,11 +48,8 @@ export function extractDataFiles(projectPath: string): DataExtraction {
       skippedFiles.push({ file, reason: 'not a json data file' });
       continue;
     }
-    const segments = relativePath.split('/');
     dataFiles.push({
       file,
-      slug: name.replace(/\.json$/, ''),
-      family: segments.length > 1 ? segments[0] : '',
       paragraphs: extractDataParagraphs(file, archetypeStems),
     });
   }
