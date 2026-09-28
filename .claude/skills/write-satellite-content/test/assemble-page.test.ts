@@ -79,11 +79,11 @@ function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unkn
     url_path: '/' + SLUG,
     title: 'Why Pipes Burst',
     schema_payload_path: '02-schema/schema.json',
-    client_link: { ...CLIENT, position: 'footer' },
     dilutors: [DILUTOR],
     proper_noun_allowlist: ['Tucson', 'Pima County'],
     banned_tokens: ['best-in-class'],
     provider_context: null,
+    client_url: CLIENT.url,
     editorial_identity: {
       identity_id: 'ed-07',
       site_reason: 'Document how Tucson homeowners compare cooling contractors.',
@@ -105,12 +105,11 @@ const CLEAN_BODY = [
 ].join('\n');
 
 function planPage(brief: ReturnType<typeof baseBrief>): LinkPlanPage {
-  const clientLink = brief.client_link as LinkPlanPage['client_link'] & { qa_client_cta?: boolean };
+  const clientLink = brief.client_link as LinkPlanPage['client_link'] | undefined;
   return {
     slug: brief.slug as string,
     page_kind: brief.page_kind as string,
-    client_link: { url: clientLink.url, anchor_type: clientLink.anchor_type, anchor_text: clientLink.anchor_text, position: clientLink.position },
-    qa_client_cta: clientLink.qa_client_cta,
+    ...(clientLink === undefined ? {} : { client_link: { url: clientLink.url, anchor_type: clientLink.anchor_type, anchor_text: clientLink.anchor_text, position: clientLink.position } }),
     cross_links: [],
   };
 }
@@ -255,7 +254,6 @@ describe('AC5.2 clean assembly writes contract output', () => {
           kind: 'article',
           generation,
           links: [
-            { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: CLIENT.anchor_type, target_url: CLIENT.url, position: 'footer' },
             { kind: 'dilutor', anchor_text: DILUTOR.title, anchor_type: 'dilutor', target_url: DILUTOR.url, position: 'dilutor' },
           ],
           anchor_judgments_body_sha256: evidence.anchor_judgments_body_sha256,
@@ -278,6 +276,64 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(res.exit).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
     expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+  });
+
+  test('a phrased partial_match anchor from the evidence draft is the emitted text', () => {
+    const fx = makeSite();
+    const PHRASED = 'this Tucson plumbing crew';
+    const brief = baseBrief({
+      client_link: { ...CLIENT, anchor_type: 'partial_match', position: 'body' },
+      dilutors: [],
+    });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
+    write(fx.bodyPath, body);
+    const finalBody = '\n' + body.replace('[[BODY_LINK_HOST]]', '[' + PHRASED + '](' + CLIENT.url + ')');
+    writeDraft(fx, finalBody, { client_anchor_text: PHRASED });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
+    expect(page.body).not.toContain(CLIENT.anchor_text);
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+  });
+
+  test('a leftover sentinel on a page with no client link is a links finding', () => {
+    const fx = makeSite();
+    writeJson(fx.briefPath, baseBrief({ dilutors: [] }));
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
+    write(fx.bodyPath, body);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: 'a'.repeat(64),
+      anchor_judgments: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('body_link_sentinel_leftover');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a footer-position client link appends no <footer> block', () => {
+    const fx = makeSite();
+    const brief = baseBrief({ client_link: { ...CLIENT, position: 'footer' }, dilutors: [] });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, 'Cold mornings strain old pipe joints.\n');
+    const finalBody = parseMarkdownDocument(
+      serializeMarkdownDocument({ slug: SLUG }, 'Cold mornings strain old pipe joints.\n')
+    ).body;
+    writeDraft(fx, finalBody);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).not.toContain('<footer>');
+    expect(page.body).not.toContain(CLIENT.url);
   });
 });
 
@@ -550,51 +606,26 @@ describe('F2 refusals pipeline', () => {
   });
 });
 
-describe('F3.1 qa_client_cta on question_detail body links', () => {
-  const QA_BODY = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
-
-  function qaFixture(cta: unknown): { fx: Fixture; res: { exit: number; stdout: string; stderr: string } } {
-    const fx = makeSite();
-    const brief = baseBrief({
-      page_kind: 'question_detail',
-      dilutors: [],
-      client_link: { ...CLIENT, position: 'body', ...(cta === undefined ? {} : { qa_client_cta: cta }) },
-    });
-    writeJson(fx.briefPath, brief);
-    write(fx.bodyPath, QA_BODY);
-    if (cta === true) {
-      writeDraft(fx, expectedFinalBody(QA_BODY, brief));
-    } else {
-      writeJson(fx.evidencePath, {
-        _schema_version: '1.0.0',
-        slug: SLUG,
-        meta_description: 'Practical notes on frozen pipes for Tucson homes.',
-        anchor_judgments_body_sha256: 'a'.repeat(64),
-        anchor_judgments: [],
-        claim_bindings: [],
-        applied_ideas: [],
-        session_id: 'session-1',
-        tool_use_id: 'toolu-1',
+describe('F3.1 body links place on question_detail and cluster pages', () => {
+  for (const kind of ['question_detail', 'topic_cluster', 'geo_cluster']) {
+    test(kind + ' body link replaces the sentinel with no extra marker', () => {
+      const fx = makeSite();
+      const brief = baseBrief({
+        page_kind: kind,
+        dilutors: [],
+        client_link: { ...CLIENT, position: 'body' },
       });
-    }
-    return { fx, res: assemble(fx.briefPath, fx.bodyPath) };
+      writeJson(fx.briefPath, brief);
+      const body = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
+      write(fx.bodyPath, body);
+      writeDraft(fx, expectedFinalBody(body, brief));
+      const res = assemble(fx.briefPath, fx.bodyPath);
+      expect(res.stderr).toBe('');
+      expect(res.exit, res.stdout + res.stderr).toBe(0);
+      const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+      expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+    });
   }
-
-  test('question_detail body link completes when qa_client_cta is true', () => {
-    const { fx, res } = qaFixture(true);
-    expect(res.stderr).toBe('');
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
-  });
-
-  test('question_detail body link refuses exactly as today without the flag', () => {
-    const { fx, res } = qaFixture(undefined);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
-    expect(res.stdout).toContain('planned_position_impossible');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
 });
 
 describe('AC3.1 writer links and claim bindings on the final body', () => {

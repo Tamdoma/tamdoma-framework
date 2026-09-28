@@ -39,6 +39,7 @@ import {
   assertClaimBindings,
   BODY_LINK_SENTINEL,
   bodyLinks,
+  effectiveClientAnchor,
   injectClientLink,
   isReviewPageKind,
   parseMarkdownDocument,
@@ -107,7 +108,6 @@ interface ClientLink {
   anchor_type: string;
   anchor_text: string;
   position: 'footer' | 'body';
-  qa_client_cta?: boolean;
 }
 
 interface UpdateBlock {
@@ -124,11 +124,14 @@ interface Brief {
   url_path: string;
   title: string;
   schema_payload_path: string;
-  client_link: ClientLink;
+  client_link?: ClientLink;
   dilutors: Dilutor[];
   proper_noun_allowlist: string[];
   banned_tokens: string[];
   provider_context: DossierGeography | null;
+  // The planned client URL regardless of a client_link on this page: claim
+  // binding needs the client target even when the page emits no link.
+  client_url?: string;
   planned_topn_slug?: string | null;
   update?: UpdateBlock;
 }
@@ -142,6 +145,7 @@ interface EvidenceDraft {
   applied_ideas: { cycle_id: string; idea_id: string }[];
   session_id: string;
   tool_use_id: string;
+  client_anchor_text?: string;
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
   disclaimer_body_sha256?: string;
@@ -354,44 +358,48 @@ function main(): void {
   // parses back out of the page file is what every hash and link check runs
   // on. A draft refusal whose planned_target_url is the client-link URL
   // records that the worker already refused this link: skip the body-host
-  // requirement and omit the client link instead of emitting a finding.
+  // requirement and omit the client link instead of emitting a finding. No
+  // client link is emitted at all when the brief carries none, and a non-body
+  // position resolves to no injection: the writer never appends a footer block.
+  const clientUrl = brief.client_link?.url ?? brief.client_url;
+  if (clientUrl === undefined) {
+    fail('BRIEF_CLIENT_URL_MISSING: ' + slug + ': brief carries neither client_link.url nor client_url');
+  }
   const draftRefusals = Array.isArray(draft.refusals) ? draft.refusals : [];
-  const clientLinkRefused = draftRefusals.some(
-    (refusal) => refusal.planned_target_url === brief.client_link.url
+  const clientLink = brief.client_link;
+  const clientLinkRefused = clientLink !== undefined && draftRefusals.some(
+    (refusal) => refusal.planned_target_url === clientLink.url
   );
+  const effectiveLink: ClientLink | undefined =
+    clientLink !== undefined && clientLink.position === 'body' && !clientLinkRefused
+      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
+      : undefined;
   const swaps = swapContexts(update, slug);
   const swapMap = new Map(swaps.map((swap) => [swap.replaceUrl, swap.dilutorUrl]));
   let injected = sessionBody;
-  let clientRefused = false;
-  if (swaps.length === 0 && clientLinkRefused) {
-    clientRefused = true;
-    if (injected.includes(BODY_LINK_SENTINEL)) {
-      addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
-    }
-  } else if (swaps.length === 0) {
+  if (swaps.length === 0) {
     const planPage: LinkPlanPage = {
       slug,
       page_kind: brief.page_kind,
-      client_link: brief.client_link,
-      qa_client_cta: brief.client_link.qa_client_cta,
+      ...(effectiveLink === undefined ? {} : { client_link: effectiveLink }),
       cross_links: [],
     };
     try {
       const linked = injectClientLink(injected, planPage);
       if (linked.refusal !== null) {
-        clientRefused = true;
         addFinding('links', 0, 'no_natural_host: ' + linked.refusal.planned_anchor + ' -> ' + linked.refusal.planned_target_url);
       }
       injected = linked.body;
     } catch (error) {
       const message = (error as Error).message;
-      if (message.startsWith('QA_BODY_LINK_PLAN_VIOLATION')) {
-        addFinding('links', 0, 'planned_position_impossible: ' + message);
-      } else if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
+      if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
         addFinding('links', 0, 'multiple_body_link_hosts: ' + slug);
       } else {
         throw error;
       }
+    }
+    if (effectiveLink === undefined && injected.includes(BODY_LINK_SENTINEL)) {
+      addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
     }
   } else {
     for (const swap of swaps) {
@@ -462,7 +470,7 @@ function main(): void {
       page_slug: slug,
       planned_anchor: judgment.anchor_text,
       planned_position:
-        judgment.target_url === brief.client_link.url ? brief.client_link.position : 'body',
+        clientLink !== undefined && judgment.target_url === clientLink.url ? clientLink.position : 'body',
       planned_target_url: judgment.target_url,
       reason: 'anchor_text_mismatch' as const,
       candidate_section_excerpt: '',
@@ -499,7 +507,7 @@ function main(): void {
             allowlist: brief.proper_noun_allowlist,
             claim_bindings: bindings,
             dilutor_urls: dilutorUrls,
-            client_url: brief.client_link.url,
+            client_url: clientUrl,
             page_slug: slug,
             planned_topn_slug: brief.planned_topn_slug ?? null,
           }
@@ -510,7 +518,7 @@ function main(): void {
       }
     } else {
       try {
-        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl: brief.client_link.url, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
+        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
       } catch (error) {
         addCheckFinding((error as Error).message, 'links');
       }
@@ -562,7 +570,7 @@ function main(): void {
     kind: brief.page_kind,
     generation: finalEvidence.generation,
     links: [
-      ...(clientRefused ? [] : [{ kind: 'client', anchor_text: brief.client_link.anchor_text, anchor_type: brief.client_link.anchor_type, target_url: brief.client_link.url, position: brief.client_link.position }]),
+      ...(effectiveLink === undefined ? [] : [{ kind: 'client', anchor_text: effectiveLink.anchor_text, anchor_type: effectiveLink.anchor_type, target_url: effectiveLink.url, position: effectiveLink.position }]),
       // Manifest anchors record the writer's worded anchor from the final body
       // (D8); a swapped dilutor records its applied URL.
       ...brief.dilutors.map((dilutor) => {
@@ -586,8 +594,7 @@ function planPageFor(brief: Brief): LinkPlanPage {
   return {
     slug: brief.slug,
     page_kind: brief.page_kind,
-    client_link: brief.client_link,
-    qa_client_cta: brief.client_link.qa_client_cta,
+    ...(brief.client_link === undefined ? {} : { client_link: brief.client_link }),
     cross_links: [],
   };
 }

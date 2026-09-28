@@ -43,6 +43,18 @@ import {
   type DilutorSwap,
   type LinkPlanFile,
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
+
+// The 0.2.0 link plan this stage reads: pages carry an optional client_link
+// and the site-level placement decides where the one client link lives. The
+// imported LinkPlanFile still types the 0.1.0 producer shape; this is the
+// read-side shape for the fields finalize consumes.
+interface LinkPlanDoc {
+  pages: {
+    slug: string;
+    page_kind: string;
+    client_link?: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' };
+  }[];
+}
 import {
   bodyLinks,
   pageBodySha256,
@@ -183,7 +195,7 @@ function slugOrder(site: SiteContent): string[] {
   return order.filter((slug) => site.evidenceBySlug.has(slug)).concat(extras);
 }
 
-function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanFile | null, dilutors: DilutorsFile | null): ManifestPage {
+function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanDoc | null, dilutors: DilutorsFile | null): ManifestPage {
   const evidence = site.evidenceBySlug.get(slug) as EvidenceDoc;
   const brief = site.briefsBySlug.get(slug);
   const doc = parseMarkdownDocument(readFileSync(pageFile(site.contentDir, slug), 'utf8'));
@@ -192,16 +204,16 @@ function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: Li
   if (kind === undefined) fail('PAGE_KIND_MISSING: ' + siteId + '/' + slug);
   const clientLink = brief?.client_link ?? planPage?.client_link;
   const links: ManifestLink[] = [];
-  // Assembly's rule: a draft refusal whose planned_target_url is the client
-  // link means the link was deliberately left out of the body; the manifest
-  // must not list it or verify re-flags it as link_target_missing.
-  const clientRefused = (evidence.refusals ?? []).some(
-    (refusal) => clientLink !== undefined && refusal.planned_target_url === clientLink.url
-  );
-  if (clientLink !== undefined && !clientRefused) {
+  // The manifest records the anchor text actually emitted in the assembled
+  // page body, never the planning suggestion: a phrased partial link and a
+  // refused or absent link both resolve from what landed on the page.
+  const emitted = clientLink === undefined
+    ? undefined
+    : bodyLinks(doc.body).find((link) => link.target_url === clientLink.url);
+  if (clientLink !== undefined && emitted !== undefined) {
     links.push({
       kind: 'client',
-      anchor_text: clientLink.anchor_text,
+      anchor_text: emitted.anchor_text,
       anchor_type: clientLink.anchor_type,
       target_url: clientLink.url,
       position: clientLink.position,
@@ -367,7 +379,7 @@ async function main(): Promise<void> {
 
     const linkPlanPath = join(site.contentDir, 'link-plan.json');
     const dilutorsPath = join(site.contentDir, 'dilutors.json');
-    const plan = existsSync(linkPlanPath) ? readJsonFile<LinkPlanFile>(linkPlanPath) : null;
+    const plan = existsSync(linkPlanPath) ? readJsonFile<LinkPlanDoc>(linkPlanPath) : null;
     const dilutorsDoc = existsSync(dilutorsPath) ? readJsonFile<DilutorsFile>(dilutorsPath) : null;
 
     const pages = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
@@ -403,8 +415,9 @@ async function main(): Promise<void> {
       if (plan === null || dilutorsDoc === null) {
         fail('PLAN_FILES_MISSING: ' + siteId + ': choice swaps need link-plan.json and dilutors.json');
       }
-      const swapped = applyDilutorSwaps(plan, dilutorsDoc, outcomes.swaps);
-      atomicWriteIfChanged(linkPlanPath, JSON.stringify(swapped.linkPlan, null, 2) + '\n');
+      // link-plan.json is never rewritten by this stage: swap results touch
+      // dilutors.json only, so the plan file stays byte-identical.
+      const swapped = applyDilutorSwaps(plan as LinkPlanFile, dilutorsDoc, outcomes.swaps);
       atomicWriteIfChanged(dilutorsPath, JSON.stringify(swapped.dilutors, null, 2) + '\n');
     }
 
