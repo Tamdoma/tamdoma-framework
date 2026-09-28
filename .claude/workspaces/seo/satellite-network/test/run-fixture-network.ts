@@ -294,28 +294,17 @@ export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
   return pages + ' pages + manifests';
 };
 
-export const execAnonymize = async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'dev-anonymize-dom', 'scripts', 'run-pipeline.ts'));
-  const cfg = readJson<any>(join(FIXTURE_ROOT, 'control', 'anonymizer-network-config.json'));
-  for (const s of SITES) {
-    const dist = join(siteRoot(ctx, s), '07-build', 'dist');
-    await mod.runPipelineFromParts(dist, NETWORK_ID + '|' + s.site_id, cfg, s.site_id,
-      join(siteRoot(ctx, s), '07-build', 'anonymizer.log'));
-  }
-  return 'anonymized x' + SITES.length;
-};
-
 export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
   const buildRecord = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'build-record.ts'));
-  const wrapper = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'orchestrator-wrapper.ts'));
   const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
   const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
   const results: string[] = [];
   for (const s of SITES) {
     // The 0.4.0 ledger puts this fixture under the renderer contract: the audit
     // requires 07-build/build-record.json, so the build step writes a real one.
-    const siteUrl = wrapper.buildDevBuildAstroHandoffInputs(ledger, s.site_id, siteRoot(ctx, s)).site_url;
+    const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
+    const siteUrl = 'https://' + site.domain.name;
     await buildRecord.writeBuildRecord(siteRoot(ctx, s), {
       _schema_version: '1.0.0',
       site_id: s.site_id,
@@ -525,12 +514,11 @@ export const execDomainPurchase = async (ctx: RunCtx): Promise<string> => {
 
 export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'dev-cf-workers-deploy', 'scripts', 'deploy-core.ts'));
-  const wrapper = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'orchestrator-wrapper.ts'));
   const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
   for (const s of SITES) {
     // site_url comes from the ledger's planned domain name (D13), not the config.
-    const buildInputs = wrapper.buildDevBuildAstroHandoffInputs(ledger, s.site_id, siteRoot(ctx, s));
-    const canonicalHost = buildInputs.site_url.replace(/^https:\/\//, '').replace(/\/$/, '');
+    const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
+    const canonicalHost = ('https://' + site.domain.name).replace(/^https:\/\//, '').replace(/\/$/, '');
     const rel = 'seo/satellite-network/' + NETWORK_ID + '/' + s.site_id;
     const handoffPath = '.handoffs/deploy-prep-' + s.site_id + '.json';
     writeJson(join(ctx.runRoot, handoffPath), {
@@ -575,8 +563,8 @@ const execDesignSystem = (ctx: RunCtx): string => {
   }).join(' ');
 };
 
-// The recorded build ships under the ledger's planned domain name; verify the
-// site_url buildDevBuildAstroHandoffInputs would hand the real build.
+// The recorded build ships under the ledger's planned domain name; verify
+// sitemap.xml and robots.txt carry that site_url.
 const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
   copyRecorded(ctx, s, '07-build');
   copyRecorded(ctx, s, '07-project');
@@ -662,14 +650,9 @@ const steps: StepSpec[] = [
     writes: siteDirs('04-content/')
   },
   {
-    name: 'per-site-build', kind: 'external', run: { mode: 'recorded', paths: [...siteFixtureDirs('07-build'), ...siteFixtureDirs('07-project')] }, exec: execBuild,
+    name: 'recorded-build', kind: 'external', run: { mode: 'recorded', paths: [...siteFixtureDirs('07-build'), ...siteFixtureDirs('07-project')] }, exec: execBuild,
     reads: siteDirs('04-content/pages/'),
     writes: [...siteDirs('07-build/'), ...siteDirs('07-project/')]
-  },
-  {
-    name: 'per-site-dom-anonymize', kind: 'script', run: { mode: 'real' }, exec: execAnonymize,
-    reads: [FIXTURE + '/control/anonymizer-network-config.json', ...siteDirs('07-build/dist/')],
-    writes: [...siteDirs('07-build/dist/'), ...siteDirs('07-build/anonymizer.log')]
   },
   {
     name: 'per-site-audit', kind: 'script', run: { mode: 'real' }, exec: execAuditSites,
@@ -821,7 +804,7 @@ const D13_PREFIXES = [
   'seo/satellite-network/' + NETWORK_ID + '/00-network/pools/',
   'seo/satellite-network/' + NETWORK_ID + '/00-network/providers.json'
 ];
-const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json', '07-build/anonymizer-summary.json']; // persona-log.json and anonymizer.log embed run-root paths; excluded
+const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/']; // persona-log.json embeds run-root paths; excluded
 
 const hashDir = (root: string): Map<string, string> => {
   const map = new Map<string, string>();
