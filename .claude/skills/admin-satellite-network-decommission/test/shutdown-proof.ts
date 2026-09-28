@@ -68,9 +68,20 @@ const repoRoot = process.cwd();
 const fixtureBase = path.join(repoRoot, ".claude", "skills", "admin-satellite-network-decommission", "test", "fixtures");
 const peerMockRoot = path.join(fixtureBase, "peer-skill-mocks");
 const runPerSiteEntry = path.join(repoRoot, ".claude", "skills", "dev-cf-pages-deploy", "scripts", "run-per-site.ts");
+// Expected resolved routes per site for networks whose 0.2.0 plans scope the
+// shutdown to placement targets. Sites absent from the map resolve every page.
+const EXPECTED_ROUTE_SLUGS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  "shutdown-proof-v2-2026-q2": {
+    "site-1": ["home", "services", "contact"],
+    "site-2": ["home"],
+    "site-3": ["best-drain-cleaners"],
+  },
+};
+
 const fixtures: readonly { readonly name: string; readonly source: string }[] = [
   { name: "teardown-fixture-0-4-0", source: path.join(fixtureBase, "teardown-fixture") },
   { name: "network-0-3-0", source: path.join(fixtureBase, "shutdown-proof", "network-0-3-0") },
+  { name: "network-0-2-0", source: path.join(fixtureBase, "shutdown-proof", "network-0-2-0") },
 ];
 
 const proofRoot = await mkdtemp(path.join(tmpdir(), "shutdown-proof-"));
@@ -189,6 +200,15 @@ const assertStage1Site = async (dirs: RunDirs, pre: SitePreRun): Promise<readonl
   const resolved = await resolveShutdownRoutes(siteRoot, receiptPath(dirs.networkRoot, pre.siteId));
   check(`${pre.siteId}.routes-resolved`, resolved.ok, { site_id: pre.siteId, resolution: resolved.ok === false ? resolved : "ok" });
   if (!resolved.ok) return [];
+  const networkId = (await readJson<{ network_id: string }>(path.join(dirs.networkRoot, "network-config.json"))).network_id;
+  const expectedSlugs = EXPECTED_ROUTE_SLUGS[networkId]?.[pre.siteId];
+  if (expectedSlugs !== undefined) {
+    check(`${pre.siteId}.placement-scoped-routes`, resolved.routes.length === expectedSlugs.length && expectedSlugs.every((slug, index) => resolved.routes[index].slug === slug), {
+      site_id: pre.siteId,
+      expected: expectedSlugs,
+      actual: resolved.routes.map((route) => route.slug),
+    });
+  }
   const clientUrls = new Set(resolved.routes.flatMap((route) => route.client_links.map((link) => link.url)));
 
   const copies = await workCopies(dirs, pre.siteId);
