@@ -250,6 +250,7 @@ describe('renderSiteSchema', () => {
     expect(author).toBeDefined();
     expect(author!['@type']).toBe('Organization');
     expect(author!.name).toBe(client.name);
+    expect('jobTitle' in author!).toBe(false);
   });
 
   test('MAPPING_MISS names site_type and page_kind for an unknown cell', () => {
@@ -333,20 +334,60 @@ describe('renderSiteSchema', () => {
     expect(error.details.token).toBe('provider.website');
   });
 
-  test('TYPE_PURITY_NEGATIVE when client.expert_name would emit a Person node', () => {
-    const error = errorOf(() => {
-      renderSiteSchema({
-        siteType: 'local_qa',
-        sitemap: sitemaps.local_qa,
-        persona,
-        intake: null,
-        geography,
-        seedHex,
-        siteBaseUrl,
-        client: { name: client.name, primary_site: client.primary_site, expert_name: 'Jane Expert' }
-      });
+  test('local_qa answer author resolves to the expert Person with jobTitle when expert_name and expert_title are set', () => {
+    const siteSchema = renderSiteSchema({
+      siteType: 'local_qa',
+      sitemap: sitemaps.local_qa,
+      persona,
+      intake: null,
+      geography,
+      seedHex,
+      siteBaseUrl,
+      client: { name: client.name, primary_site: client.primary_site, expert_name: 'Jane Expert', expert_title: 'Senior Advisor' }
     });
-    expect(error.code).toBe('TYPE_PURITY_NEGATIVE');
+    const questionPages = Object.values(siteSchema.pages).filter((entry) => entry.page_kind === 'question_detail');
+    expect(questionPages.length).toBeGreaterThan(0);
+    for (const questionPage of questionPages) {
+      const qaPage = questionPage.payload.find((node) => node['@type'] === 'QAPage');
+      expect(qaPage).toBeDefined();
+      const question = qaPage!.mainEntity as Record<string, unknown>;
+      const answer = question.acceptedAnswer as Record<string, unknown>;
+      const author = answer.author as Record<string, unknown>;
+      expect(author['@type']).toBe('Person');
+      expect(author.name).toBe('Jane Expert');
+      expect(author.jobTitle).toBe('Senior Advisor');
+    }
+    const aboutAuthor = siteSchema.pages['about-one'].payload.find((node) => node['@id'] === siteBaseUrl + '#answer-author');
+    expect(aboutAuthor).toBeDefined();
+    expect(aboutAuthor!['@type']).toBe('Person');
+    expect(aboutAuthor!.name).toBe('Jane Expert');
+    expect(aboutAuthor!.jobTitle).toBe('Senior Advisor');
+  });
+
+  test('local_qa answer author is a Person without jobTitle when expert_name is set without expert_title', () => {
+    const siteSchema = renderSiteSchema({
+      siteType: 'local_qa',
+      sitemap: sitemaps.local_qa,
+      persona,
+      intake: null,
+      geography,
+      seedHex,
+      siteBaseUrl,
+      client: { name: client.name, primary_site: client.primary_site, expert_name: 'Jane Expert' }
+    });
+    const qaPage = siteSchema.pages['question_detail-one'].payload.find((node) => node['@type'] === 'QAPage');
+    expect(qaPage).toBeDefined();
+    const question = qaPage!.mainEntity as Record<string, unknown>;
+    const answer = question.acceptedAnswer as Record<string, unknown>;
+    const author = answer.author as Record<string, unknown>;
+    expect(author['@type']).toBe('Person');
+    expect(author.name).toBe('Jane Expert');
+    expect('jobTitle' in author).toBe(false);
+    const aboutAuthor = siteSchema.pages['about-one'].payload.find((node) => node['@id'] === siteBaseUrl + '#answer-author');
+    expect(aboutAuthor).toBeDefined();
+    expect(aboutAuthor!['@type']).toBe('Person');
+    expect(aboutAuthor!.name).toBe('Jane Expert');
+    expect('jobTitle' in aboutAuthor!).toBe(false);
   });
 });
 

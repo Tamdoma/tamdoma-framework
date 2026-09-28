@@ -59,6 +59,7 @@ export interface SchemaClient {
   name: string;
   primary_site: string;
   expert_name?: string;
+  expert_title?: string;
 }
 
 // SchemaProvider is the dossier record shape used by providers.schema.json geographies[].providers.
@@ -256,14 +257,16 @@ function collectTypes(value: unknown, pathLabel: string, topLevel: boolean, foun
 
 // process.md steps 26-29: payload[0] must be the cell top_entity (the mapper reorders the
 // rendered graph to put it first, fixing #50.3) and forbidden types must not appear.
-// The brief's hard gate adds a blanket refusal for Review and Person at any depth.
+// The brief's hard gate adds a blanket refusal for Review and Person at any depth; the
+// Person half lifts only for local_qa when a client expert backs the answer author.
 function enforcePurity(
   siteType: SiteType,
   pageKind: PageKind,
   slug: string,
   cell: MappingCell,
   rules: ForbiddenRule[],
-  payload: Record<string, unknown>[]
+  payload: Record<string, unknown>[],
+  hasExpert: boolean
 ): void {
   const context = { site_type: siteType, page_kind: pageKind, slug };
   const topIndex = payload.findIndex((node) => node['@type'] === cell.top_entity);
@@ -274,7 +277,9 @@ function enforcePurity(
   payload.unshift(topNode);
   const occurrences: TypeOccurrence[] = [];
   for (const node of payload) collectTypes(node, 'payload[*]', true, occurrences);
-  const banned = occurrences.find((occurrence) => occurrence.type === 'Review' || occurrence.type === 'Person');
+  const banned = occurrences.find(
+    (occurrence) => occurrence.type === 'Review' || (occurrence.type === 'Person' && !(siteType === 'local_qa' && hasExpert))
+  );
   if (banned !== undefined) {
     refuse('TYPE_PURITY_NEGATIVE', { ...context, type: banned.type, path: banned.path, message: 'Review and Person markup are never emitted.' });
   }
@@ -287,6 +292,10 @@ function enforcePurity(
       }
     }
   }
+}
+
+function hasExpertAuthor(client: SchemaClient): boolean {
+  return client.expert_name !== undefined && client.expert_name.length > 0;
 }
 
 function pageTokens(page: SitemapPage, args: RenderArgs, context: Record<string, unknown>): Record<string, string> {
@@ -326,11 +335,14 @@ function pageTokens(page: SitemapPage, args: RenderArgs, context: Record<string,
     if (record !== undefined) tokens['provider.website'] = record.website.value;
   }
   if (args.client !== undefined) {
+    const hasExpert = hasExpertAuthor(args.client);
     tokens['client.name'] = args.client.name;
     tokens['client.primary_site'] = args.client.primary_site;
     tokens['client.expert_name'] = args.client.expert_name ?? '';
-    tokens['answer_author.type'] = args.client.expert_name !== undefined && args.client.expert_name.length > 0 ? 'Person' : 'Organization';
-    tokens['answer_author.name'] = args.client.expert_name !== undefined && args.client.expert_name.length > 0 ? args.client.expert_name : args.client.name;
+    tokens['client.expert_title'] = args.client.expert_title ?? '';
+    tokens['answer_author.type'] = hasExpert ? 'Person' : 'Organization';
+    tokens['answer_author.name'] = hasExpert ? args.client.expert_name! : args.client.name;
+    tokens['answer_author.job_title'] = args.client.expert_title !== undefined && args.client.expert_title.length > 0 ? args.client.expert_title : OMIT;
   }
   return tokens;
 }
@@ -372,7 +384,15 @@ export function renderSiteSchemaFromSources(args: RenderFromSourcesArgs): SiteSc
     }
     const tokens = pageTokens(sitemapPage, bound, context);
     const payload = template['@graph'].map((node) => renderValue(node, tokens, context) as Record<string, unknown>);
-    enforcePurity(bound.siteType, sitemapPage.page_kind, sitemapPage.slug, cell, mapping.forbidden_entities_per_site_type[bound.siteType] ?? [], payload);
+    enforcePurity(
+      bound.siteType,
+      sitemapPage.page_kind,
+      sitemapPage.slug,
+      cell,
+      mapping.forbidden_entities_per_site_type[bound.siteType] ?? [],
+      payload,
+      bound.client !== undefined && hasExpertAuthor(bound.client)
+    );
     pages[sitemapPage.slug] = {
       page_kind: sitemapPage.page_kind,
       template_id: cell.template_id,
