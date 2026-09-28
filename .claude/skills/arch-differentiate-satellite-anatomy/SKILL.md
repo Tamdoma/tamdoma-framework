@@ -78,7 +78,7 @@ Required inputs are site_type, niche, geography, seed, persona_path, providers_p
 ### Step 1: Validate Input Contract
 
 1. Confirm site_type is one of partner_business, review_or_comparison, info_or_blog, or local_qa.
-2. Confirm niche resolves to a data folder under data/slug-pools/.
+2. Confirm niche resolves to a data folder under data/slug-pools/ and a records file at data/page-records/<niche>.json.
 3. Confirm geography carries city, region, and country.
 4. Read persona_path and confirm persona_id plus persona.brand_archetype are present.
 5. Confirm providers_path is present; the providers file itself loads in Step 5.

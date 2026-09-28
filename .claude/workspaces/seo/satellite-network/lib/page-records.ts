@@ -13,7 +13,7 @@ export interface PageRecord {
   route_key: string;
 }
 
-export type PageRecordObservation = PageRecord & { source_url: string; observed_at: string };
+export type PageRecordObservation = Omit<PageRecord, 'record_id'> & { source_url: string; observed_at: string };
 
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'home', 'index', 'admin', 'wp-admin', 'api', 'sitemap', 'robots', 'feed', 'rss'

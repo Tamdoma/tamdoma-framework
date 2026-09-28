@@ -235,7 +235,6 @@ interface PeerPlanState {
   drawnPageCount: number;
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
-  recordIds: Set<string>;
 }
 
 interface AffectedPlanState {
@@ -281,9 +280,7 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   return {
     drawnPageCount: sitemap.pages.length - appendedSlugs.size,
     drawnAnchors,
-    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
-    // old peer pages may carry no record_id; a missing key means no exclusion.
-    recordIds: new Set(sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined))
+    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament }
   };
 }
 
