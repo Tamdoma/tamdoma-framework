@@ -164,7 +164,7 @@
     "tests/rule-pipeline-order.test.ts": "318a053fe6a5af721b9a207edbdac4f33319ba236124630fe8b07f0916d54ae7",
     "tests/run-manifest-validator.test.ts": "a6f5a96c0e96769456bd0bc01f564438d8f47b0dc239bcc3347d1f4a99ecd261",
     "tests/run-with-root-state-guard.test.ts": "d04437648782a2e217b8228f91c17f5309ab8f3b8d799abe2914be88ca4ce28e",
-    "tests/satellite-config-gate.test.ts": "48ffc6dedcd7b39902edad4954bc9c85b992bc65f88790e6a4a375733a855581",
+    "tests/satellite-config-gate.test.ts": "be29927d3177bb31503473d63c7dbdd80c236f2ab6def98480ff27c857fe7081",
     "tests/scan-assertion-inventory.ts": "99bb4b97c6b42a8c0a5c0aac525ca0e429407399236d396375ed5034a7bc406a",
     "tests/scan-context-loading.ts": "d64aa9551d0b7f73daa52f4f3179f691ed0971e7a0c4d121f04d59551671a5cc",
     "tests/scan-mojibake.ts": "d6843dc4bc9ede806eb81368383b27ab94d13b46054e362a4578fafa3d8a43c4",
