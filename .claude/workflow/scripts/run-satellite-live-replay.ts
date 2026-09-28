@@ -524,10 +524,13 @@ async function runBatchPhase(
     throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
   }
   const poolSize = slotPoolSize(consumer.root);
-  const launched = Math.min(handoffFiles.length, poolSize);
+  // Every handoff runs: slots are reusable lanes, so files beyond the pool
+  // cycle back over slot-1..N (sequential launches; the lease is released
+  // between them). Capping at poolSize would leave batches unexecuted and
+  // fail manifest coverage at advance (proven by live-replay run 8).
   const records: SessionRecord[] = [];
-  for (const [i, file] of handoffFiles.slice(0, launched).entries()) {
-    const slot = 'meta-batch-slot-' + (i + 1);
+  for (const [i, file] of handoffFiles.entries()) {
+    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
     const pin = readPinnedTier(consumer.root, slot);
     records.push(await launchChecked({
       consumer: consumer.root,
