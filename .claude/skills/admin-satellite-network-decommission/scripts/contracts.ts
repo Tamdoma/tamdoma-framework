@@ -44,6 +44,7 @@ export interface TeardownInputs {
   readonly cooldown_days?: number;
   readonly retirement_mode?: RetirementMode;
   readonly restore_link?: boolean;
+  readonly dry_run?: boolean;
   readonly simulate_live_verify_failure?: boolean;
   readonly simulate_stage2_failure?: boolean;
   readonly simulate_archive_partial_failure?: boolean;
