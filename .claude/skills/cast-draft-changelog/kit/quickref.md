@@ -68,9 +68,9 @@ Fixture and deterministic CLI paths do not expose a live transcript, so they mus
 
 ## Canonical Domain Order
 
-1. `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` `worker.canonical_host`
-2. Public `SITE` value from `.env.production` or `.env`
-3. Explicit `canonical_domain`
+1. Explicit `canonical_domain`
+2. `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` `worker.canonical_host`
+3. Public `SITE` value from `.env.production` or `.env`
 
 Non-site work may omit links. Linked site work halts when no canonical domain can be derived.
 

@@ -8,6 +8,7 @@ import { atomicWrite } from '../scripts/atomic-write';
 import { runChangelog } from '../scripts/run-changelog';
 import { runDryRun } from '../scripts/run-dry-run';
 import { humanizerEnvelope } from '../scripts/humanizer-wrapper';
+import type { PageMapEntry } from '../../_shared/libraries/page-map/index.js';
 import { ChangelogHalt } from '../scripts/lib/halt-codes';
 import { parseHandoff, type HandoffEnvelope } from '../scripts/lib/types';
 
@@ -44,6 +45,10 @@ function addDeployConfig(root: string, workspaceName = 'website', host = 'www.ex
     `  canonical_host: ${host}`,
     ''
   ].join('\n'));
+}
+
+function writePageMap(root: string, entries: PageMapEntry[]): void {
+  writeText(join(root, '.page-map.json'), `${JSON.stringify(entries, null, 2)}\n`);
 }
 
 function change(root: string, file: string, value: string): void {
@@ -131,6 +136,7 @@ function linkResolutionCases(): CaseResult[] {
   {
     const root = workspace('noncanonical-link');
     addDeployConfig(root);
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
     change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
     results.push(expectHalt('NON_CANONICAL_LINK_FAIL', 'NON_CANONICAL_LINK', () => {
       runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:https://wrong.example.test/checkout/]'));
@@ -140,6 +146,7 @@ function linkResolutionCases(): CaseResult[] {
   {
     const root = workspace('malformed-link');
     addDeployConfig(root);
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
     change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
     results.push(expectHalt('MALFORMED_LINK_FAIL', 'MALFORMED_LINK', () => {
       runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:checkout]'));
@@ -149,9 +156,47 @@ function linkResolutionCases(): CaseResult[] {
   {
     const root = workspace('non-page-link-map');
     addDeployConfig(root);
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
     change(root, 'src/lib/checkout-helper.ts', 'export const checkoutHelper = true;\n');
     results.push(expectHalt('LINK_UNMAPPED_NON_PAGE_FILE_FAIL', 'LINK_UNMAPPED_TO_CHANGED_PAGE', () => {
       runDryRun(handoff(root, '- Checkout helper copy is clearer. [area:Checkout] [source:src/lib/checkout-helper.ts] [url:/checkout/]'));
+    }));
+  }
+
+  {
+    const root = workspace('link-data-only-povrat');
+    addDeployConfig(root);
+    writePageMap(root, [{ route: '/povrat/', data_file: 'src/data/povrat.json', template: 'src/pages/povrat.astro', sources: ['src/data/povrat.json', 'src/pages/povrat.astro'] }]);
+    change(root, 'src/data/povrat.json', '{"updated":true}\n');
+    const changelog = runDryRun(handoff(root, '- Return policy terms are clearer. [area:Policy] [source:src/data/povrat.json] [url:/povrat/]'));
+    results.push({ name: 'LINK_DATA_ONLY_POVRAT_PASS', status: changelog.bodyMarkdown.includes('https://www.example.test/povrat/') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('link-dynamic-route');
+    addDeployConfig(root);
+    writePageMap(root, [{ route: '/blog/hello/', data_file: 'src/data/blog/hello.json', template: 'src/pages/blog/[slug].astro', sources: ['src/data/blog/hello.json', 'src/pages/blog/[slug].astro'] }]);
+    change(root, 'src/data/blog/hello.json', '{"title":"Hello"}\n');
+    const changelog = runDryRun(handoff(root, '- The hello post reads better. [area:Blog] [source:src/data/blog/hello.json] [url:/blog/hello/]'));
+    results.push({ name: 'LINK_DYNAMIC_ROUTE_PASS', status: changelog.bodyMarkdown.includes('https://www.example.test/blog/hello/') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('link-unchanged-page');
+    addDeployConfig(root);
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
+    change(root, 'src/lib/pricing.ts', 'export const price = 99;\n');
+    results.push(expectHalt('LINK_UNCHANGED_PAGE_FAIL', 'LINK_UNMAPPED_TO_CHANGED_PAGE', () => {
+      runDryRun(handoff(root, '- Pricing rules were simplified for invoices. [area:Billing] [source:src/lib/pricing.ts] [url:/checkout/]'));
+    }));
+  }
+
+  {
+    const root = workspace('link-missing-map');
+    addDeployConfig(root);
+    change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
+    results.push(expectHalt('LINK_MISSING_MAP_FAIL', 'MISSING_PAGE_MAP', () => {
+      runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:/checkout/]'));
     }));
   }
 
@@ -180,6 +225,7 @@ function canonicalDomainCases(): CaseResult[] {
     const root = workspace('ambiguous-canonical-domain');
     addDeployConfig(root, 'site-a', 'a.example.test');
     addDeployConfig(root, 'site-b', 'b.example.test');
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
     change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
     results.push(expectHalt('AMBIGUOUS_CANONICAL_DOMAIN_FAIL', 'CANONICAL_DOMAIN_AMBIGUOUS', () => {
       runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:/checkout/]'));
@@ -198,12 +244,31 @@ function canonicalDomainCases(): CaseResult[] {
   {
     const root = workspace('deploy-gate');
     addDeployConfig(root);
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
     change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
     const writeHandoff: HandoffEnvelope = { ...handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:/checkout/]'), inputs: { ...handoff(root, '').inputs, mode: 'write', change_narrative: '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:/checkout/]' } };
     const result = atomicWrite(writeHandoff);
     const second = atomicWrite(writeHandoff);
     const output = readFileSync(result.output_path, 'utf8');
     results.push({ name: 'UNPUBLISHED_DEPLOY_GATE_OUTPUT', status: result.written && !second.written && output.includes('status: deploy-gated') && output.includes('publish before sending') && output.includes('https://www.example.test/checkout/') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('canonical-explicit-single-host');
+    addDeployConfig(root, 'website', 'acme.pages.dev');
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
+    change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
+    const changelog = runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:https://www.example.test/checkout/]', { canonical_domain: 'www.example.test' }));
+    results.push({ name: 'CANONICAL_EXPLICIT_SINGLE_HOST_PASS', status: changelog.canonicalDomain === 'www.example.test' && changelog.bodyMarkdown.includes('https://www.example.test/checkout/') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('canonical-explicit-url-form');
+    addDeployConfig(root, 'website', 'acme.pages.dev');
+    writePageMap(root, [{ route: '/checkout/', data_file: null, template: 'src/pages/checkout.astro', sources: ['src/pages/checkout.astro'] }]);
+    change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
+    const changelog = runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro] [url:/checkout/]', { canonical_domain: 'https://www.example.test/some/path' }));
+    results.push({ name: 'CANONICAL_EXPLICIT_URL_FORM_PASS', status: changelog.canonicalDomain === 'www.example.test' && changelog.bodyMarkdown.includes('https://www.example.test/checkout/') ? 'pass' : 'fail' });
   }
 
   {
