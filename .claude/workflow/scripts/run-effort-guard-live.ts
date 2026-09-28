@@ -9,6 +9,7 @@
  * Usage: bun .claude/workflow/scripts/run-effort-guard-live.ts [--scratch-root <dir>]
  */
 
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { defaultRoot } from './shared-utils';
@@ -232,6 +233,18 @@ async function main(): Promise<void> {
     receipts.push(receipt);
     console.log('  session_id ' + receipt.session_id + ' exit ' + receipt.exit_code);
   }
+
+  const reconcileEnv: Record<string, string> = { ...process.env } as Record<string, string>;
+  delete reconcileEnv.CLAUDE_PROJECT_DIR;
+  delete reconcileEnv.TAMDOMA_TEST_SPEC_ROOT;
+  delete reconcileEnv.CLAUDE_CODE_EFFORT_LEVEL;
+  const reconcile = spawnSync(
+    'bun',
+    [path.join(scratch, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts')],
+    { cwd: scratch, env: reconcileEnv, timeout: 60000, encoding: 'utf8' }
+  );
+  const reconcileLine = (reconcile.stdout ?? '').split('\n').find((line) => line.trim() !== '');
+  console.log('reconcile: ' + (reconcileLine ?? 'exit ' + (reconcile.status ?? reconcile.error)));
 
   const receiptsPath = path.resolve(root, RECEIPTS_REL);
   fs.mkdirSync(path.dirname(receiptsPath), { recursive: true });
