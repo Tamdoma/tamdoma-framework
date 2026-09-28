@@ -110,12 +110,10 @@ interface SiteFixturePage {
 
 interface LocalQaSiteOptions {
   authorType?: 'Person' | 'Organization';
-  qaCtas?: boolean[];
   manifestDilutorUrl?: string;
   topicQuestion?: boolean;
   authorUrl?: string;
   missingAnswer?: boolean;
-  falseMarkedBody?: boolean;
 }
 
 interface LocalQaFixturePage {
@@ -127,8 +125,7 @@ interface LocalQaFixturePage {
 interface ClientLinkPlanPage {
   slug: string;
   page_kind: string;
-  qa_client_cta?: boolean;
-  client_link: {
+  client_link?: {
     url: string;
     anchor_type: 'branded' | 'partial_match' | 'naked' | 'exact_match';
     anchor_text: string;
@@ -324,19 +321,35 @@ function writeBaseConfig(overrides: object): void {
   });
 }
 
-function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[]): void {
+// Anonymizer pipeline config for the #59 legacy dist repair path.
+function anonymizerConfigFor(): AnonymizerNetworkConfig {
+  return {
+    structural_similarity_threshold: 0.6,
+    class_hash_length: 8,
+    asset_dir_prefix_format: '_a-<site-hash>',
+    reversibility_map_emit: false,
+    dom_permutation_enabled: false,
+    network_filename_ledger_path: join(tempRoot, 'network-filename-ledger.json'),
+    idempotency_exclusion_extra: []
+  };
+}
+
+// 0.2.0 fixture link plan: one site placement, optional per-page client_link.
+function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[], placement: 'footer' | 'rank' | 'home', rankTopnSlug?: string): void {
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-05-10T00:00:00.000Z',
     client_url: 'https://client.example/',
+    site_placement: placement,
+    ...(placement === 'rank' ? { rank_topn_slug: rankTopnSlug } : {}),
     total_pages: pages.length,
     anchor_summary: {
-      branded: pages.filter((page) => page.client_link.anchor_type === 'branded').length,
-      partial_match: pages.filter((page) => page.client_link.anchor_type === 'partial_match').length,
-      naked: pages.filter((page) => page.client_link.anchor_type === 'naked').length,
-      exact_match: pages.filter((page) => page.client_link.anchor_type === 'exact_match').length
+      branded: pages.filter((page) => page.client_link?.anchor_type === 'branded').length,
+      partial_match: pages.filter((page) => page.client_link?.anchor_type === 'partial_match').length,
+      naked: pages.filter((page) => page.client_link?.anchor_type === 'naked').length,
+      exact_match: pages.filter((page) => page.client_link?.anchor_type === 'exact_match').length
     },
     pages
   });
@@ -366,8 +379,10 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
   const nav = options.navLinks ? `<nav>${options.navLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</nav>` : '';
-  const footer = options.footerLinks ? `<footer>${options.footerLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</footer>` : '';
-  return `<html><head>${generator}${darkMedia}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base">${nav}<main><p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main>${footer}</body></html>`;
+  const labelFooter = options.footerLinks ? `<footer>${options.footerLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</footer>` : '';
+  const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
+  const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
+  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base">${nav}<main>${tintSection}<p class="text-role-body">${bodyText}${tic}</p><img src="/logo.jpg"></main>${labelFooter}<footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -450,10 +465,10 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
       url: 'https://client.example/',
       anchor_type: 'branded',
       anchor_text: 'Client',
-      position: 'body'
+      position: 'footer'
     },
     cross_links: []
-  })));
+  })), 'footer');
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
     _schema_version: '1.0.0',
@@ -521,27 +536,25 @@ function localQaFixturePages(options: Required<LocalQaSiteOptions>): LocalQaFixt
   ];
 }
 
-function localQaPlannedPages(pages: LocalQaFixturePage[], options: Required<LocalQaSiteOptions>): ClientLinkPlanPage[] {
-  return pages.map((page, index): ClientLinkPlanPage => ({
+function localQaPlannedPages(pages: LocalQaFixturePage[]): ClientLinkPlanPage[] {
+  return pages.map((page): ClientLinkPlanPage => ({
     slug: page.slug === 'index' ? 'home' : page.slug,
     page_kind: page.page_kind,
-    qa_client_cta: page.page_kind === 'question_detail' ? options.qaCtas[index - 1] : false,
     client_link: {
       url: 'https://client.example/',
       anchor_type: 'branded',
       anchor_text: 'Client',
-      position: page.page_kind === 'question_detail' && (options.qaCtas[index - 1] || (options.falseMarkedBody && page.slug === 'page-3')) ? 'body' : 'footer'
+      position: 'footer'
     },
     cross_links: []
   }));
 }
 
-function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page: LocalQaFixturePage; plannedPage: ClientLinkPlanPage }>): void {
-  for (const { page, plannedPage } of rows) {
+function writeLocalQaPages(siteRoot: string, siteId: string, pages: LocalQaFixturePage[]): void {
+  for (const page of pages) {
     const pagePath = page.slug === 'index' ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', page.slug, 'index.html');
-    const clientLink = '<a href="https://client.example/">Client</a>';
-    const placement = plannedPage.client_link.position === 'footer' ? `</main><footer>${clientLink}</footer>` : `${clientLink}</main>`;
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer for ${siteId}. ${secondSentence}</p>${placement.replace('<a ', '<a class="text-role-link" ')}<img src="/logo.jpg"></body></html>`);
+    const clientLink = '<a class="text-role-link" href="https://client.example/">Client</a>';
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p><img src="/logo.jpg"></main><footer>${clientLink}</footer></body></html>`);
   }
 }
 
@@ -563,12 +576,10 @@ function writeLocalQaLighthouseFixture(siteRoot: string): void {
 function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string {
   const options: Required<LocalQaSiteOptions> = {
     authorType: input.authorType ?? 'Person',
-    qaCtas: input.qaCtas ?? [true, false, false],
     manifestDilutorUrl: input.manifestDilutorUrl ?? 'https://dilutor.example/',
     topicQuestion: input.topicQuestion ?? false,
     authorUrl: input.authorUrl ?? 'https://client.example/',
-    missingAnswer: input.missingAnswer ?? false,
-    falseMarkedBody: input.falseMarkedBody ?? false
+    missingAnswer: input.missingAnswer ?? false
   };
   const siteRoot = makeSite(siteId, {
     pages: 6,
@@ -576,10 +587,9 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
     bodyText: `Local QA answer for ${siteId}. ${secondSentence}`
   });
   const pages = localQaFixturePages(options);
-  const plannedPages = localQaPlannedPages(pages, options);
-  writeLocalQaPages(siteRoot, siteId, pages.map((page, index) => ({ page, plannedPage: plannedPages[index] })));
+  writeLocalQaPages(siteRoot, siteId, pages);
   writeLocalQaLighthouseFixture(siteRoot);
-  writeLinkPlan(siteRoot, siteId, plannedPages);
+  writeLinkPlan(siteRoot, siteId, localQaPlannedPages(pages), 'footer');
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -596,41 +606,38 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
   return siteRoot;
 }
 
-type ClientLinkScenario = 'all-present' | 'one-missing' | 'all-missing' | 'missing-page' | 'wrong-page' | 'wrong-position' | 'raw-markdown' | 'url-mismatch';
-type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'all-present'>;
+type ClientLinkScenario = 'clean' | 'subdomain' | 'missing-anchor' | 'extra-route-link' | 'duplicate-footer' | 'footer-text-mismatch' | 'body-position' | 'route-page-missing' | 'unplanned-page-link' | 'planned-link-missing' | 'footer-position-in-plan' | 'link-off-route';
+type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'clean' | 'subdomain'>;
 
-interface ClientLinkMissingEvidence {
+interface ClientLinkViolationRow {
   slug: string;
-  route: string;
-  url: string;
-  position: 'footer' | 'body';
-  reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
+  route: string | null;
+  reason: string;
 }
 
-const clientLinkHomeUrl = 'https://client.example/home-path?campaign=home#cta';
-const clientLinkNestedUrl = 'https://client.example/service-path?campaign=nested#details';
-const homeMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
-  slug: 'home',
-  route: '/',
-  url: clientLinkHomeUrl,
-  position: 'footer',
-  reason
-});
-const nestedMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
-  slug: 'page-2',
-  route: '/page-2',
-  url: clientLinkNestedUrl,
-  position: 'body',
-  reason
-});
-const expectedClientLinkMissing: Record<ClientLinkFailureScenario, ClientLinkMissingEvidence[]> = {
-  'one-missing': [nestedMissing('rendered_anchor_missing')],
-  'all-missing': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
-  'missing-page': [nestedMissing('planned_page_missing')],
-  'wrong-page': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
-  'wrong-position': [homeMissing('planned_position_mismatch'), nestedMissing('planned_position_mismatch')],
-  'raw-markdown': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
-  'url-mismatch': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')]
+// Footer-placement site: both routes plan the same footer client link. The
+// audit requires exactly one client-domain anchor inside <footer> on every
+// sitemap route and zero anywhere else.
+const expectedFooterViolations: Record<ClientLinkFailureScenario, ClientLinkViolationRow[]> = {
+  'missing-anchor': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
+  'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'duplicate-footer': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'footer-text-mismatch': [{ slug: 'home', route: '/', reason: 'anchor_text_mismatch' }],
+  'body-position': [{ slug: 'home', route: '/', reason: 'position_mismatch' }],
+  'route-page-missing': [{ slug: 'page-2', route: '/page-2', reason: 'route_page_missing' }],
+  'unplanned-page-link': [{ slug: 'ghost', route: null, reason: 'planned_page_missing' }],
+  'planned-link-missing': [
+    { slug: 'page-2', route: '/page-2', reason: 'planned_link_missing' },
+    { slug: 'page-2', route: '/page-2', reason: 'link_missing' }
+  ],
+  'footer-position-in-plan': [
+    { slug: 'home', route: '/', reason: 'planned_position_mismatch' },
+    { slug: 'page-2', route: '/page-2', reason: 'planned_position_mismatch' }
+  ],
+  'link-off-route': [
+    { slug: 'home', route: '/', reason: 'link_missing' },
+    { slug: 'page-2', route: '/page-2', reason: 'extra_link' }
+  ]
 };
 
 interface RefusalInput {
@@ -657,78 +664,176 @@ function writeRefusals(siteRoot: string, entries: RefusalInput[]): void {
 
 function makeClientLinkSite(scenario: ClientLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2 });
-  writeLinkPlan(siteRoot, 'site-1', [
-    {
-      slug: 'home',
-      page_kind: 'home',
-      client_link: { url: clientLinkHomeUrl, anchor_type: 'branded', anchor_text: 'Home client', position: 'footer' },
-      cross_links: []
-    },
-    {
-      slug: 'page-2',
-      page_kind: 'kind-2',
-      client_link: { url: clientLinkNestedUrl, anchor_type: 'partial_match', anchor_text: 'Nested client', position: 'body' },
-      cross_links: []
-    }
-  ]);
-
-  const anchor = (url: string, text: string): string => `<a class="text-role-link" href="${url.replace(/&/g, '&amp;')}">${text}</a>`;
-  const homeAnchor = anchor(clientLinkHomeUrl, 'Home client');
-  const nestedAnchor = anchor(clientLinkNestedUrl, 'Nested client');
-  const mismatchedHome = anchor('https://client.example/other-path?campaign=home#cta', 'Home client');
-  const mismatchedNested = anchor('https://client.example/service-path?campaign=other#other', 'Nested client');
-  const placements: Record<ClientLinkScenario, { home: string; nested: string }> = {
-    'all-present': { home: `<footer>${homeAnchor}</footer>`, nested: nestedAnchor },
-    'one-missing': { home: `<footer>${homeAnchor}</footer>`, nested: '' },
-    'all-missing': { home: '', nested: '' },
-    'missing-page': { home: `<footer>${homeAnchor}</footer>`, nested: nestedAnchor },
-    'wrong-page': { home: `<footer>${nestedAnchor}</footer>`, nested: homeAnchor },
-    'wrong-position': { home: homeAnchor, nested: `<footer>${nestedAnchor}</footer>` },
-    'raw-markdown': { home: `<footer>[Home client](${clientLinkHomeUrl})</footer>`, nested: `[Nested client](${clientLinkNestedUrl})` },
-    'url-mismatch': { home: `<footer>${mismatchedHome}</footer>`, nested: mismatchedNested }
+  const anchor = '<a class="text-role-link" href="https://client.example/">Client</a>';
+  const rendered: Record<ClientLinkScenario, { home: string; nested: string }> = {
+    'clean': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'subdomain': { home: `<footer><a class="text-role-link" href="https://app.client.example/offer">Client</a></footer>`, nested: `<footer>${anchor}</footer>` },
+    'missing-anchor': { home: `<footer>${anchor}</footer>`, nested: '<footer></footer>' },
+    'extra-route-link': { home: `<main>${anchor}</main><footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'duplicate-footer': { home: `<footer>${anchor}${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'footer-text-mismatch': { home: '<footer><a class="text-role-link" href="https://client.example/">Wrong text</a></footer>', nested: `<footer>${anchor}</footer>` },
+    'body-position': { home: `<main>${anchor}</main>`, nested: `<footer>${anchor}</footer>` },
+    'route-page-missing': { home: `<footer>${anchor}</footer>`, nested: '' },
+    'unplanned-page-link': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'planned-link-missing': { home: `<footer>${anchor}</footer>`, nested: '<footer></footer>' },
+    'footer-position-in-plan': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'link-off-route': { home: '<footer></footer>', nested: `<footer>${anchor}${anchor}</footer>` }
   };
-  const selected = placements[scenario];
+  const planPages: ClientLinkPlanPage[] = [
+    { slug: 'home', page_kind: 'home', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client', position: 'footer' }, cross_links: [] },
+    { slug: 'page-2', page_kind: 'kind-2', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client', position: 'footer' }, cross_links: [] }
+  ];
+  if (scenario === 'unplanned-page-link') {
+    planPages.push({ slug: 'ghost', page_kind: 'article', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client', position: 'footer' }, cross_links: [] });
+  }
+  if (scenario === 'planned-link-missing') {
+    delete planPages[1].client_link;
+  }
+  if (scenario === 'footer-position-in-plan') {
+    planPages.forEach((page) => { (page.client_link as { position: string }).position = 'body'; });
+  }
+  writeLinkPlan(siteRoot, 'site-1', planPages, 'footer');
+  const selected = rendered[scenario];
   writeText(
     join(siteRoot, '07-build', 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Home fixture paragraph. ${secondSentence}</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph. ${secondSentence}</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}<img src="/logo.jpg"></body></html>`
   );
-  if (scenario === 'missing-page') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
+  if (scenario === 'route-page-missing') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
   return siteRoot;
 }
 
-async function clientLinkPassCase(): Promise<CaseResult> {
+// Home-placement site: one body client link on the homepage route, none
+// elsewhere.
+type HomeLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'footer-position' | 'link-off-route';
+
+function makeHomeLinkSite(scenario: HomeLinkScenario): string {
+  const siteRoot = makeSite('site-1', { pages: 2 });
+  const anchor = '<a class="text-role-link" href="https://client.example/">Planned home text</a>';
+  writeLinkPlan(siteRoot, 'site-1', [
+    { slug: 'home', page_kind: 'home', client_link: { url: 'https://client.example/', anchor_type: 'partial_match', anchor_text: 'Planned home text', position: 'body' }, cross_links: [] },
+    { slug: 'page-2', page_kind: 'kind-2', cross_links: [] }
+  ], 'home');
+  const rendered: Record<HomeLinkScenario, { home: string; nested: string }> = {
+    'clean': { home: `<main><p class="text-role-body">Home fixture paragraph with several words. Short tail. See ${anchor} for details.</p></main>`, nested: '' },
+    'link-missing': { home: '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>', nested: '' },
+    'extra-route-link': { home: `<main>${anchor}</main>`, nested: `<main>${anchor}</main>` },
+    'footer-position': { home: `<footer>${anchor}</footer>`, nested: '' },
+    'link-off-route': { home: '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>', nested: `<main>${anchor}</main>` }
+  };
+  const selected = rendered[scenario];
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${selected.home}<img src="/logo.jpg"></body></html>`
+  );
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+  );
+  return siteRoot;
+}
+
+const expectedHomeViolations: Record<Exclude<HomeLinkScenario, 'clean'>, ClientLinkViolationRow[]> = {
+  'link-missing': [{ slug: 'home', route: '/', reason: 'link_missing' }],
+  'extra-route-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }],
+  'footer-position': [{ slug: 'home', route: '/', reason: 'position_mismatch' }],
+  'link-off-route': [
+    { slug: 'home', route: '/', reason: 'link_missing' },
+    { slug: 'page-2', route: '/page-2', reason: 'extra_link' }
+  ]
+};
+
+// Rank-placement site: one client link in the first item of the numbered
+// ranked-list on the planned top-N route, none elsewhere.
+type RankLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
+
+function makeRankLinkSite(scenario: RankLinkScenario): string {
+  const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
+  const anchor = '<a class="text-role-link" href="https://client.example/">Client Co</a>';
+  const wrongText = '<a class="text-role-link" href="https://client.example/">Client Other</a>';
+  writeLinkPlan(siteRoot, 'site-1', [
+    { slug: 'home', page_kind: 'home', cross_links: [] },
+    { slug: 'page-2', page_kind: 'topn_list', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Co', position: 'body' }, cross_links: [] }
+  ], 'rank', 'page-2');
+  const homeBody = '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>';
+  const rankedList = (firstItem: string, extra: string): string =>
+    `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">${firstItem}</li><li class="text-role-body">Vendor B</li><li class="text-role-body">Vendor C</li></ol>${extra}</main>`;
+  const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
+    'clean': { home: homeBody, nested: rankedList(anchor, '') },
+    'link-missing': { home: homeBody, nested: rankedList('Client Co', '') },
+    'extra-route-link': { home: `<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${anchor}</main>`, nested: rankedList(anchor, '') },
+    'second-item': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">Vendor B</li><li class="text-role-body">${anchor}</li><li class="text-role-body">Vendor C</li></ol></main>` },
+    'unranked-list': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><ul><li class="text-role-body">${anchor}</li></ul></main>` },
+    'text-mismatch': { home: homeBody, nested: rankedList(wrongText, '') },
+    'extra-item-link': { home: homeBody, nested: rankedList(anchor, `<ol><li class="text-role-body">${anchor}</li></ol>`) }
+  };
+  const selected = rendered[scenario];
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${selected.home}<img src="/logo.jpg"></body></html>`
+  );
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base">${selected.nested}<img src="/logo.jpg"></body></html>`
+  );
+  return siteRoot;
+}
+
+const expectedRankViolations: Record<Exclude<RankLinkScenario, 'clean'>, ClientLinkViolationRow[]> = {
+  'link-missing': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
+  'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'second-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
+  'unranked-list': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
+  'text-mismatch': [{ slug: 'page-2', route: '/page-2', reason: 'anchor_text_mismatch' }],
+  'extra-item-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }]
+};
+
+function violationRows(details: string): ClientLinkViolationRow[] {
+  const parsed = JSON.parse(details) as { site_id?: string; violations?: Array<{ slug: string; route: string | null; reason: string }> };
+  return (parsed.violations ?? [])
+    .map((violation) => ({ slug: violation.slug, route: violation.route, reason: violation.reason }))
+    .sort((left, right) => (left.slug + '|' + left.reason).localeCompare(right.slug + '|' + right.reason));
+}
+
+function sameViolations(actual: ClientLinkViolationRow[], expected: ClientLinkViolationRow[]): boolean {
+  const sorted = [...expected].sort((left, right) => (left.slug + '|' + left.reason).localeCompare(right.slug + '|' + right.reason));
+  return JSON.stringify(actual) === JSON.stringify(sorted);
+}
+
+async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank' }): Promise<CaseResult> {
   reset();
-  const readiness = await runPerSite(perSiteHandoff('site-1', makeClientLinkSite('all-present'))) as {
+  const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
+    : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite('clean');
+  const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
     checks: Array<{ id: string; status: string; details: string }>;
     overall_status: string;
   };
   const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
-  const details = JSON.parse(check?.details || '{}') as { planned?: number; present?: number; missing?: object[]; refused?: object[] };
+  const details = JSON.parse(check?.details || '{}') as { site_id?: string; routes_checked?: number; violations?: object[] };
+  const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} clean`;
   return {
-    name: 'client-link all-present evidence and home alias',
+    name,
     status: readiness.overall_status === 'pass'
-      && readiness.checks.length === 11
       && check?.status === 'pass'
-      && details.planned === 2
-      && details.present === 2
-      && details.missing?.length === 0
-      && details.refused?.length === 0
+      && details.site_id === 'site-1'
+      && details.routes_checked === 2
+      && details.violations?.length === 0
       ? 'pass'
       : 'fail'
   };
 }
 
-async function clientLinkFailureCase(scenario: ClientLinkFailureScenario, refusals: RefusalInput[] = []): Promise<CaseResult> {
+async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scenario: string): Promise<CaseResult> {
   reset();
-  const siteRoot = makeClientLinkSite(scenario);
-  if (refusals.length > 0) writeRefusals(siteRoot, refusals);
+  const siteRoot = placement === 'footer' ? makeClientLinkSite(scenario as ClientLinkScenario)
+    : placement === 'home' ? makeHomeLinkSite(scenario as HomeLinkScenario)
+      : makeRankLinkSite(scenario as RankLinkScenario);
   try {
     await runPerSite(perSiteHandoff('site-1', siteRoot));
-    return { name: `client-link ${scenario}`, status: 'fail' };
+    return { name: `client-link ${placement} ${scenario}`, status: 'fail' };
   } catch (error) {
     if (!(error instanceof AuditHalt) || error.code !== 'CLIENT_LINK_PAYLOAD_MISSING') throw error;
     const readiness = readJsonFile<{
@@ -737,8 +842,10 @@ async function clientLinkFailureCase(scenario: ClientLinkFailureScenario, refusa
       overall_status: string;
     }>(join(siteRoot, '08-audit.failed.event-0', 'deploy-readiness.json'));
     const check = readiness.checks[0];
-    const expectedMissing = expectedClientLinkMissing[scenario];
-    const expectedDetails = stableJson({ planned: 2, present: 2 - expectedMissing.length, missing: expectedMissing, refused: [] });
+    const expected = placement === 'footer' ? expectedFooterViolations[scenario as ClientLinkFailureScenario]
+      : placement === 'home' ? expectedHomeViolations[scenario as Exclude<HomeLinkScenario, 'clean'>]
+        : expectedRankViolations[scenario as Exclude<RankLinkScenario, 'clean'>];
+    const details = JSON.parse(check.details) as { site_id?: string };
     const matches = [
       readiness.overall_status === 'fail',
       readiness.halt_code === 'CLIENT_LINK_PAYLOAD_MISSING',
@@ -747,10 +854,11 @@ async function clientLinkFailureCase(scenario: ClientLinkFailureScenario, refusa
       check.status === 'fail',
       check.severity === 'critical',
       check.evidence_paths.length === 0,
-      check.details === expectedDetails
+      details.site_id === 'site-1',
+      sameViolations(violationRows(check.details), expected)
     ].every(Boolean);
     return {
-      name: `client-link ${scenario}`,
+      name: `client-link ${placement} ${scenario}`,
       status: matches ? 'pass' : 'fail'
     };
   }
@@ -941,9 +1049,6 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
       primary_site: 'https://client.example/',
       expert_name: 'Alex Morgan',
       expert_title: 'Senior HVAC diagnostician'
-    },
-    link_payload_config: {
-      qa_client_cta_density: 0.4
     },
     sites: [
       { site_id: 'site-1', site_type: 'local_qa', target_city: 'Tucson', region: 'AZ' },
@@ -2100,7 +2205,7 @@ async function run(): Promise<CaseResult[]> {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
-    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><a class="text-role-link" href="https://client.example/">Client</a></body></html>');
+    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><footer><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>');
     const tokenPath = join(site, '05-design-system', 'tokens.yaml');
     writeText(tokenPath, readFileSync(tokenPath, 'utf8').replace('muted: "#444444"', 'muted: "#ffffff"'));
     const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);
@@ -2187,16 +2292,30 @@ async function run(): Promise<CaseResult[]> {
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(await clientLinkPassCase());
-  results.push(await clientLinkFailureCase('one-missing'));
-  results.push(await clientLinkFailureCase('all-missing'));
-  results.push(await clientLinkFailureCase('missing-page'));
-  results.push(await clientLinkFailureCase('wrong-page'));
-  results.push(await clientLinkFailureCase('wrong-position'));
-  results.push(await clientLinkFailureCase('raw-markdown'));
-  results.push(await clientLinkFailureCase('url-mismatch'));
-  results.push(await clientLinkRefusedCase());
-  results.push(await clientLinkWrongTargetCase());
+  results.push(await clientLinkPassCase('clean'));
+  results.push(await clientLinkPassCase('subdomain'));
+  results.push(await clientLinkPassCase({ placement: 'home' }));
+  results.push(await clientLinkPassCase({ placement: 'rank' }));
+  results.push(await clientLinkFailureCase('footer', 'missing-anchor'));
+  results.push(await clientLinkFailureCase('footer', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('footer', 'duplicate-footer'));
+  results.push(await clientLinkFailureCase('footer', 'footer-text-mismatch'));
+  results.push(await clientLinkFailureCase('footer', 'body-position'));
+  results.push(await clientLinkFailureCase('footer', 'route-page-missing'));
+  results.push(await clientLinkFailureCase('footer', 'unplanned-page-link'));
+  results.push(await clientLinkFailureCase('footer', 'planned-link-missing'));
+  results.push(await clientLinkFailureCase('footer', 'footer-position-in-plan'));
+  results.push(await clientLinkFailureCase('footer', 'link-off-route'));
+  results.push(await clientLinkFailureCase('home', 'link-missing'));
+  results.push(await clientLinkFailureCase('home', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('home', 'footer-position'));
+  results.push(await clientLinkFailureCase('home', 'link-off-route'));
+  results.push(await clientLinkFailureCase('rank', 'link-missing'));
+  results.push(await clientLinkFailureCase('rank', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('rank', 'second-item'));
+  results.push(await clientLinkFailureCase('rank', 'unranked-list'));
+  results.push(await clientLinkFailureCase('rank', 'text-mismatch'));
+  results.push(await clientLinkFailureCase('rank', 'extra-item-link'));
 
   results.push(await expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
@@ -2278,30 +2397,6 @@ async function run(): Promise<CaseResult[]> {
     })()
   });
 
-  results.push(await expectHalt('QA_CTA_DENSITY_OUT_OF_BAND', 'QA_CTA_DENSITY_OUT_OF_BAND', async () => {
-    await runLocalQaNetwork({ qaCtas: [true, true, false] });
-  }));
-
-  results.push(await expectHalt('QA_BODY_LINK_PLAN_VIOLATION', 'QA_BODY_LINK_PLAN_VIOLATION', async () => {
-    await runLocalQaNetwork({ falseMarkedBody: true });
-  }));
-
-  results.push({
-    name: 'network link-plan violation halt writes failed log',
-    status: await (async () => {
-      try {
-        await runLocalQaNetwork({ falseMarkedBody: true }, 'link-plan-halt');
-      } catch (error) {
-        if (!(error instanceof AuditHalt) || error.code !== 'QA_BODY_LINK_PLAN_VIOLATION') throw error;
-        const logPath = join(tempRoot, 'network-link-plan-halt.log.json');
-        if (!existsSync(logPath)) return 'fail' as const;
-        const log = readJsonFile<{ status?: string; mode?: string; halt_code?: string; error?: string }>(logPath);
-        return log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'QA_BODY_LINK_PLAN_VIOLATION' && typeof log.error === 'string' && log.error.length > 0 ? 'pass' as const : 'fail' as const;
-      }
-      return 'fail' as const;
-    })()
-  });
-
   results.push({
     name: 'network missing payload_paths halt writes failed log',
     status: await (async () => {
@@ -2318,6 +2413,7 @@ async function run(): Promise<CaseResult[]> {
       return 'fail' as const;
     })()
   });
+
 
   results.push(await expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', async () => {
     await runLocalQaNetwork({ authorType: 'Organization' });

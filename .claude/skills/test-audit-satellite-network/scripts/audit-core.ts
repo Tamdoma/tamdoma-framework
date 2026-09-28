@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } f
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
-import { parse } from 'node-html-parser';
+import { parse, NodeType, type HTMLElement } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -92,9 +92,6 @@ export interface AuditConfig {
     expert_name?: string;
     expert_title?: string;
   };
-  link_payload_config?: {
-    qa_client_cta_density?: number;
-  };
   cross_site_content_overlap_threshold?: number | string;
   url_slug_jaccard_threshold?: number | string;
   dom_structural_similarity_threshold?: number | string;
@@ -127,12 +124,15 @@ export interface CheckResult {
   evidence_paths: string[];
 }
 
+// 0.2.0 read shape: one site link placement plus optional per-page client_link.
 export interface LinkPlan {
+  site_placement: 'footer' | 'rank' | 'home';
+  rank_topn_slug?: string;
+  client_url: string;
   pages: Array<{
     slug: string;
     page_kind: string;
-    qa_client_cta?: boolean;
-    client_link: {
+    client_link?: {
       url: string;
       anchor_type: string;
       anchor_text: string;
@@ -768,92 +768,158 @@ function structuralHash(html: string): string {
   return sha256(tagShape);
 }
 
-interface PlannedClientLink {
+function designSystemSlug(siteRoot: string, siteId: string): string {
+  const chosenPath = join(siteRoot, '05-design-system', 'chosen-ds.json');
+  if (!existsSync(chosenPath)) return `ds-${siteId}`;
+  const chosen = readJson<{ slug?: string; design_system_slug?: string }>(chosenPath);
+  return chosen.design_system_slug || chosen.slug || `ds-${siteId}`;
+}
+
+type ClientLinkViolationReason =
+  | 'planned_page_missing'
+  | 'planned_link_missing'
+  | 'planned_link_out_of_placement'
+  | 'planned_position_mismatch'
+  | 'route_page_missing'
+  | 'link_missing'
+  | 'anchor_text_mismatch'
+  | 'position_mismatch'
+  | 'extra_link';
+
+interface ClientLinkViolation {
   slug: string;
-  route: string;
-  url: string;
-  position: 'footer' | 'body';
+  route: string | null;
+  reason: ClientLinkViolationReason;
+  rendered?: number;
+  expected?: string;
+  actual?: string;
 }
 
-interface MissingClientLink extends PlannedClientLink {
-  reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
+// I5: an anchor is a client link when its host equals the client host or is a
+// subdomain of it; repeats count.
+function isClientHost(hostname: string, clientHost: string): boolean {
+  return hostname === clientHost || hostname.endsWith('.' + clientHost);
 }
 
-function compareClientLinks(left: PlannedClientLink, right: PlannedClientLink): number {
-  return left.slug.localeCompare(right.slug) || left.url.localeCompare(right.url) || left.position.localeCompare(right.position);
+function isDescendant(node: HTMLElement, ancestor: HTMLElement): boolean {
+  let current = node.parentNode;
+  while (current !== undefined && current !== null) {
+    if (current === ancestor) return true;
+    current = current.parentNode;
+  }
+  return false;
 }
 
-function plannedClientLink(page: LinkPlan['pages'][number], route: string): PlannedClientLink {
-  return {
-    slug: page.slug,
-    route,
-    url: new URL(page.client_link.url).href,
-    position: page.client_link.position
-  };
+function firstListItem(list: HTMLElement): HTMLElement | null {
+  return (list.childNodes.find((child) => child.nodeType === NodeType.ELEMENT_NODE && (child as HTMLElement).rawTagName === 'li') as HTMLElement | undefined) ?? null;
 }
 
-function evaluateClientLink(filePathByRoute: Map<string, string>, planned: PlannedClientLink): MissingClientLink | null {
-  const filePath = filePathByRoute.get(planned.route);
-  if (filePath === undefined) return { ...planned, reason: 'planned_page_missing' };
-
-  const anchors = parse(readFileSync(filePath, 'utf8')).querySelectorAll('a[href]');
-  const matchingAnchors = anchors.filter((anchor) => {
-    const href = anchor.attributes.href;
-    return URL.canParse(href) && new URL(href).href === planned.url;
-  });
-  if (matchingAnchors.length === 0) return { ...planned, reason: 'rendered_anchor_missing' };
-
-  const positionMatches = matchingAnchors.some((anchor) => (anchor.closest('footer') !== null ? 'footer' : 'body') === planned.position);
-  return positionMatches ? null : { ...planned, reason: 'planned_position_mismatch' };
+// The numbered ranked-list is the first <ol> after the h2 naming the
+// ranked-list section, before the next h1/h2; its first <li> is the client item.
+function firstRankedListItem(root: HTMLElement): HTMLElement | null {
+  const heading = root.querySelectorAll('h2').find((element) => element.text.trim() === 'ranked-list');
+  if (heading === undefined) return null;
+  let node = heading.nextElementSibling;
+  while (node !== null) {
+    const tag = node.rawTagName;
+    if (tag === 'h1' || tag === 'h2') return null;
+    if (tag === 'ol') return firstListItem(node);
+    const nested = node.querySelector('ol');
+    if (nested !== null) return firstListItem(nested);
+    node = node.nextElementSibling;
+  }
+  return null;
 }
 
-function refusalTargets(siteRoot: string): Set<string> {
-  const path = join(siteRoot, '04-content', 'refusals.json');
-  if (!existsSync(path)) return new Set();
-  const entries = readJson<{ refusals?: unknown[] }>(path).refusals || [];
-  return new Set(entries.flatMap((entry) => {
-    if (!isRecord(entry)) return [];
-    const { page_slug, planned_target_url } = entry;
-    if (typeof page_slug !== 'string' || typeof planned_target_url !== 'string' || !URL.canParse(planned_target_url)) return [];
-    return [page_slug + '\n' + new URL(planned_target_url).href];
-  }));
-}
-
-function refusalKey(entry: MissingClientLink): string {
-  return entry.slug + '\n' + entry.url;
-}
-
+// D10: per-route client-link counts for the site's 0.2.0 placement. Planned
+// side: footer sites carry the link on every routed page; rank carries it on
+// rank_topn_slug; home carries it on the homepage route. Rendered side: every
+// sitemap route's anchors whose host matches I5 are counted; the planned route
+// must hold exactly one at the placement (footer element, body, or the first
+// ranked-list item) with the planned text where the plan fixes it, every other
+// route must hold zero, and extra links fail.
 function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
   const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
-  const routeBySlug = new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[page.slug, pageRoute({ url_path: page.url_path })]]));
+  const routeBySlug = new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[page.slug, pageRoute({ url_path: page.url_path })]] as Array<[string, string]>));
+  const linkBySlug = new Map((plan.pages || []).flatMap((page) => page.client_link === undefined ? [] : [[page.slug, page.client_link]] as Array<[string, NonNullable<LinkPlan['pages'][number]['client_link']>]>));
+  const routes = [...new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[pageRoute({ url_path: page.url_path }), page.slug]] as Array<[string, string]>)).entries()].map(([route, slug]) => ({ route, slug }));
   const dist = siteDist(siteRoot);
   const filePathByRoute = new Map(htmlFiles(dist).map((filePath) => [distRoute(dist, filePath), filePath]));
-  const plannedLinks = plan.pages.map((page) => {
+  const clientHost = new URL(plan.client_url).hostname;
+  const rankRoute = plan.site_placement === 'rank' && plan.rank_topn_slug !== undefined ? routeBySlug.get(plan.rank_topn_slug) : undefined;
+
+  const violations: ClientLinkViolation[] = [];
+  for (const page of plan.pages || []) {
+    const link = page.client_link;
+    if (link === undefined) continue;
     const route = routeBySlug.get(page.slug);
-    if (route === undefined) throw new AuditHalt('CLIENT_LINK_PAYLOAD_MISSING', `${siteId}:${page.slug}: no sitemap entry`);
-    return plannedClientLink(page, route);
-  }).sort(compareClientLinks);
-  const refusals = refusalTargets(siteRoot);
-  const allMissing = plannedLinks
-    .map((planned) => evaluateClientLink(filePathByRoute, planned))
-    .filter((entry): entry is MissingClientLink => entry !== null)
-    .sort(compareClientLinks);
-  const refused = allMissing.filter((entry) => refusals.has(refusalKey(entry)));
-  const missing = allMissing.filter((entry) => !refusals.has(refusalKey(entry)));
+    if (route === undefined) {
+      violations.push({ slug: page.slug, route: null, reason: 'planned_page_missing' });
+      continue;
+    }
+    const placementHolds =
+      plan.site_placement === 'footer' ||
+      (plan.site_placement === 'rank' && route === rankRoute) ||
+      (plan.site_placement === 'home' && route === '/');
+    if (!placementHolds) violations.push({ slug: page.slug, route, reason: 'planned_link_out_of_placement' });
+    const plannedPosition = plan.site_placement === 'footer' ? 'footer' : 'body';
+    if (link.position !== plannedPosition) {
+      violations.push({ slug: page.slug, route, reason: 'planned_position_mismatch', expected: plannedPosition, actual: link.position });
+    }
+  }
+
+  for (const entry of routes) {
+    const filePath = filePathByRoute.get(entry.route);
+    if (filePath === undefined) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'route_page_missing' });
+      continue;
+    }
+    const expected = plan.site_placement === 'footer' || (plan.site_placement === 'rank' && entry.route === rankRoute) || (plan.site_placement === 'home' && entry.route === '/');
+    const plannedLink = linkBySlug.get(entry.slug);
+    if (expected && plannedLink === undefined) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'planned_link_missing' });
+    }
+    const root = parse(readFileSync(filePath, 'utf8'));
+    const anchors = root.querySelectorAll('a[href]').filter((anchor) => URL.canParse(anchor.attributes.href) && isClientHost(new URL(anchor.attributes.href).hostname, clientHost));
+    if (!expected) {
+      if (anchors.length > 0) violations.push({ slug: entry.slug, route: entry.route, reason: 'extra_link', rendered: anchors.length });
+      continue;
+    }
+    if (anchors.length === 0) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'link_missing', rendered: 0 });
+      continue;
+    }
+    if (anchors.length > 1) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'extra_link', rendered: anchors.length });
+      continue;
+    }
+    const anchor = anchors[0] as HTMLElement;
+    const placementHolds =
+      plan.site_placement === 'footer' ? anchor.closest('footer') !== null
+        : plan.site_placement === 'home' ? anchor.closest('footer') === null
+          : (() => { const item = firstRankedListItem(root); return item !== null && isDescendant(anchor, item); })();
+    if (!placementHolds) violations.push({ slug: entry.slug, route: entry.route, reason: 'position_mismatch' });
+    const plannedText = plan.site_placement === 'footer' || plan.site_placement === 'rank' ? plannedLink?.anchor_text : undefined;
+    if (plannedText !== undefined && anchor.text.trim() !== plannedText) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'anchor_text_mismatch', expected: plannedText, actual: anchor.text.trim() });
+    }
+  }
+
   const checkResult: CheckResult = {
     id: 'check-link-payload',
     name: 'check link payload',
-    status: missing.length === 0 ? 'pass' : 'fail',
+    status: violations.length === 0 ? 'pass' : 'fail',
     severity: 'critical',
-    details: stableJson({ planned: plannedLinks.length, present: plannedLinks.length - allMissing.length, missing, refused }),
+    details: stableJson({ site_id: siteId, site_placement: plan.site_placement, routes_checked: routes.length, violations }),
     evidence_paths: []
   };
-  if (missing.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);
+  if (violations.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);
   return checkResult;
 }
 
-function checkDilutorLiveness(siteRoot: string): void {
+
+function checkDilutorLivenessfunction checkDilutorLiveness(siteRoot: string): void {
   const dilutors = readJson<DilutorManifest>(join(siteRoot, '04-content', 'dilutors.json'));
   const failed = (dilutors.urls || []).filter((entry) => entry.live === false || (entry.status !== undefined && (entry.status < 200 || entry.status > 399))).map((entry) => entry.url);
   if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
@@ -1427,7 +1493,6 @@ function networkQAChecks(payloadPaths: string[], payloads: Payload[], config: Au
   if (wrongAuthorType !== undefined) throw new AuditHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', `${wrongAuthorType} != ${expectedAuthorType}`);
 
   for (const entry of localQaPayloads) {
-    checkQaLinkPlan(entry.siteRoot, entry.payload.site_id, config);
     checkDilutorProvenance(entry.siteRoot, entry.payload.site_id, config);
   }
 }
@@ -1457,29 +1522,6 @@ function jsonLdPayloads(filePath: string): unknown[] {
       throw error;
     }
   });
-}
-
-function checkQaLinkPlan(siteRoot: string, siteId: string, config: AuditConfig): void {
-  const planPath = join(siteRoot, '04-content', 'link-plan.json');
-  const plan = readJson<LinkPlan>(planPath);
-  const pages = plan.pages;
-  const questionPages = pages.filter((page) => page.page_kind === 'question_detail');
-  const density = config.link_payload_config?.qa_client_cta_density;
-  if (density === undefined) throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:missing qa_client_cta_density`);
-  const expected = Math.round(density * questionPages.length);
-  const marked = questionPages.filter((page) => page.qa_client_cta === true).length;
-  const bodyCtas = questionPages.filter((page) => page.client_link.position === 'body').length;
-  const falseMarkedBody = questionPages.find((page) => page.client_link.position === 'body' && page.qa_client_cta !== true);
-  if (falseMarkedBody !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${falseMarkedBody.slug}`);
-  if (marked !== expected || bodyCtas !== expected) {
-    throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:marked ${marked}, body ${bodyCtas}, expected ${expected}`);
-  }
-  const positionViolation = pages.find((page) => {
-    const position = page.client_link.position;
-    const rule = auditRuleFor('local_qa', page.page_kind);
-    return rule !== undefined && !rule.allowed_client_positions.includes(position);
-  });
-  if (positionViolation !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${positionViolation.slug}`);
 }
 
 function checkDilutorProvenance(siteRoot: string, siteId: string, config: AuditConfig): void {
