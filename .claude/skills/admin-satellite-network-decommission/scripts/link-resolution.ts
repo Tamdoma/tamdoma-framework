@@ -124,9 +124,12 @@ const parseLinkPlanPages020 = (plan: JsonObject): readonly LinkPlan020Page[] | n
 };
 
 // 0.2.0 route set: footer plans every page, home plans the home-kind page,
-// rank plans rank_topn_slug. A planned route with no client link rejects the
-// plan as off-shape, matching the 0.1.0 rule. A planned route that does not
-// exist among the plan's pages is an unresolved target, not a shape failure.
+// rank plans rank_topn_slug. Footer appended pages carry no client_link yet
+// render the site footer link, so they resolve with the link from a linked
+// plan page; only a footer plan with no linked page at all is off-shape. A
+// home or rank route with no client link rejects as off-shape, matching the
+// 0.1.0 rule. A planned route that does not exist among the plan's pages is
+// an unresolved target, not a shape failure.
 const linkedSlugs020 = (plan: JsonObject, pages: readonly LinkPlan020Page[]): readonly string[] | null => {
   const placement = plan.site_placement;
   if (placement === "footer") return pages.map((page) => page.slug);
@@ -151,12 +154,14 @@ const parseLinkPlan020 = (plan: JsonObject): LinkPlan020Parse => {
   const slugs = linkedSlugs020(plan, pages);
   if (slugs === null) return { status: "shape" };
   if (slugs.length === 0) return { status: "unresolved", slug: null };
+  const footerLink = plan.site_placement === "footer" ? pages.find((page) => page.clientLink !== null)?.clientLink ?? null : null;
   const entries: LinkPlanPageEntry[] = [];
   for (const slug of slugs) {
     const page = pages.find((candidate) => candidate.slug === slug);
     if (page === undefined) return { status: "unresolved", slug };
-    if (page.clientLink === null) return { status: "shape" };
-    entries.push({ slug: page.slug, clientLink: page.clientLink });
+    const clientLink = page.clientLink ?? footerLink;
+    if (clientLink === null) return { status: "shape" };
+    entries.push({ slug: page.slug, clientLink });
   }
   return { status: "ok", entries };
 };

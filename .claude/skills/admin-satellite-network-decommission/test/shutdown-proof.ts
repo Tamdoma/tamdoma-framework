@@ -72,7 +72,7 @@ const runPerSiteEntry = path.join(repoRoot, ".claude", "skills", "dev-cf-pages-d
 // shutdown to placement targets. Sites absent from the map resolve every page.
 const EXPECTED_ROUTE_SLUGS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   "shutdown-proof-v2-2026-q2": {
-    "site-1": ["home", "services", "contact"],
+    "site-1": ["home", "services", "contact", "new-article"],
     "site-2": ["home"],
     "site-3": ["best-drain-cleaners"],
   },

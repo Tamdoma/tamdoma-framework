@@ -3,7 +3,7 @@
 // for the writer. The runner owns the synthesized project root; this test
 // asserts the report and the planned placement mix.
 
-import { afterAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -55,7 +55,3 @@ test('one-client-link e2e: six-site network, mixed placements, real verify and a
   expect(existsSync(join(runRoot, 'seo', 'satellite-network', 'one-client-link-e2e-2026-q2'))).toBe(true);
 }, 540000);
 
-// AC3 hygiene: the synthesized root is disposable; drop the leftovers that
-// other suite tests leave so the temp dir stays inspectable-but-clean.
-const sweep = (): void => undefined;
-afterAll(sweep);

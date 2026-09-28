@@ -18,6 +18,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { generatePersona, type BlacklistCell, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { runInit, siteSeed } from '../scripts/init';
+import { hashOrder } from '../scripts/link-allocator';
 import { assignSiteAnchors, planSitePlacements, runPlan } from '../scripts/network-plan';
 import type { SitePlacementSpec } from '../scripts/network-plan';
 import type { Sitemap } from '../scripts/schema-mapper';
@@ -1230,6 +1231,31 @@ test('anchor mix: rank takes branded, footer takes branded|naked, partial lands 
   expect(counts).toEqual({ branded: 3, partial_match: 1, naked: 1, exact_match: 0 });
   const rerun = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
   expect([...rerun.entries()]).toEqual([...anchors.entries()]);
+});
+
+test('anchor fallback beyond the deficit cycles placeable types, never exact_match', () => {
+  // review-B F1 peer skew: 8 sites, 4 spent peers (2 footer + 2 home, all
+  // branded), 4 affected home sites. The recorded used total plus the peer
+  // capacity charge empty every deficit token, so all four homes fall to the
+  // leftover cycle, which must draw only from branded/partial_match/naked.
+  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-1', { placement: 'footer' }],
+    ['site-2', { placement: 'footer' }],
+    ['site-3', { placement: 'home' }],
+    ['site-4', { placement: 'home' }],
+    ['site-5', { placement: 'home' }],
+    ['site-6', { placement: 'home' }],
+    ['site-7', { placement: 'home' }],
+    ['site-8', { placement: 'home' }]
+  ]);
+  const siteIds = ['site-5', 'site-6', 'site-7', 'site-8'];
+  const mix = { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 };
+  const used = { branded: 4, partial_match: 0, naked: 0, exact_match: 0 };
+  const anchors = assignSiteAnchors(placements, siteIds, mix, 8, used, 'pick-seed');
+  expect([...anchors.values()].includes('exact_match')).toBe(false);
+  const homeOrder = hashOrder(siteIds, '|anchor-home', 'pick-seed');
+  const fallbackTypes = ['branded', 'partial_match', 'naked'];
+  expect([...anchors.entries()]).toEqual(homeOrder.map((id, index) => [id, fallbackTypes[index % 3]]));
 });
 
 test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be placed', () => {

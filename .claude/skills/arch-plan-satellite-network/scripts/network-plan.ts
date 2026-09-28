@@ -491,8 +491,8 @@ export function planSitePlacements(
 // deficit, charged against their placement capacity in doc order (rank needs
 // branded, partial needs home, footer needs branded|naked, home takes the
 // remainder). Affected sites then take what is left in the same order, ties by
-// hashOrder; any home site beyond the deficit cycles canonical order like the
-// old allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
+// hashOrder; any home site beyond the deficit cycles the placeable order like
+// the old allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
 export function assignSiteAnchors(
   placements: Map<string, SitePlacementResult>,
   siteIds: string[],
@@ -545,8 +545,11 @@ export function assignSiteAnchors(
   if (pool.length < footers.length) unplaceable('footer sites need branded or naked');
   for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
   const leftovers = pool.slice(footers.length);
+  // Leftover homes past the deficit cycle placeable types only: exact_match
+  // has no placement and must halt (above), never fill.
+  const placeableOrder = ANCHOR_ORDER.filter((type) => type !== 'exact_match');
   for (const [index, id] of restHomes.entries()) {
-    assignments.set(id, index < leftovers.length ? leftovers[index] : ANCHOR_ORDER[(index - leftovers.length) % ANCHOR_ORDER.length]);
+    assignments.set(id, index < leftovers.length ? leftovers[index] : placeableOrder[(index - leftovers.length) % placeableOrder.length]);
   }
   return assignments;
 }

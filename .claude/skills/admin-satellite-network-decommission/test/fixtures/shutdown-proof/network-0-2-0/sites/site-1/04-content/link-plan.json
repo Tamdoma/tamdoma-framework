@@ -5,7 +5,7 @@
   "generated_at": "2026-05-05T00:00:00.000Z",
   "client_url": "https://client.example/",
   "site_placement": "footer",
-  "total_pages": 3,
+  "total_pages": 4,
   "anchor_summary": {
     "branded": 1,
     "partial_match": 0,
@@ -44,6 +44,11 @@
         "anchor_text": "Client Example",
         "position": "footer"
       },
+      "cross_links": []
+    },
+    {
+      "slug": "new-article",
+      "page_kind": "article",
       "cross_links": []
     }
   ]

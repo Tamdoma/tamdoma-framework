@@ -18,7 +18,7 @@
   "cf_pages_preview_url": null,
   "domain": "proof-v2-1.example.test",
   "live_url": "https://proof-v2-1.example.test/",
-  "_deployed_dist_tree_hash": "1ee10a82ae38e2710fcc3ee69b741b59b6ee78a8fb08dbf1815cb88f6d013fae",
+  "_deployed_dist_tree_hash": "abdadf344efe3e2341971906f73b48360779aa5286f06819d80734e2b6f61d85",
   "_deployed_build_record_hash": null,
   "deploy_at_planned": null,
   "deploy_at_actual": "2026-05-09T12:00:00.000Z",

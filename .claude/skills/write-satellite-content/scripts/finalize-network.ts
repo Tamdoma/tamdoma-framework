@@ -44,17 +44,6 @@ import {
   type LinkPlanFile,
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
 
-// The 0.2.0 link plan this stage reads: pages carry an optional client_link
-// and the site-level placement decides where the one client link lives. The
-// imported LinkPlanFile still types the 0.1.0 producer shape; this is the
-// read-side shape for the fields finalize consumes.
-interface LinkPlanDoc {
-  pages: {
-    slug: string;
-    page_kind: string;
-    client_link?: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' };
-  }[];
-}
 import {
   bodyLinks,
   pageBodySha256,
@@ -195,7 +184,7 @@ function slugOrder(site: SiteContent): string[] {
   return order.filter((slug) => site.evidenceBySlug.has(slug)).concat(extras);
 }
 
-function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanDoc | null, dilutors: DilutorsFile | null): ManifestPage {
+function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanFile | null, dilutors: DilutorsFile | null): ManifestPage {
   const evidence = site.evidenceBySlug.get(slug) as EvidenceDoc;
   const brief = site.briefsBySlug.get(slug);
   const doc = parseMarkdownDocument(readFileSync(pageFile(site.contentDir, slug), 'utf8'));
@@ -379,7 +368,7 @@ async function main(): Promise<void> {
 
     const linkPlanPath = join(site.contentDir, 'link-plan.json');
     const dilutorsPath = join(site.contentDir, 'dilutors.json');
-    const plan = existsSync(linkPlanPath) ? readJsonFile<LinkPlanDoc>(linkPlanPath) : null;
+    const plan = existsSync(linkPlanPath) ? readJsonFile<LinkPlanFile>(linkPlanPath) : null;
     const dilutorsDoc = existsSync(dilutorsPath) ? readJsonFile<DilutorsFile>(dilutorsPath) : null;
 
     const pages = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
@@ -417,7 +406,7 @@ async function main(): Promise<void> {
       }
       // link-plan.json is never rewritten by this stage: swap results touch
       // dilutors.json only, so the plan file stays byte-identical.
-      const swapped = applyDilutorSwaps(plan as LinkPlanFile, dilutorsDoc, outcomes.swaps);
+      const swapped = applyDilutorSwaps(plan, dilutorsDoc, outcomes.swaps);
       atomicWriteIfChanged(dilutorsPath, JSON.stringify(swapped.dilutors, null, 2) + '\n');
     }
 

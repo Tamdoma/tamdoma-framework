@@ -33,6 +33,14 @@
       "parent_url_path": "/",
       "display_title": "Contact - proof-v2-1.example.test",
       "depth": 1
+    },
+    {
+      "url_path": "/new-article",
+      "slug": "new-article",
+      "page_kind": "article",
+      "parent_url_path": "/",
+      "display_title": "New Article - proof-v2-1.example.test",
+      "depth": 1
     }
   ]
 }

@@ -114,11 +114,27 @@ test("0.2.0 rank plan resolves only the rank_topn_slug route", async () => {
   expect(resolved.routes[0].route_path).toBe("/best-tools");
 });
 
-test("0.2.0 footer plan with a page lacking client_link is rejected", async () => {
+test("0.2.0 footer plan resolves an appended link-less page with the site footer link", async () => {
   const plan = plan020("footer", [
     planPage("home", "home", clientLink),
     planPage("services", "service", null),
     planPage("best-tools", "topn_list", clientLink),
+  ]);
+  const { siteRoot, deployLogPath } = await buildSite(plan);
+  const resolved = await resolveShutdownRoutes(siteRoot, deployLogPath);
+  expect(resolved.ok).toBe(true);
+  if (!resolved.ok) return;
+  expect(resolved.routes.map((route) => route.slug)).toEqual(["home", "services", "best-tools"]);
+  expect(resolved.routes[1].client_links).toEqual([
+    { url: clientLink.url, anchor_text: clientLink.anchor_text, position: "footer" },
+  ]);
+});
+
+test("0.2.0 footer plan with no linked page is rejected", async () => {
+  const plan = plan020("footer", [
+    planPage("home", "home", null),
+    planPage("services", "service", null),
+    planPage("best-tools", "topn_list", null),
   ]);
   const { siteRoot, deployLogPath } = await buildSite(plan);
   const resolved = await resolveShutdownRoutes(siteRoot, deployLogPath);
