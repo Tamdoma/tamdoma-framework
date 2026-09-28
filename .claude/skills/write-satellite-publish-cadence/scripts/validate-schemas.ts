@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import Ajv2020 from "ajv/dist/2020";
 import type { AnySchema } from "ajv";
@@ -14,7 +14,6 @@ const schemaPaths = [
   join(skillRoot, "data", "drip-suggestions.schema.json"),
   join(skillRoot, "data", "approved-authority-pool.schema.json"),
   join(skillRoot, "data", "approved-dilutor-pool.schema.json"),
-  join(".claude", "workspaces", "seo", "satellite-network", "schemas", "page-inventory.schema.json"),
   join(".claude", "workspaces", "seo", "satellite-network", "schemas", "site-domains.schema.json")
 ] as const;
 
@@ -40,12 +39,23 @@ const validateData = (schemaPath: string, dataPath: string): void => {
 
 validateData(join(skillRoot, "data", "drip-suggestions.schema.json"), join(skillRoot, "data", "drip-suggestions.example.json"));
 
-const fixtureNetwork = join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture", "network");
+const fixtureRoot = join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture");
+const fixtureNetwork = join(fixtureRoot, "network");
 if (existsSync(fixtureNetwork)) {
   validateData(join(skillRoot, "data", "approved-authority-pool.schema.json"), join(fixtureNetwork, "approved-authority-pool.json"));
   validateData(join(skillRoot, "data", "approved-dilutor-pool.schema.json"), join(fixtureNetwork, "approved-dilutor-pool.json"));
   validateData(join(".claude", "workspaces", "seo", "satellite-network", "schemas", "site-domains.schema.json"), join(fixtureNetwork, "site-domains.json"));
-  validateData(join(".claude", "workspaces", "seo", "satellite-network", "schemas", "page-inventory.schema.json"), join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture", "seo", "satellite-network", "fixture-drip-2026-q2", "site-1", "09-maintenance", "page-inventory.json"));
+}
+
+const fixtureSeoRoot = join(fixtureRoot, "seo", "satellite-network");
+const listDirs = (path: string): string[] => existsSync(path)
+  ? readdirSync(path, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(path, entry.name))
+  : [];
+const emittedBundles = listDirs(fixtureSeoRoot).flatMap((networkDir) =>
+  listDirs(networkDir).map((siteDir) => join(siteDir, "09-maintenance", "drip-suggestions.json")).filter(existsSync)
+);
+for (const bundlePath of emittedBundles) {
+  validateData(join(skillRoot, "data", "drip-suggestions.schema.json"), bundlePath);
 }
 
 if (failures.length > 0) {

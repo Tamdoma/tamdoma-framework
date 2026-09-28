@@ -142,7 +142,7 @@ Downstream leaves reference these stable `intent_id` strings. They do not embed 
 
 ## Drip Cadence Contract
 
-Leaf 15 reads `drip_cadence` from the network config. The block declares cadence caps, approved-pool paths, the banned-domain path, the per-network site-domain list path, and the per-site page-inventory path pattern. Page inventories validate against `schemas/page-inventory.schema.json`, include `last_synced_at`, and are written under each site's `09-maintenance/` folder. The sibling-domain exclusion list validates against `schemas/site-domains.schema.json`.
+Leaf 15 reads `drip_cadence` from the network config. The block declares cadence caps, approved-pool paths, the banned-domain path, and the per-network site-domain list path. Each site's page set derives from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, and page bodies hash from `04-content/pages/<slug>.md`. The sibling-domain exclusion list validates against `schemas/site-domains.schema.json`.
 
 Every ledger site carries:
 

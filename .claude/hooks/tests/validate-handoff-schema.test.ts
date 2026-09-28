@@ -4510,7 +4510,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-drip-history', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-ledger', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-network-config', required: ['network_root'] },
-  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-page-inventory', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-site-pages', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-persona-state', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'validation/preflight', required: ['network_root'] },
 ];

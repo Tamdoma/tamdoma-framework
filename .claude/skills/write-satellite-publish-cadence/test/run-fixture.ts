@@ -1,9 +1,13 @@
 #!/usr/bin/env bun
 
 import { createHash } from "crypto";
-import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { spawnSync } from "bun";
+import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
+import { closeCycleSite, type UpdateCycle } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 
 const root = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network";
 const fixtureRoot = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
@@ -17,6 +21,9 @@ type TypedEmptyBundle = {
   readonly prompt_template_version: string;
 };
 type AuditLogEntry = {
+  readonly run_id: string;
+  readonly cycle_id: string | null;
+  readonly titles_dropped_duplicate: number;
   readonly started_at: string;
   readonly finished_at: string;
   readonly runtime_ms: number;
@@ -32,7 +39,9 @@ const run = (args: readonly string[]): string => {
   return result.stdout.toString();
 };
 
-const runExpectFailure = (args: readonly string[], expectedCode: string): void => {
+const hashFile = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+const runExpectFailure = (args: readonly string[], expectedCode: string, unchangedPaths: readonly string[] = []): string => {
+  const hashedBefore = new Map(unchangedPaths.map((path) => [path, existsSync(path) ? hashFile(path) : null]));
   const result = spawnSync(["bun", ...args], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   if (result.exitCode === 0) {
     throw new Error(`${args.join(" ")} unexpectedly passed\n${result.stdout.toString()}`);
@@ -41,11 +50,17 @@ const runExpectFailure = (args: readonly string[], expectedCode: string): void =
   if (!output.includes(expectedCode)) {
     throw new Error(`${args.join(" ")} failed without ${expectedCode}\n${output}`);
   }
-  assert(!existsSync(join(root, "drip-cadence.log.jsonl")), `${expectedCode} failure must not append audit log`);
-  assert(!existsSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json")), `${expectedCode} failure must not write artifacts`);
+  for (const [path, hash] of hashedBefore) {
+    const after = existsSync(path) ? hashFile(path) : null;
+    assert(after === hash, `${expectedCode} failure must not change ${path}`);
+  }
+  const logPath = join(root, "drip-cadence.log.jsonl");
+  const site1BundlePath = join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json");
+  if (!hashedBefore.has(logPath)) assert(!existsSync(logPath), `${expectedCode} failure must not append audit log`);
+  if (!hashedBefore.has(site1BundlePath)) assert(!existsSync(site1BundlePath), `${expectedCode} failure must not write artifacts`);
+  return output;
 };
 
-const hashFile = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 const writeJson = (path: string, value: unknown): void => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 const cannedPath = (template: PromptTemplateName): string =>
@@ -93,17 +108,20 @@ assert(!existsSync(join(root, "drip-cadence.log.jsonl")), "fixture starts with n
 
 const dryRunOutput = runEngine(["--dry-run"]);
 const dryRunProposal = JSON.parse(dryRunOutput) as { readonly bundles: readonly { readonly site_id: string; readonly new_articles: readonly unknown[]; readonly refresh_without_rewrite: readonly unknown[]; readonly internal_links: readonly unknown[]; readonly outbound_authority_links: readonly unknown[]; readonly dilutor_refreshes: readonly unknown[] }[] };
-assert(dryRunProposal.bundles.length === 4, "dry-run should emit full and typed-empty bundles");
+assert(dryRunProposal.bundles.length === 5, "dry-run should emit full and typed-empty bundles");
 assert(!existsSync(join(root, "drip-cadence.log.jsonl")), "dry-run must not append audit log");
 assert(!existsSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json")), "dry-run must not write artifacts");
 
 const beforeWetLedger = hashFile(ledgerPath);
-runEngine();
+const wetOutput = runEngine();
 assert(hashFile(ledgerPath) === beforeWetLedger, "wet run without --apply must not mutate ledger");
+assert(wetOutput.includes("sites_processed=5"), "site-1, site-2, site-9 full plus site-3, site-5 typed-empty must process");
+assert(wetOutput.includes("sites_skipped=4"), "only skipped-state sites sit out a fresh run");
 assert(existsSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json")), "site-1 artifact missing");
 assert(existsSync(join(siteRootFor("site-2"), "09-maintenance/drip-suggestions.json")), "site-2 artifact missing");
 assert(existsSync(join(siteRootFor("site-3"), "09-maintenance/drip-suggestions.json")), "site-3 paused typed-empty artifact missing");
 assert(existsSync(join(siteRootFor("site-5"), "09-maintenance/drip-suggestions.json")), "site-5 halted typed-empty artifact missing");
+assert(existsSync(join(siteRootFor("site-9"), "09-maintenance/drip-suggestions.json")), "site-9 handed-off pending artifact missing");
 const wetSite1 = readJson<{ readonly new_articles: readonly unknown[]; readonly refresh_without_rewrite: readonly unknown[]; readonly internal_links: readonly unknown[]; readonly outbound_authority_links: readonly unknown[]; readonly dilutor_refreshes: readonly unknown[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
 const drySite1 = dryRunProposal.bundles.find((bundle) => bundle.site_id === "site-1");
 assert(drySite1 !== undefined, "dry-run site-1 proposal missing");
@@ -111,10 +129,15 @@ assert(JSON.stringify(suggestionCounts(wetSite1)) === JSON.stringify(suggestionC
 assert(existsSync(join(root, "drip-cadence.log.jsonl")), "wet run audit log missing");
 const firstWetLog = readAuditLog()[0];
 assert(firstWetLog.trigger_reason === "scheduled_quarterly", "fresh fixture run should be scheduled_quarterly");
+assert(firstWetLog.cycle_id === null, "non-apply run must not record a cycle");
+// L2: identical canned titles dedup across sites; site-2 and site-9 each drop all four drafts.
+assert(firstWetLog.titles_dropped_duplicate === 8, "cross-site draft dedup must drop site-2 and site-9 canned titles");
 assert(firstWetLog.finished_at >= firstWetLog.started_at, "finished_at must not precede started_at");
 assert(firstWetLog.finished_at !== firstWetLog.started_at, "full wet run must record a distinct finished_at");
 assert(firstWetLog.runtime_ms > 0, "full wet run must record positive runtime_ms");
 assert(Object.keys(firstWetLog.prompt_template_version).sort().join(",") === ["dilutor-refresh", "internal-linking", "new-article", "outbound-authority-linking", "refresh-without-rewrite"].sort().join(","), "run log must expose all five prompt template versions");
+const wetSite2 = readJson<{ readonly output_mode: string; readonly new_articles: readonly unknown[] }>(join(siteRootFor("site-2"), "09-maintenance/drip-suggestions.json"));
+assert(wetSite2.output_mode === "full" && wetSite2.new_articles.length === 0, "site-2 new articles must dedup empty in-fixture");
 assert(!existsSync(join(siteRootFor("site-4"), "09-maintenance/drip-suggestions.json")), "live/archived site should be skipped");
 assert(!existsSync(join(siteRootFor("site-6"), "09-maintenance/drip-suggestions.json")), "tearing_down site should be skipped");
 assert(!existsSync(join(siteRootFor("site-7"), "09-maintenance/drip-suggestions.json")), "archived site should be skipped");
@@ -126,15 +149,22 @@ assert(haltedBundle.output_mode === "typed_empty" && haltedBundle.model_used ===
 run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts"]);
 
 const beforeApplyLedger = hashFile(ledgerPath);
-runEngine(["--apply", "--force"]);
+const applyOutput = runEngine(["--apply", "--force"]);
 assert(hashFile(ledgerPath) !== beforeApplyLedger, "--apply must mutate ledger");
 assert(readFileSync(ledgerPath, "utf8").includes("\"drip_last_run_ts\": \"20"), "ledger timestamp patch missing");
+assert(applyOutput.includes("ledger_patches=2"), "only the two live full sites take the drip stamp");
+assert(!applyOutput.includes("cycle_id=null"), "0.4.0 --apply must commit a cycle");
+const appliedLog = readAuditLog().at(-1);
+assert(appliedLog !== undefined && appliedLog.cycle_id !== null && appliedLog.cycle_id === appliedLog.run_id, "committed run must log cycle_id equal to run_id");
+const appliedCycles = readJson<{ readonly update_cycles: readonly { readonly cycle_id: string; readonly sites: readonly { readonly site_id: string }[] }[] }>(ledgerPath).update_cycles;
+assert(appliedCycles.length === 1 && appliedCycles[0].cycle_id === appliedLog.cycle_id, "--apply must append one ledger cycle");
+assert(JSON.stringify(appliedCycles[0].sites.map((site) => site.site_id).sort()) === JSON.stringify(["site-1", "site-2"]), "cycle members must be the live full sites with ideas");
+for (const site of appliedCycles[0].sites) {
+  await updateNetworkLedger(ledgerPath, (current) => closeCycleSite(current, appliedCycles[0].cycle_id, site.site_id, "deployed"));
+}
 
 const cadenceCurrentOutput = runEngine();
 assert(cadenceCurrentOutput.includes("sites_skipped=6"), "recent active full sites should be cadence-skipped");
-const cadenceCurrentWithStaleOverrideOutput = runEngine(["--accept-stale-inventory"]);
-assert(cadenceCurrentWithStaleOverrideOutput.includes("sites_skipped=6"), "stale-inventory override must not bypass cadence");
-assert(!cadenceCurrentWithStaleOverrideOutput.includes("trigger_reason=accept_stale_inventory_override"), "stale-inventory trigger should only be recorded for otherwise eligible runs");
 
 const site1PersonaPath = join(siteRootFor("site-1"), "01-persona/persona.json");
 const site1Persona = readJson<{ readonly _schema_version: string; readonly persona_id: string; readonly business_name: string; readonly voice: string }>(site1PersonaPath);
@@ -146,14 +176,6 @@ regenerate();
 await runConcurrentWet();
 assert(readFileSync(join(root, "drip-cadence.log.jsonl"), "utf8").trim().split(/\r?\n/).length === 2, "concurrent wet runs should append two audit log entries");
 JSON.parse(readFileSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"), "utf8"));
-
-regenerate();
-const staleInventoryPath = join(siteRootFor("site-1"), "09-maintenance/page-inventory.json");
-const staleInventory = readJson<Record<string, unknown>>(staleInventoryPath);
-writeJson(staleInventoryPath, { ...staleInventory, last_synced_at: "2025-01-01T00:00:00Z" });
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "STALE_PAGE_INVENTORY");
-const staleOverrideOutput = runEngine(["--accept-stale-inventory"]);
-assert(staleOverrideOutput.includes("trigger_reason=accept_stale_inventory_override"), "stale override trigger not recorded");
 
 regenerate();
 const authorityPath = join(root, "approved-authority-pool.json");
@@ -247,15 +269,305 @@ regenerate();
 unlinkSync(join(root, "banned-outbound-domains.json"));
 runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
 regenerate();
-unlinkSync(staleInventoryPath);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
-regenerate();
 unlinkSync(ledgerPath);
 runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
 regenerate();
 unlinkSync(site1PersonaPath);
 runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+
+// T1: a full site whose sitemap exists but weave manifest is missing halts
+// MISSING_INPUT naming the file before any log or artifact write.
+regenerate();
+unlinkSync(join(siteRootFor("site-1"), "04-content", "weave-manifest.json"));
+const missingManifestOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+assert(missingManifestOutput.includes("weave-manifest.json"), "MISSING_INPUT must name the manifest file");
+
+// T2: a canned new_article title equal to a sibling display_title is dropped;
+// the logged duplicate-drop count rises above the L2 baseline of 8.
+regenerate();
+const siblingTitle = readJson<{ readonly pages: readonly { readonly display_title: string }[] }>(join(siteRootFor("site-2"), "03-ia", "sitemap.json")).pages[0].display_title;
+const newArticleCanned = readJson<{ readonly suggestions: readonly Record<string, unknown>[] }>(cannedPath("new-article"));
+replaceCannedSuggestions("new-article", [
+  ...newArticleCanned.suggestions,
+  {
+    idea_id: "fixture-new-sibling-title",
+    title: siblingTitle,
+    page_kind: "article",
+    topic_tags: ["hvac"],
+    rationale: "Duplicates a sibling sitemap display_title."
+  }
+]);
+runEngine();
+const duplicateTitleLog = readAuditLog().at(-1);
+assert(duplicateTitleLog !== undefined && duplicateTitleLog.titles_dropped_duplicate === 11, "sibling-title draft must raise the drop count (8 baseline + 3 sites dropping the dup)");
+const t2Site1 = readJson<{ readonly new_articles: readonly { readonly title: string }[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
+assert(t2Site1.new_articles.length === 4 && !t2Site1.new_articles.some((suggestion) => suggestion.title === siblingTitle), "site-1 must keep its own titles and drop the sibling-titled draft");
+
+const hashedRunPaths = [ledgerPath, join(root, "drip-cadence.log.jsonl"), ...["site-1", "site-2", "site-3", "site-5", "site-9"].map((siteId) => join(siteRootFor(siteId), "09-maintenance", "drip-suggestions.json"))];
+
+// T3: --apply with an open cycle refuses UPDATE_CYCLE_OPEN naming the cycle;
+// bundle, log, and ledger bytes stay unchanged.
+regenerate();
+runEngine(["--apply"]);
+const openCycleIdValue = readJson<{ readonly update_cycles: readonly { readonly cycle_id: string }[] }>(ledgerPath).update_cycles[0].cycle_id;
+const openCycleOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
+assert(openCycleOutput.includes(openCycleIdValue), "UPDATE_CYCLE_OPEN must name the open cycle");
+
+// T4a: deleting a deployed snapshot halts UPDATE_BASELINE_MISSING naming the site.
+regenerate();
+rmSync(join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", "fixture-drip-2026-q2", "deployed", "site-1"), { recursive: true, force: true });
+const missingBaselineOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_BASELINE_MISSING", hashedRunPaths);
+assert(missingBaselineOutput.includes("site-1"), "UPDATE_BASELINE_MISSING must name the site");
+
+// T4b: an edited dist file halts UPDATE_BASELINE_MISMATCH naming the site.
+regenerate();
+appendFileSync(join(siteRootFor("site-2"), "07-build", "dist", "index.html"), "tampered\n");
+const mismatchBaselineOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_BASELINE_MISMATCH", hashedRunPaths);
+assert(mismatchBaselineOutput.includes("site-2"), "UPDATE_BASELINE_MISMATCH must name the site");
+
+// T5: site-9 (handed_off) emits a full bundle but joins no cycle and takes no
+// drip stamp. T6 continues on this run's open cycle.
+regenerate();
+runEngine(["--apply"]);
+const t5Ledger = readJson<{ readonly sites: readonly { readonly site_id: string; readonly drip_state: string; readonly drip_last_run_ts: string | null }[]; readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath);
+const site9Ledger = t5Ledger.sites.find((site) => site.site_id === "site-9");
+assert(site9Ledger !== undefined && site9Ledger.drip_state === "pending" && site9Ledger.drip_last_run_ts === null, "handed-off site must not take the drip stamp");
+assert(t5Ledger.update_cycles.length === 1 && !t5Ledger.update_cycles[0].sites.some((site) => site.site_id === "site-9"), "handed-off site must not join the cycle");
+const site9Bundle = readJson<{ readonly output_mode: string }>(join(siteRootFor("site-9"), "09-maintenance", "drip-suggestions.json"));
+assert(site9Bundle.output_mode === "full", "handed-off site must emit a full bundle");
+
+// T6: closing the cycle via imported closeCycleSite lets a second --apply open
+// a new cycle; positional idea_ids recur under both cycle ids.
+const firstCycle = t5Ledger.update_cycles[0];
+for (const site of firstCycle.sites) {
+  await updateNetworkLedger(ledgerPath, (current) => closeCycleSite(current, firstCycle.cycle_id, site.site_id, "deployed"));
+}
+runEngine(["--apply", "--force"]);
+const twoCycles = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles;
+assert(twoCycles.length === 2 && twoCycles[0].cycle_id !== twoCycles[1].cycle_id, "second --apply must open a new cycle after the first closes");
+const firstSite1Ids = (twoCycles[0].sites.find((site) => site.site_id === "site-1")?.ideas ?? []).map((entry) => entry.idea.idea_id);
+const secondSite1Ids = (twoCycles[1].sites.find((site) => site.site_id === "site-1")?.ideas ?? []).map((entry) => entry.idea.idea_id);
+assert(firstSite1Ids.length > 0 && JSON.stringify(firstSite1Ids) === JSON.stringify(secondSite1Ids), "positional idea_ids must recur under two cycle ids");
+
+// T7: a 0.3.0 ledger without update_cycles keeps the drip patch only; bundles
+// still come from sitemap plus manifest pages.
+regenerate();
+const { update_cycles: _droppedCycles, ...legacy030 } = readJson<Record<string, unknown>>(ledgerPath);
+writeJson(ledgerPath, { ...legacy030, _schema_version: "0.3.0" });
+runEngine(["--apply", "--force"]);
+const legacyAfter = readJson<{ readonly _schema_version: string; readonly sites: readonly { readonly site_id: string; readonly drip_state: string; readonly drip_last_run_ts: string | null }[] } & Record<string, unknown>>(ledgerPath);
+assert(legacyAfter._schema_version === "0.3.0" && !("update_cycles" in legacyAfter), "0.3.0 --apply must not add update_cycles");
+const legacySite1 = legacyAfter.sites.find((site) => site.site_id === "site-1");
+assert(legacySite1 !== undefined && legacySite1.drip_state === "active" && legacySite1.drip_last_run_ts === "2026-05-20T00:00:00.000Z", "0.3.0 --apply must stamp drip_state on live full sites");
+const legacySite9 = legacyAfter.sites.find((site) => site.site_id === "site-9");
+assert(legacySite9 !== undefined && legacySite9.drip_state === "pending" && legacySite9.drip_last_run_ts === null, "0.3.0 --apply must leave the handed-off site pending");
+const sitemapSlugs = new Set(readJson<{ readonly pages: readonly { readonly slug: string }[] }>(join(siteRootFor("site-1"), "03-ia", "sitemap.json")).pages.map((page) => page.slug));
+const legacySite1Bundle = readJson<{ readonly refresh_without_rewrite: readonly { readonly page_id: string }[]; readonly internal_links: readonly { readonly source_page_id: string; readonly target_page_id: string }[] }>(join(siteRootFor("site-1"), "09-maintenance", "drip-suggestions.json"));
+assert(legacySite1Bundle.refresh_without_rewrite.length === 3 && legacySite1Bundle.refresh_without_rewrite.every((suggestion) => sitemapSlugs.has(suggestion.page_id)), "0.3.0 refresh ideas must reference sitemap pages");
+assert(legacySite1Bundle.internal_links.every((link) => sitemapSlugs.has(link.source_page_id) && sitemapSlugs.has(link.target_page_id)), "0.3.0 internal links must reference sitemap pages");
+
+// T9: an edited page body lands in the cycle's source_body_sha256, distinct
+// from the stale hash still recorded in the weave manifest.
+regenerate();
+const maintenancePath = join(siteRootFor("site-1"), "04-content", "pages", "maintenance.md");
+appendFileSync(maintenancePath, "Edited maintenance note.\n");
+runEngine(["--apply"]);
+const t9Site1 = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles[0].sites.find((site) => site.site_id === "site-1");
+assert(t9Site1 !== undefined, "cycle must hold site-1");
+const maintenanceRefresh = t9Site1.ideas.find((entry) => entry.idea.kind === "refresh" && entry.idea.slug === "maintenance");
+assert(maintenanceRefresh !== undefined && maintenanceRefresh.idea.kind === "refresh", "cycle must hold the maintenance refresh idea");
+const manifestMaintenanceHash = readJson<{ readonly pages: readonly { readonly slug: string; readonly generation: { readonly body_sha256: string } }[] }>(join(siteRootFor("site-1"), "04-content", "weave-manifest.json")).pages.find((page) => page.slug === "maintenance")?.generation.body_sha256;
+assert(maintenanceRefresh.idea.source_body_sha256 === pageBodySha256(maintenancePath), "edited body must produce the cycle source_body_sha256");
+assert(manifestMaintenanceHash !== maintenanceRefresh.idea.source_body_sha256, "source_body_sha256 must differ from the manifest hash");
 regenerate();
 
+const bundlePaths = hashedRunPaths.slice(2);
+const snapshotBytes = (paths: readonly string[]): Map<string, Buffer> =>
+  new Map(paths.filter((path) => existsSync(path)).map((path) => [path, readFileSync(path)]));
+const restoreBytes = (universe: readonly string[], snapshot: ReadonlyMap<string, Buffer>): void => {
+  for (const path of universe) {
+    const bytes = snapshot.get(path);
+    if (bytes === undefined) rmSync(path, { force: true });
+    else writeFileSync(path, bytes);
+  }
+};
+const spawnEngine = (args: readonly string[]): { readonly exitCode: number; readonly output: string } => {
+  const result = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, ...args], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+  return { exitCode: result.exitCode, output: `${result.stdout.toString()}\n${result.stderr.toString()}` };
+};
+
+// T10a: commit-then-crash rerun. The apply commits cycle C and writes bundles
+// plus the log; restoring the pre-run surface bytes simulates a crash before
+// the bundle write (D16). The rerun must refuse UPDATE_CYCLE_OPEN naming C
+// with every byte unchanged and no second draft.
+const t10aSurfaces = [...bundlePaths, join(root, "drip-cadence.log.jsonl")];
+const t10aPre = snapshotBytes(t10aSurfaces);
+assert(t10aPre.size === 0, "fresh fixture starts with no bundles or log");
+runEngine(["--apply"]);
+const t10aCycleId = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles[0].cycle_id;
+const t10aPost = snapshotBytes(bundlePaths);
+assert(t10aPost.size === bundlePaths.length, "--apply must write all five bundles");
+restoreBytes(t10aSurfaces, t10aPre);
+assert(!existsSync(bundlePaths[0]) && t10aPost.size > 0, "arranged crash state must differ from post-commit bytes");
+const t10aOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
+assert(t10aOutput.includes(t10aCycleId), "T10a refusal must name the committed cycle");
+
+// T10b: bundles-then-crash rerun. The crash lands after the bundle writes but
+// before the log append, so only the log line is restored; bundles keep their
+// post-run bytes. Same refused rerun, all three surfaces unchanged.
+regenerate();
+runEngine();
+const t10bLogPath = join(root, "drip-cadence.log.jsonl");
+const t10bLogPre = readFileSync(t10bLogPath, "utf8");
+assert(t10bLogPre.trim().split(/\r?\n/).length === 1, "wet run leaves one pre-apply log line");
+runEngine(["--apply"]);
+const t10bCycleId = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles[0].cycle_id;
+const t10bPost = snapshotBytes(bundlePaths);
+assert(t10bPost.size === bundlePaths.length, "--apply must write all five bundles");
+writeFileSync(t10bLogPath, t10bLogPre);
+assert(readFileSync(t10bLogPath, "utf8").trim().split(/\r?\n/).length === 1, "arranged state must drop the crash-run log line");
+const t10bOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
+assert(t10bOutput.includes(t10bCycleId), "T10b refusal must name the committed cycle");
+
+// T10c: in-lock recheck, unit proof plus a concurrent --apply pair. The unit
+// call feeds applyCadenceCommit a ledger holding an open cycle and must throw
+// UPDATE_CYCLE_OPEN with the file untouched. The pair must commit exactly one
+// cycle: one success, one refusal, order-independent.
+regenerate();
+runEngine(["--apply"]);
+const { applyCadenceCommit } = await import("../scripts/cycle-commit");
+const openLedger = readJson<Parameters<typeof applyCadenceCommit>[0]>(ledgerPath);
+const t10cOpen = openLedger.update_cycles?.[0] as UpdateCycle | undefined;
+assert(t10cOpen !== undefined, "--apply must leave an open cycle");
+const t10cLedgerHash = hashFile(ledgerPath);
+let t10cError: string | null = null;
+try {
+  applyCadenceCommit(openLedger, t10cOpen, []);
+} catch (error) {
+  t10cError = error instanceof Error ? error.message : String(error);
+}
+assert(t10cError !== null && t10cError.includes("UPDATE_CYCLE_OPEN") && t10cError.includes(t10cOpen.cycle_id), "applyCadenceCommit must refuse UPDATE_CYCLE_OPEN on an open cycle");
+assert(hashFile(ledgerPath) === t10cLedgerHash, "refused applyCadenceCommit must not touch the ledger");
+
+regenerate();
+const t10cFirst = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+const t10cSecond = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+const t10cCodes = await Promise.all([t10cFirst.exited, t10cSecond.exited]);
+const t10cOutputs = await Promise.all([t10cFirst, t10cSecond].map(async (process) => `${await new Response(process.stdout).text()}\n${await new Response(process.stderr).text()}`));
+const t10cSuccess = t10cCodes.map((code, index) => ({ code, output: t10cOutputs[index] })).filter((entry) => entry.code === 0);
+const t10cRefusal = t10cCodes.map((code, index) => ({ code, output: t10cOutputs[index] })).filter((entry) => entry.code !== 0 && entry.output.includes("UPDATE_CYCLE_OPEN"));
+assert(t10cSuccess.length === 1 && t10cRefusal.length === 1, `concurrent --apply pair must split one success one refusal: codes ${t10cCodes.join(",")}\n${t10cOutputs.join("\n")}`);
+const t10cCycles = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles;
+assert(t10cCycles.length === 1, "concurrent --apply pair must commit exactly one cycle");
+assert(t10cSuccess[0].output.includes(`cycle_id=${t10cCycles[0].cycle_id}`), "winner stdout must report the committed cycle");
+assert(t10cRefusal[0].output.includes(t10cCycles[0].cycle_id), "refusal must name the committed cycle whichever check caught it");
+const t10cLog = readAuditLog();
+assert(t10cLog.length === 1 && t10cLog[0].cycle_id === t10cCycles[0].cycle_id, "only the winner appends a committed-run log line");
+
+// T11: receipt-then-crash enters v2 once. --apply opens cycle C; the rerun
+// returns C as open-existing without touching ledger, log, or bundles; the
+// sandboxed entry then writes the workspace state.md under v2 bound to this
+// network, and the D17 parent-mirror skip declines a second entry.
+const { TEST_SPEC_ROOT_ENV } = await import("../../../hooks/infrastructure/paths");
+const t11NetworkId = readJson<{ readonly network_id: string }>(join(root, "network-config.json")).network_id;
+const cadenceReceipt = (exitCode: number, output: string): { readonly status: string; readonly cycle_id: string | null; readonly sites: readonly string[] } => {
+  const cycles = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles;
+  const open = cycles.at(-1);
+  if (exitCode === 0) {
+    const committed = readAuditLog().at(-1)?.cycle_id ?? null;
+    assert(committed !== null && open !== undefined && open.cycle_id === committed, "opened receipt requires the last cycle committed by this run");
+    return { status: "opened", cycle_id: committed, sites: open.sites.map((site) => site.site_id) };
+  }
+  assert(output.includes("UPDATE_CYCLE_OPEN") && open !== undefined && open.sites.some((site) => site.state === "open"), "non-open refusals produce no receipt");
+  return { status: "open_exists", cycle_id: open.cycle_id, sites: open.sites.filter((site) => site.state === "open").map((site) => site.site_id) };
+};
+const stateField = (path: string, key: string): string | null => readFileSync(path, "utf8").match(new RegExp(`^${key}:\\s*(\\S+)`, "m"))?.[1] ?? null;
+const sandboxSpecRoot = (): string => mkdtempSync(join(tmpdir(), "cadence-spec-"));
+// The parent runs from the seo workspace, so the sandbox seeds the root
+// sentinel declaring it; enter-blueprint then writes the workspace runtime
+// state.md under the sandboxed spec root. Without the seed the bare blueprint
+// name cannot resolve to the seo package.
+const runSandboxEntry = (): { readonly exitCode: number; readonly stdout: string; readonly sandbox: string } => {
+  const sandbox = sandboxSpecRoot();
+  mkdirSync(join(sandbox, "orchestrator"), { recursive: true });
+  writeFileSync(join(sandbox, "orchestrator", "state.md"), "---\nworkspace: seo\n---\n");
+  const env = { ...process.env };
+  delete env.CLAUDE_PROJECT_DIR;
+  delete env.TAMDOMA_TEST_NOW_MS;
+  env[TEST_SPEC_ROOT_ENV] = sandbox;
+  const result = spawnSync(["bun", ".claude/workflow/scripts/enter-blueprint.ts", "satellite-network-v2", "--bind", `network_id=${t11NetworkId}`], { stdout: "pipe", stderr: "pipe", env });
+  return { exitCode: result.exitCode, stdout: `${result.stdout.toString()}\n${result.stderr.toString()}`, sandbox };
+};
+const blueprintText = readFileSync(".claude/workspaces/seo/blueprints/satellite-network-v2.md", "utf8");
+const firstPhaseName = blueprintText.match(/^ {2}- name: (\S+)/m)?.[1];
+assert(firstPhaseName !== undefined, "v2 manifest must declare phases");
+
+regenerate();
+const t11Apply = spawnEngine(["--apply"]);
+assert(t11Apply.exitCode === 0, `--apply failed\n${t11Apply.output}`);
+const t11Opened = cadenceReceipt(t11Apply.exitCode, t11Apply.output);
+assert(t11Opened.status === "opened", "first receipt must be opened");
+const t11CycleId = t11Opened.cycle_id;
+assert(t11CycleId !== null, "opened receipt must carry a cycle_id");
+const t11OpenedAt = Date.parse(readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles[0].opened_at);
+const t11Hashes = new Map(hashedRunPaths.map((path) => [path, hashFile(path)]));
+const t11Rerun = spawnEngine(["--apply"]);
+assert(t11Rerun.exitCode !== 0 && t11Rerun.output.includes("UPDATE_CYCLE_OPEN") && t11Rerun.output.includes(t11CycleId), "rerun must refuse UPDATE_CYCLE_OPEN naming the same cycle");
+for (const [path, hash] of t11Hashes) assert(hashFile(path) === hash, `open-existing rerun must not touch ${path}`);
+const t11RerunReceipt = cadenceReceipt(t11Rerun.exitCode, t11Rerun.output);
+assert(t11RerunReceipt.status === "open_exists" && t11RerunReceipt.cycle_id === t11CycleId, "rerun receipt must be open_exists for the same cycle");
+assert(JSON.stringify(t11RerunReceipt.sites) === JSON.stringify(t11Opened.sites), "open_exists sites must be the committed site ids");
+
+const realStatePath = join(".spec", "orchestrator", "state.md");
+const realStateBefore = existsSync(realStatePath) ? hashFile(realStatePath) : null;
+const t11Entry = runSandboxEntry();
+assert(t11Entry.exitCode === 0, `sandboxed enter-blueprint failed\n${t11Entry.stdout}`);
+const t11StatePath = join(t11Entry.sandbox, "workspaces", "seo", "orchestrator", "state.md");
+assert(existsSync(t11StatePath), "sandbox entry must write the seo runtime state.md");
+const t11StateText = readFileSync(t11StatePath, "utf8");
+assert(stateField(t11StatePath, "blueprint") === "satellite-network-v2", "state.md must enter satellite-network-v2");
+assert(t11StateText.match(/^ {2}network_id:\s*"?([^"\n]+?)"?$/m)?.[1] === t11NetworkId, "state.md must bind network_id to this network");
+assert(stateField(t11StatePath, "phase") === firstPhaseName, "entry without --at lands at phases[0]");
+const t11EnteredAt = Number(stateField(t11StatePath, "phase_entered_at"));
+assert(Number.isFinite(t11EnteredAt) && t11EnteredAt > t11OpenedAt, "phase_entered_at must be newer than the cycle opened_at");
+assert((existsSync(realStatePath) ? hashFile(realStatePath) : null) === realStateBefore, "sandboxed entry must not touch the real .spec");
+const parentShouldEnter = !(
+  stateField(t11StatePath, "blueprint") === "satellite-network-v2" &&
+  t11StateText.match(/^ {2}network_id:\s*"?([^"\n]+?)"?$/m)?.[1] === t11NetworkId &&
+  Number(stateField(t11StatePath, "phase_entered_at")) > t11OpenedAt
+);
+assert(!parentShouldEnter, "mirrored parent skip must decline re-entry");
+assert(Number(stateField(t11StatePath, "phase_entered_at")) === t11EnteredAt, "skipped entry leaves entered_at unchanged");
+rmSync(t11Entry.sandbox, { recursive: true, force: true });
+
+// T12: two-network isolation. A second network seeded beside the fixture takes
+// no writes: the rerun receipt names only network A, and the sandboxed entry
+// binds only A's network_id.
+const t12NetworkBId = "fixture-drip-2026-q2-b";
+const t12BRoot = join(fixtureRoot, "network-b");
+mkdirSync(t12BRoot, { recursive: true });
+const t12AConfig = readJson<Record<string, unknown>>(join(root, "network-config.json"));
+const t12ALedger = readJson<Record<string, unknown>>(ledgerPath);
+writeJson(join(t12BRoot, "network-config.json"), { ...t12AConfig, network_id: t12NetworkBId });
+writeJson(join(t12BRoot, "ledger.json"), { ...t12ALedger, network_id: t12NetworkBId });
+const t12BPaths = [join(t12BRoot, "network-config.json"), join(t12BRoot, "ledger.json")];
+const t12BHashes = t12BPaths.map((path) => hashFile(path));
+const t12Rerun = spawnEngine(["--apply"]);
+assert(t12Rerun.exitCode !== 0 && t12Rerun.output.includes("UPDATE_CYCLE_OPEN"), "rerun against open cycle A must refuse");
+assert(!t12Rerun.output.includes(t12NetworkBId), "engine output must not name network B");
+const t12Receipt = cadenceReceipt(t12Rerun.exitCode, t12Rerun.output);
+assert(t12Receipt.status === "open_exists" && t12Receipt.cycle_id === t11CycleId, "receipt must name network A's open cycle");
+const t12LastLog = readFileSync(join(root, "drip-cadence.log.jsonl"), "utf8").trim().split(/\r?\n/).at(-1) ?? "";
+assert(JSON.parse(t12LastLog).network_id === t11NetworkId, "receipt data must come from network A's log");
+const t12Entry = runSandboxEntry();
+assert(t12Entry.exitCode === 0, `sandboxed enter-blueprint failed\n${t12Entry.stdout}`);
+const t12StatePath = join(t12Entry.sandbox, "workspaces", "seo", "orchestrator", "state.md");
+const t12StateText = readFileSync(t12StatePath, "utf8");
+assert(t12StateText.match(/^ {2}network_id:\s*"?([^"\n]+?)"?$/m)?.[1] === t11NetworkId && !t12StateText.includes(t12NetworkBId), "entry binding must name network A only");
+for (let index = 0; index < t12BPaths.length; index += 1) {
+  assert(hashFile(t12BPaths[index]) === t12BHashes[index], `network B file unchanged: ${t12BPaths[index]}`);
+}
+rmSync(t12Entry.sandbox, { recursive: true, force: true });
+regenerate();
 rmSync(".temp-drip-dryrun.txt", { force: true });
 console.log("drip fixture smoke: ok");

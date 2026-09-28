@@ -100,12 +100,10 @@ try {
       internal_link_recency_window_days: 180,
       outbound_authority_count_per_quarter: [4, 10],
       dilutor_refresh_quarter_days: 90,
-      page_inventory_freshness_threshold_days: 30,
       approved_authority_pool_path: join(dripNetworkRoot, 'approved-authority-pool.json'),
       approved_dilutor_pool_path: join(dripNetworkRoot, 'approved-dilutor-pool.json'),
       banned_outbound_domains_path: join(dripNetworkRoot, 'banned-outbound-domains.json'),
-      site_domain_list_path: join(dripNetworkRoot, 'site-domains.json'),
-      page_inventory_path_pattern: join(project.root, 'seo', 'satellite-network', networkId, '<site_id>', '09-maintenance', 'page-inventory.json')
+      site_domain_list_path: join(dripNetworkRoot, 'site-domains.json')
     }
   });
   writeJson(join(dripNetworkRoot, 'ledger.json'), {
@@ -143,12 +141,13 @@ try {
   writeJson(join(dripNetworkRoot, 'site-domains.json'), {
     domains: [{ site_id: 'site-1', domain: 'site-1.example' }]
   });
-  writeJson(join(siteArtifactRoot(networkId, 'site-1'), '09-maintenance', 'page-inventory.json'), {
-    _schema_version: '1.0.0',
-    network_id: networkId,
+  writeJson(join(siteArtifactRoot(networkId, 'site-1'), '03-ia', 'sitemap.json'), {
     site_id: 'site-1',
-    last_synced_at: '2026-05-10T00:00:00Z',
-    pages: []
+    site_type: 'partner_business',
+    pages: [
+      { url_path: '/', slug: 'home', page_kind: 'home', display_title: 'Site One Home' },
+      { url_path: '/about/', slug: 'about', page_kind: 'about', display_title: 'About Site One' }
+    ]
   });
 
   const dripResult = spawnSync(process.execPath, [
