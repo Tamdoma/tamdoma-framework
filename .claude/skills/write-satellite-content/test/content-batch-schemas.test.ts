@@ -40,6 +40,13 @@ const VALID_BRIEF = {
   provider_context: {
     target_city: 'Phoenix',
     providers: [{ name: 'Sunward Air' }]
+  },
+  editorial_identity: {
+    identity_id: 'ed-07',
+    site_reason: 'Document how Tucson homeowners compare cooling contractors.',
+    topic_focus: 'Residential cooling repair and maintenance',
+    research_method: 'Permit records plus published provider pricing',
+    voice: 'Measured technician-adjacent explainer'
   }
 };
 
@@ -129,6 +136,36 @@ test('page-brief schema rejects a brief missing page_kind', () => {
 test('page-brief schema rejects a malformed update block', () => {
   const invalid = { ...VALID_BRIEF, update: { cycle_id: 'cycle-2026-09' } };
   expect(validateBrief(invalid)).toBe(false);
+});
+
+test('page-brief schema requires editorial_identity with a valid id and nonblank fields', () => {
+  const missing = { ...VALID_BRIEF } as Record<string, unknown>;
+  delete missing.editorial_identity;
+  expect(validateBrief(missing)).toBe(false);
+  const badId = structuredClone(VALID_BRIEF);
+  badId.editorial_identity = { ...badId.editorial_identity, identity_id: 'id-07' };
+  expect(validateBrief(badId)).toBe(false);
+  const blank = structuredClone(VALID_BRIEF);
+  blank.editorial_identity = { ...blank.editorial_identity, site_reason: '   ' };
+  expect(validateBrief(blank)).toBe(false);
+  const extra = structuredClone(VALID_BRIEF);
+  extra.editorial_identity = { ...extra.editorial_identity, persona_id: 'x' } as never;
+  expect(validateBrief(extra)).toBe(false);
+});
+
+test('page-brief schema accepts supplied_facts only as a non-empty known-key object', () => {
+  const withFacts = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  withFacts.supplied_facts = { author_name: 'Dana Ruiz', narrator_headcount: 'two reviewers' };
+  expect(validateBrief(withFacts), JSON.stringify(validateBrief.errors)).toBe(true);
+  const unknownKey = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  unknownKey.supplied_facts = { author_name: 'Dana Ruiz', title: 'Dr.' };
+  expect(validateBrief(unknownKey)).toBe(false);
+  const emptyObject = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  emptyObject.supplied_facts = {};
+  expect(validateBrief(emptyObject)).toBe(false);
+  const emptyString = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  emptyString.supplied_facts = { author_name: '' };
+  expect(validateBrief(emptyString)).toBe(false);
 });
 
 test('page-evidence schema accepts a final evidence record', () => {

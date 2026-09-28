@@ -16,6 +16,7 @@ const {
   assertRefusalsRenderingMatches,
   bannedWordSystemPrompt,
   bodyLinks,
+  buildReviewProperNounAllowlist,
   canonicalJson,
   DRIFT_HALT_CODES,
   loadProvidersDossier,
@@ -499,6 +500,75 @@ assertTest("persona and banned-word prep fragments are deterministic pure transf
   );
 });
 
+assertTest("persona fragment appends identity lines and supplied facts, and stays byte-identical without them", () => {
+  const basePersona = {
+    brand_archetype: "local helper",
+    tone_of_voice: "plain",
+    writing_instructions: ["avoid hype", "stay specific"],
+    voice_seed: {
+      vocabulary_register: "plain",
+      sentence_length_target_cv: 0.4,
+      sentence_starter_avoidance: ["Also"],
+      idiom_preference: "none"
+    }
+  };
+  const base = personaPromptFragment(basePersona);
+  assert.equal(personaPromptFragment({ ...basePersona }), base);
+  assert.equal(personaPromptFragment(basePersona, {}), base);
+  assert.equal(personaPromptFragment(basePersona, { author_name: "   " }), base);
+  const withIdentity = personaPromptFragment({
+    ...basePersona,
+    editorial_identity: {
+      identity_id: "ed-03",
+      site_reason: "Explain cooling failures plainly",
+      topic_focus: "Home cooling repair",
+      research_method: "Permit records",
+      voice: "Measured explainer"
+    }
+  });
+  assert.equal(withIdentity.startsWith(base + "\n"), true);
+  const appended = withIdentity.slice(base.length + 1);
+  assert.equal(appended, [
+    "Site reason: Explain cooling failures plainly.",
+    "Topic focus: Home cooling repair.",
+    "Research method: Permit records.",
+    "Voice: Measured explainer."
+  ].join("\n"));
+  const withFacts = personaPromptFragment(basePersona, {
+    author_name: "Dana Ruiz",
+    narrator_headcount: "two reviewers",
+    background: "Ten years managing rental properties"
+  });
+  assert.equal(withFacts.slice(base.length + 1), [
+    "Supplied author name: Dana Ruiz.",
+    "Supplied narrator headcount: two reviewers.",
+    "Supplied background: Ten years managing rental properties."
+  ].join("\n"));
+  const partial = personaPromptFragment(basePersona, { background: "Local homeowner", author_name: "" });
+  assert.equal(partial.slice(base.length + 1), "Supplied background: Local homeowner.");
+});
+
+assertTest("author name joins the review allowlist only when nonblank", () => {
+  const geography = {
+    target_city: "Tucson",
+    providers: [{
+      name: "Sunward Air",
+      website: { value: "https://sunward.example", source_url: "https://s.example", observed_at: "2026-09-01" },
+      city: { value: "Tucson", source_url: "https://s.example", observed_at: "2026-09-01" },
+      google_rating: null,
+      google_review_count: null,
+      facts: []
+    }],
+    ranking: { criterion: "rating", direction: "desc", evidence: [], order: ["Sunward Air"] }
+  };
+  const base = buildReviewProperNounAllowlist(geography, {});
+  const withAuthor = buildReviewProperNounAllowlist(geography, {}, { author_name: "Dana Ruiz" });
+  assert.equal(withAuthor.includes("Dana Ruiz"), true);
+  assert.equal(buildReviewProperNounAllowlist(geography, {}).join("\u0000"), base.join("\u0000"));
+  assert.equal(buildReviewProperNounAllowlist(geography, {}, { author_name: "  " }).join("\u0000"), base.join("\u0000"));
+  assert.equal(buildReviewProperNounAllowlist(geography, {}, {}).join("\u0000"), base.join("\u0000"));
+});
+
 assertTest("resume byte equality holds for deterministic serialization", () => {
   const frontmatter = {
     slug: "article",
@@ -542,7 +612,6 @@ assertTest("per-axis drift halts until a matching structured acceptance is prese
     }]), []);
   }
 });
-
 
 assertTest("recorded body fixtures contain one canonical body per page kind", () => {
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");

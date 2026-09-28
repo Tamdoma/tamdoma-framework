@@ -55,6 +55,8 @@ import {
   pageBodySha256,
   parseMarkdownDocument,
   type DossierGeography,
+  type EditorialIdentity,
+  type SuppliedFacts,
 } from './content-weaver-contract';
 import { buildUpdateBlock, isValidChoiceFile } from './update-units';
 
@@ -149,6 +151,7 @@ interface DilutorsDoc {
 interface PersonaDoc {
   credentials?: unknown;
   affiliations?: unknown;
+  editorial_identity?: EditorialIdentity;
 }
 
 interface EvidenceDoc {
@@ -179,6 +182,7 @@ interface SiteInputs {
   geography: DossierGeography | null;
   allowlist: string[];
   bannedTokens: string[];
+  suppliedFacts: SuppliedFacts | undefined;
   clientName: string;
   clientUrl: string;
   plannedTopnSlug: string | null;
@@ -189,7 +193,8 @@ function siteInputs(
   siteId: string,
   targetCity: string,
   dossier: ReturnType<typeof loadProvidersDossier>,
-  bannedTokens: string[]
+  bannedTokens: string[],
+  suppliedFacts: SuppliedFacts | undefined
 ): SiteInputs {
   const siteRoot = join(artifactRoot, siteId);
   const sitemap = readJson<SitemapDoc>(join(siteRoot, '03-ia', 'sitemap.json'), 'SITEMAP_MISSING');
@@ -197,9 +202,10 @@ function siteInputs(
   const dilutors = readJson<DilutorsDoc>(join(siteRoot, '04-content', 'dilutors.json'), 'DILUTORS_MISSING');
   const persona = readJson<PersonaDoc>(join(siteRoot, '01-persona', 'persona.json'), 'PERSONA_MISSING');
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
+  const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
-    ? [dossier.client.name, targetCity].sort()
-    : buildReviewProperNounAllowlist(geography, persona);
+    ? [dossier.client.name, targetCity, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   return {
     sitemap,
     linkPlanBySlug: new Map(linkPlan.pages.map((p) => [p.slug, p])),
@@ -213,6 +219,7 @@ function siteInputs(
     geography,
     allowlist,
     bannedTokens,
+    suppliedFacts,
     clientName: dossier.client.name,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
     plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string' ? linkPlan.planned_topn_slug : null,
@@ -541,13 +548,14 @@ async function main(): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   const affected = affectedSites(ledger, config);
 
-  const siteGeos = new Map<string, { city: string; region: string; country: string }>();
+  const siteGeos = new Map<string, { city: string; region: string; country: string; suppliedFacts: SuppliedFacts | undefined }>();
   for (const cfgSite of config.sites) {
     const override = config.per_site_overrides.find((o) => o.site_id === cfgSite.site_id)?.overrides;
     siteGeos.set(cfgSite.site_id, {
       city: (override?.target_city as string | undefined) ?? cfgSite.target_city,
       region: siteRegion(cfgSite, config.geography.region),
       country: config.geography.country,
+      suppliedFacts: (cfgSite as { supplied_facts?: SuppliedFacts }).supplied_facts,
     });
   }
 
@@ -567,7 +575,7 @@ async function main(): Promise<void> {
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, bannedTokens);
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, bannedTokens, geo.suppliedFacts);
     const cycle = openCycleSite(ledger, siteId);
 
     if (cycle === null) {
@@ -699,6 +707,8 @@ function briefJson(
     banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
     planned_topn_slug: inputs.plannedTopnSlug,
+    editorial_identity: inputs.persona.editorial_identity,
+    ...(inputs.suppliedFacts === undefined ? {} : { supplied_facts: inputs.suppliedFacts }),
     ...(update === null ? {} : { update }),
   };
   if (!validateBriefSchema(brief)) {
