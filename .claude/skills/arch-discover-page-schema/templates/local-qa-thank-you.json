@@ -1,0 +1,19 @@
+{
+  "template_id": "local-qa-thank-you",
+  "page_kind": "thank_you",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{site.base_url}}#publisher",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {"@id": "{{site.base_url}}#publisher"}
+    }
+  ]
+}
