@@ -1,4 +1,3 @@
-
 import * as fs from 'fs';
 import * as path from 'path';
 import rule from '../infrastructure/enforcement/rules/context-embed';
@@ -13,6 +12,12 @@ function assertNoBlocks(result: RuleResult): void {
   }
 }
 
+function assertHasBlock(result: RuleResult, code: string): void {
+  if (!result.blocks.some((block) => block.code === code)) {
+    throw new Error(`Expected block ${code}, got ${JSON.stringify(result.blocks)}`);
+  }
+}
+
 function assertHasNotice(result: RuleResult, code: string): void {
   if (!result.notices.some((notice) => notice.code === code)) {
     throw new Error(`Expected notice ${code}, got ${JSON.stringify(result.notices)}`);
@@ -22,21 +27,53 @@ function assertHasNotice(result: RuleResult, code: string): void {
 const TEST_ROOT = path.join(rootSpecDir(), '_test-context-embed');
 const ROOTED_REPO_TEST_ROOT = path.join(repoRoot(), '.context-embed-test');
 
+const VOICE_POPULATED = `  voice:
+    core_theme: "Core tagline"
+    tone: ["elevated", "serene"]
+    sample_phrases: ["Phrase 1", "Phrase 2"]
+    page_guidance: "Expert, reassuring"
+    vocabulary:
+      use: ["sanctuary", "harmony"]
+      avoid: ["premier", "cheap"]
+`;
+
+const VOICE_NULL = `  voice: null
+`;
+
+function unitSpecYaml(voice: string): string {
+  return `unit_id: "service-page"
+unit_type: "service-page"
+output_relpath: "service-pages/service-page.md"
+route: "/services/service-page/"
+
+inputs:
+  seo:
+    title: "SEO title"
+    description: "Meta description"
+    keywords:
+      primary: "primary keyword"
+      secondary: ["kw1", "kw2"]
+  business:
+    name: "Business Name"
+    type: "PLB"
+    usps:
+      - "USP 1"
+${voice}source:
+  path: "/.spec/ia.md"
+  section: "pages"
+  notes: null
+
+status: pending
+`;
+}
+
 function setupFiles(): { unitSpecPath: string; brandVoicePath: string } {
   fs.mkdirSync(TEST_ROOT, { recursive: true });
 
-  const unitSpecPath = path.join(TEST_ROOT, 'unit-spec.md');
+  const unitSpecPath = path.join(TEST_ROOT, 'unit-spec.yaml');
   const brandVoicePath = path.join(TEST_ROOT, 'brand-voice.md');
 
-  fs.writeFileSync(
-    unitSpecPath,
-    `---
-inputs:
-  voice: "Embedded brand voice"
----
-`,
-    'utf8'
-  );
+  fs.writeFileSync(unitSpecPath, unitSpecYaml(VOICE_POPULATED), 'utf8');
   fs.writeFileSync(brandVoicePath, '# voice\n', 'utf8');
 
   return { unitSpecPath, brandVoicePath };
@@ -93,17 +130,13 @@ test('unit target in the task prompt triggers unit execution context checks', ()
 test('rooted non-marker unit spec paths retain the repo-root convention', () => {
   fs.mkdirSync(ROOTED_REPO_TEST_ROOT, { recursive: true });
   fs.writeFileSync(
-    path.join(ROOTED_REPO_TEST_ROOT, 'unit-spec.md'),
-    `---
-inputs:
-  voice: "Embedded brand voice"
----
-`,
+    path.join(ROOTED_REPO_TEST_ROOT, 'unit-spec.yaml'),
+    unitSpecYaml(VOICE_POPULATED),
     'utf8'
   );
 
   const result = runContextEmbed(
-    '/.context-embed-test/unit-spec.md',
+    '/.context-embed-test/unit-spec.yaml',
     '/.context-embed-test/brand-voice.md',
     'units/service-page'
   );
@@ -112,3 +145,49 @@ inputs:
   assertHasNotice(result, 'context-embed-validated');
 });
 
+test('malformed YAML unit spec blocks as unreadable', () => {
+  fs.mkdirSync(TEST_ROOT, { recursive: true });
+  const unitSpecPath = path.join(TEST_ROOT, 'unit-spec.yaml');
+  const brandVoicePath = path.join(TEST_ROOT, 'brand-voice.md');
+  fs.writeFileSync(unitSpecPath, 'unit_id: "service-page"\ninputs: [unclosed\n', 'utf8');
+  fs.writeFileSync(brandVoicePath, '# voice\n', 'utf8');
+
+  const result = runContextEmbed(
+    repoRelativePath(unitSpecPath),
+    repoRelativePath(brandVoicePath),
+    'units/service-page'
+  );
+
+  assertHasBlock(result, 'context-embed-spec-unreadable');
+});
+
+test('missing unit spec file blocks as unreadable', () => {
+  fs.mkdirSync(TEST_ROOT, { recursive: true });
+  const missingSpecPath = path.join(TEST_ROOT, 'missing-unit-spec.yaml');
+  const brandVoicePath = path.join(TEST_ROOT, 'brand-voice.md');
+  fs.writeFileSync(brandVoicePath, '# voice\n', 'utf8');
+
+  const result = runContextEmbed(
+    repoRelativePath(missingSpecPath),
+    repoRelativePath(brandVoicePath),
+    'units/service-page'
+  );
+
+  assertHasBlock(result, 'context-embed-spec-unreadable');
+});
+
+test('null embedded voice still blocks as context-not-embedded', () => {
+  fs.mkdirSync(TEST_ROOT, { recursive: true });
+  const unitSpecPath = path.join(TEST_ROOT, 'unit-spec.yaml');
+  const brandVoicePath = path.join(TEST_ROOT, 'brand-voice.md');
+  fs.writeFileSync(unitSpecPath, unitSpecYaml(VOICE_NULL), 'utf8');
+  fs.writeFileSync(brandVoicePath, '# voice\n', 'utf8');
+
+  const result = runContextEmbed(
+    repoRelativePath(unitSpecPath),
+    repoRelativePath(brandVoicePath),
+    'units/service-page'
+  );
+
+  assertHasBlock(result, 'context-not-embedded');
+});

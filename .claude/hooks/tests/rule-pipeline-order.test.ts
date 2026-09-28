@@ -65,7 +65,7 @@ workspace: null
     iaPath: path.join(TEST_ROOT, 'ia.md'),
     wireframesPath: path.join(TEST_ROOT, 'wireframes.md'),
     brandVoicePath: path.join(TEST_ROOT, 'brand-voice.md'),
-    unitSpecPath: path.join(TEST_ROOT, 'unit-spec.md'),
+    unitSpecPath: path.join(TEST_ROOT, 'unit-spec.yaml'),
     manifestPath: path.join(TEST_ROOT, 'manifest.yaml'),
     handoffPath: path.join(TEST_ROOT, 'handoff.json')
   };
@@ -75,10 +75,16 @@ workspace: null
   fs.writeFileSync(files.brandVoicePath, '# voice\n', 'utf8');
   fs.writeFileSync(
     files.unitSpecPath,
-    `---
+    `unit_id: "home"
+unit_type: "service-page"
 inputs:
   voice: "Embedded voice"
----
+source:
+  path: "/.spec/ia.md"
+  section: "pages"
+  notes: null
+
+status: pending
 `,
     'utf8'
   );
