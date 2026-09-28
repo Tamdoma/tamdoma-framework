@@ -645,7 +645,9 @@ function runGatePhase(
     },
     verified_inputs: ['network_root'],
     outputs: {
-      report_dir: repoRel(consumer.root, path.dirname(input.scriptRepairsAbs)),
+      // Absolute: verify-network uses report_dir verbatim (only the log_path
+      // fallback is repo-resolved); a repo-relative value would mkdir /seo.
+      report_dir: path.dirname(input.scriptRepairsAbs),
       log_path: input.receiptLogRel,
     },
     user_confirmation: { proceed: true },
