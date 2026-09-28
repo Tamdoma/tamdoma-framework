@@ -1,6 +1,12 @@
-# Implementation report: live-replay (slot B, implement passes 1-3)
+# Implementation report: live-replay (slot B, implement passes 1-4)
 
-## Outcome: BLOCKED by a third pre-existing cross-leaf defect
+## Outcome: BLOCKED by a fourth pre-existing cross-leaf defect
+
+Update 2026-09-28 eve: blocker #3 was resolved upstream by
+brief-plan-projection (merged to main at `864f0b0a1`; branch merged main).
+Runs 10-12 then proved the route through content-writing (13 batches),
+finalize, and the full C3 repair round, and surfaced blocker #4 below at
+network-build audit. Same protocol: the run fails, the owning leaf reopens.
 
 Update 2026-09-28 pm-2: blocker #2 was resolved upstream by
 brief-dilutor-shape (merged to main; branch merged main at `1cdd0c68b`).
@@ -22,10 +28,37 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `1cdd0c68ba90fcc242d3699a28f6612d556daab3` (main merge with brief-dilutor-shape; no leaf-code changes this pass)
+- Committed head: `64e82da0c130bcf34c6b7bd56300230e5e3b2c0d` (N12b, N13, two-pass build + measured audit evidence)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #3 (current): link-plan client_link vs brief schema (exact)
+## Blocker #4 (current): renderer drops `</p>` in tight lists (exact)
+
+`dev-render-satellite/scripts/render-page.ts` `markdownBodyToHtml` overrides
+`paragraph_open` with `() => '<p class="text-role-body">'`, ignoring
+markdown-it's `hidden` flag. In tight lists the paragraph tokens are hidden:
+the default close rule correctly emits nothing, but the custom open emits
+`<p>` anyway, producing `<li><p>...</li>` with no `</p>` (run-12 site-1:
+15 `<p` opens vs 12 closes). Minimal repro: render `- **A** b c.\n-
+**D** e f.\n` with the two custom open rules.
+
+The malformed HTML breaks the network-build audit: browser-core
+`extract_text_style_evidence` returns records with `unresolvedReason`
+("expected exactly one semantic surface class, found 0") for the
+unwrapped text, failing readiness. Recorded-dist measurement is clean
+(20 records, 0 unresolved), proving live-only divergence. Triggered by
+real list content no fixture covers. Owner: satellite-build (one-line
+fix: return `''` when `tokens[idx].hidden`). Out of live-replay scope.
+
+## Exact operator action (blocker #4)
+
+1. Reopen satellite-build: guard `paragraph_open` (and audit sibling
+   open rules) with the `hidden` flag in `markdownBodyToHtml`; add a
+   tight-list unit case.
+2. After its merge, merge main here and resume live-replay implement: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the checker,
+   then complete C2/C3/C8/C9.
+
+## Blocker #3 (resolved upstream by brief-plan-projection)
 
 `arch-plan-satellite-network` writes link-plan `client_link` entries with an
 extra `body_link_planning` object (context_hint, suggested_anchor,
@@ -46,7 +79,7 @@ to the schema shape in `clientLinkFor`, mirroring the dilutor
 projection). Out of live-replay scope; no driver knob affects it
 (prepare-briefs takes only the network id).
 
-## Exact operator action (blocker #3)
+## Exact operator action (blocker #3, done)
 
 1. Reopen content-batch: project `client_link` to `{url, anchor_type,
    anchor_text, position, qa_client_cta?}` in `prepare-briefs.ts`
@@ -188,7 +221,10 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | 6 | ee2d111 | research + plan pass live; content-prep POOL_SMELL_FAILED (BLOCKER #1, since fixed upstream) |
 | 7 | 522c0ae | past content-prep; concurrent slot launchers refused by session lease (N11: sequential + release) |
 | 8 | bc8df19 | 5/13 batches launched (N12: cycle all handoffs, committed); workers fail `ASSEMBLY_BRIEF_SCHEMA_INVALID` on brief dilutor provenance (BLOCKER #2, since fixed upstream) |
-| 9 | 1cdd0c6 | prep validation (new) fails fast on brief `client_link.body_link_planning` (BLOCKER #3) |
+| 9 | 1cdd0c6 | prep validation (new) fails fast on brief `client_link.body_link_planning` (BLOCKER #3, since fixed upstream) |
+| 10 | 864f0b0 | full content-writing (13 batches); N12b slot-cycle bug in verification (fixed, committed) |
+| 11 | ebec70e | all batches + advance + finalize + repair round pass; gate handoff `report_dir` must be absolute (N13, fixed, committed) |
+| 12 | 11eee49 | through C3 repair round (gate-1 named only `site-1/mitman`, rerun `[]`); network-build audit fails on renderer `<p>` bug (BLOCKER #4) |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the

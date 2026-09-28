@@ -1,0 +1,9 @@
+# Outbound anchors: A
+
+Read 2026-09-28, framework main.
+
+1. #76. Today `injectDilutors` (`content-weaver-contract.ts:204-213`) writes `[dilutor.title](dilutor.url)`, so the anchor is always the fetched title. Recommend the writer authors the anchor in the sentence, for example `[the LA Conservancy]([[DILUTOR_1]])`, and injection only swaps the placeholder for the planned URL. The title stays as source metadata for the writer. Unusable sources (challenge pages, 403, "Just a moment") are rejected when citations are frozen (`network-plan.ts:156-172` checks only URI and nonempty title), not patched at anchor time.
+2. #77. Linked phrase on the words it supports. `assertSourcedNumbers` (`:634-680`) strips whole Markdown links before checking (`stripMarkdownLinks`, `:629-631`), so linked citations would lose both number and URL. Change it to read link text and link URL as part of the sentence. Stop accepting raw URLs in prose. Keep the `Source:` footnote line only if readable (linked name and date), for several claims on one source.
+3. Client facts. Rating and review count come from the Google listing (`build-providers.ts:30-31`), so they have a non-client source. Facts sourced only on the client's website cannot be linked under QF-O1. Numbers in them would fail the sourced-number check. Either state them with a plain-text source ("the practice's website") that the validator accepts for the client, or drop numeric client-site facts. Recommend plain-text source for the client only.
+4. One leaf: write-satellite-content injection, three review page-kind rules, validator, and research freeze filter. JSON-LD and build data carry what the Markdown carries, so fixing the Markdown fixes them, checked on rendered output.
+5. Pitfall: writer-authored anchors can drift from the source. The anchor probe judges them. A denylist of challenge titles alone is weak. Reject on fetch status plus title.

@@ -15,3 +15,4 @@ Q1 · Do v2 satellites ship raster photos?
 - Research: better-than-training · W3C WAI Images Tutorial, accessed 2026-09-28 (B) · alt follows image purpose, empty for decoration.
 
 ## Taken
+Operator note, 2026-09-28 (verbatim, during legacy-route-retirement round): "The photos will be created manually for now." Not yet taken. Open point for this round: are hand-made photos placed through the renderer (an input slot with purpose-based alt text), or added to the sites by hand outside the system?

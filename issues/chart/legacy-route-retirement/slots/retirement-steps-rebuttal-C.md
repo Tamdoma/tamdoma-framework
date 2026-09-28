@@ -1,0 +1,7 @@
+# Rebuttal C to retirement-steps-merged.md
+
+1. Q4 misattributes and drops. The merge tags "(C) Before and after receipts on the live domain, known non-sitemap and redirect routes included, and a tested rollback" and closes with "(B)". C said none of that. C's fifth check was: any route the operator drops gets a 301 in a redirect map, per Google Search Central "Site move with URL changes", and route parity makes that map empty. Move the "(C)" tag to B and add the redirect-map check as (C).
+
+2. F6 misattributes a link. "This ties to open fork renderer-nav-chrome/v2-photos. (C)" is not from C. C said migrated sites lose their images, which is the #73 and #74 outcome the operator already accepted for v2. Drop the C tag on the fork link or keep it untagged.
+
+3. Delivery step 4 drops C's deletion scope and step 2 drops C's pitfall. C listed what the deletion leaf removes: `dev-build-astro`, `dev-anonymize-dom`, `write-network-link-plan`, `design-fill-image-slots`, the v1 manifest, wrapper, phase-input map, per-site CLIs, and the legacy branch in the five contract readers (`audit-core.ts:313-314`, `preflight/index.ts:44-55`, `run-network.ts:184`, both `resolve-gate.ts`, `write-satellite-publish-cadence/SKILL.md:65`), plus rewriting blueprint-route criteria 1 and 6 and `test-satellite-network-blueprint.ts`. C also said the migration leaf edits `network-plan.ts`, which content-batch, plan-script and update-replay tests exercise, so it touches merged v2 code. Both belong in the delivery shape so the implementer does not guess the scope.

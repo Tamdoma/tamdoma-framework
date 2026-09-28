@@ -1,0 +1,36 @@
+slug: one-client-link
+phase: implement
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  - repair-shutdown-deploy
+sources: 
+  - "Tamdoma/tamdoma-framework#72"
+  - "Tamdoma/tamdoma-framework#76"
+  - "Tamdoma/tamdoma-framework#77"
+  - "Tamdoma/tamdoma-framework#80"
+  - "Tamdoma/tamdoma-framework#81"
+busy_since: 
+  B: 2026-09-28T16:19:31.780Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t6H
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/one-client-link
+pane: 
+  A: wA:pCR
+  B: wA:pCS
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-one-client-link--/2026-09-28T16-12-58-987Z_01a0e8ca-7aea-778c-a221-b1b8a0305a17.jsonl
+prompted_at: 
+  B: 2026-09-28T16:19:31.780Z
+delivery_error: 
+  {}

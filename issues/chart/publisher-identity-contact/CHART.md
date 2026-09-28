@@ -4,9 +4,9 @@
 Every v2 satellite's About page states only real publisher facts, and every satellite gives readers a working way to contact the publisher.
 
 ## Forks taken
+- [About facts](forks/about-facts.md): QQ-O1 generated editorial identity, real facts only when supplied.
 
 ## Open forks
-- [About facts](forks/about-facts.md): operator-supplied or generated publisher facts.
 - [Contact route](forks/contact-route.md): Formspark form or static contact page.
 
 ## Fog

@@ -1,0 +1,2 @@
+Rebuttal, chart client-link-footprint, fork client-link-rule. Read slots/client-link-rule-merged.md and the other slots' raw rounds (client-link-rule-A.md, -B.md, -C.md) in /home/ivan/Work/infra/tamdoma/framework/issues/chart/client-link-footprint/slots/.
+Report only disagreements: a misattributed or wrong finding, a missing option, or evidence against another slot's recommendation. One pass. Plain short sentences, no semicolons. Write to slots/client-link-rule-rebuttal-<SLOT>.md and reply only with the path.
