@@ -183,8 +183,8 @@ function hookState(): Record<string, any> {
   return readHookState(true) as Record<string, any>;
 }
 
-function gitQueueLength(): number {
-  return (readHookState(true).git_queue || []).length;
+function stepCommits(): string[] {
+  return readHookState(true).step_commits ?? [];
 }
 
 function reconcileSummary(stdout: string): { reconciled: number; results: Record<string, string> } {
@@ -273,7 +273,7 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel('deferred'), status: 'unverified', record_id: 'legacy' });
   // The fork transcript finished after the lagging record: append end_turn.
   fs.appendFileSync(truncated, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n', 'utf8');
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const first = runReconcile();
   expect(first.status, 'reconcile exit: ' + first.stderr).toBe(0);
@@ -285,14 +285,14 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(records[1].supersedes).toBe(records[0].record_id);
   expect(hookState().effort_failures ?? {}, 'verified clears the failure').toEqual({});
   expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
-  expect(gitQueueLength(), 'progression applied').toBeGreaterThan(queueBefore);
+  expect(stepCommits().length, 'progression applied').toBeGreaterThan(commitsBefore.length);
 
-  const queueAfterFirst = gitQueueLength();
+  const commitsAfterFirst = stepCommits();
   const second = runReconcile();
   expect(second.status, 'second reconcile exit: ' + second.stderr).toBe(0);
   expect(reconcileSummary(second.stdout).reconciled, 'second run has no targets').toBe(0);
   expect(evidenceRecords().length, 'second run appends nothing').toBe(2);
-  expect(gitQueueLength(), 'progression not applied twice').toBe(queueAfterFirst);
+  expect(stepCommits(), 'progression not applied twice').toEqual(commitsAfterFirst);
 });
 
 test('deferred dispatch rebuilding to mismatch appends and writes the failure', () => {
@@ -381,13 +381,13 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
     }
   });
   expect(hookState().deferred_progressions?.[firstDispatchId], 'verified re-run retires the deferred entry').toBe(undefined);
-  const queueAfterRerun = gitQueueLength();
+  const commitsAfterRerun = stepCommits();
 
   const result = runReconcile();
   expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
   const summary = reconcileSummary(result.stdout);
   expect(summary.results[firstDispatchId], 'retired deferred entry is not a target').toBe(undefined);
-  expect(gitQueueLength(), 'retired progression not replayed').toBe(queueAfterRerun);
+  expect(stepCommits(), 'retired progression not replayed').toEqual(commitsAfterRerun);
 });
 
 afterAll(() => {

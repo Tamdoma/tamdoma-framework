@@ -19,7 +19,6 @@ const {
   setPendingLogRead
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
-const { peekGitQueue } = require('../infrastructure/git-signals') as typeof import('../infrastructure/git-signals');
 
 const SKILL_NAME = 'test-pending-log';
 const POSITIONAL_SKILL = 'test-positional-pin';
@@ -314,6 +313,18 @@ test('async receipt is processed as a terminal return', () => {
 
 test('normal completion sets the pending entry and closes the window', () => {
   writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+  // runHook binds TAMDOMA_TEST_SPEC_ROOT to the temp root, which has no
+  // git-config.yaml: enabled default on a non-git root. Declaring an output
+  // pushes the step commit into git, which fails and warns fail-open.
+  writeFile(HANDOFF_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG_REL, deliverable_dir: 'deliverables' },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
   openWindow();
 
   const result = runHook({}, { tool_output: `DONE\nLog: /${LOG_REL}\nCoverage: complete` });
@@ -322,7 +333,7 @@ test('normal completion sets the pending entry and closes the window', () => {
   expect(pendingPaths(), 'normal completion must set the pending entry').toEqual([`/${LOG_REL}`]);
   expect(windowOpen(), 'normal completion must close the declared-output window').toBe(false);
   invalidateCache();
-  expect(peekGitQueue().length, 'normal completion must leave git signals queued in the non-git temp root').toBeGreaterThan(0);
+  expect(result.stdout, 'git failure surfaces as a fail-open warning').toMatch(/\[step-commit\] git .* failed exit/);
 });
 
 test('residue completion skips verification and progression but still sets the pending entry', () => {
@@ -346,7 +357,7 @@ Coverage: residue: header checks
   expect(pendingPaths(), 'residue completion must still set the pending entry').toEqual([`/${LOG_REL}`]);
   expect(windowOpen(), 'residue completion must close the declared-output window').toBe(false);
   invalidateCache();
-  expect(peekGitQueue(), 'residue completion must not enqueue git signals').toEqual([]);
+  expect(readHookState(true).step_commits ?? [], 'residue completion records no step commit').toEqual([]);
 });
 
 test('inline pinned dispatch defers completion into pending_inline_completions', () => {
@@ -373,7 +384,7 @@ test('inline pinned dispatch defers completion into pending_inline_completions',
   expect(windowOpen(), 'deferred dispatch keeps window open').toBe(true);
   expect(readEvidenceRecords(), 'deferred dispatch records no evidence yet').toEqual([]);
   invalidateCache();
-  expect(peekGitQueue(), 'deferred dispatch enqueues nothing').toEqual([]);
+  expect(readHookState(true).step_commits ?? [], 'deferred dispatch records no step commit').toEqual([]);
 });
 
 test('inline deferral reconciles to verified on the next Skill dispatch with one completion', () => {

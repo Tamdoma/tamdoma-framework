@@ -935,3 +935,23 @@ export function findMatchingPendingLogPath(filePath: string): string | null {
 export function isMatchingPendingLog(filePath: string): boolean {
   return findMatchingPendingLogPath(filePath) !== null;
 }
+
+// ============================================================================
+// STEP COMMITS (idempotency set)
+// ============================================================================
+
+/**
+ * Atomically check-and-mark a step commit key in one strict mutation.
+ * Returns false when the key is already committed; otherwise appends it to
+ * step_commits and returns true.
+ */
+export function tryMarkStepCommitted(key: string): boolean {
+  return mutateHookStateStrict((state) => {
+    const commits = state.step_commits || [];
+    if (commits.includes(key)) {
+      return false;
+    }
+    state.step_commits = [...commits, key];
+    return true;
+  });
+}

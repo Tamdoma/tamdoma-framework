@@ -82,8 +82,8 @@ function getPendingStops(): Record<string, any> {
   return (readState() as unknown as Record<string, any>).pending_skill_stops || {};
 }
 
-function gitQueueLength(): number {
-  return (readState().git_queue || []).length;
+function stepCommits(): string[] {
+  return readState().step_commits ?? [];
 }
 
 function windowOpen(handoffPath: string): boolean {
@@ -405,7 +405,7 @@ test('2a: forked receipt keeps window open and binds dispatch', () => {
   expect(dispatch?.agent_id, 'dispatch bound to agent').toBe('a1');
   expect(dispatch?.session_id, 'dispatch session').toBe(sessionId);
   expect(pendingLogPaths(), 'forked receipt sets no pending log reads').toEqual([]);
-  expect(gitQueueLength(), 'forked receipt enqueues no git signals').toBe(0);
+  expect(stepCommits(), 'forked receipt records no step commit').toEqual([]);
 }, { timeout: 120000 });
 
 test('2b: SubagentStop closes its own window, sibling stays open', () => {
@@ -439,7 +439,7 @@ test('2b: SubagentStop closes its own window, sibling stays open', () => {
   expect(done?.completed_at !== undefined, 'completed dispatch completed').toBe(true);
   expect(live?.claimed_at, 'sibling dispatch unclaimed').toBe(undefined);
   expect(pendingLogPaths().some((p) => p.includes('sibling-a')), 'completed log read recorded').toBe(true);
-  expect(gitQueueLength(), 'direct-mode progression enqueues git signals').toBeGreaterThan(0);
+  expect(stepCommits(), 'direct-mode progression records a step commit').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('2c: reversed order holds stop then drains on receipt', () => {
@@ -468,7 +468,7 @@ test('2c: reversed order holds stop then drains on receipt', () => {
   expect(dispatch?.claimed_at !== undefined, 'drained dispatch claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'drained dispatch completed').toBe(true);
   expect(getPendingStops()[sessionId + ':a1'], 'held stop drained').toBe(undefined);
-  expect(gitQueueLength(), 'drained completion progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'drained completion progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('2d: duplicated SubagentStop is a no-op', () => {
@@ -488,14 +488,14 @@ test('2d: duplicated SubagentStop is a no-op', () => {
   const first = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
   expect(first.status, 'first stop exit: ' + first.stderr).toBe(0);
   const completedAt = getDispatches()[normalizeRepoRelative(handoff)]?.completed_at;
-  const queueAfterFirst = gitQueueLength();
+  const commitsAfterFirst = stepCommits();
   expect(completedAt !== undefined, 'first stop completes').toBe(true);
-  expect(queueAfterFirst, 'first stop progresses').toBeGreaterThan(0);
+  expect(commitsAfterFirst, 'first stop progresses').not.toEqual([]);
 
   const second = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' });
   expect(second.status, 'second stop exit: ' + second.stderr).toBe(0);
   expect(getDispatches()[normalizeRepoRelative(handoff)]?.completed_at, 'completed_at unchanged').toBe(completedAt);
-  expect(gitQueueLength(), 'no second progression').toBe(queueAfterFirst);
+  expect(stepCommits(), 'no second progression').toEqual(commitsAfterFirst);
   expect(windowOpen(handoff), 'window stays closed').toBe(false);
 }, { timeout: 120000 });
 
@@ -539,7 +539,7 @@ test('2f: stop with no log is non-success and clears pending entries', () => {
 
   setPendingLogRead(log);
   expect(pendingLogPaths().length, 'stale pending entry seeded').toBeGreaterThan(0);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'worker killed' });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
@@ -548,7 +548,7 @@ test('2f: stop with no log is non-success and clears pending entries', () => {
   const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
   expect(dispatch?.claimed_at !== undefined, 'killed run claimed').toBe(true);
   expect(pendingLogPaths(), 'killed run clears pending entries').toEqual([]);
-  expect(gitQueueLength(), 'killed run does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('2g: residue log plus HALT evidence vetoes progression', () => {
@@ -562,7 +562,7 @@ test('2g: residue log plus HALT evidence vetoes progression', () => {
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
   writeResidueLog(log);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed' });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
@@ -571,7 +571,7 @@ test('2g: residue log plus HALT evidence vetoes progression', () => {
   expect(getDispatches()[normalizeRepoRelative(handoff)]?.claimed_at !== undefined, 'vetoed run claimed').toBe(true);
   expect(pendingLogPaths().some((p) => p.includes('veto')), 'vetoed run records log read').toBe(true);
   const halted = readState().pending_halt !== undefined;
-  const noGrowth = gitQueueLength() === queueBefore;
+  const noGrowth = stepCommits().length === commitsBefore.length;
   expect(halted || noGrowth, 'veto sets pending_halt or skips progression').toBe(true);
 }, { timeout: 120000 });
 
@@ -599,7 +599,7 @@ test('2h: pre-agent launch failure closes window without progression', () => {
   const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
   expect(dispatch?.claimed_at !== undefined, 'launch failure claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'launch failure completed').toBe(true);
-  expect(gitQueueLength(), 'launch failure does not progress').toBe(0);
+  expect(stepCommits(), 'launch failure does not progress').toEqual([]);
 }, { timeout: 120000 });
 
 test('2i: synchronous return keeps today terminal path', () => {
@@ -626,7 +626,7 @@ test('2i: synchronous return keeps today terminal path', () => {
 
   expect(windowOpen(handoff), 'sync return closes window').toBe(false);
   expect(pendingLogPaths().some((p) => p.includes('sync')), 'sync return sets pending log read').toBe(true);
-  expect(gitQueueLength(), 'sync return progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'sync return progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('3a: userprompt drain emits queued notice once per session', () => {
@@ -738,7 +738,7 @@ test('live-a: recorded reversed receipt without background drains held stop', ()
   expect(dispatch?.claimed_at !== undefined, 'live drained claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'live drained completed').toBe(true);
   expect(getPendingStops()[sessionId + ':' + agentId], 'live held stop drained').toBe(undefined);
-  expect(gitQueueLength(), 'live drained progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'live drained progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('live-a2: recorded normal receipt with background completes via stop', () => {
@@ -765,7 +765,7 @@ test('live-a2: recorded normal receipt with background completes via stop', () =
   expect(windowOpen(handoff), 'live forked keeps window open').toBe(true);
   expect(getDispatches()[normalizeRepoRelative(handoff)]?.agent_id, 'live bound').toBe(agentId);
   expect(pendingLogPaths(), 'live receipt sets no pending reads').toEqual([]);
-  expect(gitQueueLength(), 'live receipt enqueues nothing').toBe(0);
+  expect(stepCommits(), 'live receipt records no step commit').toEqual([]);
 
   writeLiveSuccessLog(log, skill);
   expect(runHookStdin('posttool/subagentstop-skill.ts', stopF.json).status, 'live stop').toBe(0);
@@ -774,7 +774,7 @@ test('live-a2: recorded normal receipt with background completes via stop', () =
   expect(dispatch?.claimed_at !== undefined, 'live stop claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'live stop completed').toBe(true);
   expect(pendingLogPaths().some((p) => p.includes('live-001')), 'live stop records log read').toBe(true);
-  expect(gitQueueLength(), 'live stop progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'live stop progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('live-b: recorded launch failure closes without progression', () => {
@@ -798,7 +798,7 @@ test('live-b: recorded launch failure closes without progression', () => {
   expect(dispatch?.claimed_at !== undefined, 'live failure claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'live failure completed').toBe(true);
   expect(dispatch?.agent_id, 'live failure has no agent').toBe(undefined);
-  expect(gitQueueLength(), 'live failure does not progress').toBe(0);
+  expect(stepCommits(), 'live failure does not progress').toEqual([]);
 }, { timeout: 120000 });
 
 test('taskstop-synth: TaskStop response id completes its dispatch without progression', () => {
@@ -812,7 +812,7 @@ test('taskstop-synth: TaskStop response id completes its dispatch without progre
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a9taskstop1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
   expect(windowOpen(handoff), 'window open before TaskStop').toBe(true);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stopped = runTaskstop({
     hook_event_name: 'PostToolUse',
@@ -829,7 +829,7 @@ test('taskstop-synth: TaskStop response id completes its dispatch without progre
   expect(dispatch?.claimed_at !== undefined, 'TaskStop claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'TaskStop completed').toBe(true);
   expect(pendingLogPaths(), 'killed run sets no pending reads').toEqual([]);
-  expect(gitQueueLength(), 'killed run does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('taskstop-unknown: TaskStop for unknown task is a no-op', () => {
@@ -855,7 +855,7 @@ test('taskstop-unknown: TaskStop for unknown task is a no-op', () => {
 
   expect(windowOpen(handoff), 'live window stays open').toBe(true);
   expect(getDispatches()[normalizeRepoRelative(handoff)]?.claimed_at, 'live dispatch unclaimed').toBe(undefined);
-  expect(gitQueueLength(), 'unknown TaskStop progresses nothing').toBe(0);
+  expect(stepCommits(), 'unknown TaskStop progresses nothing').toEqual([]);
 }, { timeout: 120000 });
 
 test('taskstop-space: spaced stop message with fuzzy input still completes', () => {
@@ -868,7 +868,7 @@ test('taskstop-space: spaced stop message with fuzzy input still completes', () 
 
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a9spaced1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stopped = runTaskstop({
     hook_event_name: 'PostToolUse',
@@ -884,7 +884,7 @@ test('taskstop-space: spaced stop message with fuzzy input still completes', () 
   const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
   expect(dispatch?.claimed_at !== undefined, 'spaced message claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'spaced message completed').toBe(true);
-  expect(gitQueueLength(), 'spaced message does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'spaced message does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('live-d: recorded TaskStop completes the stopped dispatch', () => {
@@ -906,7 +906,7 @@ test('live-d: recorded TaskStop completes the stopped dispatch', () => {
   expect(runHookStdin('posttool/posttool-skill.ts', withLiveTranscript(post)).status, 'live receipt').toBe(0);
   expect(windowOpen(handoff), 'live forked keeps window open').toBe(true);
   expect(getDispatches()[normalizeRepoRelative(handoff)]?.agent_id, 'live bound').toBe(agentId);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   expect(runHookStdin('posttool/posttool-taskstop-skill.ts', withLiveTranscript(taskstop)).status, 'live taskstop').toBe(0);
   expect(windowOpen(handoff), 'live TaskStop closes window').toBe(false);
@@ -915,7 +915,7 @@ test('live-d: recorded TaskStop completes the stopped dispatch', () => {
   expect(dispatch?.completed_at !== undefined, 'live TaskStop completed').toBe(true);
   expect(dispatch?.notice_pending, 'live TaskStop queues notice').toBe(true);
   expect(pendingLogPaths(), 'live TaskStop sets no pending reads').toEqual([]);
-  expect(gitQueueLength(), 'live TaskStop does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'live TaskStop does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('ack-same: identical bytes suppress pending registration', () => {
@@ -1124,7 +1124,7 @@ test('effort-a: verified fork records verified evidence and releases the slot', 
   expectSlotReleased(run);
   expect(windowOpen(run.handoff), 'verified fork closes window').toBe(false);
   expect(getEffortFailures(), 'verified fork writes no failure').toEqual({});
-  expect(gitQueueLength(), 'verified fork progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'verified fork progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('effort-b: multi-block verified fork records one verified record', () => {
@@ -1149,7 +1149,7 @@ test('effort-b: multi-block verified fork records one verified record', () => {
   expect(record.observed.assistant_messages).toBe(3);
   expect(record.observed.models).toEqual(['claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5']);
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'multi-block verified fork progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'multi-block verified fork progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('effort-c: effort mismatch records mismatch, writes failure and releases the slot', () => {
@@ -1159,7 +1159,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
   const run = runEffortDispatch('mismatch');
   writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ effort: 'high', stop_reason: 'end_turn' }]);
   writeLiveSuccessLog(run.log, EFFORT_WORKER);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({
     session_id: run.sessionId,
@@ -1177,7 +1177,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
   expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
   expect(getDeferredProgressions()[run.dispatchId], 'mismatch defers nothing').toBe(undefined);
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'mismatch does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'mismatch does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-d: missing fork transcript records unverified and defers progression', () => {
@@ -1186,7 +1186,7 @@ test('effort-d: missing fork transcript records unverified and defers progressio
   ensureEffortSkill(EFFORT_WORKER);
   const run = runEffortDispatch('missing');
   writeLiveSuccessLog(run.log, EFFORT_WORKER);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({
     session_id: run.sessionId,
@@ -1203,7 +1203,7 @@ test('effort-d: missing fork transcript records unverified and defers progressio
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified defers progression').toBe(run.log);
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'unverified does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'unverified does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-e: lagging fork transcript records unverified after the wait', () => {
@@ -1213,7 +1213,7 @@ test('effort-e: lagging fork transcript records unverified after the wait', () =
   const run = runEffortDispatch('lagging');
   writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ stop_reason: 'tool_use' }]);
   writeLiveSuccessLog(run.log, EFFORT_WORKER);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({
     session_id: run.sessionId,
@@ -1230,7 +1230,7 @@ test('effort-e: lagging fork transcript records unverified after the wait', () =
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'lagging transcript defers progression').toBe(run.log);
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'lagging transcript does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'lagging transcript does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-f: killed worker with no log still records evidence and releases the slot', () => {
@@ -1239,7 +1239,7 @@ test('effort-f: killed worker with no log still records evidence and releases th
   ensureEffortSkill(EFFORT_WORKER);
   const run = runEffortDispatch('killed');
   writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({
     session_id: run.sessionId,
@@ -1257,7 +1257,7 @@ test('effort-f: killed worker with no log still records evidence and releases th
   expect(getEffortFailures(), 'verified killed run writes no failure').toEqual({});
   expect(getDeferredProgressions(), 'killed run defers nothing').toEqual({});
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'killed run does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-g: mismatch with passing ordinary gates still blocks progression', () => {
@@ -1271,7 +1271,7 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
   const run = runEffortDispatch('gated', EFFORT_GATED_WORKER);
   writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ model: 'claude-opus-5-0', stop_reason: 'end_turn' }]);
   writeLiveSuccessLog(run.log, EFFORT_GATED_WORKER);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({
     session_id: run.sessionId,
@@ -1289,7 +1289,7 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
   expect(readState().pending_verification_gate, 'passing gate leaves no pending gate').toBe(undefined);
   expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'mismatch does not progress despite passing gates').toBe(queueBefore);
+  expect(stepCommits(), 'mismatch does not progress despite passing gates').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-h: early stop drains through the receipt with verified evidence', () => {
@@ -1331,7 +1331,7 @@ test('effort-h: early stop drains through the receipt with verified evidence', (
   expect(records[0].dispatch_id).toBe(sessionId + ':' + toolUseId);
   expect(getPendingStops()[sessionId + ':' + agentId], 'held stop drained').toBe(undefined);
   expect(getSlotDispatches()[sessionId + ':' + EFFORT_SLOT], 'slot released on drain').toBe(undefined);
-  expect(gitQueueLength(), 'drained completion progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'drained completion progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('effort-i: TaskStop with a derived transcript records verified and releases the slot', () => {
@@ -1360,7 +1360,7 @@ test('effort-i: TaskStop with a derived transcript records verified and releases
   expect(record.transcript_path).toBe(derived);
   expectSlotReleased(run);
   expect(windowOpen(run.handoff), 'TaskStop closes window').toBe(false);
-  expect(gitQueueLength(), 'verified TaskStop completion progresses').toBeGreaterThan(0);
+  expect(stepCommits(), 'verified TaskStop completion progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
 test('effort-j: TaskStop without a derived transcript records unverified and defers', () => {
@@ -1369,7 +1369,7 @@ test('effort-j: TaskStop without a derived transcript records unverified and def
   ensureEffortSkill(EFFORT_WORKER);
   const run = runEffortDispatch('taskstop-miss');
   writeLiveSuccessLog(run.log, EFFORT_WORKER);
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stopped = runTaskstop({
     hook_event_name: 'PostToolUse',
@@ -1389,7 +1389,7 @@ test('effort-j: TaskStop without a derived transcript records unverified and def
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified TaskStop defers progression').toBe(run.log);
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'unverified TaskStop does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'unverified TaskStop does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-o: killed unverified fork with no log leaves only the evidence record', () => {
@@ -1398,7 +1398,7 @@ test('effort-o: killed unverified fork with no log leaves only the evidence reco
   ensureEffortSkill(EFFORT_WORKER);
   const run = runEffortDispatch('killedunv');
   // No transcript on disk and no log: killed run with unobservable evidence.
-  const queueBefore = gitQueueLength();
+  const commitsBefore = stepCommits();
 
   const stop = runSubagentStop({
     session_id: run.sessionId,
@@ -1415,7 +1415,7 @@ test('effort-o: killed unverified fork with no log leaves only the evidence reco
   expect(getEffortFailures(), 'killed unverified writes no effort failure').toEqual({});
   expect(getDeferredProgressions(), 'killed run defers nothing').toEqual({});
   expectSlotReleased(run);
-  expect(gitQueueLength(), 'killed run does not progress').toBe(queueBefore);
+  expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('effort-k: forked positional dispatch records guarded verified evidence', () => {
