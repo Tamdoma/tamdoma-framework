@@ -15,6 +15,9 @@
     "session_id",
     "tool_use_id"
   ],
+  "dependentRequired": {
+    "disclaimer_sentences": ["disclaimer_body_sha256"]
+  },
   "properties": {
     "_schema_version": {
       "const": "1.0.0"
@@ -55,6 +58,15 @@
     "refusals": {
       "type": "array",
       "items": { "$ref": "#/$defs/refusal" }
+    },
+    "disclaimer_sentences": {
+      "type": "array",
+      "maxItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "disclaimer_body_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     },
     "generation": {
       "type": "object",

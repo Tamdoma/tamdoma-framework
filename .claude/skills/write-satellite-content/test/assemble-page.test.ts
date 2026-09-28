@@ -84,6 +84,13 @@ function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unkn
     proper_noun_allowlist: ['Tucson', 'Pima County'],
     banned_tokens: ['best-in-class'],
     provider_context: null,
+    editorial_identity: {
+      identity_id: 'ed-07',
+      site_reason: 'Document how Tucson homeowners compare cooling contractors.',
+      topic_focus: 'Residential cooling repair and maintenance',
+      research_method: 'Permit records plus published provider pricing',
+      voice: 'Measured technician-adjacent explainer',
+    },
     ...overrides,
   };
 }
@@ -967,6 +974,69 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(pageBody).toBe('\n' + BOTH_FIXED_BODY);
     expect(pageBody).not.toContain(OLD_URL);
     expect(pageBody).not.toContain(OLD2_URL);
+  });
+
+  test('a marked disclaimer sentence verbatim in the session body passes', () => {
+    const fx = makeSite();
+    const disclaimer = 'This site is published independently of the companies it covers.';
+    const body = CLEAN_BODY + disclaimer + '\n';
+    const { finalBody } = seedClean(fx, body);
+    writeDraft(fx, finalBody, {
+      disclaimer_sentences: [disclaimer],
+      disclaimer_body_sha256: sha256(body),
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.stderr).toBe('');
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(evidence.disclaimer_sentences).toEqual([disclaimer]);
+    expect(evidence.disclaimer_body_sha256).toBe(sha256(body));
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+  });
+
+  test('two marked disclaimer sentences refuse', () => {
+    const fx = makeSite();
+    const one = 'This site is published independently of the companies it covers.';
+    const two = 'It is run by one person.';
+    const body = CLEAN_BODY + one + ' ' + two + '\n';
+    const { finalBody } = seedClean(fx, body);
+    writeDraft(fx, finalBody, {
+      disclaimer_sentences: [one, two],
+      disclaimer_body_sha256: sha256(body),
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0');
+    expect(res.stdout).toContain('disclaimer_sentence_count: 2');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a marked disclaimer sentence absent from the session body refuses', () => {
+    const fx = makeSite();
+    const { finalBody } = seedClean(fx);
+    writeDraft(fx, finalBody, {
+      disclaimer_sentences: ['A disclaimer the session body never wrote.'],
+      disclaimer_body_sha256: sha256(CLEAN_BODY),
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('disclaimer_sentence_absent');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a disclaimer hash not matching the session body refuses', () => {
+    const fx = makeSite();
+    const disclaimer = 'This site is published independently of the companies it covers.';
+    const body = CLEAN_BODY + disclaimer + '\n';
+    const { finalBody } = seedClean(fx, body);
+    writeDraft(fx, finalBody, {
+      disclaimer_sentences: [disclaimer],
+      disclaimer_body_sha256: sha256('some other body'),
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('disclaimer_body_sha256_mismatch');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
   test('concurrent assemblies leave link-plan and dilutors untouched', () => {

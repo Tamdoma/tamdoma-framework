@@ -31,3 +31,4 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 - Required sections exist.
 - `[[BODY_LINK_HOST]]` appears at most once and only near `benefits-list`.
 - No YAML front matter appears.
+- Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

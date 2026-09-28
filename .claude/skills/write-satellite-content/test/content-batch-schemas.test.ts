@@ -90,6 +90,8 @@ const VALID_EVIDENCE = {
   applied_ideas: [{ cycle_id: 'cycle-2026-09', idea_id: 'idea-1' }],
   session_id: 'session-1',
   tool_use_id: 'toolu_1',
+  disclaimer_sentences: ['This site is published independently of the companies it covers.'],
+  disclaimer_body_sha256: HASH_B,
   generation: {
     source: 'session',
     session_id: 'session-1',
@@ -215,6 +217,23 @@ test('page-evidence schema rejects a malformed refusal entry', () => {
   expect(validateEvidence(badReason)).toBe(false);
   const extra = { ...VALID_EVIDENCE, refusals: [{ ...VALID_REFUSAL, extra_field: 1 }] };
   expect(validateEvidence(extra)).toBe(false);
+});
+
+test('page-evidence schema gates disclaimer_sentences on disclaimer_body_sha256', () => {
+  const missingHash = { ...VALID_EVIDENCE } as Record<string, unknown>;
+  delete missingHash.disclaimer_body_sha256;
+  expect(validateEvidence(missingHash)).toBe(false);
+  const twoSentences = {
+    ...VALID_EVIDENCE,
+    disclaimer_sentences: [...VALID_EVIDENCE.disclaimer_sentences, 'A second disclaimer sentence.']
+  };
+  expect(validateEvidence(twoSentences)).toBe(false);
+  const badHash = { ...VALID_EVIDENCE, disclaimer_body_sha256: 'not-a-hash' };
+  expect(validateEvidence(badHash)).toBe(false);
+  const unmarked = { ...VALID_EVIDENCE } as Record<string, unknown>;
+  delete unmarked.disclaimer_sentences;
+  delete unmarked.disclaimer_body_sha256;
+  expect(validateEvidence(unmarked), JSON.stringify(validateEvidence.errors)).toBe(true);
 });
 
 test('weave-manifest schema accepts the contract manifest', () => {

@@ -31,3 +31,4 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 - Subtopic list exists.
 - Sentinel count is 0 or 1.
 - No YAML front matter appears.
+- Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

@@ -31,3 +31,4 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 - Required sections exist in order.
 - Sentinel count is 0 or 1.
 - Dilutor link count stays inside the anatomy's dilutor count range.
+- Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.
