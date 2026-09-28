@@ -16,6 +16,7 @@ const ctxA: PageContext = {
     strapline: 'Fixed right the first time',
     notFound: { heading: 'Nothing at this address', body: 'The page you asked for is not published here.', returnLink: 'Back to the homepage' }
   },
+  contactUrlPath: '/contact',
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.1'
