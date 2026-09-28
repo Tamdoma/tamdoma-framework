@@ -35,7 +35,7 @@ Output structure:
 3. `comparison-table`: Markdown table with plain criteria.
 4. `row-commentary`: prose explanation for each row.
 5. Optional `faq`: two concise questions if source context supports them.
-6. `verdict`: recommendation paragraph. Emit `[[BODY_LINK_HOST]]` here only when the planned anchor fits.
+6. `verdict`: recommendation paragraph. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside the table so link syntax does not corrupt table rows.
 

@@ -22,7 +22,7 @@ Output structure:
 4. `map-placeholder`: placeholder copy only; do not invent an address.
 5. Optional `service-area-note`: include supplied service areas.
 
-Do not emit `[[BODY_LINK_HOST]]`. Contact pages never host body client links. Link each `dilutors[]` URL exactly once as `[worded anchor](url)` when `dilutor_link_count` is nonzero.
+Do not emit `[[BODY_LINK_HOST]]`. A contact brief never carries `client_link`, so contact pages never host body client links. Link each `dilutors[]` URL exactly once as `[worded anchor](url)` when `dilutor_link_count` is nonzero.
 
 ## Validation
 

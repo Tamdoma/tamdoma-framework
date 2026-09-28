@@ -20,7 +20,7 @@ Output structure:
 1. `service-name`: H1 using the supplied service name.
 2. `problem-statement`: describe the buyer problem without fear language.
 3. `service-description`: explain the service using only supplied facts and only proper nouns present in `proper_noun_allowlist[]`.
-4. `benefits-list`: include practical benefit bullets. Emit `[[BODY_LINK_HOST]]` in one benefit or follow-up recommendation paragraph only if the planned anchor is natural.
+4. `benefits-list`: include practical benefit bullets. Emit `[[BODY_LINK_HOST]]` in one benefit or follow-up recommendation paragraph only when the brief carries `client_link` and the planned anchor is natural.
 5. Optional `faq`: two short Q&A items if the input supports them.
 6. `cta`: clear next step.
 

@@ -42,7 +42,7 @@ Resume checks drift per axis: persona, sitemap, link-plan, dilutors, model, and 
 
 ## Audit Relationship
 
-Leaf 9 consumes `weave-manifest.json`, `refusals.json`, page front matter, and page-kind anatomy. The weaver must leave enough evidence for the audit to prove every planned client link was placed or refused.
+Leaf 9 consumes `weave-manifest.json`, `refusals.json`, page front matter, and page-kind anatomy. Each site plans exactly one client link at its assigned placement; the weaver must leave enough evidence for the audit to prove the body-positioned link landed where the plan placed it or to expose the miss.
 
 ## Leaf 11 Front Matter
 
