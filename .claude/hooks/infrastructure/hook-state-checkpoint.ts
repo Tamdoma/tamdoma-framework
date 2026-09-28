@@ -14,6 +14,7 @@ import {
   computePhaseSlots,
   getSlotForPhaseIndex,
   parseBlueprintBindings,
+  parseBlueprintPhases,
   parseEffectivePhases,
   resolveBlueprintEntryIndex,
   parseWorkspaceStateSnapshot,
@@ -172,6 +173,52 @@ export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope }
 }
 
 /**
+ * Arm the checkpoint gate for an entered manual checkpoint phase
+ * (skill: manual + checkpoint: true). Manual checkpoints arm on entry:
+ * the gate record is written before the phase runs, not on completion.
+ *
+ * Runs inside a progression callback: mutates state inline, performs no
+ * locking or file IO, and returns the armed gate so the caller can fold
+ * the pending-checkpoint block into its own deferred state.md write.
+ *
+ * Idempotent: when the live gate already names the same blueprint, phase,
+ * phaseIndex, and skill 'manual', nothing changes (createdAt preserved)
+ * and null is returned. A different live gate is replaced.
+ */
+export function armManualCheckpointGate(
+  state: HookStateData,
+  blueprint: string,
+  phases: ParsedPhase[],
+  enteredIndex: number
+): CheckpointGateState | null {
+  const entered = phases[enteredIndex];
+  if (!entered || entered.skill !== 'manual' || entered.checkpoint !== true) {
+    return null;
+  }
+  const live = state.checkpoint_gate;
+  if (live &&
+      live.blueprint === blueprint &&
+      live.phase === entered.name &&
+      live.phaseIndex === enteredIndex &&
+      live.skill === 'manual') {
+    return null;
+  }
+  const gate: CheckpointGateState = {
+    blueprint,
+    phase: entered.name,
+    phaseIndex: enteredIndex,
+    skill: 'manual',
+    scope: null,
+    status: 'awaiting_user',
+    createdAt: Date.now(),
+    resolvedAt: null,
+    override: null
+  };
+  state.checkpoint_gate = gate;
+  return gate;
+}
+
+/**
  * Get current checkpoint gate state (no TTL - persists until resolved)
  */
 export function getCheckpointGate(): CheckpointGateState | null {
@@ -245,6 +292,10 @@ function approveCheckpoint(): CheckpointResolutionResult {
     liveGate.status = 'approved';
     liveGate.resolvedAt = Date.now();
     delete state.checkpoint_gate;
+    const enteredIndex = phaseResolution.phases.findIndex((p) => p.name === advancement.to);
+    const armed = enteredIndex < 0
+      ? null
+      : armManualCheckpointGate(state, phaseResolution.blueprint, phaseResolution.phases, enteredIndex);
     return {
       result: {
         resolution: {
@@ -257,7 +308,10 @@ function approveCheckpoint(): CheckpointResolutionResult {
       },
       write: (c: string) => {
         const next = advancement.write!(c);
-        return next === null ? null : clearPendingCheckpointFromStateContent(next);
+        if (next === null) return null;
+        return armed
+          ? applyPendingCheckpointToStateContent(next, armed)
+          : clearPendingCheckpointFromStateContent(next);
       }
     };
   }));
@@ -602,6 +656,12 @@ export function enterBlueprintChecked(
     delete state.skill_dispatches;
   }
   delete state.checkpoint_gate;
+  const armed = armManualCheckpointGate(
+    state,
+    input.blueprint,
+    parseBlueprintPhases(input.blueprint) ?? [],
+    entry.phaseIndex
+  );
 
   const entryPhase = entry.phase;
   const enteredAt = Date.now();
@@ -633,7 +693,10 @@ export function enterBlueprintChecked(
         ? managedFields.reduce((fm, [key, value]) => upsertProgressionField(fm, key, value), split.frontmatter)
         : managedFields.map(([key, value]) => renderProgressionField(key, value)).join('\n');
       const body = split ? split.body : `\n${c}`;
-      return clearPendingCheckpointFromStateContent(`---\n${frontmatter}\n---${body}`);
+      const rewritten = `---\n${frontmatter}\n---${body}`;
+      return armed
+        ? applyPendingCheckpointToStateContent(rewritten, armed)
+        : clearPendingCheckpointFromStateContent(rewritten);
     }
   };
 }

@@ -113,6 +113,7 @@ export type { DispatchIdentity } from './hook-state-tracking';
 
 export {
   setCheckpointGate,
+  armManualCheckpointGate,
   getCheckpointGate,
   resolveCheckpointGate,
   clearCheckpointGate,

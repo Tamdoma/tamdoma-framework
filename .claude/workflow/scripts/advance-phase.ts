@@ -17,6 +17,8 @@ import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import {
   advanceFromChecked,
+  applyPendingCheckpointToStateContent,
+  armManualCheckpointGate,
   deleteBlueprintPhaseRecords,
   withProgression
 } from '../../hooks/infrastructure/hook-state';
@@ -516,6 +518,10 @@ function decide(
   for (const departed of currentSlot!.phases) {
     deleteBlueprintPhaseRecords(state, blueprint, departed.name);
   }
+  const enteredIndex = phases.findIndex((phase) => phase.name === advancement.to);
+  const armed = enteredIndex < 0
+    ? null
+    : armManualCheckpointGate(state, blueprint, phases, enteredIndex);
   return {
     result: {
       status: 'advanced',
@@ -524,7 +530,11 @@ function decide(
       blueprint,
       skill: fromPhase.skill
     },
-    write: advancement.write
+    write: (c: string) => {
+      const next = advancement.write!(c);
+      if (next === null) return null;
+      return armed ? applyPendingCheckpointToStateContent(next, armed) : next;
+    }
   };
 }
 
