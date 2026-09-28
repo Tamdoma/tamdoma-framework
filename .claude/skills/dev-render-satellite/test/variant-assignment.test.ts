@@ -19,6 +19,12 @@ import {
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Running renderer version (modules.json at the skill root), so hand-written
+ * assignment files survive a RENDERER_VERSION bump. */
+const CURRENT_VERSION = (JSON.parse(
+	readFileSync(join(SKILL_DIR, "modules.json"), "utf8"),
+) as { renderer_version: string }).renderer_version;
+
 const TABLE: VariantModuleTable = {
 	header_nav: ["brand-left", "brand-center", "nav-minimal"],
 	hero: ["hero-lede", "hero-split", "hero-plain"],
@@ -86,7 +92,7 @@ describe("variant assignment", () => {
 		writeAssignment(root, {
 			_schema_version: "1.0.0",
 			site_id: "site-9",
-			renderer_version: "1.1.0",
+			renderer_version: CURRENT_VERSION,
 			source: "fixture",
 			slots: validSlots,
 		});
@@ -100,7 +106,7 @@ describe("variant assignment", () => {
 		writeAssignment(root, {
 			_schema_version: "1.0.0",
 			site_id: "site-9",
-			renderer_version: "1.1.0",
+			renderer_version: CURRENT_VERSION,
 			source: "review",
 			slots: validSlots,
 		});

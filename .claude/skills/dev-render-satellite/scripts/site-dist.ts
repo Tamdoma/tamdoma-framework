@@ -170,8 +170,14 @@ function loadSiteInputs(
 	const schemaPages = schema.pages;
 	if (!isRecord(schemaPages))
 		halt(siteId, "INPUT_MISSING", "schema.json has no pages map");
+	// 0.2.0: the renderer emits a footer client link only on footer
+	// placement; rank/home placements are authored body links the writer owns.
 	let clientLink: { url: string; text: string } | null = null;
-	if (isRecord(linkPlan) && Array.isArray(linkPlan.pages)) {
+	if (
+		isRecord(linkPlan) &&
+		linkPlan.site_placement === "footer" &&
+		Array.isArray(linkPlan.pages)
+	) {
 		for (const entry of linkPlan.pages) {
 			const cl = isRecord(entry)
 				? (entry as Record<string, unknown>).client_link
@@ -179,12 +185,10 @@ function loadSiteInputs(
 			if (
 				isRecord(cl) &&
 				cl.position === "footer" &&
-				typeof cl.url === "string"
+				typeof cl.url === "string" &&
+				typeof cl.anchor_text === "string"
 			) {
-				clientLink = {
-					url: cl.url,
-					text: new URL(cl.url).hostname.replace(/^www\./, ""),
-				};
+				clientLink = { url: cl.url, text: cl.anchor_text };
 				break;
 			}
 		}

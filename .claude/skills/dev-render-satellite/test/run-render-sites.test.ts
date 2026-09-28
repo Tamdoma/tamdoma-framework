@@ -119,6 +119,16 @@ const ledgerOf = (root: string) =>
 const siteDir = (root: string, siteId: string) =>
 	join(root, "seo", "satellite-network", NETWORK_ID, siteId);
 
+/** Running renderer version from the skill's modules.json (bump-proof literals). */
+const CURRENT_RENDERER = (
+	JSON.parse(
+		readFileSync(
+			join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
+			"utf8",
+		),
+	) as { renderer_version: string }
+).renderer_version;
+
 describe("dev-render-satellite e2e", () => {
 	test("renders all sites, audits pass unmodified, ledger carries receipts", () => {
 		const { root, result, stderr } = runChild("full");
@@ -322,10 +332,10 @@ describe("dev-render-satellite e2e", () => {
 		const mismatch = (twoVersion as unknown as { targetMismatchNoUpgrade: { ok: boolean; message?: string; asserted: boolean } }).targetMismatchNoUpgrade;
 		expect(mismatch.ok).toBe(false);
 		expect(mismatch.message ?? "").toContain("0.9.0");
-		expect(mismatch.message ?? "").toContain("1.1.0");
+		expect(mismatch.message ?? "").toContain(CURRENT_RENDERER);
 		expect(twoVersion.upgrade.ok).toBe(true);
-		expect(twoVersion.afterAssignment.renderer_version).toBe("1.1.0");
-		expect(twoVersion.recordVersion).toBe("1.1.0");
+		expect(twoVersion.afterAssignment.renderer_version).toBe(CURRENT_RENDERER);
+		expect(twoVersion.recordVersion).toBe(CURRENT_RENDERER);
 		expect(twoVersion.afterAssignment.slots).toEqual(
 			twoVersion.priorAssignment.slots,
 		);
