@@ -83,3 +83,5 @@ Exact operator action: ask the owner of the `audit-prose-and-log` chart work to 
 Retry 2026-09-28 (~22:50 UTC): still blocked, same error. `leaf-draft/` now holds two deep `state.yaml` files (`comparison-log/`, `prose-variance/`). Lane rechecked intact at `083714ef4`, clean, no worker worktrees remain; no code changed since the green verification, so no rerun was needed.
 
 Retry 2026-09-28 (~23:00 UTC): still blocked, identical error and stray files. Lane again intact at `083714ef4`, clean.
+
+Resolved: stray `leaf-draft/state.yaml` files gone on next retry; `akrogon phase remove-operator-bootstrap check.review --slot B` returned `moved check.review`. No code changed since verification.

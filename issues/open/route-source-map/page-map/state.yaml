@@ -1,5 +1,5 @@
 slug: page-map
-phase: implement
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ sources:
   - "Tamdoma/tamdoma-framework#98"
   - "Tamdoma/tamdoma-framework#101"
 busy_since: 
-  B: 2026-09-28T20:17:38.498Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -17,7 +17,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t60
@@ -26,8 +26,8 @@ pane:
   A: wA:pDN
   B: wA:pDP
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-page-map--/2026-09-28T20-07-20-369Z_01a0e9a1-0a31-752e-a6bf-c557651f7346.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-28T20:17:38.499Z
+  {}
 delivery_error: 
   {}

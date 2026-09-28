@@ -1,9 +1,33 @@
 slug: changelog-links
 phase: plan.synthesis
-created: '2026-09-28'
+created: 2026-09-28
 repo: framework
-debate: 'no'
-blocked-by: [page-map]
-sources:
-  - Tamdoma/tamdoma-framework#98
-  - Tamdoma/tamdoma-framework#101
+debate: "no"
+blocked-by: 
+  - page-map
+sources: 
+  - "Tamdoma/tamdoma-framework#98"
+  - "Tamdoma/tamdoma-framework#101"
+busy_since: 
+  B: 2026-09-28T21:07:10.414Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t75
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/changelog-links
+pane: 
+  A: wA:pDZ
+  B: wA:pD0
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-changelog-links--/2026-09-28T21-07-07-204Z_01a0e9d7-c544-7090-9b19-006a79bf0e2f.jsonl
+prompted_at: 
+  B: 2026-09-28T21:07:10.414Z
+delivery_error: 
+  {}

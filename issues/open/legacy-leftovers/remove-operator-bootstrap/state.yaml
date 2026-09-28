@@ -1,5 +1,5 @@
 slug: remove-operator-bootstrap
-phase: implement
+phase: merge
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#95"
 busy_since: 
-  {}
+  A: 2026-09-28T21:01:08.048Z
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pDX
   B: wA:pDY
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-remove-operator-bootstrap--/2026-09-28T20-27-23-923Z_01a0e9b3-6793-7723-8aad-c950eebf26a7.jsonl
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-remove-operator-bootstrap--/2026-09-28T20-58-53-156Z_01a0e9d0-3b64-7781-9717-f57fd594d626.jsonl
 prompted_at: 
-  B: 2026-09-28T20:47:13.264Z
+  A: 2026-09-28T21:01:08.048Z
 delivery_error: 
   {}

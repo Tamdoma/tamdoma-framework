@@ -52,3 +52,13 @@ None. Brief criteria 1-9 verified by the runs above (criterion 7 offline proof v
 ## Handoff note
 
 `akrogon phase` was blocked repo-wide by a stale untracked chart draft at `issues/closed/satellite-approval-gate/chart/slots/leaf-draft/` (wrong-depth `state.yaml` tripped leaf validation, untouched 65+ min). Moved aside intact to `/tmp/akrogon-stray/satellite-approval-gate-leaf-draft-20260928`; owning session can restore it. Phase call then returned `moved check.review`.
+
+## Repair 1 (check.fix, 2026-09-28)
+
+- Before: `41653c516` — After: `7c08911f8` (doc-only, 6 files, no behavior change).
+- A Fix 1: `photo-gate.md` step 3 rewritten to the one-dispatch wait flow (verified against `posttool-core.ts` auto-advance + stale re-dispatch refusal); runbook clarified to reply while the phase waits. Quickref carries no dispatch claim, unchanged.
+- A Fix 2 / B F2: dropped the `image-manifest.json` input line from `check-image-slots-and-exif.md` and the SKILL route-table key inputs.
+- B F1 / A Nit 1: `run.md` and `photo-gate.md` Output now state assignment-honored plus tokens-regenerated-identically.
+- A Nit 3: `check-image-slots-and-exif.ts` header cites the current photos.json fixture cases. A Nit 2 resolved via document option (one section-background per section).
+- Deferred (optional nits, no criterion violated): duplicate placements groups silently ignored; audit photo path traversal guard (unreachable in normal flow, build halts first).
+- Checks: `hooks:parity` 17 pass, `contracts:verify` ok.
