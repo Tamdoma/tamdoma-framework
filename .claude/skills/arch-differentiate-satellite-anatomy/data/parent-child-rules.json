@@ -20,14 +20,16 @@
         "topn_list": "/",
         "provider_review": "topn_list",
         "comparison": "topn_list",
-        "about": "/"
+        "about": "/",
+        "contact": "/"
       }
     },
     "info_or_blog": {
       "parents": {
         "topic_hub": "/",
         "article": "topic_hub",
-        "about": "/"
+        "about": "/",
+        "contact": "/"
       }
     },
     "local_qa": {
@@ -35,6 +37,7 @@
         "topic_cluster": "/",
         "geo_cluster": "/",
         "about": "/",
+        "contact": "/",
         "question_detail": "topic_cluster"
       }
     }
