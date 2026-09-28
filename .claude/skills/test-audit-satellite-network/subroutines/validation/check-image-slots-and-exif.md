@@ -24,7 +24,6 @@ Confirm every declared image slot has a conforming raster and no EXIF/XMP/IPTC m
 ## Inputs
 
 - `06-images/photos.json` (declared photo files; a missing `photos.json` means the site carries no photos and the slot check passes)
-- `06-images/image-manifest.json` (v1 slot declarations)
 - `06-images/pages/**`
 - `07-build/dist/**`
 

@@ -34,7 +34,7 @@ Collect operator-supplied photos for every affected site before the network buil
    - The gate resolves each affected site's renderer (recorded build version, else current) and halts `PHOTO_RENDERER_UNSUPPORTED` naming the site and the required upgrade version when it predates photo support. It never writes a renderer pin.
    - It creates `06-images/pages/<slug>/` for every sitemap slug except `thank_you`, `not_found` and `/404`, writes `<networkRoot>/photo-request.md` listing every folder plus the layouts-look-better-and-more-varied warning, prints the same message, and runs the frozen bundle's prepare mode so `05-design-system/tokens.yaml`, `07-build/variant-assignment.json` and `06-images/preview/<slug>.html` exist.
    - Read-only peers (sites outside the affected set) get no folders and no `photos.json`.
-3. Without `--reply` the run ends `awaiting_reply`. Relay the printed message to the operator; a later dispatch carries `reply: "done"` or `reply: "skip"`.
+3. Without `--reply` the run ends `awaiting_reply`. Relay the printed message to the operator and wait for the reply inside this same dispatch: the phase auto-advances when the dispatch ends, so a later dispatch cannot carry the reply. When the operator answers `done` or `skip`, continue at step 4 or 5 before ending.
 4. With `--reply skip`, or `--reply done` on empty folders, the gate writes an empty `photos.json` per affected site and exits ok. The build proceeds with no placeholder imagery.
 5. With `--reply done` and dropped files, run the placement lane below, write the resulting placements array to a JSON file, and rerun with `--placements <file>`. The gate validates entries (schema plus entry/target checks) and writes per-site `photos.json` with `_content_hashes`. An unresolved target, missing file or bad entry halts naming site, page and file.
 
@@ -44,7 +44,7 @@ The placement lane is agent judgment; the script only validates.
 
 - For each affected site, inspect each candidate photo next to its page: read the page markdown under `04-content/pages/` and open the no-photo render at `06-images/preview/<slug>.html` so placement matches real content, not filenames.
 - Collect used placements before choosing: read `06-images/photos.json` on every read-only peer site, then every earlier affected site in config order. Vary placements so the network does not repeat one site's mix; mix `hero-background`, `hero-image`, `section-background` and `inline` across pages and sites rather than landing on a pattern.
-- Entries name targets from the page's catalog: `hero`, a `data-section` id for `section-background`, or `<block-index>:before|after` for `inline`. Photos live at `06-images/pages/<slug>/<file>`; JPEG or WebP, longest side at most 1600px.
+- Entries name targets from the page's catalog: `hero`, a `data-section` id for `section-background`, or `<block-index>:before|after` for `inline`. One `section-background` photo per section: a second entry for the same section is ignored, so place at most one. Photos live at `06-images/pages/<slug>/<file>`; JPEG or WebP, longest side at most 1600px.
 - `alt` comes from the image's purpose in the page and is required and non-empty unless `decorative: true`; never derive it from the filename.
 - Leave unusable photos out of placements and record a one-line reason per excluded file in the run report.
 - Emit `placements` as a JSON array of `{site_id, entries: [{file, page, placement, target, decorative, alt?}]}` covering every affected site that received usable photos.
@@ -52,6 +52,6 @@ The placement lane is agent judgment; the script only validates.
 ## Output
 
 - Per-site `06-images/pages/<slug>/` drop folders, `06-images/photos.json`, `06-images/preview/`.
-- Per-site `05-design-system/tokens.yaml` and `07-build/variant-assignment.json` (reused by the build).
+- Per-site `05-design-system/tokens.yaml` and `07-build/variant-assignment.json` (the build honors the assignment verbatim and regenerates byte-identical tokens from the same persona).
 - `<networkRoot>/photo-request.md`.
 - Halts: `PHOTO_RENDERER_UNSUPPORTED`, `PHOTO_TARGET_UNRESOLVED`, `PHOTO_ENTRY_INVALID`, `PHOTO_PLACEMENT_INVALID`, plus renderer halt codes from the prepare bundle.
