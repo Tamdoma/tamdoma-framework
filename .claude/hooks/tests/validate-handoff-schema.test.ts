@@ -4326,13 +4326,6 @@ interface LeafDeclaredInputs {
 const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: '_shared', entry: 'media/resolve-assets', required: ['media_path', 'target_base_path'], optional: ['content_data_path'] },
   { skill: '_shared', entry: 'prep/parse-team-csv', required: ['csv_path'], optional: ['team_members_path', 'photos_dir'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'connectors/spawn-design-skill', required: ['handoff_path', 'output_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'finalize/write-bootstrap-log', required: ['log_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'phases/bootstrap', optional: ['_persona_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'prep/load-operator-persona', optional: ['_persona_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/idempotency-check', required: ['output_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/post-bootstrap', required: ['output_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/preflight', required: ['output_path', 'lock_path'] },
   { skill: 'admin-satellite-network-decommission', entry: 'connectors/snapshot-to-archive', required: ['network_root', 'archive_root'] },
   { skill: 'admin-satellite-network-decommission', entry: 'phases/abort', required: ['network_root'] },
   { skill: 'admin-satellite-network-decommission', entry: 'phases/cancel-pending', required: ['network_root', 'archive_root'] },

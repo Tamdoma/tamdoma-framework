@@ -6,7 +6,6 @@
 | admin-activate-partner | no_libraries | 0 | 0 | - |
 | admin-activate-workspace | no_libraries | 0 | 0 | - |
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
-| admin-bootstrap-operator-ds | no_libraries | 0 | 0 | - |
 | admin-create-resume-state | no_libraries | 0 | 0 | - |
 | admin-design-mini-blueprint | no_libraries | 0 | 0 | - |
 | admin-factory-update | no_libraries | 0 | 0 | - |
