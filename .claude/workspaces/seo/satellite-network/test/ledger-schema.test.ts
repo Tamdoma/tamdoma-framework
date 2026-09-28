@@ -57,7 +57,7 @@ function updateCycleFixture(): Record<string, unknown> {
       baseline_revision: 'b'.repeat(64),
       baseline_dist_tree_hash: 'c'.repeat(64),
       ideas: [{
-        idea: { kind: 'new_article', idea_id: 'site-1-new-1', title: 'Fixture Title', page_kind: 'blog_post', rationale: 'r' },
+        idea: { kind: 'new_article', idea_id: 'site-1-new-1', subject: 'Fixture Subject', title: 'Fixture Title', slug: 'fixture-slug', page_kind: 'blog_post', group: null, rationale: 'r' },
         outcome: { status: 'pending' },
         planned_slug: null
       }],
@@ -123,6 +123,53 @@ test('schema accepts a caps-free purchase_approval and rejects non-positive caps
   const bad = purchaseApprovalFixture();
   bad.max_network_spend = 0;
   expect(validate(fixtureLedger('0.4.0', { purchase_approval: bad })) === false, 'present caps must be positive').toBe(true);
+});
+
+function cycleWithIdea(idea: Record<string, unknown>): Record<string, unknown> {
+  const cycle = updateCycleFixture();
+  (cycle.sites as Array<Record<string, unknown>>)[0].ideas = [{
+    idea,
+    outcome: { status: 'pending' },
+    planned_slug: null
+  }];
+  return cycle;
+}
+
+function newArticleIdea(pageKind: string, group: unknown): Record<string, unknown> {
+  return {
+    kind: 'new_article',
+    idea_id: 'site-1-new-1',
+    subject: 'Fixture Subject',
+    title: 'Fixture Title',
+    slug: 'fixture-slug',
+    page_kind: pageKind,
+    group,
+    rationale: 'r'
+  };
+}
+
+test('schema accepts an article idea with a string group and a blog_post idea with null group', () => {
+  const article = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('article', 'heat-pumps'))] });
+  expect(validate(article), 'article idea with string group must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+  const blog = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('blog_post', null))] });
+  expect(validate(blog), 'blog_post idea with null group must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema rejects an article idea with null group', () => {
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('article', null))] });
+  expect(validate(ledger) === false, 'article with null group must fail validation').toBe(true);
+});
+
+test('schema rejects a blog_post idea with a string group', () => {
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('blog_post', 'heat-pumps'))] });
+  expect(validate(ledger) === false, 'blog_post with string group must fail validation').toBe(true);
+});
+
+test('schema rejects a new_article idea missing subject', () => {
+  const idea = newArticleIdea('article', 'heat-pumps');
+  delete idea.subject;
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(idea)] });
+  expect(validate(ledger) === false, 'new_article without subject must fail validation').toBe(true);
 });
 
 test('schema rejects a _schema_version outside the accepted set', () => {

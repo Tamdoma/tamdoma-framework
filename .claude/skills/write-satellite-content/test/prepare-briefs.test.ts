@@ -365,9 +365,9 @@ function allItems(repo: RepoFixture, round: number): Record<string, unknown>[] {
   );
 }
 
-function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; outcome: Record<string, unknown> }[] {
+function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; outcome: Record<string, unknown>; planned_slug: string | null }[] {
   const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
-    update_cycles: { sites: { ideas: { idea: Record<string, unknown>; outcome: Record<string, unknown> }[] }[] }[];
+    update_cycles: { sites: { ideas: { idea: Record<string, unknown>; outcome: Record<string, unknown>; planned_slug: string | null }[] }[] }[];
   };
   const cycles = ledger.update_cycles ?? [];
   return cycles[cycles.length - 1].sites[0].ideas;
@@ -639,6 +639,49 @@ describe('prepare-briefs', () => {
     expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
     expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
     expect(manifest.units.every((u) => (u.unit_id as string).startsWith('site-1/'))).toBe(true);
+  });
+
+  test('new_article brief uses the authored slug, records planned_slug and carries subject', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(1));
+    writePools(repo);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'new_article',
+              idea_id: 'idea-1',
+              subject: 'tankless water heaters',
+              title: 'Fancy Authored Title',
+              slug: 'custom-authored-slug',
+              page_kind: 'article',
+              group: 'Pipes',
+              rationale: 'fresh'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    expect(manifest.units[0].unit_id).toBe('site-1/custom-authored-slug');
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/custom-authored-slug.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect(brief.subject).toBe('tankless water heaters');
+    expect(brief.title).toBe('Fancy Authored Title');
+    expect(brief.page_kind).toBe('article');
+    expect(brief.url_path).toBe('/custom-authored-slug');
+    expect(validateBriefSchema(brief)).toBe(true);
+    const ideas = readLedgerIdeas(repo);
+    expect(ideas[0].planned_slug).toBe('custom-authored-slug');
   });
 
   test('AC4.5 two ideas on one page yield one unit', () => {

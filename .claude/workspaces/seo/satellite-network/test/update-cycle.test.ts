@@ -28,7 +28,7 @@ import {
 const hex = (ch: string): string => ch.repeat(64);
 
 function articleIdea(ideaId: string): UpdateIdea {
-  return { kind: 'new_article', idea_id: ideaId, title: 'Title ' + ideaId, page_kind: 'blog_post', rationale: 'r' };
+  return { kind: 'new_article', idea_id: ideaId, subject: 'Subject ' + ideaId, title: 'Title ' + ideaId, slug: 'slug-' + ideaId, page_kind: 'blog_post', group: null, rationale: 'r' };
 }
 
 function refreshIdea(ideaId: string): UpdateIdea {

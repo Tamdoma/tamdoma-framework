@@ -17,6 +17,19 @@
       "anchor_judgments": []
     },
     {
+      "slug": "hvac-hub",
+      "kind": "topic_hub",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-hvac-hub",
+        "body_sha256": "772579e7faec480f069652f34f86718fff118801a31119b750bcf0c5198c83ca"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "772579e7faec480f069652f34f86718fff118801a31119b750bcf0c5198c83ca",
+      "anchor_judgments": []
+    },
+    {
       "slug": "maintenance",
       "kind": "article",
       "generation": {
