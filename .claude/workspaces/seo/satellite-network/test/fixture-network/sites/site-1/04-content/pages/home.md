@@ -18,12 +18,12 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Industry Brief 12](https://www.phccweb.org/resources/industry-brief-11) for guidance 1.
+See [WQD | Permit | OSWW Type 4.02 – 4.23 GP | ADEQ](https://azdeq.gov/wqd-permit-osww-type-402-423-gp) for guidance 1.
 
-See [Plumbing Safety Note 123](https://www.cdc.gov/healthywater/plumbing-safety-note-122) for guidance 2.
+See [Inspecting Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/inspecting-your-household-septic-system) for guidance 2.
 
-See [Plumbing How-To 24](https://www.familyhandyman.com/project/plumbing-how-to-23) for guidance 3.
+See [How to Unclog a Drain | The Family Handyman](https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all) for guidance 3.
 
-See [Technical Article 21](https://www.aspe.org/pipeline/technical-article-20) for guidance 4.
+See [Online Planning Services, Permitting & Applications — City of Albuquerque](https://www.cabq.gov/planning/online-planning-permitting-applications) for guidance 4.
 
 <footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>

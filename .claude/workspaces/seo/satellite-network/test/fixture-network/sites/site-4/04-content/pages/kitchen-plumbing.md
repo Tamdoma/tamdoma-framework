@@ -18,8 +18,8 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [Plumbing Safety Note 179](https://www.cdc.gov/healthywater/plumbing-safety-note-178) for guidance 1.
+See [Septic Tank Maintenance | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_m/M113/index.html) for guidance 1.
 
-See [Plumbing Inspection Guide 94](https://www.nachi.org/plumbing-inspection-guide-93) for guidance 2.
+See [Lead Service Lines | US EPA](https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>
