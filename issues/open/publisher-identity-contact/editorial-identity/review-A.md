@@ -53,7 +53,7 @@ Re-check verdict: ready.
 
 ## Merge (slot A)
 
-Rebase target: `origin/main` = `ead88a177`. Prior reviewed head: `40ab0405b` (repair head `93510db81`). Resolved head: `7d10b8c74` (`489bc3b72` conflict-resolution amend + `7d10b8c74` merge-fixture commit). New `AKROGON_BASE`: `ead88a1771f93144035299920451266ebdd3d63d`.
+Rebase target: `origin/main` = `3a947aa30` (pushed past `ead88a177` mid-merge; rebased onto it, one doc conflict in `arch-plan-satellite-network/SKILL.md` resolved keeping upstream collision text + our identity sentences). Prior reviewed head: `40ab0405b` (repair head `93510db81`). Resolved head: `eb6171d5a`. New `AKROGON_BASE`: `3a947aa30becf2a3e9b1890527196de9173c1dee`.
 
 `git range-diff dfaefb46b..40ab0405b ead88a177..ea121f0df`: all 11 commits re-applied (10 same-patch, the rest differing only where conflicts were resolved); no dropped or duplicated patches.
 
@@ -74,9 +74,10 @@ Post-rebase repairs (both in `7d10b8c74`):
 - `readable-outbound-links` briefs: upstream's fixture briefs lacked `editorial_identity`, now required by `page-brief.schema.json`; `ed-01`/`ed-02` blocks added.
 - `network-plan.test.ts` `writeProviders`: upstream `providers.schema.json` now requires `google_business_profile`; `null` added (folded into `489bc3b72`).
 
-Checks run on `7d10b8c74` with `AKROGON_BASE=ead88a177`:
-- `hooks:parity` 17 pass; `contracts:verify` ok (pre-existing warns only); `hooks:selftest` 1880 pass; `skills:typecheck` clean.
-- `arch-plan-satellite-network` tests 91/0; `arch-define-entity` 27/0 incl. e2e 2 pass / 477 expects; `write-satellite-content` all AC5/e2e pass — only 3 `phase-close` fails remain, identical on `ead88a177` (pretool `effort-pin-missing` env noise, unrelated to this merge).
-- `arch-differentiate-satellite-anatomy` 8 fails identical on `ead88a177` (upstream fixture debt: `citations` missing `probe`), not merge-introduced.
+Checks run on `eb6171d5a` with `AKROGON_BASE=3a947aa30`:
+- `hooks:parity` 17 pass; `contracts:verify` ok (pre-existing warns only); `hooks:selftest` 1885 pass; `skills:typecheck` clean.
+- `arch-plan-satellite-network` per-file pass except 3 `appended-page-records-e2e` fails, identical on `3a947aa30` (upstream fixture debt: `citations` missing `probe` — verified in a clean clone); `arch-define-entity` 27/0 incl. e2e 2 pass / 477 expects; `write-satellite-content` all AC5/e2e pass — only 3 `phase-close` fails remain, identical on `3a947aa30` (pretool `effort-pin-missing` env noise, unrelated to this merge).
+- `arch-differentiate-satellite-anatomy` 8 fails identical on `3a947aa30` (same `probe` fixture debt), not merge-introduced.
+- Combined `bun test` invocations across skill dirs produce cross-file pollution on both base and worktree; per-directory runs are the comparison of record.
 
 Merge verdict: ready for fast-forward push to `origin/main`.
