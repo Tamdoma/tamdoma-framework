@@ -140,9 +140,10 @@ export async function applyReviewRepair(
   const networkRoot = networkArtifactRoot(networkId);
   const siteRoot = siteArtifactRoot(networkId, siteId);
   const envelope = await parseReviewEnvelope(networkRoot);
-  const entry = envelope.repairs.find(
-    (repair) => repair.unit_id === siteId && repair.kind === "assignment",
-  );
+  // Find by unit id across kinds: a non-assignment entry for this site is
+  // a REVIEW_REPAIR_INVALID rejection, not a missing entry. Chrome entries
+  // carry unit id site/chrome, so they never shadow the assignment entry.
+  const entry = envelope.repairs.find((repair) => repair.unit_id === siteId);
   if (entry === undefined) {
     throw new RepairHalt(
       "REPAIR_ENTRY_MISSING",

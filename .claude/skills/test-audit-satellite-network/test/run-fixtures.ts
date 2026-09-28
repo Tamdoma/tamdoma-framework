@@ -213,7 +213,10 @@ function walkFiles(root: string): string[] {
 }
 
 function isClosedSetSurface(path: string, source: string): boolean {
-  if (path.includes('/test/') || path.includes('/examples/') || path.includes('/fixtures/')) return false;
+  // Frozen renderer assets are byte-copies of registered live surfaces
+  // (pinned by closure.json), not independent surfaces. Without this,
+  // every freeze re-breaks discovery coverage on the copied files.
+  if (path.includes('/test/') || path.includes('/examples/') || path.includes('/fixtures/') || path.includes('/renderers/')) return false;
   return ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'].every((siteType) => source.includes(siteType));
 }
 
