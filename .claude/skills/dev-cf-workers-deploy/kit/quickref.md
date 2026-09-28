@@ -3,7 +3,7 @@
 ## Actions
 
 - `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
-- `bring_up`: bootstrap `wrangler deploy`, Workers Builds connection, triggered source build poll, `workers.dev` liveness, and strict served-sitemap verification.
+- `bring_up`: bootstrap `wrangler deploy`, Workers Builds connection, triggered source build poll, `workers.dev` liveness, and strict served-sitemap verification (skipped with reason `all_noindex` when every HTML page in `output_dir` is robots-noindexed).
 - `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget placement plus final effective CSP permission on eligible HTML at the requested staging origin.
 - `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness.
 
@@ -26,10 +26,10 @@ accounts:
     github_token_env: TAMDOMA_GITHUB_REPO_TOKEN
 ```
 
-A blueprint `deployment-intake` phase may seed `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` ahead of `prep`. The seed is intentionally partial and is not standalone schema-valid: it carries `_schema_version: "3.0.0"`, `account_label`, `repo.owner`/`repo.name` without `repo.id`, the intake-answerable `worker` fields, `builds: {}`, and `go_live.durability_model`. `prep/emit-deploy-config` supplies `repo.id`, `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes`. The seed loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid.
+A blueprint `deployment-intake` phase may seed `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` ahead of `prep`. The seed is intentionally partial and is not standalone schema-valid: it carries `_schema_version: "4.0.0"`, `account_label`, `repo.owner`/`repo.name` without `repo.id`, the intake-answerable `worker` fields, `builds: {}`, and `go_live.durability_model`. `prep/emit-deploy-config` supplies `repo.id`, `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes`. The seed loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid.
 
 ```yaml
-_schema_version: "3.0.0"
+_schema_version: "4.0.0"
 account_label: tamdoma-primary
 repo:
   owner: tamdoma
@@ -102,6 +102,6 @@ Pass `dry_run: true` to any action to produce shaped evidence without invoking W
 
 `worker.build_poll_budget_seconds` defaults to 1200 when omitted.
 
-`worker.artifact_authority` is required and fixed to `mode: canonical_build_closure` plus the current finalizer contract version. Prep writes this declaration only after `project_root` contains the byte-exact `sitemap-finalizer.cjs` and matching Astro build hook, and after `worker.build_command` resolves to a package script that invokes `astro build`. The closure is authoritative over `worker.output_dir`: Astro emits the site and sitemap, then the consumer-local finalizer is the only post-build sitemap mutator before Workers deploys that directory.
+`worker.artifact_authority` is required and fixed to `mode: canonical_build_closure` plus the current finalizer contract version. Prep writes this declaration only after `project_root` contains the byte-exact `sitemap-finalizer.cjs` and matching Astro build hook, and after `worker.build_command` resolves to a package script that invokes `astro build`. When every HTML page in the built `output_dir` is robots-noindexed the pair check is skipped with reason `all_noindex` and `finalizer_contract_version` is omitted from the stamped authority. The closure is authoritative over `worker.output_dir`: Astro emits the site and sitemap, then the consumer-local finalizer is the only post-build sitemap mutator before Workers deploys that directory.
 
 Unconfirmed non-dry-run `go_live` emits the occupied-zone cutover plan without mutation. Confirmed non-dry-run `go_live` requires `go_live.config_sync_smoke` evidence matching the configured durability model and `workers_dev_post_go_live` policy. `go_live.durability_model: api_preserved` uses REST custom-domain attach. `go_live.durability_model: config_declared` deploys a temporary go-live config and writes durable domain routes into `wrangler.jsonc` only after attach succeeds.
