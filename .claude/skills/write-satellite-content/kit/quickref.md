@@ -50,4 +50,4 @@ Leaf 11 consumes `data/page-frontmatter.schema.json`. Page front matter does not
 
 ## Fallback
 
-Normal v1 means all 14 canonical page kinds. If prompt tuning overruns, unsupported kinds halt with `UNSUPPORTED_PAGE_KIND` only after the unblocked subset covers one full sitemap for each live `site_type`: `partner_business`, `review_or_comparison`, `info_or_blog`, and `local_qa`.
+Normal v1 means all 15 canonical page kinds. If prompt tuning overruns, unsupported kinds halt with `UNSUPPORTED_PAGE_KIND` only after the unblocked subset covers one full sitemap for each live `site_type`: `partner_business`, `review_or_comparison`, `info_or_blog`, and `local_qa`.

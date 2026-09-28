@@ -18,6 +18,7 @@ Most older homes here still carry mixed copper and polybutylene runs.
 
 Technicians photograph each shutoff valve before work begins on site.
 
+<<<<<<< HEAD
 See [American Society of Plumbing Engineers](https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers) for guidance 1.
 
 See [Building Permits | Gallup, NM - Official Website](https://gallupnm.gov/779/Building-Permits) for guidance 2.
@@ -25,3 +26,12 @@ See [Building Permits | Gallup, NM - Official Website](https://gallupnm.gov/779/
 See [Liquid Waste Regulations](https://www.env.nm.gov/septic/laws-and-regulations/) for guidance 3.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+=======
+See [About WaterSense | US EPA](https://www.epa.gov/watersense/about-watersense) for guidance 1.
+
+See [Solar Water Heating Assessment Project - Understanding and Improving Effectiveness for California Households | California Energy Commission](https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness) for guidance 2.
+
+See [Managing Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/managing-your-household-septic-system) for guidance 3.
+
+<footer><a href="https://cottonwood-plumbing.example/">Replacing a Worn Anode Rod</a></footer>
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

@@ -28,7 +28,8 @@ const pageKinds = [
   'topic_hub',
   'question_detail',
   'topic_cluster',
-  'geo_cluster'
+  'geo_cluster',
+  'thank_you'
 ];
 
 const siteTypes = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
@@ -168,11 +169,11 @@ test('slot and prompt taxonomies cover the producer enum exactly', async () => {
   assert.deepEqual(Object.keys(prompts.page_kind_subjects).sort(), producerKinds);
 });
 
-test('four producer site types and all 14 page kinds build the wired shape', async () => {
+test('four producer site types and all 15 page kinds build the wired shape', async () => {
   for (const siteType of siteTypes) {
     await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
       const model = await loadModel(imageInputs({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }));
-      assert.equal(model.pages.length, 14);
+      assert.equal(model.pages.length, 15);
       assert.deepEqual(model.pages.map((page) => page.kind).sort(), [...pageKinds].sort());
       assert.equal(model.persona.id, '0123456789abcdef');
       assert.equal(model.persona.brand_name, 'Helio Check');

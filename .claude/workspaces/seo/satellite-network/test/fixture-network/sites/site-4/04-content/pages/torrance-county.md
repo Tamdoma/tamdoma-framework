@@ -18,6 +18,16 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
+<<<<<<< HEAD
 See [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html) for guidance 1.
 
 See [Building Safety & Permits FAQs — City of Albuquerque](https://www.cabq.gov/planning/planning-faqs/building-safety-faqs) for guidance 2.
+=======
+See [Uniform Plumbing Code](https://en.wikipedia.org/wiki/Uniform_Plumbing_Code) for guidance 1.
+
+See [Codes & Standards | IAPMO](https://iapmo.org/codes-standards-development) for guidance 2.
+
+See [Securing Our Water Future Water Conservation Plan](https://www.abcwua.org/wp-content/uploads/Conservation_Rebates/2037_Water_Conservation_Plan.pdf) for guidance 3.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

@@ -18,6 +18,16 @@ Gate valves stick after years of sitting open in hot garages.
 
 Soil shifts under slab lines after long dry stretches break suddenly.
 
+<<<<<<< HEAD
 See [Solar Water Heating (SWH) RERH Specification](https://www.epa.gov/system/files/documents/2024-07/renewable_energy_solar_water_heating.pdf) for guidance 1.
 
 See [Data and Information Used by WaterSense | US EPA](https://www.epa.gov/watersense/data-and-information-used-watersense) for guidance 2.
+=======
+See [Water Heater Ratings & Reviews - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/c201059/) for guidance 1.
+
+See [Water authority offers tips to avoid frozen pipes](https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/) for guidance 2.
+
+See [2021 International Plumbing Code (IPC)](https://codes.iccsafe.org/content/IPC2021P3) for guidance 3.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

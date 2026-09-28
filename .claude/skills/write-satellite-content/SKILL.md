@@ -88,7 +88,7 @@ routes:
 | `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
 | `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
 | `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
-| `targeted/page-kind-thank-you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
+| `targeted/page-kind-thank_you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
 | `targeted/repair-paragraphs` | Resolve a paragraphs repair entry: rewrite flagged paragraphs, re-judge every anchor. | A repair item of kind `paragraphs`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes | path, spec_path, repair.items | repaired body or choice file, evidence draft, rerun assembly |
 | `targeted/repair-review` | Resolve a review repair entry: meta description, methodology note, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |

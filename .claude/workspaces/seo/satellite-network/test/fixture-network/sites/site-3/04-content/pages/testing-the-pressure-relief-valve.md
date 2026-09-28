@@ -18,8 +18,20 @@ Gate valves stick after years of sitting open in hot garages.
 
 Soil shifts under slab lines after long dry stretches break suddenly.
 
+<<<<<<< HEAD
 See [Wastewater Reclamation | Pima County, AZ](https://www.pima.gov/1766/Wastewater-Reclamation) for guidance 1.
 
 See [Planning & Development Services City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+=======
+See [NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects](https://webstore.ansi.org/standards/nsf/nsfansi612010) for guidance 1.
+
+See [Planning and Conducting Lead Service Line Replacement | US EPA](https://www.epa.gov/ground-water-and-drinking-water/planning-and-conducting-lead-service-line-replacement) for guidance 2.
+
+See [Onsite Wastewater Management: A Manual for Tribes Circular 667](https://pubs.nmsu.edu/_circulars/CR667.pdf) for guidance 3.
+
+See [How to Unclog Anything — The Family Handyman](https://www.familyhandyman.com/list/how-to-unclog-anything/) for guidance 4.
+
+Hire [Testing the Pressure Relief Valve](https://cottonwood-plumbing.example/) for licensed work nearby.
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

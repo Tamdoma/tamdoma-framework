@@ -57,10 +57,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 22 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 23 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 22);
+  assert.equal(catalogued.length, 23);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);

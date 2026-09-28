@@ -18,6 +18,16 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
+<<<<<<< HEAD
 See [Before You Hire a Contractor | Arizona Registrar of Contractors](https://roc.az.gov/before-hire) for guidance 1.
 
 See [Building Safety Division — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division) for guidance 2.
+=======
+See [How to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) for guidance 1.
+
+See [Using Gray Water for Irrigation - May 31, 2006](https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html) for guidance 2.
+
+See [How to Unclog a Drain Without Harsh Chemicals | Family Handyman](https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/) for guidance 3.
+
+Hire [Snaking vs Hydro Jetting](https://cottonwood-plumbing.example/) for licensed work nearby.
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

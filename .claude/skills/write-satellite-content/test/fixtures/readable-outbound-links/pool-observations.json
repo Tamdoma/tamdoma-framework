@@ -2741,6 +2741,20 @@
       "route_key": "default",
       "source_url": "https://queries.example/slug-pools/about",
       "observed_at": "2026-09-26"
+    },
+    {
+      "value": "schedule-a-visit",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://queries.example/slug-pools/contact",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "reach-the-dispatch-desk",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://queries.example/slug-pools/contact",
+      "observed_at": "2026-09-26"
     }
   ],
   "qa_questions": [

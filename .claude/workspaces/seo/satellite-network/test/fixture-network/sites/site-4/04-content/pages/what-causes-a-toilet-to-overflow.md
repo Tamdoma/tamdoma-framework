@@ -18,6 +18,16 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
+<<<<<<< HEAD
 See [2.F Wastewater Reclamation Element | Pima County, AZ](https://www.pima.gov/2f-wastewater-reclamation-element) for guidance 1.
 
 See [Online Building Permits | Pima County, AZ](https://www.pima.gov/1141/Online-Building-Permits) for guidance 2.
+=======
+See [Fix a Leak Week | US EPA](https://www.epa.gov/watersense/fix-leak-week) for guidance 1.
+
+See [Your Drinking Water - FAQ's - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-faqs/) for guidance 2.
+
+See [Understanding Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for guidance 3.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

@@ -18,8 +18,16 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
+<<<<<<< HEAD
 See [Conservation-Rebates - CPR - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-cpr/) for guidance 1.
 
 See [How We Use Water | US EPA](https://www.epa.gov/watersense/how-we-use-water) for guidance 2.
 
 See [Protect Your Tap: A Quick Check for Lead | US EPA](https://www.epa.gov/ground-water-and-drinking-water/protect-your-tap-quick-check-lead-0) for guidance 3.
+=======
+See [Water Conservation Series: Home, Yard, Farm & Ranch](https://moraextension.nmsu.edu/documents/waterhome.pdf) for guidance 1.
+
+See [Guidelines for Testing Well Water | Drinking Water | CDC](https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html) for guidance 2.
+
+<footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

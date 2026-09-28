@@ -27,6 +27,7 @@ batch:
     question_detail: targeted/page-kind-question_detail
     topic_cluster: targeted/page-kind-topic_cluster
     geo_cluster: targeted/page-kind-geo_cluster
+    thank_you: targeted/page-kind-thank_you
     dilutor_choice: units/dilutor-choice
   repairs:
     paragraphs: targeted/repair-paragraphs

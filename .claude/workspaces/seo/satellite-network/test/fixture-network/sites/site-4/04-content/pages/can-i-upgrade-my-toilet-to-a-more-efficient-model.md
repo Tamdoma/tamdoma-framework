@@ -18,6 +18,7 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
+<<<<<<< HEAD
 See [AZ1258 Revised 04/18 Antibacterial Products in Septic Systems](https://extension.arizona.edu/sites/default/files/2024-09/az1258-2018_Antibacterial%20Products%20in%20Septic%20Systems.pdf) for guidance 1.
 
 See [Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-water-quality-report/) for guidance 2.
@@ -25,3 +26,14 @@ See [Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County 
 See [Solar Water Heaters | ENERGY STAR](https://www.energystar.gov/products/solar_water_heaters) for guidance 3.
 
 See [ARTICLE V. BACKFLOW PREVENTION AND CROSS-CONNECTION CONTROL](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow-ordinance.pdf) for guidance 4.
+=======
+See [Commercial High-efficiency Toilet Rebate City of Tucson](https://www.tucsonaz.gov/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Commercial-Toilet-Rebate) for guidance 1.
+
+See [NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components) for guidance 2.
+
+See [Albuquerque Water Authority reminds customers how to prevent frozen pipes | KRQE News 13](https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/) for guidance 3.
+
+See [About WaterSense | US EPA](https://www.epa.gov/watersense/about-watersense) for guidance 4.
+
+Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+>>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)
