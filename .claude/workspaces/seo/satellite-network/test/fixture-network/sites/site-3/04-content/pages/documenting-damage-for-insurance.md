@@ -18,8 +18,20 @@ Crews label each branch line so future service calls go faster.
 
 Technicians check the anode rod during every standard heater visit.
 
+<<<<<<< HEAD
 See [How to Unclog a Drain Without Harsh Chemicals | Family Handyman](https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/) for guidance 1.
 
 See [How to Unclog Anything — The Family Handyman](https://www.familyhandyman.com/list/how-to-unclog-anything/) for guidance 2.
+=======
+<<<<<<<< HEAD:.claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-3/04-content/pages/approach-to-sustainability.md
+A slow drain under a bathroom sink usually traces to a simple trap clog.
+
+See [Building Safety Division — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division) for guidance 1.
+========
+See [Publication No. C 07-01 Arizona Department of Environmental Quality's Guide](https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf) for guidance 1.
+>>>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices):.claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-3/04-content/pages/documenting-damage-for-insurance.md
+
+See [Tankless water heating](https://en.wikipedia.org/wiki/Tankless_water_heating) for guidance 2.
+>>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

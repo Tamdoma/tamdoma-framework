@@ -4,6 +4,7 @@
   "site_url_pattern": "https://<site_id>.fixture.test",
   "sites": {
     "site-1": {
+<<<<<<< HEAD
       "dist_tree_hash": "c314f6219e65f646917f3c5c960e4964078ca1148c073007f6d5b63e239d88d4",
       "tokens_sha256": "53b5372d1bdc3a1c68d870e433c7d022ba8beffe944b34c6d13deeea067813f2",
       "manifest_sha256": "c3cdbd1fe418878d0d8f1bf03a8268ee02ac0deb17e563c5a10ae4d1797c68cd"
@@ -22,6 +23,26 @@
       "dist_tree_hash": "3aad6a717dd5435c02b8fd9eaaa3e24804377d11ccb60cb73c8e24d323c269e0",
       "tokens_sha256": "4f56c7f915814671aebd024e4ecea59f8e7d0f8057d674fa4a60a9ad9a6b8d57",
       "manifest_sha256": "4b26bfdb3cc317b60224d1f6dcbbdb45c67b7035ea348393d55be256417e63b4"
+=======
+      "dist_tree_hash": "9b77282f0430e2e6e48b4466a7cd5a5247a35e0285b43d9ee79e2b0fee124125",
+      "tokens_sha256": "6b659e24159a4db274367b4af7e187ef506bc568d328d4e2a361b41042ed9744",
+      "manifest_sha256": "31a2c4445cbdb7bffb2628504f06ec36b4e7581684ccc1f012424802dca28937"
+    },
+    "site-2": {
+      "dist_tree_hash": "15cd451d261b07014b2899db593388b2a5badb302b475bd206f59a3288169915",
+      "tokens_sha256": "747dc819e0bf814e953949d1367109ed2180e2bb882127befa09738b1c1877bc",
+      "manifest_sha256": "6447cad3e14ecd352bae4530bd657a6f389d3638c3b86e50c2541f80665373df"
+    },
+    "site-3": {
+      "dist_tree_hash": "205705efcf174ce0297b1deabe4d1639176882c3e5939ddc3132b5804fb3089e",
+      "tokens_sha256": "bf00265a83ca184358ee9a2797dbb585d240b5451b4d41ccbba7c65a01ee7bcf",
+      "manifest_sha256": "a7600eba3ec48b09f21d995e9c517c39e08b141d5d05fbafa93904567c0b6884"
+    },
+    "site-4": {
+      "dist_tree_hash": "c0c11535762e5010bff4e6b5fe6a821a87764b5df4085c8207de6a3fa2117233",
+      "tokens_sha256": "46de6becdbc46282a6c3ee38aba095a4c386305463299a00dee2a08a1e2a4516",
+      "manifest_sha256": "d25e8dcf2af766000217659b2a740908b93932194a42c57c5944e05d5a4b2a3b"
+>>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)
     }
   }
 }

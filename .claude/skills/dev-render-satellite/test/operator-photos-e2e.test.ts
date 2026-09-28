@@ -210,7 +210,7 @@ describe("operator-photos e2e", () => {
 		);
 		expect(home1).toContain('<div class="container"><div class="bg-surface-card">');
 		// hero-image: eager img with non-empty alt
-		const founders = distPage(root, "site-2", "/founders-story");
+		const founders = distPage(root, "site-2", "/our-service-plumbers");
 		expect(founders).toContain(
 			'<img class="hero-photo" src="' +
 				href(fileOf("team.webp")) +
@@ -298,7 +298,7 @@ describe("operator-photos e2e", () => {
 		expect(gate.ok).toBe(false);
 		expect(gate.code).toBe("PHOTO_TARGET_UNRESOLVED");
 		expect(gate.message ?? "").toContain("site-2");
-		expect(gate.message ?? "").toContain("/founders-story");
+		expect(gate.message ?? "").toContain("/our-service-plumbers");
 		expect(gate.message ?? "").toContain("hall.jpg");
 		// the render never ran
 		expect(result.first.ok).toBe(false);

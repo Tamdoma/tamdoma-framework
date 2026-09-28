@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://valleyrouteplumbing.example/</loc><lastmod>2026-05-10</lastmod></url>
+<<<<<<< HEAD
   <url><loc>https://valleyrouteplumbing.example/garbage-disposal-services</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://valleyrouteplumbing.example/faucet-stop-valve-repair</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://valleyrouteplumbing.example/bidet-installation</loc><lastmod>2026-05-10</lastmod></url>
@@ -11,4 +12,18 @@
   <url><loc>https://valleyrouteplumbing.example/plumbing-emergency</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://valleyrouteplumbing.example/why-clogs-increase-when-kids-are-home</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://valleyrouteplumbing.example/never-leave-children-unattended-near-water</loc><lastmod>2026-05-10</lastmod></url>
+=======
+  <url><loc>https://valleyrouteplumbing.example/valve-maintenance</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/plumbing-fixtures-and-appliances-repair</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/water-heater-repair</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/plumbing-fixtures-and-appliances-repair/mitman</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/valve-maintenance/dunbar-spring</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/introduce-the-team</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/request-service</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/how-much-can-a-running-toilet-cost-me-in-water-bills</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/emergency-plumber-cost-breakdown-what-youll-pay-after-hours</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/how-can-you-verify-the-pricing-on-your-plumbers-bid</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/plumbing-tools-every-homeowner-should-have-on-hand</loc><lastmod>2026-05-10</lastmod></url>
+  <url><loc>https://valleyrouteplumbing.example/common-plumbing-problems-and-solutions</loc><lastmod>2026-05-10</lastmod></url>
+>>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)
 </urlset>

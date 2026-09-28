@@ -167,7 +167,7 @@ describe("dev-render-satellite e2e", () => {
 					"utf8",
 				),
 			) as { renderer_version: string };
-			expect(record.renderer_version).toBe(RENDERER_VERSION);
+			expect(record.renderer_version).toBe(CURRENT_RENDERER);
 			// Production never writes the summary; the fixture harness stages one for the audit-input view and deletes it before exit.
 			expect(
 				existsSync(

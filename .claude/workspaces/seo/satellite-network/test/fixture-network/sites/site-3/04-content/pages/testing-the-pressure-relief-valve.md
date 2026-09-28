@@ -18,8 +18,16 @@ Gate valves stick after years of sitting open in hot garages.
 
 Soil shifts under slab lines after long dry stretches break suddenly.
 
+<<<<<<< HEAD
 See [Wastewater Reclamation | Pima County, AZ](https://www.pima.gov/1766/Wastewater-Reclamation) for guidance 1.
 
 See [Planning & Development Services City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+=======
+See [WATER QUALITY PARAMETER EXPLANATION](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf) for guidance 1.
+
+See [How To Unclog a Bathtub Drain Without Chemicals | Family Handyman](https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all) for guidance 2.
+
+<footer><a href="https://cottonwood-plumbing.example/">Testing the Pressure Relief Valve</a></footer>
+>>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)

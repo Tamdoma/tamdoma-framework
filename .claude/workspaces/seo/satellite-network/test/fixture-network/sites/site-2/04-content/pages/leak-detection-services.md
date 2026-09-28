@@ -18,8 +18,16 @@ Most older homes here still carry mixed copper and polybutylene runs.
 
 Technicians photograph each shutoff valve before work begins on site.
 
+<<<<<<< HEAD
 See [ARTICLE V. BACKFLOW PREVENTION AND CROSS-CONNECTION CONTROL](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow-ordinance.pdf) for guidance 1.
 
 See [2024 UNIFORM PLUMBING CODE®](https://iapmo.org/media/2e4metna/uniform-plumbing-code.pdf) for guidance 2.
 
 See [Basic Information about Lead in Drinking Water | US EPA](https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water) for guidance 3.
+=======
+See [Building Permits | Gallup, NM - Official Website](https://gallupnm.gov/779/Building-Permits) for guidance 1.
+
+See [Do I Need a Permit? (Exemptions) City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions) for guidance 2.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+>>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)
