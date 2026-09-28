@@ -19,7 +19,7 @@ import * as fs from 'fs';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { resolveRulePath } from '../rule-path';
-import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils';
+import { parseYamlObject } from '../../frontmatter-utils';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 import { getSkillByName } from '../../skill-registry';
@@ -55,11 +55,7 @@ function readUnitSpec(specPath: string): Record<string, unknown> | null {
     }
 
     const content = fs.readFileSync(resolvedPath, 'utf-8');
-    const frontmatter = extractFrontmatter(content);
-    if (!frontmatter || isFrontmatterError(frontmatter)) {
-      return null;
-    }
-    return frontmatter;
+    return parseYamlObject(content);
   } catch {
     return null;
   }
