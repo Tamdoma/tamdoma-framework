@@ -916,13 +916,25 @@
       "title": "Uniform Plumbing Code",
       "publisher": "IAPMO",
       "source_url": "https://codes.example.com/plumbing-code",
-      "observed_at": "2026-09-26"
+      "observed_at": "2026-09-26",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://codes.example.com/plumbing-code",
+        "fetched_title": "Uniform Plumbing Code",
+        "probed_at": "2026-09-26"
+      }
     },
     {
       "url": "https://water.example.com/conservation",
       "title": "Water conservation guide",
       "source_url": "https://water.example.com/conservation",
-      "observed_at": "2026-09-26"
+      "observed_at": "2026-09-26",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://water.example.com/conservation",
+        "fetched_title": "Water conservation guide",
+        "probed_at": "2026-09-26"
+      }
     }
   ]
 }

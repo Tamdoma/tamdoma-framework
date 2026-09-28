@@ -35,9 +35,20 @@ interface ProvidersFile {
   client: { name: string; website: string };
   geographies: Array<{
     target_city: string;
-    providers: Array<{ name: string; website: { value: string; source_url: string; observed_at: string } }>;
+    providers: Array<{ name: string; website: { value: string; source_url: string; observed_at: string }; google_business_profile: unknown }>;
     ranking: { criterion: string; direction: string; evidence: Array<{ provider: string; value: number }>; order: string[] };
   }>;
+}
+
+interface Observation {
+  name: string;
+  google_business_profile: unknown;
+  [key: string]: unknown;
+}
+
+interface ObservationsFile {
+  network_id: string;
+  observations: Observation[];
 }
 
 function builtTwoCities(): ProvidersFile {
@@ -216,6 +227,81 @@ describe("operator_ranking", () => {
       expect(result.stdout).toContain("Acme Plumbing");
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("google_business_profile (plan D9)", () => {
+  const GBP_SOURCE = { source_url: "https://maps.example.com/acme-plumbing", observed_at: "2026-09-22" };
+
+  const buildWithGbp = (gbp: unknown): ProvidersFile => {
+    const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
+    observations.observations[0].google_business_profile = gbp;
+    return buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
+  };
+
+  test("null profile passes through as null", () => {
+    const file = builtTwoCities();
+    for (const geography of file.geographies) {
+      expect(geography.providers.every((p) => p.google_business_profile === null)).toBe(true);
+    }
+  });
+
+  test("maps place URL passes through", () => {
+    const gbp = { value: "https://www.google.com/maps/place/Acme+Plumbing/data=!4m7", ...GBP_SOURCE };
+    const file = buildWithGbp(gbp);
+    const acme = file.geographies[0].providers.find((p) => p.name === "Acme Plumbing");
+    expect(acme?.google_business_profile).toEqual(gbp);
+  });
+
+  test("maps search URL with api=1, query, and query_place_id passes", () => {
+    const gbp = {
+      value: "https://www.google.com/maps/search/?api=1&query=Acme+Plumbing+Austin&query_place_id=ChIJN1t_tDeuEmsRUsoyG83frY4",
+      ...GBP_SOURCE
+    };
+    const file = buildWithGbp(gbp);
+    const acme = file.geographies[0].providers.find((p) => p.name === "Acme Plumbing");
+    expect(acme?.google_business_profile).toEqual(gbp);
+  });
+
+  test.each([
+    ["generic search URL without api and place params", "https://www.google.com/maps/search/?query=Acme+Plumbing"],
+    ["missing query_place_id", "https://www.google.com/maps/search/?api=1&query=Acme+Plumbing"],
+    ["wrong host", "https://maps.google.com/maps/place/Acme+Plumbing"],
+    ["plain website URL", "https://www.acme-plumbing.example.com/gbp"]
+  ])("non-null %s halts PROVIDERS_GBP_INVALID naming the provider", (_name, value) => {
+    const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
+    observations.observations[0].google_business_profile = { value, ...GBP_SOURCE };
+    try {
+      buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
+      expect.unreachable("buildProviders should have halted");
+    } catch (error) {
+      expect(error).toBeInstanceOf(HaltError);
+      expect((error as HaltError).code).toBe("PROVIDERS_GBP_INVALID");
+      expect((error as HaltError).message).toContain("Acme Plumbing");
+    }
+  });
+
+  test("missing key halts PROVIDERS_SCHEMA_INVALID", () => {
+    const observations = structuredClone(fixture<ObservationsFile>("observations-two-cities.json"));
+    delete observations.observations[0].google_business_profile;
+    try {
+      buildProviders(observations, fixture("config-two-review-cities.json"), { minProviders: 12 });
+      expect.unreachable("buildProviders should have halted");
+    } catch (error) {
+      expect((error as HaltError).code).toBe("PROVIDERS_SCHEMA_INVALID");
+    }
+  });
+
+  test("frozen file with a non-null invalid URL fails validateProviders", () => {
+    const doc = structuredClone(builtTwoCities());
+    doc.geographies[0].providers[0].google_business_profile = { value: "https://www.bing.com/maps?q=acme", ...GBP_SOURCE };
+    try {
+      validateProviders(doc);
+      expect.unreachable("validateProviders should have halted");
+    } catch (error) {
+      expect((error as HaltError).code).toBe("PROVIDERS_GBP_INVALID");
+      expect((error as HaltError).message).toContain("Acme Plumbing");
     }
   });
 });

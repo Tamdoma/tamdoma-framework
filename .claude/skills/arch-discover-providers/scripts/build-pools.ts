@@ -59,12 +59,20 @@ interface GeoEntry extends SourcedString {
   geo_key: string;
 }
 
+interface ProbeEntry {
+  http_status: number;
+  final_url: string;
+  fetched_title: string;
+  probed_at: string;
+}
+
 interface CitationEntry {
   url: string;
   title: string;
   publisher?: string;
   source_url: string;
   observed_at: string;
+  probe: ProbeEntry;
 }
 
 interface ObservationsFile {
@@ -122,6 +130,37 @@ export class HaltError extends Error {
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const RECORD_PAGE_KINDS = ['article', 'topic_hub', 'topn_list', 'comparison'] as const;
 const GROUP_MINIMUMS = { article: { parent: 'topic_hub', min: 3 }, comparison: { parent: 'topn_list', min: 2 } } as const;
+// Plan D4: fetched-title substrings split into bot-check pages and error pages;
+// match is case-insensitive and reports the constant token.
+const BOT_CHECK_TOKENS = ['attention required', 'just a moment', 'verify you are human'];
+const ERROR_PAGE_TOKENS = ['access denied', 'forbidden', 'not found', 'page not found', '403', '404'];
+
+function citationRejection(citation: CitationEntry): string | undefined {
+  if (citation.probe.http_status < 200 || citation.probe.http_status > 299) {
+    return `http-status-${citation.probe.http_status}`;
+  }
+  const title = citation.probe.fetched_title.toLowerCase();
+  for (const token of BOT_CHECK_TOKENS) {
+    if (title.includes(token)) return `bot-check:${token}`;
+  }
+  for (const token of ERROR_PAGE_TOKENS) {
+    if (title.includes(token)) return `error-page:${token}`;
+  }
+  if (citation.probe.fetched_title === '') return 'empty-title';
+  return undefined;
+}
+
+function assertCitationsAccepted(observations: ObservationsFile): void {
+  const rejected = observations.citations
+    .map((citation) => ({ citation, reason: citationRejection(citation) }))
+    .filter((entry): entry is { citation: CitationEntry; reason: string } => entry.reason !== undefined);
+  if (rejected.length > 0) {
+    throw new HaltError(
+      'POOLS_SOURCE_REJECTED',
+      rejected.map((entry) => `${entry.citation.url} -> ${entry.reason}`).join('\n')
+    );
+  }
+}
 const scriptDir = import.meta.dir;
 const schemasDir = join(scriptDir, '..', 'schemas');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -524,7 +563,7 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
       _schema_version: '1.0.0',
       citations: observations.citations.map((entry) => ({
         url: entry.url,
-        title: entry.title,
+        title: entry.probe.fetched_title,
         ...(entry.publisher === undefined ? {} : { publisher: entry.publisher }),
         source_url: entry.url,
         observed_at: entry.observed_at
@@ -736,6 +775,7 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
       schemaInvalid(`observations network_id ${observations.network_id} does not match config ${config.network_id}`);
     }
     checkObservationsNonEmpty(observations);
+    assertCitationsAccepted(observations);
     const files = buildFiles(observations, args.outputDir, config.client.industry);
 
     for (const file of files.values()) {

@@ -248,7 +248,8 @@
         "url",
         "title",
         "source_url",
-        "observed_at"
+        "observed_at",
+        "probe"
       ],
       "properties": {
         "url": {
@@ -271,6 +272,32 @@
         "observed_at": {
           "type": "string",
           "format": "date"
+        },
+        "probe": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "http_status",
+            "final_url",
+            "fetched_title",
+            "probed_at"
+          ],
+          "properties": {
+            "http_status": {
+              "type": "integer"
+            },
+            "final_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "fetched_title": {
+              "type": "string"
+            },
+            "probed_at": {
+              "type": "string",
+              "format": "date"
+            }
+          }
         }
       }
     }

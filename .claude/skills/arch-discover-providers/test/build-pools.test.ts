@@ -30,11 +30,12 @@ interface SourcedString { value: string; source_url: string; observed_at: string
 interface SlugEntry extends SourcedString { page_kind: string; route_key: string }
 interface QuestionEntry { question: string; slug: string; group: string; source_url: string; observed_at: string }
 interface GeoEntry extends SourcedString { geo_key: string }
-interface CitationEntry { url: string; title: string; publisher?: string; source_url: string; observed_at: string }
 interface PageRecordEntry {
   subject: string; title: string; slug: string; group: string;
   page_kind: string; route_key: string; source_url: string; observed_at: string;
 }
+interface ProbeEntry { http_status: number; final_url: string; fetched_title: string; probed_at: string }
+interface CitationEntry { url: string; title: string; publisher?: string; source_url: string; observed_at: string; probe: ProbeEntry }
 
 interface ObsFile {
   network_id: string;
@@ -335,6 +336,70 @@ describe("pool smell gate (plan D)", () => {
         doc.qa_questions[index].question = `${prefix} ${tail}?`;
       }
     }, { code: "POOL_SMELL_FAILED", matches: [/pools\/qa-questions\.json/, /question/, /phrase repetition above threshold/] });
+  });
+});
+
+describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
+  const probeFor = (http_status: number, url: string, fetched_title: string): ProbeEntry => ({
+    http_status,
+    final_url: url,
+    fetched_title,
+    probed_at: "2026-09-26"
+  });
+
+  test("citation without probe halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      delete (doc.citations[0] as Record<string, unknown>).probe;
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
+
+  test("cloudflare page plus 403 plus 404 halt POOLS_SOURCE_REJECTED naming all three urls and reasons", () => {
+    expectHalt((doc) => {
+      doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Attention Required! | Cloudflare");
+      doc.citations[1].probe = probeFor(403, doc.citations[1].url, "Forbidden");
+      doc.citations.push({
+        url: "https://gone.example.com/guide",
+        title: "Local guide",
+        source_url: "https://gone.example.com/guide",
+        observed_at: "2026-09-26",
+        probe: probeFor(404, "https://gone.example.com/guide", "404 Not Found")
+      });
+    }, {
+      code: "POOLS_SOURCE_REJECTED",
+      matches: [
+        /codes\.example\.com\/plumbing-code -> bot-check:attention required/,
+        /water\.example\.com\/conservation -> http-status-403/,
+        /gone\.example\.com\/guide -> http-status-404/
+      ]
+    });
+  });
+
+  test("error-page title and empty title reject with their reasons in one halt", () => {
+    expectHalt((doc) => {
+      doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Page Not Found");
+      doc.citations[1].probe = probeFor(200, doc.citations[1].url, "");
+    }, {
+      code: "POOLS_SOURCE_REJECTED",
+      matches: [
+        /codes\.example\.com\/plumbing-code -> error-page:not found/,
+        /water\.example\.com\/conservation -> empty-title/
+      ]
+    });
+  });
+
+  test("session title never gates; frozen citations.json uses the fetched title", () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
+      doc.citations[0].title = "Attention Required!";
+      const result = runBuild(doc, validConfig(), dir);
+      expect(result.code).toBe(0);
+      const frozen = readJson<{ citations: Array<{ url: string; title: string }> }>(join(outputDir(dir), "citations.json"));
+      const entry = frozen.citations.find((citation) => citation.url === "https://codes.example.com/plumbing-code");
+      expect(entry?.title).toBe("Uniform Plumbing Code");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
