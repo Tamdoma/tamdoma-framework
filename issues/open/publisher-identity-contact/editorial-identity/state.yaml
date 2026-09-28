@@ -1,5 +1,5 @@
 slug: editorial-identity
-phase: implement
+phase: merge
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#82"
 busy_since: 
-  B: 2026-09-28T17:12:42.104Z
+  A: 2026-09-28T20:28:18.052Z
 busy_notified: 
   {}
 attempts: 
@@ -16,7 +16,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t6J
@@ -25,8 +25,8 @@ pane:
   A: wA:pCT
   B: wA:pCV
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-editorial-identity--/2026-09-28T17-07-18-295Z_01a0e8fc-3697-73c5-ad03-d7cb4ff82d43.jsonl
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-editorial-identity--/2026-09-28T20-07-14-425Z_01a0e9a0-f2f9-764d-af8a-9e843e22a5cb.jsonl
 prompted_at: 
-  B: 2026-09-28T17:12:42.104Z
+  A: 2026-09-28T20:28:18.052Z
 delivery_error: 
   {}

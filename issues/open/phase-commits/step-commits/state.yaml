@@ -1,0 +1,32 @@
+slug: step-commits
+phase: implement
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#93"
+busy_since: 
+  B: 2026-09-28T20:32:38.524Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t73
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/step-commits
+pane: 
+  A: wA:pDV
+  B: wA:pDW
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-step-commits--/2026-09-28T20-27-19-190Z_01a0e9b3-5515-73b1-9cc9-b45732781e1f.jsonl
+prompted_at: 
+  B: 2026-09-28T20:32:38.524Z
+delivery_error: 
+  {}

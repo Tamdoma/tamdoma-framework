@@ -1,9 +1,0 @@
-slug: unit-spec-yaml
-phase: plan.synthesis
-created: '2026-09-28'
-repo: framework
-debate: 'no'
-blocked-by: []
-sources:
-  - Tamdoma/tamdoma-framework#94
-  - Tamdoma/tamdoma-framework#96

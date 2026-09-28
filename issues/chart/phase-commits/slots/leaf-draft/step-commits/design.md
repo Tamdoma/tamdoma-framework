@@ -40,7 +40,9 @@ Answers 2a, 3a, 4a. Reason: no delay means no wrong names, own outputs keep oper
 
 ## Leaf architecture
 
-Owned surfaces: `hooks/infrastructure/{git-signals,git-config,git-messages,git-ops,hook-state-core,hook-state-checkpoint}.ts`, `hooks/posttool/{posttool-core,posttool-skill,posttool-git-executor,subagentstop-skill,posttool-taskstop-skill}.ts`, `workflow/scripts/{git-executor,advance-phase}.ts`, `package.json` script entry, `.claude/docs/validation.md` mentions, hook tests, `hooks/checksums.json`.
+Owned surfaces: `hooks/infrastructure/{git-signals,git-config,git-messages,git-ops,hook-state-core,hook-state-checkpoint}.ts`, `hooks/posttool/{posttool-core,posttool-skill,skill-completion,posttool-git-executor,subagentstop-skill,posttool-taskstop-skill}.ts`, `hooks/pretool/pretool-skill.ts` and `hooks/scripts/effort-evidence-reconcile.ts` completion calls, `_shared/scripts/batch-lane.ts` with affected handoff validation, producer fixtures and contracts, `.claude/settings.json` only if a hook budget changes, `workflow/scripts/{git-executor,advance-phase}.ts`, `package.json` script entry, `.claude/docs/validation.md` mentions, hook tests, `hooks/checksums.json`.
+
+Held disagreement: C proposed committing every changed file under a dispatch's `outputs.deliverable_dir`. B showed batches share one directory (`batch-lane.ts:169-195`), so that would sweep a sibling batch's work. The contract takes B's exact per-dispatch file list and keeps the directory rule only for phase handoffs that declare nothing narrower.
 
 Exclusions: no remote push. No change to phase advancement rules.
 

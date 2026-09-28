@@ -1,6 +1,13 @@
 # Implementation report: live-replay (slot B, implement passes 1-5)
 
-## Outcome: BLOCKED — #4b + #5 + #6 in flight; rehearsal found #7
+## Outcome: BLOCKED — #4b + #5 + #6 + #7 in flight; rehearsal exhausted the route
+
+Update 2026-09-28 night-4: #7 charted as variant-geometry. Rehearsal
+continued with a #7 stand-in (phase set to network-human-gate): trap
+audit zero hits, E2E 5/5 green with 5 retained traces. No further
+blocker found — every later stage is proven on the rehearsal tree.
+Resume condition: #4b release + #5/#6/#7 fixes merged, then one full
+labelled run.
 
 Update 2026-09-28 night-3: #6 charted as plan-expert-fields. Rehearsal
 continued with local stand-ins (#4b frozen patch, #5 body link, #6 Person
@@ -61,7 +68,7 @@ reopens"), this pass ends via the blocker protocol.
 - Committed head: `7ac3f1f948dddfa3e5ff59d5f8e63a4d95d21503` (N15 relative handoff paths + version pins through review gate; rehearsal stand-ins uncommitted in .temp only)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #7 (current): rendered review fails P2 on all sites (exact)
+## Blocker #7 (charted as variant-geometry, running)
 
 Rehearsal, network-review-verify gate after a green review session:
 
@@ -387,7 +394,8 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | 13 | 2b3de58 | full route to network-build; frozen 1.0.0 lacks the tight-list fix (BLOCKER #4b) |
 | R1 | rehearsal on run-13 tree | frozen patched locally: site-1 audit PASSES (#4b confirmed only site-1 blocker); site-2 audit fails body-link payload (BLOCKER #5, since charted) |
 | R2 | rehearsal cont. | #5 stand-in (planned body link inserted): all 4 per-site audits PASS; network-comparison fails QA author shape (BLOCKER #6, since charted) |
-| R3 | rehearsal cont. | #6 stand-in (Person authors): full network-build PASSES; review-prep + review session green (N15 relative handoff paths + version pins through gate, both committed); review gate finds P2 repairs on all 4 sites (BLOCKER #7) |
+| R3 | rehearsal cont. | #6 stand-in (Person authors): full network-build PASSES; review-prep + review session green (N15 relative handoff paths + version pins through gate, both committed); review gate finds P2 repairs on all 4 sites (BLOCKER #7, since charted) |
+| R4 | rehearsal cont. | #7 stand-in (phase to gate): trap audit ZERO hits; E2E 5/5 green (4 sites + STATUS) with 5 retained traces. No blocker #8 — route exhausted. |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the
@@ -397,8 +405,10 @@ blocker above. Farthest receipt-less state: `phase: content-prep`.
 
 - `api-key-in-env` scans recorded surfaces (argv, consumer settings/.env);
   the trap log is the real runtime guard (any use throws + logs).
-- E2E STATUS selector matches `render-per-site-card.ts` at HEAD; true render
-  shape proven only by the live run.
+- E2E spec proven against REAL render output in rehearsal R4 (per-site
+  home + depth-2 + missing, STATUS rows + evidence links, 5/5 green,
+  5 traces); formal C7 still needs the labelled run. A site with
+  `review: null` renders no evidence link (inherent to the contract).
 - One fault of one kind in one page (plan open limitation, preserved).
 - Research replays recorded search outputs; only WebSearch is replayed, all
   builds + log + completion are live in a real session (N9 rationale above).

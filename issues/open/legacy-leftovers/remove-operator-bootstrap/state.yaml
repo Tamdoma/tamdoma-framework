@@ -1,0 +1,32 @@
+slug: remove-operator-bootstrap
+phase: implement
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#95"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t74
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/remove-operator-bootstrap
+pane: 
+  A: wA:pDX
+  B: wA:pDY
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-remove-operator-bootstrap--/2026-09-28T20-27-23-923Z_01a0e9b3-6793-7723-8aad-c950eebf26a7.jsonl
+prompted_at: 
+  B: 2026-09-28T20:47:13.264Z
+delivery_error: 
+  {}

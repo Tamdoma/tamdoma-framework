@@ -69,3 +69,13 @@ starting; remainder redelegated as U5b per protocol).
 
 - None. AC1-AC9 all verified; the 3 failing tests are proven pre-existing at base
   and outside the configured blocking checks (parity + contracts green).
+
+## Repair round 1 (check.fix)
+
+- Before: `de5ffc48cf484513a80a573a1f0aa1956766346d` (reviewed head).
+- After: `cb4871241` + lane cherry-pick (F1 numberless fact bindings resolve;
+  `PROVIDER_LINK_WRONG_TARGET` restricted to absolute targets; unused import
+  dropped; `EMPTY_GEOGRAPHY` comments corrected). Review-A N2/N4 deferred with
+  recorded reasons (new behavior needing criteria; dead-but-harmless input).
+- Verification: F1 repro script now prints PASS; e2e 10/10; combined suites 208
+  with the same 3 pre-existing phase-close failures; parity 17/0, contracts ok.

@@ -15,3 +15,5 @@ None.
 ## Off route
 - Framework development commits. akrogon implement and merge own them.
 - Remote push. Commits stay local.
+
+Handed off 2026-09-28

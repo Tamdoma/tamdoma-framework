@@ -127,3 +127,9 @@ None for this leaf. `contact-page` is downstream of this leaf and needs no order
 ## Credentials
 
 None. All proof runs offline on fixtures; no env values to check.
+
+## Repair notes (check.fix round 1, 2026-09-28)
+
+- F1 (review-A): config schema accepts `supplied_facts: {}` but brief schema rejects it (`minProperties: 1`), and prep threads it verbatim, halting `BRIEF_SCHEMA_INVALID`. Decision: normalize-to-absent (review-A option a), not config strictness (option b). Rationale: brief 4/D5 establish tolerance of emptiness for this surface ("missing or empty fields infer nothing"); a placeholder `{}` must behave as absent everywhere rather than halt prep. Locked decisions unchanged: D5's all-optional interface and both schema versions stay as-is.
+- Mechanism: one shared `normalizeSuppliedFacts` helper (empty object or undefined becomes undefined), applied at both config-reader entries (`siteInputs`, `loadSite`), so briefJson, allowlists, and repair briefs all see the normalized value. Whitespace-only field values are out of scope (already neutered downstream; brief schema accepts them).
+- N1 (both reviews): `page-kind-about.md` allowlist provenance line ("from `persona_path`") corrected to the brief field.

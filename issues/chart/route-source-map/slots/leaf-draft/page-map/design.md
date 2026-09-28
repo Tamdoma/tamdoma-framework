@@ -29,7 +29,9 @@ Answer 3a. Reason: one source fixes both bugs and the tools cannot drift apart. 
 
 ## Leaf architecture
 
-Owned surfaces: `skills/dev-build-astro` (map script, schema, finalize and verification-gates subroutines), `skills/_shared/libraries/render-paragraph-coverage/scripts/lib/{route-pairing,data-extractor}.ts` and fixtures.
+Owned surfaces: `skills/dev-build-astro` (map writer, schema, page-assembly, finalize and verification-gates subroutines, `verification-gates.json`), `skills/_shared/libraries/render-paragraph-coverage/scripts/{verify-fixtures.ts,lib/route-pairing.ts,lib/data-extractor.ts,lib/coverage-core.ts}` and fixtures, `package.json` (B, C).
+
+Both consumers share route normalization and repository-relative source paths (B).
 
 Interface: `.page-map.json` at the built project root, consumed by `changelog-links`.
 

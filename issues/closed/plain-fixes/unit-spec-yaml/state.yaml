@@ -1,0 +1,33 @@
+slug: unit-spec-yaml
+phase: merged
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#94"
+  - "Tamdoma/tamdoma-framework#96"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t6Z
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/unit-spec-yaml
+pane: 
+  A: wA:pDK
+  B: wA:pDM
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

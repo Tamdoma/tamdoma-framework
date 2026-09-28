@@ -286,6 +286,22 @@ link plan when present. Populating the link-plan record stays sibling-owned per 
 design exclusion. Applied by unit U6 to the contract, call sites, tests, and the
 rank-item docs; U5 covers the planned-page e2e cases.
 
+## Repair notes (2026-09-28, check.fix round 1)
+
+Both initial reviews filed the same Fix: `resolveBinding` rejects bindings to real
+non-numeric dossier facts (`numbers.length === 0` fail), contradicting the documented
+`claim_bindings[]` rule for named credentials and brief criterion 5. Repair drops
+that fail so numberless bindings resolve and cover no number. Also repaired: the
+unused `CLAIM_CHECK_KIND` import in verify (review-B N1), the
+`PROVIDER_LINK_WRONG_TARGET` check firing on relative targets (review-A N1; D7 keeps
+relative-link behavior, so the check now applies to `^https?://` targets only), and
+the stale `EMPTY_GEOGRAPHY` comments in assembly/verify (review-A N3; behavior is per
+plan, comments corrected). Deferred: review-A N2 (raw-URL scan of non-dilutor
+anchors is new behavior beyond the plan's link-stripped rule; needs acceptance
+criteria, not a repair-round invention) and N4 (schema-required citation `title` is
+dead but harmless input). No criterion weakened; no passing test altered except by
+the F1 behavior change it pins.
+
 ## Open limitations
 
 - L1: the probe is point-in-time; a page can change or bot-wall after probing and the

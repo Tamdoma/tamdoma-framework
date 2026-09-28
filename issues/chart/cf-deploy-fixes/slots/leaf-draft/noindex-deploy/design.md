@@ -31,7 +31,7 @@ Answer 1a. Reason: no new setting, matches what ships, the build already checks 
 
 ## Leaf architecture
 
-Owned surfaces: `skills/dev-cf-workers-deploy/scripts/deploy-core.ts` and tests.
+Owned surfaces: `skills/dev-cf-workers-deploy/scripts/deploy-core.ts`, `scripts/libraries/contracts.ts`, `data/deploy-log.schema.json`, `data/project-deploy.schema.json`, affected fixtures and schema-version updates, tests (B).
 
 Exclusions: `dev-build-astro` sitemap finalizer stays as is.
 

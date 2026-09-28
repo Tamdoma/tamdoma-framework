@@ -1,0 +1,33 @@
+slug: noindex-deploy
+phase: implement
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#97"
+  - "Tamdoma/tamdoma-framework#102"
+busy_since: 
+  B: 2026-09-28T20:33:33.912Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t72
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/noindex-deploy
+pane: 
+  A: wA:pDS
+  B: wA:pDT
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-noindex-deploy--/2026-09-28T20-27-14-661Z_01a0e9b3-4365-71a5-9770-5847fa0ab022.jsonl
+prompted_at: 
+  B: 2026-09-28T20:33:33.912Z
+delivery_error: 
+  {}

@@ -1,0 +1,33 @@
+slug: pitch-workers-dev
+phase: merged
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#97"
+  - "Tamdoma/tamdoma-framework#102"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t71
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pitch-workers-dev
+pane: 
+  A: wA:pDQ
+  B: wA:pDR
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

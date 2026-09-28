@@ -14,3 +14,5 @@ None.
 
 ## Off route
 - Inferring an import graph inside each consumer. Foreclosed by 3a.
+
+Handed off 2026-09-28

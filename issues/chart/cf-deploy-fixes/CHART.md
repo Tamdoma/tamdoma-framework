@@ -14,3 +14,5 @@ None.
 
 ## Off route
 - Mixed-indexability sites. They keep requiring a sitemap.
+
+Handed off 2026-09-28

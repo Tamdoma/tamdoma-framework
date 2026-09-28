@@ -1,5 +1,5 @@
 slug: operator-photos
-phase: implement
+phase: check.review
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -8,25 +8,27 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#73"
 busy_since: 
-  B: 2026-09-28T17:54:13.368Z
+  A: 2026-09-28T20:41:12.048Z
 busy_notified: 
   {}
 attempts: 
   A: 0
   B: 0
 done: 
-  []
+  - B
 fix_rounds: 0
 verdict: 
-  {}
+  B: fix
 tab: wA:t6M
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/operator-photos
 pane: 
   A: wA:pCY
   B: wA:pCZ
 prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-operator-photos--/2026-09-28T20-41-08-789Z_01a0e9bf-fdb4-741a-9cf9-51746009639c.jsonl
   B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-operator-photos--/2026-09-28T17-47-14-776Z_01a0e920-c7d8-74be-8676-5a202a1b8104.jsonl
 prompted_at: 
-  B: 2026-09-28T17:54:13.368Z
+  A: 2026-09-28T20:41:12.049Z
+  B: 2026-09-28T20:41:12.659Z
 delivery_error: 
   {}

@@ -31,4 +31,4 @@ Answer 5a. Reason: nothing uses it. Foreclosed: 5b, repairing it.
 
 Owned surfaces: the skill folder, the named reference files, `hooks/checksums.json`.
 
-Dependencies: `remove-legacy-route` lands first.
+Dependencies: none. `remove-legacy-route`, which kept the runbook pin, is merged.

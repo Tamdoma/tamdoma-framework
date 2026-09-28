@@ -19,6 +19,6 @@ None apply to this leaf.
 
 ## Leaf architecture
 
-Owned surfaces: `skills/dev-cf-pages-deploy/scripts/deploy-core.ts` and its tests.
+Owned surfaces: `skills/dev-cf-pages-deploy/scripts/deploy-core.ts`, its tests, `package.json` (C).
 
 Dependencies: none.

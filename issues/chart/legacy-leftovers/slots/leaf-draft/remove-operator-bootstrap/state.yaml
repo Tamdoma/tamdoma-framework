@@ -1,8 +1,0 @@
-slug: remove-operator-bootstrap
-phase: plan.synthesis
-created: '2026-09-28'
-repo: framework
-debate: 'no'
-blocked-by: [remove-legacy-route]
-sources:
-  - Tamdoma/tamdoma-framework#95

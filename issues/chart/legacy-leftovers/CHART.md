@@ -16,3 +16,5 @@ None.
 ## Off route
 - #87, #89, #99: v1 only. Run `akrogon close Tamdoma/tamdoma-framework#<n> --by "legacy-route-retirement/remove-legacy-route <commit>"` for each when remove-legacy-route lands.
 - #91 and #103: closed 2026-09-28 (0f722250f, 400609680).
+
+Handed off 2026-09-28
