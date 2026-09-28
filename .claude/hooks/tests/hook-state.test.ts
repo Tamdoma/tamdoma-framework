@@ -294,7 +294,7 @@ blocked: false`);
     expect(getStringField(fm, 'phase'), 'phase').toBe('completed');
   });
 
-  test('final effective checkpoint approval enqueues merge exactly once', () => {
+  test('final effective checkpoint approval is idempotent on repeated calls', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
@@ -318,10 +318,9 @@ selected_extension_ids: [journey-strategy-buildout]`);
     expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(50);
     expect(getStringField(fm, 'phase'), 'effective completed phase').toBe('completed');
     const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
-      git_queue?: Array<{ action: string }>;
+      step_commits?: string[];
     };
-    const merges = (persisted.git_queue ?? []).filter((signal) => signal.action === 'merge');
-    expect(merges.length, 'merge signal count after repeated approval').toBe(1);
+    expect(persisted.step_commits ?? [], 'step commits after repeated approval').toEqual([]);
   });
 
   test('advancePhase is no-op on phase/index mismatch', () => {

@@ -48,12 +48,10 @@ const CRITICAL_HOOKS: string[] = [
   'posttool/subagentstop-skill.ts',
   'posttool/posttool-failure-skill.ts',
   'posttool/posttool-taskstop-skill.ts',
-  'posttool/posttool-git-executor.ts', // Git automation trigger
   'userprompt/userprompt-controls.ts',
   'infrastructure/git-config.ts',
-  'infrastructure/git-signals.ts',
   'infrastructure/git-ops.ts',
-  'infrastructure/git-messages.ts'
+  'infrastructure/step-commit.ts'
 ];
 
 interface TestResult {
@@ -177,7 +175,6 @@ const ENTRYPOINT_HOOKS: ReadonlySet<string> = new Set([
   'posttool/subagentstop-skill.ts',
   'posttool/posttool-failure-skill.ts',
   'posttool/posttool-taskstop-skill.ts',
-  'posttool/posttool-git-executor.ts',
   'userprompt/userprompt-controls.ts'
 ]);
 

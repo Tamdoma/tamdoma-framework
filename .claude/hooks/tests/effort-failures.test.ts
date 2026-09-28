@@ -78,8 +78,8 @@ function evidenceRecords(): EffortEvidenceRecord[] {
     .map((line) => JSON.parse(line) as EffortEvidenceRecord);
 }
 
-function gitQueueLength(): number {
-  return (readHookState(true).git_queue || []).length;
+function stepCommits(): string[] {
+  return readHookState(true).step_commits ?? [];
 }
 
 function handoffFor(logPath: string, phase?: string): ParsedHandoff {
@@ -314,7 +314,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records[0].status).toBe('verified');
     expect(records[0].dispatch_id).toBe(SESSION + ':tu-verified');
     expect(listEffortFailures()).toEqual({});
-    expect(gitQueueLength()).toBeGreaterThan(0);
+    expect(stepCommits()).not.toEqual([]);
   });
 
   test('mismatch writes an effort failure and blocks progression', () => {
@@ -335,7 +335,7 @@ describe('completeDispatch effort evidence', () => {
     expect(failures[dispatchId].phase).toBe('direct-mode');
     expect(failures[dispatchId].record_id).toBe(records[0].record_id);
     expect(readHookState(true).deferred_progressions).toBeUndefined();
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('unverified defers progression and writes no effort failure', () => {
@@ -357,7 +357,7 @@ describe('completeDispatch effort evidence', () => {
       handoff_path: dispatch.handoff_path,
       opened_at: dispatch.opened_at,
     });
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('killed worker leaves only the evidence record', () => {
@@ -375,7 +375,7 @@ describe('completeDispatch effort evidence', () => {
     expect(readHookState(true).deferred_progressions).toBeUndefined();
     const stored = readHookState(true).skill_dispatches?.[dispatch.window_key];
     expect(stored?.completed_at).not.toBeUndefined();
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('no-model-request progresses without a failure', () => {
@@ -411,7 +411,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records.length).toBe(1);
     expect(records[0].status).toBe('no-model-request');
     expect(listEffortFailures()).toEqual({});
-    expect(gitQueueLength()).toBeGreaterThan(0);
+    expect(stepCommits()).not.toEqual([]);
   });
 
   test('verified re-run clears only the matching failure entries', () => {
@@ -462,7 +462,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records[0].status).toBe('unverified');
     expect(records[0].reason).toBe('missing-evidence-input');
     expect(listEffortFailures()).toEqual({});
-    expect(gitQueueLength()).toBeGreaterThan(0);
+    expect(stepCommits()).not.toEqual([]);
   });
 
   test('sync-finished fork with an incomplete child transcript allows an unrelated dispatch', () => {
@@ -512,6 +512,6 @@ describe('completeDispatch effort evidence', () => {
     const failures = listEffortFailures();
     expect(Object.keys(failures)).toEqual([SESSION + ':tu-slot']);
     expect(failures[SESSION + ':tu-slot'].skill).toBe('meta-batch-slot-7');
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 });

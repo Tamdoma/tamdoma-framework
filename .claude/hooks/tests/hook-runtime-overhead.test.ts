@@ -60,35 +60,17 @@ test('deliverable verification rename is wired through runtime', () => {
   expect(readRepoFile('.claude/hooks/infrastructure/deliverable-verification.ts').includes('deliverable-verification-passed'), 'deliverable verification should emit renamed events').toBe(true);
 });
 
-test('posttool hooks wrap drainQueue in fail-open boundary before exitAllow', () => {
-  for (const relativePath of [
-    '.claude/hooks/posttool/posttool-skill.ts'
-  ]) {
-    const source = readRepoFile(relativePath).replace(/\r\n/g, '\n');
-    const helperIndex = source.indexOf('function drainAndExitAllow(): never');
-    const tryIndex = source.indexOf('try {\n    const gitDrainResult = drainQueue();', helperIndex);
-    const catchIndex = source.indexOf('} catch (error) {', tryIndex);
-    const exitAllowIndex = source.indexOf('exitAllow();', catchIndex);
-    const usageIndex = source.indexOf('drainAndExitAllow();', helperIndex + 1);
+test('skill-completion wraps commitStepOutputs in a fail-open boundary', () => {
+  const source = readRepoFile('.claude/hooks/posttool/skill-completion.ts').replace(/\r\n/g, '\n');
+  const callIndex = source.indexOf('commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt)');
+  const tryIndex = source.lastIndexOf('try {', callIndex);
+  const catchIndex = source.indexOf('} catch (error) {', callIndex);
+  const helperIndex = source.indexOf('commitStepOutputs({', callIndex);
 
-    expect(helperIndex >= 0, `${relativePath} should define a shared drain-and-exit helper`).toBe(true);
-    expect(tryIndex > helperIndex, `${relativePath} should call drainQueue inside helper try`).toBe(true);
-    expect(catchIndex > tryIndex, `${relativePath} should catch drainQueue failures`).toBe(true);
-    expect(exitAllowIndex > catchIndex, `${relativePath} should still reach exitAllow after drainQueue catch`).toBe(true);
-    expect(usageIndex > helperIndex, `${relativePath} should use the shared drain-and-exit helper`).toBe(true);
-  }
-});
-
-test('git-executor keeps process.exit in CLI wrapper, not drainQueue', () => {
-  const source = readRepoFile('.claude/workflow/scripts/git-executor.ts');
-  const drainStart = source.indexOf('export function drainQueue');
-  const mainStart = source.indexOf('function main(): void', drainStart);
-  const drainBody = source.slice(drainStart, mainStart);
-  const mainBody = source.slice(mainStart);
-
-  expect(drainStart >= 0 && mainStart > drainStart, 'git-executor should define drainQueue before main').toBe(true);
-  expect(!drainBody.includes('process.exit'), 'drainQueue must not call process.exit').toBe(true);
-  expect(mainBody.includes('process.exit'), 'CLI wrapper should still translate result to process.exit').toBe(true);
+  expect(callIndex >= 0, 'skill-completion should call the step-commit helper').toBe(true);
+  expect(tryIndex >= 0, 'step-commit call should sit inside a try block').toBe(true);
+  expect(catchIndex > callIndex, 'step-commit failures should be caught').toBe(true);
+  expect(helperIndex > callIndex, 'commitStepOutputs should run inside the wrapped helper').toBe(true);
 });
 
 test('settings remove no-op grep hook and extra git executor hooks', () => {
