@@ -24,6 +24,7 @@ Confirm the built site contains the configured client-link placements.
 ## Inputs
 
 - `04-content/link-plan.json`
+- `04-content/refusals.json`
 - `07-build/dist/**/*.html`
 - `satellite-network-config.json`
 
@@ -31,7 +32,8 @@ Confirm the built site contains the configured client-link placements.
 
 1. Run `scripts/check-link-payload.ts` with the handoff path.
 2. Count expected body and footer client links.
-3. Halt when any configured placement is absent.
+3. Excuse an absent placement when `04-content/refusals.json` holds a refusal for that page and target URL.
+4. Halt when any configured placement is absent without a matching refusal.
 
 ## Outputs
 

@@ -804,6 +804,22 @@ function evaluateClientLink(filePathByRoute: Map<string, string>, planned: Plann
   return positionMatches ? null : { ...planned, reason: 'planned_position_mismatch' };
 }
 
+function refusalTargets(siteRoot: string): Set<string> {
+  const path = join(siteRoot, '04-content', 'refusals.json');
+  if (!existsSync(path)) return new Set();
+  const entries = readJson<{ refusals?: unknown[] }>(path).refusals || [];
+  return new Set(entries.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const { page_slug, planned_target_url } = entry;
+    if (typeof page_slug !== 'string' || typeof planned_target_url !== 'string' || !URL.canParse(planned_target_url)) return [];
+    return [page_slug + '\n' + new URL(planned_target_url).href];
+  }));
+}
+
+function refusalKey(entry: MissingClientLink): string {
+  return entry.slug + '\n' + entry.url;
+}
+
 function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
   const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
@@ -815,16 +831,19 @@ function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
     if (route === undefined) throw new AuditHalt('CLIENT_LINK_PAYLOAD_MISSING', `${siteId}:${page.slug}: no sitemap entry`);
     return plannedClientLink(page, route);
   }).sort(compareClientLinks);
-  const missing = plannedLinks
+  const refusals = refusalTargets(siteRoot);
+  const allMissing = plannedLinks
     .map((planned) => evaluateClientLink(filePathByRoute, planned))
     .filter((entry): entry is MissingClientLink => entry !== null)
     .sort(compareClientLinks);
+  const refused = allMissing.filter((entry) => refusals.has(refusalKey(entry)));
+  const missing = allMissing.filter((entry) => !refusals.has(refusalKey(entry)));
   const checkResult: CheckResult = {
     id: 'check-link-payload',
     name: 'check link payload',
     status: missing.length === 0 ? 'pass' : 'fail',
     severity: 'critical',
-    details: stableJson({ planned: plannedLinks.length, present: plannedLinks.length - missing.length, missing }),
+    details: stableJson({ planned: plannedLinks.length, present: plannedLinks.length - allMissing.length, missing, refused }),
     evidence_paths: []
   };
   if (missing.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);

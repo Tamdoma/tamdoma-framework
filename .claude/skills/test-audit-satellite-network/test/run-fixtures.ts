@@ -647,6 +647,28 @@ const expectedClientLinkMissing: Record<ClientLinkFailureScenario, ClientLinkMis
   'url-mismatch': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')]
 };
 
+interface RefusalInput {
+  page_slug: string;
+  planned_target_url: string;
+}
+
+function writeRefusals(siteRoot: string, entries: RefusalInput[]): void {
+  writeJson(join(siteRoot, '04-content', 'refusals.json'), {
+    _schema_version: '1.0.0',
+    iso_timestamp: '2026-05-09T00:00:00.000Z',
+    refusals: entries.map((entry) => ({
+      page_slug: entry.page_slug,
+      planned_anchor: 'Client',
+      planned_position: 'body',
+      planned_target_url: entry.planned_target_url,
+      reason: 'no_natural_host',
+      candidate_section_excerpt: '',
+      probe_response: null,
+      weaver_recommended_action: 'proceed_without_link'
+    }))
+  });
+}
+
 function makeClientLinkSite(scenario: ClientLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2 });
   writeLinkPlan(siteRoot, 'site-1', [
@@ -699,7 +721,7 @@ async function clientLinkPassCase(): Promise<CaseResult> {
     overall_status: string;
   };
   const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
-  const details = JSON.parse(check?.details || '{}') as { planned?: number; present?: number; missing?: object[] };
+  const details = JSON.parse(check?.details || '{}') as { planned?: number; present?: number; missing?: object[]; refused?: object[] };
   return {
     name: 'client-link all-present evidence and home alias',
     status: readiness.overall_status === 'pass'
@@ -708,14 +730,16 @@ async function clientLinkPassCase(): Promise<CaseResult> {
       && details.planned === 2
       && details.present === 2
       && details.missing?.length === 0
+      && details.refused?.length === 0
       ? 'pass'
       : 'fail'
   };
 }
 
-async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promise<CaseResult> {
+async function clientLinkFailureCase(scenario: ClientLinkFailureScenario, refusals: RefusalInput[] = []): Promise<CaseResult> {
   reset();
   const siteRoot = makeClientLinkSite(scenario);
+  if (refusals.length > 0) writeRefusals(siteRoot, refusals);
   try {
     await runPerSite(perSiteHandoff('site-1', siteRoot));
     return { name: `client-link ${scenario}`, status: 'fail' };
@@ -728,7 +752,7 @@ async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promi
     }>(join(siteRoot, '08-audit.failed.event-0', 'deploy-readiness.json'));
     const check = readiness.checks[0];
     const expectedMissing = expectedClientLinkMissing[scenario];
-    const expectedDetails = stableJson({ planned: 2, present: 2 - expectedMissing.length, missing: expectedMissing });
+    const expectedDetails = stableJson({ planned: 2, present: 2 - expectedMissing.length, missing: expectedMissing, refused: [] });
     const matches = [
       readiness.overall_status === 'fail',
       readiness.halt_code === 'CLIENT_LINK_PAYLOAD_MISSING',
@@ -744,6 +768,36 @@ async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promi
       status: matches ? 'pass' : 'fail'
     };
   }
+}
+
+async function clientLinkRefusedCase(): Promise<CaseResult> {
+  reset();
+  writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const siteRoot = makeClientLinkSite('one-missing');
+  writeRefusals(siteRoot, [{ page_slug: 'page-2', planned_target_url: clientLinkNestedUrl }]);
+  try {
+    const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
+      checks: Array<{ id: string; status: string; details: string }>;
+      overall_status: string;
+    };
+    const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
+    return {
+      name: 'client-link refused placement excused',
+      status: readiness.overall_status === 'pass'
+        && check?.status === 'pass'
+        && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] })
+        ? 'pass'
+        : 'fail'
+    };
+  } catch (error) {
+    if (!(error instanceof AuditHalt)) throw error;
+    return { name: 'client-link refused placement excused', status: 'fail' };
+  }
+}
+
+async function clientLinkWrongTargetCase(): Promise<CaseResult> {
+  const result = await clientLinkFailureCase('one-missing', [{ page_slug: 'page-2', planned_target_url: 'https://client.example/other-path' }]);
+  return { ...result, name: 'client-link refusal wrong target still fails' };
 }
 
 function qaSchema(authorType: 'Person' | 'Organization', authorName: string, question: string, authorUrl: string, includeAnswer: boolean): string {
@@ -2149,6 +2203,8 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkFailureCase('wrong-position'));
   results.push(await clientLinkFailureCase('raw-markdown'));
   results.push(await clientLinkFailureCase('url-mismatch'));
+  results.push(await clientLinkRefusedCase());
+  results.push(await clientLinkWrongTargetCase());
 
   results.push(await expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
