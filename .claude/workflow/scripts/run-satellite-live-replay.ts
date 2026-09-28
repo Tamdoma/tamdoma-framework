@@ -83,6 +83,7 @@ const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
 const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
 const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
+const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
 const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const E2E_SCRIPT_NAME = 'test:e2e:satellite-live-replay';
@@ -199,6 +200,13 @@ function runBun(argv: string[], cwd: string, label: string): SpawnResult {
     throw new Error(label + ' failed (exit ' + result.code + '): ' + result.stderr.slice(0, 2000));
   }
   return result;
+}
+
+// The session lease admits one orchestrating session per checkout: every
+// launcher owns it alone for its whole life, then releases it so the next
+// launcher can take it. Always safe (exit 0 whether held or not).
+function releaseLease(consumerRoot: string): void {
+  runBun([RELEASE_LEASE_SCRIPT], consumerRoot, 'release-session-lease');
 }
 
 function runNpm(argv: string[], cwd: string, extraEnv: Record<string, string>): SpawnResult {
@@ -494,8 +502,11 @@ async function launchChecked(launch: { consumer: string; prompt: string; model: 
 }
 
 // Slot sessions: meta-batch-slot-N renders the worker named in the batch
-// handoff; claude -p serializes in-session Skill calls, so genuine overlap
-// needs one launcher process per slot (batch-lane-trace precedent).
+// handoff. One launcher process per slot (claude -p serializes in-session
+// Skill calls), but launched SEQUENTIALLY with a lease release between:
+// the session lease admits one orchestrating session per checkout, so
+// concurrent launchers refuse each other at PreToolUse. Overlap is not a
+// live-replay criterion (batch-lane-trace proves it; C8 reuses that proof).
 async function runBatchPhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
@@ -514,17 +525,18 @@ async function runBatchPhase(
   }
   const poolSize = slotPoolSize(consumer.root);
   const launched = Math.min(handoffFiles.length, poolSize);
-  const launches = handoffFiles.slice(0, launched).map((file, i) => {
+  const records: SessionRecord[] = [];
+  for (const [i, file] of handoffFiles.slice(0, launched).entries()) {
     const slot = 'meta-batch-slot-' + (i + 1);
     const pin = readPinnedTier(consumer.root, slot);
-    return launchChecked({
+    records.push(await launchChecked({
       consumer: consumer.root,
       prompt: skillPrompt(slot, repoRel(consumer.root, path.join(handoffDirAbs, file))),
       model: pin.model,
       effort: pin.effort,
-    });
-  });
-  const records = await Promise.all(launches);
+    }));
+    releaseLease(consumer.root);
+  }
   sessions.push(...records);
   records.forEach((record, i) => {
     const slot = 'meta-batch-slot-' + (i + 1);
@@ -566,6 +578,7 @@ async function runRepairSession(
     model: pin.model,
     effort: pin.effort,
   });
+  releaseLease(consumer.root);
   sessions.push(record);
   const dispatch = record.dispatches.find((d) => d.skill === slot);
   if (!dispatch) throw new Error(phaseName + ' repair: no ' + slot + ' dispatch captured');
@@ -853,6 +866,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
       model: researchPin.model,
       effort: researchPin.effort,
     });
+    releaseLease(consumer.root);
     sessions.push(record);
     const dispatch = record.dispatches.find((d) => d.skill === RESEARCH_SKILL);
     if (!dispatch) throw new Error('network-research: no ' + RESEARCH_SKILL + ' dispatch captured');
