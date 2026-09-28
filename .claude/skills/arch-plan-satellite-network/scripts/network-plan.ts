@@ -230,6 +230,7 @@ interface PeerPlanState {
   drawnPageCount: number;
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
+  recordIds: Set<string>;
 }
 
 interface AffectedPlanState {
@@ -275,7 +276,9 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   return {
     drawnPageCount: sitemap.pages.length - appendedSlugs.size,
     drawnAnchors,
-    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament }
+    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
+    // old peer pages may carry no record_id; a missing key means no exclusion.
+    recordIds: new Set(sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined))
   };
 }
 
@@ -545,12 +548,17 @@ async function planSites(
   const perSite = new Map<string, AffectedPlanState>();
   const peers = new Map<string, PeerPlanState>();
   const blacklist: BlacklistCell[] = [];
+  // Record ids are one-use-per-network (D10): peer frozen pages plus every
+  // record id drawn by earlier affected sites in config order are excluded.
+  const peerRecordIds = new Set<string>();
+  const drawnRecordIds = new Set<string>();
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
     if (!affectedSet.has(siteId)) {
       const peer = peerState(ledger, cli.artifactRoot, siteId);
       peers.set(siteId, peer);
       blacklist.push(peer.personaCell);
+      for (const recordId of peer.recordIds) peerRecordIds.add(recordId);
       continue;
     }
     const site = effectiveSite(config, siteId);
@@ -586,8 +594,12 @@ async function planSites(
         seed,
         persona_path: personaTmpPath,
         providers_path: join(cli.artifactRoot, '00-network', 'providers.json'),
-        pool_paths: planPoolPaths(cli.artifactRoot, geography)
+        pool_paths: planPoolPaths(cli.artifactRoot, geography),
+        excluded_record_ids: [...peerRecordIds, ...drawnRecordIds]
       }) as Sitemap;
+      for (const page of drawnSitemap.pages) {
+        if (page.record_id !== undefined) drawnRecordIds.add(page.record_id);
+      }
 
       const snapshot = await currentSnapshot(networkId, siteId);
       const snapshotSitemap = snapshot === null

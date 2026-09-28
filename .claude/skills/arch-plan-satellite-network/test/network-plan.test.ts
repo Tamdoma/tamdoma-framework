@@ -8,6 +8,8 @@ import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo
 import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { networkPoolPaths, geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -138,6 +140,10 @@ function writeSizedPools(config: FullConfig): void {
   let qaQuestionNeed = 0;
   let qaTopicNeed = 0;
   const geoScopeNeed = new Map<string, number>();
+  // page-record needs keep per-site section/child counts: sites share the file
+  // and draw disjoint records, so the pool is sized to the summed sections and
+  // to children per group at the ratio minimums (never below).
+  const pageRecordNeeds: Array<{ section: PageKind; child: PageKind; sectionNeed: number; childNeed: number }> = [];
   let localQaSites = 0;
   for (const site of config.sites as TestSite[]) {
     const geo = geography(config, site);
@@ -150,7 +156,8 @@ function writeSizedPools(config: FullConfig): void {
       providers_path: join(artifactRoot, '00-network', 'providers.json'),
       pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
     };
-    for (const need of requiredPoolCounts(input, refs.get(site.site_id)! as never)) {
+    const needs = requiredPoolCounts(input, refs.get(site.site_id)! as never);
+    for (const need of needs) {
       if (need.pool === 'slug') {
         const key = need.page_kind + '/' + need.route_key;
         slugNeeds.set(key, Math.max(slugNeeds.get(key) ?? 0, need.count));
@@ -166,6 +173,17 @@ function writeSizedPools(config: FullConfig): void {
         qaTopicNeed = need.count;
       } else if (need.pool === 'qa_geo_scopes') {
         geoScopeNeed.set(geoKey(geo), Math.max(geoScopeNeed.get(geoKey(geo)) ?? 0, need.count));
+      }
+    }
+    const recordCount = (kind: PageKind): number =>
+      needs.find((need) => need.pool === 'page_records' && need.page_kind === kind)?.count ?? 0;
+    for (const pair of [
+      { section: 'topic_hub', child: 'article' },
+      { section: 'topn_list', child: 'comparison' }
+    ] as const) {
+      const sectionNeed = recordCount(pair.section);
+      if (sectionNeed > 0) {
+        pageRecordNeeds.push({ section: pair.section, child: pair.child, sectionNeed, childNeed: recordCount(pair.child) });
       }
     }
   }
@@ -190,6 +208,54 @@ function writeSizedPools(config: FullConfig): void {
     }));
     writeJson(join(poolsDir, 'qa-questions.json'), { questions });
   }
+  const pageRecords = buildFixturePageRecords(pageRecordNeeds);
+  writeJson(join(poolsDir, 'page-records.json'), { _schema_version: '1.0.0', records: pageRecords, sources: ['https://fixture.example/records'] });
+}
+
+// One group per summed section need; children fill each group at the 3:1/2:1
+// minimum or the worst per-site child-per-section ratio, whichever is higher,
+// so a site drawing last still finds a feasible joint selection.
+function buildFixturePageRecords(
+  needs: Array<{ section: PageKind; child: PageKind; sectionNeed: number; childNeed: number }>
+): PageRecord[] {
+  const records: PageRecord[] = [];
+  const pairs: Array<{ section: 'topic_hub'; child: 'article' } | { section: 'topn_list'; child: 'comparison' }> = [
+    { section: 'topic_hub', child: 'article' },
+    { section: 'topn_list', child: 'comparison' }
+  ];
+  for (const pair of pairs) {
+    const ratio = pair.child === 'article' ? 3 : 2;
+    const sitesNeeds = needs.filter((entry) => entry.section === pair.section);
+    const groupCount = sitesNeeds.reduce((sum, entry) => sum + entry.sectionNeed, 0);
+    const childrenPerGroup = sitesNeeds.reduce(
+      (max, entry) => Math.max(max, Math.ceil(entry.childNeed / entry.sectionNeed)),
+      ratio
+    );
+    for (let group = 0; group < groupCount; group += 1) {
+      const groupName = pair.section + '-group-' + String(group);
+      records.push({
+        record_id: 'fixture-' + pair.section + '-' + String(group),
+        subject: 'fixture ' + pair.section + ' ' + String(group),
+        title: 'Fixture ' + pair.section.replace(/_/g, ' ') + ' ' + String(group),
+        slug: 'fixture-' + pair.section.replace(/_/g, '-') + '-' + String(group),
+        group: groupName,
+        page_kind: pair.section,
+        route_key: 'default'
+      });
+      for (let i = 0; i < childrenPerGroup; i += 1) {
+        records.push({
+          record_id: 'fixture-' + pair.child + '-' + String(group) + '-' + String(i),
+          subject: 'fixture ' + pair.child + ' ' + String(group) + ' ' + String(i),
+          title: 'Fixture ' + pair.child + ' ' + String(group) + ' ' + String(i),
+          slug: 'fixture-' + pair.child + '-' + String(group) + '-' + String(i),
+          group: groupName,
+          page_kind: pair.child,
+          route_key: 'default'
+        });
+      }
+    }
+  }
+  return records;
 }
 
 function writeProviders(config: FullConfig): void {
@@ -429,6 +495,54 @@ test('no expert fields leaves every question_detail author an Organization witho
   }
 });
 
+test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'info_or_blog', 'Evanston'),
+    testSite('site-3', 'info_or_blog', 'Naperville')
+  ]);
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const site1SitemapBytes = readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'));
+  const recordIds = (bytes: Buffer): Set<string> =>
+    new Set(
+      (JSON.parse(bytes.toString('utf8')) as { pages: Array<{ record_id?: string }> }).pages
+        .map((page) => page.record_id)
+        .filter((id): id is string => id !== undefined)
+    );
+  const site1Ids = recordIds(site1SitemapBytes);
+  expect(site1Ids.size > 0, 'site-1 should hold drawn record_ids').toBe(true);
+  const poolPath = join(poolsDir, 'page-records.json');
+  const poolBytes = readFileSync(poolPath);
+  await pushCycle('cycle-1', [
+    { site_id: 'site-2', state: 'open', ideas: [] },
+    { site_id: 'site-3', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')).equals(site1SitemapBytes), 'the unaffected peer keeps its sitemap byte-identical').toBe(true);
+  const site2Ids = recordIds(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json')));
+  const site3Ids = recordIds(readFileSync(join(artifactRoot, 'site-3', '03-ia/sitemap.json')));
+  expect(site2Ids.size > 0 && site3Ids.size > 0, 'both affected sites should draw record-backed pages').toBe(true);
+  for (const id of site2Ids) {
+    expect(!site1Ids.has(id), 'site-2 must not redraw a peer record: ' + id).toBe(true);
+  }
+  for (const id of site3Ids) {
+    expect(!site1Ids.has(id), 'site-3 must not redraw a peer record: ' + id).toBe(true);
+    expect(!site2Ids.has(id), 'site-3 must not redraw a site-2 record: ' + id).toBe(true);
+  }
+  for (const id of site2Ids) {
+    expect(!site3Ids.has(id), 'site-2 must not redraw a site-3 record: ' + id).toBe(true);
+  }
+  const before = artifactBytes();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const after = artifactBytes();
+  expect(after.size === before.size, 'a rerun should write the same file set').toBe(true);
+  for (const [path, bytes] of before) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
+  }
+  expect(readFileSync(poolPath).equals(poolBytes), 'the planner must not write the frozen record pool').toBe(true);
+});
+
 test('one-site network runs clean', async () => {
   const configPath = await setupNetwork(testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]));
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -452,11 +566,11 @@ test('a slug pool too small halts mid-loop with a failed entry naming the site',
 });
 
 test('a drawn archetype without its slug pool halts SLUG_POOL_MISSING', async () => {
-  const config = testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]);
+  const config = testConfig([testSite('site-1', 'partner_business', 'Chicago')]);
   const configPath = await setupNetwork(config);
   const probe = JSON.parse(readFileSync(join(project.root, 'probe', 'site-1', 'persona.json'), 'utf8')) as Persona;
   const archetype = probe.brand_archetype;
-  rmSync(join(poolsDir, 'slug-pools', 'article', archetype + '.json'), { force: true });
+  rmSync(join(poolsDir, 'slug-pools', 'service', archetype + '.json'), { force: true });
   const error = await planError(configPath);
   const details = (error as { details?: Record<string, string | number> }).details ?? {};
   expect(error.message.includes('SLUG_POOL_MISSING') && details.route_key === archetype, 'the halt should name the drawn archetype route key, got: ' + error.message + ' ' + JSON.stringify(details)).toBe(true);
@@ -520,10 +634,9 @@ test('changed pools after a published snapshot halt PLAN_DRIFT before renames', 
   await publishAll(twoCityConfig, 'rev-1');
   await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
   const sitemapBefore = readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
-  const probe = JSON.parse(readFileSync(join(project.root, 'probe', 'site-1', 'persona.json'), 'utf8')) as Persona;
-  const poolPath = join(poolsDir, 'slug-pools', 'article', probe.brand_archetype + '.json');
-  const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { slugs: string[] };
-  pool.slugs = pool.slugs.map((slug) => slug + '-moved');
+  const poolPath = join(poolsDir, 'page-records.json');
+  const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<{ slug: string }> };
+  pool.records = pool.records.map((record) => ({ ...record, slug: record.slug + '-moved' }));
   writeJson(poolPath, pool);
   const error = await planError(configPath);
   expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);

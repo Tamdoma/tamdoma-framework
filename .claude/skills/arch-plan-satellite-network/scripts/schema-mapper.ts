@@ -43,6 +43,9 @@ export interface SitemapPage {
   question_text?: string;
   topic_slug?: string;
   geo_scope?: string;
+  record_id?: string;
+  subject?: string;
+  group?: string;
 }
 
 export interface Sitemap {
