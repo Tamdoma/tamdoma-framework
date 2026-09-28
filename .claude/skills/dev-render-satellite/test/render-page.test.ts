@@ -69,6 +69,25 @@ describe('markdown body', () => {
     expect(html).toContain('class="text-role-link"');
     expect(html).toContain('href="https://x.example/"');
   });
+
+  test('tight list items emit no <p> tags and stay balanced', () => {
+    const html = markdownBodyToHtml('- **A** b c.\n- **D** e f.\n');
+    expect(html).toContain('<li class="text-role-body">');
+    expect(html).not.toMatch(/<li[^>]*>[\s\S]*?<p[\s>]/);
+    const opens = (html.match(/<p[\s>]/g) ?? []).length;
+    const closes = (html.match(/<\/p>/g) ?? []).length;
+    expect(opens).toBe(closes);
+  });
+
+  test('loose list items wrap paragraphs in <p> and stay balanced', () => {
+    const html = markdownBodyToHtml('- **A** b c.\n\n- **D** e f.\n');
+    expect(html).toContain('<li class="text-role-body">');
+    expect(html).toContain('<p class="text-role-body">');
+    const opens = (html.match(/<p[\s>]/g) ?? []).length;
+    const closes = (html.match(/<\/p>/g) ?? []).length;
+    expect(opens).toBe(closes);
+    expect(opens).toBe(2);
+  });
 });
 
 describe('404 page', () => {

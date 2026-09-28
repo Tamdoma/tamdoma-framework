@@ -78,7 +78,7 @@ export function assertNoRawHtml(body: string, urlPath: string): void {
 /** markdown-it renderer with carrier classes applied at emission time. */
 export function markdownBodyToHtml(body: string): string {
   const md = new MarkdownIt({ html: false, linkify: false });
-  md.renderer.rules.paragraph_open = () => '<p class="text-role-body">';
+  md.renderer.rules.paragraph_open = (tokens, idx) => (tokens[idx].hidden ? '' : '<p class="text-role-body">');
   const tagAt = (tokens: Parameters<typeof md.renderer.renderToken>[0], idx: number): string => (tokens[idx] as { tag: string }).tag;
   md.renderer.rules.heading_open = (tokens, idx) => '<' + tagAt(tokens, idx) + ' class="text-role-heading">';
   md.renderer.rules.list_item_open = () => '<li class="text-role-body">';
