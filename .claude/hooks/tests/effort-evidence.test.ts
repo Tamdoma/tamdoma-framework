@@ -286,14 +286,33 @@ describe('buildForkEvidence', () => {
     const transcriptPath = writeTranscript([entry]);
     expect(buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta()).status).toBe('mismatch');
   });
+
+  test('assistant entry missing model is mismatch', () => {
+    const entry = forkAssistant();
+    delete ((entry.message as { model?: unknown }).model);
+    const transcriptPath = writeTranscript([entry]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('model-mismatch');
+  });
+
+  test('assistant entry missing version is mismatch', () => {
+    const entry = forkAssistant();
+    delete (entry as { version?: unknown }).version;
+    const transcriptPath = writeTranscript([entry]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('host-version-below-floor');
+  });
 });
 
 describe('waitForForkComplete', () => {
   // Regression for the PostToolUse early-stop drain: a SubagentStop arrives
   // before the forked receipt binds the agent, the stop is held, and the drain
   // completes the dispatch while the child transcript is still mid-flush.
-  // Without the wait the record lands unverified and setEffortFailure blocks
-  // every later Skill call in the session (the pooled-slot poisoning).
+  // Without the wait the record lands unverified, which defers only this
+  // dispatch's progression; the wait keeps the window short so the log's
+  // progression applies in the same run instead of on reconcile.
   test('held stop drains verified once the transcript closes with end_turn', () => {
     const transcriptPath = writeTranscript([
       { type: 'user', agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: 'go' } },

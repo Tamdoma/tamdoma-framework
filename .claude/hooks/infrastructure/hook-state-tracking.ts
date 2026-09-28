@@ -521,6 +521,48 @@ export function takeDeferredProgression(dispatchId: string): DeferredProgression
   });
 }
 
+// A verified re-run retires without applying older deferred progressions for
+// the same skill (case-insensitive), phase (resolved per entry from its
+// handoff file, direct-mode when absent) and handoff path. Returns the count
+// retired; the current dispatch's own entry is never retired here.
+export function takeDeferredProgressionsForRerun(
+  skill: string,
+  phase: string,
+  handoffPath: string | null,
+  exceptDispatchId: string
+): number {
+  return mutateHookStateStrict((state) => {
+    const progressions = state.deferred_progressions;
+    if (!progressions) return 0;
+    let retired = 0;
+    for (const [dispatchId, progression] of Object.entries(progressions)) {
+      if (dispatchId === exceptDispatchId
+        || progression.skillName.toLowerCase() !== skill.toLowerCase()) {
+        continue;
+      }
+      const entryPhase = progression.handoff_path !== null
+        ? parseHandoffFile(progression.handoff_path)?.handoff.phase ?? 'direct-mode'
+        : 'direct-mode';
+      if (entryPhase !== phase) {
+        continue;
+      }
+      const entryHandoff = progression.handoff_path !== null
+        ? normalizeRepoRelative(progression.handoff_path)
+        : null;
+      const runHandoff = handoffPath !== null ? normalizeRepoRelative(handoffPath) : null;
+      if (entryHandoff !== runHandoff) {
+        continue;
+      }
+      delete progressions[dispatchId];
+      retired += 1;
+    }
+    if (Object.keys(progressions).length === 0) {
+      delete state.deferred_progressions;
+    }
+    return retired;
+  });
+}
+
 export function closeDeclaredOutputWindow(normalizedHandoffPath: string): void {
   mutateHookStateStrict((state) => {
     if (!state.active_declared_output_windows) return;
