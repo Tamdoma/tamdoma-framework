@@ -266,6 +266,7 @@ function planSites(config: NetworkConfig): SitePlan[] {
       site_type: site.site_type as SiteType,
       seed,
       archetype_blacklist: blacklist,
+      identity_blacklist: [],
       pool_paths: bogusPoolPaths
     };
     const cell = assignPersonaCell(inputs);

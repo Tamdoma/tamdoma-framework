@@ -58,7 +58,7 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
 assertTest("skill scaffold exposes 21 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 21);
+  assert.equal(catalogued.length, 22);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
