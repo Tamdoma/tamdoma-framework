@@ -446,75 +446,73 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
   geoFile('neighborhoods', 'neighborhoods', 'neighborhoods', geoGroups(observations.neighborhoods));
   geoFile('qa-geo-scopes', 'qa-geo-scopes', 'scopes', geoGroups(observations.qa_geo_scopes));
 
-  if (observations.page_records.length > 0) {
-    const bans = loadPoolSmellBans();
-    const records: PageRecord[] = [];
-    const seenSlugs = new Map<string, string>();
-    const seenTitles = new Map<string, string>();
-    const parentGroups = { topic_hub: new Set<string>(), topn_list: new Set<string>() };
-    const childGroups = { article: new Map<string, { count: number; slug: string }>(), comparison: new Map<string, { count: number; slug: string }>() };
-    for (const entry of observations.page_records) {
-      try {
-        assertValidPageRecord({ ...entry, record_id: entry.slug }, bans);
-      } catch (error) {
-        entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
-      }
-      if (!(RECORD_PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
-        entryError(`page_records ${entry.slug} ${entry.page_kind}`, 'page_kind is not a record page kind');
-      }
-      if (entry.route_key !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(entry.route_key)) {
-        entryError(`page_records ${entry.slug} route_key ${entry.route_key}`, 'route_key is not default or a BRAND_ARCHETYPES entry');
-      }
-      const slugKey = entry.slug.toLowerCase();
-      if (seenSlugs.has(slugKey)) entryError(`page_records ${entry.slug}`, `record slug duplicates ${seenSlugs.get(slugKey)} case-insensitively`);
-      seenSlugs.set(slugKey, entry.slug);
-      const titleKey = entry.title.toLowerCase();
-      if (seenTitles.has(titleKey)) entryError(`page_records ${entry.slug}`, `record title duplicates ${seenTitles.get(titleKey)} case-insensitively`);
-      seenTitles.set(titleKey, entry.title);
-      if (entry.page_kind === 'topic_hub' || entry.page_kind === 'topn_list') parentGroups[entry.page_kind].add(entry.group);
-      if (entry.page_kind === 'article' || entry.page_kind === 'comparison') {
-        const bucket = childGroups[entry.page_kind];
-        const group = bucket.get(entry.group);
-        if (group === undefined) bucket.set(entry.group, { count: 1, slug: entry.slug });
-        else group.count += 1;
-      }
-      records.push({
-        record_id: entry.slug,
-        subject: entry.subject,
-        title: entry.title,
-        slug: entry.slug,
-        group: entry.group,
-        page_kind: entry.page_kind,
-        route_key: entry.route_key
-      });
+  const bans = loadPoolSmellBans();
+  const records: PageRecord[] = [];
+  const seenSlugs = new Map<string, string>();
+  const seenTitles = new Map<string, string>();
+  const parentGroups = { topic_hub: new Set<string>(), topn_list: new Set<string>() };
+  const childGroups = { article: new Map<string, { count: number; slug: string }>(), comparison: new Map<string, { count: number; slug: string }>() };
+  for (const entry of observations.page_records) {
+    try {
+      assertValidPageRecord({ ...entry, record_id: entry.slug }, bans);
+    } catch (error) {
+      entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
     }
-    for (const [childKind, { parent, min }] of Object.entries(GROUP_MINIMUMS)) {
-      const children = childGroups[childKind as keyof typeof childGroups];
-      const parents = parentGroups[parent as keyof typeof parentGroups];
-      for (const [group, { count, slug }] of children) {
-        if (!parents.has(group)) {
-          entryError(`page_records ${slug}`, `group ${group} names no ${parent} record group (dangling group)`);
-        }
-      }
-      for (const group of parents) {
-        const have = children.get(group)?.count ?? 0;
-        if (have < min) entryError(`page_records ${group}`, `group ${group} has ${have} ${childKind} records below minimum ${min}`);
-      }
+    if (!(RECORD_PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
+      entryError(`page_records ${entry.slug} ${entry.page_kind}`, 'page_kind is not a record page kind');
     }
-    const recordsPath = join(poolsDir, 'page-records.json');
-    files.set(recordsPath, {
-      path: recordsPath,
-      def: 'page-records',
-      arrayKey: 'records',
-      itemSourced: false,
-      label: 'page-records.json',
-      body: {
-        _schema_version: '1.0.0',
-        records: records as unknown as JsonValue,
-        sources: sourcesOf(observations.page_records)
-      }
+    if (entry.route_key !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(entry.route_key)) {
+      entryError(`page_records ${entry.slug} route_key ${entry.route_key}`, 'route_key is not default or a BRAND_ARCHETYPES entry');
+    }
+    const slugKey = entry.slug.toLowerCase();
+    if (seenSlugs.has(slugKey)) entryError(`page_records ${entry.slug}`, `record slug duplicates ${seenSlugs.get(slugKey)} case-insensitively`);
+    seenSlugs.set(slugKey, entry.slug);
+    const titleKey = entry.title.toLowerCase();
+    if (seenTitles.has(titleKey)) entryError(`page_records ${entry.slug}`, `record title duplicates ${seenTitles.get(titleKey)} case-insensitively`);
+    seenTitles.set(titleKey, entry.title);
+    if (entry.page_kind === 'topic_hub' || entry.page_kind === 'topn_list') parentGroups[entry.page_kind].add(entry.group);
+    if (entry.page_kind === 'article' || entry.page_kind === 'comparison') {
+      const bucket = childGroups[entry.page_kind];
+      const group = bucket.get(entry.group);
+      if (group === undefined) bucket.set(entry.group, { count: 1, slug: entry.slug });
+      else group.count += 1;
+    }
+    records.push({
+      record_id: entry.slug,
+      subject: entry.subject,
+      title: entry.title,
+      slug: entry.slug,
+      group: entry.group,
+      page_kind: entry.page_kind,
+      route_key: entry.route_key
     });
   }
+  for (const [childKind, { parent, min }] of Object.entries(GROUP_MINIMUMS)) {
+    const children = childGroups[childKind as keyof typeof childGroups];
+    const parents = parentGroups[parent as keyof typeof parentGroups];
+    for (const [group, { count, slug }] of children) {
+      if (!parents.has(group)) {
+        entryError(`page_records ${slug}`, `group ${group} names no ${parent} record group (dangling group)`);
+      }
+    }
+    for (const group of parents) {
+      const have = children.get(group)?.count ?? 0;
+      if (have < min) entryError(`page_records ${group}`, `group ${group} has ${have} ${childKind} records below minimum ${min}`);
+    }
+  }
+  const recordsPath = join(poolsDir, 'page-records.json');
+  files.set(recordsPath, {
+    path: recordsPath,
+    def: 'page-records',
+    arrayKey: 'records',
+    itemSourced: false,
+    label: 'page-records.json',
+    body: {
+      _schema_version: '1.0.0',
+      records: records as unknown as JsonValue,
+      sources: sourcesOf(observations.page_records)
+    }
+  });
 
   files.set(join(outputDir, 'citations.json'), {
     path: join(outputDir, 'citations.json'),
