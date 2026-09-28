@@ -274,7 +274,7 @@ describe('completeDispatch outcome evaluator', () => {
     const deferred = readHookState(true).deferred_progressions?.[dispatchId];
     expect(deferred?.opened_at).toBe(dispatch.opened_at);
     expect(deferred?.logPath).toBe(dispatch.log_path);
-    expect(listEffortFailures()[dispatchId]?.status).toBe('unverified');
+    expect(listEffortFailures()[dispatchId]).toBeUndefined();
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
     expect(gitQueueLength()).toBe(0);
   });
