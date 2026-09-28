@@ -49,7 +49,7 @@ routes:
 | `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes | dist, anonymizer summary | check evidence |
 | `validation/check-image-slots-and-exif` | Verify image slots and EXIF/XMP/IPTC stripping. | Per-site mode checks image outputs. | yes | image-manifest.json, dist | check evidence |
 | `validation/check-lighthouse` | Verify page-kind Lighthouse sample against floors. | Per-site mode checks performance floors. | yes | dist | check evidence |
-| `validation/check-link-payload` | Verify configured client link placements. | Per-site mode checks link payload. | yes | link-plan.json, dist | check evidence |
+| `validation/check-link-payload` | Verify configured client link placements. | Per-site mode checks link payload. | yes | link-plan.json, refusals.json, dist | check evidence |
 | `validation/check-llm-tic` | Verify banned-word frequency and sentence variance. | Per-site mode checks content quality. | yes | dist, llm-tic-bans.json | check evidence |
 | `validation/check-rendered-contrast` | Verify semantic carriers on every page and sampled rendered text against WCAG AA in every declared scheme. | Per-site mode checks generated visual contrast. | yes | tokens.yaml, dist | check evidence |
 | `validation/check-schema-validity` | Verify JSON-LD parse and persona/site-type consistency. | Per-site mode checks structured data. | yes | dist, persona.json | check evidence |

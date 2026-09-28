@@ -78,7 +78,7 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `EXIFTOOL_VERSION_MISMATCH` | incompatible ExifTool version fixture |
 | `TOKENIZER_VERSION_MISMATCH` | incompatible tokenizer fixture |
 | `BROWSER_CORE_CONNECTION_LOST` | browser-core connection-loss fixture |
-| `CLIENT_LINK_PAYLOAD_MISSING` | required client link absent from HTML |
+| `CLIENT_LINK_PAYLOAD_MISSING` | required client link absent from HTML and not refused |
 | `DILUTOR_LIVENESS_FAILED` | dilutor liveness manifest failure |
 | `LLM_TIC_DETECTED` | banned LLM tic threshold breach |
 | `IMAGE_SLOT_MISSING` | image manifest slot missing from disk |
