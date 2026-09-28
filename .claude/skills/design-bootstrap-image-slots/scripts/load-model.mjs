@@ -24,7 +24,7 @@ export async function loadModel(inputs) {
   assertSchema(validatePageSchema, pageSchema, 'PAGE_SCHEMA_DRIFT');
   const designTokens = loadSatelliteTokens(await readFile(inputs.design_tokens_path, 'utf8'), inputs.design_tokens_path);
 
-  const slotPlan = await loadSlotPlan(inputs, persona, pageSchema);
+  const slotPlan = inputs.svg_only === true ? { pages: [] } : await loadSlotPlan(inputs, persona, pageSchema);
 
   const promptComponents = await readJson('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json');
   const logoVersion = await readJson('.claude/shared/logo-templates/version.json');

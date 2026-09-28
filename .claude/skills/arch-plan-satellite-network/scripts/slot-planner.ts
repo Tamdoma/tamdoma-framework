@@ -67,6 +67,11 @@ export interface SlotRulesFile {
 
 export interface SlotPlannerSources {
   slotRules: SlotRulesFile;
+  // Page-kind enum declared by the producer schema. Kinds outside it are not
+  // taxonomy drift: they plan a page with empty slots (photo-free kinds like
+  // thank_you and not_found). Kinds inside it with no rules entry still refuse
+  // IMAGE_BOOTSTRAP_TAXONOMY_DRIFT.
+  producerPageKinds?: string[];
 }
 
 export class SlotPlannerError extends Error {
@@ -122,10 +127,17 @@ const slotSpecs: Record<string, SlotSpec> = {
 };
 
 const imageSkillData = '.claude/skills/design-bootstrap-image-slots/data';
+const producerSchemaPath = '.claude/skills/arch-discover-page-schema/schema.schema.json';
+
+function loadProducerPageKinds(): string[] {
+  const schema = JSON.parse(fs.readFileSync(producerSchemaPath, 'utf8')) as { $defs: { page: { properties: { page_kind: { enum: string[] } } } } };
+  return schema.$defs.page.properties.page_kind.enum;
+}
 
 function loadSlotPlannerSources(): SlotPlannerSources {
   return {
-    slotRules: JSON.parse(fs.readFileSync(path.join(imageSkillData, 'page-kind-slot-rules.json'), 'utf8')) as SlotRulesFile
+    slotRules: JSON.parse(fs.readFileSync(path.join(imageSkillData, 'page-kind-slot-rules.json'), 'utf8')) as SlotRulesFile,
+    producerPageKinds: loadProducerPageKinds()
   };
 }
 
@@ -140,9 +152,10 @@ export function planImageSlots(args: PlanImageSlotsArgs): SlotPlan {
 }
 
 export function planImageSlotsFromSources(args: PlanImageSlotsArgs & { sources: SlotPlannerSources }): SlotPlan {
+  const producerPageKinds = args.sources.producerPageKinds ?? loadProducerPageKinds();
   const pages = Object.entries(args.pageSchema.pages)
     .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
-    .map(([slug, page]) => buildPage(slug, page, args.sources.slotRules));
+    .map(([slug, page]) => buildPage(slug, page, args.sources.slotRules, producerPageKinds));
   return {
     _schema_version: '1.0.0',
     site_id: args.pageSchema.site_id,
@@ -152,10 +165,13 @@ export function planImageSlotsFromSources(args: PlanImageSlotsArgs & { sources: 
   };
 }
 
-function buildPage(slug: string, page: SiteSchema['pages'][string], slotRules: SlotRulesFile): SlotPlanPage {
+function buildPage(slug: string, page: SiteSchema['pages'][string], slotRules: SlotRulesFile, producerPageKinds: string[]): SlotPlanPage {
   const slotIds = slotRules.rules[page.page_kind];
   if (slotIds === undefined) {
-    refuse('IMAGE_BOOTSTRAP_TAXONOMY_DRIFT', { page_kind: page.page_kind });
+    if (producerPageKinds.includes(page.page_kind)) {
+      refuse('IMAGE_BOOTSTRAP_TAXONOMY_DRIFT', { page_kind: page.page_kind });
+    }
+    return { slug, kind: page.page_kind, slots: [] };
   }
   return {
     slug,

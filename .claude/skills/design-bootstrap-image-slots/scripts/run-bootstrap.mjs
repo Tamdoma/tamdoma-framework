@@ -1,3 +1,7 @@
+// run-bootstrap.mjs: image bootstrap entry point. With inputs.svg_only ===
+// true (the v2 renderer path) only the SVG outputs are written: logo.svg,
+// background.svg, og-card-template.svg. No image-manifest.json, helper prompt,
+// or pages/ folders, and loadModel skips reading 06-images/slot-plan.json.
 import { writeBackground } from './generate-background.mjs';
 import { writeLogo } from './generate-logo.mjs';
 import { writeOgCardTemplate } from './generate-og-card-template.mjs';
@@ -11,6 +15,7 @@ const knownSubroutines = ['targeted/regenerate-svg-only', 'targeted/regenerate-m
 export async function runBootstrap(inputs) {
   const model = await loadModel(inputs);
   await writeSvgOutputs(model, inputs.output_path);
+  if (inputs.svg_only === true) return;
   await writeManifestOutputs(model, inputs.output_path);
 }
 
@@ -33,7 +38,9 @@ export async function runBootstrapFromHandoff(handoffPath) {
 
   if (handoff.subroutines.length === 0) {
     await writeSvgOutputs(model, inputs.output_path);
-    await writeManifestOutputs(model, inputs.output_path);
+    if (inputs.svg_only !== true) {
+      await writeManifestOutputs(model, inputs.output_path);
+    }
     return;
   }
 
