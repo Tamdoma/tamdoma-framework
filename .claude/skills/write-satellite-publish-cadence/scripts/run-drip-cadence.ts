@@ -77,7 +77,6 @@ type LedgerSite = {
   readonly drip_state: DripState;
   readonly drip_last_run_ts: string | null;
   readonly last_updated_at: string;
-  readonly handed_off?: boolean;
 };
 
 type Persona = {
@@ -267,6 +266,15 @@ const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) 
 const readRequiredJson = <T>(path: string, label: string): T => {
   assert(existsSync(path), "MISSING_INPUT", `${label}: ${path}`);
   return readJson<T>(path);
+};
+const tryReadJson = <T>(path: string): T | undefined => {
+  if (!existsSync(path)) return undefined;
+  try {
+    return readJson<T>(path);
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
 };
 const waitMs = (milliseconds: number): void => {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
@@ -743,7 +751,8 @@ const main = async (): Promise<void> => {
 
   // D3 seeds folded titles from every readable sitemap in ledger order.
   // Processed (non-skipped, eligible) sites require the sitemap (D2); skipped
-  // and ineligible sites contribute opportunistically.
+  // and ineligible sites contribute opportunistically, and a corrupt file
+  // contributes nothing.
   const seenTitles = new Set<string>();
   const prepared: { readonly site: LedgerSite; readonly siteRoot: string; readonly classification: "full" | "typed_empty"; readonly persona: Persona; readonly sitemap: Sitemap }[] = [];
   const skipped: { readonly site_id: string; readonly reason: string }[] = [];
@@ -753,9 +762,9 @@ const main = async (): Promise<void> => {
     const classification = classifySite(site);
     const siteRoot = siteArtifactRoot(config.network_id, site.site_id);
     const sitemapPath = sitemapPathFor(siteRoot);
-    const sitemap = existsSync(sitemapPath) ? readJson<Sitemap>(sitemapPath) : undefined;
-    if (sitemap !== undefined) {
-      for (const page of sitemap.pages) seenTitles.add(page.display_title.trim().toLowerCase());
+    const opportunisticSitemap = tryReadJson<Sitemap>(sitemapPath);
+    if (opportunisticSitemap !== undefined) {
+      for (const page of opportunisticSitemap.pages) seenTitles.add(page.display_title.trim().toLowerCase());
     }
     if (classification === "skipped") {
       skipped.push({ site_id: site.site_id, reason: `${site.current_state}/${site.drip_state}` });
@@ -774,7 +783,8 @@ const main = async (): Promise<void> => {
       skipped.push({ site_id: site.site_id, reason: eligibility.skipReason });
       continue;
     }
-    assert(sitemap !== undefined, "MISSING_INPUT", sitemapPath);
+    assert(existsSync(sitemapPath), "MISSING_INPUT", sitemapPath);
+    const sitemap = opportunisticSitemap ?? readJson<Sitemap>(sitemapPath);
     triggerReasons.add(eligibility.triggerReason);
     prepared.push({ site, siteRoot, classification, persona, sitemap });
   }

@@ -282,6 +282,21 @@ unlinkSync(join(siteRootFor("site-1"), "04-content", "weave-manifest.json"));
 const missingManifestOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
 assert(missingManifestOutput.includes("weave-manifest.json"), "MISSING_INPUT must name the manifest file");
 
+// A-F1: a corrupt sitemap on skipped site-7 is tolerated: the run exits
+// 0, live bundles are written, and the site contributes no dedup titles.
+regenerate();
+const site7SitemapPath = join(siteRootFor("site-7"), "03-ia", "sitemap.json");
+writeFileSync(site7SitemapPath, "not-json{{{\n");
+const corruptSitemapOutput = runEngine();
+assert(corruptSitemapOutput.includes("sites_processed=5") && corruptSitemapOutput.includes("sites_skipped=4"), "corrupt skipped-site sitemap must not change processed or skipped counts");
+for (const siteId of ["site-1", "site-2", "site-3", "site-5", "site-9"]) {
+  assert(existsSync(join(siteRootFor(siteId), "09-maintenance", "drip-suggestions.json")), `bundle must be written for ${siteId} despite corrupt site-7 sitemap`);
+}
+const corruptSitemapLog = readAuditLog().at(-1);
+assert(corruptSitemapLog !== undefined && corruptSitemapLog.titles_dropped_duplicate === 8, "site-7 contributes no dedup titles; drop count holds at the L2 baseline");
+regenerate();
+assert(JSON.parse(readFileSync(site7SitemapPath, "utf8")).site_id === "site-7", "regenerate must restore the site-7 sitemap");
+
 // T2: a canned new_article title equal to a sibling display_title is dropped;
 // the logged duplicate-drop count rises above the L2 baseline of 8.
 regenerate();
