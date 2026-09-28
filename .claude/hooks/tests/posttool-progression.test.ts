@@ -92,8 +92,8 @@ function stateField(key: string): string | null {
   return match ? match[1] : null;
 }
 
-function gitQueueLength(): number {
-  return (readHookState(true).git_queue || []).length;
+function stepCommits(): string[] {
+  return readHookState(true).step_commits ?? [];
 }
 
 describe('processProgression blueprint check-first', () => {
@@ -126,7 +126,7 @@ describe('processProgression blueprint check-first', () => {
     expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
     expect(readHookState(true).checkpoint_gate).toBeUndefined();
     expect(readHookState(true).cohort_tracker).toBeUndefined();
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('equal tick (opened_at == phase_entered_at) is refused with no effect', () => {
@@ -137,7 +137,7 @@ describe('processProgression blueprint check-first', () => {
 
     expect(stateField('current_phase_index')).toBe('1');
     expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('null opened_at is refused with no effect', () => {
@@ -148,7 +148,7 @@ describe('processProgression blueprint check-first', () => {
 
     expect(stateField('current_phase_index')).toBe('1');
     expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('blueprint state without finite phase_entered_at stops and writes nothing', () => {
@@ -158,10 +158,10 @@ describe('processProgression blueprint check-first', () => {
     processProgression(ctxFor(1, Date.now(), statePath, content));
 
     expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
-  test('current-phase completion opened after entry advances once and emits git signal', () => {
+  test('current-phase completion opened after entry advances once', () => {
     const content = standardState(1, 1000);
     const statePath = writeBlueprintState(content);
     const before = Date.now();
@@ -171,7 +171,7 @@ describe('processProgression blueprint check-first', () => {
     expect(stateField('current_phase_index')).toBe('2');
     expect(stateField('phase')).toBe('phase-c');
     expect(Number(stateField('phase_entered_at'))).toBeGreaterThanOrEqual(before);
-    expect(gitQueueLength()).toBeGreaterThan(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('stale completion on a checkpoint phase arms no gate', () => {
@@ -195,7 +195,7 @@ describe('processProgression blueprint check-first', () => {
 
     expect(readHookState(true).checkpoint_gate).toBeUndefined();
     expect(stateField('current_phase_index')).toBe('1');
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('checkpoint phase on a passing check sets the gate and never advances', () => {
@@ -221,10 +221,10 @@ describe('processProgression blueprint check-first', () => {
     expect(gate?.phase).toBe('phase-b');
     expect(gate?.status).toBe('awaiting_user');
     expect(stateField('current_phase_index')).toBe('1');
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
-  test('parallelizable phase returns without advancing or emitting git signals', () => {
+  test('parallelizable phase returns without advancing', () => {
     const parallelPhases = [makePhase('phase-a'), makePhase('phase-b', { parallelizable: true }), makePhase('phase-c')];
     const content = standardState(1, 1000);
     const statePath = writeBlueprintState(content);
@@ -244,10 +244,10 @@ describe('processProgression blueprint check-first', () => {
     });
 
     expect(stateField('current_phase_index')).toBe('1');
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
-  test('repairs_with phase returns without advancing or emitting git signals', () => {
+  test('repairs_with phase returns without advancing', () => {
     const repairPhases = [makePhase('phase-a'), makePhase('phase-b', { repairs_with: 'meta-repair-batch' }), makePhase('phase-c')];
     const content = standardState(1, 1000);
     const statePath = writeBlueprintState(content);
@@ -267,6 +267,6 @@ describe('processProgression blueprint check-first', () => {
     });
 
     expect(stateField('current_phase_index')).toBe('1');
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 });

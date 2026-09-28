@@ -29,6 +29,7 @@ export interface Provider {
   city: Sourced<string>;
   google_rating: Sourced<number> | null;
   google_review_count: Sourced<number> | null;
+  google_business_profile: Sourced<string> | null;
   facts: Fact[];
 }
 
@@ -115,6 +116,29 @@ function schemaInvalid(detail: string): never {
   throw new HaltError('PROVIDERS_SCHEMA_INVALID', detail);
 }
 
+const GBP_PLACE_PATTERN = /^https:\/\/www\.google\.com\/maps\/place\/\S+/;
+const GBP_SEARCH_PATTERN = /^https:\/\/www\.google\.com\/maps\/search\/\?(\S+)$/;
+
+// Plan D9: a non-null google_business_profile is a resolved Google Maps profile
+// URL, either a /maps/place/ path or a /maps/search/? link carrying api=1 plus
+// nonempty query and query_place_id params.
+function gbpUrlInvalid(value: string): boolean {
+  if (GBP_PLACE_PATTERN.test(value)) return false;
+  const params = GBP_SEARCH_PATTERN.exec(value);
+  if (params === null) return true;
+  const search = new URLSearchParams(params[1]);
+  return search.get('api') !== '1' || !search.get('query') || !search.get('query_place_id');
+}
+
+function assertGbpValid(providers: readonly Provider[], cause: string): void {
+  for (const provider of providers) {
+    const gbp = provider.google_business_profile;
+    if (gbp !== null && gbpUrlInvalid(gbp.value)) {
+      throw new HaltError('PROVIDERS_GBP_INVALID', `${cause}: ${provider.name}: google_business_profile ${gbp.value}`);
+    }
+  }
+}
+
 export function validateObservations(doc: unknown): asserts doc is ObservationsFile {
   if (!validateObservationsSchema(doc)) {
     schemaInvalid(`provider-observations schema: ${ajv.errorsText(validateObservationsSchema.errors)}`);
@@ -151,6 +175,7 @@ export function validateProviders(doc: unknown): asserts doc is ProvidersFile {
   }
   const file = doc as ProvidersFile;
   for (const geography of file.geographies) {
+    assertGbpValid(geography.providers, geography.target_city);
     const names = geography.providers.map((p) => p.name);
     const lowered = names.map((n) => n.toLowerCase());
     const clients = names.filter((n) => n === file.client.name);
@@ -353,6 +378,7 @@ function rankWithOverride(
 export function buildProviders(observations: unknown, config: unknown, opts: BuildOptions): ProvidersFile {
   validateObservations(observations);
   validateConfig(config);
+  assertGbpValid(observations.observations, 'observation');
   const clientName = config.client.name;
   const reviewCities = [...new Set(
     config.sites.filter((s) => s.site_type === 'review_or_comparison').map((s) => s.target_city)

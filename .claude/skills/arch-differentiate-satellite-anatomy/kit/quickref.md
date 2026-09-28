@@ -18,7 +18,11 @@ Pass site_type, niche, geography, seed, persona_path, providers_path, and output
 | default | data/slug-pools/<niche>/<page_kind>/default.json |
 | by_archetype | data/slug-pools/<niche>/<page_kind>/<persona.brand_archetype>.json |
 
-Missing pools halt with SLUG_POOL_MISSING. The skill never substitutes default for by_archetype.
+Slug-pool routes cover the kinds without page records. The record kinds article, topic_hub, topn_list, and comparison read pool_paths.page_records_path instead: sections and their child pages are selected together in one seeded combination search over exact group matches, so a feasible pool never halts on draw order. Missing slug pools halt with SLUG_POOL_MISSING. The skill never substitutes default for by_archetype.
+
+## Page Records
+
+Each record carries record_id (equal to its slug), subject, title, slug, group, page_kind, and route_key. A record-backed page takes its slug and display_title from the record, persists record_id, subject, and group, and parents by group: article under the topic_hub of its group, comparison under the topn_list of its group. question_detail display titles come from the question text and topic_cluster titles from the topic text; other kinds keep titleize(slug). topic_cluster also persists group. provider_review and service_city order their rule-named parents by sha256(seed + slug) ascending and assign children round-robin across that order, per the _selection block in parent-child-rules.json. A selection with no feasible group assignment halts PAGE_RECORD_GROUP_CAPACITY naming site, page kind, need, and have.
 
 ## Review IA
 
@@ -36,4 +40,4 @@ Leaf 3 reads page_kind, url_path, provider_name, and city. Leaf 5 reads url_path
 
 ## Failure Modes
 
-See process.md for SLUG_POOL_MISSING, SLUG_POOL_TOO_SMALL, NEIGHBORHOOD_POOL_TOO_SMALL, PROVIDERS_SCHEMA_INVALID, PROVIDER_GEOGRAPHY_MISSING, PROVIDER_POOL_TOO_SMALL, PROVIDER_SLUG_COLLISION, SCHEMA_VALIDATION_FAILED, and JACCARD_THRESHOLD_UNAVAILABLE. PROVIDER_POOL_TOO_SMALL means the sliced ranking.order is shorter than the provider_review count.
+See process.md for SLUG_POOL_MISSING, SLUG_POOL_TOO_SMALL, NEIGHBORHOOD_POOL_TOO_SMALL, PROVIDERS_SCHEMA_INVALID, PROVIDER_GEOGRAPHY_MISSING, PROVIDER_POOL_TOO_SMALL, PROVIDER_SLUG_COLLISION, PAGE_RECORD_POOL_TOO_SMALL, PAGE_RECORD_GROUP_CAPACITY, SCHEMA_VALIDATION_FAILED, and JACCARD_THRESHOLD_UNAVAILABLE. PROVIDER_POOL_TOO_SMALL means the sliced ranking.order is shorter than the provider_review count. PAGE_RECORD_POOL_TOO_SMALL means a record or QA pool is smaller than the drawn count; detail carries site_id, page_kind, pool_size, required.

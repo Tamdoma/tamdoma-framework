@@ -4,15 +4,13 @@
 
 Pass a `handoff-v1` JSON file as `$ARGUMENTS` with a `mode` key:
 
-- `per-site`: the legacy one-site weave, now on the zero-API loop below.
-- `dry-run-feasibility`: orchestrator preflight without prose generation.
 - `prep`: write per-page briefs, the cumulative manifest and batch assignments for the network, then emit batch handoffs.
 - `finalize`: sync batch statuses and write per-site manifests and refusal files from page evidence.
 - `verify`: recheck finalized pages and write the gate-repairs envelope for the repair round.
 
 ## Batch lane and zero-API loop
 
-No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). Each page unit: the worker writes the body to `bodies/<slug>.body.md` and an evidence draft with `meta_description`, anchor judgments and `anchor_judgments_body_sha256` to `evidence/<slug>.json`, then runs `assemble-page.ts <brief_path> <body_path>` until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
+No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). Each page unit: the worker writes the body to `bodies/<slug>.body.md` — dilutor links written directly as `[worded anchor](url)`, no placeholder tokens — and an evidence draft with `meta_description`, `claim_bindings` for every printed dossier number, anchor judgments and `anchor_judgments_body_sha256` to `evidence/<slug>.json`, then runs `assemble-page.ts <brief_path> <body_path>` until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
 
 ## Refusal Policy
 
@@ -44,7 +42,7 @@ Resume checks drift per axis: persona, sitemap, link-plan, dilutors, model, and 
 
 ## Audit Relationship
 
-Leaf 9 consumes `weave-manifest.json`, `refusals.json`, page front matter, and page-kind anatomy. The weaver must leave enough evidence for the audit to prove every planned client link was placed or refused.
+Leaf 9 consumes `weave-manifest.json`, `refusals.json`, page front matter, and page-kind anatomy. Each site plans exactly one client link at its assigned placement; the weaver must leave enough evidence for the audit to prove the body-positioned link landed where the plan placed it or to expose the miss.
 
 ## Leaf 11 Front Matter
 

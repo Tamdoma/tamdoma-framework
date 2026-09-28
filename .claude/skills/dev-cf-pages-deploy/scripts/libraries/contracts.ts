@@ -136,6 +136,37 @@ export type PitchHandoff = BaseHandoff & {
 
 export type Handoff = SatelliteHandoff | SatelliteNetworkHandoff | PitchHandoff;
 
+export type ShutdownRouteLink = {
+  url: string;
+  anchor_text: string;
+  position: "footer" | "body";
+};
+export type ShutdownRoute = {
+  slug: string;
+  route_path: string;
+  dist_file: string;
+  live_url: string;
+  client_links: ShutdownRouteLink[];
+};
+export type ShutdownHandoffInputs = {
+  mode: "link-removal-only" | "restore-link";
+  site_id: string;
+  site_root: string;
+  deploy_log_path: string;
+  dry_run?: boolean;
+  routes: ShutdownRoute[];
+  restore_source_dist?: string;
+};
+export type ShutdownHandoff = BaseHandoff & {
+  inputs: ShutdownHandoffInputs;
+};
+export type ShutdownSiteReport = {
+  site_id: string;
+  link_removed: boolean;
+  link_removed_at: string | null;
+  deploy_log_path: string;
+};
+
 export type ResolvedCloudflareAccount = CfHostingPoolEntry & {
   resolved_account_id: string;
   resolved_api_token: string;
@@ -211,6 +242,8 @@ export type DeployLog = {
   liveness_check: LivenessCheck;
   wrangler_invocations: WranglerInvocation[];
   iso_timestamp: string;
+  link_removed?: boolean;
+  link_removed_at?: string | null;
 };
 
 export type PitchDeployLog = {

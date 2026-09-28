@@ -6,8 +6,6 @@ inputs:
   - key: mode
     type: enum
     values:
-    - per-site
-    - dry-run-feasibility
     - prep
     - finalize
     - verify
@@ -37,7 +35,7 @@ inputs:
 
 ## Purpose
 
-Sync the prep manifest against written pages, then write each affected site's `weave-manifest.json`, `refusals.json` and `refusals-explained.md` from page evidence, apply valid dilutor choices to `link-plan.json` and `dilutors.json`, and record idea outcomes.
+Sync the prep manifest against written pages, then write each affected site's `weave-manifest.json`, `refusals.json` and `refusals-explained.md` from page evidence, apply valid dilutor choices to `dilutors.json` (`link-plan.json` is never rewritten), and record idea outcomes.
 
 ## Procedure
 

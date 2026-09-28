@@ -28,7 +28,7 @@ import {
 const hex = (ch: string): string => ch.repeat(64);
 
 function articleIdea(ideaId: string): UpdateIdea {
-  return { kind: 'new_article', idea_id: ideaId, title: 'Title ' + ideaId, page_kind: 'blog_post', rationale: 'r' };
+  return { kind: 'new_article', idea_id: ideaId, subject: 'Subject ' + ideaId, title: 'Title ' + ideaId, slug: 'slug-' + ideaId, page_kind: 'blog_post', group: null, rationale: 'r' };
 }
 
 function refreshIdea(ideaId: string): UpdateIdea {
@@ -251,10 +251,10 @@ test('a ledger written with update_cycles stays 0.4.0', async () => {
 
 test('a 0.3.0 ledger fails schema validation when update_cycles is set', async () => {
   rmSync(controlRoot, { recursive: true, force: true });
-  const legacy = schemaLedger('0.3.0');
+  const frozen030 = schemaLedger('0.3.0');
   const fs = await import('node:fs/promises');
   await fs.mkdir(dirname(ledgerPath), { recursive: true });
-  await fs.writeFile(ledgerPath, JSON.stringify(legacy), 'utf8');
+  await fs.writeFile(ledgerPath, JSON.stringify(frozen030), 'utf8');
   const captured = await updateNetworkLedger(ledgerPath, (ledger) =>
     openUpdateCycle(ledger, cycle('c1', [cycleSite('site-1', [])]))
   ).then(

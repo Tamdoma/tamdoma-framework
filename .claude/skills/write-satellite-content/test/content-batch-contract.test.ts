@@ -32,14 +32,13 @@ const BODY = [
   "Authority reading: [Authority One](https://authority.example/one)."
 ].join("\n");
 
-const FOOTER_PAGE: LinkPlanPage = {
+const UNLINKED_PAGE: LinkPlanPage = {
   slug: "service",
   page_kind: "service",
-  client_link: { url: "https://client.example/", anchor_type: "branded", anchor_text: "Client Home", position: "footer" },
   cross_links: []
 };
 
-const WRITTEN = injectClientLink(BODY, FOOTER_PAGE).body;
+const WRITTEN = injectClientLink(BODY, UNLINKED_PAGE).body;
 
 function judgment(anchor_text: string, target_url: string): AnchorJudgment {
   return {
@@ -55,8 +54,7 @@ function judgment(anchor_text: string, target_url: string): AnchorJudgment {
 function cleanJudgments(): AnchorJudgment[] {
   return [
     judgment("Sunward Air", "https://www.sunwardair.example/"),
-    judgment("Authority One", "https://authority.example/one"),
-    judgment("Client Home", "https://client.example/")
+    judgment("Authority One", "https://authority.example/one")
   ];
 }
 
@@ -72,7 +70,7 @@ test("pageBodySha256 hashes the parsed body, ignoring manifest fields", () => {
   expect(pageBodySha256(pagePath)).not.toBe(first);
 });
 
-test("validateAnchorJudgments accepts judgments covering every body link including the footer", () => {
+test("validateAnchorJudgments accepts judgments covering every body link on a link-less page", () => {
   expect(() => validateAnchorJudgments(WRITTEN, sha256(WRITTEN), cleanJudgments())).not.toThrow();
 });
 

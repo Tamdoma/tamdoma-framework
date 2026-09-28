@@ -52,9 +52,12 @@ import {
   bodyLinks,
   buildReviewProperNounAllowlist,
   loadProvidersDossier,
+  normalizeSuppliedFacts,
   pageBodySha256,
   parseMarkdownDocument,
   type DossierGeography,
+  type EditorialIdentity,
+  type SuppliedFacts,
 } from './content-weaver-contract';
 import { buildUpdateBlock, isValidChoiceFile } from './update-units';
 
@@ -106,6 +109,7 @@ interface SitemapPage {
   slug: string;
   page_kind: string;
   display_title: string;
+  subject?: string;
 }
 
 interface SitemapDoc {
@@ -115,7 +119,7 @@ interface SitemapDoc {
 interface LinkPlanPageEntry {
   slug: string;
   page_kind: string;
-  client_link: {
+  client_link?: {
     url: string;
     anchor_type: string;
     anchor_text: string;
@@ -127,11 +131,15 @@ interface LinkPlanPageEntry {
       context_hint: string;
     };
   };
-  qa_client_cta?: boolean;
 }
 
 interface LinkPlanDoc {
   client_url?: string;
+  // Recorded by the plan when a rank site names its planned top-N page;
+  // absent means no page is planned (QK-O1 closed default). 0.2.0 plans
+  // name the same page `rank_topn_slug`.
+  planned_topn_slug?: string | null;
+  rank_topn_slug?: string;
   pages: LinkPlanPageEntry[];
 }
 
@@ -145,6 +153,7 @@ interface DilutorsDoc {
 interface PersonaDoc {
   credentials?: unknown;
   affiliations?: unknown;
+  editorial_identity?: EditorialIdentity;
 }
 
 interface EvidenceDoc {
@@ -175,8 +184,9 @@ interface SiteInputs {
   geography: DossierGeography | null;
   allowlist: string[];
   bannedTokens: string[];
-  clientName: string;
+  suppliedFacts: SuppliedFacts | undefined;
   clientUrl: string;
+  plannedTopnSlug: string | null;
 }
 
 function siteInputs(
@@ -184,17 +194,20 @@ function siteInputs(
   siteId: string,
   targetCity: string,
   dossier: ReturnType<typeof loadProvidersDossier>,
-  bannedTokens: string[]
+  bannedTokens: string[],
+  suppliedFacts: SuppliedFacts | undefined
 ): SiteInputs {
+  suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
   const sitemap = readJson<SitemapDoc>(join(siteRoot, '03-ia', 'sitemap.json'), 'SITEMAP_MISSING');
   const linkPlan = readJson<LinkPlanDoc>(join(siteRoot, '04-content', 'link-plan.json'), 'LINK_PLAN_MISSING');
   const dilutors = readJson<DilutorsDoc>(join(siteRoot, '04-content', 'dilutors.json'), 'DILUTORS_MISSING');
   const persona = readJson<PersonaDoc>(join(siteRoot, '01-persona', 'persona.json'), 'PERSONA_MISSING');
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
+  const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
-    ? [dossier.client.name, targetCity].sort()
-    : buildReviewProperNounAllowlist(geography, persona);
+    ? [dossier.client.name, targetCity, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   return {
     sitemap,
     linkPlanBySlug: new Map(linkPlan.pages.map((p) => [p.slug, p])),
@@ -208,8 +221,11 @@ function siteInputs(
     geography,
     allowlist,
     bannedTokens,
-    clientName: dossier.client.name,
+    suppliedFacts,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
+    plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string'
+      ? linkPlan.planned_topn_slug
+      : (typeof linkPlan.rank_topn_slug === 'string' ? linkPlan.rank_topn_slug : null),
   };
 }
 
@@ -218,37 +234,45 @@ interface BriefFields {
   page_kind: string;
   url_path: string;
   title: string;
+  subject?: string;
 }
 
-function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKind: string): BriefFields {
-  return { slug, page_kind: pageKind, url_path: '/' + slug, title };
+function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKind: string, subject?: string): BriefFields {
+  return { slug, page_kind: pageKind, url_path: '/' + slug, title, ...(subject === undefined ? {} : { subject }) };
 }
 
 function sitemapFields(inputs: SiteInputs, slug: string): BriefFields {
   const page = inputs.sitemap.pages.find((p) => p.slug === slug);
   if (!page) halt('SITEMAP_PAGE_MISSING', slug);
-  return { slug, page_kind: page.page_kind, url_path: page.url_path, title: page.display_title };
+  return {
+    slug,
+    page_kind: page.page_kind,
+    url_path: page.url_path,
+    title: page.display_title,
+    ...(page.subject === undefined ? {} : { subject: page.subject }),
+  };
 }
 
 interface BriefClientLink {
   url: string;
   anchor_type: string;
   anchor_text: string;
-  position: 'footer' | 'body';
-  qa_client_cta?: boolean;
+  position: 'body';
 }
 
-function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink {
-  const entry = inputs.linkPlanBySlug.get(slug);
-  if (entry === undefined) {
-    return { url: inputs.clientUrl, anchor_type: 'branded', anchor_text: inputs.clientName, position: 'footer' };
+// Briefs carry a client link only for body placements (home homepage, rank
+// top-N page); footer-site links belong to the renderer and a missing plan
+// entry means no link.
+function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink | null {
+  const link = inputs.linkPlanBySlug.get(slug)?.client_link;
+  if (link === undefined || link.position !== 'body') {
+    return null;
   }
   return {
-    url: entry.client_link.url,
-    anchor_type: entry.client_link.anchor_type,
-    anchor_text: entry.client_link.anchor_text,
-    position: entry.client_link.position,
-    ...(entry.qa_client_cta === undefined ? {} : { qa_client_cta: entry.qa_client_cta }),
+    url: link.url,
+    anchor_type: link.anchor_type,
+    anchor_text: link.anchor_text,
+    position: 'body',
   };
 }
 
@@ -330,7 +354,8 @@ function resolveSiteIdeas(
   for (const entry of nonRejected) {
     const idea = entry.idea;
     if (idea.kind === 'dilutor_refresh') continue;
-    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? slugify(idea.title)) : idea.slug;
+    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? idea.slug) : idea.slug;
+    if (!slug) halt('PREP_SITEMAP_PAGE_MISSING', idea.idea_id);
     pageIdeas.set(slug, [...(pageIdeas.get(slug) ?? []), entry]);
   }
 
@@ -339,7 +364,8 @@ function resolveSiteIdeas(
   for (const entry of pending) {
     const idea = entry.idea;
     if (idea.kind === 'dilutor_refresh') continue;
-    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? slugify(idea.title)) : idea.slug;
+    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? idea.slug) : idea.slug;
+    if (!slug) halt('PREP_SITEMAP_PAGE_MISSING', idea.idea_id);
     const evidence = evidenceFor(siteRootAbs, slug);
     if (evidencedIds(evidence, cycleId).has(idea.idea_id)) continue;
     if (idea.kind === 'new_article') {
@@ -396,7 +422,7 @@ function resolveSiteIdeas(
           };
         })()
       : isNew
-        ? fallbackFields(inputs, slug, (pendingForSlug[0].idea as { title?: string }).title ?? slug, (pendingForSlug[0].idea as { page_kind?: string }).page_kind ?? 'article')
+        ? fallbackFields(inputs, slug, (pendingForSlug[0].idea as { title?: string }).title ?? slug, (pendingForSlug[0].idea as { page_kind?: string }).page_kind ?? 'article', (pendingForSlug[0].idea as { subject?: string }).subject)
         : sitemapFields(inputs, slug);
     const unit = unitFor(siteId, slug, fields.page_kind, networkRel, exists);
     out.units.push(unit);
@@ -526,13 +552,14 @@ async function main(): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   const affected = affectedSites(ledger, config);
 
-  const siteGeos = new Map<string, { city: string; region: string; country: string }>();
+  const siteGeos = new Map<string, { city: string; region: string; country: string; suppliedFacts: SuppliedFacts | undefined }>();
   for (const cfgSite of config.sites) {
     const override = config.per_site_overrides.find((o) => o.site_id === cfgSite.site_id)?.overrides;
     siteGeos.set(cfgSite.site_id, {
       city: (override?.target_city as string | undefined) ?? cfgSite.target_city,
       region: siteRegion(cfgSite, config.geography.region),
       country: config.geography.country,
+      suppliedFacts: (cfgSite as { supplied_facts?: SuppliedFacts }).supplied_facts,
     });
   }
 
@@ -552,7 +579,7 @@ async function main(): Promise<void> {
     const geo = siteGeos.get(siteId);
     if (!geo) continue;
     const siteRootAbs = join(artifactRoot, siteId);
-    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, bannedTokens);
+    const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, bannedTokens, geo.suppliedFacts);
     const cycle = openCycleSite(ledger, siteId);
 
     if (cycle === null) {
@@ -562,7 +589,7 @@ async function main(): Promise<void> {
         units.push(unit);
         briefWrites.push({
           absPath: join(siteRootAbs, '04-content', 'briefs', page.slug + '.json'),
-          content: briefJson(siteId, inputs, { slug: page.slug, page_kind: page.page_kind, url_path: page.url_path, title: page.display_title }, null),
+          content: briefJson(siteId, inputs, sitemapFields(inputs, page.slug), null),
         });
       }
       continue;
@@ -669,6 +696,7 @@ function briefJson(
   fields: BriefFields,
   update: Record<string, unknown> | null
 ): string {
+  const clientLink = clientLinkFor(inputs, fields.slug);
   const brief: Record<string, unknown> = {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -676,12 +704,17 @@ function briefJson(
     page_kind: fields.page_kind,
     url_path: fields.url_path,
     title: fields.title,
+    ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
-    client_link: clientLinkFor(inputs, fields.slug),
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
     proper_noun_allowlist: inputs.allowlist,
     banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
+    client_url: inputs.clientUrl,
+    planned_topn_slug: inputs.plannedTopnSlug,
+    editorial_identity: inputs.persona.editorial_identity,
+    ...(inputs.suppliedFacts === undefined ? {} : { supplied_facts: inputs.suppliedFacts }),
+    ...(clientLink === null ? {} : { client_link: clientLink }),
     ...(update === null ? {} : { update }),
   };
   if (!validateBriefSchema(brief)) {

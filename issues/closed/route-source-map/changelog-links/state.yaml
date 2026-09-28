@@ -1,0 +1,33 @@
+slug: changelog-links
+phase: merged
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  - page-map
+sources: 
+  - "Tamdoma/tamdoma-framework#98"
+  - "Tamdoma/tamdoma-framework#101"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t75
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/changelog-links
+pane: 
+  A: wA:pDZ
+  B: wA:pD0
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

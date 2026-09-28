@@ -31,6 +31,17 @@ export const TEMPERAMENTS = ['warm', 'neutral', 'sharp'] as const;
 export type BrandArchetype = typeof BRAND_ARCHETYPES[number];
 export type Temperament = typeof TEMPERAMENTS[number];
 
+export interface EditorialIdentity {
+  identity_id: string;
+  site_reason: string;
+  topic_focus: string;
+  research_method: string;
+  voice: string;
+}
+
+const IDENTITY_ID_PATTERN = /^ed-[0-9]{2}$/;
+const EDITORIAL_IDENTITY_LABEL = 'editorial-identity';
+
 export interface BlacklistCell {
   brand_archetype: BrandArchetype;
   temperament: Temperament;
@@ -47,6 +58,7 @@ export interface HandoffInputs {
   site_type: SiteType;
   seed: string;
   archetype_blacklist: BlacklistCell[];
+  identity_blacklist: string[];
   archetype_override?: ArchetypeOverride;
   business_name_override?: string;
   pool_paths: PoolPaths;
@@ -69,6 +81,7 @@ interface PartialHandoffInputs {
   site_type?: string;
   seed?: string;
   archetype_blacklist?: Array<Partial<BlacklistCell> | null>;
+  identity_blacklist?: unknown[];
   archetype_override?: Partial<ArchetypeOverride> | null;
   business_name_override?: string;
   pool_paths?: Partial<PoolPaths> | null;
@@ -102,7 +115,7 @@ export interface VoiceSeed {
 }
 
 export interface Persona {
-  _schema_version: '1.0.0';
+  _schema_version: '1.1.0';
   persona_id: string;
   business_name: string;
   brand_archetype: BrandArchetype;
@@ -110,6 +123,7 @@ export interface Persona {
   tone_of_voice: string;
   writing_instructions: string;
   voice_seed: VoiceSeed;
+  editorial_identity: EditorialIdentity;
 }
 
 export type PersonaCell = Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament'>;
@@ -126,6 +140,11 @@ interface ArchetypeCell extends BlacklistCell {
 interface ArchetypesData {
   _schema_version: '1.0.0';
   cells: ArchetypeCell[];
+}
+
+interface IdentityPool {
+  _schema_version: '1.0.0';
+  records: EditorialIdentity[];
 }
 
 interface NamePool {
@@ -260,6 +279,17 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
       temperament: cell.temperament
     };
   });
+  if (!Array.isArray(handoff.inputs.identity_blacklist)) {
+    halt('invalid_handoff', 'Handoff is missing identity_blacklist array.', { path: 'inputs.identity_blacklist' });
+  }
+  const identityPool = readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
+  const poolIds = new Set(identityPool.records.map((record) => record.identity_id));
+  const identityBlacklist = handoff.inputs.identity_blacklist.map((entry, index): string => {
+    if (typeof entry !== 'string' || !IDENTITY_ID_PATTERN.test(entry) || !poolIds.has(entry)) {
+      halt('invalid_identity_blacklist', 'identity_blacklist entries must be ids from the editorial identity pool.', { index, entry });
+    }
+    return entry;
+  });
 
   let archetypeOverride: ArchetypeOverride | undefined;
   if (handoff.inputs.archetype_override !== undefined && handoff.inputs.archetype_override !== null) {
@@ -292,6 +322,7 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
       site_type: siteType,
       seed,
       archetype_blacklist: archetypeBlacklist,
+      identity_blacklist: identityBlacklist,
       ...(archetypeOverride === undefined ? {} : { archetype_override: archetypeOverride }),
       ...(businessNameOverride === undefined ? {} : { business_name_override: businessNameOverride }),
       pool_paths: poolPaths
@@ -313,6 +344,7 @@ function validatePoolPaths(poolPaths: Partial<PoolPaths> | null | undefined): Po
   const qaTopicsPath = requireHandoffString(poolPaths.qa_topics_path, 'inputs.pool_paths.qa_topics_path');
   const neighborhoodsPath = requireHandoffString(poolPaths.neighborhoods_path, 'inputs.pool_paths.neighborhoods_path');
   const qaGeoScopesPath = requireHandoffString(poolPaths.qa_geo_scopes_path, 'inputs.pool_paths.qa_geo_scopes_path');
+  const pageRecordsPath = requireHandoffString(poolPaths.page_records_path, 'inputs.pool_paths.page_records_path');
   const nameTopics = poolPaths.name_topics;
   if (nameTopics === undefined || nameTopics === null || (nameTopics.kind !== 'archetype_pool' && nameTopics.kind !== 'network')) {
     halt('invalid_handoff', 'inputs.pool_paths.name_topics.kind must be archetype_pool or network.', { path: 'inputs.pool_paths.name_topics' });
@@ -333,7 +365,8 @@ function validatePoolPaths(poolPaths: Partial<PoolPaths> | null | undefined): Po
     qa_questions_path: qaQuestionsPath,
     qa_topics_path: qaTopicsPath,
     neighborhoods_path: neighborhoodsPath,
-    qa_geo_scopes_path: qaGeoScopesPath
+    qa_geo_scopes_path: qaGeoScopesPath,
+    page_records_path: pageRecordsPath
   };
 }
 
@@ -378,18 +411,28 @@ export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog
     handoff.inputs.seed,
     canonical
   ].join('|'));
+  const identitySeed = sha256([
+    handoff.inputs.niche,
+    handoff.inputs.geography,
+    handoff.inputs.site_type,
+    handoff.inputs.seed,
+    canonicalIdentityBlacklist(handoff.inputs.identity_blacklist)
+  ].join('|'));
   const archetypes = readJson<ArchetypesData>(join(skillDir, 'data', 'archetypes.json'));
   const cell = selectCell(handoff.inputs, archetypes.cells, deterministicSeed);
+  const identityPool = readJson<IdentityPool>(join(skillDir, 'data', 'editorial-identities.json'));
+  const editorialIdentity = selectEditorialIdentity(identityPool.records, handoff.inputs.identity_blacklist, identitySeed);
   const businessName = renderBusinessName(handoff.inputs, cell, deterministicSeed);
   const persona: Persona = {
-    _schema_version: '1.0.0',
+    _schema_version: '1.1.0',
     persona_id: personaId(handoff.inputs, cell),
     business_name: businessName,
     brand_archetype: cell.brand_archetype,
     temperament: cell.temperament,
     tone_of_voice: renderTemplate(cell.tone_of_voice_template, handoff.inputs, cell, businessName),
     writing_instructions: renderTemplate(cell.writing_instructions_template, handoff.inputs, cell, businessName),
-    voice_seed: composeVoiceSeed(cell, deterministicSeed)
+    voice_seed: composeVoiceSeed(cell, deterministicSeed),
+    editorial_identity: editorialIdentity
   };
   validatePersona(persona);
   writeJson(personaPath, persona);
@@ -420,6 +463,31 @@ function canonicalBlacklist(blacklist: BlacklistCell[]): string {
     .map((cell) => `${cell.brand_archetype}:${cell.temperament}`)
     .sort((left, right) => left.localeCompare(right))
     .join(',');
+}
+
+function canonicalIdentityBlacklist(blacklist: string[]): string {
+  return [...blacklist].sort((left, right) => left.localeCompare(right)).join(',');
+}
+
+function identityPoolExhaustedMessage(poolSize: number, needed: number): string {
+  return `Editorial identity pool exhausted: pool has ${poolSize} records but ${needed} are needed.`;
+}
+
+export function assertIdentityPoolFits(poolSize: number, siteCount: number): void {
+  if (siteCount > poolSize) {
+    halt('identity_pool_exhausted', identityPoolExhaustedMessage(poolSize, siteCount), { pool_size: poolSize, needed: siteCount });
+  }
+}
+
+export function selectEditorialIdentity(records: EditorialIdentity[], blacklist: string[], seed: string): EditorialIdentity {
+  const blocked = new Set(blacklist);
+  const eligible = [...records]
+    .sort((left, right) => left.identity_id.localeCompare(right.identity_id))
+    .filter((record) => !blocked.has(record.identity_id));
+  if (eligible.length === 0) {
+    halt('identity_pool_exhausted', identityPoolExhaustedMessage(records.length, blocked.size + 1), { pool_size: records.length, needed: blocked.size + 1 });
+  }
+  return pick(eligible, seed, EDITORIAL_IDENTITY_LABEL);
 }
 
 export function hashIndex(length: number, seed: string, label: string): number {

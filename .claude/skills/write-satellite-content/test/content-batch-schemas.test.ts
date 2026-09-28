@@ -40,6 +40,13 @@ const VALID_BRIEF = {
   provider_context: {
     target_city: 'Phoenix',
     providers: [{ name: 'Sunward Air' }]
+  },
+  editorial_identity: {
+    identity_id: 'ed-07',
+    site_reason: 'Document how Tucson homeowners compare cooling contractors.',
+    topic_focus: 'Residential cooling repair and maintenance',
+    research_method: 'Permit records plus published provider pricing',
+    voice: 'Measured technician-adjacent explainer'
   }
 };
 
@@ -79,9 +86,12 @@ const VALID_EVIDENCE = {
       tool_use_id: 'toolu_1'
     }
   ],
+  claim_bindings: [],
   applied_ideas: [{ cycle_id: 'cycle-2026-09', idea_id: 'idea-1' }],
   session_id: 'session-1',
   tool_use_id: 'toolu_1',
+  disclaimer_sentences: ['This site is published independently of the companies it covers.'],
+  disclaimer_body_sha256: HASH_B,
   generation: {
     source: 'session',
     session_id: 'session-1',
@@ -130,6 +140,36 @@ test('page-brief schema rejects a malformed update block', () => {
   expect(validateBrief(invalid)).toBe(false);
 });
 
+test('page-brief schema requires editorial_identity with a valid id and nonblank fields', () => {
+  const missing = { ...VALID_BRIEF } as Record<string, unknown>;
+  delete missing.editorial_identity;
+  expect(validateBrief(missing)).toBe(false);
+  const badId = structuredClone(VALID_BRIEF);
+  badId.editorial_identity = { ...badId.editorial_identity, identity_id: 'id-07' };
+  expect(validateBrief(badId)).toBe(false);
+  const blank = structuredClone(VALID_BRIEF);
+  blank.editorial_identity = { ...blank.editorial_identity, site_reason: '   ' };
+  expect(validateBrief(blank)).toBe(false);
+  const extra = structuredClone(VALID_BRIEF);
+  extra.editorial_identity = { ...extra.editorial_identity, persona_id: 'x' } as never;
+  expect(validateBrief(extra)).toBe(false);
+});
+
+test('page-brief schema accepts supplied_facts only as a non-empty known-key object', () => {
+  const withFacts = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  withFacts.supplied_facts = { author_name: 'Dana Ruiz', narrator_headcount: 'two reviewers' };
+  expect(validateBrief(withFacts), JSON.stringify(validateBrief.errors)).toBe(true);
+  const unknownKey = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  unknownKey.supplied_facts = { author_name: 'Dana Ruiz', title: 'Dr.' };
+  expect(validateBrief(unknownKey)).toBe(false);
+  const emptyObject = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  emptyObject.supplied_facts = {};
+  expect(validateBrief(emptyObject)).toBe(false);
+  const emptyString = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  emptyString.supplied_facts = { author_name: '' };
+  expect(validateBrief(emptyString)).toBe(false);
+});
+
 test('page-evidence schema accepts a final evidence record', () => {
   expect(validateEvidence(VALID_EVIDENCE), JSON.stringify(validateEvidence.errors)).toBe(true);
 });
@@ -145,13 +185,19 @@ test('page-evidence schema rejects an applied_ideas entry without idea_id', () =
   expect(validateEvidence(invalid)).toBe(false);
 });
 
-test('page-brief schema accepts optional qa_client_cta on the client-link slot', () => {
+test('page-brief schema accepts a brief without a client_link and rejects qa_client_cta', () => {
+  const noLink = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  delete noLink.client_link;
+  expect(validateBrief(noLink), JSON.stringify(validateBrief.errors)).toBe(true);
   const withFlag = structuredClone(VALID_BRIEF);
   withFlag.client_link = { ...withFlag.client_link, qa_client_cta: true };
-  expect(validateBrief(withFlag), JSON.stringify(validateBrief.errors)).toBe(true);
-  const badFlag = structuredClone(VALID_BRIEF);
-  badFlag.client_link = { ...badFlag.client_link, qa_client_cta: 'yes' };
-  expect(validateBrief(badFlag)).toBe(false);
+  expect(validateBrief(withFlag)).toBe(false);
+});
+
+test('page-evidence schema accepts the optional client_anchor_text override', () => {
+  const withAnchor = { ...VALID_EVIDENCE, client_anchor_text: 'this Tucson plumbing crew' };
+  expect(validateEvidence(withAnchor), JSON.stringify(validateEvidence.errors)).toBe(true);
+  expect(validateEvidence({ ...VALID_EVIDENCE, client_anchor_text: '' })).toBe(false);
 });
 
 const VALID_REFUSAL = {
@@ -177,6 +223,23 @@ test('page-evidence schema rejects a malformed refusal entry', () => {
   expect(validateEvidence(badReason)).toBe(false);
   const extra = { ...VALID_EVIDENCE, refusals: [{ ...VALID_REFUSAL, extra_field: 1 }] };
   expect(validateEvidence(extra)).toBe(false);
+});
+
+test('page-evidence schema gates disclaimer_sentences on disclaimer_body_sha256', () => {
+  const missingHash = { ...VALID_EVIDENCE } as Record<string, unknown>;
+  delete missingHash.disclaimer_body_sha256;
+  expect(validateEvidence(missingHash)).toBe(false);
+  const twoSentences = {
+    ...VALID_EVIDENCE,
+    disclaimer_sentences: [...VALID_EVIDENCE.disclaimer_sentences, 'A second disclaimer sentence.']
+  };
+  expect(validateEvidence(twoSentences)).toBe(false);
+  const badHash = { ...VALID_EVIDENCE, disclaimer_body_sha256: 'not-a-hash' };
+  expect(validateEvidence(badHash)).toBe(false);
+  const unmarked = { ...VALID_EVIDENCE } as Record<string, unknown>;
+  delete unmarked.disclaimer_sentences;
+  delete unmarked.disclaimer_body_sha256;
+  expect(validateEvidence(unmarked), JSON.stringify(validateEvidence.errors)).toBe(true);
 });
 
 test('weave-manifest schema accepts the contract manifest', () => {

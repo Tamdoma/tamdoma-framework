@@ -36,6 +36,10 @@ outputs_written:
     description: "Shared thank-you page from kit/thank-you.astro, emitted only when at least one collected form entry lacks thank_you_path and no project-authored override exists"
   - path: "[output_path]/src/pages/form-error.astro"
     description: "Shared form-error page from kit/form-error.astro, emitted only when collected form entries are non-empty and no project-authored override exists"
+  - path: "[output_path]/.page-bindings.json"
+    description: "Page bindings collected from batch results plus kit-written page bindings, consumed by page-map-writer.cjs at build end"
+  - path: "[output_path]/page-map-writer.cjs"
+    description: "Byte-identical install of kit/pattern-page-map-writer.cjs beside astro.config.mjs"
 outputs:
   - key: page_files
     type: array
@@ -237,21 +241,48 @@ each with `reason: "nonindexable-archetype:<terminal-segment>"`. Do not include
 the 404 route and do not infer intent from routes the project override kept
 indexable.
 
-### Step 11: Install Section Content Reader
+### Step 11: Collect Page Bindings
+
+Gather the `{route, data_file, template, sources}` bindings the page batches
+returned (one per assembled page, one per collection entry for dynamic
+routes) and append one binding for every finalized kit page: the default 404,
+the shared `thank-you`/`form-error` pages, and each per-form `thank_you_path`
+page — including project-authored overrides at those targets, for which
+`sources` carries the project page file. For kit pages, set `data_file` only
+when a same-stem project data file exists (for example
+`src/data/pages/thank-you.json` for `/thank-you`); otherwise `data_file` is
+null. Write the assembled array to `[output_path]/.page-bindings.json` in
+assembly order; the writer sorts by `route` at build end.
+
+### Step 12: Install the Page-Map Writer and Config Hook
+
+1. Copy `../../kit/pattern-page-map-writer.cjs` byte-identical to
+   `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`.
+2. Ensure `astro.config.mjs` carries the `page-map` integration: the
+   `import writePageMap from './page-map-writer.cjs';` import and the
+   `astro:build:done` hook calling
+   `writePageMap(fileURLToPath(new URL('.', import.meta.url)))`, matching
+   `../../kit/pattern-astro-config-template.mjs`. Add the import and hook when
+   absent.
+
+At `astro:build:done` the writer reads `.page-bindings.json` and writes
+`.page-map.json` sorted by `route`.
+
+### Step 13: Install Section Content Reader
 
 Copy `../../kit/section-content.ts` to `[output_path]/src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components; page batches consume it as the mandated API but cannot read kit files themselves.
 
-### Step 12: Return
+### Step 14: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
-Page files: [src/pages/404.astro or unchanged; public/robots.txt or unchanged; archetype pages stamped or unchanged; emitted thank-you/form-error archetype pages or none; .indexability-intent.json; src/utils/section-content.ts]
+Page files: [src/pages/404.astro or unchanged; public/robots.txt or unchanged; archetype pages stamped or unchanged; emitted thank-you/form-error archetype pages or none; .indexability-intent.json; .page-bindings.json; page-map-writer.cjs; src/utils/section-content.ts]
 ```
 
 ## Output
 
-After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, the shared `src/pages/thank-you.astro` / `src/pages/form-error.astro` (plus one page per distinct `thank_you_path`) when form entries were collected, and `.indexability-intent.json` records the nonindexable archetype routes stamped and emitted by this finalization pass.
+After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, the shared `src/pages/thank-you.astro` / `src/pages/form-error.astro` (plus one page per distinct `thank_you_path`) when form entries were collected, and `.indexability-intent.json` records the nonindexable archetype routes stamped and emitted by this finalization pass. `.page-bindings.json` holds one `{route, data_file, template, sources}` binding per assembled and kit-written page, `page-map-writer.cjs` is installed beside `astro.config.mjs`, and the config's `page-map` hook turns the bindings into `.page-map.json` at build end.
 
 ## Validation Checklist
 
@@ -272,4 +303,8 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` and
 - [ ] Per-form pages substitute `BAKED_FORM_KEY` with the slugified entry name; the shared thank-you copy stays byte-identical.
 - [ ] JSON-LD presence was verified per route when `schema_recommendations_path` was bound.
 - [ ] `.indexability-intent.json` lists the stamped routes plus every emitted archetype route with `nonindexable-archetype:<terminal-segment>` reasons.
+- [ ] `.page-bindings.json` was written with one `{route, data_file, template, sources}` binding per assembled page and per collection entry, plus one per finalized kit page (including project-authored overrides at kit targets).
+- [ ] Kit-page bindings set `data_file` only when a same-stem project data file exists.
+- [ ] `page-map-writer.cjs` was installed byte-identical to `kit/pattern-page-map-writer.cjs` beside `astro.config.mjs`.
+- [ ] `astro.config.mjs` carries the `page-map` integration's `astro:build:done` hook.
 - [ ] `kit/section-content.ts` was copied to `src/utils/section-content.ts`.

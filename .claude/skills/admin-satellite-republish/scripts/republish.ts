@@ -4,6 +4,9 @@ export async function republishSite(networkId: string, siteId: string, nowIso = 
   const ledger = await readNetworkLedger(networkId);
   const site = ledger.sites.find((entry) => entry.site_id === siteId);
   if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+  if (ledger._schema_version === '0.3.0') {
+    throw new Error(`HALT: SATELLITE_REPUBLISH_REFUSED: frozen ledger_version=0.3.0 network_id=${networkId} site_id=${siteId}`);
+  }
   if (site.current_state !== 'live') {
     throw new Error(`HALT: SATELLITE_REPUBLISH_REFUSED: [${site.current_state} -> built] network_id=${networkId} site_id=${siteId}`);
   }

@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } f
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
-import { parse } from 'node-html-parser';
+import { parse, NodeType, type HTMLElement } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -22,7 +22,6 @@ import {
   checkSatellitePairs,
   evaluateTextStyleEvidence,
   parseContrastTokens,
-  parseLegacyContrastTokens,
   schemePasses,
   validateStaticSemanticCarrier,
   type ContrastFinding,
@@ -93,9 +92,6 @@ export interface AuditConfig {
     expert_name?: string;
     expert_title?: string;
   };
-  link_payload_config?: {
-    qa_client_cta_density?: number;
-  };
   cross_site_content_overlap_threshold?: number | string;
   url_slug_jaccard_threshold?: number | string;
   dom_structural_similarity_threshold?: number | string;
@@ -128,12 +124,15 @@ export interface CheckResult {
   evidence_paths: string[];
 }
 
+// 0.2.0 read shape: one site link placement plus optional per-page client_link.
 export interface LinkPlan {
+  site_placement: 'footer' | 'rank' | 'home';
+  rank_topn_slug?: string;
+  client_url: string;
   pages: Array<{
     slug: string;
     page_kind: string;
-    qa_client_cta?: boolean;
-    client_link: {
+    client_link?: {
       url: string;
       anchor_type: string;
       anchor_text: string;
@@ -211,13 +210,12 @@ interface Readiness {
 }
 
 export interface Payload {
-  _schema_version: '2.0.0' | '3.0.0' | '3.1.0';
+  _schema_version: '3.0.0' | '3.1.0';
   site_id: string;
   audit_run_id: string;
   source_artifact_hashes: {
     dist_tree_hash: string;
     image_manifest_hash: string;
-    anonymizer_summary_hash?: string;
     build_record_hash?: string;
     link_plan_hash: string;
     persona_hash: string;
@@ -225,7 +223,7 @@ export interface Payload {
   content_shingles: Array<{ page_slug: string; shingle_hashes: string[] }>;
   structural_digests: Array<{ page_slug: string; hash: string }>;
   // Renderer 3.1.0 writes normalized tag shingles for the advisory metric;
-  // 2.0.0 and 3.0.0 payloads omit the field.
+  // 3.0.0 payloads omit the field.
   tag_shingles?: TagShinglePage[];
   url_slugs: string[];
   archetype: string;
@@ -285,7 +283,7 @@ export class CheckResultHalt extends AuditHalt {
 }
 
 const skillVersion = '1.0.0';
-const payloadSchemaVersions = new Set(['2.0.0', '3.0.0', '3.1.0']);
+const payloadSchemaVersions = new Set(['3.0.0', '3.1.0']);
 const requiredThresholdFields = [
   'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
@@ -310,14 +308,16 @@ function majorInRange(version: string, minimum: number, maximum: number): boolea
   return major >= minimum && major <= maximum;
 }
 
-// One contract branch per reader (D4): the ledger _schema_version decides.
-// 0.3.0 -> legacy anonymizer summary, 0.4.0 -> renderer build record. No fallback.
+// The ledger _schema_version decides the build contract (D4); the audit runs
+// renderer sites only, so a frozen 0.3.0 ledger is refused, not audited again.
 export function auditContract(handoff: AuditHandoff): BuildContract {
   if (handoff.inputs.ledger_path === undefined) throw new AuditHalt('MISSING_INPUTS', 'ledger_path');
   const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
   if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
   try {
-    return ledgerBuildContract(readJson<{ _schema_version: LedgerSchemaVersion }>(ledgerPath));
+    const contract = ledgerBuildContract(readJson<{ _schema_version: LedgerSchemaVersion }>(ledgerPath));
+    if (contract !== 'renderer') throw new AuditHalt('AUDIT_CONTRACT_REFUSED', ledgerPath + ': ' + contract);
+    return contract;
   } catch (error) {
     if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, ledgerPath + ': ' + error.field + ': ' + error.message);
     throw error;
@@ -344,7 +344,8 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   if (handoff.inputs.mode === 'per-site') {
     if (!handoff.inputs.site_root) throw new AuditHalt('MISSING_INPUTS', 'site_root');
     const siteRoot = resolveRepoPathField(handoff.inputs.site_root);
-    const missing = requiredInputPaths(siteRoot, auditContract(handoff));
+    auditContract(handoff);
+    const missing = requiredInputPaths(siteRoot);
     if (missing.length > 0) throw new AuditHalt('MISSING_INPUTS', missing.join(','));
     const pageKindCount = new Set(pageKindEntries(siteRoot).map((entry) => entry.page_kind)).size;
     if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
@@ -364,15 +365,15 @@ export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Pro
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
   const siteId = resolveSiteId(handoff, siteRoot, config);
-  const contract = auditContract(handoff);
+  auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
   if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') await checkLighthouse(siteRoot, handoff, config);
-  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config, contract);
-  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config, handoff, contract);
+  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config);
+  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config, handoff);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
   return genericCheckResult(checkId);
 }
@@ -407,7 +408,7 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
   const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
-  const contract = auditContract(handoff);
+  auditContract(handoff);
   const checks: CheckResult[] = [];
   for (const checkId of perSiteCheckIds()) checks.push(await runNamedCheck(checkId, handoff));
   const readiness: Readiness = {
@@ -425,7 +426,7 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
     checks,
     overall_status: 'pass'
   };
-  const payload = await buildPayload(siteRoot, siteId, auditRunId, contract);
+  const payload = await buildPayload(siteRoot, siteId, auditRunId);
   const readinessPath = join(siteAuditDir, 'deploy-readiness.json');
   const payloadPath = join(siteAuditDir, 'per-site-comparison-payload.json');
   const reportPath = join(siteAuditDir, 'audit-report.md');
@@ -536,9 +537,8 @@ function weaveManifestSlugs(siteRoot: string): Set<string> {
 }
 
 // D10: the renderer contract emits schema 3.1.0 with build_record_hash plus
-// advisory tag shingles (D17); the legacy contract keeps 2.0.0 with
-// anonymizer_summary_hash. Consumers accept 2.0.0, 3.0.0 and 3.1.0.
-export async function buildPayload(siteRoot: string, siteId: string, auditRunId: string, contract: BuildContract): Promise<Payload> {
+// advisory tag shingles (D17). Consumers accept 3.0.0 and 3.1.0.
+export async function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Promise<Payload> {
   const dist = siteDist(siteRoot);
   const manifestSlugs = weaveManifestSlugs(siteRoot);
   const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
@@ -562,27 +562,19 @@ export async function buildPayload(siteRoot: string, siteId: string, auditRunId:
     link_plan_hash: hashFile(join(siteRoot, '04-content', 'link-plan.json')),
     persona_hash: hashFile(join(siteRoot, '01-persona', 'persona.json'))
   };
-  if (contract === 'renderer') {
-    let record: Awaited<ReturnType<typeof parseBuildRecord>>;
-    try {
-      record = await parseBuildRecord(siteRoot);
-    } catch (error) {
-      if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, error.message);
-      throw error;
-    }
-    return {
-      _schema_version: '3.1.0',
-      ...shared,
-      tag_shingles: tagShinglesForPages(siteRoot),
-      source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
-      design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
-    };
+  let record: Awaited<ReturnType<typeof parseBuildRecord>>;
+  try {
+    record = await parseBuildRecord(siteRoot);
+  } catch (error) {
+    if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, error.message);
+    throw error;
   }
   return {
-    _schema_version: '2.0.0',
+    _schema_version: '3.1.0',
     ...shared,
-    source_artifact_hashes: { ...baseHashes, anonymizer_summary_hash: hashFile(join(siteRoot, '07-build', 'anonymizer-summary.json')) },
-    design_system_slug: designSystemSlug(siteRoot, siteId)
+    tag_shingles: tagShinglesForPages(siteRoot),
+    source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
+    design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
   };
 }
 
@@ -601,15 +593,24 @@ function tagShinglesForPages(siteRoot: string): TagShinglePage[] {
 }
 
 export async function runNetworkComparison(handoff: AuditHandoff): Promise<object> {
+  try {
+    return await runNetworkComparisonStrict(handoff);
+  } catch (error) {
+    if (error instanceof AuditHalt) return failNetworkComparison(handoff, error);
+    throw error;
+  }
+}
+
+async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object> {
   preflight(handoff);
   const config = readConfig(handoff);
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
   const payloads = payloadPaths.map((payloadPath) => {
     const payload = readJson<Payload>(payloadPath);
-    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 2.0.0, 3.0.0 or 3.1.0, received ' + payload._schema_version);
+    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 3.0.0 or 3.1.0, received ' + payload._schema_version);
     return payload;
   });
-  await verifyPayloadFreshness(payloadPaths, payloads, auditContract(handoff));
+  await verifyPayloadFreshness(payloadPaths, payloads);
   networkQAChecks(payloadPaths, payloads, config);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
@@ -656,11 +657,20 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
   return comparison;
 }
 
+async function failNetworkComparison(handoff: AuditHandoff, halt: AuditHalt): Promise<object> {
+  const config = failureConfig(handoff);
+  const networkId = handoff.inputs.network_id ?? config.network_id ?? 'network';
+  const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
+  const auditRunId = sha256('network-comparison|' + networkId + '|' + auditInputHash + '|failed');
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'failed', mode: 'network-comparison', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
+  throw halt;
+}
+
 function siteDist(siteRoot: string): string {
   return join(siteRoot, '07-build', 'dist');
 }
 
-function requiredInputPaths(siteRoot: string, contract: BuildContract): string[] {
+function requiredInputPaths(siteRoot: string): string[] {
   return [
     join(siteDist(siteRoot), 'index.html'),
     join(siteDist(siteRoot), 'robots.txt'),
@@ -671,7 +681,7 @@ function requiredInputPaths(siteRoot: string, contract: BuildContract): string[]
     join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
     join(siteRoot, '06-images', 'image-manifest.json'),
-    contract === 'renderer' ? buildRecordPath(siteRoot) : join(siteRoot, '07-build', 'anonymizer-summary.json')
+    buildRecordPath(siteRoot)
   ].filter((filePath) => !existsSync(filePath));
 }
 
@@ -765,71 +775,149 @@ function designSystemSlug(siteRoot: string, siteId: string): string {
   return chosen.design_system_slug || chosen.slug || `ds-${siteId}`;
 }
 
-interface PlannedClientLink {
+type ClientLinkViolationReason =
+  | 'planned_page_missing'
+  | 'planned_link_missing'
+  | 'planned_link_out_of_placement'
+  | 'planned_position_mismatch'
+  | 'route_page_missing'
+  | 'link_missing'
+  | 'anchor_text_mismatch'
+  | 'position_mismatch'
+  | 'extra_link';
+
+interface ClientLinkViolation {
   slug: string;
-  route: string;
-  url: string;
-  position: 'footer' | 'body';
+  route: string | null;
+  reason: ClientLinkViolationReason;
+  rendered?: number;
+  expected?: string;
+  actual?: string;
 }
 
-interface MissingClientLink extends PlannedClientLink {
-  reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
+// I5: an anchor is a client link when its host equals the client host or is a
+// subdomain of it; repeats count.
+function isClientHost(hostname: string, clientHost: string): boolean {
+  return hostname === clientHost || hostname.endsWith('.' + clientHost);
 }
 
-function compareClientLinks(left: PlannedClientLink, right: PlannedClientLink): number {
-  return left.slug.localeCompare(right.slug) || left.url.localeCompare(right.url) || left.position.localeCompare(right.position);
+function isDescendant(node: HTMLElement, ancestor: HTMLElement): boolean {
+  let current = node.parentNode;
+  while (current !== undefined && current !== null) {
+    if (current === ancestor) return true;
+    current = current.parentNode;
+  }
+  return false;
 }
 
-function plannedClientLink(page: LinkPlan['pages'][number], route: string): PlannedClientLink {
-  return {
-    slug: page.slug,
-    route,
-    url: new URL(page.client_link.url).href,
-    position: page.client_link.position
-  };
+function firstListItem(list: HTMLElement): HTMLElement | null {
+  return (list.childNodes.find((child) => child.nodeType === NodeType.ELEMENT_NODE && (child as HTMLElement).rawTagName === 'li') as HTMLElement | undefined) ?? null;
 }
 
-function evaluateClientLink(filePathByRoute: Map<string, string>, planned: PlannedClientLink): MissingClientLink | null {
-  const filePath = filePathByRoute.get(planned.route);
-  if (filePath === undefined) return { ...planned, reason: 'planned_page_missing' };
-
-  const anchors = parse(readFileSync(filePath, 'utf8')).querySelectorAll('a[href]');
-  const matchingAnchors = anchors.filter((anchor) => {
-    const href = anchor.attributes.href;
-    return URL.canParse(href) && new URL(href).href === planned.url;
-  });
-  if (matchingAnchors.length === 0) return { ...planned, reason: 'rendered_anchor_missing' };
-
-  const positionMatches = matchingAnchors.some((anchor) => (anchor.closest('footer') !== null ? 'footer' : 'body') === planned.position);
-  return positionMatches ? null : { ...planned, reason: 'planned_position_mismatch' };
+// The numbered ranked-list is the first <ol> after the h2 naming the
+// ranked-list section, before the next h1/h2; its first <li> is the client item.
+function firstRankedListItem(root: HTMLElement): HTMLElement | null {
+  const heading = root.querySelectorAll('h2').find((element) => element.text.trim() === 'ranked-list');
+  if (heading === undefined) return null;
+  let node = heading.nextElementSibling;
+  while (node !== null) {
+    const tag = node.rawTagName;
+    if (tag === 'h1' || tag === 'h2') return null;
+    if (tag === 'ol') return firstListItem(node);
+    const nested = node.querySelector('ol');
+    if (nested !== null) return firstListItem(nested);
+    node = node.nextElementSibling;
+  }
+  return null;
 }
 
+// D10: per-route client-link counts for the site's 0.2.0 placement. Planned
+// side: footer sites carry the link on every routed page; rank carries it on
+// rank_topn_slug; home carries it on the homepage route. Rendered side: every
+// sitemap route's anchors whose host matches I5 are counted; the planned route
+// must hold exactly one at the placement (footer element, body, or the first
+// ranked-list item) with the planned text where the plan fixes it, every other
+// route must hold zero, and extra links fail.
 function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
   const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
-  const routeBySlug = new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[page.slug, pageRoute({ url_path: page.url_path })]]));
+  const routeBySlug = new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[page.slug, pageRoute({ url_path: page.url_path })]] as Array<[string, string]>));
+  const linkBySlug = new Map((plan.pages || []).flatMap((page) => page.client_link === undefined ? [] : [[page.slug, page.client_link]] as Array<[string, NonNullable<LinkPlan['pages'][number]['client_link']>]>));
+  const routes = [...new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[pageRoute({ url_path: page.url_path }), page.slug]] as Array<[string, string]>)).entries()].map(([route, slug]) => ({ route, slug }));
   const dist = siteDist(siteRoot);
   const filePathByRoute = new Map(htmlFiles(dist).map((filePath) => [distRoute(dist, filePath), filePath]));
-  const plannedLinks = plan.pages.map((page) => {
+  const clientHost = new URL(plan.client_url).hostname;
+  const rankRoute = plan.site_placement === 'rank' && plan.rank_topn_slug !== undefined ? routeBySlug.get(plan.rank_topn_slug) : undefined;
+
+  const violations: ClientLinkViolation[] = [];
+  for (const page of plan.pages || []) {
+    const link = page.client_link;
+    if (link === undefined) continue;
     const route = routeBySlug.get(page.slug);
-    if (route === undefined) throw new AuditHalt('CLIENT_LINK_PAYLOAD_MISSING', `${siteId}:${page.slug}: no sitemap entry`);
-    return plannedClientLink(page, route);
-  }).sort(compareClientLinks);
-  const missing = plannedLinks
-    .map((planned) => evaluateClientLink(filePathByRoute, planned))
-    .filter((entry): entry is MissingClientLink => entry !== null)
-    .sort(compareClientLinks);
+    if (route === undefined) {
+      violations.push({ slug: page.slug, route: null, reason: 'planned_page_missing' });
+      continue;
+    }
+    const placementHolds =
+      plan.site_placement === 'footer' ||
+      (plan.site_placement === 'rank' && route === rankRoute) ||
+      (plan.site_placement === 'home' && route === '/');
+    if (!placementHolds) violations.push({ slug: page.slug, route, reason: 'planned_link_out_of_placement' });
+    const plannedPosition = plan.site_placement === 'footer' ? 'footer' : 'body';
+    if (link.position !== plannedPosition) {
+      violations.push({ slug: page.slug, route, reason: 'planned_position_mismatch', expected: plannedPosition, actual: link.position });
+    }
+  }
+
+  for (const entry of routes) {
+    const filePath = filePathByRoute.get(entry.route);
+    if (filePath === undefined) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'route_page_missing' });
+      continue;
+    }
+    const expected = plan.site_placement === 'footer' || (plan.site_placement === 'rank' && entry.route === rankRoute) || (plan.site_placement === 'home' && entry.route === '/');
+    const plannedLink = linkBySlug.get(entry.slug);
+    if (expected && plannedLink === undefined) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'planned_link_missing' });
+    }
+    const root = parse(readFileSync(filePath, 'utf8'));
+    const anchors = root.querySelectorAll('a[href]').filter((anchor) => URL.canParse(anchor.attributes.href) && isClientHost(new URL(anchor.attributes.href).hostname, clientHost));
+    if (!expected) {
+      if (anchors.length > 0) violations.push({ slug: entry.slug, route: entry.route, reason: 'extra_link', rendered: anchors.length });
+      continue;
+    }
+    if (anchors.length === 0) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'link_missing', rendered: 0 });
+      continue;
+    }
+    if (anchors.length > 1) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'extra_link', rendered: anchors.length });
+      continue;
+    }
+    const anchor = anchors[0] as HTMLElement;
+    const placementHolds =
+      plan.site_placement === 'footer' ? anchor.closest('footer') !== null
+        : plan.site_placement === 'home' ? anchor.closest('footer') === null
+          : (() => { const item = firstRankedListItem(root); return item !== null && isDescendant(anchor, item); })();
+    if (!placementHolds) violations.push({ slug: entry.slug, route: entry.route, reason: 'position_mismatch' });
+    const plannedText = plan.site_placement === 'footer' || plan.site_placement === 'rank' ? plannedLink?.anchor_text : undefined;
+    if (plannedText !== undefined && anchor.text.trim() !== plannedText) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'anchor_text_mismatch', expected: plannedText, actual: anchor.text.trim() });
+    }
+  }
+
   const checkResult: CheckResult = {
     id: 'check-link-payload',
     name: 'check link payload',
-    status: missing.length === 0 ? 'pass' : 'fail',
+    status: violations.length === 0 ? 'pass' : 'fail',
     severity: 'critical',
-    details: stableJson({ planned: plannedLinks.length, present: plannedLinks.length - missing.length, missing }),
+    details: stableJson({ site_id: siteId, site_placement: plan.site_placement, routes_checked: routes.length, violations }),
     evidence_paths: []
   };
-  if (missing.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);
+  if (violations.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);
   return checkResult;
 }
+
 
 function checkDilutorLiveness(siteRoot: string): void {
   const dilutors = readJson<DilutorManifest>(join(siteRoot, '04-content', 'dilutors.json'));
@@ -837,10 +925,27 @@ function checkDilutorLiveness(siteRoot: string): void {
   if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
 }
 
+export const PROSE_BLOCK_SELECTOR: string = 'p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, dt, dd, button, nav a, header a, footer a';
+
+export function proseBlockTexts(html: string): string[] {
+  return parse(html)
+    .querySelectorAll(PROSE_BLOCK_SELECTOR)
+    .filter((element) => element.querySelector(PROSE_BLOCK_SELECTOR) === null)
+    .map((element) => element.text.trim())
+    .filter((text) => text.length > 0);
+}
+
+export function sentenceLengthsFromBlocks(blocks: string[]): number[] {
+  return blocks.flatMap((block) =>
+    (block.toLowerCase().match(/[^.!?]+[.!?]/g) || [])
+      .map((sentence) => sentence.match(/[a-z0-9]+/g)?.length || 0)
+      .filter((length) => length > 0));
+}
+
 function checkLlmTic(siteRoot: string, config: AuditConfig): void {
   const text = stripHtml(allHtml(siteRoot)).toLowerCase();
   const words = text.match(/[a-z0-9]+/g) || [];
-  const sentenceLengths = text.split(/[.!?]+/).map((sentence) => sentence.match(/[a-z0-9]+/g)?.length || 0).filter((length) => length > 0);
+  const sentenceLengths = sentenceLengthsFromBlocks(htmlFiles(siteDist(siteRoot)).flatMap((filePath) => proseBlockTexts(readFileSync(filePath, 'utf8'))));
   const variance = coefficientOfVariation(sentenceLengths);
   if (sentenceLengths.length > 1 && (variance < Number(config.sentence_length_variance_min) || variance > Number(config.sentence_length_variance_max))) {
     throw new AuditHalt('LLM_TIC_DETECTED', `sentence_length_variance:${variance}`);
@@ -982,11 +1087,11 @@ function throwContrastInfrastructureHalt(code: string, route: string, scheme: Sc
   }], evidencePaths);
 }
 
-// D11: renderer tokens parse strictly through parseContrastTokens plus the satellite
-// pair table; legacy tokens parse through the #59 superset parser. No mode flag.
-function readContrastTokenModel(tokenPath: string, tokensYaml: string, contract: BuildContract): ContrastTokenModel {
+// D11: renderer tokens parse strictly through parseContrastTokens plus the
+// satellite pair table.
+function readContrastTokenModel(tokenPath: string, tokensYaml: string): ContrastTokenModel {
   try {
-    const parsed = (contract === 'renderer' ? parseContrastTokens : parseLegacyContrastTokens)(loadYaml(tokensYaml) as Parameters<typeof parseContrastTokens>[0]);
+    const parsed = parseContrastTokens(loadYaml(tokensYaml) as Parameters<typeof parseContrastTokens>[0]);
     return parsed;
   } catch (error) {
     throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', 'tokens.yaml', 'light', error instanceof Error ? error.message : String(error), [tokenPath]);
@@ -1095,11 +1200,11 @@ function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPat
   return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
 }
 
-async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig, contract: BuildContract): Promise<CheckResult> {
+async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<CheckResult> {
   const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
   const tokensYaml = readFileSync(tokenPath, 'utf8');
-  const model = readContrastTokenModel(tokenPath, tokensYaml, contract);
-  if (contract === 'renderer') assertSatellitePairs(tokensYaml, tokenPath);
+  const model = readContrastTokenModel(tokenPath, tokensYaml);
+  assertSatellitePairs(tokensYaml, tokenPath);
   const dist = siteDist(siteRoot);
   assertSchemeEmission(dist, model, tokenPath);
   assertStaticContrastCarrier(dist, model, tokenPath);
@@ -1235,13 +1340,13 @@ function coefficientOfVariation(values: number[]): number {
   return Number((Math.sqrt(variance) / mean).toFixed(6));
 }
 
-function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff, contract: BuildContract): void {
+function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): void {
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindByRoute = pageKindMap(sitemap);
   const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
   const dist = siteDist(siteRoot);
-  const expectedBindingHash = contract === 'renderer' ? identityBindingFor(siteRoot, siteId, config, handoff) : undefined;
+  const expectedBindingHash = identityBindingFor(siteRoot, siteId, config, handoff);
   for (const filePath of htmlFiles(dist)) {
     const pageKind = pageKindByRoute[distRoute(dist, filePath)];
     for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -1261,8 +1366,7 @@ function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConf
 }
 
 // #50.1: the renderer binds emitted JSON-LD to intake-or-null, persona_id, geography
-// and seed. The audit re-derives it with the plan script's live identityBindingHash;
-// legacy hashes are never re-derived (D11).
+// and seed. The audit re-derives it with the plan script's live identityBindingHash.
 function identityBindingFor(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): string {
   const schemaPath = join(siteRoot, '02-schema', 'schema.json');
   if (!existsSync(schemaPath)) throw new AuditHalt('MISSING_INPUTS', schemaPath);
@@ -1362,10 +1466,10 @@ function inferSiteRootFromPayloadPath(payloadPath: string): string {
   return dirname(dirname(resolve(payloadPath)));
 }
 
-async function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[], contract: BuildContract): Promise<void> {
+async function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): Promise<void> {
   for (const [index, payload] of payloads.entries()) {
     const siteRoot = inferSiteRootFromPayloadPath(payloadPaths[index]);
-    const current = (await buildPayload(siteRoot, payload.site_id, payload.audit_run_id, contract)).source_artifact_hashes;
+    const current = (await buildPayload(siteRoot, payload.site_id, payload.audit_run_id)).source_artifact_hashes;
     const stale = Object.entries(payload.source_artifact_hashes).filter(([key, value]) => current[key as keyof Payload['source_artifact_hashes']] !== value).map(([key]) => key);
     if (stale.length > 0) throw new AuditHalt('STALE_PAYLOAD_DETECTED', `${payload.site_id}:${stale.join(',')}`);
   }
@@ -1389,7 +1493,6 @@ function networkQAChecks(payloadPaths: string[], payloads: Payload[], config: Au
   if (wrongAuthorType !== undefined) throw new AuditHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', `${wrongAuthorType} != ${expectedAuthorType}`);
 
   for (const entry of localQaPayloads) {
-    checkQaLinkPlan(entry.siteRoot, entry.payload.site_id, config);
     checkDilutorProvenance(entry.siteRoot, entry.payload.site_id, config);
   }
 }
@@ -1419,29 +1522,6 @@ function jsonLdPayloads(filePath: string): unknown[] {
       throw error;
     }
   });
-}
-
-function checkQaLinkPlan(siteRoot: string, siteId: string, config: AuditConfig): void {
-  const planPath = join(siteRoot, '04-content', 'link-plan.json');
-  const plan = readJson<LinkPlan>(planPath);
-  const pages = plan.pages;
-  const questionPages = pages.filter((page) => page.page_kind === 'question_detail');
-  const density = config.link_payload_config?.qa_client_cta_density;
-  if (density === undefined) throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:missing qa_client_cta_density`);
-  const expected = Math.round(density * questionPages.length);
-  const marked = questionPages.filter((page) => page.qa_client_cta === true).length;
-  const bodyCtas = questionPages.filter((page) => page.client_link.position === 'body').length;
-  const falseMarkedBody = questionPages.find((page) => page.client_link.position === 'body' && page.qa_client_cta !== true);
-  if (falseMarkedBody !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${falseMarkedBody.slug}`);
-  if (marked !== expected || bodyCtas !== expected) {
-    throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:marked ${marked}, body ${bodyCtas}, expected ${expected}`);
-  }
-  const positionViolation = pages.find((page) => {
-    const position = page.client_link.position;
-    const rule = auditRuleFor('local_qa', page.page_kind);
-    return rule !== undefined && !rule.allowed_client_positions.includes(position);
-  });
-  if (positionViolation !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${positionViolation.slug}`);
 }
 
 function checkDilutorProvenance(siteRoot: string, siteId: string, config: AuditConfig): void {

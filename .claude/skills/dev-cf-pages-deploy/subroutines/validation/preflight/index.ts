@@ -8,7 +8,7 @@ import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord, staleBuildI
 import { openCycleSite } from "../../../../../workspaces/seo/satellite-network/lib/update-cycle";
 import type { NetworkLedger } from "../../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
-import { assertWranglerVersion } from "../../../scripts/libraries/wrangler-runner";
+import { assertWranglerVersion, WranglerRunner } from "../../../scripts/libraries/wrangler-runner";
 import { redact } from "../../../../_shared/libraries/secret-env";
 import { requestCloudflareWorkersApi, workersQuotaExhausted } from "../../../../_shared/libraries/cf-workers-deploy";
 
@@ -83,8 +83,8 @@ const rendererSiteUrl = (site: SiteLedger, siteId: string): string => {
   return "https://" + name.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 };
 
-export const assertWhoami = async (run: DeploymentRun, account: ResolvedCloudflareAccount): Promise<void> => {
-  const whoami = await run.wrangler.json<{ account_id?: string; account?: { id?: string } }>(["whoami", "--json"], "validation/preflight");
+export const assertWhoami = async (wrangler: WranglerRunner, account: ResolvedCloudflareAccount): Promise<void> => {
+  const whoami = await wrangler.json<{ account_id?: string; account?: { id?: string } }>(["whoami", "--json"], "validation/preflight");
   const actual = whoami.account_id ?? whoami.account?.id;
   if (actual !== account.resolved_account_id) {
     halt("CF_ACCOUNT_FINGERPRINT_MISMATCH", "wrangler token resolves to a different account", "validation/preflight", {
@@ -136,7 +136,7 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
   let quotaCheck: DeployLog["quota_check"] = { project_count: null, hard_limit: null, warn_threshold_pct: null, warning: null };
   if (!run.dryRun) {
     await assertWranglerVersion(requiredWranglerVersion);
-    await assertWhoami(run, run.account);
+    await assertWhoami(run.wrangler, run.account);
     quotaCheck = await assertProjectQuota(run);
   }
   const recordedHash = readRecordedOutputHash(ledger, run.handoff.inputs.site_id);
@@ -145,6 +145,20 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
     : await assertBuildFresh(run.handoff.inputs.site_root, recordedHash);
   const buildRecordHash = rendererContract ? await buildRecordFileHash(run.handoff.inputs.site_root) : null;
   return { distHash, buildRecordHash, quotaCheck };
+};
+
+// Shutdown preflight (plan D6): account and worker name come from the site
+// receipt, so there is no ledger read, quota projection, or build freshness
+// check. Dry run skips both wrangler calls.
+export const runShutdownPreflight = async (input: {
+  account: ResolvedCloudflareAccount;
+  wrangler: WranglerRunner;
+  requiredWranglerVersion: string;
+  dryRun: boolean;
+}): Promise<void> => {
+  if (input.dryRun) return;
+  await assertWranglerVersion(input.requiredWranglerVersion);
+  await assertWhoami(input.wrangler, input.account);
 };
 
 export const existingSkippedDeployLog = async (run: DeploymentRun): Promise<DeployLog | null> => {

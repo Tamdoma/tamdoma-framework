@@ -1,0 +1,22 @@
+[
+  {
+    "route": "/botox-filler/claim-thank-you",
+    "data_file": "src/data/botox-filler/claim-thank-you.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/botox-filler/claim-thank-you.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/botox-filler/[...slug].astro"
+    ]
+  },
+  {
+    "route": "/hydrafacial/claim-thank-you",
+    "data_file": "src/data/hydrafacial/claim-thank-you.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/hydrafacial/claim-thank-you.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/hydrafacial/[...slug].astro"
+    ]
+  }
+]

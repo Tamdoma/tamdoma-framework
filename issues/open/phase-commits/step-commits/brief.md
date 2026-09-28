@@ -1,0 +1,19 @@
+# Brief: step-commits
+
+## What
+One synchronous commit function runs when any blueprint worker finishes (batch, repair or phase). It commits only that dispatch's declared output files on the current branch, named with the real step and manifest position, with no co-author. The commit queue, the executor, auto-branching and auto-merging are deleted.
+
+## Why
+Commits are queued at step end and made at a later, unrelated hook, while staging takes every changed file (`git-signals.ts:56-156`, `posttool-skill.ts:73`, `git-executor.ts:164-179`). One step's work lands under another step's name, one commit held 483 files, the "N/N" count is the commit count (`git-executor.ts:198-208`), a co-author is added (`git-config.ts:38`, `git-messages.ts:117,143`), and SubagentStop and TaskStop completions never commit (#93).
+
+## Credentials
+None. All proof runs offline on fixtures.
+
+## Done-criteria
+1. One exported function takes blueprint or skill, step name, manifest position and total, and the dispatch's declared output paths. It stages only changed files under those paths, excluding the blocklist (`.spec/`, `.temp/`, `.claude/.env`, `*.token`, `node_modules/`, `.hook-state.json`), and commits only those paths, leaving unrelated pre-staged index content out. Subject: `<blueprint>: <step> done (<i>/<total>)`, or `<skill>: done` outside a blueprint. No trailer of any kind. No changed files means no commit and one log line.
+2. It runs synchronously on the current branch, main included, at every worker finish, through the shared claimed completion path (`posttool/skill-completion.ts:87-155`) so inline, forked, batch and repair completions, including inline reconciliation (`pretool-skill.ts:130-143`, `effort-evidence-reconcile.ts:145-155`), use one dispatch identity. It also runs at `advance-phase.ts` and checkpoint approval. A failed or killed worker never gets a "done" commit. A replayed completion or a later phase close never commits the same completion twice. (B)
+3. Each dispatch declares its exact output files. Batch and repair handoffs expose their assigned files (today every batch shares one `deliverable_dir`, `_shared/scripts/batch-lane.ts:194`, and already carries its assigned unit paths in `work.items`, `:128,195`, C). The commit function consumes that per-dispatch list, never a shared batch directory. A phase handoff with only `deliverable_dir` commits the changed files under it. A step with no declared outputs commits nothing. (both)
+4. A failed commit prints the git command, exit code and stderr in the hook output and leaves the work uncommitted. The whole commit, including a bounded `index.lock` retry, fits inside the hook host deadline (`settings.json:127`, git commands allow 30s at `git-ops.ts:95`) with time left to report the failure. (B)
+5. Deleted: `workflow/scripts/git-executor.ts`, `hooks/posttool/posttool-git-executor.ts` (not wired in `settings.json`, C), the queue and `git_state` in `hooks/infrastructure/git-signals.ts` and hook state, branch and merge automation, the `co_author` config field and message capability, and the `hooks:git-drain` script. `git_automation.enabled` remains the only switch. `hooks/checksums.json` and affected tests are updated.
+6. Tests replay: a phase finish commits exactly its outputs with the right name and position, an unrelated operator-edited file stays uncommitted, two real generated batch handoffs sharing a parent directory each commit only their assigned files even while the other has uncommitted output (B), a manual gate step commits nothing, a run on main commits on main, and no message contains `Co-Authored-By`. Negative cases: a forced git failure, a timeout and exhausted lock retries each surface visibly, a failed worker gets no done commit, and duplicate completion delivery commits once. (B)
+7. The configured `checks` commands from `issues/config.yaml` pass.

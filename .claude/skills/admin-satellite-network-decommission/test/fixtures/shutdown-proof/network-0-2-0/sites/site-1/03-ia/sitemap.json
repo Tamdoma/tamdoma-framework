@@ -1,0 +1,46 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-1",
+  "site_type": "partner_business",
+  "niche": "plumbing",
+  "geography": {
+    "city": "Fixture City",
+    "region": "FC",
+    "country": "US"
+  },
+  "seed": "fixture-seed-v2-site-1",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Home - proof-v2-1.example.test",
+      "depth": 0
+    },
+    {
+      "url_path": "/services",
+      "slug": "services",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "display_title": "Services - proof-v2-1.example.test",
+      "depth": 1
+    },
+    {
+      "url_path": "/contact",
+      "slug": "contact",
+      "page_kind": "contact",
+      "parent_url_path": "/",
+      "display_title": "Contact - proof-v2-1.example.test",
+      "depth": 1
+    },
+    {
+      "url_path": "/new-article",
+      "slug": "new-article",
+      "page_kind": "article",
+      "parent_url_path": "/",
+      "display_title": "New Article - proof-v2-1.example.test",
+      "depth": 1
+    }
+  ]
+}

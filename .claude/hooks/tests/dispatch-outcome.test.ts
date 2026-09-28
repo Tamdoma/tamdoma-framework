@@ -88,8 +88,8 @@ beforeEach(() => {
   fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
 });
 
-function gitQueueLength(): number {
-  return (readHookState(true).git_queue || []).length;
+function stepCommits(): string[] {
+  return readHookState(true).step_commits ?? [];
 }
 
 function dispatchOf(windowKey: string): SkillDispatch | undefined {
@@ -190,7 +190,7 @@ describe('completeDispatch outcome evaluator', () => {
     const pending = readHookState(true).pending_log_reads ?? {};
     expect(Object.keys(pending).some((key) => key.includes('outcome-killed'))).toBe(false);
     expect(Object.keys(pending).some((key) => key.includes('stale-other'))).toBe(true);
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('residue coverage records failure_evidence and skips progression', () => {
@@ -201,7 +201,7 @@ describe('completeDispatch outcome evaluator', () => {
 
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/residue/);
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('HALT terminal evidence records failure_evidence and skips progression', () => {
@@ -218,7 +218,7 @@ describe('completeDispatch outcome evaluator', () => {
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/HALT:/);
     expect(readHookState(true).pending_halt).not.toBeUndefined();
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('status: failed records failure_evidence and skips progression', () => {
@@ -233,7 +233,7 @@ describe('completeDispatch outcome evaluator', () => {
     });
 
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/status:\s*failed/i);
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('failed verification gate records failure_evidence and skips progression', () => {
@@ -245,7 +245,7 @@ describe('completeDispatch outcome evaluator', () => {
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/verification gate failed: always-fail/);
     expect(readHookState(true).pending_verification_gate?.gateId).toBe('always-fail');
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 
   test('clean run records no failure_evidence and progresses', () => {
@@ -256,7 +256,7 @@ describe('completeDispatch outcome evaluator', () => {
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
 
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
-    expect(gitQueueLength()).toBeGreaterThan(0);
+    expect(stepCommits()).not.toEqual([]);
   });
 
   test('unverified effort defers with the admission opened_at and records no failure_evidence', () => {
@@ -276,7 +276,7 @@ describe('completeDispatch outcome evaluator', () => {
     expect(deferred?.logPath).toBe(dispatch.log_path);
     expect(listEffortFailures()[dispatchId]).toBeUndefined();
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
-    expect(gitQueueLength()).toBe(0);
+    expect(stepCommits()).toEqual([]);
   });
 });
 

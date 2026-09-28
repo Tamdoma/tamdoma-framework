@@ -18,12 +18,12 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [WQD | Permit | OSWW Type 4.02 – 4.23 GP | ADEQ](https://azdeq.gov/wqd-permit-osww-type-402-423-gp) for guidance 1.
+See [Revised Lead and Copper Rule | US EPA](https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule) for guidance 1.
 
-See [Inspecting Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/inspecting-your-household-septic-system) for guidance 2.
+See [WATER QUALITY PARAMETER EXPLANATION](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf) for guidance 2.
 
-See [How to Unclog a Drain | The Family Handyman](https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all) for guidance 3.
+See [Program Materials and Fact Sheets | US EPA](https://www.epa.gov/watersense/program-materials-and-fact-sheets) for guidance 3.
 
-See [Online Planning Services, Permitting & Applications — City of Albuquerque](https://www.cabq.gov/planning/online-planning-permitting-applications) for guidance 4.
+See [Onsite Wastewater Management- A Manual for Tribes | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_circulars/CR667/index.html) for guidance 4.
 
-<footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>
+See [plumbing](https://cottonwood-plumbing.example/).

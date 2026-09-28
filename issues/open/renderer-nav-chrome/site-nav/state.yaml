@@ -1,0 +1,9 @@
+slug: site-nav
+phase: plan.synthesis
+created: '2026-09-28'
+repo: framework
+debate: 'no'
+blocked-by: [chrome-copy]
+sources:
+  - Tamdoma/tamdoma-framework#79
+  - Tamdoma/tamdoma-framework#84

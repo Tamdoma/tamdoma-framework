@@ -60,9 +60,10 @@ function setup(): void {
     })
   );
   writeHandoff("legacy", legacyHandoff(LEGACY_INPUTS));
-  const missingPersona = { ...LEGACY_INPUTS } as Record<string, unknown>;
-  delete missingPersona.persona_path;
-  writeHandoff("legacy-missing-persona", legacyHandoff(missingPersona));
+  writeHandoff(
+    "legacy-dry-run",
+    legacyHandoff({ ...LEGACY_INPUTS, mode: "dry-run-feasibility" })
+  );
   writeHandoff("batch", BATCH_HANDOFF);
 }
 
@@ -249,29 +250,24 @@ test("inject-context admits the batch handoff with only the mapped page-kind sub
 });
 
 for (const route of ["prep", "finalize", "verify"]) {
-  test(`handoff-schema admits ${route} handoff without the five per-site keys`, () => {
+  test(`handoff-schema admits ${route} handoff`, () => {
     expect(enforce(handoffPath(route), "write-satellite-content")).toEqual([]);
   });
 }
 
-test("handoff-schema admits the legacy mode per-site handoff", () => {
-  expect(enforce(handoffPath("legacy"), "write-satellite-content")).toEqual([]);
-});
-
-test("handoff-schema refuses the legacy handoff missing persona_path", () => {
-    const blocks = enforce(
-      handoffPath("legacy-missing-persona"),
-      "write-satellite-content"
-    );
+for (const name of ["legacy", "legacy-dry-run"]) {
+  test(`handoff-schema refuses the removed-mode handoff ${name}`, () => {
+    const blocks = enforce(handoffPath(name), "write-satellite-content");
     expect(blocks.length).toBeGreaterThan(0);
     expect(
       blocks.some(
         (block) =>
           block.code === "handoff-schema-invalid" &&
-          block.message.includes("persona_path")
-    )
-  ).toBe(true);
-});
+          block.message.includes("Invalid value for input mode")
+      )
+    ).toBe(true);
+  });
+}
 
 test("handoff-schema refuses a network route missing network_id", () => {
     const handoff = networkHandoff("admission-prep-no-id", "prep", {});

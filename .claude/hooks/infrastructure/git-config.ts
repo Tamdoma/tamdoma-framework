@@ -11,12 +11,6 @@ import { rootSpecPath } from './paths';
 
 export interface GitAutomationConfig {
   enabled: boolean;
-  commit_on_phase_complete: boolean;
-  commit_on_task_complete: boolean;
-  merge_on_blueprint_complete: boolean;
-  merge_on_task_complete: boolean;
-  delete_branch_after_merge: boolean;
-  co_author: string;
 }
 
 export interface GitConfigFile {
@@ -25,17 +19,11 @@ export interface GitConfigFile {
 
 /** Shape of the YAML file before validation — field values are untrusted. */
 interface RawGitConfigFile {
-  git_automation?: Partial<Record<keyof GitAutomationConfig, unknown>>;
+  git_automation?: { enabled?: unknown };
 }
 
 const DEFAULTS: Readonly<GitAutomationConfig> = {
-  enabled: true,
-  commit_on_phase_complete: true,
-  commit_on_task_complete: true,
-  merge_on_blueprint_complete: true,
-  merge_on_task_complete: true,
-  delete_branch_after_merge: true,
-  co_author: 'Claude Opus 4.6 <noreply@anthropic.com>'
+  enabled: true
 };
 
 let cachedConfig: GitAutomationConfig | null = null;
@@ -66,13 +54,7 @@ export function loadGitConfig(): GitAutomationConfig {
 
     const ga = parsed.git_automation;
     cachedConfig = {
-      enabled: typeof ga.enabled === 'boolean' ? ga.enabled : DEFAULTS.enabled,
-      commit_on_phase_complete: typeof ga.commit_on_phase_complete === 'boolean' ? ga.commit_on_phase_complete : DEFAULTS.commit_on_phase_complete,
-      commit_on_task_complete: typeof ga.commit_on_task_complete === 'boolean' ? ga.commit_on_task_complete : DEFAULTS.commit_on_task_complete,
-      merge_on_blueprint_complete: typeof ga.merge_on_blueprint_complete === 'boolean' ? ga.merge_on_blueprint_complete : DEFAULTS.merge_on_blueprint_complete,
-      merge_on_task_complete: typeof ga.merge_on_task_complete === 'boolean' ? ga.merge_on_task_complete : DEFAULTS.merge_on_task_complete,
-      delete_branch_after_merge: typeof ga.delete_branch_after_merge === 'boolean' ? ga.delete_branch_after_merge : DEFAULTS.delete_branch_after_merge,
-      co_author: typeof ga.co_author === 'string' ? ga.co_author : DEFAULTS.co_author
+      enabled: typeof ga.enabled === 'boolean' ? ga.enabled : DEFAULTS.enabled
     };
 
     return cachedConfig;

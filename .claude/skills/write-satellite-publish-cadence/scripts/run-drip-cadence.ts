@@ -92,6 +92,8 @@ type SitemapPage = {
   readonly page_kind: string;
   readonly display_title: string;
   readonly topic_slug?: string;
+  readonly subject?: string;
+  readonly group?: string;
 };
 
 type Sitemap = {
@@ -109,6 +111,7 @@ type SitePage = {
   readonly page_id: string;
   readonly slug: string;
   readonly title: string;
+  readonly subject: string;
   readonly url: string;
   readonly topic_tags: readonly string[];
   readonly body_sha256: string;
@@ -169,8 +172,11 @@ type Provenance = {
 
 type NewArticleDraft = {
   readonly idea_id: string;
+  readonly subject: string;
   readonly title: string;
+  readonly slug: string;
   readonly page_kind: PageKind;
+  readonly group: string | null;
   readonly topic_tags: readonly string[];
   readonly rationale: string;
 };
@@ -417,6 +423,7 @@ const sitePages = (siteRoot: string, domainName: string, sitemap: Sitemap): Site
       page_id: page.slug,
       slug: page.slug,
       title: page.display_title,
+      subject: page.subject ?? page.display_title,
       url: `https://${domainName}${page.url_path}`,
       topic_tags: page.topic_slug === undefined ? [page.page_kind] : [page.page_kind, page.topic_slug],
       body_sha256: pageBodySha256(pagePath)
@@ -455,13 +462,32 @@ const cycleIdeas = (bundle: SuggestionBundle, pages: readonly SitePage[]): Cycle
     return hash;
   };
   const ideas: UpdateIdea[] = [
-    ...bundle.new_articles.map((suggestion): UpdateIdea => ({
-      kind: "new_article",
-      idea_id: suggestion.idea_id,
-      title: suggestion.title,
-      page_kind: suggestion.page_kind,
-      rationale: suggestion.rationale
-    })),
+    ...bundle.new_articles.map((suggestion): UpdateIdea => {
+      if (suggestion.page_kind === "article") {
+        assert(typeof suggestion.group === "string" && suggestion.group.length > 0, "MISSING_INPUT", `${bundle.site_id}: ${suggestion.idea_id}: article group missing`);
+        return {
+          kind: "new_article",
+          idea_id: suggestion.idea_id,
+          subject: suggestion.subject,
+          title: suggestion.title,
+          slug: suggestion.slug,
+          page_kind: "article",
+          group: suggestion.group,
+          rationale: suggestion.rationale
+        };
+      }
+      assert(suggestion.group === null, "INVALID_INPUT", `${bundle.site_id}: ${suggestion.idea_id}: blog_post group must be null`);
+      return {
+        kind: "new_article",
+        idea_id: suggestion.idea_id,
+        subject: suggestion.subject,
+        title: suggestion.title,
+        slug: suggestion.slug,
+        page_kind: "blog_post",
+        group: suggestion.group,
+        rationale: suggestion.rationale
+      };
+    }),
     ...bundle.refresh_without_rewrite.map((suggestion): UpdateIdea => ({
       kind: "refresh",
       idea_id: suggestion.idea_id,
@@ -592,7 +618,9 @@ const fullBundle = (
   now: string,
   runId: string,
   pageKind: PageKind,
-  seenTitles: Set<string>
+  draftGroup: string | null,
+  seenTitles: Set<string>,
+  seenSlugs: Set<string>
 ): { readonly bundle: SuggestionBundle; readonly titlesDropped: number } => {
   const firstPage = pages[0];
   assert(firstPage !== undefined, "MISSING_INPUT", `${site.site_id} site pages empty`);
@@ -619,24 +647,34 @@ const fullBundle = (
   const dilutorCandidates = dilutorPool.candidates.slice(0, 3);
   assert(dilutorCandidates.length === 3, "MISSING_INPUT", "approved dilutor pool needs at least three candidates");
   const newArticlesRaw = llmIdeate<NewArticleDraft>(networkRoot, "new-article", persona, () =>
-    pages.slice(0, config.drip_cadence.new_article_count_per_quarter[0]).map((page, index) => ({
-      idea_id: `${site.site_id}-new-${index + 1}`,
-      title: `${page.title} seasonal guide`,
-      page_kind: pageKind,
-      topic_tags: page.topic_tags,
-      rationale: `Extends ${persona.business_name} coverage around ${page.title}.`
-    }))
+    pages.slice(0, config.drip_cadence.new_article_count_per_quarter[0]).map((page, index) => {
+      if (pageKind === "article") {
+        assert(draftGroup !== null, "MISSING_INPUT", `${site.site_id}: no topic_hub group in sitemap`);
+      }
+      return {
+        idea_id: `${site.site_id}-new-${index + 1}`,
+        subject: page.subject,
+        title: `${page.title} seasonal guide`,
+        slug: `${page.slug}-seasonal-guide`,
+        page_kind: pageKind,
+        group: draftGroup,
+        topic_tags: page.topic_tags,
+        rationale: `Extends ${persona.business_name} coverage around ${page.title}.`
+      };
+    })
   );
-  // D3-D4: drop new_article drafts whose folded title is already taken
-  // (sibling sitemaps or an earlier draft this run; first wins).
+  // D3-D4: drop new_article drafts whose folded title or exact slug is
+  // already taken (sibling sitemaps or an earlier draft this run; first
+  // wins).
   let titlesDropped = 0;
   const newArticleSuggestions = newArticlesRaw.suggestions.filter((suggestion) => {
     const folded = suggestion.title.trim().toLowerCase();
-    if (seenTitles.has(folded)) {
+    if (seenTitles.has(folded) || seenSlugs.has(suggestion.slug)) {
       titlesDropped += 1;
       return false;
     }
     seenTitles.add(folded);
+    seenSlugs.add(suggestion.slug);
     return true;
   });
   const refreshWithoutRewrite = llmIdeate<RefreshDraft>(networkRoot, "refresh-without-rewrite", persona, () =>
@@ -733,6 +771,10 @@ const main = async (): Promise<void> => {
   const ledgerPath = resolve(networkRoot, "ledger.json");
   const ledger = readRequiredJson<Ledger>(ledgerPath, "ledger");
   const isCycleLedger = ledger._schema_version === "0.4.0";
+  // Frozen 0.3.0 ledgers accept no mutation; the read path (--dry-run) is unchanged.
+  if (args.apply && !isCycleLedger) {
+    throw new DripCadenceError("DRIP_APPLY_FROZEN_LEDGER", `ledger_version=${ledger._schema_version} --apply writes nothing on a frozen ledger`);
+  }
   if (isCycleLedger) {
     const openCycle = openCycleId(ledger);
     if (openCycle !== null) {
@@ -749,11 +791,12 @@ const main = async (): Promise<void> => {
   const logPath = resolve(networkRoot, "drip-cadence.log.jsonl");
   const latestPersonaHashes = readLatestPersonaHashes(logPath);
 
-  // D3 seeds folded titles from every readable sitemap in ledger order.
-  // Processed (non-skipped, eligible) sites require the sitemap (D2); skipped
-  // and ineligible sites contribute opportunistically, and a corrupt file
-  // contributes nothing.
+  // D3 seeds folded titles and exact slugs from every readable sitemap in
+  // ledger order. Processed (non-skipped, eligible) sites require the
+  // sitemap (D2); skipped and ineligible sites contribute opportunistically,
+  // and a corrupt file contributes nothing.
   const seenTitles = new Set<string>();
+  const seenSlugs = new Set<string>();
   const prepared: { readonly site: LedgerSite; readonly siteRoot: string; readonly classification: "full" | "typed_empty"; readonly persona: Persona; readonly sitemap: Sitemap }[] = [];
   const skipped: { readonly site_id: string; readonly reason: string }[] = [];
   const personaHashes: { readonly site_id: string; readonly persona_content_hash: string; readonly persona_schema_version: string }[] = [];
@@ -764,7 +807,10 @@ const main = async (): Promise<void> => {
     const sitemapPath = sitemapPathFor(siteRoot);
     const opportunisticSitemap = tryReadJson<Sitemap>(sitemapPath);
     if (opportunisticSitemap !== undefined) {
-      for (const page of opportunisticSitemap.pages) seenTitles.add(page.display_title.trim().toLowerCase());
+      for (const page of opportunisticSitemap.pages) {
+        seenTitles.add(page.display_title.trim().toLowerCase());
+        seenSlugs.add(page.slug);
+      }
     }
     if (classification === "skipped") {
       skipped.push({ site_id: site.site_id, reason: `${site.current_state}/${site.drip_state}` });
@@ -808,7 +854,13 @@ const main = async (): Promise<void> => {
       const domain = site.domain;
       assert(domain !== null && typeof domain.name === "string" && domain.name.length > 0, "MISSING_INPUT", ledgerPath);
       pages = sitePages(siteRoot, domain.name, sitemap);
-      const drafted = fullBundle(networkRoot, config, site, persona, pages, loadDripHistory(siteRoot), authorityPool, dilutorPool, bannedDomains, siblingDomains, startedAt, runId, site.site_type === "partner_business" ? "blog_post" : "article", seenTitles);
+      const pageKind: PageKind = site.site_type === "partner_business" ? "blog_post" : "article";
+      // D2: article drafts take the first topic_hub group in sitemap order;
+      // blog_post drafts carry no group. Canned output supplies its own.
+      const draftGroup = pageKind === "article"
+        ? sitemap.pages.find((page) => page.page_kind === "topic_hub" && typeof page.group === "string" && page.group.length > 0)?.group ?? null
+        : null;
+      const drafted = fullBundle(networkRoot, config, site, persona, pages, loadDripHistory(siteRoot), authorityPool, dilutorPool, bannedDomains, siblingDomains, startedAt, runId, pageKind, draftGroup, seenTitles, seenSlugs);
       titlesDroppedDuplicate += drafted.titlesDropped;
       bundle = drafted.bundle;
     }
@@ -916,18 +968,6 @@ const main = async (): Promise<void> => {
       }
     }
     appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
-    // 0.3.0 --apply keeps the drip patch only; an all-zero 0.4.0 run commits
-    // nothing (D10).
-    if (args.apply && !isCycleLedger) {
-      await updateNetworkLedger(ledgerPath, (current) => ({
-        ...current,
-        updated_at: startedAt,
-        sites: current.sites.map((site) => {
-          const patch = proposedLedgerPatch.find((candidate) => candidate.site_id === site.site_id);
-          return patch === undefined ? site : { ...site, drip_state: "active", drip_last_run_ts: startedAt };
-        })
-      }));
-    }
   }
 
   console.log(`network_id=${config.network_id} trigger_reason=${trigger} sites_processed=${processed.length} sites_skipped=${skipped.length} ledger_patches=${proposedLedgerPatch.length} cycle_id=${cycleId ?? "null"}`);

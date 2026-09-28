@@ -16,7 +16,7 @@ produced_by_phase: "<FILL: phase-id>"
 
 ## Evidence Ledger
 
-<FILL: source-by-source ledger with title, URL or local path, publisher, date, usage, source-access status, and source tier. Mine and label evidence using this precedence: official public data or schedules; FOI/public records; academic or government datasets; anonymized and aggregated client first-party data; platform audits with transparent sampling limits; search/social trend data framed as demand or interest, not behavior; surveys only when observed data cannot answer the question. Preserve master-prompt source-access notes and unresolved-source markers.>
+<FILL: source-by-source ledger with title, URL or local path, publisher, date, usage, source-access status, and source tier. Mine and label evidence using this precedence: official public data or schedules; FOI/public records; academic or government datasets; de-identified and aggregated client first-party data; platform audits with transparent sampling limits; search/social trend data framed as demand or interest, not behavior; surveys only when observed data cannot answer the question. Preserve master-prompt source-access notes and unresolved-source markers.>
 
 ## Method
 

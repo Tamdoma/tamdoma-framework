@@ -8,6 +8,7 @@ const {
   BODY_LINK_SENTINEL,
   CANONICAL_PAGE_KINDS,
   assertCanonicalPageKind,
+  assertClaimBindings,
   assertClientLinkSourceParity,
   assertNoCrossLinks,
   assertNoDilutorCollision,
@@ -15,17 +16,20 @@ const {
   assertRefusalsRenderingMatches,
   bannedWordSystemPrompt,
   bodyLinks,
-  buildDryRunReport,
+  buildReviewProperNounAllowlist,
   canonicalJson,
   DRIFT_HALT_CODES,
+  loadProvidersDossier,
   probeRefusalFromResponse,
   detectDrift,
   derivePageSeed,
+  effectiveClientAnchor,
   injectClientLink,
-  injectDilutors,
   nextFailedContentDir,
+  normalizeSuppliedFacts,
   parseMarkdownDocument,
   personaPromptFragment,
+  rankItems,
   refusalPolicyAction,
   renderRefusals,
   scanBannedParagraphs,
@@ -37,7 +41,6 @@ const { haltContentDir } = require("../scripts/halt-handler.ts");
 
 const root = process.cwd();
 const skillDir = path.join(root, ".claude", "skills", "write-satellite-content");
-const assembleScript = path.join(skillDir, "scripts", "assemble-page.ts");
 const recordedBodiesDir = path.join(skillDir, "test", "fixtures", "bodies");
 
 function readJson(relativePath: string) {
@@ -54,10 +57,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 31 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 22 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 31);
+  assert.equal(catalogued.length, 22);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
@@ -93,6 +96,16 @@ assertTest("shared schemas and satellite-network config example validate", () =>
   const invalidDistribution = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.local-qa.example.json");
   invalidDistribution.strategy.site_type_distribution.local_qa = 0;
   assert.equal(satelliteNetworkSchemaValidate(invalidDistribution), false, "local_qa distribution must be at least the local_qa sites[] count");
+
+  const withSuppliedFacts = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  withSuppliedFacts.sites[1].supplied_facts = { author_name: "Dana Ruiz" };
+  assert.equal(satelliteNetworkSchemaValidate(withSuppliedFacts), true, `site supplied_facts: ${JSON.stringify(satelliteNetworkSchemaValidate.errors)}`);
+  const unknownSubKey = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  unknownSubKey.sites[1].supplied_facts = { author_name: "Dana Ruiz", credentials: "RN" };
+  assert.equal(satelliteNetworkSchemaValidate(unknownSubKey), false, "supplied_facts must reject unknown sub-keys");
+  const emptyValue = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  emptyValue.sites[1].supplied_facts = { background: "" };
+  assert.equal(satelliteNetworkSchemaValidate(emptyValue), false, "supplied_facts must reject empty-string values");
 });
 
 assertTest("canonical page kinds stay lockstep with sitemap enum and contact has no host", () => {
@@ -130,12 +143,15 @@ assertTest("all canonical page-kind subroutines preserve canonical fixture expec
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   for (const kind of CANONICAL_PAGE_KINDS) {
     const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
-    assert.equal(subroutine.includes("[[DILUTOR_PLACEHOLDER"), true, kind);
     assert.equal(subroutine.includes("persona_prompt_fragment"), true, `${kind}: persona fragment`);
     assert.equal(subroutine.includes("banned_word_prompt_fragment"), true, `${kind}: banned-word fragment`);
     assert.equal(subroutine.includes("page_kind_anatomy"), true, `${kind}: anatomy`);
     assert.equal(subroutine.includes("target_word_count_band"), true, `${kind}: word band`);
-    assert.equal(subroutine.includes("dilutor_placeholder_count"), true, `${kind}: dilutor count`);
+    assert.equal(
+      subroutine.includes("dilutor_placeholder_count") || subroutine.includes("dilutor_link_count"),
+      true,
+      `${kind}: dilutor count`
+    );
     for (const section of anatomy.page_kinds[kind].required_sections) {
       assert.equal(subroutine.includes(section), true, `${kind}: ${section}`);
     }
@@ -151,8 +167,8 @@ assertTest("all canonical page-kind subroutines preserve canonical fixture expec
 function fixtureBodyForKind(kind: string, anatomy: any): string {
   const sections = anatomy.page_kinds[kind].required_sections;
   const bodySentinel = anatomy.page_kinds[kind].body_link_host === null ? "" : "\n[[BODY_LINK_HOST]]\n";
-  const dilutorCount = anatomy.page_kinds[kind].dilutor_placeholder_count_range.min;
-  const dilutors = Array.from({ length: dilutorCount }, (_value, index) => `[[DILUTOR_PLACEHOLDER_${index + 1}]]`).join("\n");
+  const dilutorCount = (anatomy.page_kinds[kind].dilutor_placeholder_count_range ?? anatomy.page_kinds[kind].dilutor_link_count_range).min;
+  const dilutors = Array.from({ length: dilutorCount }, (_value, index) => `[Dilutor ${index + 1}](https://authority.example/d-${index + 1})`).join("\n");
   const wordsPerSection = Math.ceil(anatomy.page_kinds[kind].target_word_count_band.min / sections.length);
   return [
     ...sections.map((section: string) => `## ${section}\n${section} ${Array.from({ length: wordsPerSection }, () => "plain").join(" ")}`),
@@ -169,9 +185,10 @@ function validateGeneratedBodyForKind(kind: string, body: string, anatomy: any):
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
   assert.equal(sentinelCount <= 1, true, `${kind}: sentinel max`);
   assert.equal(contract.body_link_host === null ? sentinelCount === 0 : sentinelCount <= 1, true, `${kind}: sentinel rule`);
-  const dilutorCount = [...body.matchAll(/\[\[DILUTOR_PLACEHOLDER_(\d+)\]\]/g)].length;
-  assert.equal(dilutorCount >= contract.dilutor_placeholder_count_range.min, true, `${kind}: dilutor min`);
-  assert.equal(dilutorCount <= contract.dilutor_placeholder_count_range.max, true, `${kind}: dilutor max`);
+  const dilutorCount = [...body.matchAll(/\[[^\]]*\]\([^)]*\)/g)].length;
+  const range = contract.dilutor_placeholder_count_range ?? contract.dilutor_link_count_range;
+  assert.equal(dilutorCount >= range.min, true, `${kind}: dilutor min`);
+  assert.equal(dilutorCount <= range.max, true, `${kind}: dilutor max`);
   const wordCount = body.split(/\s+/).filter((word: string) => /^[a-z0-9-]+$/i.test(word)).length;
   assert.equal(wordCount >= contract.target_word_count_band.min, true, `${kind}: word min`);
   assert.equal(wordCount <= contract.target_word_count_band.max + contract.required_sections.length * 2, true, `${kind}: word max`);
@@ -208,28 +225,38 @@ assertTest("client links use sentinel-or-refuse contract", () => {
   assert.throws(() => injectClientLink(`${BODY_LINK_SENTINEL} and ${BODY_LINK_SENTINEL}`, page), /MULTIPLE_BODY_LINK_HOSTS_EMITTED/);
 });
 
-assertTest("footer client links emit explicit context-escaped anchors", () => {
-  const page = {
+assertTest("pages without a body client link emit nothing and never append a footer", () => {
+  const unlinked = injectClientLink(`Home body ${BODY_LINK_SENTINEL}.`, {
+    slug: "home",
+    page_kind: "home",
+    cross_links: []
+  });
+  assert.deepEqual(unlinked, { body: `Home body ${BODY_LINK_SENTINEL}.`, refusal: null });
+  // A footer-position link is renderer-owned (0.2.0 site_placement); the
+  // writer emits nothing for it, so no authored <footer> is ever appended.
+  const footerPlaced = injectClientLink("Home body.", {
     slug: "home",
     page_kind: "home",
     client_link: {
-      url: `https://client.example/path?amp=1&quote="double"&apostrophe='single'&angle=<tag>`,
+      url: `https://client.example/path?amp=1&quote="double"`,
       anchor_type: "branded",
-      anchor_text: `Client & <Best> "Quoted" 'Apostrophe'`,
+      anchor_text: `Client & <Best> "Quoted"`,
       position: "footer"
     },
     cross_links: []
-  };
-  const placed = injectClientLink("Home body.", page);
-  assert.equal(placed.refusal, null);
-  assert.equal(
-    placed.body,
-    `Home body.\n\n<footer><a href="https://client.example/path?amp=1&amp;quote=&quot;double&quot;&amp;apostrophe=&#39;single&#39;&amp;angle=&lt;tag&gt;">Client &amp; &lt;Best&gt; "Quoted" 'Apostrophe'</a></footer>\n`
-  );
-  assert.equal(placed.body.includes("[Client"), false);
+  });
+  assert.deepEqual(footerPlaced, { body: "Home body.", refusal: null });
 });
 
-assertTest("client-link source parity requires the exact injected form", () => {
+assertTest("effectiveClientAnchor returns phrased draft text only for partial_match", () => {
+  const partial = { url: "https://client.example", anchor_type: "partial_match", anchor_text: "planned anchor", position: "body" as const };
+  const branded = { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" as const };
+  assert.equal(effectiveClientAnchor(partial, "phrased anchor text"), "phrased anchor text");
+  assert.equal(effectiveClientAnchor(partial), "planned anchor");
+  assert.equal(effectiveClientAnchor(branded, "phrased anchor text"), "Client");
+});
+
+assertTest("client-link source parity covers body links, phrased text, and skips link-less pages", () => {
   const footerPage = {
     slug: "home",
     page_kind: "home",
@@ -242,12 +269,20 @@ assertTest("client-link source parity requires the exact injected form", () => {
     client_link: { url: "https://client.example/service", anchor_type: "partial_match", anchor_text: "Client service", position: "body" },
     cross_links: []
   };
-  const footerSource = injectClientLink("Home body.", footerPage).body;
+  const unlinkedPage = { slug: "about", page_kind: "about", cross_links: [] };
   const bodySource = injectClientLink(`Service body ${BODY_LINK_SENTINEL}.`, bodyPage).body;
-  assertClientLinkSourceParity([footerPage, bodyPage], { home: footerSource, service: bodySource }, []);
+  assertClientLinkSourceParity([footerPage, bodyPage, unlinkedPage], { home: "Home body.", service: bodySource, about: "About body." }, []);
+  // Parity compares against the phrased draft text when the evidence draft
+  // carries one for a partial_match link.
+  const phrasedSource = "Service body [phrased crew anchor](https://client.example/service).";
   assert.throws(
-    () => assertClientLinkSourceParity([footerPage], { home: "https://client.example/?a=1&b=2" }, []),
-    /CLIENT_LINK_SOURCE_MISMATCH: home/
+    () => assertClientLinkSourceParity([bodyPage], { service: phrasedSource }, []),
+    /CLIENT_LINK_SOURCE_MISMATCH: service/
+  );
+  assertClientLinkSourceParity([bodyPage], { service: phrasedSource }, [], { service: "phrased crew anchor" });
+  assert.throws(
+    () => assertClientLinkSourceParity([bodyPage], { service: "Service body without a host." }, []),
+    /CLIENT_LINK_SOURCE_MISMATCH: service/
   );
   assert.throws(
     () => assertClientLinkSourceParity([bodyPage], { service: `Service body ${BODY_LINK_SENTINEL}.` }, []),
@@ -265,32 +300,15 @@ assertTest("client-link source parity requires the exact injected form", () => {
   }]);
 });
 
-assertTest("local_qa cluster body links halt as link-plan regressions", () => {
-  assert.throws(() => injectClientLink("Topic cluster body.", {
-    slug: "airflow-basics",
-    page_kind: "topic_cluster",
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+assertTest("silently-dropped checks skip pages without a planned body link", () => {
+  const unlinkedPage = { slug: "about", page_kind: "about", cross_links: [] };
+  const footerPage = {
+    slug: "home",
+    page_kind: "home",
+    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "footer" },
     cross_links: []
-  }), /QA_BODY_LINK_PLAN_VIOLATION/);
-});
-
-assertTest("local_qa question body links require qa_client_cta marker", () => {
-  assert.throws(() => injectClientLink(`Answer body ${BODY_LINK_SENTINEL}.`, {
-    slug: "why-short-cycling",
-    page_kind: "question_detail",
-    qa_client_cta: false,
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-    cross_links: []
-  }), /QA_BODY_LINK_PLAN_VIOLATION/);
-  const placed = injectClientLink(`Answer body ${BODY_LINK_SENTINEL}.`, {
-    slug: "why-short-cycling",
-    page_kind: "question_detail",
-    qa_client_cta: true,
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-    cross_links: []
-  });
-  assert.equal(placed.refusal, null);
-  assert.match(placed.body, /\[Client\]\(https:\/\/client\.example\)/);
+  };
+  assertNoSilentlyDroppedClientLinks([unlinkedPage, footerPage], { about: [], home: [] }, []);
 });
 
 assertTest("10-page happy path places every planned body link with no refusals", () => {
@@ -352,14 +370,7 @@ assertTest("anchor-text probe NO response produces anchor mismatch refusal", () 
   }, "A local recommendation paragraph.", "YES: compatible."), null);
 });
 
-assertTest("dilutor injection validates count and ledger collision", () => {
-  const body = "A [[DILUTOR_PLACEHOLDER_1]] and B [[DILUTOR_PLACEHOLDER_2]].";
-  const injected = injectDilutors(body, [
-    { title: "Authority One", url: "https://authority.example/one" },
-    { title: "Authority Two", url: "https://authority.example/two" }
-  ], "service", 2, 4);
-  assert.match(injected, /\[Authority One\]\(https:\/\/authority\.example\/one\)/);
-  assert.throws(() => injectDilutors(body, [{ title: "One", url: "https://authority.example/one" }], "service", 2, 4), /DILUTOR_COUNT_MISMATCH/);
+assertTest("dilutor ledger collision halts the dry run", () => {
   assert.throws(() => assertNoDilutorCollision(["https://authority.example/one"], ["https://authority.example/one"]), /DILUTOR_URL_COLLISION/);
 });
 
@@ -492,6 +503,84 @@ assertTest("persona and banned-word prep fragments are deterministic pure transf
   );
 });
 
+assertTest("persona fragment appends identity lines and supplied facts, and stays byte-identical without them", () => {
+  const basePersona = {
+    brand_archetype: "local helper",
+    tone_of_voice: "plain",
+    writing_instructions: ["avoid hype", "stay specific"],
+    voice_seed: {
+      vocabulary_register: "plain",
+      sentence_length_target_cv: 0.4,
+      sentence_starter_avoidance: ["Also"],
+      idiom_preference: "none"
+    }
+  };
+  const base = personaPromptFragment(basePersona);
+  assert.equal(personaPromptFragment({ ...basePersona }), base);
+  assert.equal(personaPromptFragment(basePersona, {}), base);
+  assert.equal(personaPromptFragment(basePersona, { author_name: "   " }), base);
+  const withIdentity = personaPromptFragment({
+    ...basePersona,
+    editorial_identity: {
+      identity_id: "ed-03",
+      site_reason: "Explain cooling failures plainly",
+      topic_focus: "Home cooling repair",
+      research_method: "Permit records",
+      voice: "Measured explainer"
+    }
+  });
+  assert.equal(withIdentity.startsWith(base + "\n"), true);
+  const appended = withIdentity.slice(base.length + 1);
+  assert.equal(appended, [
+    "Site reason: Explain cooling failures plainly.",
+    "Topic focus: Home cooling repair.",
+    "Research method: Permit records.",
+    "Voice: Measured explainer."
+  ].join("\n"));
+  const withFacts = personaPromptFragment(basePersona, {
+    author_name: "Dana Ruiz",
+    narrator_headcount: "two reviewers",
+    background: "Ten years managing rental properties"
+  });
+  assert.equal(withFacts.slice(base.length + 1), [
+    "Supplied author name: Dana Ruiz.",
+    "Supplied narrator headcount: two reviewers.",
+    "Supplied background: Ten years managing rental properties."
+  ].join("\n"));
+  const partial = personaPromptFragment(basePersona, { background: "Local homeowner", author_name: "" });
+  assert.equal(partial.slice(base.length + 1), "Supplied background: Local homeowner.");
+});
+
+assertTest("normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects", () => {
+  assert.equal(normalizeSuppliedFacts(undefined), undefined);
+  assert.equal(normalizeSuppliedFacts({}), undefined);
+  const facts = { author_name: "Dana Ruiz", narrator_headcount: "two reviewers", background: "Ten years" };
+  assert.equal(normalizeSuppliedFacts(facts), facts);
+  const partial = { background: "Local homeowner" };
+  assert.equal(normalizeSuppliedFacts(partial), partial);
+});
+
+assertTest("author name joins the review allowlist only when nonblank", () => {
+  const geography = {
+    target_city: "Tucson",
+    providers: [{
+      name: "Sunward Air",
+      website: { value: "https://sunward.example", source_url: "https://s.example", observed_at: "2026-09-01" },
+      city: { value: "Tucson", source_url: "https://s.example", observed_at: "2026-09-01" },
+      google_rating: null,
+      google_review_count: null,
+      facts: []
+    }],
+    ranking: { criterion: "rating", direction: "desc", evidence: [], order: ["Sunward Air"] }
+  };
+  const base = buildReviewProperNounAllowlist(geography, {});
+  const withAuthor = buildReviewProperNounAllowlist(geography, {}, { author_name: "Dana Ruiz" });
+  assert.equal(withAuthor.includes("Dana Ruiz"), true);
+  assert.equal(buildReviewProperNounAllowlist(geography, {}).join("\u0000"), base.join("\u0000"));
+  assert.equal(buildReviewProperNounAllowlist(geography, {}, { author_name: "  " }).join("\u0000"), base.join("\u0000"));
+  assert.equal(buildReviewProperNounAllowlist(geography, {}, {}).join("\u0000"), base.join("\u0000"));
+});
+
 assertTest("resume byte equality holds for deterministic serialization", () => {
   const frontmatter = {
     slug: "article",
@@ -503,7 +592,7 @@ assertTest("resume byte equality holds for deterministic serialization", () => {
     _weaver_skill_version: "0.1.0",
     _weave_run_id: "run-1"
   };
-  const body = "Body with [[DILUTOR_PLACEHOLDER_1]].";
+  const body = "Body with plain prose.";
   assert.equal(serializeMarkdownDocument(frontmatter, body), serializeMarkdownDocument(frontmatter, body));
 });
 
@@ -536,83 +625,6 @@ assertTest("per-axis drift halts until a matching structured acceptance is prese
   }
 });
 
-function judgmentsFor(finalBody: string) {
-  return bodyLinks(finalBody).map((link: { anchor_text: string; target_url: string }, index: number) => ({
-    anchor_text: link.anchor_text,
-    target_url: link.target_url,
-    verdict: "YES",
-    rationale: "Anchor " + index + " fits the surrounding sentence.",
-    session_id: "session-1",
-    tool_use_id: "toolu-1"
-  }));
-}
-
-// Stage one site directory the way a batch worker leaves it: the recorded
-// session body, the prep-written brief, and the evidence draft judged against
-// the post-injection final body.
-function stageAssembly(rootDir: string, fixtureName: string, overrides: Record<string, unknown> = {}) {
-  const contentDir = path.join(rootDir, "site-1", "04-content");
-  const slug = fixtureName.replace(/\.body\.md$/, "");
-  const sessionBody = fs.readFileSync(path.join(recordedBodiesDir, fixtureName), "utf8");
-  const brief = {
-    _schema_version: "1.0.0",
-    site_id: "site-1",
-    slug,
-    page_kind: "home",
-    url_path: "/" + slug,
-    title: "Recorded body page",
-    schema_payload_path: "03-schema/" + slug + ".json",
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-    dilutors: [
-      { title: "Authority One", url: "https://authority.example/one" },
-      { title: "Authority Two", url: "https://authority.example/two" }
-    ],
-    proper_noun_allowlist: [],
-    banned_tokens: [],
-    provider_context: null,
-    ...overrides
-  };
-  const planPage = {
-    slug,
-    page_kind: brief.page_kind,
-    client_link: brief.client_link,
-    cross_links: []
-  };
-  const linked = injectClientLink(sessionBody, planPage);
-  assert.equal(linked.refusal, null, "recorded body must place the client link");
-  const injected = injectDilutors(linked.body, brief.dilutors, slug, 0, 10);
-  const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug }, injected)).body;
-  const briefPath = path.join(contentDir, "briefs", slug + ".json");
-  const bodyPath = path.join(contentDir, "bodies", slug + ".body.md");
-  const evidencePath = path.join(contentDir, "evidence", slug + ".json");
-  const pagePath = path.join(contentDir, "pages", slug + ".md");
-  fs.mkdirSync(path.dirname(briefPath), { recursive: true });
-  fs.mkdirSync(path.dirname(bodyPath), { recursive: true });
-  fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
-  fs.writeFileSync(briefPath, JSON.stringify(brief, null, 2) + "\n");
-  fs.writeFileSync(bodyPath, sessionBody);
-  fs.writeFileSync(evidencePath, JSON.stringify({
-    _schema_version: "1.0.0",
-    slug,
-    meta_description: "Recorded body description",
-    anchor_judgments_body_sha256: sha256(finalBody),
-    anchor_judgments: judgmentsFor(finalBody),
-    applied_ideas: [],
-    session_id: "session-1",
-    tool_use_id: "toolu-1"
-  }, null, 2) + "\n");
-  return { contentDir, briefPath, bodyPath, evidencePath, pagePath, slug, brief, planPage, finalBody };
-}
-
-function runAssembly(briefPath: string, bodyPath: string) {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, assembleScript, briefPath, bodyPath],
-    stdout: "pipe",
-    stderr: "pipe"
-  });
-  return { exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
-}
-
 assertTest("recorded body fixtures contain one canonical body per page kind", () => {
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   for (const kind of CANONICAL_PAGE_KINDS) {
@@ -620,73 +632,6 @@ assertTest("recorded body fixtures contain one canonical body per page kind", ()
     assert.equal(fs.existsSync(bodyPath), true, kind);
     validateGeneratedBodyForKind(kind, fs.readFileSync(bodyPath, "utf8"), anatomy);
   }
-});
-
-assertTest("assembly success path places every planned link on the recorded home body", () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-assembly-"));
-  const staged = stageAssembly(tempDir, "home.body.md");
-  const result = runAssembly(staged.briefPath, staged.bodyPath);
-  assert.equal(result.exit, 0, result.stdout + result.stderr);
-  assert.equal(result.stdout.trim(), "ASSEMBLY_OK " + staged.slug + " " + sha256(staged.finalBody));
-  assert.equal(fs.existsSync(staged.pagePath), true);
-  assert.equal(fs.existsSync(staged.evidencePath), true);
-  const page = parseMarkdownDocument(fs.readFileSync(staged.pagePath, "utf8"));
-  assert.equal(page.body, staged.finalBody);
-  // The same two post-weave client-link guards the deleted dispatch ran now
-  // run against the assembled page source and its manifest-shaped link list.
-  const manifestLinksBySlug = {
-    [staged.slug]: [
-      { kind: "client" },
-      ...staged.brief.dilutors.map(() => ({ kind: "dilutor" }))
-    ]
-  };
-  const emittedSourceBySlug = { [staged.slug]: fs.readFileSync(staged.pagePath, "utf8") };
-  assertNoSilentlyDroppedClientLinks([staged.planPage], manifestLinksBySlug, []);
-  assertClientLinkSourceParity([staged.planPage], emittedSourceBySlug, []);
-  const evidence = JSON.parse(fs.readFileSync(staged.evidencePath, "utf8"));
-  assert.deepEqual(evidence.refusals ?? [], []);
-});
-
-assertTest("assembly writes under the 04-content dir derived from the brief path", () => {
-  const tempDir = path.join(root, ".temp", "write-satellite-content", "canonical-output-dir");
-  fs.rmSync(tempDir, { recursive: true, force: true });
-  fs.mkdirSync(tempDir, { recursive: true });
-  const staged = stageAssembly(tempDir, "home.body.md");
-  const result = runAssembly(staged.briefPath, staged.bodyPath);
-  assert.equal(result.exit, 0, result.stdout + result.stderr);
-  assert.equal(staged.pagePath, path.join(tempDir, "site-1", "04-content", "pages", "home.md"));
-  assert.equal(fs.existsSync(staged.pagePath), true);
-  assert.equal(fs.existsSync(path.join(tempDir, "site-1", "04-content", "evidence", "home.json")), true);
-});
-
-assertTest("assembly writes no page when anchor judgments mismatch the body", () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-assembly-block-"));
-  const staged = stageAssembly(tempDir, "home.body.md");
-  const evidence = JSON.parse(fs.readFileSync(staged.evidencePath, "utf8"));
-  evidence.anchor_judgments_body_sha256 = sha256(staged.finalBody + " drifted");
-  fs.writeFileSync(staged.evidencePath, JSON.stringify(evidence, null, 2) + "\n");
-  const result = runAssembly(staged.briefPath, staged.bodyPath);
-  assert.equal(result.exit, 1);
-  assert.match(result.stdout, /ASSEMBLY_FINDING links home paragraph-0 anchor_judgment_body_mismatch/);
-  assert.equal(fs.existsSync(staged.pagePath), false);
-});
-
-
-assertTest("dry-run report records feasibility blockers without prose generation", () => {
-  const report = buildDryRunReport({
-    site_id: "site-1",
-    linkPlanPages: [{
-      slug: "contact",
-      page_kind: "contact",
-      client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-      cross_links: []
-    }],
-    noHostKinds: ["contact"],
-    plannedDilutorUrls: ["https://authority.example/one"],
-    ledgerUrls: ["https://authority.example/one"]
-  });
-  assert.equal(report.prose_generated, false);
-  assert.deepEqual(report.blocking_codes, ["BODY_LINK_HOST_INFEASIBLE", "DILUTOR_URL_COLLISION"]);
 });
 
 assertTest("canonical JSON is stable across key order", () => {
@@ -722,4 +667,289 @@ assertTest("halt handler preserves failed content with Windows-safe unique name"
   assert.equal(fs.existsSync(active), false);
   fs.mkdirSync(active);
   assert.equal(path.basename(nextFailedContentDir(active, "2026-05-06T10:11:12.000Z")), "04-content.failed.2026-05-06T10-11-12.000Z.1");
+});
+
+// The dossier fixture predates the google_business_profile key; normalize to
+// the post-D9 required-null shape before feeding loadProvidersDossier.
+function dossierWithGbp(value: any): any {
+  for (const geography of value.geographies) {
+    for (const provider of geography.providers) {
+      if (!("google_business_profile" in provider)) {
+        provider.google_business_profile = null;
+      }
+    }
+  }
+  return value;
+}
+
+function writeTempDossier(dossier: Record<string, unknown>): string {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "providers-gbp-")), "providers.json");
+  fs.writeFileSync(file, JSON.stringify(dossier));
+  return file;
+}
+
+function miniDossier(): any {
+  const sourced = (value: unknown) => ({ value, source_url: "https://reviews.example/x", observed_at: "2026-09-01" });
+  const provider = (name: string, extra: Record<string, unknown>) => ({
+    name,
+    website: { value: "https://" + name.toLowerCase().replace(/\s+/g, "") + ".example/", source_url: "https://reviews.example/x", observed_at: "2026-09-01" },
+    city: sourced("Phoenix"),
+    google_rating: null,
+    google_review_count: null,
+    google_business_profile: null,
+    facts: [],
+    ...extra
+  });
+  return {
+    _schema_version: "1.0.0",
+    network_id: "mini",
+    active: true,
+    client: { name: "Alpha Co", website: "https://alphaco.example/" },
+    geographies: [{
+      target_city: "Phoenix",
+      providers: [
+        provider("Alpha Co", { google_rating: { value: 4.9, source_url: "https://reviews.example/a", observed_at: "2026-09-01" } }),
+        provider("Beta Co", { google_rating: { value: 4.5, source_url: "https://reviews.example/b", observed_at: "2026-09-01" } })
+      ],
+      ranking: {
+        criterion: "google_rating",
+        direction: "desc",
+        evidence: [
+          { provider: "Alpha Co", value: 4.9, source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
+          { provider: "Beta Co", value: 4.5, source_url: "https://reviews.example/b", observed_at: "2026-09-01" }
+        ],
+        order: ["Alpha Co", "Beta Co"]
+      }
+    }]
+  };
+}
+
+assertTest("dossier provider GBP accepts null, place URLs, and api=1 search URLs", () => {
+  for (const gbp of [
+    null,
+    { value: "https://www.google.com/maps/place/Alpha+Co/data=!4m7", source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
+    { value: "https://www.google.com/maps/search/?api=1&query=Alpha+Co&query_place_id=ChIJx", source_url: "https://reviews.example/a", observed_at: "2026-09-01" }
+  ]) {
+    const dossier = miniDossier();
+    dossier.geographies[0].providers[0].google_business_profile = gbp;
+    loadProvidersDossier(writeTempDossier(dossierWithGbp(dossier)));
+  }
+});
+
+assertTest("dossier provider GBP rejects non-profile URLs naming the provider", () => {
+  for (const gbp of [
+    { value: "https://www.google.com/maps/search/?query=Alpha+Co", source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
+    { value: "https://maps.google.com/maps/place/Alpha", source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
+    { value: "https://alphaco.example/", source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
+    { value: "https://www.google.com/maps/search/?api=1&query=Alpha+Co", source_url: "https://reviews.example/a", observed_at: "2026-09-01" }
+  ]) {
+    const dossier = miniDossier();
+    dossier.geographies[0].providers[0].google_business_profile = gbp;
+    assert.throws(() => loadProvidersDossier(writeTempDossier(dossier)), /PROVIDERS_GBP_INVALID: Alpha Co/);
+  }
+  const missing = miniDossier();
+  delete missing.geographies[0].providers[0].google_business_profile;
+  assert.throws(() => loadProvidersDossier(writeTempDossier(missing)), /PROVIDERS_GBP_INVALID: Alpha Co/);
+});
+const ALPHA_GBP = "https://www.google.com/maps/place/Alpha+Services/data=!4m7";
+const BETA_GBP = "https://www.google.com/maps/place/Beta+Cooling/data=!4m8";
+const PHOENIX_GEO = {
+  target_city: "Phoenix",
+  providers: [
+    {
+      name: "Alpha Services",
+      website: { value: "https://www.alphaservices.example/", source_url: "https://phx.example/alpha", observed_at: "2026-09-01" },
+      city: { value: "Phoenix", source_url: "https://phx.example/alpha", observed_at: "2026-09-01" },
+      google_rating: { value: 4.9, source_url: "https://phx.example/alpha", observed_at: "2026-09-01" },
+      google_review_count: { value: 312, source_url: "https://phx.example/alpha", observed_at: "2026-09-01" },
+      google_business_profile: { value: ALPHA_GBP, source_url: "https://phx.example/alpha", observed_at: "2026-09-01" },
+      facts: [{ claim: "Average emergency response of 3 hours", source_url: "https://phx.example/alpha/response", observed_at: "2026-09-01" }]
+    },
+    {
+      name: "Beta Cooling",
+      website: { value: "https://www.betacooling.example/", source_url: "https://phx.example/beta", observed_at: "2026-09-01" },
+      city: { value: "Phoenix", source_url: "https://phx.example/beta", observed_at: "2026-09-01" },
+      google_rating: { value: 4.5, source_url: "https://phx.example/beta", observed_at: "2026-09-01" },
+      google_review_count: null,
+      google_business_profile: { value: BETA_GBP, source_url: "https://phx.example/beta", observed_at: "2026-09-01" },
+      facts: []
+    }
+  ],
+  ranking: {
+    criterion: "google_rating",
+    direction: "desc",
+    evidence: [
+      { provider: "Alpha Services", value: 4.9, source_url: "https://phx.example/alpha", observed_at: "2026-09-01" },
+      { provider: "Beta Cooling", value: 4.5, source_url: "https://phx.example/beta", observed_at: "2026-09-01" }
+    ],
+    order: ["Alpha Services", "Beta Cooling"]
+  }
+};
+
+const OPTS = { dilutorUrls: ["https://dilutor.example/heat-pumps"], clientUrl: "https://client.example/", pageKind: "provider_review", pageSlug: "phoenix-review", plannedTopnSlug: null };
+
+function binding(provider, kind, key, sourceUrl) {
+  return { claim: key, provider, dossier_ref: { kind, key }, source_url: sourceUrl, observed_at: "2026-09-01" };
+}
+
+const CLEAN_BODY = [
+  "Alpha Services holds a [4.9 rating](" + ALPHA_GBP + ") across 312 reviews.",
+  "Crews respond to emergencies in 3 hours.",
+  "See [Heat Pumps Work](https://dilutor.example/heat-pumps) for background.",
+  "Source: [Alpha Services](" + ALPHA_GBP + "), 2026-09-01"
+].join("\n");
+
+const CLEAN_BINDINGS = [
+  binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha"),
+  binding("Alpha Services", "google_review_count", "google_review_count", "https://phx.example/alpha"),
+  binding("Alpha Services", "fact", "Average emergency response of 3 hours", "https://phx.example/alpha/response")
+];
+
+function assertCode(body, bindings, code, geo = PHOENIX_GEO, opts = OPTS) {
+  let thrown = null;
+  try {
+    assertClaimBindings(body, bindings, geo, opts);
+  } catch (error) {
+    thrown = error;
+  }
+  assert.notEqual(thrown, null, "expected " + code);
+  assert.equal(thrown.message.split(":")[0], code, thrown.message);
+}
+
+assertTest("claim bindings pass on inline profile links plus shared source lines", () => {
+  assertClaimBindings(CLEAN_BODY, CLEAN_BINDINGS, PHOENIX_GEO, OPTS);
+  // No title-equality rule: a fetched-title anchor is fine.
+  assertClaimBindings("See [How Heat Pumps Work](https://dilutor.example/heat-pumps).", [], PHOENIX_GEO, { ...OPTS, pageKind: "service" });
+  // Footer-form client link is a planned target.
+  assertClaimBindings("Plain text.\n\n<footer><a href=\"https://client.example/\">Client</a></footer>", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("RAW_URL_IN_TEXT fires on bare and code-span URLs", () => {
+  assertCode("Details live at https://phx.example/raw.", [], "RAW_URL_IN_TEXT");
+  assertCode("See `https://phx.example/raw` for details.", [], "RAW_URL_IN_TEXT");
+  assertCode("Source: https://phx.example/alpha, 2026-09-01", [], "RAW_URL_IN_TEXT");
+});
+
+assertTest("CLAIM_BINDING_MISSING fires on a dossier number with no binding", () => {
+  assertCode("Alpha Services holds a [4.9 rating](" + ALPHA_GBP + ").", [], "CLAIM_BINDING_MISSING", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("CLAIM_BINDING_UNKNOWN_FACT fires on unknown provider, kind, key, or provenance", () => {
+  assertCode("Alpha Services posts 4.9.", [binding("Ghost Co", "google_rating", "google_rating", "https://phx.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "bogus_kind", "google_rating", "https://phx.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "google_rating", "google_review_count", "https://phx.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "google_rating", "google_rating", "https://other.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("numberless fact bindings resolve and cover no sentence numbers (F1)", () => {
+  // Profile-linked credential fact: the review-A/B case where "EPA-certified"
+  // wording carries no digits but still names a real dossier fact.
+  const epaGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, facts: [...provider.facts, { claim: "EPA-certified technicians", source_url: "https://phx.example/alpha/certs", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings(
+    "Alpha Services fields an EPA-certified crew.",
+    [binding("Alpha Services", "fact", "EPA-certified technicians", "https://phx.example/alpha/certs")],
+    epaGeo,
+    { ...OPTS, dilutorUrls: [] }
+  );
+  // Null-GBP website form: a numberless fact sourced from the provider's own
+  // site resolves the same way; its source_url host never enters dossier numbers.
+  const ownedGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, google_business_profile: null, facts: [{ claim: "Family owned and operated", source_url: "https://www.alphaservices.example/about", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings(
+    "Alpha Services is family owned per www.alphaservices.example.",
+    [binding("Alpha Services", "fact", "Family owned and operated", "https://www.alphaservices.example/about")],
+    ownedGeo,
+    { ...OPTS, dilutorUrls: [] }
+  );
+  // Unknown key or wrong provenance on the numberless fact still fails.
+  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA certified crew", "https://phx.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
+  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA-certified technicians", "https://other.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("CLAIM_BINDING_WRONG_PROVIDER fires when the shared number is bound elsewhere", () => {
+  const tiedGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Beta Cooling"
+      ? { ...provider, google_rating: { value: 4.9, source_url: "https://phx.example/beta", observed_at: "2026-09-01" } }
+      : provider),
+    ranking: {
+      ...PHOENIX_GEO.ranking,
+      evidence: PHOENIX_GEO.ranking.evidence.map((entry) => entry.provider === "Beta Cooling" ? { ...entry, value: 4.9 } : entry)
+    }
+  };
+  const body = "Alpha Services posts a [4.9 rating](" + ALPHA_GBP + ").";
+  assertClaimBindings(body, [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")], tiedGeo, { ...OPTS, dilutorUrls: [] });
+  assertCode(body, [binding("Beta Cooling", "google_rating", "google_rating", "https://phx.example/beta")], "CLAIM_BINDING_WRONG_PROVIDER", tiedGeo, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("PROVIDER_LINK_WRONG_TARGET fires on absolute off-profile targets only", () => {
+  assertCode("[Alpha Services](https://phx.example/alpha) rates well.", [], "PROVIDER_LINK_WRONG_TARGET", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  // Relative targets are internal links; they are exempt (N1).
+  assertClaimBindings("[Alpha Services](/alpha-review) rates well.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the client URL", () => {
+  assertCode("[Alpha Services](https://www.alphaservices.example/) serves Phoenix.", [], "PROVIDER_WEBSITE_LINKED");
+  assertClaimBindings("[Alpha Services](https://client.example/) serves Phoenix.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+});
+
+assertTest("rank item links: item-1 client link exempt only on the planned top-N page", () => {
+  const opts = { ...OPTS, pageKind: "topn_list", pageSlug: "the-planned-page", plannedTopnSlug: "the-planned-page", dilutorUrls: [] };
+  const items = [
+    "1. [Alpha Services](https://client.example/) leads.",
+    "21. Beta Cooling follows.",
+    "91. Gamma Air trails."
+  ].join("\n");
+  assert.deepEqual(rankItems(items).map((item) => item.item), [1, 21, 91]);
+  assertClaimBindings(items, [], PHOENIX_GEO, opts);
+  // The identical link on any other topn_list page is misplaced.
+  const otherList = { ...opts, pageSlug: "another-topn-list" };
+  assertCode(items, [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, otherList);
+  // Items 2+ stay closed on the non-planned page too.
+  const noItemLink = items.replace("1. [Alpha Services](https://client.example/)", "1. Alpha Services");
+  assertCode(noItemLink.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, otherList);
+  // A null planned slug exempts nothing.
+  assertCode(items, [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, { ...opts, plannedTopnSlug: null });
+  assertCode(items.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
+  assertCode(items.replace("21. Beta Cooling", "21. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, opts);
+  assertCode(items.replace("1. [Alpha Services](https://client.example/)", "1. [Alpha Services](" + ALPHA_GBP + ")"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
+});
+
+assertTest("dilutor links must exist once with a nonempty non-URL anchor", () => {
+  assertCode("No link here.", [], "DILUTOR_LINK_MISSING", PHOENIX_GEO, OPTS);
+  assertCode("[A](https://dilutor.example/heat-pumps) and [B](https://dilutor.example/heat-pumps).", [], "DILUTOR_LINK_DUPLICATE");
+  assertCode("[](https://dilutor.example/heat-pumps) text.", [], "DILUTOR_ANCHOR_EMPTY");
+  assertCode("[https://dilutor.example/heat-pumps](https://dilutor.example/heat-pumps) text.", [], "DILUTOR_ANCHOR_IS_URL");
+});
+
+assertTest("OUTBOUND_LINK_UNPLANNED fires on unplanned absolute targets; relative links pass", () => {
+  assertCode("See [random](https://unplanned.example/x).", [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  assertClaimBindings("See [local](/about) and [dilutor](https://dilutor.example/heat-pumps).", [], PHOENIX_GEO, OPTS);
+});
+
+assertTest("website-form bindings need the bare host in plain text", () => {
+  const noGbpGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => ({ ...provider, google_business_profile: null }))
+  };
+  const opts = { ...OPTS, dilutorUrls: [] };
+  assertClaimBindings("Alpha Services holds a 4.9 rating per phx.example.", [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")], noGbpGeo, opts);
+  assertCode("Alpha Services holds a 4.9 rating.", [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")], "CLAIM_BINDING_WRONG_PROVIDER", noGbpGeo, opts);
+  // A fact sourced from the provider website host also uses the website form.
+  const websiteFactGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, facts: [{ claim: "Operates 7 service trucks", source_url: "https://www.alphaservices.example/fleet", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings("Alpha Services runs 7 trucks per www.alphaservices.example.", [binding("Alpha Services", "fact", "Operates 7 service trucks", "https://www.alphaservices.example/fleet")], websiteFactGeo, opts);
 });

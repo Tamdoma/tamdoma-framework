@@ -18,8 +18,8 @@ Technicians check the anode rod during every standard heater visit.
 
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 
-See [Publication No. C 07-01 Arizona Department of Environmental Quality's Guide](https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf) for guidance 1.
+See [Building Safety Division — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division) for guidance 1.
 
-See [Your Drinking Water - Download Report English / Spanish - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-download-report-english-spanish/) for guidance 2.
+See [Tankless water heating](https://en.wikipedia.org/wiki/Tankless_water_heating) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

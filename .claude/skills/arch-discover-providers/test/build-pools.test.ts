@@ -30,7 +30,12 @@ interface SourcedString { value: string; source_url: string; observed_at: string
 interface SlugEntry extends SourcedString { page_kind: string; route_key: string }
 interface QuestionEntry { question: string; slug: string; group: string; source_url: string; observed_at: string }
 interface GeoEntry extends SourcedString { geo_key: string }
-interface CitationEntry { url: string; title: string; publisher?: string; source_url: string; observed_at: string }
+interface PageRecordEntry {
+  subject: string; title: string; slug: string; group: string;
+  page_kind: string; route_key: string; source_url: string; observed_at: string;
+}
+interface ProbeEntry { http_status: number; final_url: string; fetched_title: string; probed_at: string }
+interface CitationEntry { url: string; title: string; publisher?: string; source_url: string; observed_at: string; probe: ProbeEntry }
 
 interface ObsFile {
   network_id: string;
@@ -40,6 +45,7 @@ interface ObsFile {
   qa_topics: SourcedString[];
   neighborhoods: GeoEntry[];
   qa_geo_scopes: GeoEntry[];
+  page_records: PageRecordEntry[];
   citations: CitationEntry[];
 }
 
@@ -126,18 +132,17 @@ describe("valid build", () => {
         "pools/neighborhoods/tucson-az.json",
         "pools/qa-geo-scopes/phoenix-az.json",
         "pools/qa-geo-scopes/tucson-az.json",
+        "pools/page-records.json",
         "pools/qa-questions.json",
         "pools/qa-topics.json",
         "pools/slug-pools/about/default.json",
-        "pools/slug-pools/article/editorial.json",
         "pools/slug-pools/blog_post/family_owned.json",
         "pools/slug-pools/contact/default.json",
         "pools/slug-pools/geo_cluster/default.json",
         "pools/slug-pools/question_detail/default.json",
         "pools/slug-pools/service/family_owned.json",
         "pools/slug-pools/service_city/family_owned.json",
-        "pools/slug-pools/topic_cluster/default.json",
-        "pools/slug-pools/topic_hub/editorial.json"
+        "pools/slug-pools/topic_cluster/default.json"
       ].sort());
       expect(rel.every((path) => statSync(join(outputDir(dir), path)).isFile())).toBe(true);
     } finally {
@@ -155,15 +160,15 @@ describe("negative cases (plan C7)", () => {
 
   test("slug pool below need names kind plus have plus need", () => {
     expectHalt((doc) => {
-      doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "article" && entry.route_key === "editorial"));
-      doc.slug_pools.push(...[0, 1, 2].map((index) => ({
-        value: `article-editorial-0${index + 1}`,
-        page_kind: "article",
-        route_key: "editorial",
+      doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "service" && entry.route_key === "family_owned"));
+      doc.slug_pools.push(...[0, 1].map((index) => ({
+        value: `service-family-owned-0${index + 1}`,
+        page_kind: "service",
+        route_key: "family_owned",
         source_url: "https://pools.example.com/obs",
         observed_at: "2026-09-26"
       })));
-    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool article\/editorial/, /have 3/, /need 11/] });
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 2/, /need 4/] });
   });
 
   test("fresh network with no persona plus nonexistent pool paths computes needs and halts", () => {
@@ -222,6 +227,7 @@ describe("negative cases (plan C7)", () => {
       doc.qa_topics = [];
       doc.neighborhoods = [];
       doc.qa_geo_scopes = [];
+      doc.page_records = [];
       doc.citations = [];
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/every pool array plus citations has zero entries/] });
   });
@@ -234,8 +240,79 @@ describe("negative cases (plan C7)", () => {
 
   test("split route keys with one route pool missing names kind plus route", () => {
     expectHalt((doc) => {
-      doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "editorial");
-    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool topic_hub\/editorial/, /have 0/, /need 3/] });
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "family_owned");
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 0/, /need 4/] });
+  });
+});
+
+
+describe("page records (plan D4)", () => {
+  test("dangling article group names the child slug and group", () => {
+    expectHalt((doc) => {
+      doc.page_records.push({
+        subject: "orphan plumbing topic", title: "Orphan Plumbing Topic", slug: "orphan-plumbing-topic",
+        group: "Missing Group", page_kind: "article", route_key: "editorial",
+        source_url: "https://pools.example.com/obs", observed_at: "2026-09-26"
+      });
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/orphan-plumbing-topic/, /Missing Group/, /dangling/] });
+  });
+
+  test("duplicate record title halts case-insensitively", () => {
+    expectHalt((doc) => {
+      doc.page_records[4].title = doc.page_records[0].title.toUpperCase();
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/record title duplicates/i] });
+  });
+
+  test("smell-banned record title halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      doc.page_records[0].title = "Delve Into Water Heaters";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/banned token: delve/] });
+  });
+
+  test("reserved record slug halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      doc.page_records[0].slug = "sitemap";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/sitemap/, /reserved/] });
+  });
+
+  test("combined records below summed need names file plus have plus need", () => {
+    expectHalt((doc) => {
+      const hubs = ["Water Heaters", "Drain Care", "Emergency Leaks"];
+      doc.page_records = [
+        ...hubs.map((group, index) => ({
+          subject: "short pool hub " + index, title: "Short Pool Hub " + index, slug: "short-pool-hub-" + index,
+          group, page_kind: "topic_hub", route_key: "editorial",
+          source_url: "https://pools.example.com/obs", observed_at: "2026-09-26"
+        })),
+        ...[0, 1, 2].flatMap((index) => hubs.map((group) => ({
+          subject: "short pool child " + index + " " + group, title: "Short Pool Child " + index + " " + group,
+          slug: "short-pool-child-" + index + "-" + group.toLowerCase().replace(/\s+/g, "-"),
+          group, page_kind: "article", route_key: "editorial",
+          source_url: "https://pools.example.com/obs", observed_at: "2026-09-26"
+        })))
+      ];
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/page-records\.json/, /have 12/, /need 14/] });
+  });
+
+  test("topic_hub group below minimum names group plus have plus need", () => {
+    expectHalt((doc) => {
+      doc.page_records.push({
+        subject: "isolated sewer group", title: "Isolated Sewer Group", slug: "isolated-sewer-group",
+        group: "Sewer Lines", page_kind: "topic_hub", route_key: "editorial",
+        source_url: "https://pools.example.com/obs", observed_at: "2026-09-26"
+      });
+      doc.page_records.push({
+        subject: "lone sewer child", title: "Lone Sewer Child", slug: "lone-sewer-child",
+        group: "Sewer Lines", page_kind: "article", route_key: "editorial",
+        source_url: "https://pools.example.com/obs", observed_at: "2026-09-26"
+      });
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/Sewer Lines/, /below minimum 3/, /has 1/] });
+  });
+
+  test("record route_key outside default or archetypes halts", () => {
+    expectHalt((doc) => {
+      doc.page_records[0].route_key = "mystery";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/route_key mystery/, /not default or a BRAND_ARCHETYPES entry/] });
   });
 });
 
@@ -262,6 +339,70 @@ describe("pool smell gate (plan D)", () => {
   });
 });
 
+describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
+  const probeFor = (http_status: number, url: string, fetched_title: string): ProbeEntry => ({
+    http_status,
+    final_url: url,
+    fetched_title,
+    probed_at: "2026-09-26"
+  });
+
+  test("citation without probe halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      delete (doc.citations[0] as Record<string, unknown>).probe;
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
+
+  test("cloudflare page plus 403 plus 404 halt POOLS_SOURCE_REJECTED naming all three urls and reasons", () => {
+    expectHalt((doc) => {
+      doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Attention Required! | Cloudflare");
+      doc.citations[1].probe = probeFor(403, doc.citations[1].url, "Forbidden");
+      doc.citations.push({
+        url: "https://gone.example.com/guide",
+        title: "Local guide",
+        source_url: "https://gone.example.com/guide",
+        observed_at: "2026-09-26",
+        probe: probeFor(404, "https://gone.example.com/guide", "404 Not Found")
+      });
+    }, {
+      code: "POOLS_SOURCE_REJECTED",
+      matches: [
+        /codes\.example\.com\/plumbing-code -> bot-check:attention required/,
+        /water\.example\.com\/conservation -> http-status-403/,
+        /gone\.example\.com\/guide -> http-status-404/
+      ]
+    });
+  });
+
+  test("error-page title and empty title reject with their reasons in one halt", () => {
+    expectHalt((doc) => {
+      doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Page Not Found");
+      doc.citations[1].probe = probeFor(200, doc.citations[1].url, "");
+    }, {
+      code: "POOLS_SOURCE_REJECTED",
+      matches: [
+        /codes\.example\.com\/plumbing-code -> error-page:not found/,
+        /water\.example\.com\/conservation -> empty-title/
+      ]
+    });
+  });
+
+  test("session title never gates; frozen citations.json uses the fetched title", () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
+      doc.citations[0].title = "Attention Required!";
+      const result = runBuild(doc, validConfig(), dir);
+      expect(result.code).toBe(0);
+      const frozen = readJson<{ citations: Array<{ url: string; title: string }> }>(join(outputDir(dir), "citations.json"));
+      const entry = frozen.citations.find((citation) => citation.url === "https://codes.example.com/plumbing-code");
+      expect(entry?.title).toBe("Uniform Plumbing Code");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("--check preflight (plan C9)", () => {
   function buildOnce(dir: string): void {
     const result = runBuild(validObs(), validConfig(), dir);
@@ -283,7 +424,7 @@ describe("--check preflight (plan C9)", () => {
       const before = treeHash(outputDir(dir));
       const result = check(dir);
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain("OK 18 files pass");
+      expect(result.stdout).toContain("OK 17 files pass");
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });

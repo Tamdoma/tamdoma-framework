@@ -31,7 +31,7 @@ export type ProjectDeployBuilds =
   | (ProjectDeployBuildIdentifiers & { provisioned: true });
 
 export type ProjectDeployConfig = {
-  _schema_version: "3.0.0";
+  _schema_version: "4.0.0";
   account_label: string;
   repo: {
     owner: string;
@@ -47,7 +47,7 @@ export type ProjectDeployConfig = {
     repo_subdirectory: string;
     artifact_authority: {
       mode: "canonical_build_closure";
-      finalizer_contract_version: "1.0.0";
+      finalizer_contract_version?: "1.0.0";
     };
     workers_dev_url: string;
     liveness_routes?: string[];
@@ -345,7 +345,7 @@ export type CustomDomainReadiness =
   };
 
 export type PrepEvidence = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "prep";
   dry_run: boolean;
@@ -353,6 +353,10 @@ export type PrepEvidence = {
   project_config_path: string;
   worker_name: string;
   forbidden_routing_keys_present: string[];
+  sitemap_skip?: {
+    reason: "all_noindex";
+    page_count: number;
+  };
   iso_timestamp: string;
 };
 

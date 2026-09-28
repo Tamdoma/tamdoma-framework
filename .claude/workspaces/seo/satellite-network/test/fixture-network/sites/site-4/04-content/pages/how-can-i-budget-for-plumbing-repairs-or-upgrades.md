@@ -4,10 +4,10 @@ _weave_run_id: fixture-weave-site-4
 _weaver_seed: 8bea8f55f0320cc4
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: How Can I Budget For Plumbing Repairs Or Upgrades."
+meta_description: "Practical plumbing notes for Albuquerque homes: How can I budget for plumbing repairs or upgrades?."
 schema_payload_path: 02-schema/schema.json
 slug: how-can-i-budget-for-plumbing-repairs-or-upgrades
-title: How Can I Budget For Plumbing Repairs Or Upgrades - Albuquerque Plumbing Answers
+title: How can I budget for plumbing repairs or upgrades? - Albuquerque Plumbing Answers
 url_path: /costs-and-budgeting/how-can-i-budget-for-plumbing-repairs-or-upgrades
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
@@ -18,12 +18,10 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Heat Pump Water Heaters | ENERGY STAR](https://www.energystar.gov/products/heat_pump_water_heaters) for guidance 1.
+See [DOE Proposes New Energy Efficiency Standards for Water Heaters to Save Americans More Than $11 Billion Annually on Utility Bills | Department of Energy](https://www.energy.gov/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion) for guidance 1.
 
-See [Fix a Leak Week | US EPA](https://www.epa.gov/watersense/fix-leak-week) for guidance 2.
+See [AN ARIZONA GUIDE TO WATER QUALITy AND USES](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf) for guidance 2.
 
-See [Preventing & Thawing Frozen Pipes | American Red Cross](https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html) for guidance 3.
+See [Permit Types | Pima County, AZ](https://www.pima.gov/1156/Permit-Types) for guidance 3.
 
-See [Water Conservation: Home, Yard, Farm & Ranch | New Mexico State University | BE BOLD. Shape the Future.](https://moraextension.nmsu.edu/water.html) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [Private Well Outreach | Environmental Health Practice | CDC](https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html) for guidance 4.

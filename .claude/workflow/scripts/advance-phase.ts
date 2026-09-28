@@ -17,6 +17,8 @@ import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import {
   advanceFromChecked,
+  applyPendingCheckpointToStateContent,
+  armManualCheckpointGate,
   deleteBlueprintPhaseRecords,
   withProgression
 } from '../../hooks/infrastructure/hook-state';
@@ -26,8 +28,8 @@ import type {
   SkillDispatch
 } from '../../hooks/infrastructure/hook-state';
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
-import { repoRoot, resolveRepoPathField } from '../../hooks/infrastructure/paths';
-import { emitGitCommitSignal, enqueueGitSignal } from '../../hooks/infrastructure/git-signals';
+import { normalizeRepoRelative, repoRoot, resolveRepoPathField } from '../../hooks/infrastructure/paths';
+import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -46,7 +48,7 @@ const USAGE =
   'usage: advance-phase.ts --from <phase> [--manifest <path>] [--gate-handoff <path>]';
 
 type AdvanceDecision =
-  | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string }
+  | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitOutputs: string[]; commitKey: string }
   | { status: 'already-left'; from: string; current: string }
   | { status: 'cohort-waiting'; from: string; waitingOn: string[] }
   | { status: 'refused'; message: string };
@@ -201,6 +203,22 @@ function manifestMissingUnits(manifestArg: string): { missing: string[] } | { er
     })
     .map((unit) => (typeof unit.unit_id === 'string' && unit.unit_id !== '' ? unit.unit_id : '<unnamed>'));
   return { missing };
+}
+
+// Repo-relative unit output paths of a passed manifest: each unit's `path`
+// resolved under the manifest outdir, per the sync coverage rule.
+function manifestUnitOutputPaths(manifestArg: string): string[] {
+  const manifestAbs = resolveRepoPathField(manifestArg);
+  const parsed: unknown = loadYaml(fs.readFileSync(manifestAbs, 'utf8'));
+  const manifest = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? parsed
+    : {}) as Record<string, unknown>;
+  const units = Array.isArray(manifest.units) ? (manifest.units as Record<string, unknown>[]) : [];
+  const outdirAbs = resolveManifestOutdir(manifest, path.dirname(manifestAbs));
+  return units
+    .filter((unit): unit is Record<string, unknown> & { path: string } => typeof unit.path === 'string' && unit.path !== '')
+    .map((unit) => normalizeRepoRelative(path.relative(repoRoot(), path.join(outdirAbs, unit.path))))
+    .filter((rel) => rel !== '');
 }
 
 // Manifest rule (criterion 3): the passed path must equal inputs.manifest_path
@@ -516,15 +534,42 @@ function decide(
   for (const departed of currentSlot!.phases) {
     deleteBlueprintPhaseRecords(state, blueprint, departed.name);
   }
+
+  // Commit context for the closing phase, captured before the write applies.
+  // Manifest closes commit their unit files (manifest paths resolved under
+  // the manifest outdir); gate closes commit the gate handoff's declared
+  // outputs.
+  const commitOutputs: string[] = [];
+  if (args.manifest !== null) {
+    commitOutputs.push(...manifestUnitOutputPaths(args.manifest));
+  }
+  if (args.gateHandoff !== null) {
+    const gateHandoff = parseHandoffFile(args.gateHandoff)?.handoff ?? null;
+    if (gateHandoff !== null) {
+      commitOutputs.push(...resolveStepOutputs(gateHandoff));
+    }
+  }
+  const enteredIndex = phases.findIndex((phase) => phase.name === advancement.to);
+  const armed = enteredIndex < 0
+    ? null
+    : armManualCheckpointGate(state, blueprint, phases, enteredIndex);
   return {
     result: {
       status: 'advanced',
       from: advancement.from,
       to: advancement.to,
       blueprint,
-      skill: fromPhase.skill
+      skill: fromPhase.skill,
+      commitIndex: phases.indexOf(fromPhase) + 1,
+      commitTotal: phases.length,
+      commitOutputs,
+      commitKey: `phase:${blueprint}:${advancement.from}:${enteredAt}`
     },
-    write: advancement.write
+    write: (c: string) => {
+      const next = advancement.write!(c);
+      if (next === null) return null;
+      return armed ? applyPendingCheckpointToStateContent(next, armed) : next;
+    }
   };
 }
 
@@ -550,12 +595,17 @@ function main(): void {
     case 'advanced':
       process.stdout.write(`advance-phase: ${decision.from} -> ${decision.to}\n`);
       try {
-        emitGitCommitSignal({ phase: decision.from, skill: decision.skill, blueprint: decision.blueprint });
-        if (decision.to === 'completed') {
-          enqueueGitSignal({ action: 'merge', blueprint: decision.blueprint });
-        }
+        commitStepOutputs({
+          blueprint: decision.blueprint,
+          skill: decision.skill,
+          step: decision.from,
+          index: decision.commitIndex,
+          total: decision.commitTotal,
+          outputPaths: decision.commitOutputs,
+          commitKey: decision.commitKey
+        });
       } catch (error) {
-        process.stdout.write(`advance-phase: git signal warning: ${error instanceof Error ? error.message : String(error)}\n`);
+        process.stdout.write(`advance-phase: step commit warning: ${error instanceof Error ? error.message : String(error)}\n`);
       }
       process.exit(0);
       break;

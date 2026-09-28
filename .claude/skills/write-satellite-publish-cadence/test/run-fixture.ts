@@ -306,8 +306,11 @@ replaceCannedSuggestions("new-article", [
   ...newArticleCanned.suggestions,
   {
     idea_id: "fixture-new-sibling-title",
+    subject: "Sibling subject",
     title: siblingTitle,
+    slug: "sibling-title-draft",
     page_kind: "article",
+    group: "hvac maintenance",
     topic_tags: ["hvac"],
     rationale: "Duplicates a sibling sitemap display_title."
   }
@@ -317,6 +320,30 @@ const duplicateTitleLog = readAuditLog().at(-1);
 assert(duplicateTitleLog !== undefined && duplicateTitleLog.titles_dropped_duplicate === 11, "sibling-title draft must raise the drop count (8 baseline + 3 sites dropping the dup)");
 const t2Site1 = readJson<{ readonly new_articles: readonly { readonly title: string }[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
 assert(t2Site1.new_articles.length === 4 && !t2Site1.new_articles.some((suggestion) => suggestion.title === siblingTitle), "site-1 must keep its own titles and drop the sibling-titled draft");
+
+// T2b: a canned new_article slug equal to a sitemap slug drops on the slug
+// arm alone; the title is fresh. "maintenance" exists in every sitemap, so
+// each of the three full sites drops the draft once.
+regenerate();
+const slugCollisionTitle = "Slug collision draft title";
+replaceCannedSuggestions("new-article", [
+  ...readJson<{ readonly suggestions: readonly Record<string, unknown>[] }>(cannedPath("new-article")).suggestions,
+  {
+    idea_id: "fixture-new-slug-collision",
+    subject: "Slug collision subject",
+    title: slugCollisionTitle,
+    slug: "maintenance",
+    page_kind: "article",
+    group: "hvac maintenance",
+    topic_tags: ["hvac"],
+    rationale: "Collides with an existing sitemap slug while keeping a fresh title."
+  }
+]);
+runEngine();
+const slugCollisionLog = readAuditLog().at(-1);
+assert(slugCollisionLog !== undefined && slugCollisionLog.titles_dropped_duplicate === 11, "slug-collision draft must raise the drop count (8 baseline + 3 sites dropping the slug dup)");
+const t2bSite1 = readJson<{ readonly new_articles: readonly { readonly slug: string }[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
+assert(t2bSite1.new_articles.length === 4 && !t2bSite1.new_articles.some((suggestion) => suggestion.slug === "maintenance"), "site-1 must drop the slug-colliding draft");
 
 const hashedRunPaths = [ledgerPath, join(root, "drip-cadence.log.jsonl"), ...["site-1", "site-2", "site-3", "site-5", "site-9"].map((siteId) => join(siteRootFor(siteId), "09-maintenance", "drip-suggestions.json"))];
 
@@ -364,22 +391,18 @@ const firstSite1Ids = (twoCycles[0].sites.find((site) => site.site_id === "site-
 const secondSite1Ids = (twoCycles[1].sites.find((site) => site.site_id === "site-1")?.ideas ?? []).map((entry) => entry.idea.idea_id);
 assert(firstSite1Ids.length > 0 && JSON.stringify(firstSite1Ids) === JSON.stringify(secondSite1Ids), "positional idea_ids must recur under two cycle ids");
 
-// T7: a 0.3.0 ledger without update_cycles keeps the drip patch only; bundles
-// still come from sitemap plus manifest pages.
+// T7: a frozen 0.3.0 ledger refuses --apply with DRIP_APPLY_FROZEN_LEDGER
+// before any write; the dry-run read path is unchanged and exits 0.
 regenerate();
-const { update_cycles: _droppedCycles, ...legacy030 } = readJson<Record<string, unknown>>(ledgerPath);
-writeJson(ledgerPath, { ...legacy030, _schema_version: "0.3.0" });
-runEngine(["--apply", "--force"]);
-const legacyAfter = readJson<{ readonly _schema_version: string; readonly sites: readonly { readonly site_id: string; readonly drip_state: string; readonly drip_last_run_ts: string | null }[] } & Record<string, unknown>>(ledgerPath);
-assert(legacyAfter._schema_version === "0.3.0" && !("update_cycles" in legacyAfter), "0.3.0 --apply must not add update_cycles");
-const legacySite1 = legacyAfter.sites.find((site) => site.site_id === "site-1");
-assert(legacySite1 !== undefined && legacySite1.drip_state === "active" && legacySite1.drip_last_run_ts === "2026-05-20T00:00:00.000Z", "0.3.0 --apply must stamp drip_state on live full sites");
-const legacySite9 = legacyAfter.sites.find((site) => site.site_id === "site-9");
-assert(legacySite9 !== undefined && legacySite9.drip_state === "pending" && legacySite9.drip_last_run_ts === null, "0.3.0 --apply must leave the handed-off site pending");
-const sitemapSlugs = new Set(readJson<{ readonly pages: readonly { readonly slug: string }[] }>(join(siteRootFor("site-1"), "03-ia", "sitemap.json")).pages.map((page) => page.slug));
-const legacySite1Bundle = readJson<{ readonly refresh_without_rewrite: readonly { readonly page_id: string }[]; readonly internal_links: readonly { readonly source_page_id: string; readonly target_page_id: string }[] }>(join(siteRootFor("site-1"), "09-maintenance", "drip-suggestions.json"));
-assert(legacySite1Bundle.refresh_without_rewrite.length === 3 && legacySite1Bundle.refresh_without_rewrite.every((suggestion) => sitemapSlugs.has(suggestion.page_id)), "0.3.0 refresh ideas must reference sitemap pages");
-assert(legacySite1Bundle.internal_links.every((link) => sitemapSlugs.has(link.source_page_id) && sitemapSlugs.has(link.target_page_id)), "0.3.0 internal links must reference sitemap pages");
+const { update_cycles: _droppedCycles, ...frozen030 } = readJson<Record<string, unknown>>(ledgerPath);
+writeJson(ledgerPath, { ...frozen030, _schema_version: "0.3.0" });
+const frozenApplyOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply", "--force"], "DRIP_APPLY_FROZEN_LEDGER", hashedRunPaths);
+assert(frozenApplyOutput.includes("0.3.0"), "DRIP_APPLY_FROZEN_LEDGER must name the ledger version");
+const frozenAfter = readJson<{ readonly _schema_version: string } & Record<string, unknown>>(ledgerPath);
+assert(frozenAfter._schema_version === "0.3.0" && !("update_cycles" in frozenAfter), "refused --apply must leave the 0.3.0 ledger untouched");
+const frozenDryRun = runEngine(["--dry-run", "--force"]);
+const frozenDryRunBundles = (JSON.parse(frozenDryRun) as { readonly bundles: readonly { readonly site_id: string; readonly output_mode: string }[] }).bundles;
+assert(frozenDryRunBundles.some((bundle) => bundle.site_id === "site-1" && bundle.output_mode === "full"), "0.3.0 --dry-run must still emit full bundles");
 
 // T9: an edited page body lands in the cycle's source_body_sha256, distinct
 // from the stale hash still recorded in the weave manifest.

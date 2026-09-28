@@ -15,6 +15,12 @@ import {
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import {
+  assertValidPageRecord,
+  type PageRecord,
+  type PageRecordError,
+  type PageRecordObservation
+} from '../../../workspaces/seo/satellite-network/lib/page-records';
+import {
   networkPoolPaths,
   siteGeography,
   siteRegion,
@@ -53,12 +59,20 @@ interface GeoEntry extends SourcedString {
   geo_key: string;
 }
 
+interface ProbeEntry {
+  http_status: number;
+  final_url: string;
+  fetched_title: string;
+  probed_at: string;
+}
+
 interface CitationEntry {
   url: string;
   title: string;
   publisher?: string;
   source_url: string;
   observed_at: string;
+  probe: ProbeEntry;
 }
 
 interface ObservationsFile {
@@ -69,6 +83,7 @@ interface ObservationsFile {
   qa_topics: SourcedString[];
   neighborhoods: GeoEntry[];
   qa_geo_scopes: GeoEntry[];
+  page_records: PageRecordObservation[];
   citations: CitationEntry[];
 }
 
@@ -93,8 +108,8 @@ interface ItemSource {
 
 interface PoolFile {
   path: string;
-  def: 'name-topics' | 'slug-pool' | 'qa-questions' | 'qa-topics' | 'neighborhoods' | 'qa-geo-scopes' | 'citations';
-  arrayKey: 'topics' | 'slugs' | 'questions' | 'neighborhoods' | 'scopes' | 'citations';
+  def: 'name-topics' | 'slug-pool' | 'qa-questions' | 'qa-topics' | 'neighborhoods' | 'qa-geo-scopes' | 'page-records' | 'citations';
+  arrayKey: 'topics' | 'slugs' | 'questions' | 'neighborhoods' | 'scopes' | 'records' | 'citations';
   itemSourced: boolean;
   label: string;
   body: JsonObject;
@@ -113,6 +128,39 @@ export class HaltError extends Error {
 }
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const RECORD_PAGE_KINDS = ['article', 'topic_hub', 'topn_list', 'comparison'] as const;
+const GROUP_MINIMUMS = { article: { parent: 'topic_hub', min: 3 }, comparison: { parent: 'topn_list', min: 2 } } as const;
+// Plan D4: fetched-title substrings split into bot-check pages and error pages;
+// match is case-insensitive and reports the constant token.
+const BOT_CHECK_TOKENS = ['attention required', 'just a moment', 'verify you are human'];
+const ERROR_PAGE_TOKENS = ['access denied', 'forbidden', 'not found', 'page not found', '403', '404'];
+
+function citationRejection(citation: CitationEntry): string | undefined {
+  if (citation.probe.http_status < 200 || citation.probe.http_status > 299) {
+    return `http-status-${citation.probe.http_status}`;
+  }
+  const title = citation.probe.fetched_title.toLowerCase();
+  for (const token of BOT_CHECK_TOKENS) {
+    if (title.includes(token)) return `bot-check:${token}`;
+  }
+  for (const token of ERROR_PAGE_TOKENS) {
+    if (title.includes(token)) return `error-page:${token}`;
+  }
+  if (citation.probe.fetched_title === '') return 'empty-title';
+  return undefined;
+}
+
+function assertCitationsAccepted(observations: ObservationsFile): void {
+  const rejected = observations.citations
+    .map((citation) => ({ citation, reason: citationRejection(citation) }))
+    .filter((entry): entry is { citation: CitationEntry; reason: string } => entry.reason !== undefined);
+  if (rejected.length > 0) {
+    throw new HaltError(
+      'POOLS_SOURCE_REJECTED',
+      rejected.map((entry) => `${entry.citation.url} -> ${entry.reason}`).join('\n')
+    );
+  }
+}
 const scriptDir = import.meta.dir;
 const schemasDir = join(scriptDir, '..', 'schemas');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -131,6 +179,7 @@ const frozenValidators = {
   'qa-topics': ajv.getSchema(`${frozenSchemaId}#/$defs/qa-topics`),
   'neighborhoods': ajv.getSchema(`${frozenSchemaId}#/$defs/neighborhoods`),
   'qa-geo-scopes': ajv.getSchema(`${frozenSchemaId}#/$defs/qa-geo-scopes`),
+  'page-records': ajv.getSchema(`${frozenSchemaId}#/$defs/page-records`),
   'citations': ajv.getSchema('citations.schema.json')
 } as Record<PoolFile['def'], SchemaValidator | undefined>;
 for (const [def, validator] of Object.entries(frozenValidators)) {
@@ -190,7 +239,8 @@ const bogusPoolPaths: PoolPaths = {
   qa_questions_path: '/nonexistent/qa-questions.json',
   qa_topics_path: '/nonexistent/qa-topics.json',
   neighborhoods_path: '/nonexistent/neighborhoods.json',
-  qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json'
+  qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json',
+  page_records_path: '/nonexistent/page-records.json'
 };
 
 interface SitePlan {
@@ -216,6 +266,7 @@ function planSites(config: NetworkConfig): SitePlan[] {
       site_type: site.site_type as SiteType,
       seed,
       archetype_blacklist: blacklist,
+      identity_blacklist: [],
       pool_paths: bogusPoolPaths
     };
     const cell = assignPersonaCell(inputs);
@@ -269,6 +320,10 @@ function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, Expect
         put(paths.qa_questions_path, need.count, 'qa-questions', 'qa-questions.json');
       } else if (need.pool === 'qa_topics') {
         put(paths.qa_topics_path, need.count, 'qa-topics', 'qa-topics.json');
+      } else if (need.pool === 'page_records') {
+        const path = paths.page_records_path;
+        const current = expected.get(path);
+        expected.set(path, { path, need: (current?.need ?? 0) + need.count, kind: 'page-records', label: 'page-records.json' });
       } else if (need.pool === 'neighborhoods') {
         put(paths.neighborhoods_path, need.count, 'neighborhoods', `neighborhoods ${basename(paths.neighborhoods_path, '.json')}`);
       } else {
@@ -308,7 +363,7 @@ function checkObservationsNonEmpty(observations: ObservationsFile): void {
   const total =
     observations.name_topics.length + observations.slug_pools.length + observations.qa_questions.length +
     observations.qa_topics.length + observations.neighborhoods.length + observations.qa_geo_scopes.length +
-    observations.citations.length;
+    observations.page_records.length + observations.citations.length;
   if (total === 0) schemaInvalid('observations file is empty: every pool array plus citations has zero entries');
 }
 
@@ -431,6 +486,74 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
   geoFile('neighborhoods', 'neighborhoods', 'neighborhoods', geoGroups(observations.neighborhoods));
   geoFile('qa-geo-scopes', 'qa-geo-scopes', 'scopes', geoGroups(observations.qa_geo_scopes));
 
+  const bans = loadPoolSmellBans();
+  const records: PageRecord[] = [];
+  const seenSlugs = new Map<string, string>();
+  const seenTitles = new Map<string, string>();
+  const parentGroups = { topic_hub: new Set<string>(), topn_list: new Set<string>() };
+  const childGroups = { article: new Map<string, { count: number; slug: string }>(), comparison: new Map<string, { count: number; slug: string }>() };
+  for (const entry of observations.page_records) {
+    try {
+      assertValidPageRecord({ ...entry, record_id: entry.slug }, bans);
+    } catch (error) {
+      entryError('page_records ' + (error as PageRecordError).detail, 'record value check failed');
+    }
+    if (!(RECORD_PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
+      entryError(`page_records ${entry.slug} ${entry.page_kind}`, 'page_kind is not a record page kind');
+    }
+    if (entry.route_key !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(entry.route_key)) {
+      entryError(`page_records ${entry.slug} route_key ${entry.route_key}`, 'route_key is not default or a BRAND_ARCHETYPES entry');
+    }
+    const slugKey = entry.slug.toLowerCase();
+    if (seenSlugs.has(slugKey)) entryError(`page_records ${entry.slug}`, `record slug duplicates ${seenSlugs.get(slugKey)} case-insensitively`);
+    seenSlugs.set(slugKey, entry.slug);
+    const titleKey = entry.title.toLowerCase();
+    if (seenTitles.has(titleKey)) entryError(`page_records ${entry.slug}`, `record title duplicates ${seenTitles.get(titleKey)} case-insensitively`);
+    seenTitles.set(titleKey, entry.title);
+    if (entry.page_kind === 'topic_hub' || entry.page_kind === 'topn_list') parentGroups[entry.page_kind].add(entry.group);
+    if (entry.page_kind === 'article' || entry.page_kind === 'comparison') {
+      const bucket = childGroups[entry.page_kind];
+      const group = bucket.get(entry.group);
+      if (group === undefined) bucket.set(entry.group, { count: 1, slug: entry.slug });
+      else group.count += 1;
+    }
+    records.push({
+      record_id: entry.slug,
+      subject: entry.subject,
+      title: entry.title,
+      slug: entry.slug,
+      group: entry.group,
+      page_kind: entry.page_kind,
+      route_key: entry.route_key
+    });
+  }
+  for (const [childKind, { parent, min }] of Object.entries(GROUP_MINIMUMS)) {
+    const children = childGroups[childKind as keyof typeof childGroups];
+    const parents = parentGroups[parent as keyof typeof parentGroups];
+    for (const [group, { count, slug }] of children) {
+      if (!parents.has(group)) {
+        entryError(`page_records ${slug}`, `group ${group} names no ${parent} record group (dangling group)`);
+      }
+    }
+    for (const group of parents) {
+      const have = children.get(group)?.count ?? 0;
+      if (have < min) entryError(`page_records ${group}`, `group ${group} has ${have} ${childKind} records below minimum ${min}`);
+    }
+  }
+  const recordsPath = join(poolsDir, 'page-records.json');
+  files.set(recordsPath, {
+    path: recordsPath,
+    def: 'page-records',
+    arrayKey: 'records',
+    itemSourced: false,
+    label: 'page-records.json',
+    body: {
+      _schema_version: '1.0.0',
+      records: records as unknown as JsonValue,
+      sources: sourcesOf(observations.page_records)
+    }
+  });
+
   files.set(join(outputDir, 'citations.json'), {
     path: join(outputDir, 'citations.json'),
     def: 'citations',
@@ -441,7 +564,7 @@ function buildFiles(observations: ObservationsFile, outputDir: string, niche: st
       _schema_version: '1.0.0',
       citations: observations.citations.map((entry) => ({
         url: entry.url,
-        title: entry.title,
+        title: entry.probe.fetched_title,
         ...(entry.publisher === undefined ? {} : { publisher: entry.publisher }),
         source_url: entry.url,
         observed_at: entry.observed_at
@@ -490,6 +613,11 @@ function checkPoolFile(file: PoolFile, code: 'POOLS_SCHEMA_INVALID' | 'FROZEN_PO
     if (new Set(loweredSlugs).size !== loweredSlugs.length) halt('question slugs are not unique case-insensitively');
   }
 
+  if (file.def === 'page-records') {
+    const slugs = (file.body.records as unknown as PageRecord[]).map((record) => record.slug.toLowerCase());
+    if (new Set(slugs).size !== slugs.length) halt('record slugs are not unique case-insensitively');
+  }
+
   const sources = file.body.sources;
   if (!Array.isArray(sources) || sources.length === 0) halt('sources array is empty');
 
@@ -533,6 +661,7 @@ function readPoolFile(path: string, expected: ExpectedFile): PoolFile {
     'qa-topics': 'topics',
     'neighborhoods': 'neighborhoods',
     'qa-geo-scopes': 'scopes',
+    'page-records': 'records',
     'citations': 'citations'
   };
   return {
@@ -647,6 +776,7 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
       schemaInvalid(`observations network_id ${observations.network_id} does not match config ${config.network_id}`);
     }
     checkObservationsNonEmpty(observations);
+    assertCitationsAccepted(observations);
     const files = buildFiles(observations, args.outputDir, config.client.industry);
 
     for (const file of files.values()) {

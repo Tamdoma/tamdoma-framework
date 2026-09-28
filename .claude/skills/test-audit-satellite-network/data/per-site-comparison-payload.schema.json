@@ -17,7 +17,7 @@
     "design_system_slug"
   ],
   "properties": {
-    "_schema_version": { "enum": ["2.0.0", "3.0.0", "3.1.0"] },
+    "_schema_version": { "enum": ["3.0.0", "3.1.0"] },
     "site_id": { "type": "string", "minLength": 1 },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "source_artifact_hashes": {
@@ -27,7 +27,6 @@
       "properties": {
         "dist_tree_hash": { "type": "string" },
         "image_manifest_hash": { "type": "string" },
-        "anonymizer_summary_hash": { "type": "string" },
         "build_record_hash": { "type": "string" },
         "link_plan_hash": { "type": "string" },
         "persona_hash": { "type": "string" }
@@ -78,23 +77,11 @@
   },
   "allOf": [
     {
-      "if": { "properties": { "_schema_version": { "const": "2.0.0" } }, "required": ["_schema_version"] },
-      "then": {
-        "properties": {
-          "source_artifact_hashes": {
-            "required": ["anonymizer_summary_hash"],
-            "not": { "required": ["build_record_hash"] }
-          }
-        }
-      }
-    },
-    {
       "if": { "properties": { "_schema_version": { "const": "3.0.0" } }, "required": ["_schema_version"] },
       "then": {
         "properties": {
           "source_artifact_hashes": {
-            "required": ["build_record_hash"],
-            "not": { "required": ["anonymizer_summary_hash"] }
+            "required": ["build_record_hash"]
           }
         }
       }
@@ -105,8 +92,7 @@
         "required": ["tag_shingles"],
         "properties": {
           "source_artifact_hashes": {
-            "required": ["build_record_hash"],
-            "not": { "required": ["anonymizer_summary_hash"] }
+            "required": ["build_record_hash"]
           }
         }
       },

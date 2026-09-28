@@ -7,7 +7,7 @@ type ParagraphStatus = SentenceStatus;
 type WriterParagraph = WriterSentence;
 
 export type CoverageStatus = 'pass' | 'fail';
-export type HaltCode = 'MISSING_INPUT' | 'MISSING_DIST' | 'PAIRING_UNMATCHED_FILE' | 'PAIRING_AMBIGUOUS_ROUTE' | 'MANIFEST_SHAPE_MISMATCH';
+export type HaltCode = 'MISSING_INPUT' | 'MISSING_DIST' | 'MISSING_PAGE_MAP' | 'PAIRING_UNMATCHED_FILE' | 'PAIRING_AMBIGUOUS_ROUTE' | 'MANIFEST_SHAPE_MISMATCH';
 
 export interface HtmlPage {
   route: string;
@@ -16,8 +16,6 @@ export interface HtmlPage {
 
 export interface DataFile {
   file: string;
-  slug: string;
-  family: string;
   paragraphs: WriterParagraph[];
 }
 
@@ -49,7 +47,6 @@ export interface CoverageContext {
   log_path: string;
   project_path: string;
   dist_path: string;
-  composition_maps_path: string;
 }
 
 export class RenderCoverageHalt extends Error {

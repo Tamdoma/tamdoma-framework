@@ -21,6 +21,8 @@ Configuration and curation:
 
 - Per-class caps live in `network-config.json` under `drip_cadence`; defaults are documented in `data/cadence-defaults.json`.
 - Site pages come from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, ordered as the sitemap lists them; each page body is hashed from `04-content/pages/<slug>.md` and feeds `source_body_sha256` on cycle ideas.
+- New-article drafts carry `subject`, `title`, `slug`, and `group`; the slug is authored on the suggestion, never derived from the title. `group` comes from the same-site `03-ia/sitemap.json` `topic_hub` groups, sitemap order: `article` requires nonempty `group`, `blog_post` (parent `/`) requires `group` null.
+- New-article drafts are pre-filtered on folded title plus exact slug seeded from every readable sitemap in ledger order; a duplicate drops and counts in `titles_dropped_duplicate` on the run log.
 - Approved authority pools must include `source_url`, `topic_category`, `authority_rationale`, and `last_curated_at` for every entry.
 - Review approved authority and dilutor pools quarterly, or immediately after a site is added to the network.
 - Banned outbound domains are enforced together with the per-network site-domain list; sibling network domains are never valid authority targets.

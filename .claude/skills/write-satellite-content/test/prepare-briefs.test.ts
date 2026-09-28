@@ -68,7 +68,7 @@ function makeRepo(): RepoFixture {
   return { root, control, artifact };
 }
 
-function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
   const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
   const siteTemplate = (template.sites as Record<string, unknown>[])[0];
   writeJson(path.join(repo.control, 'satellite-network-config.json'), {
@@ -79,7 +79,8 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
       site_id: id,
       target_city: 'Tucson',
       region: 'AZ',
-      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' },
+      ...(suppliedFacts?.[id] === undefined ? {} : { supplied_facts: suppliedFacts[id] })
     })),
     per_site_overrides: []
   });
@@ -141,6 +142,7 @@ interface PageSpec {
   page_kind: string;
   display_title: string;
   url_path?: string;
+  subject?: string;
 }
 
 function pages(count: number): PageSpec[] {
@@ -156,7 +158,14 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
   const root = path.join(repo.artifact, siteId);
   writeJson(path.join(root, '01-persona/persona.json'), {
     credentials: ['Licensed Plumber'],
-    affiliations: []
+    affiliations: [],
+    editorial_identity: {
+      identity_id: 'ed-01',
+      site_reason: 'Help Tucson homeowners compare plumbing work.',
+      topic_focus: 'Residential plumbing repair and maintenance',
+      research_method: 'Permit records and provider documentation',
+      voice: 'Plain-spoken local explainer'
+    }
   });
   writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
   writeJson(path.join(root, '03-ia/sitemap.json'), {
@@ -172,17 +181,19 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       page_kind: p.page_kind,
       parent_url_path: null,
       display_title: p.display_title,
-      depth: 1
+      depth: 1,
+      ...(p.subject === undefined ? {} : { subject: p.subject })
     }))
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
     client_url: 'https://client.example/',
+    site_placement: 'footer',
     total_pages: sitePages.length,
-    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
     pages: sitePages.map((p) => ({
       slug: p.slug,
       page_kind: p.page_kind,
@@ -221,6 +232,7 @@ function writePools(repo: RepoFixture, pass = true): void {
     neighborhoods: pass ? ['Downtown', 'Midtown', 'Northside', 'Oldtown'] : ['Dup Name', 'Dup Name']
   });
   writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide', 'Central'] });
+  writeJson(path.join(pools, 'page-records.json'), { _schema_version: '1.0.0', records: [], sources: [] });
   writeJson(path.join(repo.artifact, '00-network/providers.json'), {
     _schema_version: '1.0.0',
     network_id: NETWORK_ID,
@@ -362,9 +374,9 @@ function allItems(repo: RepoFixture, round: number): Record<string, unknown>[] {
   );
 }
 
-function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; outcome: Record<string, unknown> }[] {
+function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; outcome: Record<string, unknown>; planned_slug: string | null }[] {
   const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
-    update_cycles: { sites: { ideas: { idea: Record<string, unknown>; outcome: Record<string, unknown> }[] }[] }[];
+    update_cycles: { sites: { ideas: { idea: Record<string, unknown>; outcome: Record<string, unknown>; planned_slug: string | null }[] }[] }[];
   };
   const cycles = ledger.update_cycles ?? [];
   return cycles[cycles.length - 1].sites[0].ideas;
@@ -393,6 +405,29 @@ function baseRepo(siteIds: string[], pagesPerSite: number): RepoFixture {
 }
 
 describe('prepare-briefs', () => {
+  test('D11 sitemap subject projects into the brief; absent subject stays absent', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'record-page', page_kind: 'article', display_title: 'Record Page', subject: 'tankless water heaters' },
+      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
+    ]);
+    writePools(repo);
+    const r = runPrep(repo);
+    expectOk(r);
+    const withSubject = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/record-page.json'), 'utf8')
+    ) as Record<string, unknown>;
+    const withoutSubject = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect(withSubject.subject).toBe('tankless water heaters');
+    expect('subject' in withoutSubject).toBe(false);
+    expect(validateBriefSchema(withSubject)).toBe(true);
+    expect(validateBriefSchema(withoutSubject)).toBe(true);
+  });
+
   test('AC4.1 pool smell failure halts before any write', () => {
     const repo = baseRepo(['site-1'], 3);
     writePools(repo, false);
@@ -447,10 +482,27 @@ describe('prepare-briefs', () => {
       const brief = JSON.parse(fs.readFileSync(path.join(repo.root, spec), 'utf8')) as Record<string, unknown>;
       expect(brief.slug).toBe(slug);
       expect(brief.site_id).toBe(siteId);
+      expect((brief.editorial_identity as { identity_id: string }).identity_id).toBe('ed-01');
+      expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
       const evidence = item.evidence_path as string;
       expect(evidence).toBe(
         'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json'
       );
+    }
+  });
+
+  test('AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], { 'site-1': {} });
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', pages(2));
+    writePools(repo);
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
     }
   });
 
@@ -607,12 +659,56 @@ describe('prepare-briefs', () => {
     expect(items[0].review_only).toBe(true);
     const brief = JSON.parse(
       fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
-    ) as { update: { cycle_id: string; bound_body_sha256: string; ideas: { idea: { idea_id: string } }[] } };
+    ) as { update: { cycle_id: string; bound_body_sha256: string; ideas: { idea: { idea_id: string } }[] }; editorial_identity: { identity_id: string } };
     expect(brief.update.cycle_id).toBe('cycle-1');
+    expect(brief.editorial_identity.identity_id).toBe('ed-01');
     expect(brief.update.bound_body_sha256).toBe(bound);
     expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
     expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
     expect(manifest.units.every((u) => (u.unit_id as string).startsWith('site-1/'))).toBe(true);
+  });
+
+  test('new_article brief uses the authored slug, records planned_slug and carries subject', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(1));
+    writePools(repo);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'new_article',
+              idea_id: 'idea-1',
+              subject: 'tankless water heaters',
+              title: 'Fancy Authored Title',
+              slug: 'custom-authored-slug',
+              page_kind: 'article',
+              group: 'Pipes',
+              rationale: 'fresh'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    expect(manifest.units[0].unit_id).toBe('site-1/custom-authored-slug');
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/custom-authored-slug.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect(brief.subject).toBe('tankless water heaters');
+    expect(brief.title).toBe('Fancy Authored Title');
+    expect(brief.page_kind).toBe('article');
+    expect(brief.url_path).toBe('/custom-authored-slug');
+    expect(validateBriefSchema(brief)).toBe(true);
+    const ideas = readLedgerIdeas(repo);
+    expect(ideas[0].planned_slug).toBe('custom-authored-slug');
   });
 
   test('AC4.5 two ideas on one page yield one unit', () => {
@@ -1093,27 +1189,59 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('B1.1 plan client_link drops body_link_planning and carries qa_client_cta only when set', () => {
+  test('QK-O1 briefs carry planned_topn_slug from the link plan or null when absent', () => {
+    const repo = baseRepo(['site-1'], 2);
+    const planFile = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
+    const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>;
+    plan.planned_topn_slug = 'page-01';
+    writeJson(planFile, plan);
+
+    expectOk(runPrep(repo));
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    for (const file of fs.readdirSync(briefsDir).sort()) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(validateBriefSchema(brief), 'brief ' + String(brief.slug) + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+      expect(brief.planned_topn_slug).toBe('page-01');
+    }
+
+    // Rerun without the link-plan field: every brief carries an explicit null.
+    delete plan.planned_topn_slug;
+    writeJson(planFile, plan);
+    expectOk(runPrep(repo));
+    for (const file of fs.readdirSync(briefsDir).sort()) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(brief.planned_topn_slug).toBe(null);
+    }
+  });
+
+  test('B1.1 prep maps only planned body links and drops body_link_planning', () => {
     const sitePages = pages(3);
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeSite(repo, 'site-1', sitePages);
     writePools(repo);
-    // link-allocator stamps body_link_planning on body-position client links and
-    // qa_client_cta on the page entry; prep must project client_link down to the
-    // brief keys so the planning payload never reaches a brief.
+    // 0.2.0: the homepage of a home-placement site carries the one body link;
+    // body_link_planning is planner context that never reaches a brief.
     const planPath = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
     const plan = JSON.parse(fs.readFileSync(planPath, 'utf8')) as {
+      site_placement: string;
       pages: Record<string, unknown>[];
     };
-    (plan.pages[0].client_link as Record<string, unknown>).body_link_planning = {
-      target_slug: sitePages[0].slug,
-      suggested_anchor: 'Client Home',
-      suggested_anchor_type: 'branded',
-      context_hint: 'Place in the next-steps section only.'
+    plan.site_placement = 'home';
+    plan.pages[0].client_link = {
+      url: 'https://client.example/',
+      anchor_type: 'partial_match',
+      anchor_text: 'this Tucson plumbing crew',
+      position: 'body',
+      body_link_planning: {
+        target_slug: sitePages[0].slug,
+        suggested_anchor: 'Client Home',
+        suggested_anchor_type: 'branded',
+        context_hint: 'Place in the next-steps section only.'
+      }
     };
-    plan.pages[1].qa_client_cta = true;
+    delete plan.pages[1].client_link;
     writeJson(planPath, plan);
     const r = runPrep(repo);
     expectOk(r);
@@ -1123,17 +1251,98 @@ describe('prepare-briefs', () => {
     for (const file of files) {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
         slug: string;
-        client_link: Record<string, unknown>;
+        client_link?: Record<string, unknown>;
       };
       expect(
         validateBriefSchema(brief),
         'brief ' + brief.slug + ': ' + JSON.stringify(validateBriefSchema.errors)
       ).toBe(true);
-      const expected =
-        brief.slug === sitePages[1].slug
-          ? ['anchor_text', 'anchor_type', 'position', 'qa_client_cta', 'url']
-          : ['anchor_text', 'anchor_type', 'position', 'url'];
-      expect(Object.keys(brief.client_link).sort()).toEqual(expected);
+      if (brief.slug === sitePages[0].slug) {
+        expect(Object.keys(brief.client_link ?? {}).sort()).toEqual(['anchor_text', 'anchor_type', 'position', 'url']);
+        expect(brief.client_link?.position).toBe('body');
+        expect(brief.client_link?.anchor_text).toBe('this Tucson plumbing crew');
+      } else {
+        // No body link in the plan entry means no client_link key at all: a
+        // missing entry and the renderer-owned footer placement both map to
+        // nothing.
+        expect(brief.client_link).toBeUndefined();
+      }
+    }
+  });
+
+  test('AC3.3 provider_context carries the active dossier geography with GBP into briefs', () => {
+    const sitePages = pages(2);
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', sitePages);
+    writePools(repo);
+    const gbp = {
+      value: 'https://www.google.com/maps/place/Client-Co-Tucson/data=!4m7!3m6',
+      source_url: 'https://phoenix-reviews.example/client-co',
+      observed_at: '2026-09-01'
+    };
+    const sourced = (value: unknown) => ({ value, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' });
+    writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      active: true,
+      client: { name: 'Client Co', website: 'https://client.example/' },
+      geographies: [{
+        target_city: 'Tucson',
+        providers: [
+          {
+            name: 'Client Co',
+            website: sourced('https://client.example/'),
+            city: sourced('Tucson'),
+            google_rating: sourced(4.9),
+            google_review_count: sourced(120),
+            google_business_profile: gbp,
+            facts: []
+          },
+          {
+            name: 'Valley Comfort',
+            website: sourced('https://valley.example/'),
+            city: sourced('Tucson'),
+            google_rating: sourced(4.1),
+            google_review_count: sourced(40),
+            google_business_profile: null,
+            facts: []
+          }
+        ],
+        ranking: {
+          criterion: 'google_rating',
+          direction: 'desc',
+          evidence: [
+            { provider: 'Client Co', value: 4.9, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
+            { provider: 'Valley Comfort', value: 4.1, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
+          ],
+          order: ['Client Co', 'Valley Comfort']
+        }
+      }]
+    });
+
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    const files = fs.readdirSync(briefsDir).sort();
+    expect(files.length).toBe(sitePages.length);
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
+        provider_context: {
+          target_city: string;
+          providers: { name: string; google_business_profile: unknown }[];
+        };
+      };
+      expect(
+        validateBriefSchema(brief),
+        'brief ' + file + ': ' + JSON.stringify(validateBriefSchema.errors)
+      ).toBe(true);
+      expect(brief.provider_context.target_city).toBe('Tucson');
+      expect(brief.provider_context.providers.map((p) => p.name)).toEqual(['Client Co', 'Valley Comfort']);
+      const client = brief.provider_context.providers[0];
+      expect(client.google_business_profile).toEqual(gbp);
+      expect(brief.provider_context.providers[1].google_business_profile).toBeNull();
     }
   });
 

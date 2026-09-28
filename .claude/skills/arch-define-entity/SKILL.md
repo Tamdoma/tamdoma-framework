@@ -1,7 +1,7 @@
 ---
 name: arch-define-entity
 description: |
-  Generates one persona.json artifact for a client satellite property: brand archetype, temperament, tone of voice, writing instructions, and structured voice seed. For partner_business sites, pass business_name_override from operator entity_intake.display_name / legal name so the display name is never invented when the operator already supplied identity. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
+  Generates one persona.json artifact for a client satellite property: brand archetype, temperament, tone of voice, writing instructions, structured voice seed, and an editorial identity drawn from the local pool. For partner_business sites, pass business_name_override from operator entity_intake.display_name / legal name so the display name is never invented when the operator already supplied identity. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -31,6 +31,9 @@ inputs:
     - key: archetype_blacklist
       type: array
       description: "Blocked persona cells as {brand_archetype, temperament} objects."
+    - key: identity_blacklist
+      type: array
+      description: "Blocked editorial identity ids (ed-NN) already drawn by the network."
     - key: pool_paths
       type: object
       description: "Pool path set, no default. Fixture runs pass networkPoolPaths; skill routes pass skillPoolPaths."
@@ -54,7 +57,7 @@ libraries:
 
 ## Purpose
 
-Build a strict `persona.json` artifact for one satellite-network site. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
+Build a strict `persona.json` artifact for one satellite-network site. Each persona carries `editorial_identity`, one record drawn deterministically from the 20-record pool at `data/editorial-identities.json`; `identity_blacklist` excludes already-drawn ids. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
 
 ## Dispatch
 
@@ -94,7 +97,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] Handoff JSON was read before any other work.
-- [ ] Required inputs were present: `niche`, `geography`, `site_type`, `seed`, `archetype_blacklist`, `pool_paths`.
+- [ ] Required inputs were present: `niche`, `geography`, `site_type`, `seed`, `archetype_blacklist`, `identity_blacklist`, `pool_paths`.
 - [ ] `persona.json` exists at `handoff.outputs.persona_path`.
 - [ ] The execution log exists at `handoff.outputs.log_path`.
 - [ ] No LLM calls were made by the skill pipeline.

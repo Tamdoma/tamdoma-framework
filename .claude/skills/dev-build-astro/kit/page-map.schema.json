@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-build-astro/page-map.schema.json",
+  "title": "Page Map",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["route", "data_file", "template", "sources"],
+    "properties": {
+      "route": { "type": "string", "minLength": 1 },
+      "data_file": { "type": ["string", "null"] },
+      "template": { "type": ["string", "null"] },
+      "sources": { "type": "array", "items": { "type": "string" } }
+    }
+  }
+}

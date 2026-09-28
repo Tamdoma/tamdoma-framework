@@ -857,16 +857,24 @@
               "type": "string",
               "minLength": 1
             },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
             "title": {
               "type": "string",
               "minLength": 1
             },
-            "page_kind": {
+            "slug": {
               "type": "string",
-              "enum": [
-                "blog_post",
-                "article"
-              ]
+              "minLength": 1
+            },
+            "page_kind": {
+              "const": "article"
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1
             },
             "rationale": {
               "type": "string"
@@ -875,8 +883,54 @@
           "required": [
             "kind",
             "idea_id",
+            "subject",
             "title",
+            "slug",
             "page_kind",
+            "group",
+            "rationale"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "new_article"
+            },
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "page_kind": {
+              "const": "blog_post"
+            },
+            "group": {
+              "type": "null"
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "idea_id",
+            "subject",
+            "title",
+            "slug",
+            "page_kind",
+            "group",
             "rationale"
           ],
           "additionalProperties": false

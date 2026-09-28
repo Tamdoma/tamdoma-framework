@@ -132,16 +132,38 @@
     },
     "new_article": {
       "type": "object",
-      "additionalProperties": false,
-      "required": ["idea_id", "title", "page_kind", "topic_tags", "rationale", "provenance"],
-      "properties": {
-        "idea_id": { "type": "string", "minLength": 1 },
-        "title": { "type": "string", "minLength": 1 },
-        "page_kind": { "type": "string", "enum": ["blog_post", "article"] },
-        "topic_tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "rationale": { "type": "string", "minLength": 1 },
-        "provenance": { "$ref": "#/$defs/provenance" }
-      }
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["idea_id", "subject", "title", "slug", "page_kind", "group", "topic_tags", "rationale", "provenance"],
+          "properties": {
+            "idea_id": { "type": "string", "minLength": 1 },
+            "subject": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1 },
+            "slug": { "type": "string", "minLength": 1 },
+            "page_kind": { "const": "article" },
+            "group": { "type": "string", "minLength": 1 },
+            "topic_tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "rationale": { "type": "string", "minLength": 1 },
+            "provenance": { "$ref": "#/$defs/provenance" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["idea_id", "subject", "title", "slug", "page_kind", "group", "topic_tags", "rationale", "provenance"],
+          "properties": {
+            "idea_id": { "type": "string", "minLength": 1 },
+            "subject": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1 },
+            "slug": { "type": "string", "minLength": 1 },
+            "page_kind": { "const": "blog_post" },
+            "group": { "type": "null" },
+            "topic_tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "rationale": { "type": "string", "minLength": 1 },
+            "provenance": { "$ref": "#/$defs/provenance" }
+          }
+        }
+      ]
     },
     "refresh": {
       "type": "object",

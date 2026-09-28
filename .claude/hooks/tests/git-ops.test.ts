@@ -1,7 +1,9 @@
 /**
  * UNIT TESTS — git-ops.ts
  *
- * Tests git operations in isolated temporary repositories.
+ * Tests the short-timeout git primitives (status, stage, commit --only)
+ * and message sanitization in an isolated temp repo. No git mocks.
+ * Never-throws contract: failure paths must return error objects.
  */
 
 import { execFileSync } from 'child_process';
@@ -17,10 +19,7 @@ const origDir = process.env.CLAUDE_PROJECT_DIR;
 process.env.CLAUDE_PROJECT_DIR = tmpDir;
 
 const {
-  sanitizeBranchName, isValidBranchName, sanitizeCommitMessage,
-  gitCurrentBranch, gitBranchExists, gitCreateBranch, gitSwitchBranch,
-  gitHasChanges, gitTrackedChanges, gitStageFiles, gitCommit,
-  gitMerge, gitDeleteBranch, gitLog
+  sanitizeCommitMessage, gitStatusPorcelain, gitStageFiles, gitCommitOnly
 } = require('../infrastructure/git-ops') as typeof import('../infrastructure/git-ops');
 
 function setupTmpRepo(): string {
@@ -37,6 +36,10 @@ function setupTmpRepo(): string {
   return dir;
 }
 
+function git(args: string[]): string {
+  return execFileSync('git', args, { cwd: tmpDir, encoding: 'utf8' }).trim();
+}
+
 afterAll(() => {
   if (origDir !== undefined) {
     process.env.CLAUDE_PROJECT_DIR = origDir;
@@ -46,148 +49,110 @@ afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
-test('sanitizeBranchName: basic name', () => {
-  expect(sanitizeBranchName('feature/my-branch'), 'basic passthrough').toBe('feature/my-branch');
-});
-
-test('sanitizeBranchName: uppercase', () => {
-  const result = sanitizeBranchName('Feature/My-Branch');
-  expect(result, `got ${result}`).toBe('feature/my-branch');
-});
-
-test('sanitizeBranchName: special chars removed', () => {
-  const result = sanitizeBranchName('feature/my branch!@#');
-  expect(isValidBranchName(result), `result ${result} should be valid`).toBe(true);
-  expect(result.includes(' '), 'no spaces').toBe(false);
-  expect(result.includes('!'), 'no exclamation').toBe(false);
-});
-
-test('sanitizeBranchName: length clamped to 50', () => {
-  const long = 'feature/' + 'a'.repeat(60);
-  const result = sanitizeBranchName(long);
-  expect(result.length <= 50, `length ${result.length} should be <= 50`).toBe(true);
-});
-
-test('sanitizeBranchName: short name padded', () => {
-  const result = sanitizeBranchName('ab');
-  expect(result.length >= 3, `length ${result.length} should be >= 3`).toBe(true);
-});
-
-test('sanitizeBranchName: security — shell injection rejected', () => {
-  const malicious = ['; rm -rf /', '`whoami`', '$(cmd)', '| cat /etc/passwd'];
-  for (const m of malicious) {
-    const result = sanitizeBranchName(m);
-    expect(isValidBranchName(result) || result.length >= 3, `${m} -> ${result} should be safe`).toBe(true);
-    expect(result.includes(';'), 'no semicolons').toBe(false);
-    expect(result.includes('`'), 'no backticks').toBe(false);
-    expect(result.includes('$'), 'no dollar signs').toBe(false);
-    expect(result.includes('|'), 'no pipes').toBe(false);
-  }
-});
-
-test('isValidBranchName: valid names', () => {
-  expect(isValidBranchName('feature/my-branch'), 'feature/my-branch').toBe(true);
-  expect(isValidBranchName('bugfix/fix-login'), 'bugfix/fix-login').toBe(true);
-  expect(isValidBranchName('abc'), 'abc (min length)').toBe(true);
-});
-
-test('isValidBranchName: invalid names', () => {
-  expect(isValidBranchName(''), 'empty').toBe(false);
-  expect(isValidBranchName('ab'), 'too short').toBe(false);
-  expect(isValidBranchName('-starts-with-dash'), 'leading dash').toBe(false);
-  expect(isValidBranchName('HAS-UPPERCASE'), 'uppercase').toBe(false);
-});
-
 test('sanitizeCommitMessage: strips control chars', () => {
   const msg = 'hello\x00world\x1ftest';
   const result = sanitizeCommitMessage(msg);
-  expect(result, `got ${result}`).toBe('helloworldtest');
+  expect(result, 'got ' + result).toBe('helloworldtest');
 });
 
 test('sanitizeCommitMessage: length limited to 4096', () => {
   const long = 'a'.repeat(5000);
   const result = sanitizeCommitMessage(long);
-  expect(result.length, `length ${result.length}`).toBe(4096);
+  expect(result.length, 'length ' + result.length).toBe(4096);
 });
 
-test('git: current branch', () => {
-  const result = gitCurrentBranch();
-  expect(result.ok, `should get branch: ${result.error}`).toBe(true);
-  // Git default branch name (could be main or master depending on git config)
-  expect(typeof result.value === 'string' && result.value.length > 0, 'branch name should be non-empty').toBe(true);
+test('gitStatusPorcelain: lists changed paths scoped to pathspec', () => {
+  fs.mkdirSync(path.join(tmpDir, 'st-a'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'st-b'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'st-a', 'one.txt'), '1\n');
+  fs.writeFileSync(path.join(tmpDir, 'st-b', 'two.txt'), '2\n');
+
+  const scoped = gitStatusPorcelain(['st-a/one.txt']);
+  expect(scoped.ok, 'status failed: ' + scoped.error).toBe(true);
+  expect(scoped.value, 'scoped result must not include st-b').toEqual(['st-a/one.txt']);
+
+  const both = gitStatusPorcelain(['st-a/one.txt', 'st-b/two.txt']);
+  expect(both.ok).toBe(true);
+  expect((both.value ?? []).sort(), 'both files listed').toEqual(['st-a/one.txt', 'st-b/two.txt']);
 });
 
-test('git: create and switch branch', () => {
-  const createResult = gitCreateBranch('test/my-branch');
-  expect(createResult.ok, `create failed: ${createResult.error}`).toBe(true);
-
-  const branch = gitCurrentBranch();
-  expect(branch.ok && branch.value === 'test/my-branch', `expected test/my-branch, got ${branch.value}`).toBe(true);
-
-  expect(gitBranchExists('test/my-branch'), 'branch should exist').toBe(true);
+test('gitStatusPorcelain: directory pathspec reports the collapsed untracked dir', () => {
+  // git collapses untracked directories to "?? dir/" — status surfaces the dir
+  // entry itself, which is what scoped dir-level commits rely on.
+  const dir = gitStatusPorcelain(['st-a']);
+  expect(dir.ok, 'status failed: ' + dir.error).toBe(true);
+  expect(dir.value, 'dir pathspec reports st-a/').toEqual(['st-a/']);
 });
 
-test('git: switch back to original branch', () => {
-  // Get the default branch name first
-  const log = execFileSync('git', ['branch', '--list'], { cwd: tmpDir, encoding: 'utf8' });
-  const defaultBranch = log.split('\n').find(l => !l.includes('test/my-branch'))?.trim().replace('* ', '') || 'master';
-
-  const result = gitSwitchBranch(defaultBranch);
-  expect(result.ok, `switch failed: ${result.error}`).toBe(true);
+test('gitStatusPorcelain: clean pathspec returns empty list', () => {
+  const clean = gitStatusPorcelain(['st-clean-none']);
+  expect(clean.ok, 'status failed: ' + clean.error).toBe(true);
+  expect(clean.value, 'no changes expected').toEqual([]);
 });
 
-test('git: hasChanges detects modifications', () => {
-  expect(gitHasChanges(), 'clean repo has no changes').toBe(false);
+test('gitStageFiles: stages listed files', () => {
+  fs.mkdirSync(path.join(tmpDir, 'stage-me'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'stage-me', 's.txt'), 's\n');
 
-  fs.writeFileSync(path.join(tmpDir, 'new-file.txt'), 'content');
-  expect(gitHasChanges(), 'should detect new file').toBe(true);
+  const r = gitStageFiles(['stage-me/s.txt']);
+  expect(r.ok, 'add failed: ' + r.error).toBe(true);
+  const staged = git(['diff', '--cached', '--name-only']);
+  expect(staged, 'file must be staged').toBe('stage-me/s.txt');
 });
 
-test('git: trackedChanges lists files', () => {
-  const changes = gitTrackedChanges();
-  expect(changes.includes('new-file.txt'), `should include new-file.txt, got: ${changes}`).toBe(true);
+test('gitStageFiles: empty list is a no-op', () => {
+  const r = gitStageFiles([]);
+  expect(r.ok, 'empty stage must succeed').toBe(true);
+  expect(r.value).toBe('');
 });
 
-test('git: stage and commit', () => {
-  const stageResult = gitStageFiles(['new-file.txt']);
-  expect(stageResult.ok, `stage failed: ${stageResult.error}`).toBe(true);
-
-  const commitResult = gitCommit('test commit message');
-  expect(commitResult.ok, `commit failed: ${commitResult.error}`).toBe(true);
-  expect(typeof commitResult.value === 'string' && commitResult.value.length > 0, 'should return SHA').toBe(true);
+test('gitStageFiles: nonexistent path fails with exitCode, never throws', () => {
+  const r = gitStageFiles(['no/such/file.txt']);
+  expect(r.ok).toBe(false);
+  expect(typeof r.error === 'string' && r.error.length > 0, 'error must be reported').toBe(true);
+  expect(typeof r.exitCode === 'number', 'exitCode must be numeric, got ' + r.exitCode).toBe(true);
 });
 
-test('git: log returns entries', () => {
-  const entries = gitLog(5);
-  expect(entries.length >= 2, `should have >= 2 entries, got ${entries.length}`).toBe(true);
-  expect(entries[0].message, `first entry: ${entries[0].message}`).toBe('test commit message');
+test('gitStageFiles: timeoutMs is honored and failures never throw', () => {
+  // A 1ms deadline kills git add of a few hundred files before it can finish;
+  // a SIGTERM'd add leaves no index.lock or partial index behind.
+  fs.mkdirSync(path.join(tmpDir, 'timeout-dir'), { recursive: true });
+  const files: string[] = [];
+  for (let i = 0; i < 300; i++) {
+    const rel = 'timeout-dir/t' + i + '.txt';
+    fs.writeFileSync(path.join(tmpDir, rel), 't\n');
+    files.push(rel);
+  }
+  const r = gitStageFiles(files, 1);
+  expect(r.ok, 'a 1ms timeout must surface as failure').toBe(false);
+  expect(typeof r.error === 'string' && r.error.length > 0, 'error must be reported').toBe(true);
 });
 
-test('git: merge succeeds', () => {
-  // Create feature branch with a change
-  gitCreateBranch('test/merge-source');
-  fs.writeFileSync(path.join(tmpDir, 'merge-file.txt'), 'merge content');
-  gitStageFiles(['merge-file.txt']);
-  gitCommit('merge source commit');
+test('gitCommitOnly: commits only the listed files, returns sha', () => {
+  fs.mkdirSync(path.join(tmpDir, 'co'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'co', 'a.txt'), 'a\n');
+  fs.writeFileSync(path.join(tmpDir, 'co', 'b.txt'), 'b\n');
+  const add = gitStageFiles(['co/a.txt', 'co/b.txt'], 5000);
+  expect(add.ok, 'add failed: ' + add.error).toBe(true);
 
-  // Get default branch
-  const defaultBranch = execFileSync('git', ['branch', '--list'], { cwd: tmpDir, encoding: 'utf8' })
-    .split('\n').find(l => !l.includes('test/'))?.trim().replace('* ', '') || 'master';
+  const r = gitCommitOnly('u4: commit-only a', ['co/a.txt']);
+  expect(r.ok, 'commit failed: ' + r.error).toBe(true);
+  expect(typeof r.value === 'string' && /^[0-9a-f]{40}$/.test(r.value!), 'must return sha').toBe(true);
 
-  const mergeResult = gitMerge('test/merge-source', defaultBranch);
-  expect(mergeResult.success, `merge failed: ${mergeResult.error}`).toBe(true);
-  expect(mergeResult.conflict, 'should not have conflict').toBe(false);
+  const subject = git(['log', '-1', '--format=%s']);
+  expect(subject, 'subject').toBe('u4: commit-only a');
+  const names = git(['show', '--format=', '--name-only', 'HEAD']);
+  expect(names, 'only a.txt in the commit').toBe('co/a.txt');
+
+  // --only semantics: b.txt was staged before the commit and remains staged.
+  const staged = git(['status', '--porcelain']);
+  expect(staged.split('\n').some(l => l.startsWith('A  co/b.txt')),
+    'b.txt must stay staged, got: ' + staged).toBe(true);
 });
 
-test('git: delete branch', () => {
-  const result = gitDeleteBranch('test/merge-source');
-  expect(result.ok, `delete failed: ${result.error}`).toBe(true);
-  expect(gitBranchExists('test/merge-source'), 'branch should be gone').toBe(false);
-});
-
-test('git: branch already exists returns error', () => {
-  // Get current branch
-  const current = gitCurrentBranch();
-  const result = gitCreateBranch(current.value!);
-  expect(result.ok, 'should fail for existing branch').toBe(false);
+test('gitCommitOnly: missing files fail with exitCode, never throws', () => {
+  const r = gitCommitOnly('u4: doomed', ['no/such/file.txt']);
+  expect(r.ok).toBe(false);
+  expect(typeof r.error === 'string' && r.error.length > 0, 'error must be reported').toBe(true);
+  expect(typeof r.exitCode === 'number', 'exitCode must be numeric, got ' + r.exitCode).toBe(true);
 });

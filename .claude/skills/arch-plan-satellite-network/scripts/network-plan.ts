@@ -31,13 +31,18 @@ import {
   setIdeaOutcome,
   setPlannedSlug,
   type CycleIdea,
-  type IdeaOutcome
+  type IdeaOutcome,
+  type UpdateCycle
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { assertValidPageRecord, PageRecordError } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import { loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
+  assertIdentityPoolFits,
   generatePersona,
   type BlacklistCell,
+  type EditorialIdentity,
   type Persona
 } from '../../arch-define-entity/scripts/generate-persona';
 import { generateSitemap, validateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
@@ -48,14 +53,20 @@ import {
   type SitemapPage
 } from './schema-mapper';
 import {
+  ANCHOR_ORDER,
+  allocateDilutors,
   allocateSiteLinks,
   applyDilutorSwaps,
+  hashOrder,
+  largestRemainder,
   type AnchorDistribution,
   type AnchorSummary,
+  type AnchorType,
   type DilutorSwap,
   type DilutorsFile,
   type FrozenCitation,
-  type LinkPlanFile
+  type LinkPlanFile,
+  type SitePlacement
 } from './link-allocator';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
@@ -72,6 +83,11 @@ const USAGE = 'bun network-plan.ts --config <path> --control-root <dir> --artifa
 const TMP_SUFFIX = '.plan-tmp';
 
 interface ParentChildRules {
+  _selection?: {
+    provider_review?: 'seeded-hash-round-robin';
+    service_city?: 'seeded-hash-round-robin';
+    _note?: string;
+  };
   site_types: Record<string, { parents: Partial<Record<PageKind, string>> }>;
 }
 
@@ -87,15 +103,10 @@ interface ProvidersFile {
 // The landed config file carries these sections; the PlanConfig type predates
 // them, so plan validates with assertValidSatelliteConfig then reads them here.
 interface PlanConfigFull extends PlanConfig {
-  client: PlanConfig['client'] & { name: string; primary_site: string };
+  client: PlanConfig['client'] & { name: string; primary_site: string; expert_name?: string; expert_title?: string };
   sites: Array<PlanConfig['sites'][number] & { entity_intake?: EntityIntake }>;
   anchor_distribution: AnchorDistribution;
   dilutor_count_range: { min: number; max: number };
-  link_payload_config: {
-    body_link_rate_per_site?: number;
-    body_link_excluded_kinds?: string[];
-    qa_client_cta_density?: number;
-  };
 }
 
 const sitemapSkillData = join(
@@ -103,6 +114,16 @@ const sitemapSkillData = join(
   '..',
   '..',
   'arch-differentiate-satellite-anatomy',
+  'data'
+);
+
+// Identity pool lives in the arch-define-entity skill data dir, resolved
+// file-relative for the same reason as personaNamePoolDir.
+const entitySkillData = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'arch-define-entity',
   'data'
 );
 
@@ -173,12 +194,6 @@ function assertCitations(value: unknown, path: string): FrozenCitation[] {
   });
 }
 
-// Slug derivation for appended pages: lowercase, non-alphanumerics to '-', the
-// sitemap slug pattern. Mirrors pool-paths slugify (kept private there).
-function slugifyTitle(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
-}
-
 interface EffectiveSite {
   site_id: string;
   site_type: SiteType;
@@ -227,9 +242,17 @@ function collectSwaps(ideas: CycleIdea[]): DilutorSwap[] {
 }
 
 interface PeerPlanState {
-  drawnPageCount: number;
+  sitemap: Sitemap;
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
+  identityId: string | null;
+}
+
+// Peer personas may be schema 1.0.0, which has no editorial_identity.
+interface PeerPersona {
+  brand_archetype: Persona['brand_archetype'];
+  temperament: Persona['temperament'];
+  editorial_identity?: EditorialIdentity;
 }
 
 interface AffectedPlanState {
@@ -257,39 +280,27 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const linkPlanPath = join(root, '04-content', 'link-plan.json');
   const missing = [personaPath, sitemapPath, linkPlanPath].filter((path) => !existsSync(path));
   if (missing.length > 0) halt('PLAN_PEER_INPUT_MISSING', siteId + ': ' + missing.join(', '));
-  const persona = readJsonFile<Persona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
+  const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
   const sitemap = readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING');
   const linkPlan = readJsonFile<LinkPlanFile>(linkPlanPath, 'PLAN_PEER_INPUT_MISSING');
-  // Peer's appended pages never entered the network anchor quota; recover its
-  // drawn counts by dropping the pages its planned slugs account for.
-  const appendedSlugs = new Set(
-    effectiveIdeas(ledger, siteId)
-      .filter((entry) => entry.idea.kind === 'new_article' && entry.planned_slug !== null)
-      .map((entry) => entry.planned_slug as string)
-  );
-  const drawnAnchors: AnchorSummary = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
-  for (const page of linkPlan.pages) {
-    if (appendedSlugs.has(page.slug)) continue;
-    drawnAnchors[page.client_link.anchor_type] += 1;
-  }
+  // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
   return {
-    drawnPageCount: sitemap.pages.length - appendedSlugs.size,
-    drawnAnchors,
-    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament }
+    sitemap,
+    drawnAnchors: linkPlan.anchor_summary,
+    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
+    identityId: persona.editorial_identity?.identity_id ?? null
   };
 }
 
 // new_article pages are appended after the drawn pages in effectiveIdeas order;
-// url_path and parent follow the shared parent-child rules.
+// url_path and parent follow the shared parent-child rules. A non-root parent
+// rule matches the first drawn page of that kind carrying the idea's group (D8).
 function appendedPages(
   site: EffectiveSite,
   emitted: CycleIdea[],
   pages: SitemapPage[],
   rules: ParentChildRules
 ): SitemapPage[] {
-  const emittedKinds = new Map<PageKind, number>();
-  const drawnKindCounts = new Map<PageKind, number>();
-  for (const page of pages) drawnKindCounts.set(page.page_kind, (drawnKindCounts.get(page.page_kind) ?? 0) + 1);
   return emitted.map((entry): SitemapPage => {
     const idea = entry.idea;
     if (idea.kind !== 'new_article' || entry.planned_slug === null) {
@@ -304,14 +315,12 @@ function appendedPages(
     if (parentRule === '/') {
       parentUrlPath = '/';
     } else {
-      const candidates = pages.filter((page) => page.page_kind === parentRule).map((page) => page.url_path);
-      if (candidates.length === 0) {
-        halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': ' + idea.idea_id + ': no ' + parentRule + ' page to parent under');
+      const parent = pages.find((page) => page.page_kind === parentRule && page.group === idea.group);
+      if (parent === undefined) {
+        halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': ' + idea.idea_id + ': group ' + idea.group);
       }
-      const ordinal = (drawnKindCounts.get(idea.page_kind) ?? 0) + (emittedKinds.get(idea.page_kind) ?? 0);
-      parentUrlPath = candidates[ordinal % candidates.length];
+      parentUrlPath = parent.url_path;
     }
-    emittedKinds.set(idea.page_kind, (emittedKinds.get(idea.page_kind) ?? 0) + 1);
     const urlPath = parentUrlPath === '/' ? '/' + slug : parentUrlPath + '/' + slug;
     return {
       url_path: urlPath,
@@ -319,7 +328,10 @@ function appendedPages(
       page_kind: idea.page_kind,
       parent_url_path: parentUrlPath,
       display_title: idea.title,
-      depth: urlPath.split('/').length - 1
+      depth: urlPath.split('/').length - 1,
+      record_id: slug,
+      subject: idea.subject,
+      ...(idea.group === null ? {} : { group: idea.group })
     };
   });
 }
@@ -397,7 +409,7 @@ function checkDrift(
       // re-applied dilutor_refresh compares equal; verified_at is excluded
       // because it is a stamping field.
       const snapNormalized = applyDilutorSwaps(
-        { schema_version: '0.1.0', site_id: siteId, mode: 'production', generated_at: '', client_url: '', total_pages: 1, anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, pages: [] },
+        { schema_version: '0.2.0', site_id: siteId, site_placement: 'home', mode: 'production', generated_at: '', client_url: '', total_pages: 1, anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, pages: [] },
         snapFile,
         swaps
       ).dilutors;
@@ -426,6 +438,120 @@ async function appendPlanEntry(ledgerPath: string, entry: PhaseLogEntry): Promis
 interface PlanResult {
   deliverables: string[];
   outputHash: string;
+}
+
+export interface SitePlacementSpec {
+  site_id: string;
+  site_type: SiteType;
+  sitemap: Sitemap;
+  seed: string;
+}
+
+export interface SitePlacementResult {
+  placement: SitePlacement;
+  rankSlug?: string;
+  homeSlug?: string;
+}
+
+// anchor-allocation.md placement: review sites rank; ceil(sites/5) of the
+// non-review ids (first entries of hashOrder by the picker seed) are footer
+// sites; the rest are home. A rank site links only its picked top-N page, a
+// home site only its homepage. Deterministic: a rerun picks the same set.
+export function planSitePlacements(
+  sites: SitePlacementSpec[],
+  pickSeed: string
+): Map<string, SitePlacementResult> {
+  const nonReview = sites.filter((site) => site.site_type !== 'review_or_comparison');
+  const footerCount = Math.ceil(sites.length / 5);
+  if (nonReview.length < footerCount) {
+    halt('INSUFFICIENT_FOOTER_CANDIDATES', 'needed ' + String(footerCount) + ' non-review sites, available ' + String(nonReview.length));
+  }
+  const footerIds = new Set(hashOrder(nonReview.map((site) => site.site_id), '|footer-site', pickSeed).slice(0, footerCount));
+  const placements = new Map<string, SitePlacementResult>();
+  for (const site of sites) {
+    if (site.site_type === 'review_or_comparison') {
+      const topn = site.sitemap.pages.filter((page) => page.page_kind === 'topn_list').map((page) => page.slug);
+      if (topn.length === 0) halt('RANK_TOPN_PAGE_MISSING', site.site_id);
+      placements.set(site.site_id, { placement: 'rank', rankSlug: hashOrder(topn, '|rank-topn', site.seed)[0] });
+      continue;
+    }
+    if (footerIds.has(site.site_id)) {
+      placements.set(site.site_id, { placement: 'footer' });
+      continue;
+    }
+    const home = site.sitemap.pages.find((page) => page.page_kind === 'home');
+    if (home === undefined) halt('HOME_PAGE_MISSING', site.site_id);
+    placements.set(site.site_id, { placement: 'home', homeSlug: home.slug });
+  }
+  return placements;
+}
+
+// anchor-allocation.md anchor mix: desired counts are largest-remainder shares
+// over the site total; peers' recorded anchor_summary already spent part of the
+// deficit, charged against their placement capacity in doc order (rank needs
+// branded, partial needs home, footer needs branded|naked, home takes the
+// remainder). Affected sites then take what is left in the same order, ties by
+// hashOrder; any home site beyond the deficit cycles the placeable order like
+// the old allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
+export function assignSiteAnchors(
+  placements: Map<string, SitePlacementResult>,
+  siteIds: string[],
+  distribution: AnchorDistribution,
+  plannedTotal: number,
+  usedSoFar: AnchorSummary,
+  seed: string
+): Map<string, AnchorType> {
+  const desired = largestRemainder(
+    { branded: distribution.branded * plannedTotal, partial_match: distribution.partial_match * plannedTotal, naked: distribution.naked * plannedTotal, exact_match: distribution.exact_match * plannedTotal },
+    plannedTotal
+  );
+  const affectedCapacity = { rank: 0, footer: 0, home: 0 };
+  const peerCapacity = { rank: 0, footer: 0, home: 0 };
+  for (const [siteId, entry] of placements) {
+    (siteIds.includes(siteId) ? affectedCapacity : peerCapacity)[entry.placement] += 1;
+  }
+  const deficit = (type: AnchorType): number => Math.max(0, desired[type] - usedSoFar[type]);
+  const need = ANCHOR_ORDER.map((type) => [type, deficit(type)] as const)
+    .filter((entry): entry is [AnchorType, number] => entry[1] > 0);
+  const unplaceable = (why: string): never =>
+    halt('ANCHOR_MIX_UNPLACEABLE', JSON.stringify({ needed: Object.fromEntries(need), available: affectedCapacity, reason: why }));
+  if (desired.exact_match > 0) unplaceable('exact_match has no placement');
+  const assignments = new Map<string, AnchorType>();
+  const ranks = siteIds.filter((id) => placements.get(id)!.placement === 'rank');
+  const footers = siteIds.filter((id) => placements.get(id)!.placement === 'footer');
+  const homes = siteIds.filter((id) => placements.get(id)!.placement === 'home');
+  // Peers spent deficit in doc order: rank consumed branded first, then partial
+  // against their home sites, then branded|naked against their footers; peer
+  // homes beyond the partial share absorb the rest.
+  const poolDeficit = deficit('branded') + deficit('naked');
+  const poolLeft = Math.max(0, poolDeficit - peerCapacity.rank - peerCapacity.footer);
+  const partialLeft = Math.max(0, deficit('partial_match') - peerCapacity.home);
+  const brandedLeft = Math.min(poolLeft, Math.max(0, deficit('branded') - peerCapacity.rank));
+  const nakedLeft = Math.min(poolLeft - brandedLeft, deficit('naked'));
+  const tokens: AnchorType[] = [
+    ...Array<AnchorType>(brandedLeft).fill('branded'),
+    ...Array<AnchorType>(nakedLeft).fill('naked'),
+    ...Array<AnchorType>(partialLeft).fill('partial_match')
+  ];
+  const brandedTokens = tokens.filter((type) => type === 'branded').length;
+  if (brandedTokens < ranks.length) unplaceable('rank sites need branded');
+  for (const id of hashOrder(ranks, '|anchor-rank', seed)) assignments.set(id, 'branded');
+  const pool = tokens.filter((type) => type === 'branded' || type === 'naked').slice(ranks.length);
+  const partials = tokens.filter((type) => type === 'partial_match').length;
+  if (partials > 0 && homes.length === 0 && peerCapacity.home === 0) unplaceable('partial_match needs a home site');
+  const homeQueue = hashOrder(homes, '|anchor-home', seed);
+  const restHomes = homeQueue.slice(partials);
+  for (const id of homeQueue.slice(0, partials)) assignments.set(id, 'partial_match');
+  if (pool.length < footers.length) unplaceable('footer sites need branded or naked');
+  for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
+  const leftovers = pool.slice(footers.length);
+  // Leftover homes past the deficit cycle placeable types only: exact_match
+  // has no placement and must halt (above), never fill.
+  const placeableOrder = ANCHOR_ORDER.filter((type) => type !== 'exact_match');
+  for (const [index, id] of restHomes.entries()) {
+    assignments.set(id, index < leftovers.length ? leftovers[index] : placeableOrder[(index - leftovers.length) % placeableOrder.length]);
+  }
+  return assignments;
 }
 
 export async function runPlan(cli: PlanCli): Promise<string> {
@@ -512,11 +638,35 @@ async function planSites(
   const rules = readJsonFile<ParentChildRules>(join(sitemapSkillData, 'parent-child-rules.json'), 'PLAN_PARENT_RULES_MISSING');
   const clientUrl = config.client.primary_site;
   const clientName = config.client.name;
-  const linkPayloadConfig = {
-    bodyLinkRatePerSite: config.link_payload_config.body_link_rate_per_site,
-    bodyLinkExcludedKinds: config.link_payload_config.body_link_excluded_kinds,
-    qaClientCtaDensity: config.link_payload_config.qa_client_cta_density
+  // The mapper renders a Person author only when expert_name is present;
+  // empty strings are omitted so the Organization fallback stays intact.
+  const schemaClient = {
+    name: clientName,
+    primary_site: clientUrl,
+    ...(config.client.expert_name !== undefined && config.client.expert_name.length > 0
+      ? { expert_name: config.client.expert_name }
+      : {}),
+    ...(config.client.expert_title !== undefined && config.client.expert_title.length > 0
+      ? { expert_title: config.client.expert_title }
+      : {})
   };
+
+  // Every config site draws an editorial identity; refuse to start when the
+  // pool cannot cover the network (halt names pool size and site count).
+  const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
+  assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+
+  // Pre-scan every read-only peer: a 1.1.0 peer reserves its
+  // editorial_identity.identity_id regardless of where it sits in config order.
+  // 1.0.0 peers have no editorial_identity and contribute nothing.
+  const peers = new Map<string, PeerPlanState>();
+  const reservedIdentityIds = new Set<string>();
+  for (const configSite of config.sites) {
+    if (affectedSet.has(configSite.site_id)) continue;
+    const peer = peerState(ledger, cli.artifactRoot, configSite.site_id);
+    peers.set(configSite.site_id, peer);
+    if (peer.identityId !== null) reservedIdentityIds.add(peer.identityId);
+  }
 
   // A handed-off affected site halts before any write (G9).
   for (const siteId of affected) {
@@ -531,14 +681,59 @@ async function planSites(
   // Pass 1: personas and sitemaps for affected sites in config order; peers are
   // read-only inputs for the persona blacklist and the anchor quota math.
   const perSite = new Map<string, AffectedPlanState>();
-  const peers = new Map<string, PeerPlanState>();
   const blacklist: BlacklistCell[] = [];
+  // Record ids are one-use-per-network (D10): every non-affected site's frozen
+  // record ids are collected up front so a peer ordered after an affected site
+  // still blocks redraws; only affected-after-affected exclusion follows config
+  // order. A missing sitemap halts like peerState; a missing record_id key means
+  // no exclusion.
+  const peerRecordIds = new Set<string>();
+  for (const configSite of config.sites) {
+    if (affectedSet.has(configSite.site_id)) continue;
+    const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
+    if (!existsSync(sitemapPath)) halt('PLAN_PEER_INPUT_MISSING', configSite.site_id + ': ' + sitemapPath);
+    for (const page of readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING').pages) {
+      if (page.record_id !== undefined) peerRecordIds.add(page.record_id);
+    }
+  }
+
+  // (D6-D7) new_article gate inputs: one smell ban file for the run, plus
+  // folded titles and exact slugs already held by the frozen record pool and
+  // by every config site's sitemap. Affected sites read their pre-run file
+  // (absent on the first run); peers were already asserted present above.
+  const bans = loadPoolSmellBans();
+  const collisionTitles = new Map<string, string>();
+  const collisionSlugs = new Map<string, string>();
+  const recordPoolPath = join(cli.artifactRoot, '00-network', 'pools', 'page-records.json');
+  for (const record of existsSync(recordPoolPath)
+    ? (readJsonFile<{ records?: Array<{ record_id: string; title: string; slug: string }> }>(recordPoolPath, 'PLAN_POOL_INVALID').records ?? [])
+    : []) {
+    const title = record.title.trim().toLowerCase();
+    if (!collisionTitles.has(title)) collisionTitles.set(title, 'record ' + record.record_id);
+    if (!collisionSlugs.has(record.slug)) collisionSlugs.set(record.slug, 'record ' + record.record_id);
+  }
+  for (const configSite of config.sites) {
+    const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
+    if (!existsSync(sitemapPath)) continue;
+    for (const page of readJsonFile<Sitemap>(sitemapPath, affectedSet.has(configSite.site_id) ? 'PLAN_SITEMAP_INVALID' : 'PLAN_PEER_INPUT_MISSING').pages) {
+      const holder = configSite.site_id + '/' + page.slug;
+      const title = page.display_title.trim().toLowerCase();
+      if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
+      if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
+    }
+  }
+
+  const drawnRecordIds = new Set<string>();
+  // Fed in config order like the persona blacklist so each site redraws under
+  // the blacklist state its original draw saw; reservedIdentityIds still guards
+  // picks against trailing peers through the retry below.
+  const identityBlacklist: string[] = [];
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
     if (!affectedSet.has(siteId)) {
-      const peer = peerState(ledger, cli.artifactRoot, siteId);
-      peers.set(siteId, peer);
+      const peer = peers.get(siteId)!;
       blacklist.push(peer.personaCell);
+      if (peer.identityId !== null) identityBlacklist.push(peer.identityId);
       continue;
     }
     const site = effectiveSite(config, siteId);
@@ -552,20 +747,34 @@ async function planSites(
     try {
       const personaTmpPath = join(root, '01-persona', 'persona.json' + TMP_SUFFIX);
       const personaLogTmpPath = join(root, '01-persona', 'persona-log.json' + TMP_SUFFIX);
-      generatePersona({
-        $schema: 'handoff-v1',
-        inputs: {
-          niche: config.client.industry,
-          geography: geography.city + ', ' + geography.region,
-          site_type: site.site_type,
-          seed,
-          archetype_blacklist: blacklist,
-          pool_paths: planPoolPaths(cli.artifactRoot, geography)
-        },
-        outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
-      });
-      const personaDoc = JSON.parse(readFileSync(personaTmpPath, 'utf8')) as Persona;
+      const drawPersona = (identityBlacklistInput: string[]): Persona => {
+        generatePersona({
+          $schema: 'handoff-v1',
+          inputs: {
+            niche: config.client.industry,
+            geography: geography.city + ', ' + geography.region,
+            site_type: site.site_type,
+            seed,
+            archetype_blacklist: blacklist,
+            identity_blacklist: identityBlacklistInput,
+            pool_paths: planPoolPaths(cli.artifactRoot, geography)
+          },
+          outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
+        });
+        return JSON.parse(readFileSync(personaTmpPath, 'utf8')) as Persona;
+      };
+      let personaDoc = drawPersona(identityBlacklist);
+      if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
+        // Reachable only for a site with no prior pick: its original draw state
+        // could not include trailing peers. Redraw once with every reserved peer
+        // id appended; after that no peer collision remains possible.
+        personaDoc = drawPersona([...new Set([...identityBlacklist, ...reservedIdentityIds])]);
+        if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
+          halt('identity_pool_exhausted', siteId + ': identity draw still collides with a reserved peer id after retry');
+        }
+      }
       blacklist.push({ brand_archetype: personaDoc.brand_archetype, temperament: personaDoc.temperament });
+      identityBlacklist.push(personaDoc.editorial_identity.identity_id);
 
       const drawnSitemap = generateSitemap({
         site_type: site.site_type,
@@ -574,8 +783,12 @@ async function planSites(
         seed,
         persona_path: personaTmpPath,
         providers_path: join(cli.artifactRoot, '00-network', 'providers.json'),
-        pool_paths: planPoolPaths(cli.artifactRoot, geography)
+        pool_paths: planPoolPaths(cli.artifactRoot, geography),
+        excluded_record_ids: [...peerRecordIds, ...drawnRecordIds]
       }) as Sitemap;
+      for (const page of drawnSitemap.pages) {
+        if (page.record_id !== undefined) drawnRecordIds.add(page.record_id);
+      }
 
       const snapshot = await currentSnapshot(networkId, siteId);
       const snapshotSitemap = snapshot === null
@@ -583,9 +796,12 @@ async function planSites(
         : (readJsonAt(snapshot.tree_root, '03-ia/sitemap.json') as Sitemap | null);
       const snapshotSlugs = new Set((snapshotSitemap?.pages ?? []).map((page) => page.slug));
 
-      // Slug recording precedes every output write: derive each unplanned
-      // new_article slug, reject collisions through setIdeaOutcome, and record
-      // survivors through setPlannedSlug in one ledger update.
+      // Slug recording precedes every output write: each unplanned
+      // new_article keeps its authored slug verbatim after the value check and
+      // the collision sweep; rejections go through setIdeaOutcome and survivors
+      // through setPlannedSlug in one ledger update. A pending idea replaying
+      // a deployed applied entry with identical slug/title/subject/group skips
+      // the sets and reuses that entry's planned_slug.
       const ideas = effectiveIdeas(ledger, siteId);
       const cycleEntry = ideas.length === 0 ? null : openCycleSite(ledger, siteId);
       const drawnSlugs = new Set(drawnSitemap.pages.map((page) => page.slug));
@@ -597,30 +813,92 @@ async function planSites(
       const mutations: Array<(next: NetworkLedger) => NetworkLedger> = [];
       if (cycleEntry !== null) {
         const cycleId = cycleEntry.cycle_id;
+        // D7(c): pending holders span every open site in this cycle, rebuilt
+        // per site from the live ledger in config order so rejected ideas drop
+        // out and exactly one holder per slug or folded title survives.
+        const pendingSlugs = new Map<string, string>();
+        const pendingTitles = new Map<string, string>();
+        const openCycle = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
+          .find((cycle) => cycle.cycle_id === cycleEntry.cycle_id);
+        for (const configSite of config.sites) {
+          const cycleSite = openCycle?.sites.find((site) => site.site_id === configSite.site_id);
+          if (cycleSite === undefined || cycleSite.state !== 'open') continue;
+          for (const entry of cycleSite.ideas) {
+            if (entry.idea.kind !== 'new_article' || entry.outcome.status === 'rejected') continue;
+            pendingSlugs.set(entry.idea.slug, entry.idea.idea_id);
+            pendingTitles.set(entry.idea.title.trim().toLowerCase(), entry.idea.idea_id);
+          }
+        }
+        const deployedApplied = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
+          .flatMap((cycle) => cycle.sites)
+          .filter((site) => site.site_id === siteId && site.state === 'deployed')
+          .flatMap((site) => site.ideas)
+          .filter((entry) => entry.outcome.status === 'applied' && entry.planned_slug !== null);
         for (const entry of cycleEntry.site.ideas) {
           if (entry.idea.kind !== 'new_article' || entry.planned_slug !== null || entry.outcome.status === 'rejected') continue;
-          const slug = slugifyTitle(entry.idea.title);
-          const collision = slug.length === 0
-            ? 'empty slug derived from title'
-            : drawnSlugs.has(slug)
-              ? 'drawn page'
-              : snapshotSlugs.has(slug)
-                ? 'deployed page'
-                : plannedTaken.has(slug)
-                  ? 'another idea planned_slug'
-                  : rules.site_types[site.site_type]?.parents[entry.idea.page_kind] === undefined
-                    ? 'no parent rule for ' + entry.idea.page_kind + ' on ' + site.site_type
-                    : null;
+          const idea = entry.idea;
+          const replay = deployedApplied.find(
+            (deployed) =>
+              deployed.idea.kind === 'new_article' &&
+              deployed.idea.idea_id === idea.idea_id &&
+              deployed.idea.slug === idea.slug &&
+              deployed.idea.title === idea.title &&
+              deployed.idea.subject === idea.subject &&
+              deployed.idea.group === idea.group
+          );
+          if (replay !== undefined) {
+            plannedTaken.add(replay.planned_slug as string);
+            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, idea.idea_id, replay.planned_slug as string));
+            continue;
+          }
+          const slug = idea.slug;
+          let collision: string | null = null;
+          try {
+            assertValidPageRecord({
+              record_id: slug,
+              subject: idea.subject,
+              title: idea.title,
+              slug,
+              group: idea.group ?? '',
+              page_kind: idea.page_kind === 'article' ? 'article' : 'topic_hub',
+              route_key: 'default'
+            }, bans);
+          } catch (error) {
+            if (!(error instanceof PageRecordError)) throw error;
+            collision = error.detail;
+          }
+          const foldedTitle = idea.title.trim().toLowerCase();
+          if (collision === null) {
+            if (drawnSlugs.has(slug)) {
+              collision = 'drawn page ' + slug;
+            } else if (snapshotSlugs.has(slug)) {
+              collision = 'deployed page ' + slug;
+            } else if (plannedTaken.has(slug)) {
+              collision = 'another idea planned_slug';
+            } else {
+              const pendingSlugHolder = pendingSlugs.get(slug);
+              const pendingTitleHolder = pendingTitles.get(foldedTitle);
+              collision = pendingSlugHolder !== undefined && pendingSlugHolder !== idea.idea_id
+                ? 'pending idea ' + pendingSlugHolder
+                : collisionSlugs.get(slug) !== undefined
+                  ? collisionSlugs.get(slug) as string
+                  : pendingTitleHolder !== undefined && pendingTitleHolder !== idea.idea_id
+                    ? 'pending idea ' + pendingTitleHolder
+                    : collisionTitles.get(foldedTitle) !== undefined
+                      ? collisionTitles.get(foldedTitle) as string
+                      : null;
+            }
+          }
           if (collision !== null) {
             const outcome: IdeaOutcome = {
               status: 'rejected',
               reason: 'TITLE_COLLISION',
               detail: siteId + ': ' + slug + ' collides with ' + collision
             };
-            mutations.push((next) => setIdeaOutcome(next, cycleId, siteId, entry.idea.idea_id, outcome));
+            mutations.push((next) => setIdeaOutcome(next, cycleId, siteId, idea.idea_id, outcome));
           } else {
             plannedTaken.add(slug);
-            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, entry.idea.idea_id, slug));
+            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, idea.idea_id, slug));
           }
         }
       }
@@ -629,7 +907,13 @@ async function planSites(
       }
 
       const ideasNow = effectiveIdeas(ledger, siteId);
-      const emitted = ideasNow.filter((entry) => entry.idea.kind === 'new_article' && entry.planned_slug !== null);
+      const emitted: CycleIdea[] = [];
+      const seenSlugs = new Set<string>();
+      for (const entry of ideasNow) {
+        if (entry.idea.kind !== 'new_article' || entry.planned_slug === null || seenSlugs.has(entry.planned_slug)) continue;
+        seenSlugs.add(entry.planned_slug);
+        emitted.push(entry);
+      }
       const emittedSlugs = new Set(emitted.map((entry) => entry.planned_slug as string));
       const appended = appendedPages(site, emitted, drawnSitemap.pages, rules);
       const sitemap: Sitemap = { ...drawnSitemap, pages: [...drawnSitemap.pages, ...appended] };
@@ -653,12 +937,22 @@ async function planSites(
     }
   }
 
-  // planned_network_client_link_total is the drawn-page total across the whole
-  // network: freshly drawn counts for affected sites plus drawn counts recovered
-  // from peers. Appended pages ride a second allocation and never enter the quota.
-  let plannedTotal = 0;
-  for (const siteId of affected) plannedTotal += perSite.get(siteId)!.drawnSitemap.pages.length;
-  for (const peer of peers.values()) plannedTotal += peer.drawnPageCount;
+  // anchor-allocation.md: one client link per site, so the planned total is
+  // the site count (affected + peers). Peers contribute their recorded 0.2.0
+  // anchor_summary to the used-so-far tally; appended pages never enter the mix.
+  const pickSeed = config.picker_seed ?? networkId;
+  const placementInputs: SitePlacementSpec[] = config.sites.map((configSite) => {
+    const siteId = configSite.site_id;
+    if (affectedSet.has(siteId)) {
+      const state = perSite.get(siteId)!;
+      return { site_id: siteId, site_type: state.site.site_type, sitemap: state.drawnSitemap, seed: state.seed };
+    }
+    return { site_id: siteId, site_type: effectiveSite(config, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(configHash, siteId) };
+  });
+  const placements = planSitePlacements(placementInputs, pickSeed);
+  const plannedTotal = placementInputs.length;
+  const usedByPeers = [...peers.values()].reduce((sum, peer) => addSummary(sum, peer.drawnAnchors), { branded: 0, partial_match: 0, naked: 0, exact_match: 0 });
+  const anchorTypes = assignSiteAnchors(placements, affected, config.anchor_distribution, plannedTotal, usedByPeers, pickSeed);
 
   // Pass 2, phase A: schema, links, slots; stage temps; drift-check. Phase B
   // renames only after every affected site is staged and clean, so a drift
@@ -666,13 +960,9 @@ async function planSites(
   const deliverables: string[] = [];
   const outputBySite: Record<string, Record<string, string>> = {};
   const stagedBySite: Array<{ siteId: string; staged: StagedFile[] }> = [];
-  let used: AnchorSummary = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
-    if (!affectedSet.has(siteId)) {
-      used = addSummary(used, peers.get(siteId)!.drawnAnchors);
-      continue;
-    }
+    if (!affectedSet.has(siteId)) continue;
     const state = perSite.get(siteId)!;
     const { site, geography, seed } = state;
     const root = siteRoot(cli.artifactRoot, siteId);
@@ -685,10 +975,11 @@ async function planSites(
         geography,
         seedHex: seed,
         siteBaseUrl: 'https://' + site.domain_name,
-        client: { name: clientName, primary_site: clientUrl },
+        client: schemaClient,
         providers: providers.geographies.find((entry) => entry.target_city === site.target_city)?.providers ?? []
       });
 
+      const placement = placements.get(siteId)!;
       const drawnLinks = allocateSiteLinks({
         sitemap: state.drawnSitemap,
         siteId: site.site_id,
@@ -696,11 +987,11 @@ async function planSites(
         clientUrl,
         clientName,
         seed,
-        anchorDistribution: config.anchor_distribution,
         dilutorRange: config.dilutor_count_range,
-        plannedNetworkClientLinkTotal: plannedTotal,
-        networkAnchorUsedSoFar: used,
-        linkPayloadConfig,
+        placement: placement.placement,
+        anchorType: anchorTypes.get(siteId)!,
+        rankSlug: placement.rankSlug,
+        homeSlug: placement.homeSlug,
         now
       });
       let linkPlan = drawnLinks.linkPlan;
@@ -708,29 +999,15 @@ async function planSites(
       const drawnPageCount = state.drawnSitemap.pages.length;
       const emittedPages = state.sitemap.pages.slice(drawnPageCount);
       if (emittedPages.length > 0) {
+        // Appended pages get dilutors only: no client link, no anchor quota.
         const usedUrls = new Set(dilutors.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
-        const remainingCitations = citations.filter((citation) => !usedUrls.has(citation.url));
-        const appendedLinks = allocateSiteLinks({
-          sitemap: { ...state.sitemap, pages: emittedPages },
-          siteId: site.site_id,
-          citations: remainingCitations,
-          clientUrl,
-          clientName,
-          seed,
-          anchorDistribution: config.anchor_distribution,
-          dilutorRange: config.dilutor_count_range,
-          plannedNetworkClientLinkTotal: plannedTotal,
-          networkAnchorUsedSoFar: addSummary(used, drawnLinks.linkPlan.anchor_summary),
-          linkPayloadConfig,
-          now
-        });
+        const appendedDilutors = allocateDilutors(emittedPages, site.site_id, citations, config.dilutor_count_range, seed, now, usedUrls);
         linkPlan = {
           ...linkPlan,
           total_pages: state.sitemap.pages.length,
-          anchor_summary: addSummary(linkPlan.anchor_summary, appendedLinks.linkPlan.anchor_summary),
-          pages: [...linkPlan.pages, ...appendedLinks.linkPlan.pages]
+          pages: [...linkPlan.pages, ...emittedPages.map((page) => ({ slug: page.slug, page_kind: page.page_kind, cross_links: [] as never[] }))]
         };
-        dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedLinks.dilutors.pages] };
+        dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors.pages] };
       }
       if (state.swaps.length > 0) {
         const swapped = applyDilutorSwaps(linkPlan, dilutors, state.swaps);
@@ -768,7 +1045,6 @@ async function planSites(
       }
 
       stagedBySite.push({ siteId, staged });
-      used = addSummary(used, drawnLinks.linkPlan.anchor_summary);
     } catch (error) {
       (error as { planSiteId?: string }).planSiteId = siteId;
       throw error;

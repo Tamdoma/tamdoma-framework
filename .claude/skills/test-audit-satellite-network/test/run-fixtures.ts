@@ -27,14 +27,10 @@ import {
   isLargeText,
   parseColor,
   parseContrastTokens,
-  parseLegacyContrastTokens,
-  repairLegacyCarrierClasses,
   validateStaticSemanticCarrier,
   type Scheme,
   type TextStyleEvidence
 } from '../scripts/contrast-core';
-import { runPipelineFromParts } from '../../dev-anonymize-dom/scripts/run-pipeline';
-import type { NetworkConfig as AnonymizerNetworkConfig } from '../../dev-anonymize-dom/libraries/contracts';
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
@@ -81,7 +77,6 @@ interface CaseResult {
 }
 
 interface SiteOptions {
-  omitImageManifest?: boolean;
   deadDilutor?: boolean;
   llmTic?: boolean;
   missingImageSlot?: boolean;
@@ -94,12 +89,12 @@ interface SiteOptions {
   designSystemSlug?: string;
   bodyText?: string;
   pageBodyTexts?: string[];
+  navLinks?: string[];
+  footerLinks?: string[];
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
-  renderer?: boolean;
   weakBorder?: boolean;
-  legacyTint?: boolean;
   tamperBindingHash?: boolean;
   city?: string;
   region?: string;
@@ -115,12 +110,10 @@ interface SiteFixturePage {
 
 interface LocalQaSiteOptions {
   authorType?: 'Person' | 'Organization';
-  qaCtas?: boolean[];
   manifestDilutorUrl?: string;
   topicQuestion?: boolean;
   authorUrl?: string;
   missingAnswer?: boolean;
-  falseMarkedBody?: boolean;
 }
 
 interface LocalQaFixturePage {
@@ -132,8 +125,7 @@ interface LocalQaFixturePage {
 interface ClientLinkPlanPage {
   slug: string;
   page_kind: string;
-  qa_client_cta?: boolean;
-  client_link: {
+  client_link?: {
     url: string;
     anchor_type: 'branded' | 'partial_match' | 'naked' | 'exact_match';
     anchor_text: string;
@@ -270,7 +262,7 @@ function reset(): void {
   rmSync(tempRoot, { recursive: true, force: true });
   mkdirSync(tempRoot, { recursive: true });
   writeBaseConfig({});
-  writeLedger('0.3.0');
+  writeLedger('0.4.0');
 }
 
 function writeLedger(schemaVersion: '0.3.0' | '0.4.0'): void {
@@ -320,7 +312,11 @@ function writeBaseConfig(overrides: object): void {
     sitemap_lastmod_band_days_max: 90,
     dilutor_liveness_concurrency: 4,
     network_comparison_min_sites: 2,
-    sites: [{ site_id: 'site-1' }, { site_id: 'site-2' }],
+    geography: { region: 'AZ', country: 'US' },
+    sites: [
+      { site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' },
+      { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
+    ],
     ...overrides
   });
 }
@@ -338,19 +334,22 @@ function anonymizerConfigFor(): AnonymizerNetworkConfig {
   };
 }
 
-function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[]): void {
+// 0.2.0 fixture link plan: one site placement, optional per-page client_link.
+function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[], placement: 'footer' | 'rank' | 'home', rankTopnSlug?: string): void {
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-05-10T00:00:00.000Z',
     client_url: 'https://client.example/',
+    site_placement: placement,
+    ...(placement === 'rank' ? { rank_topn_slug: rankTopnSlug } : {}),
     total_pages: pages.length,
     anchor_summary: {
-      branded: pages.filter((page) => page.client_link.anchor_type === 'branded').length,
-      partial_match: pages.filter((page) => page.client_link.anchor_type === 'partial_match').length,
-      naked: pages.filter((page) => page.client_link.anchor_type === 'naked').length,
-      exact_match: pages.filter((page) => page.client_link.anchor_type === 'exact_match').length
+      branded: pages.filter((page) => page.client_link?.anchor_type === 'branded').length,
+      partial_match: pages.filter((page) => page.client_link?.anchor_type === 'partial_match').length,
+      naked: pages.filter((page) => page.client_link?.anchor_type === 'naked').length,
+      exact_match: pages.filter((page) => page.client_link?.anchor_type === 'exact_match').length
     },
     pages
   });
@@ -368,14 +367,22 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
   });
 }
 
-function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}.`): string {
+const secondSentence = 'The second sentence runs considerably longer than the first and keeps the prose variance healthy.';
+
+const fixtureNavLinks = ['Home', 'Services', 'Pricing'];
+
+const fixtureFooterLinks = Array.from({ length: 20 }, (_, index) => `Footer${index + 1}`);
+
+function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`): string {
   const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
+  const nav = options.navLinks ? `<nav>${options.navLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</nav>` : '';
+  const labelFooter = options.footerLinks ? `<footer>${options.footerLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</footer>` : '';
   const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
   const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
-  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
+  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base">${nav}<main>${tintSection}<p class="text-role-body">${bodyText}${tic}</p><img src="/logo.jpg"></main>${labelFooter}<footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -403,9 +410,7 @@ function writeImageFixture(siteRoot: string, options: SiteOptions): void {
     SourceFile: join(siteRoot, '07-build', 'dist', 'logo.jpg'),
     ...(options.exifLeak ? { 'EXIF:Make': 'FixtureCam' } : {})
   }]);
-  if (!options.omitImageManifest) {
-    writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? '07-build/dist/missing.jpg' : '07-build/dist/logo.jpg', exif_stripped: true }] });
-  }
+  writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? '07-build/dist/missing.jpg' : '07-build/dist/logo.jpg', exif_stripped: true }] });
 }
 
 const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text: [string, string, string]; brand: [string, string, string]; border: string }> = {
@@ -416,16 +421,16 @@ const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text:
 function schemeYaml(scheme: Scheme, options: SiteOptions): string {
   const palette = schemePalettes[scheme];
   const border = options.weakBorder ? (scheme === 'light' ? '#cccccc' : '#666666') : palette.border;
-  const tint = options.legacyTint ? '        tint: "#F8EEE1"\n' : '';
-  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n${tint}      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
+  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
 }
 
-// Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site.
+// Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site;
+// designSystemSlug forces a shared file so two sites collide on the slug.
 function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOptions): void {
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
   const emitted = options.malformedDarkTokens && mode !== 'light' ? schemes.filter((scheme) => scheme !== 'dark') : schemes;
-  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme, options)).join('')}`);
+  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${options.designSystemSlug ?? siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme, options)).join('')}`);
 }
 
 function passingEvidence(): TextStyleEvidence[] {
@@ -460,10 +465,10 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
       url: 'https://client.example/',
       anchor_type: 'branded',
       anchor_text: 'Client',
-      position: 'body'
+      position: 'footer'
     },
     cross_links: []
-  })));
+  })), 'footer');
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
     _schema_version: '1.0.0',
@@ -471,17 +476,13 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     placed_dilutor_urls: [],
     pages: pages.map((page) => ({ slug: page.slug, kind: page.page_kind, links: [] }))
   });
-  if (!options.renderer) {
-    writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
-  }
   writeContrastTokens(siteRoot, siteId, options);
-  if (options.renderer) writeRendererArtifacts(siteRoot, siteId, options);
-  else writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
+  writeRendererArtifacts(siteRoot, siteId, options);
   return siteRoot;
 }
 
 // Renderer-contract inputs (ledger 0.4.0): schema.json carries the binding hash the
-// plan script wrote, and 07-build/build-record.json replaces anonymizer-summary.
+// plan script wrote, and 07-build/build-record.json records the build.
 function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteOptions): void {
   const config = readJsonFile<{ geography?: { region?: string; country?: string }; sites?: Array<{ site_id: string; region?: string; target_city?: string; entity_intake?: EntityIntake | null }> }>(configPath);
   const site = (config.sites || []).find((entry) => entry.site_id === siteId);
@@ -535,27 +536,25 @@ function localQaFixturePages(options: Required<LocalQaSiteOptions>): LocalQaFixt
   ];
 }
 
-function localQaPlannedPages(pages: LocalQaFixturePage[], options: Required<LocalQaSiteOptions>): ClientLinkPlanPage[] {
-  return pages.map((page, index): ClientLinkPlanPage => ({
+function localQaPlannedPages(pages: LocalQaFixturePage[]): ClientLinkPlanPage[] {
+  return pages.map((page): ClientLinkPlanPage => ({
     slug: page.slug === 'index' ? 'home' : page.slug,
     page_kind: page.page_kind,
-    qa_client_cta: page.page_kind === 'question_detail' ? options.qaCtas[index - 1] : false,
     client_link: {
       url: 'https://client.example/',
       anchor_type: 'branded',
       anchor_text: 'Client',
-      position: page.page_kind === 'question_detail' && (options.qaCtas[index - 1] || (options.falseMarkedBody && page.slug === 'page-3')) ? 'body' : 'footer'
+      position: 'footer'
     },
     cross_links: []
   }));
 }
 
-function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page: LocalQaFixturePage; plannedPage: ClientLinkPlanPage }>): void {
-  for (const { page, plannedPage } of rows) {
+function writeLocalQaPages(siteRoot: string, siteId: string, pages: LocalQaFixturePage[]): void {
+  for (const page of pages) {
     const pagePath = page.slug === 'index' ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', page.slug, 'index.html');
-    const clientLink = '<a href="https://client.example/">Client</a>';
-    const placement = plannedPage.client_link.position === 'footer' ? `</main><footer>${clientLink}</footer>` : `${clientLink}</main>`;
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p>${placement.replace('<a ', '<a class="text-role-link" ')}<img src="/logo.jpg"></body></html>`);
+    const clientLink = '<a class="text-role-link" href="https://client.example/">Client</a>';
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p><img src="/logo.jpg"></main><footer>${clientLink}</footer></body></html>`);
   }
 }
 
@@ -577,23 +576,20 @@ function writeLocalQaLighthouseFixture(siteRoot: string): void {
 function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string {
   const options: Required<LocalQaSiteOptions> = {
     authorType: input.authorType ?? 'Person',
-    qaCtas: input.qaCtas ?? [true, false, false],
     manifestDilutorUrl: input.manifestDilutorUrl ?? 'https://dilutor.example/',
     topicQuestion: input.topicQuestion ?? false,
     authorUrl: input.authorUrl ?? 'https://client.example/',
-    missingAnswer: input.missingAnswer ?? false,
-    falseMarkedBody: input.falseMarkedBody ?? false
+    missingAnswer: input.missingAnswer ?? false
   };
   const siteRoot = makeSite(siteId, {
     pages: 6,
     pageKinds: ['home', 'question_detail', 'question_detail', 'question_detail', 'topic_cluster', 'geo_cluster'],
-    bodyText: `Local QA answer text for ${siteId}.`
+    bodyText: `Local QA answer for ${siteId}. ${secondSentence}`
   });
   const pages = localQaFixturePages(options);
-  const plannedPages = localQaPlannedPages(pages, options);
-  writeLocalQaPages(siteRoot, siteId, pages.map((page, index) => ({ page, plannedPage: plannedPages[index] })));
+  writeLocalQaPages(siteRoot, siteId, pages);
   writeLocalQaLighthouseFixture(siteRoot);
-  writeLinkPlan(siteRoot, siteId, plannedPages);
+  writeLinkPlan(siteRoot, siteId, localQaPlannedPages(pages), 'footer');
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -610,115 +606,234 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
   return siteRoot;
 }
 
-type ClientLinkScenario = 'all-present' | 'one-missing' | 'all-missing' | 'missing-page' | 'wrong-page' | 'wrong-position' | 'raw-markdown' | 'url-mismatch';
-type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'all-present'>;
+type ClientLinkScenario = 'clean' | 'subdomain' | 'missing-anchor' | 'extra-route-link' | 'duplicate-footer' | 'footer-text-mismatch' | 'body-position' | 'route-page-missing' | 'unplanned-page-link' | 'planned-link-missing' | 'footer-position-in-plan' | 'link-off-route';
+type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'clean' | 'subdomain'>;
 
-interface ClientLinkMissingEvidence {
+interface ClientLinkViolationRow {
   slug: string;
-  route: string;
-  url: string;
-  position: 'footer' | 'body';
-  reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
+  route: string | null;
+  reason: string;
 }
 
-const clientLinkHomeUrl = 'https://client.example/home-path?campaign=home#cta';
-const clientLinkNestedUrl = 'https://client.example/service-path?campaign=nested#details';
-const homeMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
-  slug: 'home',
-  route: '/',
-  url: clientLinkHomeUrl,
-  position: 'footer',
-  reason
-});
-const nestedMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
-  slug: 'page-2',
-  route: '/page-2',
-  url: clientLinkNestedUrl,
-  position: 'body',
-  reason
-});
-const expectedClientLinkMissing: Record<ClientLinkFailureScenario, ClientLinkMissingEvidence[]> = {
-  'one-missing': [nestedMissing('rendered_anchor_missing')],
-  'all-missing': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
-  'missing-page': [nestedMissing('planned_page_missing')],
-  'wrong-page': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
-  'wrong-position': [homeMissing('planned_position_mismatch'), nestedMissing('planned_position_mismatch')],
-  'raw-markdown': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
-  'url-mismatch': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')]
+// Footer-placement site: both routes plan the same footer client link. The
+// audit requires exactly one client-domain anchor inside <footer> on every
+// sitemap route and zero anywhere else.
+const expectedFooterViolations: Record<ClientLinkFailureScenario, ClientLinkViolationRow[]> = {
+  'missing-anchor': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
+  'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'duplicate-footer': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'footer-text-mismatch': [{ slug: 'home', route: '/', reason: 'anchor_text_mismatch' }],
+  'body-position': [{ slug: 'home', route: '/', reason: 'position_mismatch' }],
+  'route-page-missing': [{ slug: 'page-2', route: '/page-2', reason: 'route_page_missing' }],
+  'unplanned-page-link': [{ slug: 'ghost', route: null, reason: 'planned_page_missing' }],
+  'planned-link-missing': [
+    { slug: 'page-2', route: '/page-2', reason: 'planned_link_missing' },
+    { slug: 'page-2', route: '/page-2', reason: 'link_missing' }
+  ],
+  'footer-position-in-plan': [
+    { slug: 'home', route: '/', reason: 'planned_position_mismatch' },
+    { slug: 'page-2', route: '/page-2', reason: 'planned_position_mismatch' }
+  ],
+  'link-off-route': [
+    { slug: 'home', route: '/', reason: 'link_missing' },
+    { slug: 'page-2', route: '/page-2', reason: 'extra_link' }
+  ]
 };
+
+interface RefusalInput {
+  page_slug: string;
+  planned_target_url: string;
+}
+
+function writeRefusals(siteRoot: string, entries: RefusalInput[]): void {
+  writeJson(join(siteRoot, '04-content', 'refusals.json'), {
+    _schema_version: '1.0.0',
+    iso_timestamp: '2026-05-09T00:00:00.000Z',
+    refusals: entries.map((entry) => ({
+      page_slug: entry.page_slug,
+      planned_anchor: 'Client',
+      planned_position: 'body',
+      planned_target_url: entry.planned_target_url,
+      reason: 'no_natural_host',
+      candidate_section_excerpt: '',
+      probe_response: null,
+      weaver_recommended_action: 'proceed_without_link'
+    }))
+  });
+}
 
 function makeClientLinkSite(scenario: ClientLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2 });
-  writeLinkPlan(siteRoot, 'site-1', [
-    {
-      slug: 'home',
-      page_kind: 'home',
-      client_link: { url: clientLinkHomeUrl, anchor_type: 'branded', anchor_text: 'Home client', position: 'footer' },
-      cross_links: []
-    },
-    {
-      slug: 'page-2',
-      page_kind: 'kind-2',
-      client_link: { url: clientLinkNestedUrl, anchor_type: 'partial_match', anchor_text: 'Nested client', position: 'body' },
-      cross_links: []
-    }
-  ]);
-
-  const anchor = (url: string, text: string): string => `<a class="text-role-link" href="${url.replace(/&/g, '&amp;')}">${text}</a>`;
-  const homeAnchor = anchor(clientLinkHomeUrl, 'Home client');
-  const nestedAnchor = anchor(clientLinkNestedUrl, 'Nested client');
-  const mismatchedHome = anchor('https://client.example/other-path?campaign=home#cta', 'Home client');
-  const mismatchedNested = anchor('https://client.example/service-path?campaign=other#other', 'Nested client');
-  const placements: Record<ClientLinkScenario, { home: string; nested: string }> = {
-    'all-present': { home: `<footer>${homeAnchor}</footer>`, nested: nestedAnchor },
-    'one-missing': { home: `<footer>${homeAnchor}</footer>`, nested: '' },
-    'all-missing': { home: '', nested: '' },
-    'missing-page': { home: `<footer>${homeAnchor}</footer>`, nested: nestedAnchor },
-    'wrong-page': { home: `<footer>${nestedAnchor}</footer>`, nested: homeAnchor },
-    'wrong-position': { home: homeAnchor, nested: `<footer>${nestedAnchor}</footer>` },
-    'raw-markdown': { home: `<footer>[Home client](${clientLinkHomeUrl})</footer>`, nested: `[Nested client](${clientLinkNestedUrl})` },
-    'url-mismatch': { home: `<footer>${mismatchedHome}</footer>`, nested: mismatchedNested }
+  const anchor = '<a class="text-role-link" href="https://client.example/">Client</a>';
+  const rendered: Record<ClientLinkScenario, { home: string; nested: string }> = {
+    'clean': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'subdomain': { home: `<footer><a class="text-role-link" href="https://app.client.example/offer">Client</a></footer>`, nested: `<footer>${anchor}</footer>` },
+    'missing-anchor': { home: `<footer>${anchor}</footer>`, nested: '<footer></footer>' },
+    'extra-route-link': { home: `<main>${anchor}</main><footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'duplicate-footer': { home: `<footer>${anchor}${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'footer-text-mismatch': { home: '<footer><a class="text-role-link" href="https://client.example/">Wrong text</a></footer>', nested: `<footer>${anchor}</footer>` },
+    'body-position': { home: `<main>${anchor}</main>`, nested: `<footer>${anchor}</footer>` },
+    'route-page-missing': { home: `<footer>${anchor}</footer>`, nested: '' },
+    'unplanned-page-link': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'planned-link-missing': { home: `<footer>${anchor}</footer>`, nested: '<footer></footer>' },
+    'footer-position-in-plan': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
+    'link-off-route': { home: '<footer></footer>', nested: `<footer>${anchor}${anchor}</footer>` }
   };
-  const selected = placements[scenario];
+  const planPages: ClientLinkPlanPage[] = [
+    { slug: 'home', page_kind: 'home', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client', position: 'footer' }, cross_links: [] },
+    { slug: 'page-2', page_kind: 'kind-2', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client', position: 'footer' }, cross_links: [] }
+  ];
+  if (scenario === 'unplanned-page-link') {
+    planPages.push({ slug: 'ghost', page_kind: 'article', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client', position: 'footer' }, cross_links: [] });
+  }
+  if (scenario === 'planned-link-missing') {
+    delete planPages[1].client_link;
+  }
+  if (scenario === 'footer-position-in-plan') {
+    planPages.forEach((page) => { (page.client_link as { position: string }).position = 'body'; });
+  }
+  writeLinkPlan(siteRoot, 'site-1', planPages, 'footer');
+  const selected = rendered[scenario];
   writeText(
     join(siteRoot, '07-build', 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Home fixture paragraph.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}<img src="/logo.jpg"></body></html>`
   );
-  if (scenario === 'missing-page') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
+  if (scenario === 'route-page-missing') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
   return siteRoot;
 }
 
-async function clientLinkPassCase(): Promise<CaseResult> {
+// Home-placement site: one body client link on the homepage route, none
+// elsewhere.
+type HomeLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'footer-position' | 'link-off-route';
+
+function makeHomeLinkSite(scenario: HomeLinkScenario): string {
+  const siteRoot = makeSite('site-1', { pages: 2 });
+  const anchor = '<a class="text-role-link" href="https://client.example/">Planned home text</a>';
+  writeLinkPlan(siteRoot, 'site-1', [
+    { slug: 'home', page_kind: 'home', client_link: { url: 'https://client.example/', anchor_type: 'partial_match', anchor_text: 'Planned home text', position: 'body' }, cross_links: [] },
+    { slug: 'page-2', page_kind: 'kind-2', cross_links: [] }
+  ], 'home');
+  const rendered: Record<HomeLinkScenario, { home: string; nested: string }> = {
+    'clean': { home: `<main><p class="text-role-body">Home fixture paragraph with several words. Short tail. See ${anchor} for details.</p></main>`, nested: '' },
+    'link-missing': { home: '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>', nested: '' },
+    'extra-route-link': { home: `<main>${anchor}</main>`, nested: `<main>${anchor}</main>` },
+    'footer-position': { home: `<footer>${anchor}</footer>`, nested: '' },
+    'link-off-route': { home: '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>', nested: `<main>${anchor}</main>` }
+  };
+  const selected = rendered[scenario];
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${selected.home}<img src="/logo.jpg"></body></html>`
+  );
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+  );
+  return siteRoot;
+}
+
+const expectedHomeViolations: Record<Exclude<HomeLinkScenario, 'clean'>, ClientLinkViolationRow[]> = {
+  'link-missing': [{ slug: 'home', route: '/', reason: 'link_missing' }],
+  'extra-route-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }],
+  'footer-position': [{ slug: 'home', route: '/', reason: 'position_mismatch' }],
+  'link-off-route': [
+    { slug: 'home', route: '/', reason: 'link_missing' },
+    { slug: 'page-2', route: '/page-2', reason: 'extra_link' }
+  ]
+};
+
+// Rank-placement site: one client link in the first item of the numbered
+// ranked-list on the planned top-N route, none elsewhere.
+type RankLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
+
+function makeRankLinkSite(scenario: RankLinkScenario): string {
+  const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
+  const anchor = '<a class="text-role-link" href="https://client.example/">Client Co</a>';
+  const wrongText = '<a class="text-role-link" href="https://client.example/">Client Other</a>';
+  writeLinkPlan(siteRoot, 'site-1', [
+    { slug: 'home', page_kind: 'home', cross_links: [] },
+    { slug: 'page-2', page_kind: 'topn_list', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Co', position: 'body' }, cross_links: [] }
+  ], 'rank', 'page-2');
+  const homeBody = '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>';
+  const rankedList = (firstItem: string, extra: string): string =>
+    `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">${firstItem}</li><li class="text-role-body">Vendor B</li><li class="text-role-body">Vendor C</li></ol>${extra}</main>`;
+  const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
+    'clean': { home: homeBody, nested: rankedList(anchor, '') },
+    'link-missing': { home: homeBody, nested: rankedList('Client Co', '') },
+    'extra-route-link': { home: `<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${anchor}</main>`, nested: rankedList(anchor, '') },
+    'second-item': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">Vendor B</li><li class="text-role-body">${anchor}</li><li class="text-role-body">Vendor C</li></ol></main>` },
+    'unranked-list': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><ul><li class="text-role-body">${anchor}</li></ul></main>` },
+    'text-mismatch': { home: homeBody, nested: rankedList(wrongText, '') },
+    'extra-item-link': { home: homeBody, nested: rankedList(anchor, `<ol><li class="text-role-body">${anchor}</li></ol>`) }
+  };
+  const selected = rendered[scenario];
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base">${selected.home}<img src="/logo.jpg"></body></html>`
+  );
+  writeText(
+    join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base">${selected.nested}<img src="/logo.jpg"></body></html>`
+  );
+  return siteRoot;
+}
+
+const expectedRankViolations: Record<Exclude<RankLinkScenario, 'clean'>, ClientLinkViolationRow[]> = {
+  'link-missing': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
+  'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
+  'second-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
+  'unranked-list': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
+  'text-mismatch': [{ slug: 'page-2', route: '/page-2', reason: 'anchor_text_mismatch' }],
+  'extra-item-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }]
+};
+
+function violationRows(details: string): ClientLinkViolationRow[] {
+  const parsed = JSON.parse(details) as { site_id?: string; violations?: Array<{ slug: string; route: string | null; reason: string }> };
+  return (parsed.violations ?? [])
+    .map((violation) => ({ slug: violation.slug, route: violation.route, reason: violation.reason }))
+    .sort((left, right) => (left.slug + '|' + left.reason).localeCompare(right.slug + '|' + right.reason));
+}
+
+function sameViolations(actual: ClientLinkViolationRow[], expected: ClientLinkViolationRow[]): boolean {
+  const sorted = [...expected].sort((left, right) => (left.slug + '|' + left.reason).localeCompare(right.slug + '|' + right.reason));
+  return JSON.stringify(actual) === JSON.stringify(sorted);
+}
+
+async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank' }): Promise<CaseResult> {
   reset();
-  const readiness = await runPerSite(perSiteHandoff('site-1', makeClientLinkSite('all-present'))) as {
+  const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
+    : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite('clean');
+  const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
     checks: Array<{ id: string; status: string; details: string }>;
     overall_status: string;
   };
   const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
-  const details = JSON.parse(check?.details || '{}') as { planned?: number; present?: number; missing?: object[] };
+  const details = JSON.parse(check?.details || '{}') as { site_id?: string; routes_checked?: number; violations?: object[] };
+  const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} clean`;
   return {
-    name: 'client-link all-present evidence and home alias',
+    name,
     status: readiness.overall_status === 'pass'
-      && readiness.checks.length === 11
       && check?.status === 'pass'
-      && details.planned === 2
-      && details.present === 2
-      && details.missing?.length === 0
+      && details.site_id === 'site-1'
+      && details.routes_checked === 2
+      && details.violations?.length === 0
       ? 'pass'
       : 'fail'
   };
 }
 
-async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promise<CaseResult> {
+async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scenario: string): Promise<CaseResult> {
   reset();
-  const siteRoot = makeClientLinkSite(scenario);
+  const siteRoot = placement === 'footer' ? makeClientLinkSite(scenario as ClientLinkScenario)
+    : placement === 'home' ? makeHomeLinkSite(scenario as HomeLinkScenario)
+      : makeRankLinkSite(scenario as RankLinkScenario);
   try {
     await runPerSite(perSiteHandoff('site-1', siteRoot));
-    return { name: `client-link ${scenario}`, status: 'fail' };
+    return { name: `client-link ${placement} ${scenario}`, status: 'fail' };
   } catch (error) {
     if (!(error instanceof AuditHalt) || error.code !== 'CLIENT_LINK_PAYLOAD_MISSING') throw error;
     const readiness = readJsonFile<{
@@ -727,8 +842,10 @@ async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promi
       overall_status: string;
     }>(join(siteRoot, '08-audit.failed.event-0', 'deploy-readiness.json'));
     const check = readiness.checks[0];
-    const expectedMissing = expectedClientLinkMissing[scenario];
-    const expectedDetails = stableJson({ planned: 2, present: 2 - expectedMissing.length, missing: expectedMissing });
+    const expected = placement === 'footer' ? expectedFooterViolations[scenario as ClientLinkFailureScenario]
+      : placement === 'home' ? expectedHomeViolations[scenario as Exclude<HomeLinkScenario, 'clean'>]
+        : expectedRankViolations[scenario as Exclude<RankLinkScenario, 'clean'>];
+    const details = JSON.parse(check.details) as { site_id?: string };
     const matches = [
       readiness.overall_status === 'fail',
       readiness.halt_code === 'CLIENT_LINK_PAYLOAD_MISSING',
@@ -737,13 +854,44 @@ async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promi
       check.status === 'fail',
       check.severity === 'critical',
       check.evidence_paths.length === 0,
-      check.details === expectedDetails
+      details.site_id === 'site-1',
+      sameViolations(violationRows(check.details), expected)
     ].every(Boolean);
     return {
-      name: `client-link ${scenario}`,
+      name: `client-link ${placement} ${scenario}`,
       status: matches ? 'pass' : 'fail'
     };
   }
+}
+
+async function clientLinkRefusedCase(): Promise<CaseResult> {
+  reset();
+  writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const siteRoot = makeClientLinkSite('one-missing');
+  writeRefusals(siteRoot, [{ page_slug: 'page-2', planned_target_url: clientLinkNestedUrl }]);
+  try {
+    const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
+      checks: Array<{ id: string; status: string; details: string }>;
+      overall_status: string;
+    };
+    const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
+    return {
+      name: 'client-link refused placement excused',
+      status: readiness.overall_status === 'pass'
+        && check?.status === 'pass'
+        && check?.details === stableJson({ planned: 2, present: 1, missing: [], refused: [nestedMissing('rendered_anchor_missing')] })
+        ? 'pass'
+        : 'fail'
+    };
+  } catch (error) {
+    if (!(error instanceof AuditHalt)) throw error;
+    return { name: 'client-link refused placement excused', status: 'fail' };
+  }
+}
+
+async function clientLinkWrongTargetCase(): Promise<CaseResult> {
+  const result = await clientLinkFailureCase('one-missing', [{ page_slug: 'page-2', planned_target_url: 'https://client.example/other-path' }]);
+  return { ...result, name: 'client-link refusal wrong target still fails' };
 }
 
 function qaSchema(authorType: 'Person' | 'Organization', authorName: string, question: string, authorUrl: string, includeAnswer: boolean): string {
@@ -884,8 +1032,8 @@ function commandAvailable(command: string): boolean {
 
 async function runPassingNetwork(): Promise<{ site1: string; site2: string; payload1: string; payload2: string }> {
   reset();
-  const site1 = makeSite('site-1', { bodyText: 'Alpha service text with local examples.' });
-  const site2 = makeSite('site-2', { bodyText: 'Beta directory copy with separate phrasing.', pages: 2 });
+  const site1 = makeSite('site-1', { bodyText: `Alpha service text with local examples. ${secondSentence}` });
+  const site2 = makeSite('site-2', { bodyText: `Beta directory copy with separate phrasing. ${secondSentence}`, pages: 2 });
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
@@ -894,7 +1042,7 @@ async function runPassingNetwork(): Promise<{ site1: string; site2: string; payl
   return { site1, site2, payload1, payload2 };
 }
 
-async function runLocalQaNetwork(options: LocalQaSiteOptions = {}): Promise<void> {
+async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'local-qa'): Promise<void> {
   reset();
   writeBaseConfig({
     client: {
@@ -902,19 +1050,19 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}): Promise<void
       expert_name: 'Alex Morgan',
       expert_title: 'Senior HVAC diagnostician'
     },
-    link_payload_config: {
-      qa_client_cta_density: 0.4
-    },
-    sites: [{ site_id: 'site-1', site_type: 'local_qa' }, { site_id: 'site-2', site_type: 'partner_business' }]
+    sites: [
+      { site_id: 'site-1', site_type: 'local_qa', target_city: 'Tucson', region: 'AZ' },
+      { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
+    ]
   });
   const site1 = makeLocalQaSite('site-1', options);
-  const site2 = makeSite('site-2', { bodyText: 'Separate comparison fixture text.' });
+  const site2 = makeSite('site-2', { bodyText: `Separate comparison fixture text. ${secondSentence}` });
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   await runNetworkComparison(networkHandoff([
     join(site1, '08-audit', 'per-site-comparison-payload.json'),
     join(site2, '08-audit', 'per-site-comparison-payload.json')
-  ], 'local-qa'));
+  ], suffix));
 }
 
 async function deterministicCase(): Promise<CaseResult> {
@@ -944,18 +1092,22 @@ async function deterministicCase(): Promise<CaseResult> {
 
 async function canonicalPathFieldCase(): Promise<CaseResult> {
   reset();
-  const site1 = makeSite('site-1', { bodyText: 'Canonical alpha service text.' });
-  const site2 = makeSite('site-2', { bodyText: 'Canonical beta service text.', pages: 2 });
+  const site1 = makeSite('site-1', { bodyText: `Canonical alpha service text. ${secondSentence}` });
+  const site2 = makeSite('site-2', { bodyText: `Canonical beta service text. ${secondSentence}`, pages: 2 });
   await runPerSite(canonicalPerSiteHandoff('site-1', site1));
   await runPerSite(canonicalPerSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
   const payload2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
   const result = await runNetworkComparison(canonicalNetworkHandoff([payload1, payload2], 'canonical')) as { overall_status: string };
   const perSiteLog = readJsonFile<{ status: string }>(join(site1, '08-audit.log.json'));
-  const networkLog = readJsonFile<{ status: string }>(join(tempRoot, 'network-canonical.log.json'));
+  const networkLogPath = join(tempRoot, 'network-canonical.log.json');
+  const networkPayloads = [payload1, payload2].map((payloadPath) => readJsonFile<object>(payloadPath));
+  const networkConfig = readJsonFile<{ network_id?: string }>(configPath);
+  const networkAuditRunId = sha256('network-comparison|' + (networkConfig.network_id || 'network') + '|' + sha256(stableJson({ payloads: networkPayloads, config: networkConfig })));
+  const expectedNetworkLog = stableJson({ status: 'completed', mode: 'network-comparison', audit_run_id: networkAuditRunId });
   return {
     name: 'canonical handoff path fields',
-    status: result.overall_status === 'pass' && perSiteLog.status === 'completed' && networkLog.status === 'completed' ? 'pass' : 'fail'
+    status: result.overall_status === 'pass' && perSiteLog.status === 'completed' && readFileSync(networkLogPath, 'utf8') === expectedNetworkLog ? 'pass' : 'fail'
   };
 }
 
@@ -1405,7 +1557,7 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
 }
 
 const buildPayloadForReview = async (siteRoot: string, siteId: string): Promise<object> =>
-  (await import('../scripts/audit-core')).buildPayload(siteRoot, siteId, sha256('gap|' + siteId), 'renderer');
+  (await import('../scripts/audit-core')).buildPayload(siteRoot, siteId, sha256('gap|' + siteId));
 
 export function reviewGapGateHandoff(): string {
   const gatePath = join(networkControlRoot(REVIEW_GAP_NETWORK), '08-review-gate.json');
@@ -1465,7 +1617,7 @@ function cleanupReviewNets(): void {
 
 interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
 interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string }
-interface ReviewNetSpec { ledgerVersion?: '0.4.0' | '0.3.0'; updateCycles?: object[]; prepare?: boolean }
+interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean }
 
 const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
   page.html ?? '<html><head><title>' + siteId + ' ' + page.url_path + '</title></head><body><header><nav><a href="/">Home</a></nav></header><main><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>';
@@ -1497,9 +1649,8 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     network_comparison_min_sites: 2
   });
   writeJson(join(controlRoot, 'satellite-network-config.json'), config);
-  const ledgerVersion = options.ledgerVersion ?? '0.4.0';
   const ledger: Record<string, unknown> = {
-    _schema_version: ledgerVersion,
+    _schema_version: '0.4.0',
     network_id: networkId,
     config_hash: 'hash',
     current_state: 'audited',
@@ -1521,7 +1672,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     indexing: [],
     operator_intents: []
   };
-  if (ledgerVersion !== '0.3.0') ledger.update_cycles = options.updateCycles ?? [];
+  ledger.update_cycles = options.updateCycles ?? [];
   writeJson(join(controlRoot, 'ledger.json'), ledger);
   const buildRecord = { currentBuildInputHashes, writeBuildRecord };
   for (const site of sites) {
@@ -1554,7 +1705,6 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
     writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
     writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
-    writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { status: 'already_anonymized' });
     writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
       _schema_version: '1.0.0',
       site_id: site.siteId,
@@ -1653,14 +1803,13 @@ async function writeFreshSiteReview(networkId: string, siteId: string, peers: st
 }
 
 // Stage control, artifacts, audit payloads, stub captures and fresh site
-// reviews for every configured site. Payloads follow the ledger contract.
+// reviews for every configured site.
 async function stageReviewNetwork(networkId: string, controlRoot: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, options: ReviewNetSpec = {}): Promise<string> {
   const networkRoot = networkArtifactRoot(networkId);
   await writeReviewNetwork(networkId, controlRoot, sites, options);
-  const contract = options.ledgerVersion === '0.3.0' ? 'legacy-anonymizer' : 'renderer';
   for (const site of sites) {
     const siteRoot = join(networkRoot, site.siteId);
-    const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId), contract);
+    const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId));
     writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
   }
   if (options.prepare === true) {
@@ -1890,7 +2039,9 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('MISSING_INPUTS', 'MISSING_INPUTS', async () => {
     reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { omitImageManifest: true })));
+    const site = makeSite('site-1');
+    rmSync(join(site, '06-images', 'image-manifest.json'));
+    await runPerSite(perSiteHandoff('site-1', site));
   }));
 
   results.push({
@@ -2054,7 +2205,7 @@ async function run(): Promise<CaseResult[]> {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
-    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><a class="text-role-link" href="https://client.example/">Client</a></body></html>');
+    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><footer><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>');
     const tokenPath = join(site, '05-design-system', 'tokens.yaml');
     writeText(tokenPath, readFileSync(tokenPath, 'utf8').replace('muted: "#444444"', 'muted: "#ffffff"'));
     const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);
@@ -2077,7 +2228,7 @@ async function run(): Promise<CaseResult[]> {
     name: 'contrast light-only ignores dark-media text outside CSS',
     status: await (async () => {
       reset();
-      const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS.' });
+      const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS. This trailing clause keeps the fixture page prose long enough to exercise the sentence length variance check during a normal deterministic audit run.' });
       await runPerSite(perSiteHandoff('site-1', site));
       return 'pass' as const;
     })()
@@ -2141,14 +2292,30 @@ async function run(): Promise<CaseResult[]> {
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(await clientLinkPassCase());
-  results.push(await clientLinkFailureCase('one-missing'));
-  results.push(await clientLinkFailureCase('all-missing'));
-  results.push(await clientLinkFailureCase('missing-page'));
-  results.push(await clientLinkFailureCase('wrong-page'));
-  results.push(await clientLinkFailureCase('wrong-position'));
-  results.push(await clientLinkFailureCase('raw-markdown'));
-  results.push(await clientLinkFailureCase('url-mismatch'));
+  results.push(await clientLinkPassCase('clean'));
+  results.push(await clientLinkPassCase('subdomain'));
+  results.push(await clientLinkPassCase({ placement: 'home' }));
+  results.push(await clientLinkPassCase({ placement: 'rank' }));
+  results.push(await clientLinkFailureCase('footer', 'missing-anchor'));
+  results.push(await clientLinkFailureCase('footer', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('footer', 'duplicate-footer'));
+  results.push(await clientLinkFailureCase('footer', 'footer-text-mismatch'));
+  results.push(await clientLinkFailureCase('footer', 'body-position'));
+  results.push(await clientLinkFailureCase('footer', 'route-page-missing'));
+  results.push(await clientLinkFailureCase('footer', 'unplanned-page-link'));
+  results.push(await clientLinkFailureCase('footer', 'planned-link-missing'));
+  results.push(await clientLinkFailureCase('footer', 'footer-position-in-plan'));
+  results.push(await clientLinkFailureCase('footer', 'link-off-route'));
+  results.push(await clientLinkFailureCase('home', 'link-missing'));
+  results.push(await clientLinkFailureCase('home', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('home', 'footer-position'));
+  results.push(await clientLinkFailureCase('home', 'link-off-route'));
+  results.push(await clientLinkFailureCase('rank', 'link-missing'));
+  results.push(await clientLinkFailureCase('rank', 'extra-route-link'));
+  results.push(await clientLinkFailureCase('rank', 'second-item'));
+  results.push(await clientLinkFailureCase('rank', 'unranked-list'));
+  results.push(await clientLinkFailureCase('rank', 'text-mismatch'));
+  results.push(await clientLinkFailureCase('rank', 'extra-item-link'));
 
   results.push(await expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
@@ -2158,6 +2325,42 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('LLM_TIC_DETECTED', 'LLM_TIC_DETECTED', async () => {
     reset();
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { llmTic: true })));
+  }));
+
+  results.push({
+    name: 'varied prose with nav and footer labels passes',
+    status: await (async () => {
+      reset();
+      await runPerSite(perSiteHandoff('site-1', makeSite('site-1', {
+        bodyText: 'Tucson crews inspect every rooftop system. They record honest findings in plain language for each homeowner after every single visit.',
+        navLinks: fixtureNavLinks,
+        footerLinks: fixtureFooterLinks
+      })));
+      return 'pass' as const;
+    })()
+  });
+
+  results.push(await expectHalt('uniform robotic prose', 'LLM_TIC_DETECTED', async () => {
+    reset();
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'Uniform prose repeats evenly. Uniform prose repeats evenly.' })));
+  }));
+
+  results.push({
+    name: 'labels-only page with zero sentences passes',
+    status: await (async () => {
+      reset();
+      await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'Unterminated fragment', navLinks: fixtureNavLinks, footerLinks: fixtureFooterLinks })));
+      return 'pass' as const;
+    })()
+  });
+
+  results.push(await expectHalt('uniform prose with nav and footer labels', 'LLM_TIC_DETECTED', async () => {
+    reset();
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', {
+      bodyText: 'Uniform prose repeats evenly. Uniform prose repeats evenly.',
+      navLinks: fixtureNavLinks,
+      footerLinks: fixtureFooterLinks
+    })));
   }));
 
   results.push(await expectHalt('SENTENCE_LENGTH_VARIANCE', 'LLM_TIC_DETECTED', async () => {
@@ -2194,13 +2397,23 @@ async function run(): Promise<CaseResult[]> {
     })()
   });
 
-  results.push(await expectHalt('QA_CTA_DENSITY_OUT_OF_BAND', 'QA_CTA_DENSITY_OUT_OF_BAND', async () => {
-    await runLocalQaNetwork({ qaCtas: [true, true, false] });
-  }));
+  results.push({
+    name: 'network missing payload_paths halt writes failed log',
+    status: await (async () => {
+      reset();
+      try {
+        await runNetworkComparison(networkHandoff([], 'missing-inputs'));
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'MISSING_INPUTS') throw error;
+        const logPath = join(tempRoot, 'network-missing-inputs.log.json');
+        if (!existsSync(logPath)) return 'fail' as const;
+        const log = readJsonFile<{ status?: string; mode?: string; halt_code?: string }>(logPath);
+        return log.status === 'failed' && log.mode === 'network-comparison' && log.halt_code === 'MISSING_INPUTS' ? 'pass' as const : 'fail' as const;
+      }
+      return 'fail' as const;
+    })()
+  });
 
-  results.push(await expectHalt('QA_BODY_LINK_PLAN_VIOLATION', 'QA_BODY_LINK_PLAN_VIOLATION', async () => {
-    await runLocalQaNetwork({ falseMarkedBody: true });
-  }));
 
   results.push(await expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', async () => {
     await runLocalQaNetwork({ authorType: 'Organization' });
@@ -2254,13 +2467,19 @@ async function run(): Promise<CaseResult[]> {
     postAudit(handoff);
   }));
 
+  // D8: a frozen 0.3.0 ledger is refused before any check runs.
+  results.push(await expectHalt('AUDIT_CONTRACT_REFUSED on a frozen 0.3.0 ledger', 'AUDIT_CONTRACT_REFUSED', async () => {
+    reset();
+    writeLedger('0.3.0');
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1')));
+  }));
+
   // C18/D10: renderer contract end to end: 0.4.0 ledger, build record required,
-  // payload 3.0.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
+  // payload 3.1.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
   results.push({
     name: 'renderer contract payload and identity binding',
     status: await (async () => {
       reset();
-      writeLedger('0.4.0');
       writeBaseConfig({
         geography: { region: 'AZ', country: 'US' },
         sites: [
@@ -2268,8 +2487,8 @@ async function run(): Promise<CaseResult[]> {
           { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
         ]
       });
-      const site1 = makeSite('site-1', { renderer: true });
-      const site2 = makeSite('site-2', { renderer: true, pages: 2 });
+      const site1 = makeSite('site-1');
+      const site2 = makeSite('site-2', { pages: 2 });
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const payload = readJsonFile<Payload>(join(site1, '08-audit', 'per-site-comparison-payload.json'));
@@ -2281,7 +2500,6 @@ async function run(): Promise<CaseResult[]> {
       ], 'renderer-pass')) as { overall_status: string };
       return payload._schema_version === '3.1.0'
         && payload.source_artifact_hashes.build_record_hash === recordHash
-        && payload.source_artifact_hashes.anonymizer_summary_hash === undefined
         && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12)
         && comparison.overall_status === 'pass' ? 'pass' : 'fail';
     })()
@@ -2289,47 +2507,24 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('IDENTITY_BINDING_MISMATCH', 'IDENTITY_BINDING_MISMATCH', async () => {
     reset();
-    writeLedger('0.4.0');
-    writeBaseConfig({
-      geography: { region: 'AZ', country: 'US' },
-      sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
-    });
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { renderer: true, tamperBindingHash: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { tamperBindingHash: true })));
   }));
 
   results.push(await expectHalt('MISSING_INPUTS renderer build record', 'MISSING_INPUTS', async () => {
     reset();
-    writeLedger('0.4.0');
-    writeBaseConfig({
-      geography: { region: 'AZ', country: 'US' },
-      sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
-    });
-    const site = makeSite('site-1', { renderer: true });
-    writeJson(join(site, '07-build', 'anonymizer-summary.json'), { status: 'already_anonymized' });
+    const site = makeSite('site-1');
     rmSync(join(site, '07-build', 'build-record.json'));
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push(await expectHalt('MISSING_INPUTS legacy anonymizer summary', 'MISSING_INPUTS', async () => {
-    reset();
-    const site = makeSite('site-1');
-    rmSync(join(site, '07-build', 'anonymizer-summary.json'));
-    await runPerSite(perSiteHandoff('site-1', site));
-  }));
-
   // checkSatellitePairs: a weak border.default passes surface contrast (>=4.5+0.5
-  // token gate) but fails the pair table (>=3+0.5); the renderer contract must
-  // surface the pair finding while the legacy contract does not check it.
+  // token gate) but fails the pair table (>=3+0.5); the renderer contract
+  // surfaces the pair finding.
   results.push({
     name: 'renderer border.default pair finding',
     status: await (async () => {
       reset();
-      writeLedger('0.4.0');
-      writeBaseConfig({
-        geography: { region: 'AZ', country: 'US' },
-        sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
-      });
-      const site = makeSite('site-1', { renderer: true, weakBorder: true });
+      const site = makeSite('site-1', { weakBorder: true });
       try {
         await runPerSite(perSiteHandoff('site-1', site));
         return 'fail' as const;
@@ -2339,58 +2534,6 @@ async function run(): Promise<CaseResult[]> {
         return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' as const : 'fail' as const;
       }
     })()
-  });
-
-  // Legacy must ignore the satellite pair table entirely.
-  results.push({
-    name: 'legacy tokens skip the satellite pair table',
-    status: await (async () => {
-      reset();
-      const site = makeSite('site-1', { weakBorder: true });
-      await runPerSite(perSiteHandoff('site-1', site));
-      return 'pass' as const;
-    })().then(() => 'pass' as const, () => 'fail' as const)
-  });
-
-  // C21 / #59: legacy tokens ship surface.tint; the legacy parser tolerates the
-  // extra fill-only key while the strict parser halts; the real anonymizer
-  // pipeline repairs bg-surface-tint onto a legal carrier role in dist, and the
-  // site passes end to end.
-  results.push({
-    name: '#59 legacy surface.tint end to end',
-    status: await (async () => {
-      reset();
-      const site = makeSite('site-1', { legacyTint: true });
-      const tokenPath = join(site, '05-design-system', 'tokens.yaml');
-      const parsed = loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0];
-      try {
-        parseContrastTokens(parsed);
-        return 'fail' as const;
-      } catch {
-        // strict parser must refuse the extra surface key
-      }
-      try {
-        parseLegacyContrastTokens(parsed);
-      } catch {
-        return 'fail' as const;
-      }
-      if (JSON.stringify(repairLegacyCarrierClasses(['bg-surface-tint', 'bg-surface-base'])) !== JSON.stringify(['bg-surface-base'])) return 'fail' as const;
-      const dist = join(site, '07-build', 'dist');
-      if (!readFileSync(join(dist, 'index.html'), 'utf8').includes('bg-surface-tint')) return 'fail' as const;
-      // the real legacy build path: the astro asset dir must exist even when the
-      // build inlined every stylesheet
-      mkdirSync(join(dist, '_astro'), { recursive: true });
-      const pipeline = await runPipelineFromParts(dist, 'seed-site-1', anonymizerConfigFor(), 'site-1');
-      if (pipeline.status !== 'ok') return 'fail' as const;
-      const shipped = readFileSync(join(dist, 'index.html'), 'utf8');
-      const surfaceClasses = [...shipped.matchAll(/class="([^"]*)"/g)]
-        .flatMap((match) => (match[1] ?? '').split(/\s+/))
-        .filter((token) => token.startsWith('bg-surface-'));
-      if (shipped.includes('bg-surface-tint')) return 'fail' as const;
-      if (!surfaceClasses.every((token) => /^bg-surface-(base|card|elevated)$/.test(token))) return 'fail' as const;
-      await runPerSite(perSiteHandoff('site-1', site));
-      return 'pass' as const;
-    })().then((result) => result, () => 'fail' as const)
   });
 
   results.push({
@@ -3042,7 +3185,7 @@ async function run(): Promise<CaseResult[]> {
         const payloadPaths: string[] = [];
         for (const site of sites) {
           const siteRoot = join(networkRoot, site.siteId);
-          const payload = await buildPayload(siteRoot, site.siteId, sha256('advisory|' + site.siteId), 'renderer');
+          const payload = await buildPayload(siteRoot, site.siteId, sha256('advisory|' + site.siteId));
           writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
           payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
         }
@@ -3082,19 +3225,23 @@ async function run(): Promise<CaseResult[]> {
   });
 
   results.push({
-    name: 'legacy 2.0.0 and downgraded 3.0.0 payloads compare with no advisory rows',
+    name: 'downgraded 3.0.0 payloads compare with no advisory rows',
     status: await (async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('legacy-2026-q2');
+      // A 3.0.0 payload (tag_shingles stripped) is accepted and produces no
+      // advisory rows.
+      const { networkId, networkRoot, controlRoot } = reviewNet('downgrade-2026-q2');
       try {
         const sites = [
           { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
         ];
-        await writeReviewNetwork(networkId, controlRoot, sites, { ledgerVersion: '0.3.0' });
+        await writeReviewNetwork(networkId, controlRoot, sites);
         const payloadPaths: string[] = [];
         for (const site of sites) {
           const siteRoot = join(networkRoot, site.siteId);
-          const payload = await buildPayload(siteRoot, site.siteId, sha256('legacy|' + site.siteId), 'legacy-anonymizer');
+          const payload = await buildPayload(siteRoot, site.siteId, sha256('downgrade|' + site.siteId)) as unknown as Record<string, unknown>;
+          delete payload.tag_shingles;
+          payload._schema_version = '3.0.0';
           writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
           payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
         }
@@ -3113,41 +3260,7 @@ async function run(): Promise<CaseResult[]> {
             log_path: join(networkRoot, '09-network', 'network-audit.log.json')
           }
         }) as { overall_status: string; advisory_near_similarity: unknown[] };
-        if (comparison.overall_status !== 'pass' || comparison.advisory_near_similarity.length !== 0) return 'fail' as const;
-
-        // A 3.0.0 payload (tag_shingles stripped) reads identically: accepted,
-        // no advisory rows.
-        const { networkId: secondId, networkRoot: secondRoot, controlRoot: secondControl } = reviewNet('downgrade-2026-q2');
-        try {
-          await writeReviewNetwork(secondId, secondControl, sites);
-          const secondPaths: string[] = [];
-          for (const site of sites) {
-            const siteRoot = join(secondRoot, site.siteId);
-            const payload = await buildPayload(siteRoot, site.siteId, sha256('downgrade|' + site.siteId), 'renderer') as Record<string, unknown>;
-            delete payload.tag_shingles;
-            payload._schema_version = '3.0.0';
-            writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
-            secondPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
-          }
-          const second = await runNetworkComparison({
-            $schema: 'handoff-v1',
-            inputs: {
-              mode: 'network-comparison',
-              network_id: secondId,
-              network_root: secondRoot,
-              network_config_path: join(secondControl, 'satellite-network-config.json'),
-              ledger_path: join(secondControl, 'ledger.json'),
-              payload_paths: secondPaths
-            },
-            outputs: {
-              network_dir: join(secondRoot, '09-network'),
-              log_path: join(secondRoot, '09-network', 'network-audit.log.json')
-            }
-          }) as { overall_status: string; advisory_near_similarity: unknown[] };
-          return second.overall_status === 'pass' && second.advisory_near_similarity.length === 0 ? 'pass' as const : 'fail' as const;
-        } finally {
-          // site-2 net cleaned by the outer finally via reviewNets
-        }
+        return comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0 ? 'pass' as const : 'fail' as const;
       } finally {
         cleanupReviewNets();
       }

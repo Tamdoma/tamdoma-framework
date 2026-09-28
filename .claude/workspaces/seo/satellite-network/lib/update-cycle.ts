@@ -1,7 +1,8 @@
 import type { NetworkLedger, SatelliteNetworkConfig } from '../scripts/satellite-ledger';
 
 export type UpdateIdea =
-  | { kind: 'new_article'; idea_id: string; title: string; page_kind: 'blog_post' | 'article'; rationale: string }
+  | { kind: 'new_article'; idea_id: string; subject: string; title: string; slug: string; page_kind: 'article'; group: string; rationale: string }
+  | { kind: 'new_article'; idea_id: string; subject: string; title: string; slug: string; page_kind: 'blog_post'; group: null; rationale: string }
   | { kind: 'refresh'; idea_id: string; slug: string; source_body_sha256: string; angle: string; rationale: string }
   | { kind: 'internal_link'; idea_id: string; slug: string; source_body_sha256: string; target_slug: string; anchor_text_options: string[] }
   | { kind: 'outbound_authority'; idea_id: string; slug: string; source_body_sha256: string; target_url: string; anchor_text_options: string[] }

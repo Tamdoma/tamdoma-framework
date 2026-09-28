@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Desert Line Plumbi
 schema_payload_path: 02-schema/schema.json
 slug: desert-line-plumbing
 title: Desert Line Plumbing - Tucson Plumbing Scout
-url_path: /best-water-heaters/desert-line-plumbing
+url_path: /leak-detection-services/desert-line-plumbing
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 
@@ -18,8 +18,8 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Arizona Contractor License Requirements | Complete Guide | AZAGC](https://azagc.org/industry-resources/contractor-licensing-arizona) for guidance 1.
+See [Less Grass Mow Money! Tucson’s New Commercial & Multifamily Customer Incentives - Water Use It Wisely](https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/) for guidance 1.
 
-See [Backflow Prevention - Most Requested Information City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Backflow-Prevention-Most-Requested-Information) for guidance 2.
+See [Backflow Prevention City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention) for guidance 2.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Wells & Septic Systems | UA Cooperative Extension](https://extension.arizona.edu/topics/wells-septic-systems) for guidance 3.

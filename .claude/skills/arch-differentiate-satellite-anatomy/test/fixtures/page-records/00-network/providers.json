@@ -1,0 +1,777 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "page-records-e2e-2026-q1",
+  "active": true,
+  "client": {
+    "name": "Cottonwood Plumbing & Drain",
+    "website": "https://cottonwood-plumbing.example/"
+  },
+  "geographies": [
+    {
+      "target_city": "Tucson",
+      "providers": [
+        {
+          "name": "Cottonwood Plumbing & Drain",
+          "website": {
+            "value": "https://cottonwood-plumbing-drain.example",
+            "source_url": "https://research.example.com/site/0",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/0",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.9,
+            "source_url": "https://research.example.com/rating/0",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 1200,
+            "source_url": "https://research.example.com/reviews/0",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "Cottonwood Plumbing & Drain fixture fact",
+              "source_url": "https://research.example.com/fact/0",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "A Line Plumbing of Tucson",
+          "website": {
+            "value": "https://a-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/1",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/1",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.8,
+            "source_url": "https://research.example.com/rating/1",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 1100,
+            "source_url": "https://research.example.com/reviews/1",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "A Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/1",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "B Line Plumbing of Tucson",
+          "website": {
+            "value": "https://b-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/2",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/2",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.7,
+            "source_url": "https://research.example.com/rating/2",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 1000,
+            "source_url": "https://research.example.com/reviews/2",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "B Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/2",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "C Line Plumbing of Tucson",
+          "website": {
+            "value": "https://c-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/3",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/3",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.6,
+            "source_url": "https://research.example.com/rating/3",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 900,
+            "source_url": "https://research.example.com/reviews/3",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "C Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/3",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "D Line Plumbing of Tucson",
+          "website": {
+            "value": "https://d-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/4",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/4",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.5,
+            "source_url": "https://research.example.com/rating/4",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 800,
+            "source_url": "https://research.example.com/reviews/4",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "D Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/4",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "E Line Plumbing of Tucson",
+          "website": {
+            "value": "https://e-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/5",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/5",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.4,
+            "source_url": "https://research.example.com/rating/5",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 700,
+            "source_url": "https://research.example.com/reviews/5",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "E Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/5",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "F Line Plumbing of Tucson",
+          "website": {
+            "value": "https://f-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/6",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/6",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.3,
+            "source_url": "https://research.example.com/rating/6",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 600,
+            "source_url": "https://research.example.com/reviews/6",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "F Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/6",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "G Line Plumbing of Tucson",
+          "website": {
+            "value": "https://g-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/7",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/7",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.2,
+            "source_url": "https://research.example.com/rating/7",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 500,
+            "source_url": "https://research.example.com/reviews/7",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "G Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/7",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "H Line Plumbing of Tucson",
+          "website": {
+            "value": "https://h-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/8",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/8",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.1,
+            "source_url": "https://research.example.com/rating/8",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 400,
+            "source_url": "https://research.example.com/reviews/8",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "H Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/8",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "I Line Plumbing of Tucson",
+          "website": {
+            "value": "https://i-line-plumbing-of-tucson.example",
+            "source_url": "https://research.example.com/site/9",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://research.example.com/city/9",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4,
+            "source_url": "https://research.example.com/rating/9",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 300,
+            "source_url": "https://research.example.com/reviews/9",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "I Line Plumbing of Tucson fixture fact",
+              "source_url": "https://research.example.com/fact/9",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        }
+      ],
+      "ranking": {
+        "criterion": "google_review_count",
+        "direction": "desc",
+        "evidence": [
+          {
+            "provider": "Cottonwood Plumbing & Drain",
+            "value": 1200,
+            "source_url": "https://research.example.com/evidence/0",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "A Line Plumbing of Tucson",
+            "value": 1100,
+            "source_url": "https://research.example.com/evidence/1",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "B Line Plumbing of Tucson",
+            "value": 1000,
+            "source_url": "https://research.example.com/evidence/2",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "C Line Plumbing of Tucson",
+            "value": 900,
+            "source_url": "https://research.example.com/evidence/3",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "D Line Plumbing of Tucson",
+            "value": 800,
+            "source_url": "https://research.example.com/evidence/4",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "E Line Plumbing of Tucson",
+            "value": 700,
+            "source_url": "https://research.example.com/evidence/5",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "F Line Plumbing of Tucson",
+            "value": 600,
+            "source_url": "https://research.example.com/evidence/6",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "G Line Plumbing of Tucson",
+            "value": 500,
+            "source_url": "https://research.example.com/evidence/7",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "H Line Plumbing of Tucson",
+            "value": 400,
+            "source_url": "https://research.example.com/evidence/8",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "I Line Plumbing of Tucson",
+            "value": 300,
+            "source_url": "https://research.example.com/evidence/9",
+            "observed_at": "2026-09-26"
+          }
+        ],
+        "order": [
+          "Cottonwood Plumbing & Drain",
+          "A Line Plumbing of Tucson",
+          "B Line Plumbing of Tucson",
+          "C Line Plumbing of Tucson",
+          "D Line Plumbing of Tucson",
+          "E Line Plumbing of Tucson",
+          "F Line Plumbing of Tucson",
+          "G Line Plumbing of Tucson",
+          "H Line Plumbing of Tucson",
+          "I Line Plumbing of Tucson"
+        ]
+      }
+    },
+    {
+      "target_city": "Phoenix",
+      "providers": [
+        {
+          "name": "Cottonwood Plumbing & Drain",
+          "website": {
+            "value": "https://cottonwood-plumbing-drain.example",
+            "source_url": "https://research.example.com/site/0",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/0",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.9,
+            "source_url": "https://research.example.com/rating/0",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 1200,
+            "source_url": "https://research.example.com/reviews/0",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "Cottonwood Plumbing & Drain fixture fact",
+              "source_url": "https://research.example.com/fact/0",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "A Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://a-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/1",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/1",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.8,
+            "source_url": "https://research.example.com/rating/1",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 1100,
+            "source_url": "https://research.example.com/reviews/1",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "A Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/1",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "B Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://b-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/2",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/2",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.7,
+            "source_url": "https://research.example.com/rating/2",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 1000,
+            "source_url": "https://research.example.com/reviews/2",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "B Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/2",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "C Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://c-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/3",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/3",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.6,
+            "source_url": "https://research.example.com/rating/3",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 900,
+            "source_url": "https://research.example.com/reviews/3",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "C Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/3",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "D Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://d-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/4",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/4",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.5,
+            "source_url": "https://research.example.com/rating/4",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 800,
+            "source_url": "https://research.example.com/reviews/4",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "D Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/4",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "E Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://e-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/5",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/5",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.4,
+            "source_url": "https://research.example.com/rating/5",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 700,
+            "source_url": "https://research.example.com/reviews/5",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "E Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/5",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "F Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://f-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/6",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/6",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.3,
+            "source_url": "https://research.example.com/rating/6",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 600,
+            "source_url": "https://research.example.com/reviews/6",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "F Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/6",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "G Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://g-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/7",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/7",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.2,
+            "source_url": "https://research.example.com/rating/7",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 500,
+            "source_url": "https://research.example.com/reviews/7",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "G Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/7",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "H Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://h-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/8",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/8",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4.1,
+            "source_url": "https://research.example.com/rating/8",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 400,
+            "source_url": "https://research.example.com/reviews/8",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "H Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/8",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        },
+        {
+          "name": "I Line Plumbing of Phoenix",
+          "website": {
+            "value": "https://i-line-plumbing-of-phoenix.example",
+            "source_url": "https://research.example.com/site/9",
+            "observed_at": "2026-09-26"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://research.example.com/city/9",
+            "observed_at": "2026-09-26"
+          },
+          "google_rating": {
+            "value": 4,
+            "source_url": "https://research.example.com/rating/9",
+            "observed_at": "2026-09-26"
+          },
+          "google_review_count": {
+            "value": 300,
+            "source_url": "https://research.example.com/reviews/9",
+            "observed_at": "2026-09-26"
+          },
+          "facts": [
+            {
+              "claim": "I Line Plumbing of Phoenix fixture fact",
+              "source_url": "https://research.example.com/fact/9",
+              "observed_at": "2026-09-26"
+            }
+          ]
+        }
+      ],
+      "ranking": {
+        "criterion": "google_review_count",
+        "direction": "desc",
+        "evidence": [
+          {
+            "provider": "Cottonwood Plumbing & Drain",
+            "value": 1200,
+            "source_url": "https://research.example.com/evidence/0",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "A Line Plumbing of Phoenix",
+            "value": 1100,
+            "source_url": "https://research.example.com/evidence/1",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "B Line Plumbing of Phoenix",
+            "value": 1000,
+            "source_url": "https://research.example.com/evidence/2",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "C Line Plumbing of Phoenix",
+            "value": 900,
+            "source_url": "https://research.example.com/evidence/3",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "D Line Plumbing of Phoenix",
+            "value": 800,
+            "source_url": "https://research.example.com/evidence/4",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "E Line Plumbing of Phoenix",
+            "value": 700,
+            "source_url": "https://research.example.com/evidence/5",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "F Line Plumbing of Phoenix",
+            "value": 600,
+            "source_url": "https://research.example.com/evidence/6",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "G Line Plumbing of Phoenix",
+            "value": 500,
+            "source_url": "https://research.example.com/evidence/7",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "H Line Plumbing of Phoenix",
+            "value": 400,
+            "source_url": "https://research.example.com/evidence/8",
+            "observed_at": "2026-09-26"
+          },
+          {
+            "provider": "I Line Plumbing of Phoenix",
+            "value": 300,
+            "source_url": "https://research.example.com/evidence/9",
+            "observed_at": "2026-09-26"
+          }
+        ],
+        "order": [
+          "Cottonwood Plumbing & Drain",
+          "A Line Plumbing of Phoenix",
+          "B Line Plumbing of Phoenix",
+          "C Line Plumbing of Phoenix",
+          "D Line Plumbing of Phoenix",
+          "E Line Plumbing of Phoenix",
+          "F Line Plumbing of Phoenix",
+          "G Line Plumbing of Phoenix",
+          "H Line Plumbing of Phoenix",
+          "I Line Plumbing of Phoenix"
+        ]
+      }
+    }
+  ]
+}

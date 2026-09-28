@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import type { HaltCode, HandoffParseResult, RetirementMode, TeardownAction, TeardownHandoff } from "./contracts";
+import { resolveShutdownRoutes } from "./link-resolution";
+import type { ShutdownResolvedRoute } from "./link-resolution";
 
 type JsonPrimitive = string | number | boolean | null;
 type JsonValue = JsonPrimitive | JsonValue[] | { readonly [key: string]: JsonValue };
@@ -63,13 +65,6 @@ interface PurchaseLog {
   readonly cf_assigned_hosting_account_id: string;
   readonly zone_id?: string;
   readonly auto_renew_returned?: boolean;
-}
-
-interface LinkPlan {
-  readonly schema_version?: string;
-  readonly link_plan_schema_version?: string;
-  readonly client_payload_signature: string;
-  readonly link_bearing_urls: readonly string[];
 }
 
 interface SiteReport {
@@ -173,11 +168,10 @@ interface LinkRemovalHandoff {
   readonly inputs: {
     readonly mode: "link-removal-only";
     readonly site_id: string;
-    readonly public_path: string;
+    readonly site_root: string;
     readonly deploy_log_path: string;
-    readonly client_payload_signature: string;
-    readonly link_bearing_urls: readonly string[];
-    readonly simulate_live_verify_failure: boolean;
+    readonly dry_run: boolean;
+    readonly routes: readonly ShutdownResolvedRoute[];
   };
   readonly outputs: {
     readonly log_path: string;
@@ -189,10 +183,11 @@ interface LinkRestoreHandoff {
   readonly inputs: {
     readonly mode: "restore-link";
     readonly site_id: string;
-    readonly public_path: string;
+    readonly site_root: string;
     readonly deploy_log_path: string;
-    readonly restore_source_path: string;
-    readonly link_bearing_urls: readonly string[];
+    readonly dry_run: boolean;
+    readonly routes: readonly ShutdownResolvedRoute[];
+    readonly restore_source_dist: string;
   };
   readonly outputs: {
     readonly log_path: string;
@@ -260,7 +255,6 @@ const defaultsPath = path.join(skillRoot, "data", "teardown-defaults.json");
 const readmeTemplatePath = path.join(skillRoot, "kit", "archive-readme.template.md");
 const defaultBrowserCoreEntryPoint = path.join(repoRoot, ".claude", "browser-core", "scripts", "browser-core.mjs");
 const defaultDeployerEntryPoint = path.join(repoRoot, ".claude", "skills", "dev-cf-pages-deploy", "scripts", "run-per-site.ts");
-const recognizedLinkPlanSchemaVersion = "0.2.0";
 
 const isRecord = (value: JsonValue): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -387,6 +381,7 @@ const parseHandoffObject = (value: JsonValue): HandoffParseResult => {
       cooldown_days: isNumber(inputs.cooldown_days) ? inputs.cooldown_days : undefined,
       retirement_mode: retirementMode,
       restore_link: isBoolean(inputs.restore_link) ? inputs.restore_link : undefined,
+      dry_run: isBoolean(inputs.dry_run) ? inputs.dry_run : undefined,
       simulate_live_verify_failure: isBoolean(inputs.simulate_live_verify_failure) ? inputs.simulate_live_verify_failure : undefined,
       simulate_stage2_failure: isBoolean(inputs.simulate_stage2_failure) ? inputs.simulate_stage2_failure : undefined,
       simulate_archive_partial_failure: isBoolean(inputs.simulate_archive_partial_failure) ? inputs.simulate_archive_partial_failure : undefined,
@@ -586,9 +581,6 @@ const connectorPaths = async (archivePath: string, name: string): Promise<Connec
   };
 };
 
-const readLinkPlan = async (context: RuntimeContext, site: SiteConfig): Promise<LinkPlan> =>
-  readJson<LinkPlan>(path.join(siteRoot(context, site), "04-content", "link-plan.json"));
-
 const deployedSites = async (context: RuntimeContext): Promise<readonly SiteConfig[]> => {
   const checks = await Promise.all(context.config.sites.map(async (site) => {
     const deployLogPath = path.join(siteRoot(context, site), "09-deploy", "deploy_log.json");
@@ -598,29 +590,29 @@ const deployedSites = async (context: RuntimeContext): Promise<readonly SiteConf
   return checks.filter((check) => check.deployLogExists).map((check) => check.site);
 };
 
-export const buildDeployerHandoff = (context: RuntimeContext, site: SiteConfig, linkPlan: LinkPlan, paths: ConnectorPaths): LinkRemovalHandoff => ({
+export const buildDeployerHandoff = (context: RuntimeContext, site: SiteConfig, routes: readonly ShutdownResolvedRoute[], paths: ConnectorPaths): LinkRemovalHandoff => ({
   $schema: "handoff-v1",
   inputs: {
     mode: "link-removal-only",
     site_id: site.site_id,
-    public_path: path.join(siteRoot(context, site), "public", "index.html"),
+    site_root: siteRoot(context, site),
     deploy_log_path: path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"),
-    client_payload_signature: linkPlan.client_payload_signature,
-    link_bearing_urls: linkPlan.link_bearing_urls,
-    simulate_live_verify_failure: context.handoff.inputs.simulate_live_verify_failure === true,
+    dry_run: context.handoff.inputs.dry_run === true,
+    routes,
   },
   outputs: { log_path: paths.logPath },
 });
 
-export const buildRestoreLinkHandoff = (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, linkPlan: LinkPlan, paths: ConnectorPaths): LinkRestoreHandoff => ({
+export const buildRestoreLinkHandoff = (context: RuntimeContext, site: SiteConfig, routes: readonly ShutdownResolvedRoute[], restoreSourceDist: string, paths: ConnectorPaths): LinkRestoreHandoff => ({
   $schema: "handoff-v1",
   inputs: {
     mode: "restore-link",
     site_id: site.site_id,
-    public_path: path.join(siteRoot(context, site), "public", "index.html"),
+    site_root: siteRoot(context, site),
     deploy_log_path: path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"),
-    restore_source_path: path.join(snapshot.snapshotPath, "sites", site.site_id, "public", "index.html"),
-    link_bearing_urls: linkPlan.link_bearing_urls,
+    dry_run: context.handoff.inputs.dry_run === true,
+    routes,
+    restore_source_dist: restoreSourceDist,
   },
   outputs: { log_path: paths.logPath },
 });
@@ -684,21 +676,26 @@ export const buildCfWorkerDeleteHandoff = async (context: RuntimeContext, site: 
   };
 };
 
-const removeClientPayload = async (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, linkPlan: LinkPlan, entryPoint: string): Promise<SiteReport> => {
-  const version = linkPlan.link_plan_schema_version ?? linkPlan.schema_version;
-  if (version !== recognizedLinkPlanSchemaVersion) {
-    halt("LINK_PLAN_SCHEMA_UNSUPPORTED", "unrecognized link-plan schema version", { found: version ?? "missing", highest_recognized: recognizedLinkPlanSchemaVersion });
-  }
+const removeClientPayload = async (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, entryPoint: string): Promise<SiteReport> => {
+  const resolved = await resolveShutdownRoutes(siteRoot(context, site), path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
+  if (!resolved.ok) throw new TeardownHalt(resolved.code, resolved.detail, resolved.context);
   const paths = await connectorPaths(snapshot.archivePath, `deploy-link-removed__${site.site_id}`);
-  const handoff = buildDeployerHandoff(context, site, linkPlan, paths);
+  const handoff = buildDeployerHandoff(context, site, resolved.routes, paths);
   await writeJson(paths.handoffPath, handoff);
   await runEntryPoint(entryPoint, [paths.handoffPath]);
   return readJson<SiteReport>(paths.logPath);
 };
 
-const restoreClientPayload = async (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, linkPlan: LinkPlan, entryPoint: string): Promise<SiteReport> => {
+const restoreClientPayload = async (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, entryPoint: string): Promise<SiteReport> => {
+  const resolved = await resolveShutdownRoutes(siteRoot(context, site), path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
+  if (!resolved.ok) throw new TeardownHalt(resolved.code, resolved.detail, resolved.context);
+  const restoreSourceDist = path.join(snapshot.snapshotPath, "sites", site.site_id, "07-build", "dist");
+  const restoreSourceExists = await stat(restoreSourceDist).then((value) => value.isDirectory(), () => false);
+  if (!restoreSourceExists) {
+    halt("INVALID_HANDOFF", "restore source dist is missing from snapshot", { site_id: site.site_id, restore_source_dist: restoreSourceDist });
+  }
   const paths = await connectorPaths(snapshot.archivePath, `restore-link__${site.site_id}`);
-  const handoff = buildRestoreLinkHandoff(context, snapshot, site, linkPlan, paths);
+  const handoff = buildRestoreLinkHandoff(context, site, resolved.routes, restoreSourceDist, paths);
   await writeJson(paths.handoffPath, handoff);
   await runEntryPoint(entryPoint, [paths.handoffPath]);
   return readJson<SiteReport>(paths.logPath);
@@ -707,20 +704,23 @@ const restoreClientPayload = async (context: RuntimeContext, snapshot: SnapshotR
 const liveVerify = async (context: RuntimeContext, sites: readonly SiteConfig[]): Promise<void> => {
   const entryPoint = path.resolve(process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT ?? defaultBrowserCoreEntryPoint);
   for (const site of sites) {
-    const linkPlan = await readLinkPlan(context, site);
-    for (const url of linkPlan.link_bearing_urls) {
-      await runEntryPoint(entryPoint, ["navigate", "teardown-live-verify", url]);
-      const expression = `document.documentElement.outerHTML.includes(${JSON.stringify(linkPlan.client_payload_signature)})`;
-      const result = await runEntryPoint(entryPoint, ["eval", "teardown-live-verify", expression], {
-        ...process.env,
-        TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT: context.handoff.inputs.simulate_live_verify_failure === true ? "1" : "0",
-      });
-      if (result.stdout.trim() === "true") {
-        halt("LIVE_VERIFY_FAILED", "client payload signature still appears after deploy", { site_id: site.site_id, url });
-      }
+    const resolved = await resolveShutdownRoutes(siteRoot(context, site), path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
+    if (!resolved.ok) throw new TeardownHalt(resolved.code, resolved.detail, resolved.context);
+    if (resolved.routes.length === 0) {
+      halt("LIVE_VERIFY_FAILED", "no routes resolved for live verify", { site_id: site.site_id });
     }
-    if (linkPlan.link_bearing_urls.length === 0) {
-      halt("LIVE_VERIFY_FAILED", "client payload signature still appears after deploy", { site_id: site.site_id });
+    for (const route of resolved.routes) {
+      await runEntryPoint(entryPoint, ["navigate", "teardown-live-verify", route.live_url]);
+      for (const link of route.client_links) {
+        const expression = `document.querySelector(\`a[href=${JSON.stringify(link.url)}]\`) !== null`;
+        const result = await runEntryPoint(entryPoint, ["eval", "teardown-live-verify", expression], {
+          ...process.env,
+          TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT: context.handoff.inputs.simulate_live_verify_failure === true ? "1" : "0",
+        });
+        if (result.stdout.trim() === "true") {
+          halt("LIVE_VERIFY_FAILED", "client link anchor still appears after deploy", { site_id: site.site_id, url: route.live_url, href: link.url });
+        }
+      }
     }
   }
 };
@@ -732,7 +732,7 @@ const runStage1 = async (context: RuntimeContext): Promise<SnapshotResult> => {
   const deployerEntryPoint = path.resolve(process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT ?? defaultDeployerEntryPoint);
   await updateLedger(context, { tear_down_state: "stage_1_running" });
   const snapshot = await createSnapshot(context);
-  const siteRows = await Promise.all(candidates.map(async (site) => removeClientPayload(context, snapshot, site, await readLinkPlan(context, site), deployerEntryPoint)));
+  const siteRows = await Promise.all(candidates.map(async (site) => removeClientPayload(context, snapshot, site, deployerEntryPoint)));
   await liveVerify(context, candidates);
   await writeTextAtomic(path.join(snapshot.snapshotPath, "README.md"), await readmeFromTemplate(context, snapshot.snapshotPath, siteRows));
   const refreshedManifest = await computeManifest(snapshot.snapshotPath);
@@ -874,7 +874,7 @@ const runAbort = async (context: RuntimeContext): Promise<SnapshotResult> => {
     ? path.resolve(process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT ?? defaultDeployerEntryPoint)
     : "";
   const siteRows = context.handoff.inputs.restore_link === true
-    ? await Promise.all((await deployedSites(context)).map(async (site) => restoreClientPayload(context, snapshot, site, await readLinkPlan(context, site), deployerEntryPoint)))
+    ? await Promise.all((await deployedSites(context)).map(async (site) => restoreClientPayload(context, snapshot, site, deployerEntryPoint)))
     : [];
   await updateLedger(context, { tear_down_state: "aborted" });
   const report = stageReportBase(context, "abort", "aborted", snapshot, siteRows, [], [], context.handoff.inputs.restore_link === true ? ["links restored from snapshot"] : []);

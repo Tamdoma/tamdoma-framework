@@ -67,7 +67,7 @@ export interface FixtureOptions {
   // ledger/config domain marked new+planned so the approve path needs caps
   newDomainSites?: string[];
   // brief-3: write a 0.3.0 ledger (update_cycles key absent); default 0.4.0
-  legacyLedger?: boolean;
+  frozenLedger?: boolean;
   // brief-3: write no update_cycles at all (0.4.0 ledger without a cycle)
   noCycle?: boolean;
 }
@@ -331,9 +331,9 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
   });
   writeJson(join(controlRoot, 'satellite-network-config.json'), config);
   const ledger = ledgerFor(networkId, sites, options.openSites ?? ['site-1', 'site-2'], options.closedSites ?? [], options.haltedSites ?? [], options.newDomainSites ?? []);
-  if (options.noCycle === true || options.legacyLedger === true) {
+  if (options.noCycle === true || options.frozenLedger === true) {
     const { update_cycles: _cycles, ...withoutCycles } = ledger;
-    writeJson(join(controlRoot, 'ledger.json'), options.legacyLedger === true ? { ...withoutCycles, _schema_version: '0.3.0' } : withoutCycles);
+    writeJson(join(controlRoot, 'ledger.json'), options.frozenLedger === true ? { ...withoutCycles, _schema_version: '0.3.0' } : withoutCycles);
   } else {
     writeJson(join(controlRoot, 'ledger.json'), ledger);
   }

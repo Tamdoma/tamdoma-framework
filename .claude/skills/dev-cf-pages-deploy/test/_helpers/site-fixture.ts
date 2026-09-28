@@ -1,12 +1,12 @@
 import { chmod, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { NetworkConfig } from "../../../dev-anonymize-dom/libraries/contracts";
-import { runPipelineFromParts } from "../../../dev-anonymize-dom/scripts/run-pipeline";
+import { LEGACY_BUILD_PHASE } from "../../../_shared/libraries/build-record";
 import { networkLedgerPath } from "../../../../workspaces/seo/satellite-network/lib/network-paths";
 import { updateNetworkLedger, writeSiteState } from "../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from "../../../_shared/libraries/build-record";
 import { treeHash } from "../../../_shared/libraries/tree-hash";
+import { BUILD_REPORT_PATH, BUILD_SUMMARY_PATH } from "../../scripts/libraries/paths";
 import type { SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
 
 export type Fixture = {
@@ -53,17 +53,9 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   ].join(""));
   await writeFile(path.join(dist, "_astro", "style.abc123.css"), ".bg-red{color:red}.flex{display:flex}.card:hover{color:blue}.text-blue,.grid{display:grid}.icon{width:1rem}@media (min-width: 640px){.sm\\:bg-red{color:red}}@supports (display:grid){.w-\\[10px\\]{width:10px}}");
   await writeFile(path.join(dist, "_astro", "app.abc123.js"), "document.body.classList.add(\"bg-red\"); document.body.className = \"flex card\"; document.body.setAttribute(\"class\", \"text-blue grid\");");
-  const anonymizerConfig: NetworkConfig = {
-    structural_similarity_threshold: 0.6,
-    class_hash_length: 8,
-    asset_dir_prefix_format: "_a-<site-hash>",
-    reversibility_map_emit: false,
-    dom_permutation_enabled: false,
-    network_filename_ledger_path: path.join(root, "filename-ledger.json"),
-    idempotency_exclusion_extra: [],
-  };
-  await runPipelineFromParts(dist, `seed-${siteId}`, anonymizerConfig, siteId);
-  const report = JSON.parse(await readFile(path.join(siteRoot, "07-build", "anonymizer-report.json"), "utf8")) as { output_dist_hash: string };
+  const distHash = await treeHash(dist, []);
+  await writeJson(path.join(siteRoot, BUILD_SUMMARY_PATH), { status: "ok" });
+  await writeJson(path.join(siteRoot, BUILD_REPORT_PATH), { output_dist_hash: distHash });
   await writeJson(path.join(siteRoot, "08-domain", "purchase_log.json"), {
     domain: `${siteId}.example.test`,
     cf_assigned_hosting_account_id: "acc-1",
@@ -122,13 +114,13 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     ],
     phase_log: [
       {
-        phase: "per-site-dom-anonymize",
+        phase: LEGACY_BUILD_PHASE,
         site_id: siteId,
         started_at: "2026-05-09T00:00:00.000Z",
         completed_at: "2026-05-09T00:00:01.000Z",
         status: "completed",
         input_hash: "",
-        output_hash: report.output_dist_hash,
+        output_hash: distHash,
         deliverables: [],
         error: null,
       },
@@ -173,7 +165,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
 };
 
 // Renderer-contract (ledger 0.4.0) fixture: a real build record over the dist
-// tree and a completed site-render receipt replace the anonymizer artifacts.
+// tree and a completed site-render receipt replace the 0.3.0 build artifacts.
 export const createRendererFixture = async (name: string, options: Parameters<typeof createFixture>[1] = {}): Promise<Fixture> => {
   const fixture = await createFixture(name, options);
   const siteId = options.siteId ?? "site-1";

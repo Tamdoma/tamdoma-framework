@@ -1,0 +1,1 @@
+Read only issues/chart/_drain-2026-09-28b/fork-commit-merged.md. Write a disagreement-only rebuttal to issues/chart/_drain-2026-09-28b/fork-commit-rebuttal-<SLOT>.md, under 25 lines, each point with file:line evidence, or "No disagreements." Read-only otherwise.

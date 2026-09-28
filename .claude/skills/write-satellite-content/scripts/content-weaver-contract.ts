@@ -4,7 +4,6 @@ import * as path from "node:path";
 import * as yaml from "js-yaml";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
-export const DILUTOR_TOKEN_PATTERN = "[[DILUTOR_PLACEHOLDER_<N>]]";
 export const CANONICAL_PAGE_KINDS = [
   "home",
   "service",
@@ -37,16 +36,17 @@ export type RefusalReason =
   | "unknown_proper_noun"
   | "methodology_note_missing";
 
+export type ClientLink = {
+  url: string;
+  anchor_type: string;
+  anchor_text: string;
+  position: "footer" | "body";
+};
+
 export type LinkPlanPage = {
   slug: string;
   page_kind: string;
-  client_link: {
-    url: string;
-    anchor_type: string;
-    anchor_text: string;
-    position: "footer" | "body";
-  };
-  qa_client_cta?: boolean;
+  client_link?: ClientLink;
   cross_links: JsonValue[];
 };
 
@@ -141,38 +141,25 @@ export function assertNoCrossLinks(pages: LinkPlanPage[]): void {
   }
 }
 
-function escapeHtmlAttribute(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+// Footer placement is renderer-owned (0.2.0 plan site_placement), so the
+// writer's only emitted form is the markdown body link.
+function clientLinkSource(link: ClientLink): string {
+  return `[${link.anchor_text}](${link.url})`;
 }
 
-function escapeHtmlText(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function clientLinkSource(page: LinkPlanPage): string {
-  return page.client_link.position === "footer"
-    ? `<footer><a href="${escapeHtmlAttribute(page.client_link.url)}">${escapeHtmlText(page.client_link.anchor_text)}</a></footer>`
-    : `[${page.client_link.anchor_text}](${page.client_link.url})`;
+// The writer emits a client link only when the plan page carries a body link;
+// a phrased partial anchor comes through link.anchor_text already resolved by
+// effectiveClientAnchor.
+export function effectiveClientAnchor(link: ClientLink, draftText?: string): string {
+  return link.anchor_type === "partial_match" && typeof draftText === "string" && draftText.length > 0
+    ? draftText
+    : link.anchor_text;
 }
 
 export function injectClientLink(body: string, page: LinkPlanPage): { body: string; refusal: Refusal | null } {
-  if ((page.page_kind === "topic_cluster" || page.page_kind === "geo_cluster") && page.client_link.position === "body") {
-    throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
-  }
-  if (page.page_kind === "question_detail" && page.client_link.position === "body" && page.qa_client_cta !== true) {
-    throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
-  }
-
-  if (page.client_link.position === "footer") {
-    return {
-      body: `${body.trimEnd()}\n\n${clientLinkSource(page)}\n`,
-      refusal: null
-    };
+  const link = page.client_link;
+  if (link === undefined || link.position !== "body") {
+    return { body, refusal: null };
   }
 
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
@@ -184,9 +171,9 @@ export function injectClientLink(body: string, page: LinkPlanPage): { body: stri
       body,
       refusal: {
         page_slug: page.slug,
-        planned_anchor: page.client_link.anchor_text,
+        planned_anchor: link.anchor_text,
         planned_position: "body",
-        planned_target_url: page.client_link.url,
+        planned_target_url: link.url,
         reason: "no_natural_host",
         candidate_section_excerpt: "",
         probe_response: null,
@@ -196,20 +183,9 @@ export function injectClientLink(body: string, page: LinkPlanPage): { body: stri
   }
 
   return {
-    body: body.replace(BODY_LINK_SENTINEL, clientLinkSource(page)),
+    body: body.replace(BODY_LINK_SENTINEL, clientLinkSource(link)),
     refusal: null
   };
-}
-
-export function injectDilutors(body: string, dilutors: Dilutor[], pageSlug: string, min: number, max: number): string {
-  const tokens = [...body.matchAll(/\[\[DILUTOR_PLACEHOLDER_(\d+)\]\]/g)];
-  if (tokens.length < min || tokens.length > max || tokens.length !== dilutors.length) {
-    throw new Error(`DILUTOR_COUNT_MISMATCH: ${pageSlug}`);
-  }
-  return dilutors.reduce(
-    (current, dilutor, index) => current.replace(`[[DILUTOR_PLACEHOLDER_${index + 1}]]`, `[${dilutor.title}](${dilutor.url})`),
-    body
-  );
 }
 
 export function assertNoDilutorCollision(plannedUrls: string[], ledgerUrls: string[]): void {
@@ -227,6 +203,12 @@ export function refusalPolicyAction(policy: RefusalPolicy, refusalCount: number)
   return "halt";
 }
 
+// Only planned body links are writer-authored; pages without one (including
+// renderer-owned footer placements) are skipped.
+function plannedBodyLink(page: LinkPlanPage): ClientLink | null {
+  return page.client_link !== undefined && page.client_link.position === "body" ? page.client_link : null;
+}
+
 export function assertNoSilentlyDroppedClientLinks(
   linkPlanPages: LinkPlanPage[],
   manifestLinksBySlug: Record<string, Array<{ kind: string }>>,
@@ -234,6 +216,7 @@ export function assertNoSilentlyDroppedClientLinks(
 ): void {
   const refusedSlugs = new Set(refusals.map((refusal) => refusal.page_slug));
   const dropped = linkPlanPages
+    .filter((page) => plannedBodyLink(page) !== null)
     .filter((page) => !(manifestLinksBySlug[page.slug] ?? []).some((link) => link.kind === "client") && !refusedSlugs.has(page.slug))
     .map((page) => page.slug);
   if (dropped.length > 0) {
@@ -244,9 +227,11 @@ export function assertNoSilentlyDroppedClientLinks(
 export function assertClientLinkSourceParity(
   linkPlanPages: LinkPlanPage[],
   emittedSourceBySlug: Record<string, string>,
-  refusals: Refusal[]
+  refusals: Refusal[],
+  draftTextBySlug: Record<string, string> = {}
 ): void {
-  const sentinelSlugs = linkPlanPages
+  const planned = linkPlanPages.filter((page) => plannedBodyLink(page) !== null);
+  const sentinelSlugs = planned
     .filter((page) => emittedSourceBySlug[page.slug]?.includes(BODY_LINK_SENTINEL))
     .map((page) => page.slug);
   if (sentinelSlugs.length > 0) {
@@ -254,8 +239,12 @@ export function assertClientLinkSourceParity(
   }
 
   const refusedSlugs = new Set(refusals.map((refusal) => refusal.page_slug));
-  const mismatches = linkPlanPages
-    .filter((page) => !refusedSlugs.has(page.slug) && !emittedSourceBySlug[page.slug]?.includes(clientLinkSource(page)))
+  const mismatches = planned
+    .filter((page) => {
+      const link = plannedBodyLink(page) as ClientLink;
+      const emitted = clientLinkSource({ ...link, anchor_text: effectiveClientAnchor(link, draftTextBySlug[page.slug]) });
+      return !refusedSlugs.has(page.slug) && !emittedSourceBySlug[page.slug]?.includes(emitted);
+    })
     .map((page) => page.slug);
   if (mismatches.length > 0) {
     throw new Error(`CLIENT_LINK_SOURCE_MISMATCH: ${mismatches.join(",")}`);
@@ -316,7 +305,7 @@ export function buildDryRunReport(input: {
   plannedDilutorUrls: string[];
   ledgerUrls: string[];
 }): { site_id: string; prose_generated: false; blocking_codes: string[] } {
-  const bodyLinkNoHost = input.linkPlanPages.some((page) => page.client_link.position === "body" && input.noHostKinds.includes(page.page_kind));
+  const bodyLinkNoHost = input.linkPlanPages.some((page) => page.client_link?.position === "body" && input.noHostKinds.includes(page.page_kind));
   const hasCollision = input.plannedDilutorUrls.some((url) => input.ledgerUrls.includes(url));
   return {
     site_id: input.site_id,
@@ -383,7 +372,7 @@ export function assertRefusalsRenderingMatches(refusals: Refusal[], rendered: st
 }
 
 export function probeRefusalFromResponse(page: LinkPlanPage, candidateSectionExcerpt: string, probeResponse: string): Refusal | null {
-  if (/^\s*YES\b/i.test(probeResponse)) {
+  if (/^\s*YES\b/i.test(probeResponse) || page.client_link === undefined) {
     return null;
   }
   if (/^\s*NO\b/i.test(probeResponse)) {
@@ -415,17 +404,62 @@ export function voiceSeedPromptFragment(voiceSeed: {
   ].join("\n");
 }
 
+function suppliedFactsLines(suppliedFacts: SuppliedFacts | undefined): string[] {
+  if (suppliedFacts === undefined) {
+    return [];
+  }
+  const pairs: Array<[string, string | undefined]> = [
+    ["Supplied author name", suppliedFacts.author_name],
+    ["Supplied narrator headcount", suppliedFacts.narrator_headcount],
+    ["Supplied background", suppliedFacts.background]
+  ];
+  return pairs
+    .filter((pair): pair is [string, string] => pair[1] !== undefined && pair[1].trim().length > 0)
+    .map(([label, value]) => `${label}: ${value}.`);
+}
+
+export type EditorialIdentity = {
+  identity_id: string;
+  site_reason: string;
+  topic_focus: string;
+  research_method: string;
+  voice: string;
+};
+export type SuppliedFacts = {
+  author_name?: string;
+  narrator_headcount?: string;
+  background?: string;
+};
+
+// Config supplied_facts is all-optional, so {} is legal there but the brief
+// schema requires minProperties: 1. Both reader entries normalize {} to absent
+// so briefs and repair briefs omit the key instead of carrying an empty object.
+export function normalizeSuppliedFacts(facts: SuppliedFacts | undefined): SuppliedFacts | undefined {
+  if (facts === undefined || Object.keys(facts).length === 0) {
+    return undefined;
+  }
+  return facts;
+}
+
 export function personaPromptFragment(persona: {
   brand_archetype: string;
   tone_of_voice: string;
   writing_instructions: string[];
   voice_seed: Parameters<typeof voiceSeedPromptFragment>[0];
-}): string {
+  editorial_identity?: EditorialIdentity;
+}, suppliedFacts?: SuppliedFacts): string {
   return [
     `Brand archetype: ${persona.brand_archetype}.`,
     `Tone of voice: ${persona.tone_of_voice}.`,
     `Writing instructions: ${persona.writing_instructions.slice().sort().join(" ")}`,
-    voiceSeedPromptFragment(persona.voice_seed)
+    voiceSeedPromptFragment(persona.voice_seed),
+    ...(persona.editorial_identity === undefined ? [] : [
+      `Site reason: ${persona.editorial_identity.site_reason}.`,
+      `Topic focus: ${persona.editorial_identity.topic_focus}.`,
+      `Research method: ${persona.editorial_identity.research_method}.`,
+      `Voice: ${persona.editorial_identity.voice}.`
+    ]),
+    ...suppliedFactsLines(suppliedFacts)
   ].join("\n");
 }
 
@@ -461,6 +495,7 @@ export type DossierProvider = {
   city: Sourced<string>;
   google_rating: Sourced<number> | null;
   google_review_count: Sourced<number> | null;
+  google_business_profile: Sourced<string> | null;
   facts: ProviderFact[];
 };
 export type DossierRanking = {
@@ -484,6 +519,21 @@ export type ProvidersDossier = {
 
 const OBSERVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const REVIEW_PAGE_KINDS = new Set<string>(["provider_review", "topn_list", "comparison"]);
+
+function isGbpProfileUrl(value: string): boolean {
+  if (/^https:\/\/www\.google\.com\/maps\/place\/\S+/.test(value)) {
+    return true;
+  }
+  if (!/^https:\/\/www\.google\.com\/maps\/search\/\?\S+/.test(value)) {
+    return false;
+  }
+  try {
+    const params = new URL(value).searchParams;
+    return params.get("api") === "1" && (params.get("query") ?? "").length > 0 && (params.get("query_place_id") ?? "").length > 0;
+  } catch {
+    return false;
+  }
+}
 
 export function isReviewPageKind(pageKind: string): boolean {
   return REVIEW_PAGE_KINDS.has(pageKind);
@@ -529,6 +579,16 @@ function validateDossierProvider(raw: unknown, cause: string): void {
   assertNullableSourcedNumber(raw.google_review_count, `${cause} google_review_count`);
   if (raw.google_review_count !== null && !Number.isInteger(raw.google_review_count.value)) {
     providersInvalid(`${cause} google_review_count`);
+  }
+  const gbp = raw.google_business_profile;
+  if (gbp !== null) {
+    const providerName = raw.name;
+    if (!isRecord(gbp) || typeof gbp.value !== "string" || typeof gbp.source_url !== "string" || typeof gbp.observed_at !== "string" || !OBSERVED_AT_PATTERN.test(gbp.observed_at)) {
+      throw new Error(`PROVIDERS_GBP_INVALID: ${providerName}`);
+    }
+    if (!isGbpProfileUrl(gbp.value)) {
+      throw new Error(`PROVIDERS_GBP_INVALID: ${providerName}`);
+    }
   }
   if (!Array.isArray(raw.facts)) {
     providersInvalid(`${cause} facts`);
@@ -632,51 +692,282 @@ function stripMarkdownLinks(body: string): string {
   return body.replace(/\[[^\]]*\]\([^)]*\)/g, " ");
 }
 
-function splitSentences(text: string): string[] {
-  return text.split(/[.!?]+(?=\s|$)|\n/).map((sentence) => sentence.trim()).filter((sentence) => sentence.length > 0);
+
+
+export type ClaimBindingRefKind = "fact" | "google_rating" | "google_review_count" | "ranking_evidence";
+export type ClaimBinding = {
+  claim: string;
+  provider: string;
+  dossier_ref: { kind: ClaimBindingRefKind; key: string };
+  source_url: string;
+  observed_at: string;
+};
+
+export type RankItem = { item: number; line: string };
+
+export function rankItems(body: string): RankItem[] {
+  return body.split("\n")
+    .map((line) => ({ match: line.match(/^(\d+)\.\s/), line }))
+    .filter((entry): entry is { match: RegExpMatchArray; line: string } => entry.match !== null)
+    .map((entry) => ({ item: Number(entry.match[1]), line: entry.line }));
 }
 
-export function assertSourcedNumbers(content: string, geography: DossierGeography): void {
-  const body = stripMarkdownLinks(parseMarkdownDocument(content).body);
-  const footnoteUrls = new Set<string>();
-  const lines = body.split("\n").filter((line) => {
-    const footnote = line.match(/^\s*Source:\s*([^,\s]+),\s*\d{4}-\d{2}-\d{2}\s*$/);
-    if (footnote !== null) {
-      footnoteUrls.add(footnote[1]);
-      return false;
-    }
-    return true;
-  });
-  const sourcedNumbers = new Map<string, Set<string>>();
-  const record = (printed: string, sourceUrl: string): void => {
-    const urls = sourcedNumbers.get(printed) ?? new Set<string>();
-    urls.add(sourceUrl);
-    sourcedNumbers.set(printed, urls);
+export const CLAIM_BINDING_FAIL_CODES: readonly string[] = [
+  "RAW_URL_IN_TEXT",
+  "CLAIM_BINDING_MISSING",
+  "CLAIM_BINDING_UNKNOWN_FACT",
+  "CLAIM_BINDING_WRONG_PROVIDER",
+  "PROVIDER_LINK_WRONG_TARGET",
+  "PROVIDER_WEBSITE_LINKED",
+  "RANK_ITEM_LINK_FORBIDDEN",
+  "CLIENT_LINK_MISPLACED",
+  "DILUTOR_LINK_MISSING",
+  "DILUTOR_LINK_DUPLICATE",
+  "DILUTOR_ANCHOR_EMPTY",
+  "DILUTOR_ANCHOR_IS_URL",
+  "OUTBOUND_LINK_UNPLANNED"
+];
+const CLAIM_BINDING_CODE_SET = new Set<string>(CLAIM_BINDING_FAIL_CODES);
+
+function urlHost(url: string): string | null {
+  const match = url.match(/^https?:\/\/([^/]+)/);
+  return match === null ? null : match[1];
+}
+
+type PageLink = { anchor: string; target: string; proseStart: number; line: string; image: boolean };
+
+// Reader view: every link span collapses to its anchor text, so printed numbers
+// and URL scans see exactly what a reader sees. Link targets are checked
+// separately against the plan and dossier; nothing strips links before checking.
+function scanPageLinks(body: string): { links: PageLink[]; prose: string; linkStripped: string } {
+  const spans: Array<{ start: number; end: number; anchor: string; target: string; image: boolean }> = [];
+  for (const match of body.matchAll(/<footer><a href="([^"]*)">([^<]*)<\/a><\/footer>/g)) {
+    spans.push({ start: match.index, end: match.index + match[0].length, anchor: unescapeHtml(match[2]), target: unescapeHtml(match[1]), image: false });
+  }
+  for (const match of body.matchAll(/(!)?\[([^\]]*)\]\(([^)]*)\)/g)) {
+    spans.push({ start: match.index, end: match.index + match[0].length, anchor: match[2], target: match[3], image: match[1] === "!" });
+  }
+  spans.sort((left, right) => left.start - right.start);
+  const links: PageLink[] = [];
+  let cursor = 0;
+  let prose = "";
+  let linkStripped = "";
+  for (const span of spans) {
+    prose += body.slice(cursor, span.start);
+    linkStripped += body.slice(cursor, span.start);
+    const proseStart = prose.length;
+    prose += span.anchor;
+    links.push({
+      anchor: span.anchor,
+      target: span.target,
+      proseStart,
+      image: span.image,
+      line: body.slice(Math.max(0, body.lastIndexOf("\n", span.start - 1) + 1), (() => { const next = body.indexOf("\n", span.end); return next === -1 ? body.length : next; })())
+    });
+    cursor = span.end;
+  }
+  prose += body.slice(cursor);
+  linkStripped += body.slice(cursor);
+  return { links, prose, linkStripped };
+}
+
+type ResolvedBinding = { binding: ClaimBinding; provider: DossierProvider; numbers: number[] };
+
+function resolveBinding(binding: ClaimBinding, providerByName: Map<string, DossierProvider>, ranking: DossierRanking): ResolvedBinding {
+  const fail = (): never => {
+    throw new Error(`CLAIM_BINDING_UNKNOWN_FACT: ${binding.dossier_ref.kind} ${binding.dossier_ref.key} for ${binding.provider}`);
   };
-  for (const provider of geography.providers) {
-    if (provider.google_rating !== null) {
-      record(String(provider.google_rating.value), provider.google_rating.source_url);
+  const provider = providerByName.get(binding.provider);
+  if (provider === undefined) {
+    throw new Error(`CLAIM_BINDING_UNKNOWN_FACT: ${binding.provider}`);
+  }
+  let numbers: number[] = [];
+  let source: { source_url: string; observed_at: string } | null = null;
+  if (binding.dossier_ref.kind === "fact") {
+    const fact = provider.facts.find((entry) => entry.claim === binding.dossier_ref.key);
+    if (fact === undefined) {
+      fail();
+    } else {
+      // A fact carries no digit requirement: numberless claims resolve and
+      // contribute no sentence-scan candidates.
+      numbers = [...fact.claim.matchAll(/\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+      source = fact;
     }
-    if (provider.google_review_count !== null) {
-      record(String(provider.google_review_count.value), provider.google_review_count.source_url);
+  } else if (binding.dossier_ref.kind === "google_rating" || binding.dossier_ref.kind === "google_review_count") {
+    if (binding.dossier_ref.key !== binding.dossier_ref.kind) {
+      fail();
+    } else {
+      const measurement = provider[binding.dossier_ref.kind];
+      if (measurement == null) {
+        fail();
+      } else {
+        numbers = [measurement.value];
+        source = measurement;
+      }
+    }
+  } else if (binding.dossier_ref.kind === "ranking_evidence") {
+    if (binding.dossier_ref.key !== "ranking_evidence" && binding.dossier_ref.key !== ranking.criterion) {
+      fail();
+    } else {
+      const entry = ranking.evidence.find((candidate) => candidate.provider === binding.provider);
+      if (entry === undefined) {
+        fail();
+      } else {
+        numbers = [entry.value];
+        source = entry;
+      }
+    }
+  } else {
+    fail();
+  }
+  if (source === null || source.source_url !== binding.source_url || source.observed_at !== binding.observed_at) {
+    fail();
+  }
+  return { binding, provider, numbers };
+}
+
+export function assertClaimBindings(
+  body: string,
+  bindings: ClaimBinding[],
+  geography: DossierGeography,
+  opts: { dilutorUrls: string[]; clientUrl: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null }
+): void {
+  const { links, prose, linkStripped } = scanPageLinks(body);
+  const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
+  const gbpByName = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [provider.name, (provider.google_business_profile as Sourced<string>).value]));
+  const providerByGbp = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [(provider.google_business_profile as Sourced<string>).value, provider.name]));
+  const websiteHostByName = new Map(geography.providers.map((provider) => [provider.name, urlHost(provider.website.value)]));
+  const providerByWebsiteHost = new Map(geography.providers.filter((provider) => urlHost(provider.website.value) !== null).map((provider) => [urlHost(provider.website.value) as string, provider.name]));
+
+  const rawUrl = linkStripped.match(/https?:\/\/\S+/);
+  if (rawUrl !== null) {
+    throw new Error(`RAW_URL_IN_TEXT: ${rawUrl[0]}`);
+  }
+
+  // Shared page-level lines `Source: [Name](profile-url), YYYY-MM-DD` cover the
+  // named provider for every sentence on the page; they are detected on the raw
+  // body where the link syntax still exists. Source: lines are masked out of
+  // sentence scanning either way.
+  const sharedProviders = new Set<string>();
+  for (const line of body.split("\n")) {
+    const shared = line.match(/^\s*Source:\s*\[([^\]]+)\]\(([^)]*)\),\s*\d{4}-\d{2}-\d{2}\s*$/);
+    if (shared !== null) {
+      const owner = providerByGbp.get(shared[2]);
+      if (owner !== undefined && shared[1].includes(owner)) {
+        sharedProviders.add(owner);
+      }
+    }
+  }
+  const reviewText = prose.split("\n").map((line) => /^\s*Source:/.test(line) ? " ".repeat(line.length) : line).join("\n");
+
+  // Image spans are collapsed for the prose/URL view but are not links.
+  const anchors = links.filter((link) => !link.image);
+
+  // QK-O1: the item-1 client-link exemption holds only on the planned top-N
+  // page; a null plannedTopnSlug exempts nothing.
+  const plannedTopnPage = opts.pageKind === "topn_list"
+    && opts.plannedTopnSlug !== null
+    && opts.pageSlug === opts.plannedTopnSlug;
+  const items = opts.pageKind === "topn_list" ? rankItems(body) : [];
+  const itemByLine = new Map(items.map((item) => [item.line, item.item]));
+  for (const link of anchors) {
+    const item = itemByLine.get(link.line);
+    if (item !== undefined) {
+      const clientTarget = link.target === opts.clientUrl;
+      if (item === 1 && clientTarget && plannedTopnPage) {
+        continue;
+      }
+      if (clientTarget) {
+        throw new Error(`CLIENT_LINK_MISPLACED: rank item ${item}`);
+      }
+      throw new Error(`RANK_ITEM_LINK_FORBIDDEN: ${link.anchor} -> ${link.target}`);
+    }
+    const targetHost = urlHost(link.target);
+    if (targetHost !== null && providerByWebsiteHost.has(targetHost) && link.target !== opts.clientUrl) {
+      throw new Error(`PROVIDER_WEBSITE_LINKED: ${link.target}`);
+    }
+    const mentioned = [...providerByName.keys()].filter((name) => link.anchor.includes(name));
+    // Only absolute off-site targets are wrong; relative targets are internal
+    // links and keep existing behavior.
+    if (mentioned.length > 0 && /^https?:\/\//.test(link.target) && link.target !== opts.clientUrl && !mentioned.some((name) => gbpByName.get(name) === link.target)) {
+      throw new Error(`PROVIDER_LINK_WRONG_TARGET: ${link.anchor} -> ${link.target}`);
+    }
+  }
+
+  for (const url of opts.dilutorUrls) {
+    const matches = anchors.filter((link) => link.target === url);
+    if (matches.length === 0) {
+      throw new Error(`DILUTOR_LINK_MISSING: ${url}`);
+    }
+    if (matches.length > 1) {
+      throw new Error(`DILUTOR_LINK_DUPLICATE: ${url}`);
+    }
+    const anchor = matches[0].anchor;
+    if (anchor.trim().length === 0) {
+      throw new Error(`DILUTOR_ANCHOR_EMPTY: ${url}`);
+    }
+    if (/^https?:\/\//.test(anchor.trim()) || anchor.trim() === url) {
+      throw new Error(`DILUTOR_ANCHOR_IS_URL: ${url}`);
+    }
+  }
+
+  const allowedTargets = new Set<string>([...opts.dilutorUrls, opts.clientUrl, ...providerByGbp.keys()]);
+  for (const link of anchors) {
+    if (/^https?:\/\//.test(link.target) && !allowedTargets.has(link.target)) {
+      throw new Error(`OUTBOUND_LINK_UNPLANNED: ${link.target}`);
+    }
+  }
+
+  const resolved = bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking));
+
+  const dossierNumbers = new Set<number>();
+  for (const provider of geography.providers) {
+    if (provider.google_rating != null) {
+      dossierNumbers.add(provider.google_rating.value);
+    }
+    if (provider.google_review_count != null) {
+      dossierNumbers.add(provider.google_review_count.value);
     }
     for (const fact of provider.facts) {
       for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
-        record(match[0], fact.source_url);
+        dossierNumbers.add(Number(match[0]));
       }
     }
   }
   for (const entry of geography.ranking.evidence) {
-    record(String(entry.value), entry.source_url);
+    dossierNumbers.add(entry.value);
   }
-  for (const sentence of splitSentences(lines.join("\n"))) {
-    const sentenceUrls = new Set((sentence.match(/https?:\/\/\S+/g) ?? []).map((url) => url.replace(/[.,;:!?)\]'"]+$/, "")));
-    const masked = sentence.replace(/https?:\/\/\S+/g, " ");
-    for (const match of masked.matchAll(/\d+(?:\.\d+)?/g)) {
-      const printed = match[0];
-      const sourceUrls = sourcedNumbers.get(printed);
-      if (sourceUrls === undefined || ![...sourceUrls].some((url) => sentenceUrls.has(url) || footnoteUrls.has(url))) {
-        throw new Error(`UNSOURCED_NUMBER: ${printed}`);
+
+  const sentences: Array<{ start: number; end: number; text: string }> = [];
+  let cursor = 0;
+  for (const match of reviewText.matchAll(/[.!?]+(?=\s|$)|\n/g)) {
+    sentences.push({ start: cursor, end: match.index, text: reviewText.slice(cursor, match.index) });
+    cursor = match.index + match[0].length;
+  }
+  sentences.push({ start: cursor, end: reviewText.length, text: reviewText.slice(cursor) });
+
+  for (const sentence of sentences) {
+    for (const match of sentence.text.matchAll(/\d+(?:\.\d+)?/g)) {
+      const printed = Number(match[0]);
+      if (!dossierNumbers.has(printed)) {
+        continue;
+      }
+      const candidates = resolved.filter((entry) => entry.numbers.includes(printed));
+      if (candidates.length === 0) {
+        throw new Error(`CLAIM_BINDING_MISSING: ${match[0]}`);
+      }
+      const covered = candidates.some((entry) => {
+        const gbp = entry.provider.google_business_profile;
+        const bindingHost = urlHost(entry.binding.source_url);
+        const websiteForm = gbp == null || (bindingHost !== null && websiteHostByName.get(entry.provider.name) === bindingHost);
+        if (websiteForm) {
+          return bindingHost !== null && new RegExp(`(?<![A-Za-z0-9.:/-])${escapeRegExp(bindingHost)}(?![A-Za-z0-9-])`).test(linkStripped);
+        }
+        const inline = anchors.some((link) => link.target === gbp.value && link.proseStart >= sentence.start && link.proseStart < sentence.end);
+        return inline || sharedProviders.has(entry.provider.name);
+      });
+      if (!covered) {
+        throw new Error(`CLAIM_BINDING_WRONG_PROVIDER: ${match[0]}`);
       }
     }
   }
@@ -686,8 +977,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
 }
 
-export function buildReviewProperNounAllowlist(geography: DossierGeography, persona: unknown): string[] {
+export function buildReviewProperNounAllowlist(geography: DossierGeography, persona: unknown, suppliedFacts?: SuppliedFacts): string[] {
   const entries = new Set<string>(["Google", geography.target_city]);
+  const authorName = suppliedFacts?.author_name?.trim();
+  if (authorName !== undefined && authorName.length > 0) {
+    entries.add(authorName);
+  }
   for (const provider of geography.providers) {
     entries.add(provider.name);
     entries.add(provider.city.value);
@@ -794,14 +1089,22 @@ export function validateAnchorJudgments(body: string, judgedHash: string, judgme
   }
 }
 
-export type ReviewPageContext = { geography: DossierGeography; allowlist: string[] };
+export type ReviewPageContext = {
+  geography: DossierGeography;
+  allowlist: string[];
+  claim_bindings: ClaimBinding[];
+  dilutor_urls: string[];
+  client_url: string;
+  page_slug: string;
+  planned_topn_slug: string | null;
+};
 
 export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: ReviewPageContext | null): Array<{ reason: RefusalReason; message: string }> {
   if (ctx === null) {
     return [];
   }
   const checks: Array<{ reason: RefusalReason; run: () => void }> = [
-    { reason: "unsourced_number", run: () => assertSourcedNumbers(written, ctx.geography) },
+    { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, pageKind: page.page_kind, pageSlug: ctx.page_slug, plannedTopnSlug: ctx.planned_topn_slug }) },
     { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) },
     ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, ctx.geography.ranking.criterion) }])
   ];
@@ -810,7 +1113,8 @@ export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: Re
     try {
       check.run();
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith(check.reason.toUpperCase())) {
+      const code = error instanceof Error ? error.message.split(":")[0] : "";
+      if (error instanceof Error && (error.message.startsWith(check.reason.toUpperCase()) || CLAIM_BINDING_CODE_SET.has(code))) {
         failures.push({ reason: check.reason, message: error.message });
       } else {
         throw error;

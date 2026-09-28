@@ -42,8 +42,8 @@ Invalid examples:
 
 Foundation schema versions are migration boundaries. Current versions:
 
-- `schemas/satellite-network-config.schema.json`: `_schema_version: "0.5.0"`
-- `schemas/ledger.schema.json`: `_schema_version: "0.3.0"` / `"0.4.0"` (`0.4.0` adds `update_cycles`; `newLedgerHeader()` writes `0.4.0`, legacy manual init keeps writing `0.3.0`)
+- `schemas/satellite-network-config.schema.json`: `_schema_version: "0.6.0"`
+- `schemas/ledger.schema.json`: `_schema_version: "0.3.0"` / `"0.4.0"` (`0.4.0` adds `update_cycles`; `newLedgerHeader()` writes `0.4.0`; recorded frozen ledgers remain at `0.3.0`)
 - `schemas/page-inventory.schema.json`: `_schema_version: "1.0.0"`
 - `schemas/site-domains.schema.json`: `_schema_version: "1.0.0"`
 
@@ -116,7 +116,7 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `04-content/pages/` | 5, 10, 15 | Authority links, launch content, drip content. |
 | `05-design-system/` | 7, 14 | Site design-system choice and operator tooling design-system references. |
 | `06-images/pages/` | 6 | Image bootstrap folders, image prompts, page media inventory. |
-| `07-build/` | 8 | Static site source, anonymized DOM, build output references. |
+| `07-build/` | 8 | Static site source, build output references. |
 | `08-domain/` | 12 | Domain purchase logs, dry-run availability logs, and operator-supplied domain candidates. |
 | `08-audit/` | 9 | Quality audit reports, remediation notes, approval evidence. |
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
@@ -153,8 +153,8 @@ The drip cadence engine writes to the ledger under `--apply`: on a 0.4.0 ledger 
 
 ## Blueprint Generation
 
-Leaf 17 generates the runnable blueprint manifest at `.claude/workspaces/seo/blueprints/satellite-network.md` via `meta-create-blueprint`. It also absorbs per-network initialization as phase 1, matching the existing `backlink-preflight` precedent. This foundation issue does not ship a bootstrap skill, a stub manifest, slash commands, JSON contract files, a validator wrapper, a smoke test, or a blueprint-local verifier.
+Leaf 17 generates the runnable blueprint manifest at `.claude/workspaces/seo/blueprints/satellite-network-v2.md` via `meta-create-blueprint`. It also absorbs per-network initialization as phase 1, matching the existing `backlink-preflight` precedent. This foundation issue does not ship a bootstrap skill, a stub manifest, slash commands, JSON contract files, a validator wrapper, a smoke test, or a blueprint-local verifier.
 
 ## Coordination Notes
 
-Leaf 12 (`dev-cf-domain-purchase`) writes `08-domain/purchase_log.json` per site and `09-network/purchase-index.json` per network before Cloudflare Pages deployment. The purchaser requires future schema sync for the 31 domain-purchase config fields, keeps `cf_purchasing_account_id` and `cf_purchasing_account_token_env` out of v1, and uses the existing `domain_ready` site state before Leaf 11 deployment.
+Leaf 12 (`dev-cf-domain-purchase`) writes `08-domain/purchase_log.json` per site and `09-network/purchase-index.json` per network before Cloudflare Pages deployment. The purchaser requires future schema sync for the 31 domain-purchase config fields, and uses the existing `domain_ready` site state before Leaf 11 deployment.

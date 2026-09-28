@@ -1,0 +1,137 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-5",
+  "mode": "production",
+  "generated_at": "2026-09-20T12:00:00.000Z",
+  "client_url": "https://cottonwood-plumbing.example/",
+  "total_pages": 11,
+  "anchor_summary": {
+    "branded": 0,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "the-publisher-desk",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "hub-water-heater-repair",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "flush-sediment-from-the-house-line",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "relight-the-pilot-on-a-first-floor-bath",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "replace-the-anode-in-the-service-panel",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "insulate-the-lines-of-an-older-ranch-home",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "hub-drain-and-sewer",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "clear-a-slow-the-house-line",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "snake-the-trap-under-a-first-floor-bath",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "degrease-the-walls-of-the-service-panel",
+      "dilutors": [
+        {
+          "url": "https://authority-001.example/plumbing-ref-1",
+          "title": "Plumbing reference 1 bulletin",
+          "source": "pool",
+          "verified_at": "2026-09-20T12:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

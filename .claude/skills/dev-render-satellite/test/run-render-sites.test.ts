@@ -15,6 +15,8 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
+import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -118,6 +120,16 @@ const ledgerOf = (root: string) =>
 const siteDir = (root: string, siteId: string) =>
 	join(root, "seo", "satellite-network", NETWORK_ID, siteId);
 
+/** Running renderer version from the skill's modules.json (bump-proof literals). */
+const CURRENT_RENDERER = (
+	JSON.parse(
+		readFileSync(
+			join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
+			"utf8",
+		),
+	) as { renderer_version: string }
+).renderer_version;
+
 describe("dev-render-satellite e2e", () => {
 	test("renders all sites, audits pass unmodified, ledger carries receipts", () => {
 		const { root, result, stderr } = runChild("full");
@@ -149,15 +161,17 @@ describe("dev-render-satellite e2e", () => {
 			expect(existsSync(join(dist, "sitemap.xml"))).toBe(true);
 			expect(existsSync(join(dist, "robots.txt"))).toBe(true);
 			expect(existsSync(join(dist, "404.html"))).toBe(true);
-			expect(
-				existsSync(
+			const record = JSON.parse(
+				readFileSync(
 					join(siteDir(root, siteId), "07-build", "build-record.json"),
+					"utf8",
 				),
-			).toBe(true);
+			) as { renderer_version: string };
+			expect(record.renderer_version).toBe(RENDERER_VERSION);
 			// Production never writes the summary; the fixture harness stages one for the audit-input view and deletes it before exit.
 			expect(
 				existsSync(
-					join(siteDir(root, siteId), "07-build", "anonymizer-summary.json"),
+					join(siteDir(root, siteId), BUILD_SUMMARY_PATH),
 				),
 			).toBe(false);
 			const html = readFileSync(join(dist, "index.html"), "utf8");
@@ -266,7 +280,7 @@ describe("dev-render-satellite e2e", () => {
 		const { writeFileSync } = require("node:fs") as typeof import("node:fs");
 		writeFileSync(
 			upgradePath,
-			JSON.stringify({ to_version: "1.0.0", site_ids: ["site-3"] }),
+			JSON.stringify({ to_version: CURRENT_RENDERER, site_ids: ["site-3"] }),
 		);
 		const { root, result } = runChild("upgrade", ["--upgrade", upgradePath]);
 		expect(result.first.ok).toBe(true);
@@ -275,7 +289,7 @@ describe("dev-render-satellite e2e", () => {
 			(entry) => entry.intent_id === "renderer_upgrade",
 		) as { notes?: string } | undefined;
 		expect(intent).toBeDefined();
-		expect(intent?.notes ?? "").toContain("to_version=1.0.0");
+		expect(intent?.notes ?? "").toContain(`to_version=${CURRENT_RENDERER}`);
 		expect(intent?.notes ?? "").toContain("site-3:");
 		const record = JSON.parse(
 			readFileSync(
@@ -283,7 +297,7 @@ describe("dev-render-satellite e2e", () => {
 				"utf8",
 			),
 		) as { renderer_version: string };
-		expect(record.renderer_version).toBe("1.0.0");
+		expect(record.renderer_version).toBe(CURRENT_RENDERER);
 	}, 300_000);
 
 	test("renderer_upgrade migrates the assignment: removed module halts, upgrade renders", () => {
@@ -319,10 +333,10 @@ describe("dev-render-satellite e2e", () => {
 		const mismatch = (twoVersion as unknown as { targetMismatchNoUpgrade: { ok: boolean; message?: string; asserted: boolean } }).targetMismatchNoUpgrade;
 		expect(mismatch.ok).toBe(false);
 		expect(mismatch.message ?? "").toContain("0.9.0");
-		expect(mismatch.message ?? "").toContain("1.0.0");
+		expect(mismatch.message ?? "").toContain(CURRENT_RENDERER);
 		expect(twoVersion.upgrade.ok).toBe(true);
-		expect(twoVersion.afterAssignment.renderer_version).toBe("1.0.0");
-		expect(twoVersion.recordVersion).toBe("1.0.0");
+		expect(twoVersion.afterAssignment.renderer_version).toBe(CURRENT_RENDERER);
+		expect(twoVersion.recordVersion).toBe(CURRENT_RENDERER);
 		expect(twoVersion.afterAssignment.slots).toEqual(
 			twoVersion.priorAssignment.slots,
 		);
@@ -429,6 +443,54 @@ describe("dev-render-satellite e2e", () => {
 			}
 		}
 	}, 300_000);
+	test("network spread: four fixture sites render with distinct (header_nav, hero) pairs", () => {
+		const { root, result } = runChild("network-spread");
+		expect(result.first.ok).toBe(true);
+		expect(result.first.sites?.length).toBe(4);
+		expect(
+			result.first.comparison === "pass" ||
+				result.first.comparison === "skipped",
+		).toBe(true);
+		const pairs = new Set<string>();
+		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
+			const file = JSON.parse(
+				readFileSync(
+					join(siteDir(root, siteId), "07-build", "variant-assignment.json"),
+					"utf8",
+				),
+			) as {
+				renderer_version: string;
+				source: string;
+				slots: Record<string, string>;
+			};
+			expect(file.source).toBe("seed");
+			expect(file.renderer_version).toBe(RENDERER_VERSION);
+			pairs.add(`${file.slots.header_nav}|${file.slots.hero}`);
+			const html = readFileSync(
+				join(siteDir(root, siteId), "07-build", "dist", "index.html"),
+				"utf8",
+			);
+			// Assert only markup the frozen bundle and the post-freeze source
+			// both emit: nav-minimal and hero-plain carry no class in the
+			// bundle, and the bundle has no hero-side aside or lede class.
+			const header = file.slots.header_nav;
+			expect(html.includes(`class="site-header brand-center`)).toBe(
+				header === "brand-center",
+			);
+			expect(html.includes(`<nav aria-label="Site">`)).toBe(
+				header !== "nav-minimal",
+			);
+			const hero = file.slots.hero;
+			const heroSection =
+				html.split(`<section class="hero`)[1]?.split("</section>")[0] ?? "";
+			expect(html.includes(`class="hero hero-split`)).toBe(
+				hero === "hero-split",
+			);
+			expect(heroSection.includes("<p")).toBe(hero !== "hero-plain");
+		}
+		expect(pairs.size).toBe(4);
+	}, 300_000);
+
 });
 
 describe("renderer version gating", () => {

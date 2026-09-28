@@ -1,5 +1,5 @@
 slug: live-replay
-phase: implement
+phase: failed
 created: 2026-09-26
 repo: framework
 debate: "no"
@@ -27,7 +27,7 @@ sources:
   - "Tamdoma/tamdoma-framework#64"
   - "Tamdoma/tamdoma-framework#65"
 busy_since: 
-  B: 2026-09-28T11:47:14.022Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -44,8 +44,14 @@ pane:
   A: wA:pBT
   B: wA:pBV
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-live-replay--/2026-09-27T23-56-31-935Z_01a0e54c-833f-740a-8485-249ac50f4278.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-28T11:47:14.022Z
+  {}
 delivery_error: 
   {}
+failure: 
+  cause: blocked
+  phase: implement
+  slot: B
+  reason: "live run blocked: frozen renderer 1.0.0 lacks the merged tight-list fix; satellite-build must re-freeze/release; see implementation/report.md blocker #4b"
+  delivery: shown

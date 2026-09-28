@@ -30,7 +30,8 @@
           "source_url": "https://www.acme-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -61,7 +62,8 @@
           "source_url": "https://www.austin-pro-plumbers.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -92,7 +94,8 @@
           "source_url": "https://www.capital-city-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     }
   ]
 }

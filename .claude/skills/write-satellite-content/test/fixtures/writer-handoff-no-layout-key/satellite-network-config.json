@@ -1,14 +1,117 @@
 {
-  "_schema_version": "0.5.0",
-  "network_id": "fixture-network-01",
+  "_schema_version": "0.6.0",
+  "network_id": "fixture-network-2026-01",
+  "package": {
+    "size": 5,
+    "tier": "starter"
+  },
   "client": {
     "name": "Fixture Client",
     "industry": "HVAC",
-    "primary_site": "https://www.fixture-client.example"
+    "source": "manual",
+    "primary_site": "https://www.fixture-client.example",
+    "target_offer": "Residential HVAC repair"
+  },
+  "geography": {
+    "country": "US",
+    "region": "Fixture Region",
+    "city": "Fixture City",
+    "service_area": ["Fixture City"]
+  },
+  "strategy": {
+    "network_theme": "Fixture HVAC guidance",
+    "site_type_distribution": {
+      "partner_business": 1,
+      "info_or_blog": 0,
+      "review_or_comparison": 0,
+      "local_qa": 0
+    },
+    "authority_linking": "client_only",
+    "approval_mode": "network"
+  },
+  "anchor_distribution": {
+    "branded": 0.6316,
+    "partial_match": 0.2632,
+    "naked": 0.1052,
+    "exact_match": 0
   },
   "cross_link_mode": "off",
   "body_link_target_unsatisfied_policy": "halt",
   "dilutor_count_range": { "min": 1, "max": 2 },
+  "weaver_reroll_ceiling_per_run": 100,
+  "prose_generation_temperature": 0,
   "dilutor_placeholder_token": "[[DILUTOR_PLACEHOLDER_<N>]]",
-  "network_dilutor_ledger_path": ".claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/network-dilutor-ledger.json"
+  "body_link_anchor_probe_enabled": true,
+  "network_dilutor_ledger_path": ".claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/network-dilutor-ledger.json",
+  "drip_cadence": {
+    "quarter_length_days": 90,
+    "new_article_count_per_quarter": [4, 8],
+    "refresh_cap_per_page_days": 30,
+    "internal_link_count_per_quarter": [10, 30],
+    "internal_link_recency_window_days": 180,
+    "outbound_authority_count_per_quarter": [4, 10],
+    "dilutor_refresh_quarter_days": 90,
+    "page_inventory_freshness_threshold_days": 30,
+    "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-01/approved-authority-pool.json",
+    "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-01/approved-dilutor-pool.json",
+    "banned_outbound_domains_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-01/banned-outbound-domains.json",
+    "site_domain_list_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-01/site-domains.json",
+    "page_inventory_path_pattern": "seo/satellite-network/fixture-network-2026-01/<site_id>/09-maintenance/page-inventory.json"
+  },
+  "weaver_voice_seed_shape_version": "1.0.0",
+  "niche_stopwords_override": [],
+  "exact_match_anchor_pool": ["hvac repair fixture city"],
+  "infrastructure": {
+    "registrar": "manual",
+    "hosting": "static_export",
+    "rotation_strategy": "balanced"
+  },
+  "content": {
+    "language": "en",
+    "tone": "local_service",
+    "pages_per_site": 3,
+    "rewrite_policy": "unique"
+  },
+  "images": {
+    "strategy": "stock_curated",
+    "folder_mode": "per_page",
+    "alt_text_policy": "local_relevant"
+  },
+  "indexing": {
+    "provider": "manual",
+    "submission_mode": "manual"
+  },
+  "deployment": {
+    "strategy": "manual_static",
+    "hosting_provider": "manual",
+    "domain_mode": "existing_domains"
+  },
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "partner_business",
+      "working_title": "Fixture Comfort Team",
+      "persona_angle": "Fixture HVAC contractor",
+      "target_city": "Fixture City",
+      "target_keywords": ["hvac repair fixture city"],
+      "domain": {
+        "mode": "existing",
+        "preferred_name": "fixturecomfort.example"
+      },
+      "entity_intake": {
+        "streetAddress": "1 Fixture Way",
+        "addressLocality": "Fixture City",
+        "addressRegion": "FR",
+        "addressCountry": "US",
+        "postalCode": "00000",
+        "telephone": "+1-555-555-0100",
+        "geo": { "latitude": 32.0, "longitude": -110.0 },
+        "openingHours": "Mo-Fr 08:00-17:00",
+        "priceRange": "$$",
+        "relationship_to_client": "authorized_partner",
+        "authorization_note": "Fixture partner NAP"
+      }
+    }
+  ],
+  "per_site_overrides": []
 }

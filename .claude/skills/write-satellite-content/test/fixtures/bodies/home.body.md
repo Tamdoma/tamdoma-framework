@@ -17,5 +17,5 @@ footer plain plain plain plain plain plain plain plain plain plain plain plain p
 [[BODY_LINK_HOST]]
 
 
-[[DILUTOR_PLACEHOLDER_1]]
-[[DILUTOR_PLACEHOLDER_2]]
+See [Dilutor 1](https://authority.example/d-1) for more detail.
+See [Dilutor 2](https://authority.example/d-2) for more detail.

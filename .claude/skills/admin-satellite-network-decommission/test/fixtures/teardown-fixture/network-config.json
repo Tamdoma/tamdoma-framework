@@ -3,23 +3,25 @@
   "network_id": "teardown-fixture-2026-q2",
   "sites": [
     {
-      "site_id": "site-a",
+      "site_id": "site-1",
       "status": "live",
-      "domain": "site-a.example.test",
-      "cf_pages_project": "teardown-fixture-site-a"
+      "domain": "site-1.example.test",
+      "hosting_platform": "cloudflare_workers",
+      "cf_worker_name": "teardown-fixture-2026-q2-site-1-w1"
     },
     {
-      "site_id": "site-b",
+      "site_id": "site-2",
       "status": "halted",
-      "domain": "site-b.example.test",
-      "cf_pages_project": "teardown-fixture-site-b"
+      "domain": "site-2.example.test",
+      "hosting_platform": "cloudflare_workers",
+      "cf_worker_name": "teardown-fixture-2026-q2-site-2-w2"
     },
     {
-      "site_id": "site-c",
+      "site_id": "site-3",
       "status": "paused",
-      "domain": "site-c.example.test",
-      "cf_pages_project": "teardown-fixture-site-c"
+      "domain": "site-3.example.test",
+      "hosting_platform": "cloudflare_workers",
+      "cf_worker_name": "teardown-fixture-2026-q2-site-3-w3"
     }
   ]
 }
-

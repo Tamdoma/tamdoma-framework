@@ -8,9 +8,9 @@ import { specPath } from '../../../hooks/infrastructure/paths';
 import { parseEffectivePhases, parseWorkspaceStateSnapshot } from '../../../hooks/infrastructure/phase-actor';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type LedgerSchemaVersion, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
-import { BuildRecordHalt, buildRecordFileHash, ledgerBuildContract, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
+import { BuildRecordHalt, buildRecordFileHash, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
 import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
 import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -19,7 +19,7 @@ const REVIEW_REGIONS = ['chrome', 'main'] as const;
 
 // Audited dist hash rides in the per-site comparison payload the audit phase
 // writes; the approval's own readiness read stays the network deploy-readiness
-// file (unchanged for the legacy contract).
+// file.
 interface AuditPayloadHashes {
   source_artifact_hashes?: { dist_tree_hash?: unknown };
 }
@@ -163,6 +163,11 @@ const capsValid = (caps: SpendCaps): boolean =>
   && Number.isFinite(caps.max_account_spend) && caps.max_account_spend > 0;
 
 export async function approveSatelliteGate(networkId: string, nowIso = new Date().toISOString(), caps?: SpendCaps): Promise<void> {
+  const ledger = await readNetworkLedger(networkId);
+  if (ledger._schema_version === '0.3.0') {
+    throw new Error(`SATELLITE_APPROVAL_REFUSED: network_id=${networkId} frozen 0.3.0 ledgers take no approval; only shutdown acts on them`);
+  }
+
   const readiness = await readDeployReadiness(networkId);
   if (readiness.overall_status !== 'pass') {
     throw new Error(`SATELLITE_APPROVAL_BLOCKED: expected overall_status pass, got ${readiness.overall_status}`);
@@ -176,24 +181,17 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
     throw new Error(`SATELLITE_APPROVAL_STALE_AUDIT: network_id=${networkId} completed_at=${readiness.network_audit_completed_at} ttl_days=${config.strategy.audit_evidence_ttl_days}`);
   }
 
-  const ledger = await readNetworkLedger(networkId);
-  const rendererContract = ledgerBuildContract({ _schema_version: ledger._schema_version as LedgerSchemaVersion }) === 'renderer';
-  let gateHandoffId: string | null = null;
-  if (rendererContract) {
-    const envelope = await assertReviewedBuilds(networkId, ledger, config);
-    gateHandoffId = envelope.gate_handoff_id;
-  }
+  const envelope = await assertReviewedBuilds(networkId, ledger, config);
+  const gateHandoffId = envelope.gate_handoff_id;
 
   const gate = getCheckpointGate();
   if (!gate || gate.phase !== 'network-human-gate') {
     throw new Error(`SATELLITE_APPROVAL_GATE_MISSING: network_id=${networkId}`);
   }
 
-  // Purchase approval exists only on the renderer contract; a legacy ledger
-  // keeps the gate exactly as it was (Q12), matrix handled at purchase time.
-  const pendingDomainSites = rendererContract
-    ? sitesNeedingPurchase(ledger, config).filter((site) => !siteDomainReady(site)).map((site) => site.site_id)
-    : [];
+  // Purchase approval is renderer-contract only; frozen 0.3.0 ledgers are
+  // refused above before this point (Q12), matrix handled at purchase time.
+  const pendingDomainSites = sitesNeedingPurchase(ledger, config).filter((site) => !siteDomainReady(site)).map((site) => site.site_id);
   const approval = pendingDomainSites.length === 0 ? null : (() => {
     const capsRequired = pendingDomainSites.some((siteId) => ledger.sites.find((entry) => entry.site_id === siteId)?.domain?.mode === 'new');
     if ((capsRequired && caps === undefined) || (caps !== undefined && !capsValid(caps))) {

@@ -92,8 +92,7 @@ const BLUEPRINTS = [
   '.claude/workspaces/website/blueprints/local-business-website.md',
   '.claude/workspaces/website/blueprints/national-brand-website.md',
   '.claude/workspaces/website/blueprints/ecommerce-website.md',
-  '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md',
-  '.claude/workspaces/seo/blueprints/satellite-network.md'
+  '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md'
 ] as const;
 
 const STRUCTURED_ROLES = new Set<SectionRole>([

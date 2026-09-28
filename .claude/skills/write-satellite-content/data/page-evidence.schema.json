@@ -10,10 +10,14 @@
     "meta_description",
     "anchor_judgments_body_sha256",
     "anchor_judgments",
+    "claim_bindings",
     "applied_ideas",
     "session_id",
     "tool_use_id"
   ],
+  "dependentRequired": {
+    "disclaimer_sentences": ["disclaimer_body_sha256"]
+  },
   "properties": {
     "_schema_version": {
       "const": "1.0.0"
@@ -35,6 +39,10 @@
       "type": "array",
       "items": { "$ref": "#/$defs/anchor_judgment" }
     },
+    "claim_bindings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/claim_binding" }
+    },
     "applied_ideas": {
       "type": "array",
       "items": { "$ref": "#/$defs/applied_idea" }
@@ -47,9 +55,22 @@
       "type": "string",
       "minLength": 1
     },
+    "client_anchor_text": {
+      "type": "string",
+      "minLength": 1
+    },
     "refusals": {
       "type": "array",
       "items": { "$ref": "#/$defs/refusal" }
+    },
+    "disclaimer_sentences": {
+      "type": "array",
+      "maxItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "disclaimer_body_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     },
     "generation": {
       "type": "object",
@@ -82,6 +103,32 @@
         "rationale": { "type": "string", "minLength": 1 },
         "session_id": { "type": "string", "minLength": 1 },
         "tool_use_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "claim_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim",
+        "provider",
+        "dossier_ref",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "claim": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "dossier_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "key"],
+          "properties": {
+            "kind": { "enum": ["fact", "google_rating", "google_review_count", "ranking_evidence"] },
+            "key": { "type": "string", "minLength": 1 }
+          }
+        },
+        "source_url": { "type": "string", "minLength": 1 },
+        "observed_at": { "type": "string", "format": "date" }
       }
     },
     "applied_idea": {

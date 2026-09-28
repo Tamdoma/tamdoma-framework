@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.contact.required_sections`: `nap-block`, `form-or-instruction`, `hours`, `map-placeholder`
 - `page_kind_anatomy.contact.optional_sections`: `service-area-note`
 - `body_link_host`: null
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 
 Output structure:
@@ -22,10 +22,11 @@ Output structure:
 4. `map-placeholder`: placeholder copy only; do not invent an address.
 5. Optional `service-area-note`: include supplied service areas.
 
-Do not emit `[[BODY_LINK_HOST]]`. Contact pages never host body client links. Emit only the requested `dilutor_placeholder_count` `[[DILUTOR_PLACEHOLDER_<N>]]` tokens if the count is nonzero.
+Do not emit `[[BODY_LINK_HOST]]`. A contact brief never carries `client_link`, so contact pages never host body client links. Link each `dilutors[]` URL exactly once as `[worded anchor](url)` when `dilutor_link_count` is nonzero.
 
 ## Validation
 
 - Sentinel count is exactly 0.
 - Required contact sections exist.
 - No invented phone, street address, email, or map location is introduced.
+- Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

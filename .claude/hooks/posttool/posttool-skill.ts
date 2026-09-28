@@ -29,7 +29,6 @@ import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
 import { completeDispatch } from './skill-completion';
 import type { ParsedHandoff } from '../types';
-import { drainQueue } from '../../workflow/scripts/git-executor';
 
 function parseHandoff(argsPath: string): ParsedHandoff | null {
   const parsed = parseHandoffFile(argsPath);
@@ -68,19 +67,6 @@ function receiptTaskId(receipt: ForkedReceipt): string | undefined {
   return undefined;
 }
 
-function drainAndExitAllow(): never {
-  try {
-    const gitDrainResult = drainQueue();
-    if (gitDrainResult.failures > 0) {
-      console.log(`[posttool-skill] git drain warning: ${gitDrainResult.failures} queued operation failure(s)`);
-    }
-  } catch (error) {
-    console.log(`[posttool-skill] git drain warning: ${(error as Error).message}`);
-  }
-
-  exitAllow();
-}
-
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -94,7 +80,7 @@ async function main(): Promise<void> {
     }
 
     if (toolName !== 'Skill') {
-      drainAndExitAllow();
+      exitAllow();
     }
 
     captureSkillResponse(hookData.raw);
@@ -104,7 +90,7 @@ async function main(): Promise<void> {
 
     const skill = getSkillByName(skillName);
     if (!skill) {
-      drainAndExitAllow();
+      exitAllow();
     }
 
     const handoff = skill.argumentKind === 'handoff' ? parseHandoff(argsPath) : null;
@@ -184,7 +170,7 @@ async function main(): Promise<void> {
           });
         }
       }
-      drainAndExitAllow();
+      exitAllow();
     }
 
     const dispatch = argsPath ? resolveDispatchByWindowKey(normalizeRepoRelative(argsPath)) : null;
@@ -210,7 +196,7 @@ async function main(): Promise<void> {
           toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined
         }
       });
-      drainAndExitAllow();
+      exitAllow();
     }
 
     completeDispatch(dispatch, {
@@ -223,7 +209,7 @@ async function main(): Promise<void> {
     emit('ERROR', 'posttool-skill', `Hook error: ${(error as Error).message}`, { stack: (error as Error).stack });
   }
 
-  drainAndExitAllow();
+  exitAllow();
 }
 
 main();

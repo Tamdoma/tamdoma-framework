@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { normalizeRoute, PageMapError, readPageMap, type PageMapEntry } from '../../_shared/libraries/page-map/index.js';
 import { ChangelogHalt, haltCodes } from './lib/halt-codes';
 import { normalizeRepoPath, readHandoff, uniqueSorted, type ChangeClaim, type HandoffEnvelope, type ProofResult } from './lib/types';
 import { deriveCanonicalDomain } from './derive-canonical';
@@ -11,7 +12,8 @@ export function applyAndCheckLinks(handoff: HandoffEnvelope, claims: ChangeClaim
   const canonicalDomain = linkRequired ? deriveCanonicalDomain(handoff) : undefined;
   if (linkRequired && canonicalDomain === undefined) throw new ChangelogHalt(haltCodes.canonicalDomainMissing, 'links require canonical_domain or deploy-derived canonical host');
   const linkedClaims = claims.map((claim) => applyLink(handoff, claim, canonicalDomain));
-  for (const claim of linkedClaims) checkClaimLink(claim, canonicalDomain, proof);
+  const pageMapEntries = linkedClaims.some((claim) => claim.url !== undefined) ? readLinkedPageMap(proof.workspaceRoot) : [];
+  for (const claim of linkedClaims) checkClaimLink(claim, canonicalDomain, proof, pageMapEntries);
   return {
     claims: linkedClaims,
     ...(canonicalDomain === undefined ? {} : { canonicalDomain }),
@@ -27,7 +29,16 @@ function applyLink(handoff: HandoffEnvelope, claim: ChangeClaim, canonicalDomain
   return { ...claim, url };
 }
 
-function checkClaimLink(claim: ChangeClaim, canonicalDomain: string | undefined, proof: ProofResult): void {
+function readLinkedPageMap(workspaceRoot: string): PageMapEntry[] {
+  try {
+    return readPageMap(workspaceRoot);
+  } catch (error) {
+    if (error instanceof PageMapError) throw new ChangelogHalt(error.code, error.message);
+    throw error;
+  }
+}
+
+function checkClaimLink(claim: ChangeClaim, canonicalDomain: string | undefined, proof: ProofResult, pageMapEntries: PageMapEntry[]): void {
   if (claim.url === undefined) return;
   let parsed: URL;
   try {
@@ -36,19 +47,12 @@ function checkClaimLink(claim: ChangeClaim, canonicalDomain: string | undefined,
     throw new ChangelogHalt(haltCodes.malformedLink, claim.url);
   }
   if (canonicalDomain === undefined || parsed.host !== canonicalDomain) throw new ChangelogHalt(haltCodes.nonCanonicalLink, claim.url);
-  const pageCandidates = pageRouteCandidates(parsed.pathname);
+  const linkRoute = normalizeRoute(parsed.pathname);
+  const entry = pageMapEntries.find((candidate) => normalizeRoute(candidate.route) === linkRoute);
+  if (entry === undefined) throw new ChangelogHalt(haltCodes.linkUnmappedToChangedPage, `${claim.id}:${parsed.pathname}`);
   const changedClaimFiles = uniqueSorted([...claim.sourceFiles, ...proof.changedFiles].map(normalizeRepoPath));
-  const mapsToChangedPage = pageCandidates.some((file) => changedClaimFiles.includes(file));
+  const mapsToChangedPage = entry.sources.map(normalizeRepoPath).some((file) => changedClaimFiles.includes(file));
   if (!mapsToChangedPage) throw new ChangelogHalt(haltCodes.linkUnmappedToChangedPage, `${claim.id}:${parsed.pathname}`);
-}
-
-function pageRouteCandidates(pathname: string): string[] {
-  const normalizedRoute = pathname.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
-  const route = normalizedRoute.length === 0 ? 'index' : normalizedRoute;
-  const extensions = ['astro', 'md', 'mdx'];
-  const directFiles = extensions.map((extension) => `src/pages/${route}.${extension}`);
-  const indexFiles = route === 'index' ? [] : extensions.map((extension) => `src/pages/${route}/index.${extension}`);
-  return [...directFiles, ...indexFiles];
 }
 
 function absoluteUrl(rawLink: string, canonicalDomain: string | undefined): string {

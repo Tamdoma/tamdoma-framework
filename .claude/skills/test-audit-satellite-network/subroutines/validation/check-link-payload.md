@@ -2,7 +2,7 @@
 name: validation/check-link-payload
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
-description: Validate configured client link placements.
+description: Compare the planned client-link set against rendered per-route counts.
 inputs:
   required:
   - key: site_root
@@ -19,19 +19,24 @@ inputs:
 
 ## Purpose
 
-Confirm the built site contains the configured client-link placements.
+Confirm the built site renders exactly the client links the 0.2.0 link plan places, and nothing else on the client domain.
 
 ## Inputs
 
 - `04-content/link-plan.json`
+- `03-ia/sitemap.json`
 - `07-build/dist/**/*.html`
 - `satellite-network-config.json`
 
 ## Steps
 
 1. Run `scripts/check-link-payload.ts` with the handoff path.
-2. Count expected body and footer client links.
-3. Halt when any configured placement is absent.
+2. Count, on every sitemap route, each `<a>` whose host equals `client_url` host or is a subdomain of it (repeats included).
+3. Apply the `site_placement` rule per route:
+   - `footer`: every route exactly one client anchor inside `<footer>` with the planned `anchor_text`.
+   - `home`: the homepage route exactly one client anchor outside `<footer>`, all other routes zero.
+   - `rank`: the `rank_topn_slug` route exactly one client anchor inside the first `<li>` of the numbered `ranked-list` section with the planned anchor text, all other routes zero.
+4. Halt when the rendered set differs from the planned set; the check details name the site and every offending route (missing, extra, wrong position, or wrong anchor text).
 
 ## Outputs
 

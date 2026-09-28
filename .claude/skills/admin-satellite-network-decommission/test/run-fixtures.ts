@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 
-import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { runTeardown, TeardownHalt } from "../scripts/teardown-core";
+import { treeHash } from "../../_shared/libraries/tree-hash";
 import tearDownReportSchema from "../kit/tear-down-report.schema.json";
 
 interface CaseResult {
@@ -38,6 +39,32 @@ const fileExists = async (filePath: string): Promise<boolean> =>
 
 const canonicalRepoPath = (filePath: string): string =>
   `/${path.relative(process.cwd(), path.resolve(filePath)).replace(/\\/g, "/")}`;
+
+const stripTags = (html: string): string => html.replace(/<[^>]*>/g, "");
+
+const workCopies = async (tmpRoot: string, siteId: string): Promise<readonly string[]> => {
+  const entries = await readdir(tmpRoot, { withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(`shutdown-${siteId}-`))
+    .map((entry) => path.join(tmpRoot, entry.name))
+    .sort();
+};
+
+const withCaseTmp = async <T>(caseRoot: string, run: () => Promise<T>): Promise<T> => {
+  const tmpRoot = path.join(caseRoot, "tmp");
+  await mkdir(tmpRoot, { recursive: true });
+  const prior = process.env.TMPDIR;
+  process.env.TMPDIR = tmpRoot;
+  try {
+    return await run();
+  } finally {
+    if (prior === undefined) {
+      delete process.env.TMPDIR;
+    } else {
+      process.env.TMPDIR = prior;
+    }
+  }
+};
 
 const resetCase = async (name: string): Promise<{ readonly networkRoot: string; readonly archiveRoot: string; readonly logPath: string }> => {
   const root = path.join(tempRoot, name);
@@ -91,7 +118,7 @@ const pass = async (name: string, tier: "tier1" | "tier2", run: TestRun): Promis
 };
 
 const stage1 = async (name: string): Promise<{ readonly networkRoot: string; readonly archiveRoot: string; readonly logPath: string }> =>
-  runWithInputs(name, { action: "stage_1", confirm: true, now: fixtureNow });
+  runWithInputs(name, { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true });
 
 const stage2 = async (name: string, networkRoot: string, archiveRoot: string, logPath: string, extras: Record<string, string | number | boolean | undefined> = {}): Promise<void> => {
   const filePath = await handoffPath(path.dirname(logPath), {
@@ -106,13 +133,13 @@ const stage2 = async (name: string, networkRoot: string, archiveRoot: string, lo
 };
 
 const mutateLinkPlanVersion = async (networkRoot: string): Promise<void> => {
-  const filePath = path.join(networkRoot, "sites", "site-a", "04-content", "link-plan.json");
+  const filePath = path.join(networkRoot, "sites", "site-1", "04-content", "link-plan.json");
   const plan = await readJson<Record<string, string>>(filePath);
   await writeJson(filePath, { ...plan, schema_version: "9.9.9" });
 };
 
 const removeDeployLogs = async (networkRoot: string): Promise<void> => {
-  for (const siteId of ["site-a", "site-b", "site-c"]) {
+  for (const siteId of ["site-1", "site-2", "site-3"]) {
     await rm(path.join(networkRoot, "sites", siteId, "09-deploy", "deploy_log.json"), { force: true });
   }
 };
@@ -120,21 +147,13 @@ const removeDeployLogs = async (networkRoot: string): Promise<void> => {
 const readLedger = async (networkRoot: string): Promise<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }> =>
   readJson<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }>(path.join(networkRoot, "ledger.json"));
 
-const writeWorkerDeployCredentials = async (networkRoot: string, siteId: string): Promise<void> => {
-  const deployLogPath = path.join(networkRoot, "sites", siteId, "09-deploy", "deploy_log.json");
-  const deployLog = await readJson<Record<string, unknown>>(deployLogPath);
-  await writeJson(deployLogPath, {
-    ...deployLog,
-    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-    cf_api_token_env: "CF_TEST_API_TOKEN",
-  });
-};
-
 const run = async (): Promise<readonly CaseResult[]> => {
   await rm(tempRoot, { recursive: true, force: true });
   await mkdir(tempRoot, { recursive: true });
   process.env.TAMDOMA_TEARDOWN_FIXTURE_MODE = "1";
-  process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT = path.join(peerMockRoot, "deployer-mock.ts");
+  process.env.CF_TEST_ACCOUNT_ID = "acc-1";
+  process.env.CF_TEST_API_TOKEN = "test-token";
+  delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
   process.env.TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT = path.join(peerMockRoot, "domain-purchaser-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT = path.join(peerMockRoot, "cf-pages-archive-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT = path.join(peerMockRoot, "cf-workers-delete-mock.ts");
@@ -142,7 +161,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
   process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(tempRoot, "browser-core.jsonl");
   const results: CaseResult[] = [];
 
-  results.push(await pass("legacy Pages tear-down report schema remains valid", "tier1", async () => {
+  results.push(await pass("Pages tear-down report schema remains valid", "tier1", async () => {
     const valid = ajv.validate(tearDownReportSchema, {
       _schema_version: "1.0.0",
       network_id: "teardown-fixture",
@@ -154,22 +173,22 @@ const run = async (): Promise<readonly CaseResult[]> => {
       completed_at: fixtureLater,
       expected_ranking_impact_window_days: { value: 45, source: "research_default" },
       sites: [{
-        site_id: "site-a",
+        site_id: "site-1",
         link_removed: true,
         link_removed_at: fixtureNow,
-        deploy_log_path: "sites/site-a/09-deploy/deploy_log.json",
+        deploy_log_path: "sites/site-1/09-deploy/deploy_log.json",
       }],
       domains: [{
-        site_id: "site-a",
-        domain: "site-a.example.test",
-        purchase_id: "purchase-site-a",
+        site_id: "site-1",
+        domain: "site-1.example.test",
+        purchase_id: "purchase-site-1",
         retirement_mode: "let_expire",
         auto_renew_status: "unknown",
         warning: null,
       }],
       cf_pages_projects: [{
-        site_id: "site-a",
-        project_name: "teardown-fixture-site-a",
+        site_id: "site-1",
+        project_name: "teardown-fixture-site-1",
         operations: [{
           operation: "rename_project",
           status: "succeeded",
@@ -196,7 +215,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
 
   results.push(await expectHalt("missing confirm", "MISSING_CONFIRM", async () => {
     const paths = await resetCase("missing-confirm");
-    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
     await runTeardown(filePath);
   }));
 
@@ -204,7 +223,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
     const prior = process.env.TAMDOMA_TEARDOWN_FIXTURE_MODE;
     delete process.env.TAMDOMA_TEARDOWN_FIXTURE_MODE;
     const paths = await resetCase("fixture-env");
-    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
     try {
       await runTeardown(filePath);
     } finally {
@@ -215,37 +234,36 @@ const run = async (): Promise<readonly CaseResult[]> => {
   results.push(await expectHalt("schema version skew", "LINK_PLAN_SCHEMA_UNSUPPORTED", async () => {
     const paths = await resetCase("schema-skew");
     await mutateLinkPlanVersion(paths.networkRoot);
-    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
     await runTeardown(filePath);
   }));
 
   results.push(await expectHalt("live verify failure simulation", "LIVE_VERIFY_FAILED", async () => {
-    await runWithInputs("live-verify-failure", { action: "stage_1", confirm: true, now: fixtureNow, simulate_live_verify_failure: true });
+    await runWithInputs("live-verify-failure", { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true, simulate_live_verify_failure: true });
   }));
 
-  results.push(await expectHalt("default stage 1 deployer entrypoint", "CONNECTOR_FAILED", async () => {
+  results.push(await pass("default stage 1 deployer entrypoint succeeds", "tier1", async () => {
     const paths = await resetCase("default-stage1-deployer-entrypoint");
-    const prior = process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
-    delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
-    let stage1Error: Error | undefined;
-    try {
-      const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+    const caseRoot = path.dirname(paths.logPath);
+    const liveDist = path.join(paths.networkRoot, "sites", "site-1", "07-build", "dist");
+    const liveDistHashBefore = await treeHash(liveDist, []);
+    const liveOriginalHtml = await readFile(path.join(liveDist, "index.html"), "utf8");
+    await withCaseTmp(caseRoot, async () => {
+      const filePath = await handoffPath(caseRoot, { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
       await runTeardown(filePath);
-    } catch (error) {
-      stage1Error = error instanceof Error ? error : new Error("stage 1 threw a non-error value");
-    } finally {
-      if (prior === undefined) {
-        delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
-      } else {
-        process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT = prior;
-      }
-    }
-    const ledger = await readJson<{ readonly tear_down_state: string }>(path.join(paths.networkRoot, "ledger.json"));
-    assert(ledger.tear_down_state === "stage_1_running", "default deployer entrypoint should fail after stage_1_running");
-    assert(stage1Error instanceof TeardownHalt, "stage 1 should halt with TeardownHalt");
-    const entrypoint = stage1Error.context.entrypoint;
-    assert(typeof entrypoint === "string" && entrypoint.endsWith(path.join("dev-cf-pages-deploy", "scripts", "run-per-site.ts")), "halt context should name the default deployer entrypoint");
-    throw stage1Error;
+    });
+    const ledger = await readLedger(paths.networkRoot);
+    assert(ledger.tear_down_state === "cooldown", "default deployer entrypoint should reach cooldown");
+    const receipt = await readJson<{ readonly link_removed: boolean; readonly link_removed_at: string | null }>(path.join(paths.networkRoot, "sites", "site-1", "09-deploy", "deploy_log.json"));
+    assert(receipt.link_removed === true, "receipt should record link_removed true");
+    assert(receipt.link_removed_at !== null, "receipt should record a link_removed_at timestamp");
+    const copies = await workCopies(path.join(caseRoot, "tmp"), "site-1");
+    assert(copies.length === 1, "dry run should keep exactly one shutdown-site-1 work copy");
+    const workHtml = await readFile(path.join(copies[0], "dist", "index.html"), "utf8");
+    assert(workHtml.includes('href="https://client.example/"') === false, "work copy should have no client anchor href");
+    assert(workHtml.includes("Client Example"), "work copy should keep the visible anchor text");
+    assert(stripTags(workHtml) === stripTags(liveOriginalHtml), "work copy text should equal the live original with tags stripped");
+    assert(await treeHash(liveDist, []) === liveDistHashBefore, "live dist bytes should be unchanged");
   }));
 
   results.push(await pass("stage 1 happy path and snapshot immutability", "tier1", async () => {
@@ -254,7 +272,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
     assert(ledger.tear_down_state === "cooldown", "stage 1 should enter cooldown");
     const manifest = await readFile(path.join(ledger.tear_down_archive_path, "manifest.snapshot.sha256"), "utf8");
     assert(manifest.includes("network-config.json"), "manifest should include network config");
-    assert(manifest.includes("sites/site-a/public/index.html"), "manifest should include site html");
+    assert(manifest.includes("sites/site-1/07-build/dist/index.html"), "manifest should include site html");
   }));
 
   results.push(await pass("canonical handoff root and log path fields", "tier1", async () => {
@@ -263,6 +281,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
       action: "stage_1",
       confirm: true,
       now: fixtureNow,
+      dry_run: true,
       network_root: canonicalRepoPath(paths.networkRoot),
       archive_root: canonicalRepoPath(paths.archiveRoot),
     }, canonicalRepoPath(paths.logPath));
@@ -281,34 +300,43 @@ const run = async (): Promise<readonly CaseResult[]> => {
 
   results.push(await pass("connector handoff shape smoke", "tier2", async () => {
     const paths = await stage1("connector-shape");
+    const configPath = path.join(paths.networkRoot, "network-config.json");
+    const config = await readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+    const site3 = { ...config.sites[2] };
+    delete site3.hosting_platform;
+    config.sites[2] = { ...site3, cf_pages_project: "teardown-fixture-site-3" };
+    await writeJson(configPath, config);
     await stage2("connector-shape", paths.networkRoot, paths.archiveRoot, paths.logPath);
     const ledger = await readLedger(paths.networkRoot);
     const handoffRoot = path.join(ledger.tear_down_archive_path, "_handoffs");
-    const deployHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly public_path: string } }>(path.join(handoffRoot, "deploy-link-removed__site-a.json"));
-    const domainHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly purchase_log_path: string } }>(path.join(handoffRoot, "retire-domain__site-a.json"));
-    const archiveHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly project_name: string } }>(path.join(handoffRoot, "archive-cf-pages-project__site-a.json"));
-    assert(deployHandoff.inputs.mode === "link-removal-only" && deployHandoff.inputs.public_path.endsWith(path.join("public", "index.html")), "deployer handoff should use link-removal-only mode");
+    const deployHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly routes: readonly { readonly route_path: string }[]; readonly site_root: string; readonly public_path?: string } }>(path.join(handoffRoot, "deploy-link-removed__site-1.json"));
+    const domainHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly purchase_log_path: string } }>(path.join(handoffRoot, "retire-domain__site-1.json"));
+    const archiveHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly project_name: string } }>(path.join(handoffRoot, "archive-cf-pages-project__site-3.json"));
+    assert(deployHandoff.inputs.mode === "link-removal-only", "deployer handoff should use link-removal-only mode");
+    assert(deployHandoff.inputs.routes.length === 3, "deployer handoff should carry three normalized routes");
+    assert(deployHandoff.inputs.site_root.endsWith(path.join("sites", "site-1")), "deployer handoff should carry the site root");
+    assert("public_path" in deployHandoff.inputs === false, "deployer handoff should not carry public_path");
     assert(domainHandoff.inputs.mode === "retire-domain" && domainHandoff.inputs.purchase_log_path.endsWith(path.join("08-domain", "purchase_log.json")), "domain handoff should reference purchase log");
-    assert(archiveHandoff.inputs.mode === "archive-project" && archiveHandoff.inputs.project_name.length > 0, "archive handoff should name the legacy Pages project");
+    assert(archiveHandoff.inputs.mode === "archive-project" && archiveHandoff.inputs.project_name.length > 0, "archive handoff should name the Pages project");
   }));
 
   results.push(await pass("mixed platform stage 2 dispatch", "tier2", async () => {
     const paths = await stage1("mixed-platform-stage2");
     const configPath = path.join(paths.networkRoot, "network-config.json");
     const config = await readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
-    config.sites[1] = {
-      ...config.sites[1],
-      hosting_platform: "cloudflare_workers",
-      cf_worker_name: "teardown-fixture-site-b-worker",
-    };
+    const site3 = { ...config.sites[2] };
+    delete site3.hosting_platform;
+    config.sites[2] = { ...site3, cf_pages_project: "teardown-fixture-site-3" };
+    const site2WorkerName = config.sites[1].cf_worker_name;
+    assert(typeof site2WorkerName === "string" && site2WorkerName.length > 0, "site-2 worker name should come from network config");
     await writeJson(configPath, config);
-    await writeWorkerDeployCredentials(paths.networkRoot, "site-b");
     await stage2("mixed-platform-stage2", paths.networkRoot, paths.archiveRoot, paths.logPath);
     const ledger = await readLedger(paths.networkRoot);
-    const report = await readJson<{ cf_pages_projects: Array<{ hosting_platform: string; worker_name: string | null; project_name: string | null }> }>(path.join(ledger.tear_down_archive_path, "tear-down-report.json"));
-    const handoff = await readJson<{ inputs: { cf_account_id_env: string; cf_api_token_env: string } }>(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-b.json"));
-    assert(report.cf_pages_projects.some((entry) => entry.hosting_platform === "cloudflare_workers" && entry.worker_name === "teardown-fixture-site-b-worker"), "report should include Worker deletion row");
-    assert(await fileExists(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-b.json")), "stage 2 should write Worker delete handoff");
+    const report = await readJson<{ cf_pages_projects: Array<{ site_id: string; hosting_platform: string; worker_name: string | null; project_name: string | null }> }>(path.join(ledger.tear_down_archive_path, "tear-down-report.json"));
+    const handoff = await readJson<{ inputs: { cf_account_id_env: string; cf_api_token_env: string } }>(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-2.json"));
+    assert(report.cf_pages_projects.some((entry) => entry.hosting_platform === "cloudflare_workers" && entry.site_id === "site-2" && entry.worker_name === site2WorkerName), "report should include a Workers row for site-2 with its configured worker name");
+    assert(report.cf_pages_projects.some((entry) => entry.hosting_platform === "cloudflare_pages" && entry.site_id === "site-3"), "report should include an archive row for site-3");
+    assert(await fileExists(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-2.json")), "stage 2 should write Worker delete handoff");
     assert(handoff.inputs.cf_account_id_env === "CF_TEST_ACCOUNT_ID" && handoff.inputs.cf_api_token_env === "CF_TEST_API_TOKEN", "Worker delete handoff should carry deploy credential env names");
   }));
 
@@ -328,11 +356,23 @@ const run = async (): Promise<readonly CaseResult[]> => {
 
   results.push(await expectHalt("stage 2 retryable failure", "STAGE_2_FAILED", async () => {
     const paths = await stage1("stage2-failure");
+    const configPath = path.join(paths.networkRoot, "network-config.json");
+    const config = await readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+    const site3 = { ...config.sites[2] };
+    delete site3.hosting_platform;
+    config.sites[2] = { ...site3, cf_pages_project: "teardown-fixture-site-3" };
+    await writeJson(configPath, config);
     await stage2("stage2-failure", paths.networkRoot, paths.archiveRoot, paths.logPath, { simulate_stage2_failure: true });
   }, "tier2"));
 
   results.push(await expectHalt("cf archive partial failure", "STAGE_2_FAILED", async () => {
     const paths = await stage1("archive-partial-failure");
+    const configPath = path.join(paths.networkRoot, "network-config.json");
+    const config = await readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+    const site3 = { ...config.sites[2] };
+    delete site3.hosting_platform;
+    config.sites[2] = { ...site3, cf_pages_project: "teardown-fixture-site-3" };
+    await writeJson(configPath, config);
     await stage2("archive-partial-failure", paths.networkRoot, paths.archiveRoot, paths.logPath, { simulate_archive_partial_failure: true });
   }, "tier2"));
 
@@ -424,32 +464,43 @@ const run = async (): Promise<readonly CaseResult[]> => {
     const rightLedger = await readLedger(right.networkRoot);
     const leftManifest = await readFile(path.join(leftLedger.tear_down_archive_path, "manifest.snapshot.sha256"), "utf8");
     const rightManifest = await readFile(path.join(rightLedger.tear_down_archive_path, "manifest.snapshot.sha256"), "utf8");
-    assert(leftManifest === rightManifest, "manifest should be byte-identical for the same fixture network");
+    const stripReadme = (m: string): string => m.split("\n").filter((l) => l.endsWith("  README.md") === false).join("\n");
+    assert(stripReadme(leftManifest) === stripReadme(rightManifest), "manifest should be byte-identical for the same fixture network aside from the README timestamps");
     assert(leftManifest.includes("\\") === false, "manifest should not contain Windows path separators");
   }));
 
   results.push(await pass("abort during cooldown with restore", "tier2", async () => {
-    const paths = await stage1("abort-restore");
-    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "abort", restore_link: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
-    await runTeardown(filePath);
+    const paths = await resetCase("abort-restore");
+    const caseRoot = path.dirname(paths.logPath);
+    const { stage1ArchivePath, before } = await withCaseTmp(caseRoot, async () => {
+      const stage1Path = await handoffPath(caseRoot, { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+      await runTeardown(stage1Path);
+      const stage1Ledger = await readLedger(paths.networkRoot);
+      const stage1Copies = await workCopies(path.join(caseRoot, "tmp"), "site-1");
+      const abortPath = await handoffPath(caseRoot, { action: "abort", restore_link: true, dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+      await runTeardown(abortPath);
+      return { stage1ArchivePath: stage1Ledger.tear_down_archive_path, before: stage1Copies };
+    });
     const ledger = await readLedger(paths.networkRoot);
     assert(ledger.tear_down_state === "aborted", "abort should update ledger");
-    const html = await readFile(path.join(paths.networkRoot, "sites", "site-a", "public", "index.html"), "utf8");
-    assert(html.includes("CLIENT-LINK-SIGNATURE"), "restore should redeploy original payload");
-    const restoreHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly restore_source_path: string } }>(path.join(ledger.tear_down_archive_path, "_handoffs", "restore-link__site-a.json"));
-    assert(restoreHandoff.inputs.mode === "restore-link" && restoreHandoff.inputs.restore_source_path.includes("snapshot"), "restore should use deployer handoff with snapshot source");
-    const deployLog = await readJson<{ readonly mode: string; readonly link_removed: boolean }>(path.join(paths.networkRoot, "sites", "site-a", "09-deploy", "deploy_log.json"));
-    assert(deployLog.mode === "restore-link" && deployLog.link_removed === false, "restore deploy log should record restored link state");
+    const fresh = (await workCopies(path.join(caseRoot, "tmp"), "site-1")).filter((copy) => before.includes(copy) === false);
+    assert(fresh.length === 1, "abort restore should keep exactly one new shutdown-site-1 work copy");
+    const snapshotDist = path.join(stage1ArchivePath, "snapshot", "sites", "site-1", "07-build", "dist");
+    assert(await treeHash(path.join(fresh[0], "dist"), []) === await treeHash(snapshotDist, []), "restored work copy tree hash should equal the snapshot dist tree hash");
+    const restoreHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly restore_source_dist: string } }>(path.join(stage1ArchivePath, "_handoffs", "restore-link__site-1.json"));
+    assert(restoreHandoff.inputs.mode === "restore-link" && restoreHandoff.inputs.restore_source_dist.includes("snapshot"), "restore should use deployer handoff with snapshot source");
+    const receipt = await readJson<{ readonly link_removed: boolean; readonly link_removed_at: string | null }>(path.join(paths.networkRoot, "sites", "site-1", "09-deploy", "deploy_log.json"));
+    assert(receipt.link_removed === false && receipt.link_removed_at === null, "receipt should record restored link state");
   }));
 
   results.push(await pass("abort during cooldown without restore", "tier2", async () => {
     const paths = await stage1("abort-no-restore");
     const stage1Ledger = await readLedger(paths.networkRoot);
-    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "abort", network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "abort", dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
     await runTeardown(filePath);
     const ledger = await readLedger(paths.networkRoot);
     assert(ledger.tear_down_state === "aborted", "abort should update ledger without restore");
-    assert(await fileExists(path.join(stage1Ledger.tear_down_archive_path, "_handoffs", "restore-link__site-a.json")) === false, "default abort should not invoke restore deployer");
+    assert(await fileExists(path.join(stage1Ledger.tear_down_archive_path, "_handoffs", "restore-link__site-1.json")) === false, "default abort should not invoke restore deployer");
   }));
 
   results.push(await pass("cancel pending without deploy logs", "tier2", async () => {
@@ -464,7 +515,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
   results.push(await expectHalt("double tear-down archived refusal", "NETWORK_ALREADY_ARCHIVED", async () => {
     const paths = await resetCase("double-teardown");
     await writeJson(path.join(paths.networkRoot, "ledger.json"), { network_id: "teardown-fixture-2026-q2", tear_down_state: "archived" });
-    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
+    const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, dry_run: true, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
     await runTeardown(filePath);
   }));
 

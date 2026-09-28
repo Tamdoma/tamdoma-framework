@@ -33,6 +33,23 @@ interface CaseResult {
 interface FixtureLedger {
   current_state: string;
   sites: Array<{ current_state: string }>;
+  phase_log: FixturePhaseLogEntry[];
+}
+
+interface FixturePhaseLogEntry {
+  phase: string;
+  site_id: string;
+  started_at: string;
+  completed_at: string | null;
+  status: string;
+  input_hash: string;
+  output_hash: string;
+  deliverables: string[];
+  error: string | null;
+}
+
+function phaseEntry(siteId: string, phase: string, status: string, error: string | null): FixturePhaseLogEntry {
+  return { phase, site_id: siteId, started_at: '2026-05-10T00:00:00.000Z', completed_at: '2026-05-10T01:00:00.000Z', status, input_hash: 'in', output_hash: 'out', deliverables: [], error };
 }
 
 function writeText(path: string, value: string): void {
@@ -94,14 +111,13 @@ function reset(siteCount = 10): void {
 
 function writeConfig(siteCount: number): void {
   writeJson(join(networkRoot, 'network-config.json'), {
-    _schema_version: '0.5.0',
+    _schema_version: '0.6.0',
     network_id: networkId,
     package: { size: siteCount <= 5 ? 5 : siteCount <= 10 ? 10 : 15, tier: 'standard' },
     client: { name: 'Fixture Client', industry: 'roofing', source: 'manual', primary_site: 'https://client.example/', target_offer: 'roof repair' },
     geography: { country: 'US', region: 'CA', city: 'Fresno', service_area: ['Fresno'] },
     strategy: { network_theme: 'local roofing', site_type_distribution: { partner_business: siteCount, info_or_blog: 0, review_or_comparison: 0, local_qa: 0 }, authority_linking: 'client_only', approval_mode: 'network' },
-    link_payload_config: { body_link_rate_per_site: 0.4, body_link_excluded_kinds: ['home'] },
-    anchor_distribution: { branded: 0.6, partial_match: 0.25, naked: 0.1, exact_match: 0.05 },
+    anchor_distribution: { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 },
     cross_link_mode: 'mesh',
     body_link_target_unsatisfied_policy: 'halt',
     dilutor_count_range: { min: 2, max: 4 },
@@ -394,8 +410,71 @@ function run(): CaseResult[] {
   results.push({ name: 'REVIEW_STALE_MARKING', status: staleHtml.includes('<dd>stale</dd>') ? 'pass' : 'fail' });
 
   reset();
-  const legacyHtml = runDryRun(handoff({ mode: 'dry-run' }));
-  results.push({ name: 'LEGACY_NETWORK_NO_REVIEW', status: legacyHtml.includes('no rendered review recorded') ? 'pass' : 'fail' });
+  const frozenHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'FROZEN_NETWORK_NO_REVIEW', status: frozenHtml.includes('no rendered review recorded') ? 'pass' : 'fail' });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', '08-audit', 'failed', 'AUDIT_HALT_CODE'),
+      phaseEntry('site-1', '08-audit', 'completed', null)
+    ];
+  });
+  const repairedSite = gatherNetworkState(handoff()).sites[0];
+  results.push({
+    name: 'REPAIRED_AUDIT_NO_HALT',
+    status: repairedSite !== undefined && repairedSite.halt_reason === null && repairedSite.next_recommended_action !== 'Resolve halt reason' ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => { ledger.sites[0].current_state = 'audited'; });
+  const auditedHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  const auditedSite = gatherNetworkState(handoff()).sites[0];
+  results.push({
+    name: 'AUDITED_APPROVAL_ACTION',
+    status: auditedSite?.next_recommended_action === 'Await operator approval: /admin-satellite-approve fixture-network-2026-q2' && auditedHtml.includes('Await operator approval: /admin-satellite-approve fixture-network-2026-q2') ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.current_state = 'approved';
+    ledger.sites[0].current_state = 'audited';
+  });
+  const approvedHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  const approvedSite = gatherNetworkState(handoff()).sites[0];
+  results.push({
+    name: 'APPROVED_NETWORK_POST_ACTION',
+    status: approvedSite?.next_recommended_action === 'Proceed to domain purchase and deploy' && approvedHtml.includes('Proceed to domain purchase and deploy') && !approvedHtml.includes('Await operator approval: /admin-satellite-approve fixture-network-2026-q2') ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'site-render', 'failed', 'STALE_HALT_CODE'),
+      phaseEntry('site-1', '08-audit', 'failed', 'AUDIT_HALT_CODE'),
+      phaseEntry('site-1', 'site-render', 'completed', null)
+    ];
+  });
+  const unrelatedHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  const unrelatedSite = gatherNetworkState(handoff()).sites[0];
+  results.push({
+    name: 'UNRELATED_PHASE_KEEPS_HALT',
+    status: unrelatedSite?.halt_reason === 'AUDIT_HALT_CODE' && unrelatedHtml.includes('AUDIT_HALT_CODE') ? 'pass' : 'fail'
+  });
+
+  reset();
+  updateLedger((ledger) => {
+    ledger.phase_log = [
+      phaseEntry('site-1', 'site-render', 'failed', 'STALE_HALT_CODE'),
+      phaseEntry('site-1', 'site-render', 'completed', null),
+      phaseEntry('site-1', '08-audit', 'failed', 'LATEST_AUDIT_CODE')
+    ];
+  });
+  const latestSite = gatherNetworkState(handoff()).sites[0];
+  results.push({
+    name: 'LATEST_AUDIT_FAILED_SHOWS_CODE',
+    status: latestSite?.halt_reason === 'LATEST_AUDIT_CODE' && latestSite?.next_recommended_action === 'Resolve halt reason' ? 'pass' : 'fail'
+  });
 
   {
     const scanned = [

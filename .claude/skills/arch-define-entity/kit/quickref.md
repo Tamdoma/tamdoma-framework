@@ -10,7 +10,7 @@ Default-loaded context for `arch-define-entity`. The skill produces one determin
 ## Execution Contract
 
 1. Read handoff JSON from `$ARGUMENTS`.
-2. Require `handoff.inputs.niche`, `geography`, `site_type`, `seed`, and `archetype_blacklist`.
+2. Require `handoff.inputs.niche`, `geography`, `site_type`, `seed`, `archetype_blacklist`, and `identity_blacklist`.
 3. Require `handoff.outputs.persona_path` and `handoff.outputs.log_path`.
 4. Invoke `scripts/generate-persona.ts` with the handoff path.
 5. Verify output and log paths exist.
@@ -18,11 +18,11 @@ Default-loaded context for `arch-define-entity`. The skill produces one determin
 
 ## Determinism Contract
 
-The core seed is `sha256(niche|geography|site_type|seed|canonical_blacklist)`. The persona id is `sha256(niche|geography|site_type|seed|brand_archetype|temperament).slice(0,16)`, deliberately excluding the blacklist. Output keys are written in fixed order through one object literal and `JSON.stringify(persona, null, 2)`.
+The core seed is `sha256(niche|geography|site_type|seed|canonical_blacklist)`. The identity seed is `sha256(niche|geography|site_type|seed|canonical_identity_blacklist)` and draws one record from `data/editorial-identities.json` (20 records, `ed-NN` ids). The persona id is `sha256(niche|geography|site_type|seed|brand_archetype|temperament).slice(0,16)`, deliberately excluding both blacklists. Output is `_schema_version` 1.1.0; keys are written in fixed order through one object literal and `JSON.stringify(persona, null, 2)`, ending with the required `editorial_identity` record (`identity_id`, `site_reason`, `topic_focus`, `research_method`, `voice`).
 
 ## Override Semantics
 
-`archetype_blacklist` is an array of `{brand_archetype, temperament}` cells. Automatic selection excludes blacklisted cells and halts with `all_cells_blacklisted` when no cell remains. A full or partial `archetype_override` bypasses the blacklist; partial override picks one of all three temperaments for that base archetype deterministically.
+`archetype_blacklist` is an array of `{brand_archetype, temperament}` cells. Automatic selection excludes blacklisted cells and halts with `all_cells_blacklisted` when no cell remains. `identity_blacklist` is an array of pool ids (`ed-NN`); the draw excludes blacklisted records and halts `identity_pool_exhausted` when none remain. A full or partial `archetype_override` bypasses the persona blacklist; partial override picks one of all three temperaments for that base archetype deterministically.
 
 ## Universal Bans
 
@@ -54,6 +54,8 @@ The dependency check is not part of default verification until Leaf 9 publishes 
 - `invalid_site_type`: the site type is outside the v1 enum.
 - `invalid_archetype_override`: override values are outside the 8-by-3 taxonomy.
 - `all_cells_blacklisted`: automatic selection has no remaining cell.
+- `invalid_identity_blacklist`: an `identity_blacklist` entry is not a pool id.
+- `identity_pool_exhausted`: every pool record is blacklisted, so no identity can be drawn.
 - `transition_intersection_nonempty`: signature and banned transition choices overlap.
 - `persona_schema_invalid`: generated output failed schema validation.
 

@@ -24,6 +24,7 @@ import { existingSkippedDeployLog, readDomainPurchaseLog, runPreflight } from ".
 import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionToLive, updateDeployIndex } from "../subroutines/validation/post-deploy";
 
 export { updateDeployIndex } from "../subroutines/validation/post-deploy";
+export { runShutdownDeploy } from "./shutdown-core";
 
 const DEFAULT_WORKERS_COMPATIBILITY_DATE = "2026-06-14";
 
@@ -74,6 +75,8 @@ const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
 
 const pitchLiveUrl = (domain: string, targetPath: string): string => `https://${domain}${targetPath}`;
 const wranglerConfigPath = (deployDir: string): string => path.join(deployDir, "wrangler.jsonc");
+
+const isWorkersDevHost = (host: string): boolean => host.toLowerCase().endsWith(".workers.dev");
 
 const assertSatelliteHandoff = (handoff: SatelliteHandoff): SatelliteHandoff => {
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-site");
@@ -206,6 +209,17 @@ const verifyPitchArtifact = async (pitchRoot: string, targetPath: string): Promi
 
 const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun> => {
   const handoff = resolvePitchHandoffPaths(await parsePitchHandoff(handoffPath));
+  if (
+    isWorkersDevHost(handoff.inputs.target_host)
+    && handoff.inputs.target_host.toLowerCase().split(".")[0] !== handoff.inputs.target_project_name.toLowerCase()
+  ) {
+    halt(
+      "INVALID_HANDOFF",
+      "workers.dev host first label must match target_project_name",
+      "validation/pitch-preflight",
+      { target_host: handoff.inputs.target_host, target_project_name: handoff.inputs.target_project_name },
+    );
+  }
   const targetPath = normalizePitchTargetPath(handoff);
   await verifyPitchArtifact(handoff.inputs.pitch_root, targetPath);
   const account = resolvePitchAccount(handoff);
@@ -229,15 +243,15 @@ const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun>
 
 const writeWorkersWranglerConfig = async (
   outputPath: string,
-  input: { workerName: string; compatibilityDate: string; assetsDirectory: string; customDomains: string[] },
+  input: { workerName: string; compatibilityDate: string; assetsDirectory: string; customDomains: string[]; isWorkersDev: boolean },
 ): Promise<void> => {
   await mkdir(path.dirname(outputPath), { recursive: true });
   await writeFile(outputPath, `${JSON.stringify(renderWorkersStaticAssetsConfig({
     workerName: input.workerName,
     compatibilityDate: input.compatibilityDate,
     assetsDirectory: input.assetsDirectory,
-    customDomains: input.customDomains,
-    workersDev: false,
+    customDomains: input.isWorkersDev ? [] : input.customDomains,
+    workersDev: input.isWorkersDev,
   }), null, 2)}\n`);
 };
 
@@ -521,6 +535,7 @@ export const runSingleSiteDeploy = async (
       compatibilityDate: run.compatibilityDate,
       assetsDirectory: run.distPath,
       customDomains: [run.domain],
+      isWorkersDev: false,
     });
     if (networkMode && run.priorState === "live") {
       const uploadedId = await uploadWorkerVersion(run, configPath, attemptId);
@@ -703,6 +718,7 @@ export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeplo
     compatibilityDate: run.compatibilityDate,
     assetsDirectory: run.distPath,
     customDomains: [run.domain],
+    isWorkersDev: isWorkersDevHost(run.domain),
   });
   await deployWorker(run, configPath);
   const livenessCheck = await checkLiveness({ domain: run.domain, url: pitchLiveUrl(run.domain, run.targetPath), config: run.config });

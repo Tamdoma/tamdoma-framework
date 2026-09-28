@@ -288,6 +288,40 @@ function extendSite(siteRoot: string): void {
 	writeJson(planPath, plan);
 }
 
+/** Old frozen bundles validate personas against their own frozen schema; the
+ * live generator emits newer persona versions. Stage a schema-shaped copy for
+ * the render and restore the original bytes after: every field the bundle
+ * reads (persona_id, business_name, brand_archetype) survives unchanged. */
+function stagePersonasFor(versionDir: string, ctx: RunRoot): Map<string, string> {
+	const schema = readJson<{ properties: Record<string, unknown> }>(
+		join(
+			versionDir,
+			"assets",
+			".claude/skills/arch-define-entity/data/persona.schema.json",
+		),
+	);
+	const originals = new Map<string, string>();
+	for (const siteId of SITE_IDS) {
+		const personaPath = join(
+			siteRootOf(ctx, siteId),
+			"01-persona",
+			"persona.json",
+		);
+		originals.set(personaPath, readFileSync(personaPath, "utf8"));
+		const persona = readJson<Record<string, unknown>>(personaPath);
+		const shaped = Object.fromEntries(
+			Object.entries(persona).filter(
+				([key]) => key in schema.properties,
+			),
+		);
+		shaped._schema_version = (
+			schema.properties._schema_version as { const: string }
+		).const;
+		writeJson(personaPath, shaped);
+	}
+	return originals;
+}
+
 async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 	closureCheck(versionDir);
 	importCheck(versionDir);
@@ -301,7 +335,15 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 			`${version}.json`,
 		),
 	);
-	const produced = await renderAllAndHash(versionDir, ctx);
+	const personaOriginals = stagePersonasFor(versionDir, ctx);
+	let produced: Record<string, SiteExpectation>;
+	try {
+		produced = await renderAllAndHash(versionDir, ctx);
+	} finally {
+		for (const [personaPath, raw] of personaOriginals) {
+			writeFileSync(personaPath, raw);
+		}
+	}
 	for (const siteId of SITE_IDS) {
 		const expected = expectations.sites[siteId];
 		if (expected === undefined)
@@ -368,7 +410,7 @@ async function scenarioOldPin(runRoot: string): Promise<void> {
 		"design-create-design-system",
 	]);
 	await buildFixtureSites(ctx, REPO, SITE_IDS);
-	const oldDir = injectVersion(runRoot, "1.0.0", "0.9.0");
+	const oldDir = injectVersion(runRoot, "1.1.0", "0.9.0");
 	const site1 = siteRootOf(ctx, "site-1");
 	const site2 = siteRootOf(ctx, "site-2");
 	// baseline renders under the pinned old version
@@ -471,7 +513,7 @@ async function scenarioRemovedModule(runRoot: string): Promise<void> {
 	const ctx = makeRunRoot(runRoot);
 	linkOrSandboxClaude(ctx, REPO, ["dev-render-satellite"]);
 	await buildFixtureSites(ctx, REPO, SITE_IDS);
-	const oldDir = injectVersion(runRoot, "1.0.0", "0.9.0");
+	const oldDir = injectVersion(runRoot, "1.1.0", "0.9.0");
 	// remove 'hero-split' from the sandboxed current modules.json
 	const currentModules = join(
 		runRoot,
@@ -527,7 +569,17 @@ async function recordExpectations(
 	linkOrSandboxClaude(ctx, REPO, null);
 	await buildFixtureSites(ctx, REPO, SITE_IDS);
 	const versionDir = join(SKILL_DIR, "renderers", version);
-	const produced = await renderAllAndHash(versionDir, ctx);
+	// Same persona staging as verifyVersion: old frozen bundles validate
+	// against their own schema while the live generator emits newer versions.
+	const personaOriginals = stagePersonasFor(versionDir, ctx);
+	let produced: Record<string, SiteExpectation>;
+	try {
+		produced = await renderAllAndHash(versionDir, ctx);
+	} finally {
+		for (const [personaPath, raw] of personaOriginals) {
+			writeFileSync(personaPath, raw);
+		}
+	}
 	const expectations: ExpectationsFile = {
 		renderer_version: version,
 		recorded_with_bun: Bun.version,

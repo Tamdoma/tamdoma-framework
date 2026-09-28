@@ -1,0 +1,3099 @@
+{
+  "network_id": "rol-e2e-2026-q1",
+  "name_topics": [
+    {
+      "value": "Desert",
+      "source_url": "https://names.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Summit",
+      "source_url": "https://names.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Trailhead",
+      "source_url": "https://names.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Ironwood",
+      "source_url": "https://names.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Quail",
+      "source_url": "https://names.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Sonoran",
+      "source_url": "https://names.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "slug_pools": [
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-cooling-repair-0",
+      "page_kind": "topn_list",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-airflow-basics-1",
+      "page_kind": "topn_list",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-duct-guide-2",
+      "page_kind": "topn_list",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-filter-notes-3",
+      "page_kind": "topn_list",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-thermostat-tips-4",
+      "page_kind": "topn_list",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-seasonal-care-5",
+      "page_kind": "topn_list",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topn_list",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-leak-signs-0",
+      "page_kind": "comparison",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-breaker-checks-1",
+      "page_kind": "comparison",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-inspection-list-2",
+      "page_kind": "comparison",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-summer-ready-3",
+      "page_kind": "comparison",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-winter-prep-4",
+      "page_kind": "comparison",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-cooling-repair-5",
+      "page_kind": "comparison",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/comparison",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-blower-checks-0",
+      "page_kind": "topic_hub",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-vent-review-1",
+      "page_kind": "topic_hub",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-system-aging-2",
+      "page_kind": "topic_hub",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-repair-costs-3",
+      "page_kind": "topic_hub",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-service-timing-4",
+      "page_kind": "topic_hub",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-coil-cleaning-5",
+      "page_kind": "topic_hub",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/topic_hub",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "family_owned",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "luxury",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "eco",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "pragmatic",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "disruptor",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "master_practitioner",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "patient_teacher",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "field_veteran",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "juniper-coil-work-0",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "boulder-blower-checks-1",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "saguaro-vent-review-2",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "willow-system-aging-3",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "basalt-repair-costs-4",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-service-timing-5",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-coil-cleaning-6",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-warranty-terms-7",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "agate-tune-up-steps-8",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "canyon-leak-signs-9",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ridge-breaker-checks-10",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "yucca-inspection-list-11",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "paloverde-summer-ready-12",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mica-winter-prep-13",
+      "page_kind": "article",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://queries.example/slug-pools/article",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "prickly-airflow-basics-0",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://queries.example/slug-pools/about",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "ocotillo-duct-guide-1",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://queries.example/slug-pools/about",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesquite-filter-notes-2",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://queries.example/slug-pools/about",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "qa_questions": [
+    {
+      "question": "When should a monsoon-season coil cleaning happen?",
+      "slug": "monsoon-coil-cleaning-timing",
+      "group": "seasonal cooling care",
+      "source_url": "https://queries.example/hvac-questions",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "qa_topics": [
+    {
+      "value": "seasonal cooling care",
+      "source_url": "https://queries.example/hvac-topics",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "value": "Catalina Foothills",
+      "geo_key": "tucson-az",
+      "source_url": "https://maps.example/tucson-areas",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Arcadia",
+      "geo_key": "phoenix-az",
+      "source_url": "https://maps.example/phoenix-areas",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "qa_geo_scopes": [
+    {
+      "value": "Midtown",
+      "geo_key": "tucson-az",
+      "source_url": "https://maps.example/tucson-areas",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Uptown",
+      "geo_key": "phoenix-az",
+      "source_url": "https://maps.example/phoenix-areas",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "page_records": [
+    {
+      "subject": "tucson hvac installers",
+      "title": "Best Tucson HVAC Companies",
+      "slug": "tucson-hvac-installers",
+      "group": "Tucson HVAC",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "phoenix hvac installers",
+      "title": "Best Phoenix HVAC Companies",
+      "slug": "phoenix-hvac-installers",
+      "group": "Phoenix HVAC",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "mesa cooling services",
+      "title": "Best Mesa Cooling Services",
+      "slug": "mesa-cooling-services",
+      "group": "Mesa Cooling",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "chandler ac companies",
+      "title": "Best Chandler AC Companies",
+      "slug": "chandler-ac-companies",
+      "group": "Chandler AC",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "contract vs one-off ac repair",
+      "title": "Contract vs One-Off AC Repair",
+      "slug": "contract-vs-oneoff-ac",
+      "group": "Tucson HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "repair vs replace aging units",
+      "title": "Repair vs Replace Aging Units",
+      "slug": "repair-vs-replace-units",
+      "group": "Tucson HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "local vs national hvac brands",
+      "title": "Local vs National HVAC Brands",
+      "slug": "local-vs-national-brands",
+      "group": "Phoenix HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "flat-rate vs hourly billing",
+      "title": "Flat-Rate vs Hourly Billing",
+      "slug": "flatrate-vs-hourly-billing",
+      "group": "Phoenix HVAC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "ducted vs ductless cooling",
+      "title": "Ducted vs Ductless Cooling",
+      "slug": "ducted-vs-ductless-cooling",
+      "group": "Mesa Cooling",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "seasonal vs yearly tune-ups",
+      "title": "Seasonal vs Yearly Tune-Ups",
+      "slug": "seasonal-vs-yearly-tuneups",
+      "group": "Mesa Cooling",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "in-house vs subcontracted crews",
+      "title": "In-House vs Subcontracted Crews",
+      "slug": "inhouse-vs-subcontracted",
+      "group": "Chandler AC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "warranty vs discount pricing",
+      "title": "Warranty vs Discount Pricing",
+      "slug": "warranty-vs-discount",
+      "group": "Chandler AC",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "ac coil upkeep",
+      "title": "AC Coil Care",
+      "slug": "ac-coil-care-hub",
+      "group": "AC Coil Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "ductwork upkeep",
+      "title": "Ductwork Care",
+      "slug": "ductwork-care-hub",
+      "group": "Ductwork Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "thermostat upkeep",
+      "title": "Thermostat Care",
+      "slug": "thermostat-care-hub",
+      "group": "Thermostat Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "refrigerant upkeep",
+      "title": "Refrigerant Care",
+      "slug": "refrigerant-care-hub",
+      "group": "Refrigerant Care",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "cleaning ac coils",
+      "title": "Cleaning AC Coils",
+      "slug": "cleaning-ac-coils",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "checking coil fins",
+      "title": "Checking Coil Fins",
+      "slug": "checking-coil-fins",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "spotting coil corrosion",
+      "title": "Spotting Coil Corrosion",
+      "slug": "spotting-coil-corrosion",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "sealing duct joints",
+      "title": "Sealing Duct Joints",
+      "slug": "sealing-duct-joints",
+      "group": "Ductwork Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "finding duct leaks",
+      "title": "Finding Duct Leaks",
+      "slug": "finding-duct-leaks",
+      "group": "Ductwork Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "insulating attic ducts",
+      "title": "Insulating Attic Ducts",
+      "slug": "insulating-attic-ducts",
+      "group": "Ductwork Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "calibrating a thermostat",
+      "title": "Calibrating a Thermostat",
+      "slug": "calibrating-a-thermostat",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "replacing thermostat batteries",
+      "title": "Replacing Thermostat Batteries",
+      "slug": "replacing-thermostat-batteries",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "placing a smart thermostat",
+      "title": "Placing a Smart Thermostat",
+      "slug": "placing-a-smart-thermostat",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "reading refrigerant gauges",
+      "title": "Reading Refrigerant Gauges",
+      "slug": "reading-refrigerant-gauges",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "spotting refrigerant leaks",
+      "title": "Spotting Refrigerant Leaks",
+      "slug": "spotting-refrigerant-leaks",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "handling refrigerant safely",
+      "title": "Handling Refrigerant Safely",
+      "slug": "handling-refrigerant-safely",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "citations": [
+    {
+      "url": "https://energy.example/coil-cleaning",
+      "title": "Coil Cleaning Basics",
+      "publisher": "Energy Desk",
+      "source_url": "https://energy.example/coil-cleaning",
+      "observed_at": "2026-09-26",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://energy.example/coil-cleaning",
+        "fetched_title": "Coil Cleaning Basics",
+        "probed_at": "2026-09-26"
+      }
+    },
+    {
+      "url": "https://standards.example/refrigerant-handling",
+      "title": "Refrigerant Handling Rules",
+      "source_url": "https://standards.example/refrigerant-handling",
+      "observed_at": "2026-09-26",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://standards.example/refrigerant-handling",
+        "fetched_title": "Refrigerant Handling Rules",
+        "probed_at": "2026-09-26"
+      }
+    }
+  ]
+}

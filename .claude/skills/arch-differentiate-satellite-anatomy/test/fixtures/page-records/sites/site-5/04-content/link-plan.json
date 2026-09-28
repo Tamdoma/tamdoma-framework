@@ -1,0 +1,126 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-5",
+  "mode": "production",
+  "generated_at": "2026-09-20T12:00:00.000Z",
+  "client_url": "https://cottonwood-plumbing.example/",
+  "total_pages": 11,
+  "anchor_summary": {
+    "branded": 10,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "the-publisher-desk",
+      "page_kind": "about",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "hub-water-heater-repair",
+      "page_kind": "topic_hub",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "flush-sediment-from-the-house-line",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "relight-the-pilot-on-a-first-floor-bath",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "replace-the-anode-in-the-service-panel",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "insulate-the-lines-of-an-older-ranch-home",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "hub-drain-and-sewer",
+      "page_kind": "topic_hub",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "clear-a-slow-the-house-line",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "snake-the-trap-under-a-first-floor-bath",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "degrease-the-walls-of-the-service-panel",
+      "page_kind": "article",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    }
+  ]
+}

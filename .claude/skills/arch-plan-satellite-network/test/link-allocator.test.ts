@@ -6,24 +6,24 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import {
+  allocateDilutors,
   allocateSiteLinks,
   applyDilutorSwaps,
   LinkAllocatorError
 } from '../scripts/link-allocator';
 import type {
   AllocateSiteLinksArgs,
-  AnchorSummary,
-  AnchorType,
   DilutorsFile,
   FrozenCitation,
-  LinkPlanFile
+  LinkPlanFile,
+  SitePlacement
 } from '../scripts/link-allocator';
 import type { Sitemap, SitemapPage } from '../scripts/schema-mapper';
 import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { SITE_TYPES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const linkSkillDir = path.join(skillRoot, '..', 'write-network-link-plan');
+const dilutorSkillDir = path.join(skillRoot, '..', 'write-network-link-plan');
 
 function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
@@ -31,11 +31,10 @@ function readJson<T>(filePath: string): T {
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);
-const validateLinkPlan = ajv.compile(readJson<Record<string, unknown>>(path.join(linkSkillDir, 'link-plan.schema.json')));
-const validateDilutors = ajv.compile(readJson<Record<string, unknown>>(path.join(linkSkillDir, 'dilutors.schema.json')));
+const validateLinkPlan = ajv.compile(readJson<Record<string, unknown>>(path.join(skillRoot, 'schemas', 'link-plan.schema.json')));
+const validateDilutors = ajv.compile(readJson<Record<string, unknown>>(path.join(dilutorSkillDir, 'dilutors.schema.json')));
 
 const sha = (value: string): string => createHash('sha256').update(value).digest('hex');
-const ANCHOR_ORDER: readonly AnchorType[] = ['branded', 'partial_match', 'naked', 'exact_match'];
 const NOW = '2026-01-01T00:00:00.000Z';
 const CLIENT_URL = 'https://cottonwood-plumbing.example/';
 const CLIENT_NAME = 'Cottonwood Plumbing & Drain';
@@ -84,6 +83,7 @@ const sitemaps: Record<SiteType, Sitemap> = {
     pages: [
       home(),
       page('topn_list', 'best-plumbers-tucson', { providers: ['Copper State Rooter'] }),
+      page('topn_list', 'best-drain-cleaners-tucson', { providers: ['Copper State Rooter'] }),
       page('provider_review', 'copper-state-review', { provider_name: 'Copper State Rooter' }),
       page('comparison', 'rooter-vs-flowright'),
       page('about', 'about')
@@ -138,11 +138,10 @@ function argsFor(siteType: SiteType, overrides: Partial<AllocateSiteLinksArgs> =
     clientUrl: CLIENT_URL,
     clientName: CLIENT_NAME,
     seed: SEED,
-    anchorDistribution: { branded: 0.6, partial_match: 0.25, naked: 0.1, exact_match: 0.05 },
     dilutorRange: { min: 2, max: 4 },
-    plannedNetworkClientLinkTotal: sitemaps[siteType].pages.length,
-    networkAnchorUsedSoFar: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
-    linkPayloadConfig: { bodyLinkRatePerSite: 0.4, bodyLinkExcludedKinds: ['home', 'about', 'contact'], qaClientCtaDensity: 0.3 },
+    placement: 'home',
+    anchorType: 'partial_match',
+    homeSlug: 'home',
     now: NOW,
     ...overrides
   };
@@ -158,74 +157,97 @@ function errorOf(run: () => void): LinkAllocatorError {
   throw new Error('Expected LinkAllocatorError');
 }
 
-// Largest-remainder over anchor_distribution[type] * planned_total with remainder ties
-// ordered branded, partial_match, naked, exact_match; deficits are desired minus used,
-// then the site total is allocated proportionally from positive deficits.
-describe('anchor quota math (criterion 3)', () => {
-  test('worked example: desired {6,3,1,0} minus used {4,1,1,0} assigns {2,2,0,0}', () => {
-    // planned_total 10 * {0.6, 0.25, 0.1, 0.05} = raw {6, 2.5, 1, 0.5}: floors sum 9,
-    // partial_match and exact_match tie at remainder 0.5, canonical order gives
-    // partial_match the leftover -> desired {6, 3, 1, 0}; deficits {2, 2, 0, 0} cover
-    // the whole 4-page site proportionally.
-    const sitemap = sitemaps.info_or_blog;
-    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', {
-      plannedNetworkClientLinkTotal: 10,
-      networkAnchorUsedSoFar: { branded: 4, partial_match: 1, naked: 1, exact_match: 0 }
-    }));
-    expect(linkPlan.total_pages).toBe(sitemap.pages.length);
-    expect(linkPlan.anchor_summary).toEqual({ branded: 2, partial_match: 2, naked: 0, exact_match: 0 });
-  });
-
-  test('remainder tie between naked and exact_match resolves to naked', () => {
-    // planned_total 5 * {0.4, 0.4, 0.1, 0.1} = raw {2, 2, 0.5, 0.5}: the leftover goes
-    // to naked over exact_match by canonical order -> desired {2, 2, 1, 0}. The 4-page
-    // site then allocates proportionally over deficits {2, 2, 1, 0}: raw {1.6, 1.6,
-    // 0.8, 0} -> largest-remainder bumps naked (0.8) and branded (0.6 over partial's
-    // tied 0.6 by canonical order) -> {2, 1, 1, 0}.
-    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', {
-      anchorDistribution: { branded: 0.4, partial_match: 0.4, naked: 0.1, exact_match: 0.1 },
-      plannedNetworkClientLinkTotal: 5
-    }));
-    expect(linkPlan.anchor_summary).toEqual({ branded: 2, partial_match: 1, naked: 1, exact_match: 0 });
-  });
-
-  test('anchor types land on pages by sha256(link_id|seed) shuffle order', () => {
-    const sitemap = sitemaps.info_or_blog;
-    const args = argsFor('info_or_blog', {
-      plannedNetworkClientLinkTotal: 10,
-      networkAnchorUsedSoFar: { branded: 4, partial_match: 1, naked: 1, exact_match: 0 }
-    });
-    const { linkPlan } = allocateSiteLinks(args);
-    const linkIds = sitemap.pages.map((p) => sitemap.site_id + ':' + p.slug);
-    const ordered = [...linkIds].sort((a, b) => {
-      const left = sha(a + '|' + SEED);
-      const right = sha(b + '|' + SEED);
-      return left < right ? -1 : left > right ? 1 : 0;
-    });
-    const multiset = ANCHOR_ORDER.flatMap((type) =>
-      Array.from({ length: linkPlan.anchor_summary[type] }, () => type)
-    );
-    const expected = new Map(ordered.map((id, index) => [id.split(':')[1], multiset[index]]));
-    for (const entry of linkPlan.pages) {
-      expect(entry.client_link.anchor_type).toBe(expected.get(entry.slug));
+// One client link per site (anchor-allocation.md): footer sites carry the
+// identical footer link on every page, rank sites one branded body link on the
+// picked top-N page, home sites one body link on the homepage; anchor_summary
+// sums to 1.
+describe('placement emission (0.2.0)', () => {
+  test('footer: every page carries the identical position footer link', () => {
+    const { linkPlan } = allocateSiteLinks(argsFor('partner_business', { placement: 'footer', anchorType: 'naked', homeSlug: undefined }));
+    const sitemap = sitemaps.partner_business;
+    expect(linkPlan.site_placement).toBe('footer');
+    expect(linkPlan.rank_topn_slug).toBeUndefined();
+    expect(linkPlan.anchor_summary).toEqual({ branded: 0, partial_match: 0, naked: 1, exact_match: 0 });
+    expect(linkPlan.pages.length).toBe(sitemap.pages.length);
+    const links = linkPlan.pages.map((entry) => entry.client_link);
+    for (const link of links) {
+      expect(link).toEqual({ url: CLIENT_URL, anchor_type: 'naked', anchor_text: 'cottonwood-plumbing.example', position: 'footer' });
     }
   });
 
-  test('anchor text: branded is client name, naked is client host, partial/exact are page titles', () => {
-    const { linkPlan } = allocateSiteLinks(argsFor('partner_business'));
-    const titles = new Map(sitemaps.partner_business.pages.map((p) => [p.slug, p.display_title]));
-    for (const entry of linkPlan.pages) {
-      const link = entry.client_link;
-      if (link.anchor_type === 'branded') expect(link.anchor_text).toBe(CLIENT_NAME);
-      if (link.anchor_type === 'naked') expect(link.anchor_text).toBe('cottonwood-plumbing.example');
-      if (link.anchor_type === 'partial_match' || link.anchor_type === 'exact_match') {
-        expect(link.anchor_text).toBe(titles.get(entry.slug));
+  test('rank: only the picked top-N page carries the branded body link', () => {
+    const { linkPlan } = allocateSiteLinks(argsFor('review_or_comparison', { placement: 'rank', anchorType: 'branded', rankSlug: 'best-drain-cleaners-tucson', homeSlug: undefined }));
+    expect(linkPlan.site_placement).toBe('rank');
+    expect(linkPlan.rank_topn_slug).toBe('best-drain-cleaners-tucson');
+    expect(linkPlan.anchor_summary).toEqual({ branded: 1, partial_match: 0, naked: 0, exact_match: 0 });
+    const linked = linkPlan.pages.filter((entry) => entry.client_link !== undefined);
+    expect(linked.length).toBe(1);
+    expect(linked[0].slug).toBe('best-drain-cleaners-tucson');
+    expect(linked[0].client_link).toEqual({
+      url: CLIENT_URL,
+      anchor_type: 'branded',
+      anchor_text: CLIENT_NAME,
+      position: 'body',
+      body_link_planning: {
+        target_slug: 'best-drain-cleaners-tucson',
+        suggested_anchor: CLIENT_NAME,
+        suggested_anchor_type: 'branded',
+        context_hint: 'Place on the client item in the ranked list only.'
+      }
+    });
+  });
+
+  test('home: only the homepage carries a body link', () => {
+    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', { placement: 'home', anchorType: 'branded' }));
+    const linked = linkPlan.pages.filter((entry) => entry.client_link !== undefined);
+    expect(linked.length).toBe(1);
+    expect(linked[0].slug).toBe('home');
+    expect(linked[0].client_link?.position).toBe('body');
+    expect(linked[0].client_link?.body_link_planning?.target_slug).toBe('home');
+  });
+
+  test('anchor text: branded is client name, naked is host, partial is the niche (not the page title)', () => {
+    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'partial_match' }));
+    const homeEntry = linkPlan.pages.find((entry) => entry.client_link !== undefined)!;
+    const homePage = sitemaps.info_or_blog.pages.find((entry) => entry.slug === 'home')!;
+    expect(homeEntry.client_link?.anchor_type).toBe('partial_match');
+    expect(homeEntry.client_link?.anchor_text.length).toBeGreaterThan(0);
+    expect(homeEntry.client_link?.anchor_text).not.toBe(homePage.display_title);
+    expect(homeEntry.client_link?.anchor_text).not.toBe(CLIENT_NAME);
+    const { linkPlan: naked } = allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'naked' }));
+    expect(naked.pages.find((entry) => entry.client_link !== undefined)!.client_link?.anchor_text).toBe('cottonwood-plumbing.example');
+  });
+
+  test('a branded link without client_name halts MISSING_REQUIRED_INPUT', () => {
+    const error = errorOf(() => allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'branded', clientName: undefined })));
+    expect(error.code).toBe('MISSING_REQUIRED_INPUT');
+  });
+
+  test('rank placement without rankSlug halts MISSING_REQUIRED_INPUT', () => {
+    const error = errorOf(() => allocateSiteLinks(argsFor('review_or_comparison', { placement: 'rank', anchorType: 'branded', homeSlug: undefined })));
+    expect(error.code).toBe('MISSING_REQUIRED_INPUT');
+    expect(error.details).toEqual({ input: 'rank_topn_slug' });
+  });
+
+  test('no page emits qa_client_cta or a body link outside the placement', () => {
+    for (const siteType of SITE_TYPES) {
+      for (const placement of ['footer', 'rank', 'home'] as SitePlacement[]) {
+        if (placement === 'rank' && siteType !== 'review_or_comparison') continue;
+        const { linkPlan } = allocateSiteLinks(argsFor(siteType, {
+          placement,
+          anchorType: 'branded',
+          rankSlug: placement === 'rank' ? 'best-plumbers-tucson' : undefined,
+          homeSlug: placement === 'home' ? 'home' : undefined
+        }));
+        for (const entry of linkPlan.pages) {
+          expect('qa_client_cta' in entry).toBe(false);
+        }
       }
     }
   });
 });
 
-describe('dilutor counts and placement (criteria 2, 4-7)', () => {
+describe('dilutor counts and draw (unchanged semantics)', () => {
   for (const siteType of SITE_TYPES) {
     test(siteType + ': every page has sha256(slug|seed) mod (max-min+1) + min dilutors', () => {
       const { dilutors } = allocateSiteLinks(argsFor(siteType));
@@ -242,55 +264,6 @@ describe('dilutor counts and placement (criteria 2, 4-7)', () => {
       }
     });
   }
-
-  test('non-local_qa body picks are the first round(rate*total) by sha256(slug|seed|body-position)', () => {
-    const sitemap = sitemaps.partner_business;
-    const { linkPlan } = allocateSiteLinks(argsFor('partner_business'));
-    const excluded = new Set(['home', 'about', 'contact']);
-    const eligible = sitemap.pages.filter((p) => !excluded.has(p.page_kind));
-    const expectedBody = [...eligible]
-      .sort((a, b) => {
-        const left = sha(a.slug + '|' + SEED + '|body-position');
-        const right = sha(b.slug + '|' + SEED + '|body-position');
-        return left < right ? -1 : left > right ? 1 : 0;
-      })
-      .slice(0, Math.round(0.4 * sitemap.pages.length))
-      .map((p) => p.slug);
-    const body = linkPlan.pages.filter((p) => p.client_link.position === 'body').map((p) => p.slug);
-    expect(body.sort()).toEqual([...expectedBody].sort());
-    for (const entry of linkPlan.pages) {
-      if (entry.client_link.position === 'body') {
-        expect(entry.client_link.body_link_planning?.target_slug).toBe(entry.slug);
-      }
-    }
-  });
-
-  test('local_qa: round(density * question_count) question pages get qa_client_cta + body', () => {
-    const sitemap = sitemaps.local_qa;
-    const { linkPlan } = allocateSiteLinks(argsFor('local_qa'));
-    const questions = sitemap.pages.filter((p) => p.page_kind === 'question_detail');
-    const expectedCta = [...questions]
-      .sort((a, b) => {
-        const left = sha(a.slug + '|' + SEED + '|qa-client-cta');
-        const right = sha(b.slug + '|' + SEED + '|qa-client-cta');
-        return left < right ? -1 : left > right ? 1 : 0;
-      })
-      .slice(0, Math.round(0.3 * questions.length))
-      .map((p) => p.slug);
-    expect(expectedCta.length).toBe(1);
-    for (const entry of linkPlan.pages) {
-      const cta = expectedCta.includes(entry.slug);
-      expect(entry.qa_client_cta).toBe(cta);
-      expect(entry.client_link.position).toBe(cta ? 'body' : 'footer');
-    }
-  });
-
-  test('local_qa without qaClientCtaDensity halts MISSING_REQUIRED_INPUT', () => {
-    const error = errorOf(() => allocateSiteLinks(argsFor('local_qa', {
-      linkPayloadConfig: { bodyLinkRatePerSite: 0.4, bodyLinkExcludedKinds: [] }
-    })));
-    expect(error.code).toBe('MISSING_REQUIRED_INPUT');
-  });
 
   test('every emitted dilutor URL is a member of the marked citation pool (frozen only)', () => {
     const pool = citations(50);
@@ -315,7 +288,19 @@ describe('dilutor counts and placement (criteria 2, 4-7)', () => {
     expect(error.details).toEqual({ needed, available: needed - 1 });
   });
 
-  test('cross_links is [] on every page (criterion 7)', () => {
+  test('allocateDilutors excludes already-drawn URLs for appended pages', () => {
+    const pool = citations(200);
+    const { dilutors: drawn } = allocateSiteLinks(argsFor('partner_business', { citations: pool }));
+    const usedUrls = new Set(drawn.pages.flatMap((entry) => entry.dilutors.map((d) => d.url)));
+    const appended = [page('blog_post', 'appended-article')];
+    const extra = allocateDilutors(appended, 'site-1', pool, { min: 2, max: 4 }, SEED, NOW, usedUrls);
+    expect(validateDilutors(extra)).toBe(true);
+    const extraUrls = extra.pages[0].dilutors.map((d) => d.url);
+    expect(extraUrls.length).toBeGreaterThan(0);
+    for (const url of extraUrls) expect(usedUrls.has(url)).toBe(false);
+  });
+
+  test('cross_links is [] on every page', () => {
     for (const siteType of SITE_TYPES) {
       const { linkPlan } = allocateSiteLinks(argsFor(siteType));
       for (const entry of linkPlan.pages) {
@@ -325,7 +310,7 @@ describe('dilutor counts and placement (criteria 2, 4-7)', () => {
   });
 });
 
-describe('applyDilutorSwaps (criterion 8)', () => {
+describe('applyDilutorSwaps', () => {
   function fixture(): { linkPlan: LinkPlanFile; dilutors: DilutorsFile } {
     return allocateSiteLinks(argsFor('info_or_blog'));
   }
@@ -366,26 +351,31 @@ describe('applyDilutorSwaps (criterion 8)', () => {
   });
 });
 
-describe('schema validation and client referral (criteria 1-2)', () => {
+describe('schema validation and client referral', () => {
   for (const siteType of SITE_TYPES) {
     test(siteType + ': both artifacts validate their schemas in production mode', () => {
-      const { linkPlan, dilutors } = allocateSiteLinks(argsFor(siteType));
+      const { linkPlan, dilutors } = allocateSiteLinks(argsFor(siteType, { placement: 'footer', anchorType: 'branded', homeSlug: undefined }));
       expect(validateLinkPlan(linkPlan)).toBe(true);
       expect(validateDilutors(dilutors)).toBe(true);
+      expect(linkPlan.schema_version).toBe('0.2.0');
       expect(linkPlan.mode).toBe('production');
       expect(dilutors.mode).toBe('production');
       expect(linkPlan.pages.length).toBe(sitemaps[siteType].pages.length);
-      for (const entry of linkPlan.pages) {
-        expect(entry.client_link.url).toBe(CLIENT_URL);
-        expect(['footer', 'body']).toContain(entry.client_link.position);
-        expect(entry.client_link.anchor_text.length).toBeGreaterThan(0);
-      }
+      const summary = Object.values(linkPlan.anchor_summary).reduce((sum, count) => sum + count, 0);
+      expect(summary).toBe(1);
     });
   }
 
+  test('rank emission without rank_topn_slug fails schema validation', () => {
+    // rank sites must carry the picked slug per the 0.2.0 if/then.
+    const plan = allocateSiteLinks(argsFor('review_or_comparison', { placement: 'rank', anchorType: 'branded', rankSlug: 'best-plumbers-tucson', homeSlug: undefined })).linkPlan;
+    expect(validateLinkPlan(plan)).toBe(true);
+    const stripped = { ...plan } as Record<string, unknown>;
+    delete stripped['rank_topn_slug'];
+    expect(validateLinkPlan(stripped)).toBe(false);
+  });
+
   test('siteId arg is the file identity even when it differs from sitemap.site_id', () => {
-    // B-F1: link-plan.json and dilutors.json carry the config site_id; link ids
-    // and allocation math still key on the derived sitemap.site_id.
     const { linkPlan, dilutors } = allocateSiteLinks(argsFor('info_or_blog', { siteId: 'site-1' }));
     expect(sitemaps.info_or_blog.site_id).toBe('site-3');
     expect(linkPlan.site_id).toBe('site-1');

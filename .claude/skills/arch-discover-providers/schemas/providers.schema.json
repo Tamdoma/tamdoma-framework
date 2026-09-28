@@ -178,6 +178,7 @@
         "city",
         "google_rating",
         "google_review_count",
+        "google_business_profile",
         "facts"
       ],
       "properties": {
@@ -205,6 +206,16 @@
           "anyOf": [
             {
               "$ref": "#/$defs/sourcedInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "google_business_profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sourcedString"
             },
             {
               "type": "null"

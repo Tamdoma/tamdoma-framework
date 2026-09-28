@@ -35,7 +35,7 @@ Pools and citations templates, one pass per kind in the same session:
 | `qa_geo_scopes` | `<city> metro areas` per distinct site geography |
 | `citations` | `authoritative <industry> sources` plus `<industry> local guide <city>` |
 
-Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
+Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. Each citation candidate is probed through Bash with `bun scripts/probe-source.ts --url <url>` and the printed `{http_status, final_url, fetched_title, probed_at}` is recorded as its `probe`; each provider carries `google_business_profile` — a resolved `/maps/place/` or `/maps/search/?api=1&query=...&query_place_id=...` URL confirmed for that provider and city, else `null`. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
 
 ## Inactive path
 

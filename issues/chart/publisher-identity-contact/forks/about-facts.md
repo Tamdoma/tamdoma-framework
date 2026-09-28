@@ -14,3 +14,7 @@ Q1 · Where do a satellite's publisher facts come from?
 - Human prerequisite under A: the operator supplies publisher facts per network before content-batch.
 
 ## Taken
+Blind round 2026-09-28: slots/about-facts-A/B/C, merged, rebuttals. Question reframed to QQ after reading #82 in full.
+Operator 2026-09-28: "qq a |"
+
+- QQ-O1: each site gets a generated editorial identity (why the site exists, topic focus, research method, voice), drawn deterministically from a file of complete identity records and unique per network with read-only peers reserved first. Headcount, staffing and personal background appear only when the operator supplies them as real facts. No invented names, credentials, dates or treatment claims. The writer gets the identity in every page brief. About sections vary by identity, and disclaimers are phrased from it. A pre-build check flags sentences repeated across sites as repair entries, skipping operator-supplied strings.

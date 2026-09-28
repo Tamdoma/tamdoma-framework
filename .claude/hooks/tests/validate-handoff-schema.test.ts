@@ -1686,7 +1686,6 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:phase_handoff_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:chosen_variant_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:composition_maps_path',
-    '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:composition_maps_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:dist_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:output_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:project_path',
@@ -1699,6 +1698,7 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:archive_root',
     '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:confirm',
     '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:cooldown_days',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:dry_run',
     '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:network_id',
     '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:network_root',
     '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:now',
@@ -1730,7 +1730,9 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:network_id',
     '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:network_root',
     '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:simulate_locked_write',
-    '.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts:site_id',
+    '.claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts:mode',
+    '.claude/skills/dev-cf-pages-deploy/scripts/shutdown-core.ts:deploy_log_path',
+    '.claude/skills/dev-cf-pages-deploy/scripts/shutdown-core.ts:restore_source_dist',
     '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:account',
     '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:approved_public_hostname',
     '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:deploy_action',
@@ -1776,10 +1778,6 @@ describe('input-manifest-vocabulary', () => {
     'design-bootstrap-image-slots.inputs.required.output_path',
     'design-bootstrap-image-slots/targeted/regenerate-manifest-only.inputs.required.output_path',
     'design-bootstrap-image-slots/targeted/regenerate-svg-only.inputs.required.output_path',
-    'dev-anonymize-dom.inputs.required.dist_path',
-    'dev-anonymize-dom/phases/full-pipeline.inputs.required.dist_path',
-    'dev-anonymize-dom/targeted/css-classes-only-diagnostic.inputs.required.dist_path',
-    'dev-anonymize-dom/validation/post-anonymization.inputs.required.dist_path',
     'dev-build-astro.inputs.required.output_path',
     'dev-build-astro/analytics/apply-config.inputs.required.output_path',
     'dev-build-astro/analytics/consent-lifecycle.inputs.required.output_path',
@@ -1844,17 +1842,10 @@ describe('input-manifest-vocabulary', () => {
     'dev-cf-workers-deploy/validation/preflight.inputs.variants[deploy_action=prep].project_root',
     'dev-cf-workers-deploy/validation/preflight.inputs.variants[deploy_action=review_deploy].project_root',
     'dev-create-pitch.inputs.required.output_root',
-    'write-satellite-content.inputs.variants[mode=per-site|dry-run-feasibility].output_dir',
     'write-satellite-content.inputs.variants[mode=prep|finalize|verify].network_root',
-    'write-satellite-content/finalize/dilutor-injection.inputs.required.output_dir',
-    'write-satellite-content/phases/dry-run-feasibility.inputs.required.output_dir',
     'write-satellite-content/phases/finalize.inputs.required.network_root',
-    'write-satellite-content/phases/per-site.inputs.required.output_dir',
     'write-satellite-content/phases/prep.inputs.required.network_root',
     'write-satellite-content/phases/verify.inputs.required.network_root',
-    'write-satellite-content/prep/banned-word-system-prompt.inputs.required.output_dir',
-    'write-satellite-content/validation/post-weave.inputs.required.output_dir',
-    'write-satellite-content/validation/preflight.inputs.required.output_dir',
   ] as const;
 
   const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
@@ -2625,20 +2616,6 @@ const FIXTURES: Record<string, FixtureDefinition> = {
       proof_source: { type: 'provided-file-list', files: [] }
     }),
     hookRejectsMutation: false
-  },
-  '.claude/skills/dev-anonymize-dom/schemas/handoff.schema.json': {
-    skill: 'dev-anonymize-dom',
-    handoff: canonicalHandoff(
-      'dev-anonymize-dom',
-      {
-        dist_path: `${ARTIFACT_ROOT_RELATIVE}/dist`,
-        site_seed: 'site-seed',
-        network_config_path: `${FIXTURE_ROOT_RELATIVE}/network-config.json`
-      },
-      { verified_inputs: ['dist_path', 'network_config_path'] }
-    ),
-    invalidInputs: (inputs) => ({ ...inputs, site_seed: '' }),
-    hookRejectsMutation: true
   },
   '.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json': {
     skill: 'dev-cf-workers-deploy',
@@ -4349,13 +4326,6 @@ interface LeafDeclaredInputs {
 const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: '_shared', entry: 'media/resolve-assets', required: ['media_path', 'target_base_path'], optional: ['content_data_path'] },
   { skill: '_shared', entry: 'prep/parse-team-csv', required: ['csv_path'], optional: ['team_members_path', 'photos_dir'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'connectors/spawn-design-skill', required: ['handoff_path', 'output_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'finalize/write-bootstrap-log', required: ['log_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'phases/bootstrap', optional: ['_persona_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'prep/load-operator-persona', optional: ['_persona_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/idempotency-check', required: ['output_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/post-bootstrap', required: ['output_path'] },
-  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/preflight', required: ['output_path', 'lock_path'] },
   { skill: 'admin-satellite-network-decommission', entry: 'connectors/snapshot-to-archive', required: ['network_root', 'archive_root'] },
   { skill: 'admin-satellite-network-decommission', entry: 'phases/abort', required: ['network_root'] },
   { skill: 'admin-satellite-network-decommission', entry: 'phases/cancel-pending', required: ['network_root', 'archive_root'] },
@@ -4387,9 +4357,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'design-create-compositions', entry: 'targeted/missing-slots', required: ['path', 'spec_path'] },
   { skill: 'design-create-mockup', entry: 'build/page-builder', required: ['assignments_path', 'master_handoff_path', 'content_path', 'design_system_path'], optional: ['reference_site_path', 'reference_url'], oneOf: [['reference_site_path', 'reference_url']] },
   { skill: 'design-create-mockup', entry: 'build/variant-builder', required: ['unit_id', 'path', 'output_path', 'spec_path', 'tokens_path', 'content_files'], optional: ['ia_path', 'asset_paths', 'reference_path', 'reference_site_path', 'reference_url'], oneOf: [['reference_site_path', 'reference_url']] },
-  { skill: 'dev-anonymize-dom', entry: 'phases/full-pipeline', required: ['dist_path', 'network_config_path'] },
-  { skill: 'dev-anonymize-dom', entry: 'targeted/css-classes-only-diagnostic', required: ['dist_path', 'network_config_path'] },
-  { skill: 'dev-anonymize-dom', entry: 'validation/post-anonymization', required: ['dist_path', 'network_config_path'] },
   { skill: 'dev-build-astro', entry: 'analytics/apply-config', required: ['project_path', 'analytics_config_path'] },
   { skill: 'dev-build-astro', entry: 'analytics/consent-lifecycle', required: ['project_path'] },
   { skill: 'dev-build-astro', entry: 'analytics/ga4-direct', required: ['project_path'] },
@@ -4497,12 +4464,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'write-content', entry: 'units/service-page', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-content', entry: 'units/solution-page', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-network-link-plan', entry: 'prep/select-eligible-pages', required: ['sitemap_path'] },
-  { skill: 'write-satellite-content', entry: 'finalize/dilutor-injection', required: ['network_config_path'] },
-  { skill: 'write-satellite-content', entry: 'phases/dry-run-feasibility', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'network_config_path'] },
-  { skill: 'write-satellite-content', entry: 'phases/per-site', required: ['persona_path', 'sitemap_path'] },
-  { skill: 'write-satellite-content', entry: 'prep/banned-word-system-prompt', required: ['banned_token_path', 'universal_voice_bans_path'] },
-  { skill: 'write-satellite-content', entry: 'validation/post-weave', required: ['output_dir', 'sitemap_path', 'network_config_path', 'banned_token_path'] },
-  { skill: 'write-satellite-content', entry: 'validation/preflight', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'network_config_path', 'banned_token_path', 'universal_voice_bans_path'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/dry-run', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/per-network', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/per-site', required: ['network_root'] },

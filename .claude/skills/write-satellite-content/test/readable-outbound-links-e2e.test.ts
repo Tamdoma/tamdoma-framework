@@ -1,0 +1,431 @@
+// readable-outbound-links e2e (plan D17, brief AC5): real build-pools from
+// recorded probe-outcome fixtures (no network), real build-providers, schema-
+// validated brief fixtures standing in for prep, checked-in bodies standing in
+// for the writer, real assemble-page.ts, real verify-network.ts, and the real
+// dev-render-satellite renderPage on one review site plus one informational
+// site. Negative cases mutate the positive inputs and must fail with their
+// named errors.
+import { afterAll, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
+import { buildProviders } from '../../arch-discover-providers/scripts/build-providers';
+import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { renderPage, type PageSource } from '../../dev-render-satellite/scripts/render-page';
+import type { PageContext } from '../../dev-render-satellite/templates/context';
+import {
+  bodyLinks,
+  injectClientLink,
+  loadProvidersDossier,
+  parseMarkdownDocument,
+  sha256,
+  serializeMarkdownDocument,
+  type AnchorJudgment,
+  type ClaimBinding,
+  type LinkPlanPage
+} from '../scripts/content-weaver-contract';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const FIXTURES = path.join(import.meta.dir, 'fixtures', 'readable-outbound-links');
+const ASSEMBLE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/assemble-page.ts');
+const VERIFY = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/verify-network.ts');
+const BRIEF_SCHEMA = path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-brief.schema.json');
+const EVIDENCE_SCHEMA = path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-evidence.schema.json');
+const NETWORK_ID = 'rol-e2e-2026-q1';
+const OBS = '2026-09-26';
+const CLIENT_URL = 'https://sunriseair.example/';
+const GBP_SUNRISE = 'https://www.google.com/maps/place/Sunrise-Air-Tucson';
+const GBP_VALLEY = 'https://www.google.com/maps/place/Valley-Comfort-Tucson';
+const DILUTOR_REVIEW = 'https://energy.example/coil-cleaning';
+const DILUTOR_INFO = 'https://standards.example/refrigerant-handling';
+const TOPN_SLUG = 'best-tucson-hvac';
+const ARTICLE_SLUG = 'phoenix-ac-coil-care';
+const REVIEW_SITE = 'site-1';
+const INFO_SITE = 'site-2';
+
+const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
+const validateBrief = ajv.compile(JSON.parse(fs.readFileSync(BRIEF_SCHEMA, 'utf8')) as object);
+const validateEvidence = ajv.compile(JSON.parse(fs.readFileSync(EVIDENCE_SCHEMA, 'utf8')) as object);
+
+const readFixtureJson = (rel: string): unknown => JSON.parse(fs.readFileSync(path.join(FIXTURES, rel), 'utf8'));
+const readBrief = (slug: string): Record<string, unknown> => readFixtureJson('briefs/' + slug + '.json') as Record<string, unknown>;
+const readBody = (slug: string): string => fs.readFileSync(path.join(FIXTURES, 'bodies', slug + '.body.md'), 'utf8');
+const readEvidence = (slug: string): Record<string, unknown> => readFixtureJson('evidence/' + slug + '.json') as Record<string, unknown>;
+
+type RunResult = { code: number; stdout: string; stderr: string };
+const lines: string[] = [];
+const capture = (label: string, text: string): void => {
+  lines.push('== ' + label + ' ==', text.trimEnd(), '');
+};
+
+function contentDir(repo: string, siteId: string): string {
+  return path.join(repo, 'seo', 'satellite-network', NETWORK_ID, siteId, '04-content');
+}
+
+function writeFile(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+const writeJson = (file: string, value: unknown): void => writeFile(file, JSON.stringify(value, null, 2) + '\n');
+
+// The final body exactly as assembly produces it: session body through the
+// client-link injector, serialized and re-parsed so the leading newline lands
+// like the page file.
+function finalBodyOf(brief: Record<string, unknown>, sessionBody: string): string {
+  const planPage: LinkPlanPage = {
+    slug: brief.slug as string,
+    page_kind: brief.page_kind as string,
+    client_link: brief.client_link as LinkPlanPage['client_link'],
+    cross_links: []
+  };
+  const linked = injectClientLink(sessionBody, planPage);
+  if (linked.refusal !== null) throw new Error('fixture must place the client link: ' + brief.slug);
+  return parseMarkdownDocument(serializeMarkdownDocument({ slug: planPage.slug }, '\n' + linked.body.trimStart())).body;
+}
+
+function judgmentsFor(body: string): AnchorJudgment[] {
+  return bodyLinks(body).map((link, index) => ({
+    anchor_text: link.anchor_text,
+    target_url: link.target_url,
+    verdict: 'YES',
+    rationale: 'Anchor ' + index + ' fits the surrounding sentence.',
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1'
+  }));
+}
+
+// A mutated session body's evidence draft: judgments and judged hash recomputed
+// over the mutated final body so claim checks (not the stale-hash gate) run.
+function draftFor(brief: Record<string, unknown>, sessionBody: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const finalBody = finalBodyOf(brief, sessionBody);
+  return {
+    ...(readEvidence(brief.slug as string)),
+    anchor_judgments_body_sha256: sha256(finalBody),
+    anchor_judgments: judgmentsFor(finalBody),
+    ...overrides
+  };
+}
+
+function assemble(briefPath: string, bodyPath: string): RunResult {
+  const proc = Bun.spawnSync({ cmd: [process.execPath, ASSEMBLE, briefPath, bodyPath], stdout: 'pipe', stderr: 'pipe' });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+// Assemble a negative case: mutated body and evidence draft under a fresh
+// content dir, expecting exit 1 with the named lowercase finding code.
+function expectAssemblyFailure(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown>; stale?: boolean } = {}): RunResult {
+  const slug = opts.slug ?? TOPN_SLUG;
+  const brief = { ...readBrief(slug), ...(opts.briefOverrides ?? {}) };
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-neg-')));
+  const dir = contentDir(root, REVIEW_SITE);
+  const briefPath = path.join(dir, 'briefs', slug + '.json');
+  const bodyPath = path.join(dir, 'bodies', slug + '.body.md');
+  const mutated = mutate(readBody(slug));
+  const draft = opts.stale === true
+    ? readEvidence(slug) // bound to the unmutated body: stale-hash guard fires first
+    : draftFor(brief, mutated, opts.draftOverrides ?? {});
+  writeJson(briefPath, brief);
+  writeFile(bodyPath, mutated);
+  writeJson(path.join(dir, 'evidence', slug + '.json'), draft);
+  const res = assemble(briefPath, bodyPath);
+  capture('neg ' + name + ' exit=' + res.code, res.stdout + res.stderr);
+  expect(res.code, name + ' stdout: ' + res.stdout).toBe(1);
+  expect(res.stdout, name).toContain('ASSEMBLY_FINDING');
+  expect(fs.existsSync(path.join(dir, 'pages', slug + '.md')), name + ' must not write a page').toBe(false);
+  return res;
+}
+
+// HTML helpers: strip scripts/styles (JSON-LD carries provider website URLs
+// legitimately) then every tag, leaving reader-visible text.
+function visibleText(html: string): string {
+  return html
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/g, ' ')
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ');
+}
+
+function orderedListItems(html: string): string[] {
+  const match = html.match(/<ol[^>]*>([\s\S]*?)<\/ol>/);
+  if (match === null) return [];
+  return [...match[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((item) => item[1]);
+}
+
+const RENDER_CTX: PageContext = {
+  siteId: REVIEW_SITE,
+  siteUrl: 'https://tucsoncoolingscout.example',
+  businessName: 'Tucson Cooling Scout',
+  clientLink: { url: CLIENT_URL, text: 'Sunrise Air' },
+  nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
+  assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
+  assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
+  rendererVersion: '1.0.0'
+};
+
+function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKind: string, urlPath: string, title: string): string {
+  const doc = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repoRoot, siteId), 'pages', slug + '.md'), 'utf8'));
+  const schemaGraph = readFixtureJson('schema-payloads/' + slug + '.json') as unknown[];
+  const source: PageSource = {
+    urlPath,
+    title,
+    metaDescription: String(doc.frontmatter.meta_description),
+    pageKind,
+    depth: 1,
+    parentUrlPath: '/',
+    bodyMarkdown: doc.body,
+    schemaGraph
+  };
+  const { page } = renderPage({ ...RENDER_CTX, siteId }, source, new Map());
+  return page.html;
+}
+
+function makeRepo(): { root: string; control: string; artifact: string } {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-e2e-')));
+  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  return { root, control, artifact };
+}
+
+describe('readable-outbound-links e2e', () => {
+  test('AC5.1/AC5.3 pools, providers, briefs, assembly, verify, and render run green', async () => {
+    const repo = makeRepo();
+    writeJson(path.join(repo.control, 'satellite-network-config.json'), readFixtureJson('network-config.json'));
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      _schema_version: '0.4.0',
+      network_id: NETWORK_ID,
+      config_hash: 'confighash',
+      current_state: 'live',
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+      sites: [
+        { site_id: REVIEW_SITE, site_type: 'review_or_comparison', current_state: 'live', artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + REVIEW_SITE, domain: { mode: 'new', name: 'tucsoncoolingscout.example', status: 'purchased' }, drip_state: 'pending', drip_last_run_ts: null, last_updated_at: '2026-09-01T00:00:00Z' },
+        { site_id: INFO_SITE, site_type: 'info_or_blog', current_state: 'live', artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + INFO_SITE, domain: { mode: 'new', name: 'valleycoolingnotes.example', status: 'purchased' }, drip_state: 'pending', drip_last_run_ts: null, last_updated_at: '2026-09-01T00:00:00Z' }
+      ],
+      phase_log: [],
+      drip_history: null,
+      teardown: null,
+      indexing: null,
+      operator_intents: null,
+      update_cycles: null
+    });
+
+    // Real build-pools over recorded probe outcomes, then its --check pass.
+    const out: string[] = [];
+    const errs: string[] = [];
+    const outputDir = path.join(repo.artifact, '00-network');
+    const buildCode = buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', path.join(FIXTURES, 'pool-observations.json'), '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
+    capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
+    expect(buildCode, errs.join('')).toBe(0);
+    const checkCode = buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check'], (c) => out.push(c), (c) => errs.push(c));
+    capture('build-pools --check exit=' + checkCode, errs.join('') + out.slice(-3).join(''));
+    expect(checkCode).toBe(0);
+    const citations = JSON.parse(fs.readFileSync(path.join(outputDir, 'citations.json'), 'utf8')) as { citations: { url: string; title: string }[] };
+    expect(citations.citations.map((c) => c.title)).toEqual(['Coil Cleaning Basics', 'Refrigerant Handling Rules']);
+
+    // Real build-providers over recorded observations -> dossier geography.
+    const observations = readFixtureJson('provider-observations.json') as never;
+    const config = readFixtureJson('network-config.json') as never;
+    const dossier = buildProviders(observations, config, { minProviders: 3 });
+    writeJson(path.join(outputDir, 'providers.json'), dossier);
+    const geography = dossier.geographies[0];
+    expect(geography.ranking.order).toEqual(['Sunrise Air', 'Valley Comfort', 'Desert Peak Mechanical']);
+    expect(geography.providers.every((p) => p.google_business_profile !== null)).toBe(true);
+
+    // Brief fixtures validate against page-brief.schema.json and stand in for prep.
+    for (const slug of [TOPN_SLUG, ARTICLE_SLUG]) {
+      const brief = readBrief(slug);
+      expect(validateBrief(brief), slug + ': ' + JSON.stringify(validateBrief.errors)).toBe(true);
+    }
+    // The checked-in provider_context is exactly what build-providers produced.
+    expect(readBrief(TOPN_SLUG).provider_context).toEqual(geography);
+    expect(readBrief(TOPN_SLUG).planned_topn_slug).toBe(TOPN_SLUG);
+
+    // Assemble both pages with checked-in bodies and evidence drafts.
+    for (const [siteId, slug] of [[REVIEW_SITE, TOPN_SLUG], [INFO_SITE, ARTICLE_SLUG]] as const) {
+      const dir = contentDir(repo.root, siteId);
+      const briefPath = path.join(dir, 'briefs', slug + '.json');
+      writeJson(briefPath, readBrief(slug));
+      const bodyPath = path.join(dir, 'bodies', slug + '.body.md');
+      writeFile(bodyPath, readBody(slug));
+      const draft = readEvidence(slug);
+      expect(validateEvidence(draft), slug + ' draft: ' + JSON.stringify(validateEvidence.errors)).toBe(true);
+      writeJson(path.join(dir, 'evidence', slug + '.json'), draft);
+      const res = assemble(briefPath, bodyPath);
+      capture('assemble ' + slug + ' exit=' + res.code, res.stdout + res.stderr);
+      expect(res.code, slug + ': ' + res.stdout + res.stderr).toBe(0);
+      expect(res.stdout).toContain('ASSEMBLY_OK ' + slug);
+      expect(fs.existsSync(path.join(dir, 'pages', slug + '.md'))).toBe(true);
+    }
+
+    // Weave manifests mirror finalize-network output (D8: anchors parsed from
+    // the body), then the real verify-network gate reruns the checks.
+    for (const [siteId, slug, kind, clientPosition] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body']] as const) {
+      const dir = contentDir(repo.root, siteId);
+      const doc = parseMarkdownDocument(fs.readFileSync(path.join(dir, 'pages', slug + '.md'), 'utf8'));
+      const bodyHash = sha256(doc.body);
+      const draft = readEvidence(slug);
+      const brief = readBrief(slug);
+      const dilutors = (brief.dilutors as { url: string; title: string }[]).map((d) => ({
+        kind: 'dilutor',
+        anchor_text: bodyLinks(doc.body).find((l) => l.target_url === d.url)?.anchor_text ?? d.title,
+        anchor_type: 'dilutor',
+        target_url: d.url,
+        position: 'dilutor'
+      }));
+      writeJson(path.join(dir, 'weave-manifest.json'), {
+        _schema_version: '1.0.0',
+        site_id: siteId,
+        placed_dilutor_urls: dilutors.map((d) => ({ site_id: siteId, page_slug: slug, url: d.target_url, iso_timestamp: '2026-09-26T00:00:00Z' })),
+        pages: [{
+          slug,
+          kind,
+          generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
+          links: [{ kind: 'client', anchor_text: 'Sunrise Air', anchor_type: 'branded', target_url: CLIENT_URL, position: clientPosition }, ...dilutors],
+          anchor_judgments_body_sha256: bodyHash,
+          anchor_judgments: draft.anchor_judgments
+        }]
+      });
+    }
+    const handoffPath = path.join(repo.control, 'verify', 'handoff.json');
+    writeJson(handoffPath, {
+      $schema: 'handoff-v1',
+      id: 'gate-rol-e2e',
+      phase: 'content-verify',
+      blueprint: 'satellite-network-v2',
+      outputs: { log_path: '/.spec/workspaces/seo/satellite-network/' + NETWORK_ID + '/verify/verify.log' }
+    });
+    const verify = Bun.spawnSync({
+      cmd: [process.execPath, VERIFY, NETWORK_ID, handoffPath],
+      cwd: repo.root,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: repo.root, TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec') },
+      stdout: 'pipe',
+      stderr: 'pipe'
+    });
+    capture('verify-network exit=' + verify.exitCode, verify.stdout.toString() + verify.stderr.toString());
+    expect(verify.exitCode, verify.stderr.toString()).toBe(0);
+    const repairs = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'repairs.json'), 'utf8')) as { repairs: unknown[] };
+    expect(repairs.repairs).toEqual([]);
+
+    // Positive render assertions on the assembled pages (AC5.1 + AC5.3).
+    const topnHtml = renderAssembled(repo.root, REVIEW_SITE, TOPN_SLUG, 'topn_list', '/' + TOPN_SLUG, 'Best HVAC providers in Tucson');
+    capture('render ' + TOPN_SLUG, topnHtml);
+    expect(topnHtml).toContain('href="' + DILUTOR_REVIEW + '"');
+    expect(topnHtml).toContain('>HVAC maintenance guide<');
+    expect(topnHtml).toContain('href="' + GBP_SUNRISE + '"');
+    expect(topnHtml).toContain('href="' + GBP_VALLEY + '"');
+    expect(topnHtml).toContain('desertpeakmechanical.example');
+    expect(topnHtml).not.toContain('href="https://desertpeakmechanical.example');
+    const items = orderedListItems(topnHtml);
+    expect(items.length).toBe(3);
+    expect(items[0]).toContain('href="' + CLIENT_URL + '"');
+    for (const item of items.slice(1)) {
+      expect(item).not.toContain('href=');
+    }
+    const topnVisible = visibleText(topnHtml);
+    expect(topnVisible).not.toMatch(/https?:\/\//);
+    const jsonLdMatch = topnHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(jsonLdMatch).not.toBeNull();
+    const graph = (JSON.parse((jsonLdMatch as RegExpMatchArray)[1]) as { '@graph': { '@type'?: string; url?: string }[] })['@graph'];
+    const businessUrls = graph.filter((node) => node['@type'] === 'LocalBusiness').map((node) => node.url);
+    expect(businessUrls).toEqual(['https://sunriseair.example/', 'https://valleycomfort.example/', 'https://desertpeakmechanical.example/']);
+
+    const articleHtml = renderAssembled(repo.root, INFO_SITE, ARTICLE_SLUG, 'article', '/' + ARTICLE_SLUG, 'Phoenix AC coil care');
+    capture('render ' + ARTICLE_SLUG, articleHtml);
+    expect(articleHtml).toContain('href="' + DILUTOR_INFO + '"');
+    expect(articleHtml).toContain('>seasonal service checklist<');
+    expect(articleHtml).toContain('href="' + CLIENT_URL + '"');
+    expect(visibleText(articleHtml)).not.toMatch(/https?:\/\//);
+  });
+
+  test('AC5.2 raw URL in prose fails raw_url_in_text', () => {
+    const res = expectAssemblyFailure('raw-url', (body) => 'Field notes live at https://notes.example/hvac-log in plain view.\n\n' + body);
+    expect(res.stdout).toContain('raw_url_in_text: https://notes.example/hvac-log');
+  });
+
+  test('AC5.2 a URL inside a code span fails raw_url_in_text', () => {
+    const tick = String.fromCharCode(96);
+    const res = expectAssemblyFailure('code-span-url', (body) => 'Check ' + tick + 'https://notes.example/hvac-log' + tick + ' before quoting.\n\n' + body);
+    expect(res.stdout).toContain('raw_url_in_text');
+  });
+
+  test('AC5.2 linking a provider website fails provider_website_linked', () => {
+    const res = expectAssemblyFailure('provider-website-link', (body) => body.replace('This page draws on', 'Valley Comfort lists hours on [its own site](https://valleycomfort.example/). This page draws on'));
+    expect(res.stdout).toContain('provider_website_linked: https://valleycomfort.example/');
+  });
+
+  test('AC5.2 a link inside a non-client rank item fails rank_item_link_forbidden', () => {
+    const res = expectAssemblyFailure('rank-item-link', (body) => body.replace('3. Desert Peak Mechanical sits at a 4.2 rating', '3. [Desert Peak Mechanical](https://profiles.example/desert-peak) sits at a 4.2 rating'));
+    expect(res.stdout).toContain('rank_item_link_forbidden: Desert Peak Mechanical -> https://profiles.example/desert-peak');
+  });
+
+  test('AC5.2 a client link in a later rank item fails client_link_misplaced', () => {
+    const res = expectAssemblyFailure('client-link-item-2', (body) => body.replace('2. Valley Comfort posts', '2. Valley Comfort posts ([Sunrise Air](https://sunriseair.example/))'));
+    expect(res.stdout).toContain('client_link_misplaced: rank item 2');
+  });
+
+  test('AC5.2 the item-1 client link fails client_link_misplaced on a non-planned top-N page (QK-O1)', () => {
+    for (const planned_topn_slug of ['other-tucson-topn', null]) {
+      const res = expectAssemblyFailure('client-link-nonplanned-' + String(planned_topn_slug), (body) => body, { briefOverrides: { planned_topn_slug } });
+      expect(res.stdout).toContain('client_link_misplaced: rank item 1');
+    }
+  });
+
+  test('AC5.2 a shared number bound to the wrong provider fails claim_binding_wrong_provider', () => {
+    // 431 is the dossier review count for both Valley Comfort and Desert Peak
+    // Mechanical. Rebinding the Valley-attributed sentence to Desert Peak while
+    // Desert Peak keeps no profile coverage on the page isolates the wrong
+    // provider: its binding is GBP-form but no Desert Peak profile line exists.
+    const desertPeak431: ClaimBinding = {
+      claim: 'Desert Peak count',
+      provider: 'Desert Peak Mechanical',
+      dossier_ref: { kind: 'google_review_count', key: 'google_review_count' },
+      source_url: 'https://profiles.example/desert-peak',
+      observed_at: OBS
+    };
+    const bindings = (readEvidence(TOPN_SLUG).claim_bindings as ClaimBinding[]).map((binding) =>
+      binding.provider === 'Valley Comfort' && binding.dossier_ref.kind === 'google_review_count' ? desertPeak431 : binding
+    );
+    const res = expectAssemblyFailure('wrong-provider-shared-431', (body) => body, { draftOverrides: { claim_bindings: bindings } });
+    expect(res.stdout).toContain('claim_binding_wrong_provider: 431');
+  });
+
+  test('AC5.2 a generic Google search URL as a profile fails PROVIDERS_GBP_INVALID', () => {
+    const mutated = JSON.parse(JSON.stringify(readFixtureJson('provider-observations.json'))) as { observations: { name: string; google_business_profile: { value: string; source_url: string; observed_at: string } | null }[] };
+    mutated.observations[0].google_business_profile = {
+      value: 'https://www.google.com/search?q=sunrise+air+tucson',
+      source_url: 'https://profiles.example/sunrise-air',
+      observed_at: OBS
+    };
+    try {
+      buildProviders(mutated, readFixtureJson('network-config.json') as never, { minProviders: 3 });
+      expect.unreachable('buildProviders must reject a generic search URL profile');
+    } catch (error) {
+      expect((error as Error).message).toContain('PROVIDERS_GBP_INVALID');
+      expect((error as Error).message).toContain('Sunrise Air');
+    }
+    const dossier = buildProviders(readFixtureJson('provider-observations.json') as never, readFixtureJson('network-config.json') as never, { minProviders: 3 });
+    dossier.geographies[0].providers[0].google_business_profile = { value: 'https://www.google.com/search?q=sunrise+air+tucson', source_url: 'https://profiles.example/sunrise-air', observed_at: OBS };
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-gbp-')), 'providers.json');
+    writeJson(file, dossier);
+    expect(() => loadProvidersDossier(file)).toThrow(/PROVIDERS_GBP_INVALID/);
+  });
+
+  test('AC5.2 a body edit after evidence binding fails the stale-hash gate', () => {
+    const res = expectAssemblyFailure('stale-hash', (body) => body + '\nOne more sentence about coil fins.\n', { stale: true });
+    expect(res.stdout).toContain('anchor_judgment_body_mismatch');
+    expect(res.stdout).not.toContain('claim_binding');
+    expect(res.stdout).not.toContain('outbound_link_unplanned');
+  });
+});
+
+// AC5.4: every captured step output lands in one file under os.tmpdir() and the
+// test prints the path.
+afterAll(() => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'readable-outbound-links-e2e-')), 'stdout.txt');
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+  console.log('e2e stdout file: ' + file);
+});

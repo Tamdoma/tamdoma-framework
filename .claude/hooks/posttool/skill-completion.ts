@@ -21,7 +21,8 @@ import { spawnSync } from 'child_process';
 import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
-import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
+import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
+import type { EffectivePhasesResult } from '../infrastructure/phase-actor';
 import {
   claimDispatch,
   clearEffortFailure,
@@ -60,6 +61,7 @@ import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionLeaseScope } from './posttool-core';
 import { logHasResidueCoverage } from '../infrastructure/log-coverage';
+import { commitStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import type { ParsedHandoff } from '../types';
 
 export interface CompleteDispatchContext {
@@ -152,13 +154,53 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       const leaseScope: ProgressionLeaseScope | undefined = dispatch
         ? { sessionId: dispatch.session_id, leaseScoped: isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
         : undefined;
-      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt }, leaseScope);
+      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);
     }
   }
 
   recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
   finalizeDispatchRecord(dispatch, logPath, skillName);
+}
+
+interface CommitPosition {
+  blueprint: string | null;
+  step: string;
+  index: number;
+  total: number;
+}
+
+/**
+ * Scoped step commit for a verified completion (fail-open at the call site).
+ * The caller supplies the already-resolved position: blueprint callers reuse
+ * their snapshot read (this file resolves one state snapshot), direct
+ * callers pass blueprint null with the skill as step, and null skips.
+ * Manual/internal skills never commit.
+ */
+function commitVerifiedStepOutputs(
+  dispatch: SkillDispatch | null,
+  skillName: string,
+  argsPath: string,
+  handoff: ParsedHandoff | null,
+  openedAt: number | null,
+  position: CommitPosition | null
+): void {
+  const normalizedSkill = skillName.toLowerCase();
+  if (normalizedSkill === 'manual' || normalizedSkill === 'internal' || position === null) {
+    return;
+  }
+
+  commitStepOutputs({
+    blueprint: position.blueprint,
+    skill: skillName,
+    step: position.step,
+    index: position.index,
+    total: position.total,
+    outputPaths: resolveStepOutputs(handoff),
+    commitKey: dispatch
+      ? `dispatch:${dispatch.window_key}:${dispatch.opened_at}`
+      : `inline:${argsPath}:${openedAt ?? 'none'}`
+  });
 }
 
 function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: string | null): void {
@@ -319,6 +361,8 @@ interface SkillCompletionInput {
   // Admission time of the dispatch record; null when no record existed.
   // Copied nowhere else; the checked progression path consumes it.
   opened_at: number | null;
+  commitDispatch: SkillDispatch | null;
+  commitArgsPath: string;
 }
 
 function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): void {
@@ -328,6 +372,19 @@ function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: 
     handoff: input.handoff,
     handoffPath: input.handoffPath || null
   });
+  // F1: a blocked disposition commits nothing; the commit key stays unmarked.
+  if (verificationResult.disposition !== 'blocked') {
+    try {
+      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, {
+        blueprint: null,
+        step: input.skillName,
+        index: 0,
+        total: 0
+      });
+    } catch (error) {
+      console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+    }
+  }
   processProgression({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
@@ -353,6 +410,15 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
   if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
     return;
   }
+  // F1: a blocked disposition commits nothing and leaves the key unmarked;
+  // position resolves from the same snapshot inside the fail-open boundary.
+  if (verificationResult.disposition !== 'blocked') {
+    try {
+      commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, blueprintCommitPosition(input.handoff, phaseRead.resolution));
+    } catch (error) {
+      console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+    }
+  }
   processProgression({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
@@ -367,6 +433,22 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
     opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
   }, leaseScope);
+}
+
+function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: EffectivePhasesResult): CommitPosition | null {
+  if (handoff?.mode !== 'blueprint' || resolution.status !== 'resolved') {
+    return null;
+  }
+  const matchedIdx = resolution.phases.findIndex((phase) => phase.name === handoff.phase);
+  if (matchedIdx < 0) {
+    return null;
+  }
+  const matchedPhase = resolution.phases[matchedIdx];
+  const actor = resolvePhaseActor(matchedPhase);
+  if (actor === 'user' || actor === 'system') {
+    return null;
+  }
+  return { blueprint: resolution.blueprint, step: matchedPhase.name, index: matchedIdx + 1, total: resolution.phases.length };
 }
 
 function recordSkillHalt(toolOutput: string | undefined, skillName: string): void {

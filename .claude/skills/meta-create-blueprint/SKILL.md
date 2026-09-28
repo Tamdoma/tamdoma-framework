@@ -198,7 +198,7 @@ This umbrella folder is a sibling to `.claude/workspaces/<package>/blueprints/`,
 GOOD:
 .claude/workspaces/seo/
 ├── blueprints/
-│   └── satellite-network.md          # the pure manifest (one .md)
+│   └── satellite-network-v2.md       # the pure manifest (one .md)
 └── satellite-network/                # sibling umbrella for domain artifacts
     ├── schemas/
     ├── examples/
@@ -206,8 +206,8 @@ GOOD:
     └── README.md
 
 BAD (do not produce these shapes):
-.claude/workspaces/seo/blueprints/satellite-network/    # nested under blueprints/, collides with the .md path
-.claude/workspaces/seo/blueprints/satellite-network.md  # plus a sibling satellite-network/ inside blueprints/
+.claude/workspaces/seo/blueprints/satellite-network-v2/     # nested under blueprints/, collides with the .md path
+.claude/workspaces/seo/blueprints/satellite-network-v2.md  # plus a sibling satellite-network-v2/ inside blueprints/
 ```
 
 The manifest body references co-located artifacts by their umbrella-folder path. The manifest body does **not** embed schemas, JSON, directory trees, or other domain content inline.

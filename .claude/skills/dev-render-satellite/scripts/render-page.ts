@@ -1,8 +1,8 @@
 /**
  * Single-page rendering: markdown body -> semantic-carrier HTML, variant module
- * application, and document assembly. Authored footer markup is stripped from the
- * markdown and re-emitted through the renderer's own footer module so dist shape
- * stays uniform across content sources.
+ * application, and document assembly. No raw HTML is allowed in page markdown:
+ * the client footer link arrives via ctx.clientLink from the link plan, never
+ * authored markup.
  */
 
 import MarkdownIt from 'markdown-it';
@@ -30,17 +30,10 @@ export interface PageSource {
   pageKind: string;
   depth: number;
   parentUrlPath: string | null;
-  bodyMarkdown: string; // post-frontmatter body, trailing authored <footer> may be present
+  bodyMarkdown: string; // post-frontmatter body; raw HTML (incl. authored <footer>) halts
   schemaGraph: unknown[]; // 02-schema payload for this slug
 }
 
-export interface ExtractedFooter {
-  body: string;
-  authoredLink: { url: string; text: string } | null;
-}
-
-const AUTHORED_FOOTER_RE = /<footer[^>]*>([\s\S]*?)<\/footer>\s*$/;
-const AUTHORED_ANCHOR_RE = /<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
 const FENCE_RE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1/g;
 const CODE_SPAN_RE = /`+[^`]*`+/g;
 const RAW_TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g;
@@ -50,23 +43,7 @@ function bodyWithoutCode(body: string): string {
   return body.replace(FENCE_RE, '').replace(CODE_SPAN_RE, '');
 }
 
-/** Remove the authored footer block; extract its client anchor for re-emission. */
-export function extractAuthoredFooter(body: string, urlPath: string): ExtractedFooter {
-  const match = body.match(AUTHORED_FOOTER_RE);
-  if (!match) return { body, authoredLink: null };
-  const inner = match[1] ?? '';
-  const anchorMatch = inner.match(AUTHORED_ANCHOR_RE);
-  const authoredLink = anchorMatch
-    ? { url: anchorMatch[1] as string, text: (anchorMatch[2] as string).replace(/<[^>]+>/g, '').trim() }
-    : null;
-  const stripped = inner.replace(AUTHORED_ANCHOR_RE, '');
-  if (/<[a-zA-Z]/.test(stripped)) {
-    halt('RAW_HTML_IN_PAGE', 'page ' + urlPath + ': authored footer contains markup beyond a single <a>');
-  }
-  return { body: body.slice(0, match.index).trimEnd(), authoredLink };
-}
-
-/** Halts RAW_HTML_IN_PAGE naming the page url_path on any raw tag outside code and the authored footer. */
+/** Halts RAW_HTML_IN_PAGE naming the page url_path on any raw tag outside code. */
 export function assertNoRawHtml(body: string, urlPath: string): void {
   const scan = bodyWithoutCode(body);
   for (const match of scan.matchAll(RAW_TAG_RE)) {
@@ -120,20 +97,25 @@ function headerModule(ctx: PageContext): string {
     return '<header class="site-header brand-center bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
   }
   if (variant === 'nav-minimal') {
-    return '<header class="site-header bg-surface-card"><div class="container">' + brand + '</div></header>';
+    return '<header class="site-header nav-minimal bg-surface-card"><div class="container">' + brand + '</div></header>';
   }
   return '<header class="site-header bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
 }
 
 function heroModule(ctx: PageContext, source: PageSource): string {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + '</h1>';
-  const lede = '<p class="text-role-muted">' + esc(source.metaDescription) + '</p>';
+  const lede = '<p class="lede text-role-muted">' + esc(source.metaDescription) + '</p>';
   const variant = ctx.assignment.hero;
   if (variant === 'hero-split') {
-    return '<section class="hero hero-split bg-surface-elevated"><div class="container">' + title + lede + '</div></section>';
+    const sideLinks = ctx.nav
+      .slice(0, 3)
+      .map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>')
+      .join('');
+    const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + '</ul></aside>';
+    return '<section class="hero hero-split bg-surface-elevated"><div class="container hero-split-grid"><div class="hero-text">' + title + lede + '</div>' + side + '</div></section>';
   }
   if (variant === 'hero-plain') {
-    return '<section class="hero"><div class="container">' + title + '</div></section>';
+    return '<section class="hero hero-plain"><div class="container">' + title + '</div></section>';
   }
   return '<section class="hero"><div class="container">' + title + lede + '</div></section>';
 }
@@ -165,9 +147,8 @@ function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string):
   return '<div class="layout-single">' + bodyHtml + '</div>';
 }
 
-function footerModule(ctx: PageContext, authoredLink: { url: string; text: string } | null): string {
-  const clientLink = ctx.clientLink;
-  const link = clientLink ?? authoredLink;
+function footerModule(ctx: PageContext): string {
+  const link = ctx.clientLink;
   const linkHtml = link
     ? '<p><a class="text-role-link" href="' + escAttr(link.url) + '">' + esc(link.text.length > 0 ? link.text : link.url) + '</a></p>'
     : '';
@@ -198,10 +179,9 @@ export function renderPage(
   ctx: PageContext,
   source: PageSource,
   titleByPath: Map<string, string>
-): { page: RenderedPage; authoredLink: { url: string; text: string } | null } {
-  const extracted = extractAuthoredFooter(source.bodyMarkdown, source.urlPath);
-  assertNoRawHtml(extracted.body, source.urlPath);
-  const bodyHtml = markdownBodyToHtml(extracted.body);
+): { page: RenderedPage } {
+  assertNoRawHtml(source.bodyMarkdown, source.urlPath);
+  const bodyHtml = markdownBodyToHtml(source.bodyMarkdown);
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>' +
@@ -222,7 +202,7 @@ export function renderPage(
     headerModule(ctx) +
     heroModule(ctx, source) +
     '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + '</main>' +
-    footerModule(ctx, extracted.authoredLink) +
+    footerModule(ctx) +
     '</body></html>';
   return {
     page: {
@@ -231,8 +211,7 @@ export function renderPage(
       metaDescription: source.metaDescription,
       pageKind: source.pageKind,
       html
-    },
-    authoredLink: extracted.authoredLink
+    }
   };
 }
 

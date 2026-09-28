@@ -1,0 +1,129 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "plumbing-tucson-az-9f8e7d6c5b4a3210",
+  "site_type": "info_or_blog",
+  "niche": "plumbing",
+  "geography": {
+    "city": "Tucson",
+    "region": "AZ",
+    "country": "US"
+  },
+  "seed": "fixture-peer-seed",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Home",
+      "depth": 0
+    },
+    {
+      "url_path": "/the-publisher-desk",
+      "slug": "the-publisher-desk",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "The Publisher Desk",
+      "depth": 1
+    },
+    {
+      "url_path": "/hub-water-heater-repair",
+      "slug": "hub-water-heater-repair",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Water Heater Repair",
+      "depth": 1,
+      "record_id": "hub-water-heater-repair",
+      "subject": "water heater repair guidance",
+      "group": "Water Heater Repair"
+    },
+    {
+      "url_path": "/hub-water-heater-repair/flush-sediment-from-the-house-line",
+      "slug": "flush-sediment-from-the-house-line",
+      "page_kind": "article",
+      "parent_url_path": "/hub-water-heater-repair",
+      "display_title": "Flush Sediment From the house line",
+      "depth": 2,
+      "record_id": "flush-sediment-from-the-house-line",
+      "subject": "flush sediment from the house line",
+      "group": "Water Heater Repair"
+    },
+    {
+      "url_path": "/hub-water-heater-repair/relight-the-pilot-on-a-first-floor-bath",
+      "slug": "relight-the-pilot-on-a-first-floor-bath",
+      "page_kind": "article",
+      "parent_url_path": "/hub-water-heater-repair",
+      "display_title": "Relight the Pilot On a first-floor bath",
+      "depth": 2,
+      "record_id": "relight-the-pilot-on-a-first-floor-bath",
+      "subject": "relight the pilot on a first-floor bath",
+      "group": "Water Heater Repair"
+    },
+    {
+      "url_path": "/hub-water-heater-repair/replace-the-anode-in-the-service-panel",
+      "slug": "replace-the-anode-in-the-service-panel",
+      "page_kind": "article",
+      "parent_url_path": "/hub-water-heater-repair",
+      "display_title": "Replace the Anode In the service panel",
+      "depth": 2,
+      "record_id": "replace-the-anode-in-the-service-panel",
+      "subject": "replace the anode in the service panel",
+      "group": "Water Heater Repair"
+    },
+    {
+      "url_path": "/hub-water-heater-repair/insulate-the-lines-of-an-older-ranch-home",
+      "slug": "insulate-the-lines-of-an-older-ranch-home",
+      "page_kind": "article",
+      "parent_url_path": "/hub-water-heater-repair",
+      "display_title": "Insulate the Lines Of an older ranch home",
+      "depth": 2,
+      "record_id": "insulate-the-lines-of-an-older-ranch-home",
+      "subject": "insulate the lines of an older ranch home",
+      "group": "Water Heater Repair"
+    },
+    {
+      "url_path": "/hub-drain-and-sewer",
+      "slug": "hub-drain-and-sewer",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Drain and Sewer",
+      "depth": 1,
+      "record_id": "hub-drain-and-sewer",
+      "subject": "drain and sewer guidance",
+      "group": "Drain and Sewer"
+    },
+    {
+      "url_path": "/hub-drain-and-sewer/clear-a-slow-the-house-line",
+      "slug": "clear-a-slow-the-house-line",
+      "page_kind": "article",
+      "parent_url_path": "/hub-drain-and-sewer",
+      "display_title": "Clear a Slow the house line",
+      "depth": 2,
+      "record_id": "clear-a-slow-the-house-line",
+      "subject": "clear a slow the house line",
+      "group": "Drain and Sewer"
+    },
+    {
+      "url_path": "/hub-drain-and-sewer/snake-the-trap-under-a-first-floor-bath",
+      "slug": "snake-the-trap-under-a-first-floor-bath",
+      "page_kind": "article",
+      "parent_url_path": "/hub-drain-and-sewer",
+      "display_title": "Snake the Trap Under a first-floor bath",
+      "depth": 2,
+      "record_id": "snake-the-trap-under-a-first-floor-bath",
+      "subject": "snake the trap under a first-floor bath",
+      "group": "Drain and Sewer"
+    },
+    {
+      "url_path": "/hub-drain-and-sewer/degrease-the-walls-of-the-service-panel",
+      "slug": "degrease-the-walls-of-the-service-panel",
+      "page_kind": "article",
+      "parent_url_path": "/hub-drain-and-sewer",
+      "display_title": "Degrease the Walls Of the service panel",
+      "depth": 2,
+      "record_id": "degrease-the-walls-of-the-service-panel",
+      "subject": "degrease the walls of the service panel",
+      "group": "Drain and Sewer"
+    }
+  ]
+}

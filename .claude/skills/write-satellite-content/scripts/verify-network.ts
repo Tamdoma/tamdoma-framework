@@ -46,6 +46,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { buildBannedWordFragment } from './banned-word-fragment';
 import {
+  assertClaimBindings,
   bodyLinks,
   buildReviewProperNounAllowlist,
   isReviewPageKind,
@@ -55,13 +56,17 @@ import {
   sha256,
   validateAnchorJudgments,
   type AnchorJudgment,
+  type ClaimBinding,
   type DossierGeography,
+  type EditorialIdentity,
   type Refusal,
   type LinkPlanPage,
   type MarkdownDocument,
+  normalizeSuppliedFacts,
+  type SuppliedFacts,
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
-import { paragraphs, unknownProperNoun } from './assemble-page';
+import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 
 const ROUTE = 'content-verify';
 const BLUEPRINT = 'satellite-network-v2';
@@ -100,8 +105,25 @@ const ITEM_KIND: Record<string, string> = {
   anchor_judgment_unmatched: 'links',
   anchor_text_mismatch: 'links',
   link_target_missing: 'links',
+  client_link_missing: 'links',
+  client_link_extra: 'links',
   dilutor_choice_stale: 'links',
   dilutor_swap_pending: 'links',
+  claim_bindings_missing: 'links',
+  raw_url_in_text: 'paragraphs',
+  claim_binding_missing: 'paragraphs',
+  claim_binding_wrong_provider: 'paragraphs',
+  claim_binding_unknown_fact: 'links',
+  provider_link_wrong_target: 'links',
+  provider_website_linked: 'links',
+  rank_item_link_forbidden: 'links',
+  client_link_misplaced: 'links',
+  dilutor_link_missing: 'links',
+  dilutor_link_duplicate: 'links',
+  dilutor_anchor_empty: 'links',
+  dilutor_anchor_is_url: 'links',
+  outbound_link_unplanned: 'links',
+  cross_site_sentence_repeat: 'paragraphs',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -119,7 +141,20 @@ interface Bucket {
 }
 
 interface ManifestLink {
+  kind: 'client' | 'dilutor';
   target_url: string;
+}
+
+// Read side of the 0.2.0 link plan: the site-level placement decides which
+// page (if any) must carry the one authored client-domain link.
+interface LinkPlanDoc {
+  site_placement?: string;
+  rank_topn_slug?: string;
+  pages: {
+    slug: string;
+    page_kind: string;
+    client_link?: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' };
+  }[];
 }
 
 interface ManifestPage {
@@ -141,7 +176,9 @@ interface EvidenceDoc {
   generation?: { body_sha256?: string };
   anchor_judgments_body_sha256?: string;
   anchor_judgments?: AnchorJudgment[];
+  claim_bindings?: ClaimBinding[];
   refusals?: Refusal[];
+  disclaimer_sentences?: string[];
 }
 
 interface SiteCtx {
@@ -150,7 +187,10 @@ interface SiteCtx {
   city: string;
   allowlist: string[];
   geography: DossierGeography | null;
+  editorialIdentity: EditorialIdentity | undefined;
+  suppliedFacts: SuppliedFacts | undefined;
   manifest: WeaveManifest;
+  linkPlan: LinkPlanDoc;
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
 }
@@ -252,20 +292,39 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   if (!validateManifest(manifest)) {
     throw haltErr('WEAVE_MANIFEST_INVALID: ' + manifestFile + ': ' + JSON.stringify(validateManifest.errors));
   }
+  const planFile = join(contentDir, 'link-plan.json');
+  if (!existsSync(planFile)) throw haltErr('LINK_PLAN_MISSING: ' + planFile);
+  let linkPlan: unknown;
+  try {
+    linkPlan = JSON.parse(readFileSync(planFile, 'utf8'));
+  } catch (error) {
+    throw haltErr('LINK_PLAN_INVALID: ' + planFile + ': ' + (error as Error).message);
+  }
+  if (
+    typeof linkPlan !== 'object' || linkPlan === null ||
+    !Array.isArray((linkPlan as { pages?: unknown }).pages)
+  ) {
+    throw haltErr('LINK_PLAN_INVALID: ' + planFile + ': pages is not an array');
+  }
   const city = siteCity(config, siteId) ?? '';
   const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
+  const suppliedFacts = normalizeSuppliedFacts((config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
   const personaPath = join(siteRoot, '01-persona', 'persona.json');
-  const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) : null;
+  const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) as { editorial_identity?: EditorialIdentity } : null;
+  const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
-    ? [inputs.dossier.client.name, city].sort()
-    : buildReviewProperNounAllowlist(geography, persona);
+    ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   return {
     siteId,
     contentDir,
     city,
     allowlist,
     geography,
+    editorialIdentity: persona?.editorial_identity,
+    suppliedFacts,
     manifest: manifest as WeaveManifest,
+    linkPlan: linkPlan as LinkPlanDoc,
     bodies: new Map(),
     briefsBySlug: null,
   };
@@ -369,6 +428,9 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   if (evidence !== null && (typeof evidence.meta_description !== 'string' || evidence.meta_description.length === 0 || evidence.meta_description.length > 180)) {
     add(buckets, site, slug, 'meta_description_missing_or_invalid', 'meta_description');
   }
+  if (evidence !== null && evidence.claim_bindings !== undefined && !Array.isArray(evidence.claim_bindings)) {
+    add(buckets, site, slug, 'claim_bindings_missing', slug);
+  }
 
   const staleGen = [
     ...(evidence !== null && evidence.generation?.body_sha256 !== bodyHash ? ['evidence'] : []),
@@ -433,22 +495,114 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
     }
   });
 
-  if (isReviewPageKind(entry.kind)) {
-    if (site.geography === null) {
-      add(buckets, site, slug, 'provider_context_missing', entry.kind);
-    } else {
-      const planPage: LinkPlanPage = {
-        slug,
-        page_kind: entry.kind,
-        client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
-        cross_links: [],
-      };
-      const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
-      for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist })) {
-        if (failure.reason === 'unknown_proper_noun') continue;
-        const detail = failure.message.replace(/^[A-Z_]+: /, '');
-        add(buckets, site, slug, failure.reason, detail);
+  // Binding and link-shape checks rerun only when the committed generation
+  // hash still covers the body (D12): a stale body hash fails first.
+  if (staleGen.length === 0) {
+    const dilutorUrls = entry.links.filter((link) => link.kind === 'dilutor').map((link) => link.target_url);
+    const briefLink = briefsOf(site).get(slug)?.client_link;
+    const clientUrl =
+      entry.links.find((link) => link.kind === 'client')?.target_url
+      ?? (typeof briefLink === 'object' && briefLink !== null && typeof (briefLink as JsonRecord).url === 'string' ? (briefLink as JsonRecord).url as string : null)
+      ?? inputs.dossier.client.website;
+    const bindings: ClaimBinding[] = Array.isArray(evidence?.claim_bindings) ? (evidence.claim_bindings as ClaimBinding[]) : [];
+    // The planned top-N slug rides the prep/repair brief when present; absent
+    // or null keeps the item-1 exemption closed (QK-O1).
+    const plannedField = briefsOf(site).get(slug)?.planned_topn_slug;
+    const plannedTopnSlug = typeof plannedField === 'string' ? plannedField : null;
+    const addCheck = (message: string): void => {
+      const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
+      const upper = match?.[1] ?? '';
+      const code = upper === '' ? message.toLowerCase() : upper.toLowerCase();
+      const detail = match?.[2] ?? message;
+      add(buckets, site, slug, code, detail);
+    };
+    if (isReviewPageKind(entry.kind)) {
+      if (site.geography === null) {
+        add(buckets, site, slug, 'provider_context_missing', entry.kind);
+      } else {
+        // Review checks read only the written body plus geography, claim
+        // bindings and the client URL; the link plan no longer plays a part.
+        const planPage: LinkPlanPage = {
+          slug,
+          page_kind: entry.kind,
+          cross_links: [],
+        };
+        const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
+        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl, page_slug: slug, planned_topn_slug: plannedTopnSlug })) {
+          if (failure.reason === 'unknown_proper_noun') continue;
+          addCheck(failure.message);
+        }
       }
+    } else {
+      try {
+        assertClaimBindings(doc.body, bindings, site.geography ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: entry.kind, pageSlug: slug, plannedTopnSlug: plannedTopnSlug });
+      } catch (error) {
+        addCheck((error as Error).message);
+      }
+    }
+  }
+}
+
+// ---------- authored client-link checks ----------
+
+function urlHost(url: string): string | null {
+  const match = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#\s]+)/.exec(url);
+  return match === null ? null : match[1].toLowerCase();
+}
+
+// I5: a link targets the client domain when its host equals the client host
+// or is a subdomain of it.
+function isClientDomain(url: string, clientHost: string): boolean {
+  const host = urlHost(url);
+  return host !== null && (host === clientHost || host.endsWith('.' + clientHost));
+}
+
+// Authored client-link occurrences on one page: Markdown and footer-block
+// links via bodyLinks, plus bare client-domain URLs (citations count), with
+// footer blocks masked so an authored <footer> link is counted once.
+function authoredClientLinkCount(doc: MarkdownDocument | null, clientHost: string): number {
+  if (doc === null) return 0;
+  const body = doc.body;
+  const linked = bodyLinks(body).filter((link) => isClientDomain(link.target_url, clientHost)).length;
+  const noFooters = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
+  const noMarkdownLinks = noFooters.replace(/\[[^\]]*\]\([^)]*\)/g, ' ');
+  const bare = [...noMarkdownLinks.matchAll(/https?:\/\/\S+/g)]
+    .filter((match) => isClientDomain(match[0].replace(/[.,;:!?)\]'"]+$/g, ''), clientHost))
+    .length;
+  return linked + bare;
+}
+
+// Pre-build authored checks per plan placement (D10): the client link is
+// writer-authored only where a body position is planned — the homepage of a
+// home site, the ranked top-N page of a rank site — and never authored on a
+// footer site, where the renderer owns it. Repeats and citations count, so a
+// refused rank link and a second or stray authored link are both findings.
+function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx, clientHost: string): void {
+  const plan = site.linkPlan;
+  const bodyLinkPage = plan.pages.find((page) => page.client_link?.position === 'body');
+  let expectedSlug: string | null;
+  if (plan.site_placement === 'rank') {
+    if (typeof plan.rank_topn_slug !== 'string' || plan.rank_topn_slug === '') {
+      throw haltErr('LINK_PLAN_INVALID: ' + site.siteId + ': rank placement without rank_topn_slug');
+    }
+    expectedSlug = plan.rank_topn_slug;
+  } else if (plan.site_placement === 'footer') {
+    expectedSlug = null;
+  } else {
+    // Home placement, or a plan without the placement field, plans the link on
+    // its body-linked page.
+    expectedSlug = bodyLinkPage === undefined ? null : bodyLinkPage.slug;
+  }
+  const slugs = site.manifest.pages.map((page) => page.slug);
+  if (expectedSlug !== null && !slugs.includes(expectedSlug)) slugs.push(expectedSlug);
+  for (const slug of slugs) {
+    const count = authoredClientLinkCount(siteBody(site, slug), clientHost);
+    const expected = slug === expectedSlug ? 1 : 0;
+    if (count === expected) continue;
+    if (count === 0 && expected === 1) {
+      add(buckets, site, slug, 'client_link_missing', site.siteId + '/' + slug + ' carries 0 client-domain links to ' + clientHost + ', expected 1');
+    } else {
+      add(buckets, site, slug, 'client_link_extra', site.siteId + '/' + slug + ' carries ' + count + ' client-domain links to ' + clientHost + ', expected ' + expected);
     }
   }
 }
@@ -549,6 +703,157 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
   }
 }
 
+// ---------- cross-site sentence repeats ----------
+
+// Sentences are split on runs of . ! ? and …; the injected footer is stripped
+// like checkPage does so boilerplate link chrome never counts as prose.
+export function aboutSentences(body: string): string[] {
+  return body
+    .replace(/<footer>[\s\S]*?<\/footer>/g, ' ')
+    .split(/[.!?…]+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+export function normalizeSentence(sentence: string): string {
+  return sentence.toLowerCase().replace(/\p{P}+/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+interface RepeatSource {
+  siteId: string;
+  aboutPages: { slug: string; body: string }[];
+  disclaimers: { slug: string; sentences: string[] }[];
+}
+
+function evidenceDirSlugs(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter((name) => name.endsWith('.json')).sort();
+  } catch {
+    return [];
+  }
+}
+
+function readBodyFile(contentDir: string, slug: string): string | null {
+  try {
+    return parseMarkdownDocument(readFileSync(join(contentDir, 'pages', slug + '.md'), 'utf8')).body;
+  } catch {
+    return null;
+  }
+}
+
+// Evidence-marked disclaimer sentences, kept only when the sentence appears
+// verbatim in that page's published body. Unreadable evidence or pages are
+// dropped, matching the repeat pass's never-halt rule.
+function markedDisclaimers(contentDir: string): { slug: string; sentences: string[] }[] {
+  const dir = join(contentDir, 'evidence');
+  const out: { slug: string; sentences: string[] }[] = [];
+  for (const file of evidenceDirSlugs(dir)) {
+    const slug = file.slice(0, -'.json'.length);
+    let doc: EvidenceDoc;
+    try {
+      doc = JSON.parse(readFileSync(join(dir, file), 'utf8')) as EvidenceDoc;
+    } catch {
+      continue;
+    }
+    const body = readBodyFile(contentDir, slug);
+    if (body === null) continue;
+    const sentences = (doc.disclaimer_sentences ?? []).filter((s) => typeof s === 'string' && body.includes(s));
+    if (sentences.length > 0) out.push({ slug, sentences });
+  }
+  return out;
+}
+
+// Affected-site sources use the manifest to find about pages and the already
+// parsed body cache.
+function affectedRepeatSource(site: SiteCtx): RepeatSource {
+  const aboutPages = site.manifest.pages
+    .filter((entry) => entry.kind === 'about')
+    .map((entry) => ({ slug: entry.slug, body: siteBody(site, entry.slug)?.body ?? null }))
+    .filter((entry): entry is { slug: string; body: string } => entry.body !== null);
+  return { siteId: site.siteId, aboutPages, disclaimers: markedDisclaimers(site.contentDir) };
+}
+
+// A peer with a missing or unreadable content dir contributes nothing; a peer
+// whose manifest or a page file fails to parse simply has fewer sentences.
+function peerRepeatSource(artifactRoot: string, siteId: string): RepeatSource | null {
+  const contentDir = join(artifactRoot, siteId, '04-content');
+  try {
+    readdirSync(contentDir);
+  } catch {
+    return null;
+  }
+  let manifest: WeaveManifest | null = null;
+  try {
+    manifest = JSON.parse(readFileSync(join(contentDir, 'weave-manifest.json'), 'utf8')) as WeaveManifest;
+  } catch {
+    manifest = null;
+  }
+  const aboutPages = (manifest?.pages ?? [])
+    .filter((entry) => entry.kind === 'about')
+    .map((entry) => ({ slug: entry.slug, body: readBodyFile(contentDir, entry.slug) }))
+    .filter((entry): entry is { slug: string; body: string } => entry.body !== null);
+  return { siteId, aboutPages, disclaimers: markedDisclaimers(contentDir) };
+}
+
+// Collect normalized sentences per (site, page), then flag every normalized
+// form carried by two or more distinct sites. Peers contribute sentences but
+// never receive items; supplied_facts values are skipped everywhere.
+function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], peers: RepeatSource[], config: SatelliteNetworkConfig): void {
+  const supplied = new Set<string>();
+  for (const cfgSite of config.sites) {
+    const facts = (cfgSite as { supplied_facts?: SuppliedFacts }).supplied_facts;
+    if (facts === undefined) continue;
+    for (const value of [facts.author_name, facts.narrator_headcount, facts.background]) {
+      const norm = value === undefined ? '' : normalizeSentence(value);
+      if (norm !== '') supplied.add(norm);
+    }
+  }
+
+  const occurrences = new Map<string, { sentence: string; bySite: Map<string, Set<string>> }>();
+  const record = (siteId: string, slug: string, sentence: string): void => {
+    const norm = normalizeSentence(sentence);
+    if (norm === '' || supplied.has(norm)) return;
+    let group = occurrences.get(norm);
+    if (group === undefined) {
+      group = { sentence: sentence.trim(), bySite: new Map() };
+      occurrences.set(norm, group);
+    }
+    let slugs = group.bySite.get(siteId);
+    if (slugs === undefined) {
+      slugs = new Set();
+      group.bySite.set(siteId, slugs);
+    }
+    slugs.add(slug);
+  };
+
+  const sources: RepeatSource[] = sites.map(affectedRepeatSource);
+  sources.push(...peers);
+  for (const source of sources) {
+    for (const page of source.aboutPages) {
+      for (const sentence of aboutSentences(page.body)) {
+        record(source.siteId, page.slug, sentence);
+      }
+    }
+    for (const entry of source.disclaimers) {
+      for (const sentence of entry.sentences) {
+        record(source.siteId, entry.slug, sentence);
+      }
+    }
+  }
+
+  for (const group of occurrences.values()) {
+    if (group.bySite.size < 2) continue;
+    for (const site of sites) {
+      const slugs = group.bySite.get(site.siteId);
+      if (slugs === undefined) continue;
+      const others = [...group.bySite.keys()].filter((id) => id !== site.siteId).sort();
+      for (const slug of [...slugs].sort()) {
+        add(buckets, site, slug, 'cross_site_sentence_repeat', JSON.stringify(group.sentence) + ' also on ' + others.join(', '));
+      }
+    }
+  }
+}
+
 // ---------- repair briefs ----------
 
 // Repair brief = the prep brief's copy with the update block refreshed from
@@ -573,11 +878,12 @@ function repairBrief(
         url_path: '/',
         title: 'Dilutor choice ' + bucket.slug,
         schema_payload_path: '02-schema/schema.json',
-        client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
         dilutors: [],
         proper_noun_allowlist: site.allowlist,
         banned_tokens: inputs.bannedTokens,
         provider_context: site.geography,
+        editorial_identity: site.editorialIdentity,
+        ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
       };
     }
     const doc = siteBody(site, bucket.slug);
@@ -590,11 +896,12 @@ function repairBrief(
       url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
       title: typeof fm.title === 'string' ? fm.title : bucket.slug,
       schema_payload_path: '02-schema/schema.json',
-      client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
       dilutors: [],
       proper_noun_allowlist: site.allowlist,
       banned_tokens: inputs.bannedTokens,
       provider_context: site.geography,
+      editorial_identity: site.editorialIdentity,
+      ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
     };
   })();
 
@@ -673,10 +980,22 @@ async function main(): Promise<void> {
       for (const entry of site.manifest.pages) {
         checkPage(buckets, site, entry, inputs);
       }
+      const clientHost = urlHost(inputs.dossier.client.website);
+      if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);
+      authoredClientLinkFindings(buckets, site, clientHost);
       if (cycle !== null) {
         updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
       }
     }
+    // Peers are ledger sites outside the affected set; repeat sources are
+    // read-only, so nothing under a peer dir is ever written.
+    const affectedSet = new Set(affected);
+    const peers = inputs.ledger.sites
+      .map((site) => site.site_id)
+      .filter((id) => !affectedSet.has(id))
+      .map((id) => peerRepeatSource(artifactRoot, id))
+      .filter((source): source is RepeatSource => source !== null);
+    repeatFindings(buckets, sites, peers, inputs.config);
   } catch (error) {
     verdict = 'halt';
     haltDetail = error instanceof Error ? error.message : String(error);

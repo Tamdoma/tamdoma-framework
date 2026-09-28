@@ -245,6 +245,7 @@ Create project structure manually (no interactive wizards):
 |-- public/             # Static assets
 |-- astro.config.mjs    # Configuration
 |-- site-url.cjs        # Site URL resolver (byte-equal to kit pattern)
+|-- page-map-writer.cjs # Page map writer (byte-equal to kit pattern)
 |-- .env                # Build-provided SITE=<site_url> (gitignored)
 |-- .env.development    # Dev environment (SITE=http://localhost:4321)
 |-- .env.example        # Environment template for reference
@@ -252,9 +253,7 @@ Create project structure manually (no interactive wizards):
 \-- package.json        # Dependencies
 ```
 
-**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`.
-
-When the handoff `scope` is `satellite-network` (legacy satellite builds), also write `scopedStyleStrategy: 'class'` into the generated `astro.config.mjs` so scoped styles key on classes that survive DOM anonymization; builds for any other scope omit this setting.
+**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`. Copy `../../kit/pattern-page-map-writer.cjs` byte-unchanged to `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`; the config's `page-map` integration imports it, so `astro dev` breaks when the file is absent.
 
 **Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
 

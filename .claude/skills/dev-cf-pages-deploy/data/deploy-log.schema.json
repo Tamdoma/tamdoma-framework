@@ -94,7 +94,9 @@
       "type": "array",
       "items": { "$ref": "#/$defs/wrangler_invocation" }
     },
-    "iso_timestamp": { "type": "string", "format": "date-time" }
+    "iso_timestamp": { "type": "string", "format": "date-time" },
+    "link_removed": { "type": "boolean" },
+    "link_removed_at": { "type": ["string", "null"], "format": "date-time" }
   },
   "allOf": [
     {

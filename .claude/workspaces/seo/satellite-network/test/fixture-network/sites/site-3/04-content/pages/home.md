@@ -18,12 +18,8 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Understanding Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for guidance 1.
+See [Data and Information Used by WaterSense | US EPA](https://www.epa.gov/watersense/data-and-information-used-watersense) for guidance 1.
 
-See [11 Winter 2009 Gray Water: Too Precious to Waste](https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf) for guidance 2.
-
-See [Tips to Save Water and Money | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_g/G533/index.html) for guidance 3.
-
-See [Plumbing code](https://en.wikipedia.org/wiki/Plumbing_code) for guidance 4.
+See [AZ1158 Revised 04/18 Understanding Your Household Septic System](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

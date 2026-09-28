@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Catalina Pipe Serv
 schema_payload_path: 02-schema/schema.json
 slug: catalina-pipe-services
 title: Catalina Pipe Services - Tucson Plumbing Scout
-url_path: /best-water-softener-in-tucson/catalina-pipe-services
+url_path: /water-heater-installers/catalina-pipe-services
 ---
 Repair crews stage parts in the truck so repeat trips stay rare.
 
@@ -18,10 +18,8 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [Save Money with an Energy-Efficient Water Heater - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/buying-guide/) for guidance 1.
+See [Protect Your Tap: A Quick Check for Lead | US EPA](https://www.epa.gov/ground-water-and-drinking-water/protect-your-tap-quick-check-lead-0) for guidance 1.
 
-See [Plumbing](https://en.wikipedia.org/wiki/Plumbing) for guidance 2.
+See [Water Management in Healthcare Facilities | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/healthcare/water-management.html) for guidance 2.
 
-See [NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components) for guidance 3.
-
-Hire [cottonwood-plumbing.example](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Tucson Water-Approved Backflow Certified Testers City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers) for guidance 3.

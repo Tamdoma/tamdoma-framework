@@ -107,12 +107,14 @@ export {
   isSlotSkillName,
   claimSlotDispatch,
   releaseSlotDispatch,
-  resolveDispatchIdentity
+  resolveDispatchIdentity,
+  tryMarkStepCommitted
 } from './hook-state-tracking';
 export type { DispatchIdentity } from './hook-state-tracking';
 
 export {
   setCheckpointGate,
+  armManualCheckpointGate,
   getCheckpointGate,
   resolveCheckpointGate,
   clearCheckpointGate,

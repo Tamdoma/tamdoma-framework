@@ -138,6 +138,7 @@ For each CUSTOM page:
    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
 6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with the pass-through `site_url` and `thank_you_path` inputs instead of hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
+7. **Record the page binding** — append the page's `{route, data_file, template, sources}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), and `sources` lists the route file plus the data and template files (non-null only, sorted).
 
 **Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. For a `content_source` with exactly one consumer, `key` is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`). For an N:1 writer source shared by multiple CUSTOM consumers, derive `key` from `kit/contracts.md` Section C as `<content_source>--<slug>` using the current composition section's `props.eyebrow` first and `props.heading` second. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
 
@@ -187,6 +188,7 @@ For each template type:
    - **Interaction with Steps 6-7:** atom rendering happens inside Step 5. Step 6 `conditional` checks gate the section as a whole (`data[content_mapping]` exists). Step 7 overflow applies to the wrapper section as a whole, not to individual atoms.
 6. **Handle conditional sections** — check if content exists before rendering
 7. **Apply overflow handling** — For content area sections with overflow triggers, apply the Overflow Implementation Pattern from Principle 6 using the resolved strategy.
+8. **Record one binding per collection entry** — for every entry `getStaticPaths` emits, append a `{route, data_file, template, sources}` binding to the batch result: `route` from the entry slug under the collection route prefix, `data_file` the entry's data file, `template` the imported layout `.astro` or null, `sources` the dynamic route file plus the entry's data file and the template (non-null only, sorted).
 
 **Vocabulary Contract (MANDATORY for TypeScript composition systems):**
 
@@ -321,6 +323,8 @@ After assembling the page, compare content-level values against the canonical mo
 ## Output
 
 Astro page files in `src/pages/` organized by URL structure.
+
+The batch result also carries one binding per assembled page for `finalize/page-assembly-finalize`, mirroring the `forms-config-v1` collection pattern: `{route, data_file, template, sources}`. `route` is the page's IA url, `data_file` the page data JSON or null, `template` the imported layout `.astro` or null, and `sources` the route file plus the data and template files (non-null only, sorted). Dynamic routes record one binding per collection entry instead of one per page file.
 
 ## Validation
 

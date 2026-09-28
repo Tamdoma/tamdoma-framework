@@ -138,11 +138,11 @@ const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string
   const dist = join(siteRoot(ctx, s), '07-build', 'dist');
   const evidenceDir = join(ctx.runRoot, '.fixture-evidence', s.site_id);
   mkdirSync(evidenceDir, { recursive: true });
-  // design-tokens (theme_mode) decides the contrast scheme set: 'both' expects
-  // light and dark passes per sampled page, anything else light only.
+  // design-tokens (theme_mode) decides the contrast scheme set: 'both' runs
+  // light and dark passes, 'dark' runs dark only, 'light' runs light only.
   const tokens = readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8');
   const themeMode = (tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
-  const schemes = themeMode === 'both' ? ['light', 'dark'] : ['light'];
+  const schemes = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
   const lighthouse = {
     pages: sampled.map((f: string) => ({
       path: slugForFile(dist, f),
@@ -294,28 +294,17 @@ export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
   return pages + ' pages + manifests';
 };
 
-export const execAnonymize = async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'dev-anonymize-dom', 'scripts', 'run-pipeline.ts'));
-  const cfg = readJson<any>(join(FIXTURE_ROOT, 'control', 'anonymizer-network-config.json'));
-  for (const s of SITES) {
-    const dist = join(siteRoot(ctx, s), '07-build', 'dist');
-    await mod.runPipelineFromParts(dist, NETWORK_ID + '|' + s.site_id, cfg, s.site_id,
-      join(siteRoot(ctx, s), '07-build', 'anonymizer.log'));
-  }
-  return 'anonymized x' + SITES.length;
-};
-
 export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
   const buildRecord = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'build-record.ts'));
-  const wrapper = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'orchestrator-wrapper.ts'));
   const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
   const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
   const results: string[] = [];
   for (const s of SITES) {
     // The 0.4.0 ledger puts this fixture under the renderer contract: the audit
     // requires 07-build/build-record.json, so the build step writes a real one.
-    const siteUrl = wrapper.buildDevBuildAstroHandoffInputs(ledger, s.site_id, siteRoot(ctx, s)).site_url;
+    const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
+    const siteUrl = 'https://' + site.domain.name;
     await buildRecord.writeBuildRecord(siteRoot(ctx, s), {
       _schema_version: '1.0.0',
       site_id: s.site_id,
@@ -525,12 +514,11 @@ export const execDomainPurchase = async (ctx: RunCtx): Promise<string> => {
 
 export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'dev-cf-workers-deploy', 'scripts', 'deploy-core.ts'));
-  const wrapper = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'orchestrator-wrapper.ts'));
   const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
   for (const s of SITES) {
     // site_url comes from the ledger's planned domain name (D13), not the config.
-    const buildInputs = wrapper.buildDevBuildAstroHandoffInputs(ledger, s.site_id, siteRoot(ctx, s));
-    const canonicalHost = buildInputs.site_url.replace(/^https:\/\//, '').replace(/\/$/, '');
+    const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
+    const canonicalHost = ('https://' + site.domain.name).replace(/^https:\/\//, '').replace(/\/$/, '');
     const rel = 'seo/satellite-network/' + NETWORK_ID + '/' + s.site_id;
     const handoffPath = '.handoffs/deploy-prep-' + s.site_id + '.json';
     writeJson(join(ctx.runRoot, handoffPath), {
@@ -575,8 +563,8 @@ const execDesignSystem = (ctx: RunCtx): string => {
   }).join(' ');
 };
 
-// The recorded build ships under the ledger's planned domain name; verify the
-// site_url buildDevBuildAstroHandoffInputs would hand the real build.
+// The recorded build ships under the ledger's planned domain name; verify
+// sitemap.xml and robots.txt carry that site_url.
 const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
   copyRecorded(ctx, s, '07-build');
   copyRecorded(ctx, s, '07-project');
@@ -662,14 +650,9 @@ const steps: StepSpec[] = [
     writes: siteDirs('04-content/')
   },
   {
-    name: 'per-site-build', kind: 'external', run: { mode: 'recorded', paths: [...siteFixtureDirs('07-build'), ...siteFixtureDirs('07-project')] }, exec: execBuild,
+    name: 'recorded-build', kind: 'external', run: { mode: 'recorded', paths: [...siteFixtureDirs('07-build'), ...siteFixtureDirs('07-project')] }, exec: execBuild,
     reads: siteDirs('04-content/pages/'),
     writes: [...siteDirs('07-build/'), ...siteDirs('07-project/')]
-  },
-  {
-    name: 'per-site-dom-anonymize', kind: 'script', run: { mode: 'real' }, exec: execAnonymize,
-    reads: [FIXTURE + '/control/anonymizer-network-config.json', ...siteDirs('07-build/dist/')],
-    writes: [...siteDirs('07-build/dist/'), ...siteDirs('07-build/anonymizer.log')]
   },
   {
     name: 'per-site-audit', kind: 'script', run: { mode: 'real' }, exec: execAuditSites,
@@ -803,10 +786,73 @@ const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
     if (TO_GATE) {
       const started = Date.now();
       const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
-      hooks.setCheckpointGate({ blueprint: 'satellite-network-v2', phase: GATE_STEP, phaseIndex: 11, skill: 'manual' });
+      const hookStateCore = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state-core.ts'));
+      const hookPaths = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'paths.ts'));
+      const phaseActor = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'phase-actor.ts'));
+      const sessionLease = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'session-lease.ts'));
+      // Production advance path: the root sentinel selects workspace seo so the
+      // real blueprint resolves, then workspace state.md is seated on
+      // network-review-verify and the lease + progression writer advances it to
+      // the manual checkpoint phase, arming its gate and folding the pending
+      // block into the same state.md write.
+      const sentinelPath = hookPaths.rootSpecPath('orchestrator', 'state.md');
+      mkdirSync(dirname(sentinelPath), { recursive: true });
+      writeFileSync(sentinelPath, '---\nmode: direct\nworkspace: seo\n---\n\n# Root State\n');
+      hookPaths.resetWorkspaceCache();
+      const stateMdPath = hookStateCore.getStateMdPath();
+      mkdirSync(dirname(stateMdPath), { recursive: true });
+      writeFileSync(stateMdPath, [
+        '---',
+        'mode: blueprint',
+        'blueprint: satellite-network-v2',
+        'phase: network-review-verify',
+        'current_phase_index: 10',
+        'phase_entered_at: ' + Date.now(),
+        'blueprint_bindings:',
+        '  network_id: ' + NETWORK_ID,
+        'selected_extension_ids: []',
+        '---',
+        '',
+        '# Fixture State',
+        ''
+      ].join('\n'));
+      sessionLease.withLeaseLock(null, () => hooks.withProgression((state, snapshot, content) => {
+        const resolution = phaseActor.parseEffectivePhases(snapshot);
+        if (resolution.status !== 'resolved') {
+          throw new Error('GATE_ADVANCE_REFUSED: effective phases ' + resolution.status);
+        }
+        const advancement = hooks.advanceFromChecked('network-review-verify', resolution.phases, snapshot, content);
+        if (advancement.status !== 'advanced' || advancement.write === undefined) {
+          throw new Error('GATE_ADVANCE_REFUSED: ' + advancement.status + ' from network-review-verify');
+        }
+        const enteredIndex = resolution.phases.findIndex((phase) => phase.name === advancement.to);
+        const armed = hooks.armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex);
+        if (armed === null) {
+          throw new Error('GATE_NOT_ARMED: entered index ' + enteredIndex + ' (' + advancement.to + ') is not the manual checkpoint');
+        }
+        return {
+          result: advancement,
+          write: (c: string) => {
+            const next = advancement.write!(c);
+            return next === null ? null : hooks.applyPendingCheckpointToStateContent(next, armed);
+          }
+        };
+      }));
+      const gate = hooks.getCheckpointGate();
+      const expected: Record<string, string | number> = {
+        blueprint: 'satellite-network-v2',
+        phase: 'network-human-gate',
+        phaseIndex: 11,
+        skill: 'manual',
+        status: 'awaiting_user'
+      };
+      const mismatched = Object.entries(expected).filter(([key, value]) => gate === null || gate[key as keyof typeof gate] !== value);
+      if (gate === null || mismatched.length > 0) {
+        throw new Error('GATE_MISMATCH: ' + (gate === null ? 'no checkpoint_gate' : mismatched.map(([key]) => key).join(', ') + ' in ' + JSON.stringify(gate)));
+      }
       const statusPath = join(ctx.artifactRoot, 'STATUS-preapproval.html');
       if (!existsSync(statusPath)) throw new Error('PRE_GATE_STATUS_MISSING: ' + statusPath);
-      ctx.report.push({ id: GATE_STEP, kind: 'script', run: 'real', status: 'pass', detail: 'awaiting approval; pre-gate STATUS at ' + statusPath, duration_ms: Date.now() - started });
+      ctx.report.push({ id: GATE_STEP, kind: 'script', run: 'real', status: 'pass', detail: 'gate armed awaiting_user; pre-gate STATUS at ' + statusPath, duration_ms: Date.now() - started });
     }
   } finally {
     process.chdir(prevCwd);
@@ -821,7 +867,7 @@ const D13_PREFIXES = [
   'seo/satellite-network/' + NETWORK_ID + '/00-network/pools/',
   'seo/satellite-network/' + NETWORK_ID + '/00-network/providers.json'
 ];
-const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json', '07-build/anonymizer-summary.json']; // persona-log.json and anonymizer.log embed run-root paths; excluded
+const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/']; // persona-log.json embeds run-root paths; excluded
 
 const hashDir = (root: string): Map<string, string> => {
   const map = new Map<string, string>();

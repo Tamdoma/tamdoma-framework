@@ -178,9 +178,9 @@ export async function runPhase(): Promise<void> {
   await runSteps(ctx, stepsThrough('per-site-ia'));
   const named = assertNameTopics(ctx, configSites());
   assertHashSensitivity(ctx, hash);
-  const legacyPaths = assertPaths(ctx);
+  const skillPaths = assertPaths(ctx);
   const smellGeos = assertPoolSmell(ctx, configSites());
-  console.log('POOLS_TEST PASS names_with_frozen_topic=' + named + ' legacy_paths=' + legacyPaths + ' smell_geos=' + smellGeos);
+  console.log('POOLS_TEST PASS names_with_frozen_topic=' + named + ' skill_paths=' + skillPaths + ' smell_geos=' + smellGeos);
 }
 
 if (import.meta.main) {

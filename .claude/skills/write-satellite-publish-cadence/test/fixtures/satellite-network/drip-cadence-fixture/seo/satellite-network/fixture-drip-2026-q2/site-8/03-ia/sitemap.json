@@ -19,6 +19,17 @@
       "depth": 0
     },
     {
+      "url_path": "/hvac-hub",
+      "slug": "hvac-hub",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Fixture site-8 hvac-hub",
+      "depth": 1,
+      "topic_slug": "hvac",
+      "group": "hvac maintenance",
+      "subject": "Fixture hub subject"
+    },
+    {
       "url_path": "/maintenance",
       "slug": "maintenance",
       "page_kind": "article",

@@ -13,15 +13,15 @@ interface DeployYaml {
 }
 
 export function deriveCanonicalDomain(handoff: HandoffEnvelope): string | undefined {
+  const explicit = normalizeHost(handoff.inputs.canonical_domain);
+  if (explicit !== undefined) return explicit;
   const workspaceRoot = resolveWorkspaceRoot(handoff.inputs.workspace_root);
   const deployHosts = deriveFromDeployConfig(workspaceRoot);
   if (deployHosts.length === 1) return deployHosts[0];
   if (deployHosts.length > 1) {
-    const explicitHost = normalizeHost(handoff.inputs.canonical_domain);
-    if (explicitHost !== undefined) return explicitHost;
     throw new ChangelogHalt(haltCodes.canonicalDomainAmbiguous, deployHosts.join(','));
   }
-  return deriveFromSiteEnv(workspaceRoot) || normalizeHost(handoff.inputs.canonical_domain);
+  return deriveFromSiteEnv(workspaceRoot);
 }
 
 function deriveFromDeployConfig(workspaceRoot: string): string[] {

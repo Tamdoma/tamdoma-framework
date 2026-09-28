@@ -24,7 +24,7 @@ Ensure built HTML does not expose generator metadata.
 ## Inputs
 
 - `07-build/dist/**/*.html`
-- Build record per contract: `07-build/anonymizer-summary.json` (legacy contract) or `07-build/build-record.json` (renderer contract)
+- `07-build/build-record.json`
 
 ## Steps
 

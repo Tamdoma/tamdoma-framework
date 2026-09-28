@@ -148,6 +148,18 @@
           "geo_scope": {
             "type": "string",
             "minLength": 1
+          },
+          "record_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "group": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "allOf": [

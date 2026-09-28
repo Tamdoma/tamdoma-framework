@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { buildUpdateBlock, isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
+import { buildUpdateBlock, ideaSlug, isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
 import type { CycleIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 
 const HASH_A = 'a'.repeat(64);
@@ -81,6 +81,31 @@ test('isValidChoiceFile rejects missing judged_sources and non-objects', () => {
   expect(isValidChoiceFile(noSources, IDEA, hashOf)).toBe(false);
   expect(isValidChoiceFile(null, IDEA, hashOf)).toBe(false);
   expect(isValidChoiceFile('choice', IDEA, hashOf)).toBe(false);
+});
+
+test('ideaSlug resolves planned_slug then the authored slug, never the title', () => {
+  const newArticle: CycleIdea = {
+    idea: {
+      kind: 'new_article',
+      idea_id: 'idea-1',
+      subject: 'tankless water heaters',
+      title: 'Authored Title With Words',
+      slug: 'authored-slug',
+      page_kind: 'article',
+      group: 'Pipes',
+      rationale: 'new'
+    },
+    outcome: { status: 'pending' },
+    planned_slug: null
+  };
+  expect(ideaSlug(newArticle)).toBe('authored-slug');
+  expect(ideaSlug({ ...newArticle, planned_slug: 'planned-slug' })).toBe('planned-slug');
+  const refresh: CycleIdea = {
+    idea: { kind: 'refresh', idea_id: 'idea-2', slug: 'page-one', source_body_sha256: HASH_A, angle: 'seasonal', rationale: 'stale' },
+    outcome: { status: 'pending' },
+    planned_slug: null
+  };
+  expect(ideaSlug(refresh)).toBe('page-one');
 });
 
 test('buildUpdateBlock returns the cycle block with the bound hash', () => {
