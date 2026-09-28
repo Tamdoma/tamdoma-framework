@@ -79,6 +79,7 @@ const VALID_EVIDENCE = {
       tool_use_id: 'toolu_1'
     }
   ],
+  claim_bindings: [],
   applied_ideas: [{ cycle_id: 'cycle-2026-09', idea_id: 'idea-1' }],
   session_id: 'session-1',
   tool_use_id: 'toolu_1',

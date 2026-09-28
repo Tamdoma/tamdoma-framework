@@ -1,0 +1,28 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "phoenix-ac-coil-care",
+  "meta_description": "Coil care notes for Phoenix cooling systems.",
+  "anchor_judgments_body_sha256": "f8356922ed1785de17757a237c8f1c39bcea1469500480a05a5f7085d86f0e26",
+  "anchor_judgments": [
+    {
+      "anchor_text": "seasonal service checklist",
+      "target_url": "https://standards.example/refrigerant-handling",
+      "verdict": "YES",
+      "rationale": "Anchor 0 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    },
+    {
+      "anchor_text": "Sunrise Air",
+      "target_url": "https://sunriseair.example/",
+      "verdict": "YES",
+      "rationale": "Anchor 1 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    }
+  ],
+  "claim_bindings": [],
+  "applied_ideas": [],
+  "session_id": "session-1",
+  "tool_use_id": "toolu-1"
+}

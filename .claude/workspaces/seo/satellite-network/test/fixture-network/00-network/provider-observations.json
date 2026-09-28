@@ -35,7 +35,8 @@
           "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -71,7 +72,8 @@
           "source_url": "https://maps.example/biz/copper-state-rooter",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -107,7 +109,8 @@
           "source_url": "https://maps.example/biz/sonoran-flow-works",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -143,7 +146,8 @@
           "source_url": "https://maps.example/biz/desert-line-plumbing",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -179,7 +183,8 @@
           "source_url": "https://maps.example/biz/catalina-pipe-services",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -215,7 +220,8 @@
           "source_url": "https://maps.example/biz/old-pueblo-drain-co",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -251,7 +257,8 @@
           "source_url": "https://maps.example/biz/saguaro-mechanical",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Tucson",
@@ -287,7 +294,8 @@
           "source_url": "https://maps.example/biz/mission-district-plumbing",
           "observed_at": "2026-05-01"
         }
-      ]
+      ],
+      "google_business_profile": null
     }
   ]
 }
