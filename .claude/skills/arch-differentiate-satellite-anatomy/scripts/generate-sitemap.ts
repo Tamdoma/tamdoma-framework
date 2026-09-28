@@ -8,6 +8,8 @@ import type { Persona } from '../../arch-define-entity/scripts/generate-persona'
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import type { PoolNeed, PoolPaths, QuestionPool, QuestionRecord } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import { RESERVED_SLUGS } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 type Route = 'default' | 'by_archetype';
@@ -28,6 +30,7 @@ export interface GenerateInput {
   persona_path: string;
   providers_path: string;
   pool_paths: PoolPaths;
+  excluded_record_ids?: string[];
 }
 
 interface Handoff {
@@ -56,6 +59,11 @@ interface PageMixTables {
 }
 
 interface ParentChildRules {
+  _selection?: {
+    provider_review?: 'seeded-hash-round-robin';
+    service_city?: 'seeded-hash-round-robin';
+    _note?: string;
+  };
   site_types: Record<SiteType, { parents: Partial<Record<PageKind, string>> }>;
 }
 
@@ -124,6 +132,12 @@ interface GeoScopePool {
   scopes: string[];
 }
 
+interface PageRecordFile {
+  _schema_version: '1.0.0';
+  records: PageRecord[];
+  sources: string[];
+}
+
 interface SitemapPage {
   url_path: string;
   slug: string;
@@ -137,6 +151,9 @@ interface SitemapPage {
   question_text?: string;
   topic_slug?: string;
   geo_scope?: string;
+  record_id?: string;
+  subject?: string;
+  group?: string;
 }
 
 interface Sitemap {
@@ -161,7 +178,7 @@ export class SitemapGenerationError extends Error {
 }
 
 const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const reservedSlugs = new Set(['home', 'index', 'admin', 'wp-admin', 'api', 'sitemap', 'robots', 'feed', 'rss']);
+const RECORD_KINDS: ReadonlySet<PageKind> = new Set<PageKind>(['article', 'topic_hub', 'topn_list', 'comparison']);
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const sitemapSchema = readJson<Record<string, unknown>>(path.join(skillRoot, 'data', 'sitemap.schema.json'));
 const validateSitemapSchema = ajv.compile(sitemapSchema);
@@ -244,7 +261,8 @@ function validateInput(input: GenerateInput): void {
     poolPaths.qa_questions_path,
     poolPaths.qa_topics_path,
     poolPaths.neighborhoods_path,
-    poolPaths.qa_geo_scopes_path
+    poolPaths.qa_geo_scopes_path,
+    poolPaths.page_records_path
   ].filter((value) => value.length > 0);
   for (const requiredPath of requiredPaths) {
     if (!fs.existsSync(requiredPath)) {
@@ -280,18 +298,26 @@ function assertPoolSize(poolSize: number, required: number, code: string, detail
   if (poolSize < required) throw new SitemapGenerationError(code, { ...details, pool_size: poolSize, required });
 }
 
-function resolveParentUrl(pageKind: PageKind, pages: SitemapPage[], rules: ParentChildRules, siteType: SiteType, index: number): string | null {
+function seededParentOrder(seed: string, pages: SitemapPage[]): SitemapPage[] {
+  return [...pages].sort((left, right) => {
+    const leftDigest = createHash('sha256').update(seed + left.slug).digest('hex');
+    const rightDigest = createHash('sha256').update(seed + right.slug).digest('hex');
+    return leftDigest < rightDigest ? -1 : leftDigest > rightDigest ? 1 : 0;
+  });
+}
+
+function resolveParentUrl(pageKind: PageKind, pages: SitemapPage[], rules: ParentChildRules, siteType: SiteType, index: number, seed: string): string | null {
   if (pageKind === 'home') return null;
   const parentRule = rules.site_types[siteType].parents[pageKind];
   if (parentRule === '/') return '/';
-  const candidates = pages.filter((page) => page.page_kind === parentRule);
+  const candidates = seededParentOrder(seed, pages.filter((page) => page.page_kind === parentRule));
   return candidates[index % candidates.length].url_path;
 }
 
-function resolveQuestionParentUrl(record: QuestionRecord, pages: SitemapPage[], rules: ParentChildRules, siteType: SiteType, siteId: string): string {
+function resolveQuestionParentUrl(record: QuestionRecord, pages: SitemapPage[], rules: ParentChildRules, siteType: SiteType, siteId: string, parentSlug: string): string {
   const parentRule = rules.site_types[siteType].parents['question_detail'];
   if (parentRule === '/') return '/';
-  const parent = pages.find((page) => page.page_kind === parentRule && page.topic_slug === slugify(record.group));
+  const parent = pages.find((page) => page.page_kind === parentRule && page.slug === parentSlug);
   if (parent === undefined) {
     throw new SitemapGenerationError('QUESTION_GROUP_CLUSTER_MISSING', { site_id: siteId, group: record.group });
   }
@@ -301,6 +327,76 @@ function resolveQuestionParentUrl(record: QuestionRecord, pages: SitemapPage[], 
 function makeUrlPath(parentUrlPath: string | null, slug: string): string {
   if (parentUrlPath === null) return '/';
   return parentUrlPath === '/' ? `/${slug}` : `${parentUrlPath}/${slug}`;
+}
+
+function combinations<T>(items: T[], size: number): T[][] {
+  const results: T[][] = [];
+  const combo: T[] = [];
+  const visit = (start: number): void => {
+    if (combo.length === size) {
+      results.push([...combo]);
+      return;
+    }
+    for (let index = start; index <= items.length - (size - combo.length); index += 1) {
+      combo.push(items[index]);
+      visit(index + 1);
+      combo.pop();
+    }
+  };
+  visit(0);
+  return results;
+}
+
+interface JointPick<S, C> {
+  value: C;
+  section: S | null;
+  parentSlug: string;
+}
+
+interface JointSelection<S, C> {
+  sections: S[];
+  picks: JointPick<S, C>[];
+}
+
+// Joint section/child draw (plan D7): iterate section combinations in PRNG
+// order and take the first set whose exact group-matched children cover the
+// child count. Exhaustive, so a feasible pool never halts on draw order.
+function jointSelection<S, C>(
+  random: () => number,
+  siteId: string,
+  sectionKind: PageKind,
+  childKind: PageKind,
+  sectionPool: S[],
+  childPool: C[],
+  sectionNeed: number,
+  childNeed: number,
+  sectionKey: (section: S) => string,
+  childKey: (child: C) => string
+): JointSelection<S, C> {
+  assertPoolSize(sectionPool.length, sectionNeed, 'PAGE_RECORD_POOL_TOO_SMALL', { site_id: siteId, page_kind: sectionKind });
+  assertPoolSize(childPool.length, childNeed, 'PAGE_RECORD_POOL_TOO_SMALL', { site_id: siteId, page_kind: childKind });
+  const ordered = drawWithoutReplacement(random, sectionPool, sectionPool.length);
+  const children = drawWithoutReplacement(random, childPool, childPool.length);
+  let picked: S[] | null = null;
+  let have = 0;
+  for (const combo of combinations(ordered, sectionNeed)) {
+    const groups = new Set(combo.map(sectionKey));
+    const matched = children.filter((child) => groups.has(childKey(child)));
+    have = Math.max(have, matched.length);
+    if (matched.length >= childNeed) {
+      picked = combo;
+      break;
+    }
+  }
+  if (picked === null) {
+    throw new SitemapGenerationError('PAGE_RECORD_GROUP_CAPACITY', { site_id: siteId, page_kind: childKind, need: childNeed, have });
+  }
+  const groups = new Set(picked.map(sectionKey));
+  const picks = children.filter((child) => groups.has(childKey(child))).slice(0, childNeed).map((child) => {
+    const section = picked!.find((candidate) => sectionKey(candidate) === childKey(child)) ?? null;
+    return { value: child, section, parentSlug: section === null ? '' : sectionKey(section) };
+  });
+  return { sections: picked, picks };
 }
 
 function loadProviderOrder(input: GenerateInput, requiredCount: number): string[] {
@@ -371,12 +467,14 @@ function needsFromCounts(mix: PageMixForType, persona: PersonaRef, counts: Map<P
   for (const entry of mix.page_kinds) {
     const count = counts.get(entry.page_kind) ?? 0;
     if (entry.page_kind === 'home' || entry.page_kind === 'provider_review' || count === 0) continue;
-    needs.push({
-      pool: 'slug',
-      page_kind: entry.page_kind,
-      route_key: entry.route === 'default' ? 'default' : persona.brand_archetype,
-      count
-    });
+    needs.push(RECORD_KINDS.has(entry.page_kind)
+      ? { pool: 'page_records', page_kind: entry.page_kind, route_key: null, count }
+      : {
+          pool: 'slug',
+          page_kind: entry.page_kind,
+          route_key: entry.route === 'default' ? 'default' : persona.brand_archetype,
+          count
+        });
   }
   const serviceCityCount = counts.get('service_city') ?? 0;
   if (serviceCityCount > 0) {
@@ -428,11 +526,50 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
   const qaGeoScopes = input.site_type === 'local_qa'
     ? readJson<GeoScopePool>(input.pool_paths.qa_geo_scopes_path).scopes
     : [];
+  const excludedRecordIds = new Set(input.excluded_record_ids ?? []);
+  const recordPool = new Map<PageKind, PageRecord[]>();
+  for (const record of readJson<PageRecordFile>(input.pool_paths.page_records_path).records) {
+    if (excludedRecordIds.has(record.record_id)) continue;
+    const list = recordPool.get(record.page_kind) ?? [];
+    list.push(record);
+    recordPool.set(record.page_kind, list);
+  }
+  const jointPairs: Array<{ section: PageKind; child: PageKind }> = [
+    { section: 'topic_hub', child: 'article' },
+    { section: 'topn_list', child: 'comparison' }
+  ];
+  const recordJoints = new Map<PageKind, JointSelection<PageRecord, PageRecord>>();
+  const ensureRecordJoint = (section: PageKind, child: PageKind): void => {
+    if (recordJoints.has(section)) return;
+    recordJoints.set(section, jointSelection(
+      random, siteId, section, child,
+      recordPool.get(section) ?? [], recordPool.get(child) ?? [],
+      counts.get(section) ?? 0, counts.get(child) ?? 0,
+      (record) => record.group, (record) => record.group
+    ));
+  };
+  let qaJoint: JointSelection<string, QuestionRecord> | null = null;
+  const ensureQaJoint = (): void => {
+    if (qaJoint !== null) return;
+    const sectionNeed = counts.get('topic_cluster') ?? 0;
+    const childNeed = counts.get('question_detail') ?? 0;
+    assertPoolSize(qaTopics.length, sectionNeed, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche });
+    assertPoolSize(qaQuestions.length, childNeed, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
+    qaJoint = jointSelection(
+      random, siteId, 'topic_cluster', 'question_detail',
+      qaTopics, qaQuestions, sectionNeed, childNeed,
+      (topic) => slugify(topic), (record) => slugify(record.group)
+    );
+  };
   const pages: SitemapPage[] = [{ url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 }];
 
   for (const entry of mix.page_kinds.filter((item) => item.page_kind !== 'home')) {
     const count = counts.get(entry.page_kind) ?? 0;
-    const slugs = entry.page_kind === 'provider_review'
+    const jointPair = jointPairs.find((pair) => pair.section === entry.page_kind || pair.child === entry.page_kind);
+    if (jointPair !== undefined) ensureRecordJoint(jointPair.section, jointPair.child);
+    const joint = jointPair === undefined ? undefined : recordJoints.get(jointPair.section)!;
+    if (entry.page_kind === 'topic_cluster' || entry.page_kind === 'question_detail') ensureQaJoint();
+    const slugs = entry.page_kind === 'provider_review' || RECORD_KINDS.has(entry.page_kind) || entry.page_kind === 'question_detail' || entry.page_kind === 'topic_cluster'
       ? []
       : (() => {
           const attemptedPath = poolPath(input, entry.page_kind, entry.route, persona);
@@ -446,50 +583,65 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         })();
     const serviceCities = drawWithoutReplacement(random, neighborhoods, Math.min(neighborhoods.length, count));
     const providerNames = providerOrder.slice(0, count);
-    const questionRecords = drawWithoutReplacement(random, qaQuestions, Math.min(qaQuestions.length, count));
-    const topicNames = drawWithoutReplacement(random, qaTopics, Math.min(qaTopics.length, count));
     const geoScopes = drawWithoutReplacement(random, qaGeoScopes, Math.min(qaGeoScopes.length, count));
     assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey });
-    assertPoolSize(questionRecords.length, entry.page_kind === 'question_detail' ? count : 0, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
-    assertPoolSize(topicNames.length, entry.page_kind === 'topic_cluster' ? count : 0, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche });
     assertPoolSize(geoScopes.length, entry.page_kind === 'geo_cluster' ? count : 0, 'QA_GEO_SCOPE_POOL_TOO_SMALL', { geography_key: geographyKey });
+    const sectionRecords = joint !== undefined && entry.page_kind === jointPair!.section
+      ? joint.sections.slice(joint.sections.length - count)
+      : [];
+    const childPicks = joint !== undefined && entry.page_kind === jointPair!.child
+      ? joint.picks.slice(joint.picks.length - count)
+      : [];
+    const topicNames = entry.page_kind === 'topic_cluster' ? qaJoint!.sections.slice(qaJoint!.sections.length - count) : [];
+    const questionPicks = entry.page_kind === 'question_detail' ? qaJoint!.picks.slice(qaJoint!.picks.length - count) : [];
 
     for (let index = 0; index < count; index += 1) {
+      const sectionRecord = sectionRecords[index];
+      const childPick = childPicks[index];
+      const pickedRecord = sectionRecord ?? childPick?.value;
+      const topicName = topicNames[index];
+      const questionPick = questionPicks[index];
+      const questionRecord = questionPick?.value;
       const rawSlug = entry.page_kind === 'service_city'
         ? slugify(serviceCities[index])
         : entry.page_kind === 'provider_review'
           ? slugify(providerNames[index])
-          : entry.page_kind === 'topic_cluster'
-            ? slugify(topicNames[index])
-            : entry.page_kind === 'geo_cluster'
-              ? slugify(geoScopes[index])
-              : entry.page_kind === 'question_detail'
-                ? questionRecords[index].slug
-                : slugs[index];
-      if (reservedSlugs.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
-      const parentUrlPath = entry.page_kind === 'question_detail'
-        ? resolveQuestionParentUrl(questionRecords[index], pages, rules, input.site_type, siteId)
-        : resolveParentUrl(entry.page_kind, pages, rules, input.site_type, index);
+          : pickedRecord !== undefined
+            ? pickedRecord.slug
+            : entry.page_kind === 'topic_cluster'
+              ? slugify(topicName)
+              : entry.page_kind === 'geo_cluster'
+                ? slugify(geoScopes[index])
+                : entry.page_kind === 'question_detail'
+                  ? questionRecord!.slug
+                  : slugs[index];
+      if (RESERVED_SLUGS.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
+      const parentUrlPath = childPick !== undefined
+        ? pages.find((page) => page.page_kind === jointPair!.section && page.slug === childPick.section?.slug)!.url_path
+        : entry.page_kind === 'question_detail'
+          ? resolveQuestionParentUrl(questionRecord!, pages, rules, input.site_type, siteId, questionPick!.parentSlug)
+          : resolveParentUrl(entry.page_kind, pages, rules, input.site_type, index, input.seed);
       const urlPath = makeUrlPath(parentUrlPath, rawSlug);
       pages.push({
         url_path: urlPath,
         slug: rawSlug,
         page_kind: entry.page_kind,
         parent_url_path: parentUrlPath,
-        display_title: titleize(rawSlug),
+        display_title: pickedRecord?.title ?? questionRecord?.question ?? topicName ?? titleize(rawSlug),
         depth: urlPath === '/' ? 0 : urlPath.split('/').length - 1,
         ...(entry.page_kind === 'provider_review' ? { provider_name: providerNames[index] } : {}),
         ...(entry.page_kind === 'topn_list' ? { providers: providerOrder } : {}),
         ...(entry.page_kind === 'service_city' ? { city: serviceCities[index] } : {}),
-        ...(entry.page_kind === 'question_detail' ? { question_text: questionRecords[index].question } : {}),
-        ...(entry.page_kind === 'topic_cluster' ? { topic_slug: slugify(topicNames[index]) } : {}),
-        ...(entry.page_kind === 'geo_cluster' ? { geo_scope: geoScopes[index] } : {})
+        ...(entry.page_kind === 'question_detail' ? { question_text: questionRecord!.question } : {}),
+        ...(entry.page_kind === 'topic_cluster' ? { topic_slug: slugify(topicName), group: topicName } : {}),
+        ...(entry.page_kind === 'geo_cluster' ? { geo_scope: geoScopes[index] } : {}),
+        ...(pickedRecord !== undefined ? { record_id: pickedRecord.record_id, subject: pickedRecord.subject, group: pickedRecord.group } : {})
       });
     }
   }
   const expectedByKind = new Map<PageKind, number>();
   for (const need of needsFromCounts(mix, persona, counts)) {
-    if (need.pool === 'slug' && need.page_kind !== null) {
+    if ((need.pool === 'slug' || need.pool === 'page_records') && need.page_kind !== null) {
       expectedByKind.set(need.page_kind, (expectedByKind.get(need.page_kind) ?? 0) + need.count);
     }
   }

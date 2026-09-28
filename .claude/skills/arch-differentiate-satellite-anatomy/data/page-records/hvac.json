@@ -1,5 +1,296 @@
 {
   "_schema_version": "1.0.0",
-  "records": [],
-  "sources": ["https://example.com/seed"]
+  "records": [
+    {
+      "record_id": "hvac-maintenance",
+      "subject": "routine HVAC upkeep",
+      "title": "HVAC Maintenance",
+      "slug": "hvac-maintenance",
+      "group": "maintenance",
+      "page_kind": "topic_hub",
+      "route_key": "default"
+    },
+    {
+      "record_id": "hvac-filter-schedule",
+      "subject": "filter replacement timing",
+      "title": "How Often To Replace HVAC Filters",
+      "slug": "hvac-filter-schedule",
+      "group": "maintenance",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "seasonal-hvac-tuneup",
+      "subject": "preparing systems per season",
+      "title": "Seasonal HVAC Tune Up Checklist",
+      "slug": "seasonal-hvac-tuneup",
+      "group": "maintenance",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "thermostat-settings-winter",
+      "subject": "winter thermostat choices",
+      "title": "Thermostat Settings For Arizona Winters",
+      "slug": "thermostat-settings-winter",
+      "group": "maintenance",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "hvac-maintenance-cost",
+      "subject": "annual upkeep pricing",
+      "title": "What HVAC Maintenance Costs Yearly",
+      "slug": "hvac-maintenance-cost",
+      "group": "maintenance",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ac-repair",
+      "subject": "air conditioning repair",
+      "title": "AC Repair",
+      "slug": "ac-repair",
+      "group": "ac-repair",
+      "page_kind": "topic_hub",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ac-not-cooling",
+      "subject": "common cooling failures",
+      "title": "Why An AC Stops Cooling",
+      "slug": "ac-not-cooling",
+      "group": "ac-repair",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ac-repair-cost",
+      "subject": "repair pricing factors",
+      "title": "AC Repair Cost Ranges",
+      "slug": "ac-repair-cost",
+      "group": "ac-repair",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "refrigerant-leak-signs",
+      "subject": "detecting refrigerant loss",
+      "title": "Signs Of A Refrigerant Leak",
+      "slug": "refrigerant-leak-signs",
+      "group": "ac-repair",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ac-capacitor-failure",
+      "subject": "electrical part failures",
+      "title": "Capacitor Failure Symptoms",
+      "slug": "ac-capacitor-failure",
+      "group": "ac-repair",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "heating-systems",
+      "subject": "home heating equipment",
+      "title": "Heating Systems",
+      "slug": "heating-systems",
+      "group": "heating",
+      "page_kind": "topic_hub",
+      "route_key": "default"
+    },
+    {
+      "record_id": "furnace-vs-heat-pump",
+      "subject": "choosing a heat source",
+      "title": "Furnace Versus Heat Pump Heating",
+      "slug": "furnace-vs-heat-pump",
+      "group": "heating",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "heating-system-lifespan",
+      "subject": "equipment lifespan",
+      "title": "How Long Heating Systems Last",
+      "slug": "heating-system-lifespan",
+      "group": "heating",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "gas-furnace-safety",
+      "subject": "combustion safety basics",
+      "title": "Gas Furnace Safety Checks",
+      "slug": "gas-furnace-safety",
+      "group": "heating",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "heat-pump-cold-weather",
+      "subject": "cold climate performance",
+      "title": "Heat Pumps In Cold Weather",
+      "slug": "heat-pump-cold-weather",
+      "group": "heating",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "indoor-air-quality",
+      "subject": "air quality indoors",
+      "title": "Indoor Air Quality",
+      "slug": "indoor-air-quality",
+      "group": "air-quality",
+      "page_kind": "topic_hub",
+      "route_key": "default"
+    },
+    {
+      "record_id": "whole-house-air-purifier",
+      "subject": "purifier choices",
+      "title": "Whole House Air Purifier Options",
+      "slug": "whole-house-air-purifier",
+      "group": "air-quality",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "duct-cleaning-value",
+      "subject": "duct cleaning value",
+      "title": "When Duct Cleaning Pays Off",
+      "slug": "duct-cleaning-value",
+      "group": "air-quality",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "humidity-control-desert",
+      "subject": "dry climate humidity",
+      "title": "Controlling Humidity In Desert Homes",
+      "slug": "humidity-control-desert",
+      "group": "air-quality",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "uv-lights-hvac",
+      "subject": "germicidal lamp use",
+      "title": "UV Lights Inside HVAC Systems",
+      "slug": "uv-lights-hvac",
+      "group": "air-quality",
+      "page_kind": "article",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ac-service-companies",
+      "subject": "air conditioning service providers",
+      "title": "AC Service Companies Compared",
+      "slug": "ac-service-companies",
+      "group": "ac-companies",
+      "page_kind": "topn_list",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ac-repair-vs-replacement",
+      "subject": "repair versus replacement",
+      "title": "Repair Or Replace An Aging AC",
+      "slug": "ac-repair-vs-replacement",
+      "group": "ac-companies",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "central-ac-vs-heat-pump",
+      "subject": "cooling system comparison",
+      "title": "Central AC Versus Heat Pump",
+      "slug": "central-ac-vs-heat-pump",
+      "group": "ac-companies",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "furnace-companies",
+      "subject": "furnace service providers",
+      "title": "Furnace Companies Compared",
+      "slug": "furnace-companies",
+      "group": "furnace-companies",
+      "page_kind": "topn_list",
+      "route_key": "default"
+    },
+    {
+      "record_id": "gas-vs-electric-furnace",
+      "subject": "fuel type comparison",
+      "title": "Gas Versus Electric Furnaces",
+      "slug": "gas-vs-electric-furnace",
+      "group": "furnace-companies",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "furnace-repair-vs-new",
+      "subject": "fix or buy new",
+      "title": "Furnace Repair Versus Replacement",
+      "slug": "furnace-repair-vs-new",
+      "group": "furnace-companies",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "heat-pump-installers",
+      "subject": "heat pump installation providers",
+      "title": "Heat Pump Installers Compared",
+      "slug": "heat-pump-installers",
+      "group": "heat-pump-installers",
+      "page_kind": "topn_list",
+      "route_key": "default"
+    },
+    {
+      "record_id": "air-source-vs-ground-source",
+      "subject": "heat pump types",
+      "title": "Air Source Versus Ground Source",
+      "slug": "air-source-vs-ground-source",
+      "group": "heat-pump-installers",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "heat-pump-vs-furnace",
+      "subject": "operating cost comparison",
+      "title": "Heat Pump Versus Furnace Costs",
+      "slug": "heat-pump-vs-furnace",
+      "group": "heat-pump-installers",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "ductless-companies",
+      "subject": "ductless system providers",
+      "title": "Ductless Mini Split Companies Compared",
+      "slug": "ductless-companies",
+      "group": "ductless-companies",
+      "page_kind": "topn_list",
+      "route_key": "default"
+    },
+    {
+      "record_id": "mini-split-vs-window-ac",
+      "subject": "room cooling options",
+      "title": "Mini Split Versus Window AC",
+      "slug": "mini-split-vs-window-ac",
+      "group": "ductless-companies",
+      "page_kind": "comparison",
+      "route_key": "default"
+    },
+    {
+      "record_id": "single-zone-vs-multi-zone",
+      "subject": "ductless configuration",
+      "title": "Single Zone Versus Multi Zone",
+      "slug": "single-zone-vs-multi-zone",
+      "group": "ductless-companies",
+      "page_kind": "comparison",
+      "route_key": "default"
+    }
+  ],
+  "sources": [
+    "https://example.com/seed"
+  ]
 }

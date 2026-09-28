@@ -1,5 +1,10 @@
 {
   "_schema_version": "0.1.0",
+  "_selection": {
+    "provider_review": "seeded-hash-round-robin",
+    "service_city": "seeded-hash-round-robin",
+    "_note": "For these kinds the rule-named parent candidates are ordered by sha256(seed + parent slug) hex ascending, then child i takes parents[i % len]. Record-backed kinds parent to the jointly selected section with equal group instead."
+  },
   "site_types": {
     "partner_business": {
       "parents": {
