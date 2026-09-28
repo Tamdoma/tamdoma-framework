@@ -11,7 +11,6 @@
 - Workspace: `seo`.
 - Blueprint: `.claude/workspaces/seo/blueprints/satellite-network-v2.md`.
 - Network config: `satellite-network-config.json` with `strategy.audit_evidence_ttl_days`, optional `network_concurrency_cap`, and `entity_intake` on each partner property.
-- Operator design system: prepared by `admin-bootstrap-operator-ds` before every status-report invocation.
 - Prerequisite skill-version convention: pin each upstream leaf skill version in the operator handoff notes; this convention is recorded here rather than enforced by the manifest.
 
 ## State Machine
@@ -56,8 +55,6 @@ If teardown cooldown is overdue, run `/satellite-decommission-stage2` after conf
 ## Status Refresh
 
 `cast-satellite-status-report` remains deterministic when called directly.
-
-Before each status-report invocation, the orchestrator pre-invokes `admin-bootstrap-operator-ds`. Repeated invocations are expected to be an idempotent no-op when the operator design-system deliverable already exists.
 
 ## Approval
 

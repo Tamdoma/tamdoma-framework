@@ -107,7 +107,6 @@ const V2_ABSENT_TOKENS = [
   'design-bootstrap-image-slots',
   'write-network-link-plan',
   'cast-satellite-status-report',
-  'admin-bootstrap-operator-ds',
   'site-phase-handoffs'
 ];
 
@@ -466,12 +465,11 @@ async function validateCoordinationRegistry(): Promise<Result> {
       const purchases = ['site-1', 'site-2', 'site-3'].map((siteId) => recordPurchase({ siteId, domain: `${siteId}.example` }));
       return purchases.map((purchase) => purchase.siteId).join(',') !== 'site-1,site-2,site-3' || !includesAll(runbook, ['dev-cf-domain-purchase', 'sequential']);
     }
-    if (row.row === 8) return !includesAll(runbook, ['admin-bootstrap-operator-ds', 'idempotent no-op']);
     if (row.row === 9) return !checkpointBehavior;
     return true;
   });
   const triples = unhonored.map((row) => `#${row.row} (${row.source_leaf}, ${row.target_leaf}, ${row.target_artifact})`);
-  return assertResult('coordination-registry-probes', rows.length >= 9 && unhonored.length === 0, `${rows.length} rows; unhonored=${triples.join('; ')}`);
+  return assertResult('coordination-registry-probes', rows.length >= 8 && unhonored.length === 0, `${rows.length} rows; unhonored=${triples.join('; ')}`);
 }
 
 function validateFixture(): Result {
