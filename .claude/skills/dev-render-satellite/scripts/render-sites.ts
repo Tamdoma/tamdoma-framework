@@ -53,14 +53,16 @@ import {
 } from "../../test-audit-satellite-network/scripts/audit-core";
 import { renderSiteDist, SiteRenderHalt } from "./site-dist";
 import {
+	ensureNetworkAssignments,
 	loadVariantModuleTable,
 	parseVariantAssignment,
+	readSiteSeed,
 	variantAssignmentPath,
 	VariantAssignmentHalt,
 	VARIANT_SLOTS,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.1.0";
+export const RENDERER_VERSION = "1.1.1";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -200,17 +202,6 @@ export function versionDirFor(
 		);
 	}
 	return { dir, bundlePath, modulesPath };
-}
-
-/** Read the site seed the way the render surface does: sitemap seed else site id. */
-export function readSiteSeed(siteRoot: string, siteId: string): string {
-	const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
-	const raw = JSON.parse(readFileSync(sitemapPath, "utf8")) as {
-		seed?: unknown;
-	};
-	return typeof raw.seed === "string" && raw.seed.length > 0
-		? raw.seed
-		: siteId;
 }
 
 interface RenderedSite {
@@ -455,6 +446,42 @@ export async function renderSites(
 		});
 	}
 
+	const versionBySiteId = new Map(
+		await Promise.all(
+			targets.map(
+				async (siteId) =>
+					[
+						siteId,
+						devSource
+							? RENDERER_VERSION
+							: await resolveRendererVersion({
+									siteRoot: siteArtifactRoot(networkId, siteId),
+									siteId,
+									upgrade,
+								}),
+					] as const,
+			),
+		),
+	);
+	try {
+		await ensureNetworkAssignments({
+			networkId,
+			configSiteIds: config.sites.map((site) => site.site_id).sort(),
+			siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
+			targets: targets
+				.filter((siteId) => versionBySiteId.has(siteId))
+				.map((siteId) => ({
+					siteId,
+					siteRoot: siteArtifactRoot(networkId, siteId),
+					rendererVersion: versionBySiteId.get(siteId) as string,
+				})),
+		});
+	} catch (error) {
+		// The pre-pass only handles resolvable versions; an unknown version
+		// falls through so the loop's versionDirFor halts per-site with site
+		// context, exactly as before the pre-pass existed.
+		if (!(error instanceof VariantAssignmentHalt) || error.code !== "RENDERER_VERSION_UNAVAILABLE") throw error;
+	}
 	const configPath = networkConfigPath(networkId);
 	const ledgerPath = networkLedgerPath(networkId);
 	const receipts: SiteRenderReceipt[] = [];
@@ -464,9 +491,7 @@ export async function renderSites(
 		configSite(config, siteId);
 		const siteRoot = siteArtifactRoot(networkId, siteId);
 		const siteUrl = siteUrlFor(ledger, config, siteId);
-		const rendererVersion = devSource
-			? RENDERER_VERSION
-			: await resolveRendererVersion({ siteRoot, siteId, upgrade });
+		const rendererVersion = versionBySiteId.get(siteId) as string;
 		if (!devSource && upgrade?.site_ids.includes(siteId) === true) {
 			await migrateVariantAssignment({ siteId, siteRoot, toVersion: rendererVersion });
 		}

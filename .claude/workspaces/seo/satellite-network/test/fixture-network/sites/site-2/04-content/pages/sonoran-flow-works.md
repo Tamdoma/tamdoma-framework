@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Sonoran Flow Works
 schema_payload_path: 02-schema/schema.json
 slug: sonoran-flow-works
 title: Sonoran Flow Works - Tucson Plumbing Scout
-url_path: /best-plumbers-in-tucson/sonoran-flow-works
+url_path: /drain-specialists/sonoran-flow-works
 ---
 Gate valves stick after years of sitting open in hot garages.
 
@@ -18,12 +18,6 @@ Crews label each branch line so future service calls go faster.
 
 Technicians check the anode rod during every standard heater visit.
 
-See [Hard Water City of Tucson](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water) for guidance 1.
+See [Purchasing Water-Efficient Faucets, Showerheads, Toilets, Urinals, Irrigation Controllers, and Spray Sprinkler Bodies | Department of Energy](https://www.energy.gov/cmei/femp/purchasing-water-efficient-faucets-showerheads-toilets-urinals-irrigation-controllers-and) for guidance 1.
 
-See [Water Heater Ratings & Reliability - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/) for guidance 2.
-
-See [Understanding Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for guidance 3.
-
-See [Tucson Water-Approved Backflow Certified Testers City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [EPA WaterSense Progam - WaterSense products, info - SafePlumbing](https://www.safeplumbing.org/advocacy/saving-water/watersense) for guidance 2.

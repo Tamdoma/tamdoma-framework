@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Cottonwood Plumbin
 schema_payload_path: 02-schema/schema.json
 slug: cottonwood-plumbing-drain
 title: Cottonwood Plumbing Drain - Tucson Plumbing Scout
-url_path: /best-water-heaters/cottonwood-plumbing-drain
+url_path: /leak-detection-services/cottonwood-plumbing-drain
 ---
 Hard desert water leaves mineral scale inside heater tanks over time.
 
@@ -18,12 +18,8 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [WaterSense Specification for Showerheads](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-spec-showerheads.pdf) for guidance 1.
+See [Private Well Water Testing Program | Environmental Health Practice | CDC](https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html) for guidance 1.
 
-See [Liquid Waste Permitting Process](https://www.env.nm.gov/septic/liquid-waste-permitting-process/) for guidance 2.
+See [Inspecting Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/inspecting-your-household-septic-system) for guidance 2.
 
-See [Residential Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits) for guidance 3.
-
-See [Updated 2019.2.4 CITY OF TUCSON Planning and Development Services](https://www.tucsonaz.gov/files/sharedassets/public/v/1/pdsd/documents/permits/residential-permits/gas_handout_2018_irc_2019.2.4.pdf) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [CONSERVATION & REBATES-OVERVIEW - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-overview/) for guidance 3.

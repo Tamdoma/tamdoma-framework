@@ -131,6 +131,17 @@ export function variantAssignmentPath(siteRoot: string): string {
   return path.join(siteRoot, '07-build', 'variant-assignment.json');
 }
 
+/** Read the site seed the way the render surface does: sitemap seed else site id. */
+export function readSiteSeed(siteRoot: string, siteId: string): string {
+  const sitemapPath = path.join(siteRoot, '03-ia', 'sitemap.json');
+  const raw = JSON.parse(readFileSync(sitemapPath, 'utf8')) as {
+    seed?: unknown;
+  };
+  return typeof raw.seed === 'string' && raw.seed.length > 0
+    ? raw.seed
+    : siteId;
+}
+
 /** Deterministic per-slot pick: sha256(site_id|seed|slot|version) mod module count. */
 export function seededAssignment(siteId: string, seed: string, rendererVersion: string): VariantAssignment {
   const moduleTable = loadVariantModuleTable(rendererVersion);
@@ -219,4 +230,127 @@ export async function resolveVariantAssignment(input: {
   mkdirSync(path.dirname(filePath), { recursive: true });
   writeFileSync(filePath, JSON.stringify(seeded, null, 2) + '\n');
   return { assignment: seeded.slots, wroteAssignment: true };
+}
+
+/**
+ * Network spread: assign each site one of the headerIds x heroIds pairs.
+ * Preferred index is the site's position in the sorted full-config list
+ * rotated by sha256(networkSeed) (callers pass networkSeed as
+ * '<networkId>|<rendererVersion>' per version group). Pairs the recorded
+ * occupancy set already holds are skipped by probing forward; once every pair
+ * is taken, the least-used pair from the preferred index is reused.
+ */
+export function assignNetworkPairs(
+  sortedSiteIds: string[],
+  networkSeed: string,
+  headerIds: readonly string[],
+  heroIds: readonly string[],
+  occupied: ReadonlySet<string>
+): Map<string, { header_nav: string; hero: string }> {
+  const pairs = headerIds.flatMap((header) =>
+    heroIds.map((hero) => ({ key: header + '|' + hero, header_nav: header, hero }))
+  );
+  const rotation = Number.parseInt(sha256Hex(networkSeed).slice(0, 8), 16) % pairs.length;
+  const usage = new Map<string, number>();
+  for (const key of occupied) usage.set(key, (usage.get(key) ?? 0) + 1);
+  const assigned = new Map<string, { header_nav: string; hero: string }>();
+  for (const [position, siteId] of sortedSiteIds.entries()) {
+    const preferred = (position + rotation) % pairs.length;
+    let chosen = pairs[preferred] as { key: string; header_nav: string; hero: string };
+    if ((usage.get(chosen.key) ?? 0) > 0) {
+      let free: { key: string; header_nav: string; hero: string } | undefined;
+      let least: { key: string; header_nav: string; hero: string } | undefined;
+      let leastCount = Infinity;
+      for (let step = 0; step < pairs.length; step += 1) {
+        const candidate = pairs[(preferred + step) % pairs.length] as { key: string; header_nav: string; hero: string };
+        const count = usage.get(candidate.key) ?? 0;
+        if (count === 0) {
+          free = candidate;
+          break;
+        }
+        if (count < leastCount) {
+          least = candidate;
+          leastCount = count;
+        }
+      }
+      chosen = free ?? (least as { key: string; header_nav: string; hero: string });
+    }
+    usage.set(chosen.key, (usage.get(chosen.key) ?? 0) + 1);
+    assigned.set(siteId, { header_nav: chosen.header_nav, hero: chosen.hero });
+  }
+  return assigned;
+}
+
+/** Occupancy read: pair key 'header|hero' of the file's own version, else null. */
+function recordedPairKey(siteRoot: string, rendererVersion: string): string | null {
+  const filePath = variantAssignmentPath(siteRoot);
+  if (!existsSync(filePath)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+  if (!isRecord(raw)) return null;
+  if (raw.renderer_version !== rendererVersion) return null;
+  const slots = raw.slots as Record<string, unknown> | undefined;
+  if (typeof slots?.header_nav !== 'string' || typeof slots?.hero !== 'string') return null;
+  return slots.header_nav + '|' + slots.hero;
+}
+
+/**
+ * Network-wide pre-pass run by renderSites before the per-site loop. Targets
+ * missing 07-build/variant-assignment.json are grouped by renderer version;
+ * each group's occupancy is every config site's recorded pair on that same
+ * version (missing or unparseable files count as unoccupied, never fatal).
+ * Only missing files are written: seededAssignment base with the pair slots
+ * overridden by assignNetworkPairs, source 'seed'. Recorded files are never
+ * touched, so reruns write nothing. Non-target config site roots resolve via
+ * siteRootFor (render-sites binds it to siteArtifactRoot) so this
+ * frozen-bundled module imports no workspace code. Returns the site ids written.
+ */
+export async function ensureNetworkAssignments(input: {
+  networkId: string;
+  configSiteIds: string[];
+  targets: Array<{ siteId: string; siteRoot: string; rendererVersion: string }>;
+  siteRootFor: (siteId: string) => string;
+}): Promise<string[]> {
+  const rootBySiteId = new Map(input.targets.map((target) => [target.siteId, target.siteRoot]));
+  const missing = input.targets.filter(
+    (target) => !existsSync(variantAssignmentPath(target.siteRoot))
+  );
+  const written: string[] = [];
+  const scannedSiteIds = [...new Set([...input.configSiteIds, ...input.targets.map((target) => target.siteId)])];
+  for (const version of [...new Set(missing.map((target) => target.rendererVersion))]) {
+    const occupied = new Set<string>();
+    for (const siteId of scannedSiteIds) {
+      const pair = recordedPairKey(rootBySiteId.get(siteId) ?? input.siteRootFor(siteId), version);
+      if (pair !== null) occupied.add(pair);
+    }
+    const table = loadVariantModuleTable(version);
+    const pairs = assignNetworkPairs(
+      [...input.configSiteIds],
+      input.networkId + '|' + version,
+      table.header_nav,
+      table.hero,
+      occupied
+    );
+    for (const target of missing) {
+      if (target.rendererVersion !== version) continue;
+      const pair = pairs.get(target.siteId);
+      if (pair === undefined) {
+        halt('VARIANT_ASSIGNMENT_INVALID', 'no network pair for site ' + target.siteId + ' (not in config site list)');
+      }
+      const seeded = seededAssignment(target.siteId, readSiteSeed(target.siteRoot, target.siteId), version);
+      const file: VariantAssignment = {
+        ...seeded,
+        slots: { ...seeded.slots, header_nav: pair.header_nav, hero: pair.hero }
+      };
+      const filePath = variantAssignmentPath(target.siteRoot);
+      mkdirSync(path.dirname(filePath), { recursive: true });
+      writeFileSync(filePath, JSON.stringify(file, null, 2) + '\n');
+      written.push(target.siteId);
+    }
+  }
+  return written;
 }

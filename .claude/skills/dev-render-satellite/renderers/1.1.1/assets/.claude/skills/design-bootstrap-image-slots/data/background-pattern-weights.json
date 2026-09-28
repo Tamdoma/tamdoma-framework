@@ -1,0 +1,11 @@
+{
+  "_schema_version": "1.0.0",
+  "weights": {
+    "dot-grid": 18,
+    "diagonal-lines": 16,
+    "subtle-noise": 24,
+    "topographic": 16,
+    "radial-fade": 16,
+    "solid-with-accent-band": 10
+  }
+}

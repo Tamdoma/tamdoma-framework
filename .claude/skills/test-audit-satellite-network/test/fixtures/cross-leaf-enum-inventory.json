@@ -246,6 +246,16 @@
         "info_or_blog",
         "local_qa"
       ]
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/renderers/1.1.1/assets/.claude/skills/arch-discover-page-schema/schema.schema.json",
+      "location": "/properties/site_type/enum",
+      "current_enum_or_keys": [
+        "partner_business",
+        "review_or_comparison",
+        "info_or_blog",
+        "local_qa"
+      ]
     }
   ]
 }
