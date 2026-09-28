@@ -70,7 +70,13 @@ export type ReviewFinding =
       url_path: string;
       failure: string;
     }
-  | { kind: "page_content"; url_path: string; failure: string };
+  | { kind: "page_content"; url_path: string; failure: string }
+  | {
+      kind: "photo";
+      photos_path: string;
+      entry_index: number;
+      failure: string;
+    };
 
 export interface SiteReview {
   _schema_version: typeof REVIEW_RECORD_SCHEMA_VERSION;
@@ -412,6 +418,28 @@ const parseFinding = (entry: unknown, index: number): ReviewFinding => {
     return {
       kind: "page_content",
       url_path: requireString(entry, "url_path", `${field}.url_path`),
+      failure: requireString(entry, "failure", `${field}.failure`),
+    };
+  }
+  if (kind === "photo") {
+    const entryIndex = entry.entry_index;
+    if (
+      typeof entryIndex !== "number" ||
+      !Number.isInteger(entryIndex) ||
+      entryIndex < 0
+    ) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.entry_index`,
+        entryIndex === undefined
+          ? "missing"
+          : `expected non-negative integer, got ${JSON.stringify(entryIndex)}`,
+      );
+    }
+    return {
+      kind: "photo",
+      photos_path: requireString(entry, "photos_path", `${field}.photos_path`),
+      entry_index: entryIndex,
       failure: requireString(entry, "failure", `${field}.failure`),
     };
   }

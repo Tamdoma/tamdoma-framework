@@ -63,6 +63,7 @@ Each manifest `pages[]` entry holds one `captures[]` entry per width (360 and 14
 - `console_errors` non-empty, or `failed_requests` non-empty (assets not loaded).
 - `fonts_rendered` entries stuck non-loaded.
 - `contrast_pairs` entries whose `ratio` fails readable contrast for the text they carry.
+- Text over photos: text sitting over a `hero-background` or `section-background` photo passes the contrast check only when the PNG shows an opaque surface fully covering the text and the emitted markup carries the stamped `surface_foreground` pair for that surface (the opaque `bg-surface-card` wrapper plus that surface's foreground roles as stamped in tokens `semantic.colors.<scheme>.surface_foreground`). A translucent scrim or any non-pair classes fail the page at that width.
 - `focus_order` empty or not reaching the page's controls (keyboard/touch broken).
 - `js_off_visibility.text_chars_delta` showing content lost with JS off.
 - `reduced_motion_visibility.newly_hidden` showing content hidden under reduced motion.
@@ -75,6 +76,8 @@ The 404 capture (`page_kind: not_found`) is judged for P1 like every other page;
 
 For every `page_kind` this site's manifest shares with at least one peer manifest (excluding `not_found`), compare the captured page at 1440 (PNG plus measured JSON, and the 360 PNG when layout shape is unclear) against every peer's capture of that kind, separately for the `chrome` region (header, nav, footer) and the `main` region (everything else). Fail the kind-region pair only when the overlap is concrete enough to name: identical section order, identical header/nav/footer layout and styling, identical grid or column structure in main, or near-identical visual composition. A fail without named capture evidence is never emitted: no named evidence means no P2 fail.
 
+Photos: when this site and a peer both hold a non-empty `06-images/photos.json`, compare the site-level placement mix (the set of `entries[].placement` values). An identical mix repeated across sites is concrete overlap: fail the kind-region pair the photo lands in (every placement is `main` content on its page's kind) and emit a `photo` finding naming the peer and the repeated mix.
+
 Every P2 result lists every compared peer in `compared_with` with that peer's current `capture_manifest_hash`; pairs the review omits from `compared_with` fail the gate's coverage check.
 
 ### Step 4: Findings and write
@@ -85,6 +88,7 @@ Findings map:
 |---|---|---|
 | P2 fail | `assignment` | `slots`: the proposed module ids for the divergent slots on this site; `failure` names the peer, kind, region, and evidence |
 | P1 fail caused by one variant module | `module_defect` | `slot`, `module`, `url_path`, `failure` |
+| P2 fail: site-level photo placement mix repeated across sites | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of a duplicated placement), `failure` (names the peer and evidence) |
 | any other P1 fail | `page_content` | `url_path`, `failure` |
 
 `result` is `fail` when any P1 or P2 entry fails. Write the review through the records module (the writer validates the schema and writes atomically). Write the review JSON to a scratch file under the capture directory (for example `08-review/capture/.site-review.pending.json`), then:
