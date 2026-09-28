@@ -46,6 +46,9 @@ import {
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
+import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
+import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 
 // ---------------------------------------------------------------------------
 // Binding shapes (brief-2 section 4; checker and spec consume them verbatim)
@@ -277,7 +280,7 @@ interface ConsumerPaths {
   networkOut: string;
 }
 
-function consumerPaths(consumerRoot: string, networkId: string): ConsumerPaths {
+export function consumerPaths(consumerRoot: string, networkId: string): ConsumerPaths {
   const specRoot = path.join(consumerRoot, '.spec');
   const wsSpec = path.join(specRoot, 'workspaces', WORKSPACE);
   const wsOrchestrator = path.join(wsSpec, 'orchestrator');
@@ -748,6 +751,83 @@ function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: stri
 // Sites JSON for the E2E env contract (brief-2 section 4)
 // ---------------------------------------------------------------------------
 
+// Audit tool evidence for network-build. Lighthouse scores are recorded-shape
+// (real scores are calibration territory, excluded from this leaf by
+// design); exiftool evidence asserts no EXIF (generated images carry none);
+// CONTRAST is measured live: the driver serves each dist over loopback and
+// runs browser-core extract_text_style_evidence per sampled page x scheme
+// (the same call the audit would make), because canned records cannot
+// resolve against live render output. Versions are pinned via env
+// (fixture-precedent values) since the binaries are absent here.
+const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
+const AUDIT_EXIFTOOL_VERSION = '13.10';
+
+interface ContrastPageEvidence { path: string; scheme: string; records: unknown[] }
+
+async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
+  const server = await serveStatic(dist, null);
+  try {
+    const pages: ContrastPageEvidence[] = [];
+    for (const file of sampled) {
+      const route = distRoute(dist, file);
+      const pagePath = slugForDistFile(dist, file);
+      for (const scheme of schemes) {
+        const proc = Bun.spawn(['node', path.join(consumerRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
+          'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
+          { stdout: 'pipe', stderr: 'pipe' });
+        const [stdout, stderr, code] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+          proc.exited,
+        ]);
+        if (code !== 0) {
+          throw new Error('contrast measurement failed for ' + route + ' [' + scheme + '] (exit ' + code + '): ' + stderr.slice(-800));
+        }
+        const payload = JSON.parse(stdout) as { records?: unknown };
+        if (!Array.isArray(payload.records)) {
+          throw new Error('contrast measurement returned no records array for ' + route + ' [' + scheme + ']');
+        }
+        pages.push({ path: pagePath, scheme, records: payload.records });
+      }
+    }
+    return pages;
+  } finally {
+    await server.close();
+  }
+}
+
+function slugForDistFile(dist: string, filePath: string): string {
+  const rel = filePath.slice(dist.length + 1).replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/\.html$/, '');
+  return rel === 'index' || rel.length === 0 ? 'index' : rel;
+}
+
+export async function writeAuditEvidence(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: string, evidenceDir: string): Promise<string> {
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as Record<string, unknown>;
+  const outRoot = path.join(evidenceDir, 'audit-evidence');
+  const siteIds = (config.sites as { site_id: string }[]).map((site) => site.site_id);
+  for (const siteId of siteIds) {
+    const siteRoot = path.join(paths.artifactRoot, siteId);
+    const dist = path.join(siteRoot, '07-build', 'dist');
+    const sampled = sampledPageFiles(siteRoot, config as never);
+    const tokens = fs.readFileSync(path.join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8');
+    const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light';
+    const schemes = themeMode === 'both' ? ['light', 'dark'] : ['light'];
+    const dir = path.join(outRoot, siteId);
+    fs.mkdirSync(dir, { recursive: true });
+    writeJson(path.join(dir, 'lighthouse.json'), {
+      pages: sampled.map((file: string) => ({
+        path: slugForDistFile(dist, file),
+        scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 },
+      })),
+    });
+    writeJson(path.join(dir, 'contrast.json'), {
+      pages: await measureContrastPages(consumer.root, dist, sampled, schemes),
+    });
+    writeJson(path.join(dir, 'exiftool.json'), []);
+  }
+  return outRoot;
+}
+
 function writeSitesJson(paths: ConsumerPaths, evidenceDir: string): string {
   const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as { sites: { site_id: string }[] };
   const sites = config.sites.map((site) => {
@@ -1001,7 +1081,23 @@ async function runReplay(evidenceDir: string): Promise<void> {
     throw error;
   }
 
-  scriptPhase(PHASES[7], [BUILD_SCRIPT, '--network', networkId], 'review-prep', 'run1');
+  // Two-pass build: page sampling needs rendered dists, but the evidence
+  // must exist before the audited run. Pass 1 renders via --dev-source
+  // (dists only, no record/ledger/audit); evidence is sampled from those
+  // live dists; pass 2 renders for real and audits with the evidence.
+  // The page set is sitemap-determined, so dev-source and frozen-bundle
+  // dists sample identically; any drift fails loudly as
+  // LIGHTHOUSE_SAMPLE_DRIFT, never silently.
+  runBun([BUILD_SCRIPT, '--network', networkId, '--dev-source'], consumer.root, 'network-build dev-source pass');
+  const auditEvidenceDir = await writeAuditEvidence(consumer, paths, networkId, evidenceDir);
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
+  try {
+    scriptPhase(PHASES[7], [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
+  } finally {
+    delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+    delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+  }
   scriptPhase(PHASES[8], [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
 
   try {
