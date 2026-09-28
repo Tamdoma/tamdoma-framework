@@ -59,6 +59,7 @@ const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'content-writing', skill: 'write-satellite-batch', checkpoint: false, parallelizable: true },
   { name: 'content-finalize', skill: 'write-satellite-content', route: 'finalize', checkpoint: false },
   { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch' },
+  { name: 'network-photo-gate', skill: 'dev-render-satellite', route: 'photo-gate', checkpoint: false },
   { name: 'network-build', skill: 'dev-render-satellite', checkpoint: false },
   { name: 'review-prep', skill: 'test-audit-satellite-network', route: 'rendered-review-prep', checkpoint: false },
   { name: 'network-rendered-review', skill: 'test-rendered-satellite-batch', checkpoint: false, parallelizable: true },
@@ -294,7 +295,7 @@ function validateBlueprintV2(): Result {
   const workflowText = workflowMatch === null ? '' : workflowMatch[1].trim();
   const workflowCovers = workflowText === expectedPhasesV2.map((phase) => phase.name).join(' -> ');
   const absent = V2_ABSENT_TOKENS.filter((token) => content.includes(token));
-  const postGate = phases.slice(11).map((phase) => phase.name);
+  const postGate = phases.slice(12).map((phase) => phase.name);
   const valid = frontmatter.name === 'satellite-network-v2'
     && frontmatter.type === 'blueprint'
     && frontmatter.version === '2.0.0'

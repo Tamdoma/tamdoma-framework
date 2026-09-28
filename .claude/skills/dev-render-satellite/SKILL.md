@@ -48,6 +48,8 @@ libraries:
 routes:
   default:
     - phases/run
+  photo-gate:
+    - phases/photo-gate
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-render-satellite "$ARGUMENTS"`
@@ -63,6 +65,7 @@ Render each affected satellite site into a semantic-carrier, zero-JS static dist
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `phases/run` | Render all affected sites and audit them end to end. | A network build runs and dist output is needed per site. | no | network_id, optional site_ids, renderer_upgrade_path | dist trees, build records, audit receipts, network-build ledger entry |
+| `phases/photo-gate` | Collect operator photos, prepare previews, and write validated photos.json. | The photo gate phase runs before a network build. | no | network_id, optional site_ids, reply, placements | drop folders, photo-request.md, previews, per-site photos.json |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
@@ -99,7 +102,7 @@ Optional handoff inputs:
 
 ### Step 2: Dispatch or Plan
 
-Execute `phases/run` via the CLI with the resolved inputs.
+Execute the resolved route's subroutine via its CLI with the resolved inputs: `phases/run` for a build, `phases/photo-gate` for the photo gate.
 
 ### Step 3: Run Selected Work
 

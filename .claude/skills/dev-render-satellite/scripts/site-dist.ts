@@ -11,16 +11,23 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
-	statSync,
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import Ajv2020 from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { runBootstrap } from "../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs";
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
-import type { PageContext, RenderedPage } from "../templates/context";
+import type { PageContext, PlacedPhoto, RenderedPage } from "../templates/context";
 import { tokensToStylesheet } from "../templates/styles";
+import {
+	PhotoHalt,
+	type PhotoEntry,
+	readImageDimensions,
+	validatePhotoEntries,
+} from "./photo-image";
+import { listPhotoTargets } from "./photo-targets";
 import { type PageSource, render404, renderPage } from "./render-page";
 import { parseTokensYaml } from "./tokens-css";
 import {
@@ -138,7 +145,7 @@ function loadSiteInputs(
 	siteRoot: string,
 	siteId: string,
 	siteUrl: string,
-	seed: string,
+	seed: string | null,
 ): SiteInputs {
 	const personaPath = path.join(siteRoot, "01-persona", "persona.json");
 	const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
@@ -193,6 +200,10 @@ function loadSiteInputs(
 			}
 		}
 	}
+	const sitemapSeed =
+		typeof sitemapRaw.seed === "string" && sitemapRaw.seed.length > 0
+			? sitemapRaw.seed
+			: null;
 	const sitemapPages = pages.map((page) => {
 		if (
 			!isRecord(page) ||
@@ -209,7 +220,7 @@ function loadSiteInputs(
 		buildDir: path.join(siteRoot, "07-build"),
 		persona,
 		siteUrl,
-		seed,
+		seed: seed ?? sitemapSeed ?? siteId,
 		sitemapPages,
 		pagesDir,
 		schemaPages: schemaPages as Record<string, { payload: unknown[] }>,
@@ -290,14 +301,221 @@ function copyHashedAsset(
 	destAssets: string,
 	baseName: string,
 	siteId: string,
+	ext = "svg",
 ): string {
 	if (!existsSync(src))
 		halt(siteId, "INPUT_MISSING", `expected generated asset missing: ${src}`);
 	const bytes = readFileSync(src);
 	const hash = sha256Hex(bytes).slice(0, 16);
-	const name = `${baseName}.${hash}.svg`;
+	const name = `${baseName}.${hash}.${ext}`;
 	writeFileSync(path.join(destAssets, name), bytes);
 	return `/assets/${name}`;
+}
+
+const BOOTSTRAP_SVGS = ["logo.svg", "background.svg", "og-card-template.svg"];
+const BOOTSTRAP_LIBRARY_FILES = [
+	".claude/skills/design-bootstrap-image-slots/data/prompt-components.json",
+	".claude/shared/logo-templates/version.json",
+	".claude/shared/background-patterns/version.json",
+] as const;
+
+function fileSha256(filePath: string): string {
+	return existsSync(filePath) ? sha256Hex(readFileSync(filePath)) : "";
+}
+
+export function bootstrapStamp(
+	siteRoot: string,
+	tokensPath: string,
+	photosPath: string,
+): Record<string, unknown> {
+	return {
+		_schema_version: "1.0.0",
+		svg_only: true,
+		inputs: {
+			tokens_sha256: fileSha256(tokensPath),
+			persona_sha256: fileSha256(
+				path.join(siteRoot, "01-persona", "persona.json"),
+			),
+			library_sha256: sha256Hex(
+				BOOTSTRAP_LIBRARY_FILES.map((rel) => fileSha256(rel)).join("|"),
+			),
+			photos_sha256: fileSha256(photosPath),
+		},
+	};
+}
+
+function stampMatches(
+	stampPath: string,
+	expected: Record<string, unknown>,
+	imagesDir: string,
+): boolean {
+	if (
+		!existsSync(stampPath) ||
+		!BOOTSTRAP_SVGS.every((name) => existsSync(path.join(imagesDir, name)))
+	)
+		return false;
+	try {
+		return (
+			JSON.stringify(JSON.parse(readFileSync(stampPath, "utf8"))) ===
+			JSON.stringify(expected)
+		);
+	} catch {
+		return false;
+	}
+}
+
+function loadPhotosFile(
+	siteRoot: string,
+	siteId: string,
+): { entries: PhotoEntry[]; contentHashes: Record<string, string> } {
+	const photosPath = path.join(siteRoot, "06-images", "photos.json");
+	if (!existsSync(photosPath)) return { entries: [], contentHashes: {} };
+	let raw: unknown;
+	try {
+		raw = JSON.parse(readFileSync(photosPath, "utf8"));
+	} catch (error) {
+		halt(
+			siteId,
+			"PHOTOS_SCHEMA_DRIFT",
+			`site ${siteId}: unparseable photos.json: ${(error as Error).message}`,
+		);
+	}
+	// Schema ships inside the frozen bundle assets; cwd is the asset root there
+	// and the repo root in source, matching the bootstrap loader's layout.
+	const schemaPath =
+		".claude/skills/dev-render-satellite/schemas/photos.schema.json";
+	const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
+		JSON.parse(readFileSync(schemaPath, "utf8")) as object,
+	);
+	if (!validate(raw)) {
+		const findings = (validate.errors ?? [])
+			.map((error) => `${error.instancePath || "/"} ${error.message}`)
+			.join(", ");
+		halt(
+			siteId,
+			"PHOTOS_SCHEMA_DRIFT",
+			`site ${siteId} photos.json: ${findings}`,
+		);
+	}
+	const doc = raw as {
+		entries: PhotoEntry[];
+		_content_hashes: Record<string, string>;
+	};
+	return { entries: doc.entries, contentHashes: doc._content_hashes };
+}
+
+/**
+ * Parse and validate 06-images/photos.json (U1 contract): entry files resolve
+ * under 06-images/pages/<slug>/<file>, targets resolve against the page's
+ * catalog, and _content_hashes must equal each page's post-frontmatter body
+ * hash. Returns PlacedPhoto rows with dist hrefs still unset.
+ */
+function loadPhotos(
+	loaded: SiteInputs,
+	siteId: string,
+): Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string }> {
+	const { entries, contentHashes } = loadPhotosFile(loaded.siteRoot, siteId);
+	if (entries.length === 0) return [];
+	const bodyBySlug = new Map(
+		readdirSync(loaded.pagesDir)
+			.filter((name) => name.endsWith(".md"))
+			.map((name) => {
+				const parsed = parseFrontmatter(
+					readFileSync(path.join(loaded.pagesDir, name), "utf8"),
+					name,
+					siteId,
+				);
+				return [parsed.fm.slug, parsed.body] as const;
+			}),
+	);
+	for (const [slug, hash] of Object.entries(contentHashes)) {
+		const body = bodyBySlug.get(slug);
+		if (body === undefined)
+			halt(
+				siteId,
+				"PHOTO_TARGET_UNRESOLVED",
+				`site ${siteId} page ${slug}: photos.json content hash names no page file`,
+			);
+		if (sha256Hex(body) !== hash)
+			halt(
+				siteId,
+				"PHOTO_PLACEMENT_STALE",
+				`site ${siteId} page ${slug}: content changed since placement`,
+			);
+	}
+	return entries.map((entry) => {
+		const urlPath = loaded.sitemapPages.find(
+			(page) => page.slug === entry.page,
+		)?.url_path;
+		if (urlPath === undefined)
+			throw new SiteRenderHalt(
+				"PHOTO_TARGET_UNRESOLVED",
+				siteId,
+				`site ${siteId} page ${entry.page} photo ${entry.file}: slug is not in the sitemap`,
+			);
+		const body = bodyBySlug.get(entry.page);
+		const expectedHash = contentHashes[entry.page];
+		if (
+			body === undefined ||
+			expectedHash === undefined ||
+			sha256Hex(body) !== expectedHash
+		)
+			throw new SiteRenderHalt(
+				"PHOTO_PLACEMENT_STALE",
+				siteId,
+				`site ${siteId} page ${urlPath} photo ${entry.file}: content changed since placement`,
+			);
+		const photoDir = path.join(
+			loaded.siteRoot,
+			"06-images",
+			"pages",
+			entry.page,
+		);
+		const filePath = path.join(photoDir, entry.file);
+		const relative = path.relative(photoDir, filePath);
+		const fileBytes = (): Uint8Array | null => {
+			if (
+				relative.startsWith("..") ||
+				path.isAbsolute(relative) ||
+				!existsSync(filePath)
+			)
+				return null;
+			return readFileSync(filePath);
+		};
+		let bytes: Uint8Array;
+		try {
+			validatePhotoEntries([entry], listPhotoTargets(loaded.siteRoot, entry.page), {
+				siteId,
+				page: urlPath,
+				file: fileBytes,
+			});
+			const read = fileBytes();
+			if (read === null)
+				throw new PhotoHalt("PHOTO_ENTRY_INVALID", "file not found");
+			bytes = read;
+		} catch (error) {
+			if (error instanceof PhotoHalt)
+				throw new SiteRenderHalt(error.code, siteId, error.message);
+			throw error;
+		}
+		const dims = readImageDimensions(bytes, path.extname(entry.file));
+		return {
+			page: urlPath,
+			placement: entry.placement,
+			target: entry.target,
+			filePath,
+			ext: path.extname(entry.file).slice(1).toLowerCase(),
+			width: dims.width,
+			height: dims.height,
+			loading:
+				entry.placement === "hero-background" ||
+				entry.placement === "hero-image"
+					? ("eager" as const)
+					: ("lazy" as const),
+			alt: entry.alt ?? "",
+			decorative: entry.decorative,
+		};
+	});
 }
 
 export interface SiteDistResult {
@@ -307,19 +525,19 @@ export interface SiteDistResult {
 	rendererVersion: string;
 }
 
-/**
- * Steps 1, 3 and 4 of the production sequence against one site root. Writes
- * tokens.yaml, 06-images outputs, variant-assignment.json (when absent) and
- * 07-build/dist. Writes no build record, ledger entry or audit artifact.
- * The modules.json of the renderer version actually emitting is located from
- * this file's own layout (frozen dir in a bundle, skill root in source).
- */
-export async function renderSiteDist(input: {
+interface PipelineResult {
+	pages: RenderedPage[];
+	written: string[];
+	rendererVersion: string;
+}
+
+async function runPipeline(input: {
 	siteId: string;
 	siteRoot: string;
 	siteUrl: string;
-	seed: string;
-}): Promise<SiteDistResult> {
+	seed: string | null;
+	prepare: boolean;
+}): Promise<PipelineResult> {
 	const siteId = input.siteId;
 	const loaded = loadSiteInputs(
 		input.siteRoot,
@@ -346,15 +564,14 @@ export async function renderSiteDist(input: {
 	const stampedYaml = readFileSync(tokensPath, "utf8");
 	const tokens = parseTokensYaml(stampedYaml);
 
+	// Photos validate before SVG regeneration so a bad entry halts before the
+	// stamp flips. Prepare mode skips them: the gate previews without photos.
+	const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
 	const imagesDir = path.join(loaded.siteRoot, "06-images");
 	mkdirSync(imagesDir, { recursive: true });
-	const manifestPath = path.join(imagesDir, "image-manifest.json");
-	const slotPlanPath = path.join(imagesDir, "slot-plan.json");
-	const stale =
-		!existsSync(manifestPath) ||
-		(existsSync(slotPlanPath) &&
-			statSync(manifestPath).mtimeMs < statSync(slotPlanPath).mtimeMs);
-	if (stale) {
+	const stampPath = path.join(imagesDir, ".bootstrap-stamp.json");
+	const stamp = bootstrapStamp(loaded.siteRoot, tokensPath, path.join(imagesDir, "photos.json"));
+	if (!stampMatches(stampPath, stamp, imagesDir)) {
 		try {
 			await runBootstrap({
 				persona_path: path.join(loaded.siteRoot, "01-persona", "persona.json"),
@@ -366,6 +583,7 @@ export async function renderSiteDist(input: {
 				design_tokens_path: tokensPath,
 				geography: "fixture",
 				output_path: loaded.siteRoot,
+				svg_only: true,
 			});
 		} catch (error) {
 			halt(
@@ -374,6 +592,7 @@ export async function renderSiteDist(input: {
 				`image bootstrap failed: ${(error as Error).message}`,
 			);
 		}
+		writeFileSync(stampPath, `${JSON.stringify(stamp, null, 2)}\n`);
 		written.push("06-images/");
 	}
 
@@ -385,13 +604,7 @@ export async function renderSiteDist(input: {
 	});
 	if (wroteAssignment) written.push("07-build/variant-assignment.json");
 
-	const distDir = loaded.distDir;
-	rmSync(distDir, { recursive: true, force: true });
-	const assetsDir = path.join(distDir, "assets");
-	mkdirSync(assetsDir, { recursive: true });
 	const stylesheet = tokensToStylesheet(tokens);
-	const cssName = `site.${sha256Hex(stylesheet).slice(0, 16)}.css`;
-	writeFileSync(path.join(assetsDir, cssName), stylesheet);
 	const ctx: PageContext = {
 		siteId,
 		siteUrl: loaded.siteUrl,
@@ -405,27 +618,14 @@ export async function renderSiteDist(input: {
 				depth: page.depth,
 			})),
 		assignment,
-		assets: {
-			stylesheet: `/assets/${cssName}`,
-			logo: copyHashedAsset(
-				path.join(imagesDir, "logo.svg"),
-				assetsDir,
-				"logo",
-				siteId,
-			),
-			background: copyHashedAsset(
-				path.join(imagesDir, "background.svg"),
-				assetsDir,
-				"background",
-				siteId,
-			),
-			ogCard: copyHashedAsset(
-				path.join(imagesDir, "og-card-template.svg"),
-				assetsDir,
-				"og-card",
-				siteId,
-			),
-		},
+		assets: input.prepare
+			? {
+					stylesheet: "preview.css",
+					logo: "../logo.svg",
+					background: "../background.svg",
+					ogCard: "../og-card-template.svg",
+				}
+			: { stylesheet: "", logo: "", background: "", ogCard: "" },
 		rendererVersion,
 	};
 
@@ -433,6 +633,61 @@ export async function renderSiteDist(input: {
 	const titleByPath = new Map(
 		loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 	);
+
+	if (input.prepare) {
+		const previewDir = path.join(imagesDir, "preview");
+		rmSync(previewDir, { recursive: true, force: true });
+		mkdirSync(previewDir, { recursive: true });
+		writeFileSync(path.join(previewDir, "preview.css"), stylesheet);
+		for (const source of sources) {
+			const slug =
+				loaded.sitemapPages.find((page) => page.url_path === source.urlPath)
+					?.slug ?? source.urlPath.replaceAll("/", "");
+			const { page: rendered } = renderPage(ctx, source, titleByPath);
+			writeFileSync(path.join(previewDir, `${slug}.html`), rendered.html);
+		}
+		written.push("06-images/preview/");
+		return { pages: [], written, rendererVersion };
+	}
+
+	const distDir = loaded.distDir;
+	rmSync(distDir, { recursive: true, force: true });
+	const assetsDir = path.join(distDir, "assets");
+	mkdirSync(assetsDir, { recursive: true });
+	const cssName = `site.${sha256Hex(stylesheet).slice(0, 16)}.css`;
+	writeFileSync(path.join(assetsDir, cssName), stylesheet);
+	ctx.assets = {
+		stylesheet: `/assets/${cssName}`,
+		logo: copyHashedAsset(
+			path.join(imagesDir, "logo.svg"),
+			assetsDir,
+			"logo",
+			siteId,
+		),
+		background: copyHashedAsset(
+			path.join(imagesDir, "background.svg"),
+			assetsDir,
+			"background",
+			siteId,
+		),
+		ogCard: copyHashedAsset(
+			path.join(imagesDir, "og-card-template.svg"),
+			assetsDir,
+			"og-card",
+			siteId,
+		),
+	};
+	ctx.photos = photos.map(({ filePath, ext, ...photo }) => ({
+		...photo,
+		href: copyHashedAsset(
+			filePath,
+			assetsDir,
+			path.basename(filePath, `.${ext}`),
+			siteId,
+			ext,
+		),
+	}));
+
 	const rendered: RenderedPage[] = [];
 	for (const source of sources) {
 		const { page } = renderPage(ctx, source, titleByPath);
@@ -458,5 +713,50 @@ export async function renderSiteDist(input: {
 		`User-agent: *\nAllow: /\nSitemap: ${loaded.siteUrl}/sitemap.xml\n`,
 	);
 	written.push("07-build/dist/");
-	return { distDir, pages: rendered, written, rendererVersion };
+	return { pages: rendered, written, rendererVersion };
+}
+
+/**
+ * Steps 1, 3 and 4 of the production sequence against one site root. Writes
+ * tokens.yaml, 06-images outputs, variant-assignment.json (when absent) and
+ * 07-build/dist. Writes no build record, ledger entry or audit artifact.
+ * The modules.json of the renderer version actually emitting is located from
+ * this file's own layout (frozen dir in a bundle, skill root in source).
+ */
+export async function renderSiteDist(input: {
+	siteId: string;
+	siteRoot: string;
+	siteUrl: string;
+	seed?: string;
+}): Promise<SiteDistResult> {
+	const out = await runPipeline({ ...input, seed: input.seed ?? null, prepare: false });
+	return {
+		distDir: path.join(input.siteRoot, "07-build", "dist"),
+		pages: out.pages,
+		written: out.written,
+		rendererVersion: out.rendererVersion,
+	};
+}
+
+/**
+ * Gate-prep half of the pipeline (plan D4): writes tokens.yaml, SVG bootstrap
+ * outputs, variant-assignment.json and a no-photo preview page per sitemap slug
+ * under 06-images/preview/. The final build reuses these design inputs.
+ */
+export async function prepareSiteDist(input: {
+	siteId: string;
+	siteRoot: string;
+}): Promise<Omit<SiteDistResult, "pages">> {
+	const out = await runPipeline({
+		siteId: input.siteId,
+		siteRoot: input.siteRoot,
+		siteUrl: `https://${input.siteId}.preview.invalid`,
+		seed: null,
+		prepare: true,
+	});
+	return {
+		distDir: path.join(input.siteRoot, "06-images", "preview"),
+		written: out.written,
+		rendererVersion: out.rendererVersion,
+	};
 }

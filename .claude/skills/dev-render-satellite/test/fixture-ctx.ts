@@ -21,6 +21,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 
 export const NETWORK_ID = "fixture-network-2026-q1";
 export const FROZEN = "2026-05-10T12:00:00.000Z";
@@ -353,6 +354,7 @@ export async function buildFixtureSites(
 	);
 	process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
 	process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, ".spec");
+	resetRepoRootCache();
 	process.chdir(ctx.runRoot);
 	const upstream = await import(
 		join(

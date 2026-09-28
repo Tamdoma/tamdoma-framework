@@ -7,6 +7,12 @@ export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
 let cachedRepoRoot: string | null = null;
 let cachedClaudeDir: string | null = null;
 
+/** Test-only: drop the cached root so a new CLAUDE_PROJECT_DIR takes effect in-process. */
+export function resetRepoRootCache(): void {
+  cachedRepoRoot = null;
+  cachedClaudeDir = null;
+}
+
 export interface PathOperations {
   resolve(...paths: string[]): string;
   join(...paths: string[]): string;

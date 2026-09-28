@@ -169,6 +169,85 @@ const captureCurrent = (siteRoot: string, review: SiteReview): boolean =>
   hashFile(path.join(siteRoot, "08-review", "capture", "manifest.json")) ===
   review.capture_manifest_hash;
 
+// Merge (D13): all assignment findings for a site give one repair entry with
+// every finding in items; a module defect halts, a page_content or photo
+// finding blocks with no file, conflicting slot proposals halt
+// ASSIGNMENT_CONFLICT. Photo findings never produce repair entries.
+export function mergeReviewFindings(
+  networkId: string,
+  siteIds: string[],
+  reviews: ReadonlyMap<string, { review: SiteReview }>,
+): RenderedReviewEnvelope["repairs"] {
+  const repairs: RenderedReviewEnvelope["repairs"] = [];
+  for (const siteId of siteIds) {
+    const entry = reviews.get(siteId);
+    if (entry === undefined) continue;
+    if (entry.review.result !== "fail") continue;
+    const defect = entry.review.findings.find(
+      (finding): finding is Extract<ReviewFinding, { kind: "module_defect" }> =>
+        finding.kind === "module_defect",
+    );
+    if (defect !== undefined) {
+      throw new GateHalt(
+        "RENDERED_MODULE_DEFECT",
+        `site=${siteId} slot=${defect.slot} module=${defect.module} url_path=${defect.url_path}: ${defect.failure}`,
+      );
+    }
+    const pageContent = entry.review.findings.find(
+      (finding) => finding.kind === "page_content",
+    );
+    if (pageContent !== undefined) {
+      throw new GateHalt(
+        "PAGE_CONTENT_REPAIR_REQUIRED",
+        `site=${siteId} url_path=${pageContent.url_path}: ${pageContent.failure}`,
+      );
+    }
+    const photo = entry.review.findings.find(
+      (finding) => finding.kind === "photo",
+    );
+    if (photo !== undefined) {
+      throw new GateHalt(
+        "PHOTO_REPAIR_REQUIRED",
+        `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}`,
+      );
+    }
+    const assignments = entry.review.findings.filter(
+      (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
+        finding.kind === "assignment",
+    );
+    if (assignments.length === 0) {
+      throw new GateHalt(
+        "REVIEW_FINDINGS_MISSING",
+        `site=${siteId}: failed review carries no findings`,
+      );
+    }
+    const bySlot = new Map<string, Set<string>>();
+    for (const finding of assignments) {
+      for (const [slot, module] of Object.entries(finding.slots)) {
+        const seen = bySlot.get(slot) ?? new Set<string>();
+        seen.add(module);
+        bySlot.set(slot, seen);
+      }
+    }
+    for (const [slot, modules] of bySlot) {
+      if (modules.size > 1) {
+        throw new GateHalt(
+          "ASSIGNMENT_CONFLICT",
+          `site=${siteId} slot=${slot} modules=${[...modules].join(",")}`,
+        );
+      }
+    }
+    repairs.push({
+      unit_id: siteId,
+      path: `${siteId}/08-review/site-review.json`,
+      kind: "assignment",
+      items: assignments,
+      spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/capture/manifest.json`,
+    });
+  }
+  return repairs;
+}
+
 export async function verifyRenderedReview(
   networkId: string,
   gateHandoffPath: string,
@@ -316,67 +395,7 @@ export async function verifyRenderedReview(
     }
   }
 
-  // Merge (D13): all assignment findings for a site give one repair entry with
-  // every finding in items; a module defect halts, a page_content finding
-  // blocks with no file, conflicting slot proposals halt ASSIGNMENT_CONFLICT.
-  const repairs: RenderedReviewEnvelope["repairs"] = [];
-  for (const siteId of siteIds) {
-    const entry = reviews.get(siteId);
-    if (entry === undefined) continue;
-    if (entry.review.result !== "fail") continue;
-    const defect = entry.review.findings.find(
-      (finding): finding is Extract<ReviewFinding, { kind: "module_defect" }> =>
-        finding.kind === "module_defect",
-    );
-    if (defect !== undefined) {
-      throw new GateHalt(
-        "RENDERED_MODULE_DEFECT",
-        `site=${siteId} slot=${defect.slot} module=${defect.module} url_path=${defect.url_path}: ${defect.failure}`,
-      );
-    }
-    const pageContent = entry.review.findings.find(
-      (finding) => finding.kind === "page_content",
-    );
-    if (pageContent !== undefined) {
-      throw new GateHalt(
-        "PAGE_CONTENT_REPAIR_REQUIRED",
-        `site=${siteId} url_path=${pageContent.url_path}: ${pageContent.failure}`,
-      );
-    }
-    const assignments = entry.review.findings.filter(
-      (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
-        finding.kind === "assignment",
-    );
-    if (assignments.length === 0) {
-      throw new GateHalt(
-        "REVIEW_FINDINGS_MISSING",
-        `site=${siteId}: failed review carries no findings`,
-      );
-    }
-    const bySlot = new Map<string, Set<string>>();
-    for (const finding of assignments) {
-      for (const [slot, module] of Object.entries(finding.slots)) {
-        const seen = bySlot.get(slot) ?? new Set<string>();
-        seen.add(module);
-        bySlot.set(slot, seen);
-      }
-    }
-    for (const [slot, modules] of bySlot) {
-      if (modules.size > 1) {
-        throw new GateHalt(
-          "ASSIGNMENT_CONFLICT",
-          `site=${siteId} slot=${slot} modules=${[...modules].join(",")}`,
-        );
-      }
-    }
-    repairs.push({
-      unit_id: siteId,
-      path: `${siteId}/08-review/site-review.json`,
-      kind: "assignment",
-      items: assignments,
-      spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/capture/manifest.json`,
-    });
-  }
+  const repairs = mergeReviewFindings(networkId, siteIds, reviews);
 
   const reviewResults: ReviewResult[] = siteIds.map((siteId) => {
     const review = reviews.get(siteId)!.review;

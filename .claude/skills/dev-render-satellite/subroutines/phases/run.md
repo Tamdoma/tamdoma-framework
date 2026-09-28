@@ -2,7 +2,7 @@
 name: phases/run
 parent_skill: dev-render-satellite
 version: "1.0.0"
-description: Render all affected sites, run the per-site audit, and record network-build.
+description: Render all affected sites, apply photo placements from 06-images/photos.json, run the per-site audit, and record network-build.
 inputs:
   required:
     - key: network_id
@@ -29,6 +29,8 @@ Run the complete per-site render plus audit pipeline for the affected sites and 
 ## Procedure
 
 1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `renderer_upgrade_path`, `audit_evidence_dir`.
+   - Photo inputs come from the preceding `photo-gate` route: each site may carry `06-images/photos.json` plus photo files under `06-images/pages/<page>/`. The build validates entries and copies photo bytes into `dist/assets`; a site with no `photos.json` renders exactly as before.
+   - Gate prep already ran the frozen bundle's prepare step, so the build honors the gate's `07-build/variant-assignment.json` verbatim and regenerates byte-identical `05-design-system/tokens.yaml` from the same persona.
 2. Shell the CLI:
    `bun .claude/skills/dev-render-satellite/scripts/run-sites.ts --network <network_id> [--sites a,b] [--upgrade <file>] [--audit-evidence-dir <dir>] [--dev-source]`
    - `--dev-source` renders from the source tree for development; it writes no build record, ledger entry or audit.

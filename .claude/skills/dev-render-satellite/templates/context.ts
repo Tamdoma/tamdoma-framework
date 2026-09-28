@@ -1,5 +1,6 @@
 /** Shared render context passed to every module. */
 
+import type { PhotoPlacement } from '../scripts/photo-image';
 import type { VariantSlot } from '../scripts/variant-assignment';
 
 export interface NavEntry {
@@ -15,6 +16,18 @@ export interface SiteAssets {
   ogCard: string;
 }
 
+export interface PlacedPhoto {
+  page: string; // url_path of the page this photo renders on
+  placement: PhotoPlacement;
+  target: string; // 'hero', a data-section id, or '<block-index>:before|after'
+  href: string; // resolved dist-relative href
+  width: number;
+  height: number;
+  loading: 'eager' | 'lazy';
+  alt: string;
+  decorative: boolean;
+}
+
 export interface PageContext {
   siteId: string;
   siteUrl: string; // origin, e.g. https://www.example.com (no trailing slash)
@@ -24,6 +37,7 @@ export interface PageContext {
   assignment: Record<VariantSlot, string>; // resolved slot -> module id map
   assets: SiteAssets;
   rendererVersion: string;
+  photos?: PlacedPhoto[]; // validated photos for this site; absent or [] renders the pre-photo markup
 }
 
 export interface RenderedPage {

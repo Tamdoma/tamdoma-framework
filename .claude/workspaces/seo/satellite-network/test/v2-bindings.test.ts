@@ -46,6 +46,7 @@ const SKILL_PHASES: Array<{ phase: string; skill: string }> = [
   { phase: 'content-writing', skill: 'write-satellite-batch' },
   { phase: 'content-finalize', skill: 'write-satellite-content' },
   { phase: 'content-verify', skill: 'write-satellite-content' },
+  { phase: 'network-photo-gate', skill: 'dev-render-satellite' },
   { phase: 'network-build', skill: 'dev-render-satellite' },
   { phase: 'review-prep', skill: 'test-audit-satellite-network' },
   { phase: 'network-rendered-review', skill: 'test-rendered-satellite-batch' },

@@ -9,6 +9,15 @@
  *        [--bad-evidence siteId] [--upgrade <json>] [--rerender] [--sites a,b]
  *        [--dev-source] [--pin-version <v>:siteId] [--cycle]
  *        [--deploy siteId] [--deploy-mutate] [--two-version-upgrade siteId]
+ *        [--photo skip|supplied|shared|badtarget] [--photo-spec <json>]
+ *
+ * --photo runs the photo lane end to end: restrict affected sites to the
+ * spec's three (site-4 stays a read-only peer), drop canned photo bytes, run
+ * the real photo gate, then render and audit. skip also renders a no-gate
+ * baseline first so dist bytes compare pre/post gate; supplied renders a
+ * second time and reports photo asset + photos.json hashes; shared expects
+ * the network comparison to halt PHOTO_HASH_SHARED; badtarget expects the
+ * gate to halt before any render.
  *
  * --two-version-upgrade runs inside a sandboxed skill copy with an injected
  * second frozen renderer: renders the site pinned to the old version, proves a
@@ -41,6 +50,12 @@ import {
 	walk,
 	writeJson,
 } from "./fixture-ctx";
+import {
+	dropPhotoFiles,
+	exiftoolRecorded,
+	injectSectionPage,
+	type PhotoSpec,
+} from "./photo-fixtures";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -60,6 +75,8 @@ interface Args {
 	deploy: string | null;
 	deployMutate: boolean;
 	twoVersionUpgrade: string | null;
+	photo: string | null;
+	photoSpec: string | null;
 }
 
 function args(): Args {
@@ -77,6 +94,8 @@ function args(): Args {
 		deploy: null,
 		deployMutate: false,
 		twoVersionUpgrade: null,
+		photo: null,
+		photoSpec: null,
 	};
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] as string;
@@ -93,6 +112,9 @@ function args(): Args {
 		else if (arg === "--deploy-mutate") out.deployMutate = true;
 		else if (arg === "--two-version-upgrade")
 			out.twoVersionUpgrade = argv[++index] as string;
+		else if (arg === "--photo") out.photo = argv[++index] as string;
+		else if (arg === "--photo-spec")
+			out.photoSpec = argv[++index] as string;
 		else if (arg === "--sites")
 			out.sites = (argv[++index] as string).split(",");
 		else out.root = arg;
@@ -378,6 +400,287 @@ async function runTwoVersionUpgrade(
 	};
 }
 
+/** Restrict affected sites to the given ids; every other config site is a read-only peer. */
+function restrictAffected(ctx: ReturnType<typeof makeRunRoot>, ids: string[]): void {
+	const ledgerPath = join(
+		ctx.controlRoot,
+		"ledger.json",
+	);
+	const ledger = readJson<Record<string, unknown>>(ledgerPath);
+	ledger.update_cycles = [
+		{
+			cycle_id: "cycle-photo-e2e",
+			opened_at: FROZEN,
+			gate_intent: null,
+			sites: ids.map((site_id) => ({
+				site_id,
+				suggestions_sha256: sha256(site_id),
+				baseline_revision: sha256(site_id + "-revision"),
+				baseline_dist_tree_hash: sha256(site_id + "-dist"),
+				ideas: [],
+				state: "open",
+			})),
+		},
+	];
+	writeJson(ledgerPath, ledger);
+}
+
+interface PhotoLaneRender {
+	renderSites: (
+		networkId: string,
+		siteIds: string[] | undefined,
+		options: Record<string, unknown>,
+	) => Promise<{ sites: unknown[]; comparisonStatus: string; reportPath: string }>;
+}
+
+const outcomeOf = (error: unknown): Record<string, unknown> => ({
+	ok: false,
+	code: (error as { code?: string }).code ?? "UNKNOWN",
+	message: (error as Error).message,
+	siteId: (error as { siteId?: string | null }).siteId ?? null,
+});
+
+/**
+ * Photo lane (operator-photos e2e): gate, render and audit on a restricted
+ * affected set. skip proves a no-gate baseline dist is byte-identical to the
+ * post-gate dist; supplied renders twice and reports photo byte hashes; shared
+ * reruns the network comparison to surface the PHOTO_HASH_SHARED code; badtarget
+ * stops at the gate halt.
+ */
+async function runPhotoLane(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: PhotoLaneRender,
+	opts: Args,
+	config: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+	const mode = opts.photo as string;
+	const spec =
+		opts.photoSpec === null ? null : readJson<PhotoSpec>(opts.photoSpec);
+	const affected = spec?.sites ?? ["site-1", "site-2", "site-3"];
+	const allIds = ["site-1", "site-2", "site-3", "site-4"];
+	const evidenceDir = join(ctx.runRoot, ".fixture-evidence");
+	const result: Record<string, unknown> = {};
+	const tokenGen = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"design-create-design-system",
+			"scripts",
+			"generate-satellite-tokens.ts",
+		)
+	);
+	// Deferred: photo-gate's import chain loads a cwd-relative schema at module
+	// init, so it must load after buildFixtureSites chdirs into the run root
+	// whose symlinked .claude resolves it.
+	const gateMod = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"dev-render-satellite",
+			"scripts",
+			"photo-gate.ts",
+		)
+	);
+	const distMap = (siteId: string): Record<string, string> => {
+		const dist = join(siteRootOf(ctx, siteId), "07-build", "dist");
+		return Object.fromEntries(
+			walk(dist).map((rel) => [
+				rel.split(sep).join("/"),
+				sha256(readFileSync(join(dist, rel))),
+			]),
+		);
+	};
+	const photoHashes = (): Record<string, unknown> =>
+		Object.fromEntries(
+			affected.map((siteId) => {
+				const siteRoot = siteRootOf(ctx, siteId);
+				const assetsDir = join(siteRoot, "07-build", "dist", "assets");
+				return [
+					siteId,
+					{
+						assets: Object.fromEntries(
+							walk(assetsDir)
+								.filter((rel) => /\.(jpe?g|webp)$/i.test(rel))
+								.map((rel) => [
+									rel,
+									sha256(readFileSync(join(assetsDir, rel))),
+								]),
+						),
+						photos_json: sha256(
+							readFileSync(join(siteRoot, "06-images", "photos.json")),
+						),
+					},
+				];
+			}),
+		);
+	const writeEvidence = async (siteId: string): Promise<void> => {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const tokensDir = join(siteRoot, "05-design-system");
+		mkdirSync(tokensDir, { recursive: true });
+		writeFileSync(
+			join(tokensDir, "tokens.yaml"),
+			tokenGen.generateSatelliteTokens(
+				readJson<Record<string, unknown>>(
+					join(siteRoot, "01-persona", "persona.json"),
+				),
+			),
+		);
+		await writeToolEvidence(ctx, siteId, config);
+	};
+	const runRender = async (): Promise<Record<string, unknown>> => {
+		try {
+			const summary = await render.renderSites(NETWORK_ID, undefined, {
+				audit_evidence_dir: evidenceDir,
+				frozen_time_iso: FROZEN,
+			});
+			return {
+				ok: true,
+				sites: summary.sites,
+				comparison: summary.comparisonStatus,
+				reportPath: summary.reportPath,
+			};
+		} catch (error) {
+			return outcomeOf(error);
+		}
+	};
+	const runGate = async (
+		reply: "done" | "skip",
+		placements?: PhotoSpec["placements"],
+	): Promise<Record<string, unknown>> => {
+		try {
+			const gate = await gateMod.runPhotoGate({
+				network_id: NETWORK_ID,
+				reply,
+				placements,
+			});
+			return {
+				ok: true,
+				status: gate.status,
+				folders: gate.folders,
+				written: gate.written,
+				requestPath: gate.requestPath,
+			};
+		} catch (error) {
+			return outcomeOf(error);
+		}
+	};
+
+	if (mode === "skip") {
+		// No-gate baseline over all four sites, then the gated build on the
+		// three affected ones; the test compares dist bytes per affected site.
+		for (const siteId of allIds) await writeEvidence(siteId);
+		result.first = await runRender();
+		if (!(result.first as { ok: boolean }).ok) return result;
+		result.distBefore = Object.fromEntries(
+			affected.map((siteId) => [siteId, distMap(siteId)]),
+		);
+		restrictAffected(ctx, affected);
+		result.gate = await runGate("skip");
+		if (!(result.gate as { ok: boolean }).ok) return result;
+		result.second = await runRender();
+		result.distAfter = Object.fromEntries(
+			affected.map((siteId) => [siteId, distMap(siteId)]),
+		);
+		return result;
+	}
+
+	restrictAffected(ctx, affected);
+	if (spec?.sectionPage !== undefined) {
+		injectSectionPage(
+			ctx,
+			spec.sectionPage.site_id,
+			spec.sectionPage.slug,
+			spec.sectionPage.heading,
+		);
+	}
+	for (const siteId of affected) await writeEvidence(siteId);
+	const photoPaths = spec === null ? [] : dropPhotoFiles(ctx, spec);
+	result.gate = await runGate("done", spec?.placements);
+	if (!(result.gate as { ok: boolean }).ok) {
+		result.first = {
+			ok: false,
+			code: "GATE_HALT",
+			message: (result.gate as { message?: string }).message,
+		};
+		return result;
+	}
+	// Recorded exiftool output must be an array of {SourceFile, ...keys} rows;
+	// SourceFile-only rows report every dropped raster as fully stripped.
+	for (const siteId of affected) {
+		const prefix = siteRootOf(ctx, siteId) + sep;
+		writeJson(
+			join(evidenceDir, siteId, "exiftool.json"),
+			exiftoolRecorded(photoPaths.filter((p) => p.startsWith(prefix))),
+		);
+	}
+	result.first = await runRender();
+	if (mode === "supplied" && (result.first as { ok: boolean }).ok) {
+		result.sourceBytes = Object.fromEntries(
+			photoPaths.map((filePath) => [
+				filePath,
+				sha256(readFileSync(filePath)),
+			]),
+		);
+		result.photoBefore = photoHashes();
+		result.second = await runRender();
+		result.photoAfter = photoHashes();
+	}
+	if (mode === "shared") {
+		// renderSites wraps the halt as NETWORK_BUILD_FAILED; rerun the
+		// comparison directly so the PHOTO_HASH_SHARED code is reported.
+		const auditCore = await import(
+			join(
+				REPO,
+				".claude",
+				"skills",
+				"test-audit-satellite-network",
+				"scripts",
+				"audit-core.ts",
+			)
+		);
+		const payloadPaths = allIds
+			.map((siteId) =>
+				join(
+					siteRootOf(ctx, siteId),
+					"08-audit",
+					"per-site-comparison-payload.json",
+				),
+			)
+			.filter((filePath) => existsSync(filePath));
+		try {
+			await auditCore.runNetworkComparison({
+				$schema: "handoff-v1",
+				inputs: {
+					mode: "network-comparison",
+					network_id: NETWORK_ID,
+					network_root: ctx.artifactRoot,
+					network_config_path: join(
+						ctx.controlRoot,
+						"satellite-network-config.json",
+					),
+					ledger_path: join(ctx.controlRoot, "ledger.json"),
+					payload_paths: payloadPaths,
+					frozen_time_iso: FROZEN,
+				},
+				outputs: {
+					network_dir: join(ctx.artifactRoot, "09-network"),
+					log_path: join(
+						ctx.artifactRoot,
+						"09-network",
+						"network-audit.log.json",
+					),
+				},
+			});
+			result.comparison = { ok: true };
+		} catch (error) {
+			result.comparison = outcomeOf(error);
+		}
+	}
+	return result;
+}
+
 async function main(): Promise<void> {
 	const opts = args();
 	const ctx = makeRunRoot(resolve(opts.root));
@@ -460,28 +763,33 @@ async function main(): Promise<void> {
 		"render-sites.ts",
 	);
 	const render = await import(renderModulePath);
-	const tokenGen = await import(
-		join(
-			REPO,
-			".claude",
-			"skills",
-			"design-create-design-system",
-			"scripts",
-			"generate-satellite-tokens.ts",
-		)
-	);
-	// Pre-seed tokens (identical bytes renderSiteDist will regenerate) so evidence files exist before render.
-	for (const siteId of buildIds) {
-		const persona = readJson<Record<string, unknown>>(
-			join(siteRootOf(ctx, siteId), "01-persona", "persona.json"),
+	// Photo modes seed evidence inside runPhotoLane: the section page is
+	// injected there and sampling must see it, and exiftool rows only exist
+	// after the gate places files.
+	if (opts.photo === null) {
+		const tokenGen = await import(
+			join(
+				REPO,
+				".claude",
+				"skills",
+				"design-create-design-system",
+				"scripts",
+				"generate-satellite-tokens.ts",
+			)
 		);
-		const tokensDir = join(siteRootOf(ctx, siteId), "05-design-system");
-		mkdirSync(tokensDir, { recursive: true });
-		writeFileSync(
-			join(tokensDir, "tokens.yaml"),
-			tokenGen.generateSatelliteTokens(persona),
-		);
-		await writeToolEvidence(ctx, siteId, config);
+		// Pre-seed tokens (identical bytes renderSiteDist will regenerate) so evidence files exist before render.
+		for (const siteId of buildIds) {
+			const persona = readJson<Record<string, unknown>>(
+				join(siteRootOf(ctx, siteId), "01-persona", "persona.json"),
+			);
+			const tokensDir = join(siteRootOf(ctx, siteId), "05-design-system");
+			mkdirSync(tokensDir, { recursive: true });
+			writeFileSync(
+				join(tokensDir, "tokens.yaml"),
+				tokenGen.generateSatelliteTokens(persona),
+			);
+			await writeToolEvidence(ctx, siteId, config);
+		}
 	}
 	if (opts.badEvidence !== null) {
 		writeJson(
@@ -512,7 +820,12 @@ async function main(): Promise<void> {
 			? undefined
 			: readJson<{ to_version: string; site_ids: string[] }>(opts.upgrade);
 	const result: Record<string, unknown> = {};
-	if (opts.twoVersionUpgrade !== null) {
+	if (opts.photo !== null) {
+		Object.assign(
+			result,
+			await runPhotoLane(ctx, render, opts, config),
+		);
+	} else if (opts.twoVersionUpgrade !== null) {
 		result.first = await runTwoVersionUpgrade(ctx, render, opts.twoVersionUpgrade);
 	} else {
 		try {
@@ -851,7 +1164,7 @@ async function main(): Promise<void> {
 				},
 				{
 					kind: "image",
-					apply: () => append("06-images/image-manifest.json"),
+					apply: () => append("06-images/slot-plan.json"),
 				},
 				{
 					kind: "domain",
