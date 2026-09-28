@@ -48,7 +48,7 @@ export function slugify(value: string): string {
 // The slug a page idea resolves to; new articles plan or author theirs, the rest carry it.
 export function ideaSlug(entry: CycleIdea): string {
   return entry.idea.kind === 'new_article'
-    ? ((entry.planned_slug ?? entry.idea.slug) as string)
+    ? (entry.planned_slug ?? entry.idea.slug)
     : (entry.idea as { slug: string }).slug;
 }
 

@@ -579,7 +579,7 @@ async function planSites(
   for (const configSite of config.sites) {
     const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
     if (!existsSync(sitemapPath)) continue;
-    for (const page of readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING').pages) {
+    for (const page of readJsonFile<Sitemap>(sitemapPath, affectedSet.has(configSite.site_id) ? 'PLAN_SITEMAP_INVALID' : 'PLAN_PEER_INPUT_MISSING').pages) {
       const holder = configSite.site_id + '/' + page.slug;
       const title = page.display_title.trim().toLowerCase();
       if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
@@ -659,12 +659,21 @@ async function planSites(
       const mutations: Array<(next: NetworkLedger) => NetworkLedger> = [];
       if (cycleEntry !== null) {
         const cycleId = cycleEntry.cycle_id;
+        // D7(c): pending holders span every open site in this cycle, rebuilt
+        // per site from the live ledger in config order so rejected ideas drop
+        // out and exactly one holder per slug or folded title survives.
         const pendingSlugs = new Map<string, string>();
         const pendingTitles = new Map<string, string>();
-        for (const entry of cycleEntry.site.ideas) {
-          if (entry.idea.kind !== 'new_article' || entry.outcome.status === 'rejected') continue;
-          pendingSlugs.set(entry.idea.slug, entry.idea.idea_id);
-          pendingTitles.set(entry.idea.title.trim().toLowerCase(), entry.idea.idea_id);
+        const openCycle = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
+          .find((cycle) => cycle.cycle_id === cycleEntry.cycle_id);
+        for (const configSite of config.sites) {
+          const cycleSite = openCycle?.sites.find((site) => site.site_id === configSite.site_id);
+          if (cycleSite === undefined || cycleSite.state !== 'open') continue;
+          for (const entry of cycleSite.ideas) {
+            if (entry.idea.kind !== 'new_article' || entry.outcome.status === 'rejected') continue;
+            pendingSlugs.set(entry.idea.slug, entry.idea.idea_id);
+            pendingTitles.set(entry.idea.title.trim().toLowerCase(), entry.idea.idea_id);
+          }
         }
         const deployedApplied = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
           .flatMap((cycle) => cycle.sites)

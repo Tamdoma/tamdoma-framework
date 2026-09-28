@@ -749,6 +749,49 @@ test('a new_article title matching a peer sitemap page rejects TITLE_COLLISION n
   expect(outcome.detail?.includes('site-2/' + peerPage.slug), 'the detail should name the peer page holder, got ' + String(outcome.detail)).toBe(true);
 });
 
+test('identical pending new_article ideas across open sites record one slug and reject one TITLE_COLLISION', async () => {
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'info_or_blog', 'Evanston')
+  ]);
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const hubGroup = (siteId: string): string => {
+    const drawn = JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ page_kind: string; group?: string }> };
+    return drawn.pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined)!.group as string;
+  };
+  const dupIdea = (siteId: string, ideaId: string): CycleIdea => ({
+    idea: {
+      kind: 'new_article',
+      idea_id: ideaId,
+      subject: 'cross-site duplicate subject',
+      title: 'Cross Site Duplicate Note',
+      slug: 'cross-site-dup',
+      page_kind: 'article',
+      group: hubGroup(siteId),
+      rationale: 'r'
+    },
+    outcome: { status: 'pending' },
+    planned_slug: null
+  });
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [dupIdea('site-1', 'idea-dup-1')] },
+    { site_id: 'site-2', state: 'open', ideas: [dupIdea('site-2', 'idea-dup-2')] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const sites = readLedger().update_cycles?.[0].sites ?? [];
+  const entries = ['site-1', 'site-2'].map((siteId) => sites.find((site) => site.site_id === siteId)!.ideas[0]);
+  const planned = entries.filter((entry) => entry.planned_slug === 'cross-site-dup');
+  const rejected = entries.filter((entry) => entry.outcome.status === 'rejected');
+  expect(planned.length === 1 && rejected.length === 1, 'exactly one site should record the slug and the other reject, got ' + JSON.stringify(entries)).toBe(true);
+  const outcome = rejected[0].outcome as { status: string; reason?: string; detail?: string };
+  expect(outcome.reason === 'TITLE_COLLISION' && outcome.detail?.includes('pending idea'), 'the loser should reject TITLE_COLLISION naming the pending holder, got ' + JSON.stringify(outcome)).toBe(true);
+  for (const siteId of ['site-1', 'site-2']) {
+    const sitemap = JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+    expect(sitemap.pages.filter((page) => page.slug === 'cross-site-dup').length <= 1, siteId + ' should hold the slug at most once').toBe(true);
+  }
+});
+
 test('a new_article appends under the drawn topic_hub sharing its group', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
