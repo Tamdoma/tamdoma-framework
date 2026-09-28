@@ -148,6 +148,7 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
   const deployRunId = `shutdown-deploy-${Date.now()}-${process.pid}`;
   let siteRoot: string | null = null;
   let workRoot: string | null = null;
+  let dryRun = false;
   let invocations: WranglerInvocation[] = [];
   let accountLabel: string | null = null;
   let accountId: string | null = null;
@@ -164,13 +165,14 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
       account_id_env: receipt.cf_account_id_env,
       api_token_env: receipt.cf_api_token_env,
     });
-    const dryRun = inputs.dry_run === true;
+    dryRun = inputs.dry_run === true;
     const wrangler = createWranglerRunner(account, dryRun);
     invocations = wrangler.invocations;
     const wranglerVersion = await requiredWranglerVersion();
     await runShutdownPreflight({ account, wrangler, requiredWranglerVersion: wranglerVersion, dryRun });
 
-    workRoot = await mkdtemp(path.join(tmpdir(), "shutdown-deploy-"));
+    const safeSiteId = inputs.site_id.replace(/[^a-zA-Z0-9-]/g, "-");
+    workRoot = await mkdtemp(path.join(tmpdir(), `shutdown-${safeSiteId}-`));
     const workDist = path.join(workRoot, "dist");
     if (inputs.mode === "link-removal-only") {
       const sourceDist = path.join(inputs.site_root, BUILD_DIST_PATH);
@@ -261,6 +263,6 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
     }
     throw error;
   } finally {
-    if (workRoot !== null) await rm(workRoot, { recursive: true, force: true });
+    if (workRoot !== null && !dryRun) await rm(workRoot, { recursive: true, force: true });
   }
 };
