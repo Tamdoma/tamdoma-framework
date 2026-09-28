@@ -15,6 +15,7 @@
       "@type": "{{answer_author.type}}",
       "@id": "{{site.base_url}}#answer-author",
       "name": "{{answer_author.name}}",
+      "jobTitle": "{{answer_author.job_title}}",
       "url": "{{client.primary_site}}",
       "sameAs": "{{client.primary_site}}"
     },
