@@ -16,6 +16,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
+import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -442,6 +443,54 @@ describe("dev-render-satellite e2e", () => {
 			}
 		}
 	}, 300_000);
+	test("network spread: four fixture sites render with distinct (header_nav, hero) pairs", () => {
+		const { root, result } = runChild("network-spread");
+		expect(result.first.ok).toBe(true);
+		expect(result.first.sites?.length).toBe(4);
+		expect(
+			result.first.comparison === "pass" ||
+				result.first.comparison === "skipped",
+		).toBe(true);
+		const pairs = new Set<string>();
+		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
+			const file = JSON.parse(
+				readFileSync(
+					join(siteDir(root, siteId), "07-build", "variant-assignment.json"),
+					"utf8",
+				),
+			) as {
+				renderer_version: string;
+				source: string;
+				slots: Record<string, string>;
+			};
+			expect(file.source).toBe("seed");
+			expect(file.renderer_version).toBe(RENDERER_VERSION);
+			pairs.add(`${file.slots.header_nav}|${file.slots.hero}`);
+			const html = readFileSync(
+				join(siteDir(root, siteId), "07-build", "dist", "index.html"),
+				"utf8",
+			);
+			// Assert only markup the frozen bundle and the post-freeze source
+			// both emit: nav-minimal and hero-plain carry no class in the
+			// bundle, and the bundle has no hero-side aside or lede class.
+			const header = file.slots.header_nav;
+			expect(html.includes(`class="site-header brand-center`)).toBe(
+				header === "brand-center",
+			);
+			expect(html.includes(`<nav aria-label="Site">`)).toBe(
+				header !== "nav-minimal",
+			);
+			const hero = file.slots.hero;
+			const heroSection =
+				html.split(`<section class="hero`)[1]?.split("</section>")[0] ?? "";
+			expect(html.includes(`class="hero hero-split`)).toBe(
+				hero === "hero-split",
+			);
+			expect(heroSection.includes("<p")).toBe(hero !== "hero-plain");
+		}
+		expect(pairs.size).toBe(4);
+	}, 300_000);
+
 });
 
 describe("renderer version gating", () => {
