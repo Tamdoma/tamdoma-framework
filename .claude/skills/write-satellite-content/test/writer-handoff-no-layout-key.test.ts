@@ -16,7 +16,8 @@ const FIXTURE_DIR =
 const RETIRED_KEY = ["layout", "plan", "path"].join("_");
 
 // Route-aware admission: the base manifest keeps only the network keys plus
-// mode; the per-site five live under the per-site/dry-run-feasibility variant.
+// mode; network_root and the verify gate key live under the batch-lane
+// variants.
 const REQUIRED_KEYS = [
   "mode",
   "network_config_path",
@@ -25,15 +26,7 @@ const REQUIRED_KEYS = [
   "providers_path",
 ];
 
-const PER_SITE_VARIANT_KEYS = [
-  "persona_path",
-  "sitemap_path",
-  "link_plan_path",
-  "dilutors_path",
-  "output_dir",
-];
-
-const VERIFIED_KEYS = [...PER_SITE_VARIANT_KEYS, "network_config_path", "banned_token_path", "universal_voice_bans_path", "providers_path"];
+const VERIFIED_KEYS = ["network_config_path", "banned_token_path", "universal_voice_bans_path", "providers_path", "network_root"];
 
 const handoff = {
   $schema: "handoff-v1",
@@ -42,12 +35,9 @@ const handoff = {
   skill: "write-satellite-content",
   objective: "Weave fixture site pages without a layout plan input.",
   inputs: {
-    mode: "per-site",
-    persona_path: `${FIXTURE_DIR}/persona.json`,
-    sitemap_path: `${FIXTURE_DIR}/sitemap.json`,
-    link_plan_path: `${FIXTURE_DIR}/link-plan.json`,
-    dilutors_path: `${FIXTURE_DIR}/dilutors.json`,
-    output_dir: "seo/satellite-network/test-net/site-1/04-content",
+    mode: "prep",
+    network_id: "test-net",
+    network_root: "seo/satellite-network/test-net",
     network_config_path: `${FIXTURE_DIR}/satellite-network-config.json`,
     banned_token_path: `${FIXTURE_DIR}/banned-tokens.json`,
     universal_voice_bans_path: `${FIXTURE_DIR}/universal-voice-bans.json`,
@@ -61,7 +51,7 @@ const handoff = {
 };
 
 test("direct handoff validates without the retired key and ignores it", () => {
-  // Fixture workspace: output_dir is path_class workspace-artifact-root, so
+  // Fixture workspace: network_root is path_class workspace-artifact-root, so
   // .spec/orchestrator/state.md must name an active workspace. Mirror
   // writeActiveWorkspaceState bytes with plain fs and restore afterwards.
   const statePath = rootSpecPath("orchestrator", "state.md");
@@ -120,7 +110,6 @@ test("skill manifest required list is the 5 network keys", () => {
     (variant.required ?? []).map((entry) => entry.key)
   );
   expect(variantKeys).toEqual([
-    ...PER_SITE_VARIANT_KEYS,
     "network_id",
     "network_root",
     "gate_handoff_path",

@@ -4,7 +4,7 @@ aliases:
   - write-pbn-content
 version: "0.1.0"
 _schema_version: "3.0.1"
-description: Satellite content weaver covering per-site client page bodies, dry-run feasibility checks, and the network-wide prep, finalize and verify phases of the batch content lane. Session-written bodies are assembled, link-injected and evidence-checked by scripts; refusals and audit manifests are recorded. Never invents business identity.
+description: Satellite content weaver covering the network-wide prep, finalize and verify phases of the batch content lane. Session-written bodies are assembled, link-injected and evidence-checked by scripts; refusals and audit manifests are recorded. Never invents business identity.
 model: claude-opus-5-5
 effort: low
 tools: Read, Write, Glob, Grep, Bash
@@ -18,8 +18,8 @@ inputs:
   required:
     - key: mode
       type: enum
-      values: [per-site, dry-run-feasibility, prep, finalize, verify]
-      description: "Route selector: per-site or dry-run-feasibility for the legacy site routes; prep, finalize or verify for the network batch lane."
+      values: [prep, finalize, verify]
+      description: "Batch lane phase selector: prep, finalize or verify."
     - key: network_config_path
       type: path
       description: "Path to satellite-network-config.json."
@@ -37,25 +37,6 @@ inputs:
       type: array
       description: "Structured per-axis drift acceptance records."
   variants:
-    - when:
-        mode: [per-site, dry-run-feasibility]
-      required:
-        - key: persona_path
-          type: path
-          description: "Path to 01-persona/persona.json."
-        - key: sitemap_path
-          type: path
-          description: "Path to the per-site sitemap.json."
-        - key: link_plan_path
-          type: path
-          description: "Path to 04-content/link-plan.json."
-        - key: dilutors_path
-          type: path
-          description: "Path to 04-content/dilutors.json."
-        - key: output_dir
-          type: path
-          path_class: workspace-artifact-root
-          description: "Path to the active site's 04-content directory."
     - when:
         mode: [prep, finalize, verify]
       required:
@@ -75,10 +56,7 @@ inputs:
 kit:
   quickref: kit/quickref.md
 routes:
-  default:
-    - phases/per-site
-  dry-run-feasibility:
-    - phases/dry-run-feasibility
+  default: []
   prep:
     - phases/prep
   finalize:
@@ -114,32 +92,20 @@ routes:
 | `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes | path, spec_path, repair.items | repaired body or choice file, evidence draft, rerun assembly |
 | `targeted/repair-review` | Resolve a review repair entry: meta description, methodology note, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `units/dilutor-choice` | Choose one replacement URL (or none) for a dilutor_refresh idea against its source bodies. | A `dilutor_choice` unit. | yes | spec_path | choice file |
-| `phases/per-site` | Run the legacy one-site weave on the zero-API loop. | Production weave is requested. | ordered-only | all handoff inputs | pages, manifest, refusals |
-| `phases/dry-run-feasibility` | Run feasibility checks without prose generation. | Orchestrator preflight is requested. | ordered-only | inputs, anatomy, ledger | dry-run report |
 | `phases/prep` | Write per-page briefs, the cumulative manifest and batch assignments, then emit batch handoffs. | Content phase prep for a network run. | ordered-only | network_id, network_root | briefs, manifest, batch handoffs |
 | `phases/finalize` | Sync batch statuses and write per-site weave manifests and refusal files from page evidence. | Content phase close after batch writing. | ordered-only | network_id, network_root | weave-manifest, refusals |
 | `phases/verify` | Recheck finalized pages and write the gate-repairs envelope. | Content verify gate for a network run. | ordered-only | network_id, network_root, gate_handoff_path | repairs envelope |
-| `prep/persona-prompt-fragment` | Convert persona fields and voice_seed to stable system-prompt text. | Before any page generation. | ordered-only | persona.json | persona prompt fragment |
-| `prep/banned-word-system-prompt` | Convert banned-token inputs to stable system-prompt text. | Before any LLM call. | ordered-only | banned-token paths | banned-word fragment |
-| `validation/preflight` | Validate inputs, hashes, drift, page kinds, and unsupported cross-links. | Start of both modes. | ordered-only | handoff inputs | preflight record or halt |
-| `validation/anchor-text-probe` | Judge every body anchor in-session and write verdicts to evidence. | Body link judgments are needed. | yes | final body links | anchor judgments and body hash |
-| `validation/banned-word-paragraph-scan` | Script-side token detection with in-session paragraph rewrites. | After page body writing. | yes | paragraphs, bans | clean paragraphs |
-| `validation/post-weave` | Validate pages, manifest, refusals, bans, and dilutor uniqueness. | Before successful completion. | ordered-only | output_dir, inputs | validation report or halt |
-| `finalize/link-plan-injection` | Place footer links, replace body sentinel, or record refusals. | After body generation. | yes | body, link-plan page | injected body and refusal records |
-| `finalize/dilutor-injection` | Replace dilutor placeholders and check ledger collisions. | After client-link injection. | yes | body, dilutors, ledger | injected body and placed URLs |
 
-When the resolved route carries no entries, use `handoff.inputs.mode`. `per-site` runs `validation/preflight`, a one-time `prepare-briefs.ts` for the network, session-written bodies plus evidence with `assemble-page.ts` per page (fixing flagged paragraphs in-session), a one-time `finalize-network.ts`, then `validation/post-weave`. `dry-run-feasibility` runs `validation/preflight`, body-link feasibility, dilutor count checks, ledger collision checks, and writes `04-content/dry-run-report.json`. The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
+The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
 
 ## Startup
 
-Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema: handoff-v1`, resolve all input paths and `output_dir`, and halt with `MISSING_INPUT: <list>` when required inputs are absent. Missing-input reporting lists every missing key at once.
-
-For page kinds that can name people or providers (`home`, `about`, `service`, `provider_review`), the native proper-noun evidence surface is `persona_path`. The persona must carry any approved provider names, aliases, credentials, and affiliations before prose generation. HALT with `MISSING_PERSONA_PROPER_NOUN_EVIDENCE` when an in-scope page would need named-person evidence and the persona is silent.
+Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema: handoff-v1`, resolve all input paths, and halt with `MISSING_INPUT: <list>` when required inputs are absent. Missing-input reporting lists every missing key at once.
 
 ## Contracts
 
 - Canonical page_kind values come from `.claude/skills/arch-differentiate-satellite-anatomy/data/sitemap.schema.json`; aliases halt with `PAGE_KIND_ALIAS_REJECTED`.
-- Non-empty `cross_links[]` halts preflight with `CROSS_LINKS_NOT_SUPPORTED_V1`.
+- Non-empty `cross_links[]` halts with `CROSS_LINKS_NOT_SUPPORTED_V1`.
 - `body_link_target_unsatisfied_policy` is the only refusal policy knob.
 - Body links are placed only through `[[BODY_LINK_HOST]]`; no prose is patched in after generation.
 - Dilutors are placed only through `[[DILUTOR_PLACEHOLDER_<N>]]`.
@@ -154,7 +120,6 @@ For page kinds that can name people or providers (`home`, `about`, `service`, `p
 - `04-content/weave-manifest.json`
 - `04-content/refusals.json`
 - `04-content/refusals-explained.md`
-- `04-content/dry-run-report.json` when mode is `dry-run-feasibility`
 
 ## Verification
 

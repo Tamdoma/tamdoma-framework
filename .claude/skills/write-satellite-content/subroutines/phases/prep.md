@@ -6,8 +6,6 @@ inputs:
   - key: mode
     type: enum
     values:
-    - per-site
-    - dry-run-feasibility
     - prep
     - finalize
     - verify
