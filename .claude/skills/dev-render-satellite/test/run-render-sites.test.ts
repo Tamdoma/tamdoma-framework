@@ -279,7 +279,7 @@ describe("dev-render-satellite e2e", () => {
 		const { writeFileSync } = require("node:fs") as typeof import("node:fs");
 		writeFileSync(
 			upgradePath,
-			JSON.stringify({ to_version: "1.1.0", site_ids: ["site-3"] }),
+			JSON.stringify({ to_version: CURRENT_RENDERER, site_ids: ["site-3"] }),
 		);
 		const { root, result } = runChild("upgrade", ["--upgrade", upgradePath]);
 		expect(result.first.ok).toBe(true);
@@ -288,7 +288,7 @@ describe("dev-render-satellite e2e", () => {
 			(entry) => entry.intent_id === "renderer_upgrade",
 		) as { notes?: string } | undefined;
 		expect(intent).toBeDefined();
-		expect(intent?.notes ?? "").toContain("to_version=1.1.0");
+		expect(intent?.notes ?? "").toContain(`to_version=${CURRENT_RENDERER}`);
 		expect(intent?.notes ?? "").toContain("site-3:");
 		const record = JSON.parse(
 			readFileSync(
@@ -296,7 +296,7 @@ describe("dev-render-satellite e2e", () => {
 				"utf8",
 			),
 		) as { renderer_version: string };
-		expect(record.renderer_version).toBe("1.1.0");
+		expect(record.renderer_version).toBe(CURRENT_RENDERER);
 	}, 300_000);
 
 	test("renderer_upgrade migrates the assignment: removed module halts, upgrade renders", () => {

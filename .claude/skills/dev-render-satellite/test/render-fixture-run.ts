@@ -172,7 +172,7 @@ async function writeToolEvidence(
 		"utf8",
 	);
 	const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? "light";
-	const schemes = themeMode === "both" ? ["light", "dark"] : ["light"];
+	const schemes = themeMode === "both" ? ["light", "dark"] : [themeMode];
 	const evidenceDir = join(ctx.runRoot, ".fixture-evidence", siteId);
 	mkdirSync(evidenceDir, { recursive: true });
 	writeJson(join(evidenceDir, "lighthouse.json"), {

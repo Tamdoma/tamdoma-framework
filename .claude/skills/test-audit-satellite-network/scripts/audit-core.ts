@@ -919,7 +919,7 @@ function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
 }
 
 
-function checkDilutorLivenessfunction checkDilutorLiveness(siteRoot: string): void {
+function checkDilutorLiveness(siteRoot: string): void {
   const dilutors = readJson<DilutorManifest>(join(siteRoot, '04-content', 'dilutors.json'));
   const failed = (dilutors.urls || []).filter((entry) => entry.live === false || (entry.status !== undefined && (entry.status < 200 || entry.status > 399))).map((entry) => entry.url);
   if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
