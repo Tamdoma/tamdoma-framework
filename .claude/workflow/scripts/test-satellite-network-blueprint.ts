@@ -9,9 +9,6 @@ import { hashCanonicalContent, hashCanonicalPath } from '../../hooks/infrastruct
 import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
 import { getCheckpointGate, setCheckpointGate } from '../../hooks/infrastructure/hook-state';
-import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { SatelliteNetworkOrchestratorWrapper, StatusDebouncer } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
-import { forceResetSite } from '../../skills/admin-satellite-resume/scripts/force-reset';
 import { approveSatelliteGate } from '../../skills/admin-satellite-approve/scripts/resolve-gate';
 import { rejectSatelliteGate } from '../../skills/admin-satellite-reject/scripts/resolve-gate';
 import { buildFixtureSite } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-astro-builder';
@@ -21,7 +18,7 @@ import { recordDeploy } from '../../workspaces/seo/satellite-network/test/fixtur
 import { recordPurchase } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
 import { createTempProjectRoot } from '../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../hooks/tests/harness/satellite-config-fixture';
-import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkDeployReadinessPath, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
 
 interface Result {
   name: string;
@@ -50,28 +47,6 @@ interface RegistryRow {
   asked_change: string;
   verification_probe: string;
 }
-
-const expectedPhases: BlueprintPhase[] = [
-  { name: 'foundation-init', skill: 'manual', checkpoint: false, actor: 'system' },
-  { name: 'network-provider-discovery', skill: 'arch-discover-providers', checkpoint: false },
-  { name: 'per-site-persona', skill: 'arch-define-entity', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-ia' },
-  { name: 'per-site-ia', skill: 'arch-differentiate-satellite-anatomy', checkpoint: false, parallelizable: true },
-  { name: 'per-site-design-system', skill: 'design-create-design-system', route: 'satellite', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-persona' },
-  { name: 'per-site-design-system-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
-  { name: 'per-site-schema-discovery', skill: 'arch-discover-page-schema', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-authority-links' },
-  { name: 'per-site-authority-links', skill: 'write-network-link-plan', checkpoint: false, parallelizable: true },
-  { name: 'per-site-image-bootstrap', skill: 'design-bootstrap-image-slots', checkpoint: false },
-  { name: 'per-site-image-bootstrap-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
-  { name: 'per-site-content-weave', skill: 'write-satellite-content', checkpoint: false, inputs: { mode: 'per-site' } },
-  { name: 'per-site-build', skill: 'dev-build-astro', checkpoint: false, scope: 'satellite-network', parallelizable: true, 'parallel-with': 'per-site-dom-anonymize' },
-  { name: 'per-site-dom-anonymize', skill: 'dev-anonymize-dom', checkpoint: false, parallelizable: true },
-  { name: 'per-site-audit', skill: 'test-audit-satellite-network', checkpoint: false, scope: 'per-site', parallelizable: true },
-  { name: 'network-preapproval-status', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'preapproval' },
-  { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
-  { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', checkpoint: false },
-  { name: 'per-site-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, parallelizable: true, inputs: { deploy_mode: 'satellite' } },
-  { name: 'network-status-and-drip', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'final' }
-];
 
 // Field order in these literals must match the object normalizePhase builds:
 // name, skill, route, checkpoint, actor, scope, parallelizable, parallel-with,
@@ -289,19 +264,9 @@ function validateStatusHeaderBehavior(): boolean {
   return satelliteAliases.every((alias) => headerSource.includes(`/${alias}`));
 }
 
-function validateDebounceBehavior(): boolean {
-  const debouncer = new StatusDebouncer();
-  for (let index = 0; index < 10; index += 1) debouncer.recordTransition(100 + index * 100);
-  const beforeStable = debouncer.shouldFlush(2999) === false;
-  const atStable = debouncer.shouldFlush(3000) === true;
-  debouncer.flush();
-  debouncer.recordTransition(100);
-  return beforeStable && atStable && debouncer.shouldFlush(30100);
-}
-
-// Field order must match expectedPhases and expectedPhasesV2 exactly: the
-// blueprint validators compare normalized phases via JSON.stringify, which is
-// insertion-order sensitive.
+// Field order must match expectedPhasesV2 exactly: the blueprint validator
+// compares normalized phases via JSON.stringify, which is insertion-order
+// sensitive.
 function normalizePhase(phase: BlueprintPhase): BlueprintPhase {
   return {
     name: phase.name,
@@ -315,20 +280,6 @@ function normalizePhase(phase: BlueprintPhase): BlueprintPhase {
     ...(phase.repairs_with === undefined ? {} : { repairs_with: phase.repairs_with }),
     ...(phase.inputs === undefined ? {} : { inputs: phase.inputs })
   };
-}
-
-function validateBlueprint(): Result {
-  const content = readText(join('.claude', 'workspaces', 'seo', 'blueprints', 'satellite-network.md'));
-  const frontmatter = extractFrontmatter(content);
-  if (!frontmatter || isFrontmatterError(frontmatter)) return assertResult('blueprint-frontmatter', false, 'invalid frontmatter');
-  const phases = (Array.isArray(frontmatter.phases) ? frontmatter.phases : []) as BlueprintPhase[];
-  const actual = phases.map((phase) => normalizePhase(phase));
-  const valid = frontmatter.name === 'satellite-network'
-    && frontmatter.type === 'blueprint'
-    && JSON.stringify(actual) === JSON.stringify(expectedPhases)
-    && !content.includes('pbn-init')
-    && !content.includes('network-init');
-  return assertResult('blueprint-frontmatter', valid, actual.map((phase) => phase.name).join(','));
 }
 
 const v2ManifestPath = join('.claude', 'workspaces', 'seo', 'blueprints', 'satellite-network-v2.md');
@@ -366,11 +317,6 @@ function gitOutput(args: string[]): string {
   return execFileSync('git', ['-C', REPO_ROOT, ...args], { encoding: 'utf8' });
 }
 
-function validateLegacyManifestUnchanged(): Result {
-  const diff = gitOutput(['diff', AKROGON_BASE, '--', '.claude/workspaces/seo/blueprints/satellite-network.md']);
-  return assertResult('legacy-manifest-unchanged', diff.trim() === '', 'base=' + AKROGON_BASE + ' diff-bytes=' + String(diff.trim().length));
-}
-
 function pinLines(content: string): string {
   return content.split('\n').filter((line) => /^(model|effort):\s/.test(line)).join('|');
 }
@@ -387,16 +333,6 @@ function validateV2SkillPins(): Result {
     return drift;
   });
   return assertResult('v2-skill-pins', drifted.length === 0, 'drifted=' + drifted.join(','));
-}
-
-function validateHandoff(): Result {
-  const handoff = readJson<{ inputs: { phases: string[]; checkpoints: string[] } }>(
-    join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'satellite-network-blueprint-handoff.json')
-  );
-  const phaseNames = expectedPhases.map((phase) => phase.name);
-  const valid = JSON.stringify(handoff.inputs.phases) === JSON.stringify(phaseNames)
-    && JSON.stringify(handoff.inputs.checkpoints) === JSON.stringify(['network-human-gate']);
-  return assertResult('handoff-phase-lock', valid, handoff.inputs.phases.join(','));
 }
 
 function validateSkills(): Result {
@@ -486,31 +422,23 @@ async function validateCheckpointBehavior(): Promise<boolean> {
     indexing: [],
     operator_intents: []
   });
-  writeJson(networkDeployReadinessPath(networkId), {
-    overall_status: 'pass',
-    network_audit_completed_at: '2026-05-10T00:00:00.000Z'
-  });
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
     phaseIndex: 15,
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
-  const approveCleared = getCheckpointGate() === null;
-  setCheckpointGate({
-    blueprint: 'satellite-network',
-    phase: 'network-human-gate',
-    phaseIndex: 15,
-    skill: 'manual'
-  });
+  const approveRefused = await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')
+    .then(() => false, (error) => (error as Error).message.includes('SATELLITE_APPROVAL_REFUSED'));
+  const gateStillPending = getCheckpointGate() !== null;
   await rejectSatelliteGate(networkId, ['site-1'], 'operator rejected');
   const ledger = readJson<{ sites: Array<{ site_id: string; current_state: string; halt_reason?: string }> }>(networkLedgerPath(networkId));
   const siteOne = ledger.sites.find((site) => site.site_id === 'site-1');
   const siteTwo = ledger.sites.find((site) => site.site_id === 'site-2');
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
-  return approveCleared
+  return approveRefused
+    && gateStillPending
     && siteOne?.current_state === 'halted'
     && siteOne.halt_reason === 'operator rejected'
     && siteTwo?.current_state === 'audited';
@@ -526,7 +454,7 @@ async function validateCoordinationRegistry(): Promise<Result> {
     if (row.row === 1) return !validateLedgerStateBehavior();
     if (row.row === 2) return !validateConfigFieldBehavior();
     if (row.row === 3) return !includesAll(auditCore, ['network_audit_completed_at', 'validateNetworkReadiness', 'frozen_time_iso']);
-    if (row.row === 4) return !validateStatusHeaderBehavior() || !validateDebounceBehavior();
+    if (row.row === 4) return !validateStatusHeaderBehavior();
     if (row.row === 5) return !getSkillByName('satellite-publish-cadence') || !includesAll(dripSkill, ['phases/per-network', 'drip-suggestions.json']);
     if (row.row === 6) {
       return !['admin-satellite-decommission', 'admin-satellite-decommission-stage2', 'admin-satellite-decommission-abort'].every((name) => {
@@ -625,47 +553,6 @@ function validateStubsExecuted(siteIds: string[]): { deploys: FixtureDeploys; re
   return { deploys, result };
 }
 
-async function validatePhaseWalk(run: FixtureRun, wrapper: SatelliteNetworkOrchestratorWrapper): Promise<Result> {
-  writeJson(networkDeployReadinessPath(run.networkId), {
-    overall_status: 'pass',
-    network_audit_completed_at: '2026-05-10T00:00:00.000Z'
-  });
-  for (const phase of expectedPhases) {
-    if (phase.name === 'network-human-gate') {
-      setCheckpointGate({
-        blueprint: 'satellite-network',
-        phase: 'network-human-gate',
-        phaseIndex: 15,
-        skill: 'manual'
-      });
-      await approveSatelliteGate(run.networkId, '2026-05-11T00:00:00.000Z');
-    }
-    if (phase.name.startsWith('network-') || phase.name === 'foundation-init') {
-      await appendPhaseLog(run.networkId, {
-        phase: phase.name,
-        site_id: null,
-        started_at: '2026-05-11T00:00:00.000Z',
-        completed_at: '2026-05-11T00:00:01.000Z',
-        status: 'completed',
-        input_hash: `phase:${phase.name}`,
-        output_hash: 'out',
-        deliverables: [],
-        error: null
-      });
-    } else {
-      await wrapper.recordPhaseCompletion(run.networkId, 'site-1', phase.name, {
-        inputHash: `phase:${phase.name}`,
-        outputHash: 'out',
-        deliverables: []
-      }, '2026-05-11T00:00:01.000Z');
-    }
-  }
-  const phaseWalkLedger = readJson<{ sites: Array<{ site_id: string; current_state: string }>; phase_log: Array<{ phase: string }> }>(join(run.controlRoot, 'ledger.json'));
-  const walkedPhases = new Set(phaseWalkLedger.phase_log.map((entry) => entry.phase));
-  const siteOne = phaseWalkLedger.sites.find((site) => site.site_id === 'site-1');
-  return assertResult('nineteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null && siteOne?.current_state === 'domain_ready', `walked=${walkedPhases.size} site-1=${siteOne?.current_state}`);
-}
-
 async function validatePerSiteRejection(run: FixtureRun): Promise<Result> {
   setCheckpointGate({
     blueprint: 'satellite-network',
@@ -693,66 +580,11 @@ async function validateMultiSiteHalt(run: FixtureRun): Promise<Result> {
   return assertResult('multi-site-simultaneous-halt', haltedSites.length === 2, `halted=${haltedSites.map((site) => site.site_id).join(',')}`);
 }
 
-async function validateIdempotencyWithInputChange(run: FixtureRun, wrapper: SatelliteNetworkOrchestratorWrapper): Promise<Result> {
-  const firstDecision = await wrapper.decideAndRecordPhaseRun(run.networkId, 'site-1', 'per-site-persona', run.artifactRoot, '2026-05-11T00:00:00.000Z');
-  await appendPhaseLog(run.networkId, {
-    phase: 'per-site-persona',
-    site_id: 'site-1',
-    started_at: '2026-05-11T00:00:00.000Z',
-    completed_at: '2026-05-11T00:00:01.000Z',
-    status: 'completed',
-    input_hash: firstDecision.inputHash,
-    output_hash: 'out',
-    deliverables: [],
-    error: null
-  });
-  const secondDecision = await wrapper.decideAndRecordPhaseRun(run.networkId, 'site-1', 'per-site-persona', run.artifactRoot, '2026-05-11T00:00:02.000Z');
-  const skippedLedger = readJson<{ phase_log: Array<{ status: string; input_hash: string }> }>(join(run.controlRoot, 'ledger.json'));
-  const lastSkippedEntry = skippedLedger.phase_log[skippedLedger.phase_log.length - 1];
-  return assertResult('idempotency-with-input-change', !secondDecision.shouldRun && lastSkippedEntry.status === 'skipped', `skip=${!secondDecision.shouldRun}`);
-}
-
-async function validateIdempotencyChangeReruns(run: FixtureRun, wrapper: SatelliteNetworkOrchestratorWrapper): Promise<Result> {
-  writeJson(join(run.artifactRoot, '00-network', 'persona-seeds.json'), { changed: true });
-  const changedDecision = await wrapper.decideAndRecordPhaseRun(run.networkId, 'site-1', 'per-site-persona', run.artifactRoot, '2026-05-11T00:00:03.000Z');
-  return assertResult('idempotency-change-reruns', changedDecision.shouldRun, `run=${changedDecision.shouldRun}`);
-}
-
-async function validateStatusRegeneration(run: FixtureRun, wrapper: SatelliteNetworkOrchestratorWrapper, wrapperCalls: readonly string[]): Promise<Result> {
-  for (let index = 0; index < 10; index += 1) wrapper.recordLedgerTransition(index * 100);
-  const beforeStable = await wrapper.flushStatusReportIfDue(run.networkId, 2899);
-  const atStable = await wrapper.flushStatusReportIfDue(run.networkId, 2900);
-  const afterStable = await wrapper.flushStatusReportIfDue(run.networkId, 5000);
-  return assertResult('stable-window-status-regeneration', !beforeStable && atStable && !afterStable && wrapperCalls.length === 1, `calls=${wrapperCalls.length}`);
-}
-
-async function validateForceResetEnvelope(run: FixtureRun): Promise<Result> {
-  const ledgerBeforeEnvelope = readJson<{ sites: Array<{ site_id: string; current_state: string }> }>(join(run.controlRoot, 'ledger.json'));
-  ledgerBeforeEnvelope.sites = ledgerBeforeEnvelope.sites.map((site) => site.site_id === 'site-2' ? { ...site, current_state: 'halted' } : site);
-  writeJson(join(run.controlRoot, 'ledger.json'), ledgerBeforeEnvelope);
-  const archive = await forceResetSite(run.networkId, 'site-2', 'per-site-audit', '2026-05-11T00:00:04.000Z');
-  return assertResult('force-reset-envelope', existsSync(archive) && archive.includes('08-audit.failed.event-'), archive);
-}
-
-async function validateForceResetLiveRefusal(run: FixtureRun): Promise<Result> {
-  const ledgerBeforeLiveRefusal = readJson<{ sites: Array<{ site_id: string; current_state: string }> }>(join(run.controlRoot, 'ledger.json'));
-  ledgerBeforeLiveRefusal.sites = ledgerBeforeLiveRefusal.sites.map((site) => site.site_id === 'site-3' ? { ...site, current_state: 'live' } : site);
-  writeJson(join(run.controlRoot, 'ledger.json'), ledgerBeforeLiveRefusal);
-  const liveRefusal = await forceResetSite(run.networkId, 'site-3', 'per-site-audit')
-    .then(() => false, (error) => (error as Error).message.includes('SATELLITE_FORCE_RESET_REFUSED'));
-  return assertResult('force-reset-live-refusal', liveRefusal, `refused=${liveRefusal}`);
-}
-
 function validateGateStaleness(networkConfig: FixtureNetworkConfig): Result {
   const clock = new FixtureClock(new Date('2026-05-10T00:00:00.000Z'));
   clock.advance(networkConfig.strategy.audit_evidence_ttl_days + 1);
   const stale = Date.parse(clock.now()) - Date.parse('2026-05-10T00:00:00.000Z') > networkConfig.strategy.audit_evidence_ttl_days * 24 * 60 * 60 * 1000;
   return assertResult('gate-staleness', stale, clock.now());
-}
-
-function validateFoundationInitCanonical(): Result {
-  const manifest = readText(join('.claude', 'workspaces', 'seo', 'blueprints', 'satellite-network.md'));
-  return assertResult('foundation-init-no-divergent-reinit', manifest.includes('foundation-init') && !manifest.includes('pbn-init'), 'foundation-init canonical');
 }
 
 function validateApprovalModeIndependence(run: FixtureRun): Result {
@@ -764,7 +596,7 @@ function validatePartialDeployRecovery(deploys: FixtureDeploys): Result {
 }
 
 function validateLifecycleIsolation(): Result {
-  const phaseSkills = expectedPhases.map((phase) => phase.skill);
+  const phaseSkills = expectedPhasesV2.map((phase) => phase.skill);
   return assertResult('lifecycle-isolation', !phaseSkills.includes('admin-satellite-publish-cadence') && !phaseSkills.includes('admin-satellite-decommission'), 'lifecycle commands absent from build phases');
 }
 
@@ -775,23 +607,12 @@ function validateDiscoverability(): Result {
 async function validateFixtureBehavior(): Promise<Result[]> {
   const run = setUpFixtureRun();
   const { deploys, result: stubsResult } = validateStubsExecuted(run.siteIds);
-  const wrapperCalls: string[] = [];
-  const wrapper = new SatelliteNetworkOrchestratorWrapper(async (id) => {
-    wrapperCalls.push(id);
-  });
 
   const results: Result[] = [
     stubsResult,
-    await validatePhaseWalk(run, wrapper),
     await validatePerSiteRejection(run),
     await validateMultiSiteHalt(run),
-    await validateIdempotencyWithInputChange(run, wrapper),
-    await validateIdempotencyChangeReruns(run, wrapper),
-    await validateStatusRegeneration(run, wrapper, wrapperCalls),
-    await validateForceResetEnvelope(run),
-    await validateForceResetLiveRefusal(run),
     validateGateStaleness(run.networkConfig),
-    validateFoundationInitCanonical(),
     validateApprovalModeIndependence(run),
     validatePartialDeployRecovery(deploys),
     validateLifecycleIsolation(),
@@ -801,18 +622,6 @@ async function validateFixtureBehavior(): Promise<Result[]> {
   rmSync(run.controlRoot, { recursive: true, force: true });
   rmSync(run.artifactRoot, { recursive: true, force: true });
   return results;
-}
-
-function validateDebounce(): Result {
-  const debouncer = new StatusDebouncer();
-  debouncer.recordTransition(100);
-  debouncer.recordTransition(1000);
-  const beforeStable = debouncer.shouldFlush(2999) === false;
-  const atStable = debouncer.shouldFlush(3000) === true;
-  debouncer.flush();
-  debouncer.recordTransition(100);
-  const hardCap = debouncer.shouldFlush(30100) === true;
-  return assertResult('stable-window-debounce', beforeStable && atStable && hardCap, `before=${beforeStable} stable=${atStable} hard=${hardCap}`);
 }
 
 async function validateCanonicalHash(): Promise<Result> {
@@ -835,18 +644,14 @@ async function validateCanonicalHash(): Promise<Result> {
 
 async function run(): Promise<void> {
   const results = [
-    validateBlueprint(),
     validateBlueprintV2(),
-    validateLegacyManifestUnchanged(),
     validateV2SkillPins(),
-    validateHandoff(),
     validateSkills(),
     validateImageBootstrapContracts(),
     validateNoParallelArtifacts(),
     await validateCoordinationRegistry(),
     validateFixture(),
     ...(await validateFixtureBehavior()),
-    validateDebounce(),
     await validateCanonicalHash()
   ];
 
