@@ -10,7 +10,7 @@ The executable entrypoint is:
 bun .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
 ```
 
-The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` to locate the producer handoff, resolves `project_path`, `dist_path`, and `composition_maps_path` from verifier-then-producer handoff fields, and writes the JSON coverage report to `<log_path>.render-coverage.json` next to the verifier handoff's `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
+The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` to locate the producer handoff, resolves `project_path` and `dist_path` from verifier-then-producer handoff fields, and writes the JSON coverage report to `<log_path>.render-coverage.json` next to the verifier handoff's `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
 
 ## Algorithm
 
@@ -24,10 +24,11 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 
 ## Pairing
 
-- CUSTOM: `composition_maps_path/custom/<slug>.json` `page` field is the route. The data file is `src/data/pages/<slug>.json`; `home.json` also probes `custom/homepage.json`.
-- TEMPLATE: a `templates/<type>.json` whose `pages[]` contains the data file slug pairs `src/data/<family>/<slug>.json` to the dist route whose final path segment equals the slug.
-- No composition maps, or a data file named by no map: final-segment match for every data file. `home`/`homepage`/`index` slugs also match the `/` route.
-- 0 route matches halts `PAIRING_UNMATCHED_FILE`; more than 1 halts `PAIRING_AMBIGUOUS_ROUTE`.
+Pairing is map-only. `pairDataFilesToRoutes` reads `.page-map.json` at the project root through the shared `page-map` library and pairs each data file with the map entry whose `data_file` equals the file's repo-relative POSIX path. Each paired data file verifies against the built HTML page at its entry's `route`.
+
+- Absent or unreadable `.page-map.json` halts `MISSING_PAGE_MAP`; a malformed map halts `MANIFEST_SHAPE_MISMATCH`.
+- A data file no map entry claims halts `PAIRING_UNMATCHED_FILE`; a map entry route with no built HTML page also halts `PAIRING_UNMATCHED_FILE`.
+- Two map entries claiming the same data file halt `PAIRING_AMBIGUOUS_ROUTE`.
 
 ## Exit Codes
 
@@ -35,7 +36,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 - `1`: FAIL (at least one route misses paragraphs)
 - `2`: HALT
 
-HALT codes are `MISSING_INPUT`, `MISSING_DIST`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, and `MANIFEST_SHAPE_MISMATCH`.
+HALT codes are `MISSING_INPUT`, `MISSING_DIST`, `MISSING_PAGE_MAP`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, and `MANIFEST_SHAPE_MISMATCH`.
 
 ## Report Shape
 

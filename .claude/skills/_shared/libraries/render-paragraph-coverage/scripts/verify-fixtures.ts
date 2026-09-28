@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runCoverage } from './lib/coverage-core';
 import { RenderCoverageHalt, type RenderCoverageReport } from './lib/types';
 
@@ -22,6 +23,7 @@ interface FixtureResult {
 }
 
 const fixtureRoot = '.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures';
+const writerPath = fileURLToPath(new URL('../../../../dev-build-astro/kit/pattern-page-map-writer.cjs', import.meta.url));
 
 function readExpected(path: string): ExpectedFixture {
   return JSON.parse(readFileSync(join(path, 'expected.json'), 'utf8')) as ExpectedFixture;
@@ -39,16 +41,23 @@ function fixtureDirectories(root: string): string[] {
 function runFixture(path: string): FixtureResult {
   const expected = readExpected(path);
   const tmpDir = join(path, '.tmp');
+  const tmpProject = join(tmpDir, 'project');
   const producerHandoffPath = join(tmpDir, 'producer-handoff.json');
   const testVerifyHandoffPath = join(tmpDir, 'test-verify-handoff.json');
   const logPath = join(tmpDir, 'coverage-report.json');
   rmSync(tmpDir, { force: true, recursive: true });
-  mkdirSync(dirname(producerHandoffPath), { recursive: true });
+  cpSync(join(path, 'project'), tmpProject, { recursive: true });
+  if (existsSync(join(tmpProject, '.page-bindings.json'))) {
+    const writer = Bun.spawnSync([process.execPath, writerPath, tmpProject]);
+    if (writer.exitCode !== 0) {
+      rmSync(tmpDir, { force: true, recursive: true });
+      return { name: path, status: 'fail', message: 'page-map-writer exited ' + String(writer.exitCode) + ': ' + writer.stderr.toString().trim() };
+    }
+  }
   writeFileSync(producerHandoffPath, JSON.stringify({
     inputs: {
-      project_path: join(path, 'project'),
-      dist_path: join(path, 'project', 'dist'),
-      composition_maps_path: join(path, 'composition-maps'),
+      project_path: tmpProject,
+      dist_path: join(tmpProject, 'dist'),
     },
     outputs: {},
   }, null, 2));

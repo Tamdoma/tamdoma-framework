@@ -1,0 +1,23 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        {
+          "content": "treatmentList",
+          "treatmentList": {
+            "blocks": [
+              {
+                "content": "Every treatment plan starts with a consultation and ends with aftercare.",
+                "shape": "body-prose"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

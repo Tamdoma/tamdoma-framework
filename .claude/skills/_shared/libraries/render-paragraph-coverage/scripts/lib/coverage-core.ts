@@ -11,7 +11,7 @@ export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport
   const context = readCoverageContext(testVerifyHandoffPath);
   const pages = enumerateHtmlPages(context.dist_path);
   const { dataFiles, skippedFiles } = extractDataFiles(context.project_path);
-  const pairs = pairDataFilesToRoutes(dataFiles, pages, context.composition_maps_path);
+  const pairs = pairDataFilesToRoutes(dataFiles, pages, context.project_path);
 
   const corpora = new Map(pages.map((page) => [page.file_path, extractMockupCorpus(page.file_path)]));
   const reports: RouteReport[] = dataFiles.map((dataFile) => {

@@ -8,6 +8,7 @@
  * - View Transitions (browser-native)
  * - CSP security headers (stable security.csp)
  * - Sitemap generation
+ * - Page map emission (writePageMap on astro:build:done)
  * - Trailing slash behavior (set to 'never' for clean URLs)
  * - Deployment adapters (commented)
  *
@@ -23,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 import finalizeSitemapOutput from './sitemap-finalizer.cjs';
+import writePageMap from './page-map-writer.cjs';
 import resolveSiteUrl from './site-url.cjs';
 
 // Deployment adapters (uncomment ONE as needed)
@@ -55,6 +57,16 @@ export default defineConfig({
       hooks: {
         'astro:build:done': ({ dir }) => {
           finalizeSitemapOutput(fileURLToPath(dir));
+        },
+      },
+    },
+
+    // Page map: turns .page-bindings.json into .page-map.json at build end
+    {
+      name: 'page-map',
+      hooks: {
+        'astro:build:done': () => {
+          writePageMap(fileURLToPath(new URL('.', import.meta.url)));
         },
       },
     },

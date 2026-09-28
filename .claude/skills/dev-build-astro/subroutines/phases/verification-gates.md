@@ -238,6 +238,7 @@ Runs before the skill reports completion.
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
    - `sitemap-shape` uses the finalizer's shared built-route reader to prove local output shape and indexable-route parity, with no duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries; it does not prove remote build authority
+   - `page-map` verifies `.page-map.json` exists with the entry shape, every dist route has an entry, every entry has a dist route, and declared top-level data `route` fields equal their entry route. Findings: `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, `PAGE_MAP_DATA_ROUTE_MISMATCH`
    - `archetype-intent` verifies every route in `.indexability-intent.json` was built and carries robots `noindex`
    - `nav-closure` verifies every indexable built route is navigation-resident or declared in `.navigation-closure-intent.json`, and every internal navigation href resolves to a built route
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
@@ -290,6 +291,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-pa
 
 bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>
 # Expect: exit 0 - below-limit builds expose one flat sitemap.xml with indexable-route parity, or legitimate multi-file sitemap output
+
+bun .claude/skills/dev-build-astro/scripts/verify-page-map.js <project-path>
+# Expect: exit 0 - .page-map.json covers every dist route with the entry shape and no PAGE_MAP_* findings
 
 bun .claude/skills/dev-build-astro/scripts/verify-archetype-intent.js <project-path> --indexability-intent-path .indexability-intent.json
 # Expect: exit 0 - manifest-listed archetype routes exist in dist and carry robots noindex
@@ -348,6 +352,7 @@ Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
 - [ ] `sitemap-shape` found a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries: [PASS/FAIL]
+- [ ] `page-map` found `.page-map.json` covering every dist route and entry with no `PAGE_MAP_*` findings: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
 - [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
@@ -393,7 +398,7 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
 - **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, dangling internal nav hrefs, and stale `.navigation-closure-intent.json` rows block.
 - **Mockup prefix fixtures**: `mockup-prefix` runs only the hermetic `--self-test` corpus in the registered development gate. `phases/build-mockup` invokes the same verifier against the real transformed mockup dist and runs the separate temporary-prefix HTTP check.
 
@@ -436,6 +441,7 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | `SITEMAP_NOINDEX_LISTED` | Repair the Check 26 config/finalizer pair and rerun the canonical Astro build closure. Do not hand-edit `sitemap({ filter })`; if the page should be indexed, remove the page-level robots `noindex` source instead. |
 | Post-build | `SITE_URL_PAIR_STALE` or `SITE_URL_MISSING` | Repair the Check 27 config/helper pair through the Step 3C migration in `environment-check.md`, then rerun the canonical Astro build closure; the build supplies `SITE` through `.env` from the handoff `site_url` |
 | Post-build | Relative, duplicate, mixed-host, malformed, or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route |
+| Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |
 | Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
 
 ## Prohibition Enforcement Commands

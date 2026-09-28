@@ -1,0 +1,22 @@
+[
+  {
+    "route": "/",
+    "data_file": "src/data/pages/home.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/home.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/index.astro"
+    ]
+  },
+  {
+    "route": "/about",
+    "data_file": "src/data/pages/about.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/pages/about.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/about.astro"
+    ]
+  }
+]
