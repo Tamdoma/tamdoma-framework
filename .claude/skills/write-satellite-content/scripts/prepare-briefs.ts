@@ -52,6 +52,7 @@ import {
   bodyLinks,
   buildReviewProperNounAllowlist,
   loadProvidersDossier,
+  normalizeSuppliedFacts,
   pageBodySha256,
   parseMarkdownDocument,
   type DossierGeography,
@@ -196,6 +197,7 @@ function siteInputs(
   bannedTokens: string[],
   suppliedFacts: SuppliedFacts | undefined
 ): SiteInputs {
+  suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
   const sitemap = readJson<SitemapDoc>(join(siteRoot, '03-ia', 'sitemap.json'), 'SITEMAP_MISSING');
   const linkPlan = readJson<LinkPlanDoc>(join(siteRoot, '04-content', 'link-plan.json'), 'LINK_PLAN_MISSING');

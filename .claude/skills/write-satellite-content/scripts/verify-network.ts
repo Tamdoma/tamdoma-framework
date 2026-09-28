@@ -62,6 +62,7 @@ import {
   type Refusal,
   type LinkPlanPage,
   type MarkdownDocument,
+  normalizeSuppliedFacts,
   type SuppliedFacts,
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
@@ -278,7 +279,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   }
   const city = siteCity(config, siteId) ?? '';
   const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
-  const suppliedFacts = (config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts;
+  const suppliedFacts = normalizeSuppliedFacts((config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
   const personaPath = join(siteRoot, '01-persona', 'persona.json');
   const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) as { editorial_identity?: EditorialIdentity } : null;
   const authorName = suppliedFacts?.author_name?.trim();

@@ -15,7 +15,7 @@ Inputs to splice:
 - `target_word_count_band`
 - `editorial_identity`: `site_reason`, `topic_focus`, `research_method`, `voice`
 - `supplied_facts` (optional): `author_name`, `narrator_headcount`, `background`; splice each only when the brief carries it
-- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations from `persona_path`
+- `proper_noun_allowlist[]`: the brief's `proper_noun_allowlist` field of approved names, aliases, credentials, and affiliations (built from dossier geography, `supplied_facts.author_name`, and persona credentials/affiliations)
 
 Output structure:
 

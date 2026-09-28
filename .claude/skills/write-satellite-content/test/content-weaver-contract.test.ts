@@ -25,6 +25,7 @@ const {
   derivePageSeed,
   injectClientLink,
   nextFailedContentDir,
+  normalizeSuppliedFacts,
   parseMarkdownDocument,
   personaPromptFragment,
   rankItems,
@@ -55,7 +56,7 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 21 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 22 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
   assert.equal(catalogued.length, 22);
@@ -546,6 +547,15 @@ assertTest("persona fragment appends identity lines and supplied facts, and stay
   ].join("\n"));
   const partial = personaPromptFragment(basePersona, { background: "Local homeowner", author_name: "" });
   assert.equal(partial.slice(base.length + 1), "Supplied background: Local homeowner.");
+});
+
+assertTest("normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects", () => {
+  assert.equal(normalizeSuppliedFacts(undefined), undefined);
+  assert.equal(normalizeSuppliedFacts({}), undefined);
+  const facts = { author_name: "Dana Ruiz", narrator_headcount: "two reviewers", background: "Ten years" };
+  assert.equal(normalizeSuppliedFacts(facts), facts);
+  const partial = { background: "Local homeowner" };
+  assert.equal(normalizeSuppliedFacts(partial), partial);
 });
 
 assertTest("author name joins the review allowlist only when nonblank", () => {

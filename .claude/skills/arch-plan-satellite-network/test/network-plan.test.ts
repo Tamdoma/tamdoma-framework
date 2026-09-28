@@ -274,6 +274,7 @@ function writeProviders(config: FullConfig): void {
         city: { value: city, source_url: 'https://src.example/city', observed_at: '2026-01-01' },
         google_rating: { value: 4.9 - index * 0.1, source_url: 'https://src.example/r', observed_at: '2026-01-01' },
         google_review_count: { value: 1000 - index, source_url: 'https://src.example/c', observed_at: '2026-01-01' },
+        google_business_profile: null,
         facts: [{ claim: 'fixture fact ' + String(index), source_url: 'https://src.example/f', observed_at: '2026-01-01' }]
       })),
       ranking: {

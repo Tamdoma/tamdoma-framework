@@ -68,7 +68,7 @@ function makeRepo(): RepoFixture {
   return { root, control, artifact };
 }
 
-function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
   const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
   const siteTemplate = (template.sites as Record<string, unknown>[])[0];
   writeJson(path.join(repo.control, 'satellite-network-config.json'), {
@@ -79,7 +79,8 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
       site_id: id,
       target_city: 'Tucson',
       region: 'AZ',
-      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' },
+      ...(suppliedFacts?.[id] === undefined ? {} : { supplied_facts: suppliedFacts[id] })
     })),
     per_site_overrides: []
   });
@@ -486,6 +487,21 @@ describe('prepare-briefs', () => {
       expect(evidence).toBe(
         'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json'
       );
+    }
+  });
+
+  test('AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], { 'site-1': {} });
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', pages(2));
+    writePools(repo);
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
     }
   });
 

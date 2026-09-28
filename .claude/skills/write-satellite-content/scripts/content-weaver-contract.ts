@@ -430,6 +430,16 @@ export type SuppliedFacts = {
   background?: string;
 };
 
+// Config supplied_facts is all-optional, so {} is legal there but the brief
+// schema requires minProperties: 1. Both reader entries normalize {} to absent
+// so briefs and repair briefs omit the key instead of carrying an empty object.
+export function normalizeSuppliedFacts(facts: SuppliedFacts | undefined): SuppliedFacts | undefined {
+  if (facts === undefined || Object.keys(facts).length === 0) {
+    return undefined;
+  }
+  return facts;
+}
+
 export function personaPromptFragment(persona: {
   brand_archetype: string;
   tone_of_voice: string;

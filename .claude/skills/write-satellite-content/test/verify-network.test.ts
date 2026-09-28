@@ -1027,6 +1027,31 @@ describe('verify-network', () => {
     expect((brief.proper_noun_allowlist as string[])).toContain('Marta Voss');
   });
 
+  test('supplied_facts {} normalizes to absent in the repair-brief fallback', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], { 'site-1': {} });
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    // Stale manifest hash forces a finding without a prep brief, so the
+    // repair brief takes the synthesized fallback path.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article', bodyHash: hash('stale-body'), judgments: [], links: [] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/page-01')!;
+    expect(entry).toBeDefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.editorial_identity).toEqual(IDENTITY);
+    expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
+    expect(brief.proper_noun_allowlist).toEqual(['Client Co', 'Tucson']);
+  });
+
   test('dilutor-choice fallback repair brief carries identity and supplied_facts', () => {
     const repo = makeRepo();
     const facts = { author_name: 'Marta Voss' };
