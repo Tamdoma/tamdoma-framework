@@ -11,7 +11,8 @@ export type HaltCode =
   | "STAGE_2_FAILED"
   | "SNAPSHOT_HASH_MISMATCH"
   | "ABORT_REFUSED_STAGE_2_STARTED"
-  | "CONNECTOR_FAILED";
+  | "CONNECTOR_FAILED"
+  | "LINK_TARGET_UNRESOLVED";
 
 export const HALT_CODES: readonly HaltCode[] = [
   "MISSING_INPUT",
@@ -27,6 +28,7 @@ export const HALT_CODES: readonly HaltCode[] = [
   "SNAPSHOT_HASH_MISMATCH",
   "ABORT_REFUSED_STAGE_2_STARTED",
   "CONNECTOR_FAILED",
+  "LINK_TARGET_UNRESOLVED",
 ] as const;
 
 export type TeardownAction = "stage_1" | "stage_2" | "abort" | "cancel_pending" | "full";
