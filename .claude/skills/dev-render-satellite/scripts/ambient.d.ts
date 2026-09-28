@@ -6,6 +6,7 @@ declare module '*run-bootstrap.mjs' {
     design_tokens_path: string;
     geography: string;
     output_path: string;
+    svg_only?: boolean;
   }
   export function runBootstrap(inputs: BootstrapInputs): Promise<void>;
   export function runBootstrapFromHandoff(handoffPath: string): Promise<void>;

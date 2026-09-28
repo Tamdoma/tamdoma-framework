@@ -43,6 +43,7 @@ const ASSET_FILES = [
 	".claude/skills/design-bootstrap-image-slots/data/prompt-components.json",
 	".claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json",
 	".claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json",
+	".claude/skills/dev-render-satellite/schemas/photos.schema.json",
 	".claude/shared/logo-templates/version.json",
 	".claude/shared/background-patterns/version.json",
 	".claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json",

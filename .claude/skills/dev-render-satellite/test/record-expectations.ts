@@ -67,6 +67,13 @@ const distHash = async (siteRoot: string): Promise<string> => {
 
 const fileSha = (p: string): string => sha256(readFileSync(p));
 
+// svg_only renders (renderer >= 1.1.0) emit no image-manifest.json; the
+// expectation for them is the empty hash.
+const manifestSha = (siteRoot: string): string => {
+	const manifestPath = join(siteRoot, "06-images", "image-manifest.json");
+	return existsSync(manifestPath) ? fileSha(manifestPath) : "";
+};
+
 const siteSeed = (siteRoot: string, siteId: string): string =>
 	readJson<{ seed?: string }>(join(siteRoot, "03-ia", "sitemap.json")).seed ??
 	siteId;
@@ -195,9 +202,7 @@ async function renderAllAndHash(
 		out[siteId] = {
 			dist_tree_hash: await distHash(siteRoot),
 			tokens_sha256: fileSha(join(siteRoot, "05-design-system", "tokens.yaml")),
-			manifest_sha256: fileSha(
-				join(siteRoot, "06-images", "image-manifest.json"),
-			),
+			manifest_sha256: manifestSha(siteRoot),
 		};
 	}
 	return out;
@@ -388,9 +393,7 @@ async function verifySourceDrift(ctx: RunRoot, version: string): Promise<void> {
 		const got: SiteExpectation = {
 			dist_tree_hash: await distHash(siteRoot),
 			tokens_sha256: fileSha(join(siteRoot, "05-design-system", "tokens.yaml")),
-			manifest_sha256: fileSha(
-				join(siteRoot, "06-images", "image-manifest.json"),
-			),
+			manifest_sha256: manifestSha(siteRoot),
 		};
 		const expected = expectations.sites[siteId];
 		if (expected === undefined)

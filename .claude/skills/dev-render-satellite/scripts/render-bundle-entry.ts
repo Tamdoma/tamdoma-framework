@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 interface RenderRequest {
+	mode?: "render" | "prepare";
 	site_root: string;
 	site_id: string;
 	site_url: string;
@@ -29,10 +30,20 @@ async function main(): Promise<number> {
 	}
 	const bundleDir = dirname(fileURLToPath(import.meta.url));
 	process.chdir(join(bundleDir, "assets"));
-	const { renderSiteDist } = await import("./site-dist");
+	const { prepareSiteDist, renderSiteDist } = await import("./site-dist");
 	const request = JSON.parse(
 		await Bun.file(requestPath).text(),
 	) as RenderRequest;
+	if (request.mode === "prepare") {
+		const prepared = await prepareSiteDist({
+			siteId: request.site_id,
+			siteRoot: request.site_root,
+		});
+		process.stdout.write(
+			`${JSON.stringify({ renderer_version: prepared.rendererVersion, written: prepared.written })}\n`,
+		);
+		return 0;
+	}
 	const { written, rendererVersion } = await renderSiteDist({
 		siteId: request.site_id,
 		siteRoot: request.site_root,
