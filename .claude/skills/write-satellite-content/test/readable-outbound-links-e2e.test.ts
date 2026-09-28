@@ -158,6 +158,12 @@ const RENDER_CTX: PageContext = {
   businessName: 'Tucson Cooling Scout',
   clientLink: { url: CLIENT_URL, text: 'Sunrise Air' },
   nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
+  chrome: {
+    menuLabel: 'Menu',
+    footerLine: 'Independent cooling reviews for Tucson.',
+    strapline: null,
+    notFound: { heading: 'Page not found', body: 'This page does not exist.', returnLink: 'Back to the homepage' }
+  },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.0'
@@ -174,7 +180,8 @@ function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKin
     depth: 1,
     parentUrlPath: '/',
     bodyMarkdown: doc.body,
-    schemaGraph
+    schemaGraph,
+    noindex: false
   };
   const { page } = renderPage({ ...RENDER_CTX, siteId }, source, new Map());
   return page.html;

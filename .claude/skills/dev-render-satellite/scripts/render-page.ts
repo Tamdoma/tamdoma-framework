@@ -32,6 +32,7 @@ export interface PageSource {
   parentUrlPath: string | null;
   bodyMarkdown: string; // post-frontmatter body; raw HTML (incl. authored <footer>) halts
   schemaGraph: unknown[]; // 02-schema payload for this slug
+  noindex: boolean; // sitemap noindex flag; emits robots meta, keeps canonical
 }
 
 const FENCE_RE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1/g;
@@ -154,14 +155,17 @@ function headerModule(ctx: PageContext): string {
   const brand =
     '<a class="text-role-heading" href="/"><img class="site-logo" src="' +
     escAttr(ctx.assets.logo) + '" alt="">' + esc(ctx.businessName) + '</a>';
+  const strapline = ctx.chrome.strapline === null
+    ? ''
+    : '<p class="brand-strapline text-role-muted">' + esc(ctx.chrome.strapline) + '</p>';
   const variant = ctx.assignment.header_nav;
   if (variant === 'brand-center') {
-    return '<header class="site-header brand-center bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
+    return '<header class="site-header brand-center bg-surface-card"><div class="container">' + brand + strapline + navList(ctx) + '</div></header>';
   }
   if (variant === 'nav-minimal') {
-    return '<header class="site-header nav-minimal bg-surface-card"><div class="container">' + brand + '</div></header>';
+    return '<header class="site-header nav-minimal bg-surface-card"><div class="container">' + brand + strapline + '</div></header>';
   }
-  return '<header class="site-header bg-surface-card"><div class="container">' + brand + navList(ctx) + '</div></header>';
+  return '<header class="site-header bg-surface-card"><div class="container">' + brand + strapline + navList(ctx) + '</div></header>';
 }
 
 function photoImg(photo: PlacedPhoto, extraClass: string): string {
@@ -319,16 +323,18 @@ function footerModule(ctx: PageContext): string {
     ? '<p><a class="text-role-link" href="' + escAttr(link.url) + '">' + esc(link.text.length > 0 ? link.text : link.url) + '</a></p>'
     : '';
   const copyright = '<p class="text-role-muted">&copy; ' + esc(ctx.businessName) + '</p>';
+  const footerLine = '<p class="text-role-muted">' + esc(ctx.chrome.footerLine) + '</p>';
   if (ctx.assignment.footer === 'grid') {
     return (
       '<footer class="site-footer grid bg-surface-card"><div class="container"><div class="footer-cols"><div>' +
       copyright +
+      footerLine +
       '</div><div>' +
       linkHtml +
       '</div></div></div></footer>'
     );
   }
-  return '<footer class="site-footer bg-surface-card"><div class="container">' + copyright + linkHtml + '</div></footer>';
+  return '<footer class="site-footer bg-surface-card"><div class="container">' + copyright + footerLine + linkHtml + '</div></footer>';
 }
 
 function jsonLdBlock(graph: unknown[]): string {
@@ -352,13 +358,15 @@ export function renderPage(
     photos.length === 0
       ? markdownBodyToHtml(source.bodyMarkdown)
       : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
+  const isNotFound = source.pageKind === 'not_found';
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>' +
     '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
+    (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
     '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
     '<link rel="icon" type="image/svg+xml" href="' + escAttr(ctx.assets.logo) + '">' +
-    '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' +
+    (isNotFound ? '' : '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">') +
     '<meta property="og:title" content="' + escAttr(source.title) + '">' +
     '<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' +
     '<meta property="og:url" content="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' +
@@ -385,17 +393,19 @@ export function renderPage(
   };
 }
 
-/** 404 reuses the site chrome so personas differ, but carries no page payload. */
+/** 404 reuses the site chrome so personas differ; copy comes from chrome.json not_found. */
 export function render404(ctx: PageContext): RenderedPage {
+  const notFound = ctx.chrome.notFound;
   const source: PageSource = {
     urlPath: '/404',
-    title: 'Page not found',
-    metaDescription: 'The requested page does not exist on ' + ctx.businessName + '.',
+    title: notFound.heading,
+    metaDescription: notFound.body,
     pageKind: 'not_found',
     depth: 0,
     parentUrlPath: null,
-    bodyMarkdown: 'This address does not match any published page. Use the navigation to reach a real section.',
-    schemaGraph: []
+    bodyMarkdown: notFound.body + '\n\n[' + notFound.returnLink + '](/)',
+    schemaGraph: [],
+    noindex: true
   };
   return renderPage(ctx, source, new Map()).page;
 }
