@@ -18,12 +18,12 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Plumbing Safety Note 27](https://www.cdc.gov/healthywater/plumbing-safety-note-26) for guidance 1.
+See [Understanding Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/understanding-your-household-septic-system) for guidance 1.
 
-See [Plumbing Inspection Guide 94](https://www.nachi.org/plumbing-inspection-guide-93) for guidance 2.
+See [11 Winter 2009 Gray Water: Too Precious to Waste](https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf) for guidance 2.
 
-See [Water Information](https://www.cabq.gov/water/) for guidance 3.
+See [Tips to Save Water and Money | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_g/G533/index.html) for guidance 3.
 
-See [Water Heating Guide 34](https://www.energy.gov/energysaver/water-heating-guide-33) for guidance 4.
+See [Plumbing code](https://en.wikipedia.org/wiki/Plumbing_code) for guidance 4.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

@@ -122,7 +122,7 @@ beforeAll(() => {
   );
   resetWorkspaceCache();
 
-  skillMd('test-pa-worker');
+  skillMd('test-pa-worker', 'model: claude-opus-5-5\neffort: medium\n');
   skillMd('test-pa-pinned', 'model: sonnet\neffort: high\n');
   skillMd('test-pa-bound', [
     'inputs:',
@@ -445,8 +445,20 @@ function stopAgent(agentId: string, extra: Record<string, unknown> = {}, timeout
     agent_id: agentId,
     agent_type: 'worker',
     last_assistant_message: 'done',
+    ...defaultStopEvidence(agentId, extra),
     ...extra
   }, timeout);
+}
+
+// Production SubagentStop always carries the child transcript. Attach a
+// verified one matching the dispatch's expected pin unless the caller pins
+// its own evidence (the effort pair) or no dispatch exists (held stops).
+function defaultStopEvidence(agentId: string, extra: Record<string, unknown>): Record<string, unknown> {
+  if ('agent_transcript_path' in extra) return {};
+  const dispatch = (Object.values(dispatches()) as Array<any>).find((d) => d.agent_id === agentId);
+  const pin = dispatch?.expected_pin as { model: string; effort: string } | undefined;
+  if (!pin) return {};
+  return { agent_transcript_path: forkTranscript(agentId, 'end_turn', pin) };
 }
 
 function setStateField(key: string, value: string): void {
@@ -1348,6 +1360,8 @@ test('gate: verification gate failure blocks progression and the recovery dispat
     '---',
     'name: test-pa-gated',
     'description: replay fixture skill with evidence gate',
+    'model: claude-opus-5-5',
+    'effort: medium',
     'argument-kind: handoff',
     'output-type: log',
     '---',
@@ -1682,7 +1696,7 @@ function mainTranscript(toolUseId: string): string {
   return abs;
 }
 
-function forkTranscript(agentId: string, stopReason: string): string {
+function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, JSON.stringify({
@@ -1690,8 +1704,8 @@ function forkTranscript(agentId: string, stopReason: string): string {
     agentId,
     sessionId: SESSION,
     version: '2.1.280',
-    effort: 'high',
-    message: { role: 'assistant', model: 'sonnet', stop_reason: stopReason, content: [{ type: 'text', text: 'work' }] }
+    effort: pin.effort,
+    message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: 'work' }] }
   }) + '\n');
   return abs;
 }
@@ -1718,16 +1732,17 @@ test('effort: forked pinned dispatch defers progression until evidence verifies,
   const stop = stopAgent(agent, { agent_transcript_path: forkT }, 45000);
   expect(stop.status).toBe(0);
 
-  // Unverified evidence: failure + deferred progression recorded, no advance.
+  // Unverified evidence: no failure written; the deferred progression holds
+  // only this dispatch, and the close is refused while it is pending.
   expect(readState().currentPhaseIndex).toBe(0);
   const failures = hookState().effort_failures ?? {};
-  expect(Object.keys(failures).length).toBe(1);
+  expect(Object.keys(failures).length).toBe(0);
   expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(1);
 
-  // A close attempt while the effort failure is pending is refused and named.
+  // A close attempt while the deferred progression is pending is refused and named.
   const blocked = advance(['--from', 'p1', '--manifest', specRef(m)]);
   expect(blocked.status).toBe(1);
-  expect(blocked.stderr).toContain('effort_failures');
+  expect(blocked.stderr).toContain('deferred_progressions');
 
   // The transcript closes; reconcile verifies the pin and applies the
   // deferred progression (parallel: the phase itself still needs the close).

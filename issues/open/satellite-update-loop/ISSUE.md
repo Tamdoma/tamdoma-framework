@@ -1,0 +1,5 @@
+# Issue: satellite-update-loop
+
+- [cadence-apply](cadence-apply/brief.md): the quarterly cadence reads pages from the v2 sitemap and weave manifest, gives new articles a page kind and a network-unique title, and `--apply` opens one update cycle. The admin fork returns a cycle receipt and the parent enters `satellite-network-v2` bound to that network, with no operator step.
+- [update-discard](update-discard/brief.md): one scripted command restores a rejected site to its deployed snapshot, crash-safe, reconciles only that site's ledger entry and cycle record, and voids the candidate's gate evidence. A partial reject re-enters review for the remaining sites and approves them from the recorded intent only when nothing changed.
+- [update-replay](update-replay/brief.md): an offline run with no real Cloudflare call proves a first build and two update cycles change only the intended sites, including an old renderer pin, a discard, the dilutor cases and a failure after activation. A live step redeploys one site on an adopted hostname.

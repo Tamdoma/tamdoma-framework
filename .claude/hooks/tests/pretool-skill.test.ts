@@ -366,8 +366,8 @@ mini_blueprints_completed: []${decisionsRegister}${archiveField}
   const SLOT_HANDOFF_REL = '.spec/workspaces/website/orchestrator/handoffs/slot-effort.json';
   const WORKSPACE_STATE_DIR = '.spec/workspaces/website/orchestrator';
 
-  // The guard attributes the call through the assistant transcript entry that
-  // holds this tool_use_id; the entry's version is the running host version.
+  // The guard never reads the transcript; fixtures only model a transcript
+  // whose entries may or may not hold this tool_use_id.
   function writeTranscriptFixture(relativePath: string, sessionId: string, toolUseId: string, version: string): void {
     writeFile(relativePath, JSON.stringify({
       type: 'assistant',
@@ -763,32 +763,36 @@ result: FAILED
     expect(result.stderr).toContain('caps effort at low');
   });
 
-  test('effort guard blocks a below-floor transcript entry with the restart fix', () => {
-    const sessionId = 'sess-guard-floor';
-    const toolUseId = 'tu-guard-floor';
-    const transcript = '.temp/transcripts/guard-floor.jsonl';
-    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.276');
+  test('effort guard allows when the transcript holds no entry for the gated call', () => {
+    const sessionId = 'sess-guard-noentry';
+    const toolUseId = 'tu-guard-noentry';
+    const transcript = '.temp/transcripts/guard-noentry.jsonl';
+    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.276');
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
       toolUseId,
       transcriptPath: path.join(tempRoot, transcript)
     });
-    expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
-    expect(result.stderr).toContain('restart the Claude Code session');
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record for the allowed dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].reason).toBe(null);
   });
 
-  test('effort guard blocks when no transcript entry attributes the call', () => {
-    const sessionId = 'sess-guard-unknown';
-    const toolUseId = 'tu-guard-unknown';
-    const transcript = '.temp/transcripts/guard-unknown.jsonl';
-    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.280');
+  test('effort guard allows when the transcript file does not exist', () => {
+    const sessionId = 'sess-guard-notranscript';
+    const toolUseId = 'tu-guard-notranscript';
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
       toolUseId,
-      transcriptPath: path.join(tempRoot, transcript)
+      transcriptPath: path.join(tempRoot, '.temp', 'transcripts', 'missing.jsonl')
     });
-    expectGuardBlock(result, 'host-version-unknown', sessionId, toolUseId);
-    expect(result.stderr).toContain('restart the Claude Code session');
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record for the allowed dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].reason).toBe(null);
   });
 
   test('effort guard blocks a slot dispatch whose worker pin differs from the slot pin', () => {

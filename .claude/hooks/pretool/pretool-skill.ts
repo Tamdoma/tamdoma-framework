@@ -32,7 +32,6 @@ import type { PendingInlineCompletion } from '../infrastructure/hook-state';
 import { evaluateDispatch } from '../infrastructure/effort-guard';
 import type { EffortPin, GuardReason } from '../infrastructure/effort-guard';
 import { readEffortSettings } from '../infrastructure/effort-settings';
-import { findRunningVersion } from '../infrastructure/transcript-host';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseAdmission } from '../infrastructure/session-lease';
 import type { AdmissionOutcome, HeldLease } from '../infrastructure/session-lease';
 import { appendEvidence, buildInlineEvidence, findInlineInterval } from '../infrastructure/effort-evidence';
@@ -42,13 +41,6 @@ import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
 const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
-
-const INLINE_RECONCILE_WAIT_MS = 3000;
-const INLINE_RECONCILE_POLL_MS = 50;
-
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
 
 interface GuardDecisionRecord {
   schema: 'effort-guard-decision/v1';
@@ -70,8 +62,6 @@ function appendGuardDecision(record: GuardDecisionRecord): void {
 }
 
 const GUARD_FIX_LINES: Record<GuardReason, string> = {
-  'host-version-below-floor': 'restart the Claude Code session',
-  'host-version-unknown': 'restart the Claude Code session',
   'effort-override-mismatch': 'unset CLAUDE_CODE_EFFORT_LEVEL or match the pinned effort',
   'effort-cap-below-pin': 'raise the maxEffortLevel cap or lower the pinned effort',
   'model-not-available': 'add the pinned model to availableModels or repin the skill',
@@ -80,8 +70,8 @@ const GUARD_FIX_LINES: Record<GuardReason, string> = {
 };
 
 // Reconcile pending inline completions for this session. This call's own
-// tool_use_id is the interval's closing boundary; the transcript lags, so the
-// scan polls briefly. An interval still open after the wait stays pending.
+// tool_use_id is the interval's closing boundary; an interval still open
+// stays pending.
 function reconcilePendingInline(sessionId: string, toolUseId: string | null, held: HeldLease | null = null): void {
   const pending = readHookState(true).pending_inline_completions ?? {};
   const entries = Object.entries(pending).filter(([, entry]) => entry.session_id === sessionId);
@@ -106,14 +96,7 @@ function reconcileOneInline(
   held: HeldLease | null,
   completeDispatch: typeof import('../posttool/skill-completion').completeDispatch
 ): void {
-  const deadline = Date.now() + INLINE_RECONCILE_WAIT_MS;
-  let interval = findInlineInterval(entry.transcript_path, entry.start_tool_use_id);
-  while (interval.end === null) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) return;
-    sleepSync(Math.min(INLINE_RECONCILE_POLL_MS, remaining));
-    interval = findInlineInterval(entry.transcript_path, entry.start_tool_use_id);
-  }
+  if (findInlineInterval(entry.transcript_path, entry.start_tool_use_id).end === null) return;
 
   const taken = takePendingInlineCompletion(dispatchId);
   if (taken === null) return;
@@ -145,12 +128,12 @@ function reconcileOneInline(
     const handoff = parseHandoffFile(taken.ctx.argsPath)?.handoff ?? null;
     if (record.status === 'verified' || record.status === 'no-model-request') {
       completeDispatch(null, { ...taken.ctx, handoff }, held);
-    } else {
+    } else if (record.status === 'mismatch') {
       setEffortFailure(dispatchId, {
         skill: taken.skill,
         phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
         handoff_path: record.handoff_path,
-        status: record.status === 'mismatch' ? 'mismatch' : 'unverified',
+        status: 'mismatch',
         record_id: record.record_id
       });
     }
@@ -168,15 +151,13 @@ function reconcileOneInline(
 interface GuardContext {
   sessionId: string;
   toolUseId: string;
-  transcriptPath: string;
   workerName: string | null;
   expectedPin: EffortPin | null;
   slotPin: EffortPin | null;
 }
 
-// The guard needs an attributable call: session_id, tool_use_id and
-// transcript_path. Without them the running version can never be attributed,
-// so the guard does not run at all (fixture and non-hook invocations).
+// The guard needs an attributable call: session_id and tool_use_id. Without
+// them the guard does not run at all (fixture and non-hook invocations).
 function buildGuardContext(
   raw: Record<string, unknown>,
   sessionId: string | null,
@@ -184,8 +165,7 @@ function buildGuardContext(
   invocation: NormalizedInvocation
 ): GuardContext | null {
   const toolUseId = typeof raw.tool_use_id === 'string' && raw.tool_use_id !== '' ? raw.tool_use_id : null;
-  const transcriptPath = typeof raw.transcript_path === 'string' && raw.transcript_path !== '' ? raw.transcript_path : null;
-  if (sessionId === null || toolUseId === null || transcriptPath === null) {
+  if (sessionId === null || toolUseId === null) {
     return null;
   }
   const slotPin = getSkillEffortPin(skillName);
@@ -197,7 +177,7 @@ function buildGuardContext(
       : null;
     expectedPin = workerName !== null ? getSkillEffortPin(workerName) : null;
   }
-  return { sessionId, toolUseId, transcriptPath, workerName, expectedPin, slotPin };
+  return { sessionId, toolUseId, workerName, expectedPin, slotPin };
 }
 
 function storeExpectedPin(windowKey: string, pin: EffortPin): void {
@@ -237,13 +217,11 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   const guard = !input.skillKnown ? null : buildGuardContext(raw, sessionId, skillName, invocation);
   if (guard !== null) {
     const settings = readEffortSettings(repoRoot());
-    const runningVersion = findRunningVersion(guard.transcriptPath, guard.sessionId, guard.toolUseId);
     const decision = evaluateDispatch({
       pin: guard.expectedPin,
       slotPin: guard.workerName !== null ? guard.slotPin : null,
       envOverride: settings.envOverride,
       caps: settings.caps,
-      runningVersion: runningVersion === 'unknown' ? null : runningVersion,
       availableModels: settings.availableModels
     });
     if (!decision.allow) {

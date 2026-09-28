@@ -1,0 +1,49 @@
+slug: fixture-network
+phase: merged
+created: 2026-09-26
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#39"
+  - "Tamdoma/tamdoma-framework#40"
+  - "Tamdoma/tamdoma-framework#41"
+  - "Tamdoma/tamdoma-framework#42"
+  - "Tamdoma/tamdoma-framework#44"
+  - "Tamdoma/tamdoma-framework#46"
+  - "Tamdoma/tamdoma-framework#47"
+  - "Tamdoma/tamdoma-framework#49"
+  - "Tamdoma/tamdoma-framework#50"
+  - "Tamdoma/tamdoma-framework#52"
+  - "Tamdoma/tamdoma-framework#53"
+  - "Tamdoma/tamdoma-framework#59"
+  - "Tamdoma/tamdoma-framework#60"
+  - "Tamdoma/tamdoma-framework#61"
+  - "Tamdoma/tamdoma-framework#62"
+  - "Tamdoma/tamdoma-framework#63"
+  - "Tamdoma/tamdoma-framework#64"
+  - "Tamdoma/tamdoma-framework#65"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t5R
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/fixture-network
+pane: 
+  A: wA:pB2
+  B: wA:pB3
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

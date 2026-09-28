@@ -2,16 +2,14 @@
  * EFFORT DISPATCH GUARD - pure rules
  *
  * Pure decision logic for the effort-dispatch guard. All inputs arrive as
- * values; file, env and transcript reads live in effort-settings.ts,
- * transcript-host.ts and the hook callers.
+ * values; file and env reads live in effort-settings.ts and the hook
+ * callers.
  */
 
 export const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export const HOST_VERSION_FLOOR = '2.1.280';
 
 export type GuardReason =
-  | 'host-version-below-floor'
-  | 'host-version-unknown'
   | 'effort-override-mismatch'
   | 'effort-cap-below-pin'
   | 'model-not-available'
@@ -38,7 +36,6 @@ export interface EvaluateInput {
   slotPin?: EffortPin | null;
   envOverride: string | null;
   caps: EffortCap[];
-  runningVersion: string | null;
   availableModels: AvailableModels;
 }
 
@@ -123,16 +120,6 @@ export function evaluateDispatch(input: EvaluateInput): EvaluateResult {
     return block(
       'effort-cap-below-pin',
       `${lowestCap.source} caps effort at ${lowestCap.level}, below pinned effort ${pin.effort}`,
-    );
-  }
-
-  if (input.runningVersion === null) {
-    return block('host-version-unknown', 'no attributable transcript entry for this tool call');
-  }
-  if (compareVersions(input.runningVersion, HOST_VERSION_FLOOR) < 0) {
-    return block(
-      'host-version-below-floor',
-      `running host ${input.runningVersion} predates required ${HOST_VERSION_FLOOR}; restart the Claude Code session`,
     );
   }
 

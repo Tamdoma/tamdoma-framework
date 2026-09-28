@@ -1,0 +1,33 @@
+slug: phase-advance
+phase: merged
+created: 2026-09-26
+repo: framework
+debate: "no"
+blocked-by: 
+  - gate-repairs
+sources: 
+  - "Tamdoma/tamdoma-framework#48"
+  - "Tamdoma/tamdoma-framework#51"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t5V
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/phase-advance
+pane: 
+  A: wA:pB8
+  B: wA:pB9
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

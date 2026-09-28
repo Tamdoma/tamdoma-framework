@@ -1,0 +1,32 @@
+slug: website-path-fixes
+phase: merged
+created: 2026-09-26
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#57"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t5J
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/website-path-fixes
+pane: 
+  A: wA:pAQ
+  B: wA:pAR
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

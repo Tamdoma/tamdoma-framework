@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -13,6 +13,7 @@ import {
   type PersonaCell
 } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { loadPoolSmellBans, poolCopyGroupsFromData, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import {
   networkPoolPaths,
   siteGeography,
@@ -506,6 +507,18 @@ function checkPoolFile(file: PoolFile, code: 'POOLS_SCHEMA_INVALID' | 'FROZEN_PO
   }
 }
 
+function assertPoolsSmellClean(files: PoolFile[], outputDir: string): void {
+  const bans = loadPoolSmellBans();
+  for (const file of files) {
+    for (const group of poolCopyGroupsFromData(file.body)) {
+      const failures = smellPoolValues(group.values, bans);
+      if (failures.length > 0) {
+        throw new HaltError('POOL_SMELL_FAILED', relative(outputDir, file.path) + ': ' + group.field + ': ' + failures[0]);
+      }
+    }
+  }
+}
+
 function readPoolFile(path: string, expected: ExpectedFile): PoolFile {
   let doc: unknown;
   try {
@@ -541,12 +554,14 @@ function runCheck(outputDir: string, expected: Map<string, ExpectedFile>, stdout
     stdout('EMPTY\n');
     return 3;
   }
+  const checked: PoolFile[] = [];
   for (const file of expected.values()) {
     if (!existsSync(file.path)) {
       throw new HaltError('FROZEN_POOLS_INVALID', `${file.label}: file missing`);
     }
     const poolFile = readPoolFile(file.path, file);
     checkPoolFile(poolFile, 'FROZEN_POOLS_INVALID');
+    checked.push(poolFile);
     const array = poolFile.body[poolFile.arrayKey] as unknown[];
     if (array.length < file.need) {
       throw new HaltError(
@@ -555,6 +570,7 @@ function runCheck(outputDir: string, expected: Map<string, ExpectedFile>, stdout
       );
     }
   }
+  assertPoolsSmellClean(checked, outputDir);
   stdout(`OK ${expected.size} files pass\n`);
   return 0;
 }
@@ -646,6 +662,8 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
         throw new HaltError('POOL_COUNT_INSUFFICIENT', `${file.label}: have ${size} need ${file.need}`);
       }
     }
+
+    assertPoolsSmellClean([...files.values()], args.outputDir);
 
     mkdirSync(args.outputDir, { recursive: true });
     for (const file of files.values()) {

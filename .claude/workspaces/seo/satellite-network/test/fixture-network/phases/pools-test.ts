@@ -1,4 +1,8 @@
-// Frozen-pool assertions (plan C3, C4, C8; brief-4 revision of criterion 5).
+// Frozen-pool assertions (plan C3, C4, C5, C8; brief-4 revision of criterion 5).
+//  C5: frozen pools pass the live smell gate; one real pool-smell.ts CLI run
+//      per distinct site geo (city|region|country dedup) over artifact pools
+//      plus 00-network/providers.json, failing on nonzero exit or any
+//      POOL_SMELL_FAILED line.
 //  C4: every persona business_name token that a template draws from the topic
 //      slot comes from the frozen network name-topics, never from the skill
 //      hvac/archetype topic vocabulary. partner_business templates have no
@@ -22,6 +26,7 @@ import {
   runSteps,
   siteRoot,
   stepsThrough,
+  FIXTURE_ROOT,
   REPO,
   type Ctx,
   type FixtureSite
@@ -133,6 +138,40 @@ const assertPaths = (ctx: Ctx): number => {
   return skillFiles.length;
 };
 
+const POOL_SMELL_SCRIPT = join(REPO, '.claude', 'skills', '_shared', 'scripts', 'pool-smell.ts');
+
+const assertPoolSmell = (ctx: Ctx, sites: FixtureSite[]): number => {
+  const config = readJson<{ geography: { country: string } }>(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'));
+  const providersPath = join(ctx.artifactRoot, '00-network', 'providers.json');
+  const stage = mkdtempSync(join(tmpdir(), 'pools-smell-'));
+  try {
+    const seen = new Set<string>();
+    const failures: string[] = [];
+    for (const site of sites) {
+      const geo = { city: site.target_city, region: site.region, country: config.geography.country };
+      const key = geo.city + '|' + geo.region + '|' + geo.country;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const pathsFile = join(stage, 'pool-paths-' + String(seen.size) + '.json');
+      writeFileSync(pathsFile, JSON.stringify(networkPoolPaths(ctx.artifactRoot, geo)));
+      const res = Bun.spawnSync({
+        cmd: [process.execPath, POOL_SMELL_SCRIPT, pathsFile, providersPath],
+        stdout: 'pipe',
+        stderr: 'pipe'
+      });
+      const out = res.stdout.toString() + res.stderr.toString();
+      failures.push(...out.split('\n').filter((line) => line.startsWith('POOL_SMELL_FAILED')));
+      if (res.exitCode !== 0 && res.exitCode !== 1) {
+        fail('POOLS_C5', 'pool-smell.ts exit ' + String(res.exitCode) + ': ' + out.trim());
+      }
+    }
+    if (failures.length > 0) fail('POOLS_C5', failures.join(' | '));
+    return seen.size;
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+};
+
 export async function runPhase(): Promise<void> {
   const ctx = freshCtx('pools-test');
   const hash = (await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hash-canonical.ts'))) as HashModule;
@@ -140,7 +179,8 @@ export async function runPhase(): Promise<void> {
   const named = assertNameTopics(ctx, configSites());
   assertHashSensitivity(ctx, hash);
   const legacyPaths = assertPaths(ctx);
-  console.log('POOLS_TEST PASS names_with_frozen_topic=' + named + ' legacy_paths=' + legacyPaths);
+  const smellGeos = assertPoolSmell(ctx, configSites());
+  console.log('POOLS_TEST PASS names_with_frozen_topic=' + named + ' legacy_paths=' + legacyPaths + ' smell_geos=' + smellGeos);
 }
 
 if (import.meta.main) {

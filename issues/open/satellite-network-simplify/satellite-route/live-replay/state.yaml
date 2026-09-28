@@ -1,0 +1,57 @@
+slug: live-replay
+phase: failed
+created: 2026-09-26
+repo: framework
+debate: "no"
+blocked-by: 
+  - blueprint-route
+  - batch-lane-trace
+  - session-lease
+sources: 
+  - "Tamdoma/tamdoma-framework#39"
+  - "Tamdoma/tamdoma-framework#40"
+  - "Tamdoma/tamdoma-framework#41"
+  - "Tamdoma/tamdoma-framework#42"
+  - "Tamdoma/tamdoma-framework#44"
+  - "Tamdoma/tamdoma-framework#46"
+  - "Tamdoma/tamdoma-framework#47"
+  - "Tamdoma/tamdoma-framework#49"
+  - "Tamdoma/tamdoma-framework#50"
+  - "Tamdoma/tamdoma-framework#52"
+  - "Tamdoma/tamdoma-framework#53"
+  - "Tamdoma/tamdoma-framework#59"
+  - "Tamdoma/tamdoma-framework#60"
+  - "Tamdoma/tamdoma-framework#61"
+  - "Tamdoma/tamdoma-framework#62"
+  - "Tamdoma/tamdoma-framework#63"
+  - "Tamdoma/tamdoma-framework#64"
+  - "Tamdoma/tamdoma-framework#65"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t64
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/live-replay
+pane: 
+  A: wA:pBT
+  B: wA:pBV
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+failure: 
+  cause: blocked
+  phase: implement
+  slot: B
+  reason: live run blocked at content-prep by pre-existing pool-smell-vs-recorded-pools defect; owning leaf (content-batch or research-pools) must reopen first; see implementation/report.md
+  delivery: shown

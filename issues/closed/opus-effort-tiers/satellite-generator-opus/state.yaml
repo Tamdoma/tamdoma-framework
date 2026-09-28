@@ -1,0 +1,32 @@
+slug: satellite-generator-opus
+phase: merged
+created: 2026-09-23
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t56
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-generator-opus
+pane: 
+  A: wA:p9Z
+  B: wA:p90
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

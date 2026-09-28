@@ -1,0 +1,32 @@
+slug: opus-effort-pins
+phase: merged
+created: 2026-09-23
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t55
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/opus-effort-pins
+pane: 
+  A: wA:p9X
+  B: wA:p9Y
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

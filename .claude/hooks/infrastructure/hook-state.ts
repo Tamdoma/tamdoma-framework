@@ -102,6 +102,7 @@ export {
   listEffortFailures,
   putDeferredProgression,
   takeDeferredProgression,
+  takeDeferredProgressionsForRerun,
   SLOT_SKILL_PATTERN,
   isSlotSkillName,
   claimSlotDispatch,

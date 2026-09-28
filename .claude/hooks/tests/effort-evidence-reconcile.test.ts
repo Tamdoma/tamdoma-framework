@@ -1,0 +1,395 @@
+/**
+ * effort-evidence-reconcile CLI Test
+ *
+ * Covers the reconcile CLI's open-obligation targeting:
+ * - cleared dispatch whose latest record is unverified stays untouched
+ * - deferred progression whose transcript is still incomplete: no evidence,
+ *   no failure, entry kept, second run identical
+ * - deferred progression with a now-complete transcript upgrades to verified,
+ *   clears the failure and applies the progression exactly once
+ * - deferred progression with a mismatch transcript appends and re-flags
+ * - unclassifiable deferred entries stay skipped
+ * - a deferred entry retired by a verified re-run is not replayed
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import { afterAll, test as runTest, expect } from 'bun:test';
+import { createTempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+
+const SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
+const project = createTempProjectRoot('effort-evidence-reconcile-');
+const TEMP_ROOT = project.root;
+const RECONCILE_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts');
+const EVIDENCE_PATH = path.join(TEMP_ROOT, '.spec', 'orchestrator', 'effort-evidence.jsonl');
+
+const {
+  mutateHookStateStrict,
+  putDeferredProgression,
+  readHookState,
+  setEffortFailure
+} = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { appendEvidence, buildForkEvidence } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
+const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import type { ParsedHandoff } from '../types';
+
+const SESSION = 'sess-reconcile';
+const AGENT = 'agent-reconcile-1';
+const SKILL = 'test-reconcile-worker';
+const EXPECTED = { model: 'claude-opus-5-5', effort: 'medium' };
+
+function test(name: string, fn: () => void): void {
+  runTest(name, () => {
+    try {
+      resetFixture();
+      fn();
+    } finally {
+      resetHookState();
+    }
+  }, { timeout: 120000 });
+}
+
+function writeFile(relativePath: string, content: string): void {
+  const fullPath = path.join(TEMP_ROOT, relativePath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf8');
+}
+
+function resetFixture(): void {
+  resetHookState();
+  fs.rmSync(path.join(TEMP_ROOT, '.spec'), { recursive: true, force: true });
+  fs.rmSync(path.join(TEMP_ROOT, '.claude'), { recursive: true, force: true });
+  fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
+  writeFile(`.claude/skills/${SKILL}/SKILL.md`, `---
+name: ${SKILL}
+version: "1.0.0"
+description: "Fixture skill for reconcile CLI tests"
+model: claude-opus-5-5
+effort: medium
+argument-kind: handoff
+output-type: log
+---
+
+# ${SKILL}
+`);
+}
+
+function handoffRel(label: string): string {
+  return '.spec/orchestrator/handoffs/reconcile-' + label + '.json';
+}
+
+function logRel(label: string): string {
+  return '.spec/testing/logs/' + SKILL + '/reconcile-' + label + '.md';
+}
+
+function writeHandoff(label: string): void {
+  writeFile(handoffRel(label), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'reconcile-' + label,
+    mode: 'direct',
+    skill: SKILL,
+    inputs: {},
+    outputs: { log_path: '/' + logRel(label) },
+    user_confirmation: { proceed: true }
+  }, null, 2) + '\n');
+}
+
+function writeLog(label: string): void {
+  writeFile(logRel(label), '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+}
+
+function forkAssistant(agentId: string, sessionId: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    type: 'assistant',
+    agentId,
+    sessionId,
+    version: '2.1.280',
+    effort: 'medium',
+    isSidechain: false,
+    message: {
+      role: 'assistant',
+      model: 'claude-opus-5-5',
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'done' }]
+    },
+    ...overrides
+  };
+}
+
+function writeForkTranscript(name: string, agentId: string, sessionId: string, entries: Array<Record<string, unknown>>): string {
+  const filePath = path.join(TEMP_ROOT, '.temp', 'transcripts', name + '.jsonl');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n', 'utf8');
+  return filePath;
+}
+
+// A dispatch record carrying the effort pin; terminal fields come from the
+// caller (claimed_at/completed_at mark a cleared dispatch).
+function seedDispatch(label: string, overrides: Partial<SkillDispatch> = {}): SkillDispatch {
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-' + label,
+    skill: SKILL,
+    handoff_path: handoffRel(label),
+    log_path: logRel(label),
+    window_key: handoffRel(label),
+    agent_id: AGENT,
+    expected_pin: EXPECTED,
+    opened_at: Date.now(),
+    ...overrides
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+// The record a SubagentStop completion wrote at lag time: unverified against
+// the still-incomplete fork transcript.
+function seedUnverifiedForkRecord(dispatch: SkillDispatch, transcriptPath: string | null): void {
+  const record = buildForkEvidence(EXPECTED, {
+    kind: 'fork',
+    transcriptPath,
+    agentId: AGENT,
+    sessionId: dispatch.session_id,
+    hookEffortLevel: 'medium'
+  }, {
+    session_id: dispatch.session_id,
+    skill: dispatch.skill,
+    worker: null,
+    handoff_path: dispatch.handoff_path,
+    tool_use_id: dispatch.tool_use_id ?? null,
+    agent_id: AGENT,
+    source: 'subagentstop',
+    supersedes: null
+  });
+  record.dispatch_id = dispatch.session_id + ':' + dispatch.tool_use_id;
+  appendEvidence(record);
+}
+
+function evidenceRecords(): Array<Record<string, any>> {
+  if (!fs.existsSync(EVIDENCE_PATH)) return [];
+  return fs.readFileSync(EVIDENCE_PATH, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as Record<string, any>);
+}
+
+function hookState(): Record<string, any> {
+  return readHookState(true) as Record<string, any>;
+}
+
+function gitQueueLength(): number {
+  return (readHookState(true).git_queue || []).length;
+}
+
+function reconcileSummary(stdout: string): { reconciled: number; results: Record<string, string> } {
+  const start = stdout.search(/^\{/m);
+  expect(start >= 0, 'reconcile prints a JSON summary: ' + stdout).toBe(true);
+  return JSON.parse(stdout.slice(start)) as { reconciled: number; results: Record<string, string> };
+}
+
+function runReconcile(): SpawnSyncReturns<string> {
+  return spawnSync('bun', [RECONCILE_PATH], {
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+}
+
+test('cleared dispatch with latest unverified record stays untouched and gains no failure', () => {
+  const dispatch = seedDispatch('cleared', { claimed_at: Date.now(), completed_at: Date.now() });
+  writeHandoff('cleared');
+  const truncated = writeForkTranscript('cleared', AGENT, SESSION, [
+    forkAssistant(AGENT, SESSION, {
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
+    })
+  ]);
+  seedUnverifiedForkRecord(dispatch, truncated);
+  const dispatchId = SESSION + ':tu-cleared';
+
+  const result = runReconcile();
+  expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
+  const summary = reconcileSummary(result.stdout);
+  expect(summary.reconciled, 'cleared dispatch is not a target').toBe(0);
+  expect(summary.results[dispatchId], 'cleared dispatch absent from results').toBe(undefined);
+  expect(evidenceRecords().length, 'no superseding record appended').toBe(1);
+  expect(hookState().effort_failures ?? {}, 'cleared dispatch gains no failure').toEqual({});
+  const stored = hookState().skill_dispatches?.[dispatch.window_key];
+  expect(stored?.claimed_at !== undefined, 'dispatch still claimed').toBe(true);
+});
+
+test('deferred dispatch with still-incomplete transcript appends nothing and second run is identical', () => {
+  const dispatch = seedDispatch('lagging');
+  writeHandoff('lagging');
+  writeLog('lagging');
+  const truncated = writeForkTranscript('lagging', AGENT, SESSION, [
+    forkAssistant(AGENT, SESSION, {
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
+    })
+  ]);
+  seedUnverifiedForkRecord(dispatch, truncated);
+  const dispatchId = SESSION + ':tu-lagging';
+  putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('lagging'), handoff_path: handoffRel('lagging'), opened_at: dispatch.opened_at });
+
+  const first = runReconcile();
+  expect(first.status, 'first reconcile exit: ' + first.stderr).toBe(0);
+  expect(reconcileSummary(first.stdout).results[dispatchId]).toBe('still-unverified');
+  expect(evidenceRecords().length, 'still-incomplete appends no evidence').toBe(1);
+  expect(hookState().effort_failures ?? {}, 'still-incomplete writes no failure').toEqual({});
+  expect(hookState().deferred_progressions?.[dispatchId], 'deferred entry kept').not.toBe(undefined);
+
+  const evidenceAfterFirst = fs.readFileSync(EVIDENCE_PATH, 'utf8');
+  const deferredAfterFirst = hookState().deferred_progressions;
+  const second = runReconcile();
+  expect(second.status, 'second reconcile exit: ' + second.stderr).toBe(0);
+  expect(reconcileSummary(second.stdout).results[dispatchId]).toBe('still-unverified');
+  expect(fs.readFileSync(EVIDENCE_PATH, 'utf8'), 'second run leaves evidence unchanged').toBe(evidenceAfterFirst);
+  expect(hookState().deferred_progressions, 'second run leaves hook state unchanged').toEqual(deferredAfterFirst);
+});
+
+test('deferred dispatch whose transcript completed upgrades to verified and applies the progression once', () => {
+  const dispatch = seedDispatch('deferred');
+  writeHandoff('deferred');
+  writeLog('deferred');
+  const truncated = writeForkTranscript('deferred', AGENT, SESSION, [
+    forkAssistant(AGENT, SESSION, {
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
+    })
+  ]);
+  seedUnverifiedForkRecord(dispatch, truncated);
+  const dispatchId = SESSION + ':tu-deferred';
+  putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('deferred'), handoff_path: handoffRel('deferred'), opened_at: dispatch.opened_at });
+  setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel('deferred'), status: 'unverified', record_id: 'legacy' });
+  // The fork transcript finished after the lagging record: append end_turn.
+  fs.appendFileSync(truncated, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n', 'utf8');
+  const queueBefore = gitQueueLength();
+
+  const first = runReconcile();
+  expect(first.status, 'reconcile exit: ' + first.stderr).toBe(0);
+  expect(reconcileSummary(first.stdout).results[dispatchId]).toBe('verified');
+  const records = evidenceRecords();
+  expect(records.length, 'one superseding record').toBe(2);
+  expect(records[1].status).toBe('verified');
+  expect(records[1].source).toBe('cli-reconcile');
+  expect(records[1].supersedes).toBe(records[0].record_id);
+  expect(hookState().effort_failures ?? {}, 'verified clears the failure').toEqual({});
+  expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
+  expect(gitQueueLength(), 'progression applied').toBeGreaterThan(queueBefore);
+
+  const queueAfterFirst = gitQueueLength();
+  const second = runReconcile();
+  expect(second.status, 'second reconcile exit: ' + second.stderr).toBe(0);
+  expect(reconcileSummary(second.stdout).reconciled, 'second run has no targets').toBe(0);
+  expect(evidenceRecords().length, 'second run appends nothing').toBe(2);
+  expect(gitQueueLength(), 'progression not applied twice').toBe(queueAfterFirst);
+});
+
+test('deferred dispatch rebuilding to mismatch appends and writes the failure', () => {
+  const dispatch = seedDispatch('mismatch');
+  writeHandoff('mismatch');
+  writeLog('mismatch');
+  const truncated = writeForkTranscript('mismatch', AGENT, SESSION, [
+    forkAssistant(AGENT, SESSION, {
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
+    })
+  ]);
+  seedUnverifiedForkRecord(dispatch, truncated);
+  const dispatchId = SESSION + ':tu-mismatch';
+  putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('mismatch'), handoff_path: handoffRel('mismatch'), opened_at: dispatch.opened_at });
+  fs.appendFileSync(truncated, JSON.stringify(forkAssistant(AGENT, SESSION, { effort: 'high' })) + '\n', 'utf8');
+
+  const result = runReconcile();
+  expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
+  expect(reconcileSummary(result.stdout).results[dispatchId]).toBe('mismatch');
+  const records = evidenceRecords();
+  expect(records.length, 'one superseding record').toBe(2);
+  expect(records[1].status).toBe('mismatch');
+  const failure = hookState().effort_failures?.[dispatchId];
+  expect(failure?.status, 'mismatch writes the failure').toBe('mismatch');
+  expect(failure?.record_id, 'failure references the new record').toBe(records[1].record_id);
+  expect(hookState().deferred_progressions?.[dispatchId], 'mismatch keeps the deferred entry').not.toBe(undefined);
+});
+
+test('unclassifiable deferred target stays skipped', () => {
+  const dispatch = seedDispatch('unclassifiable', { expected_pin: { model: '', effort: '' } });
+  writeHandoff('unclassifiable');
+  writeLog('unclassifiable');
+  seedUnverifiedForkRecord(dispatch, null);
+  // Force the seeded record's pin empty to match its dispatch.
+  const first = evidenceRecords()[0];
+  first.expected = { model: '', effort: '' };
+  fs.writeFileSync(EVIDENCE_PATH, JSON.stringify(first) + '\n', 'utf8');
+  const dispatchId = SESSION + ':tu-unclassifiable';
+  putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('unclassifiable'), handoff_path: handoffRel('unclassifiable'), opened_at: dispatch.opened_at });
+
+  const result = runReconcile();
+  expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
+  expect(reconcileSummary(result.stdout).results[dispatchId]).toBe('skipped-unclassifiable');
+  expect(evidenceRecords().length, 'unclassifiable appends nothing').toBe(1);
+  expect(hookState().deferred_progressions?.[dispatchId], 'unclassifiable keeps the deferred entry').not.toBe(undefined);
+});
+
+test('deferred dispatch retired by a verified re-run is not replayed', () => {
+  const label = 'retired';
+  const first = seedDispatch(label, { tool_use_id: 'tu-retired-a', agent_id: AGENT });
+  writeHandoff(label);
+  writeLog(label);
+  const truncated = writeForkTranscript('retired', AGENT, SESSION, [
+    forkAssistant(AGENT, SESSION, {
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
+    })
+  ]);
+  seedUnverifiedForkRecord(first, truncated);
+  const firstDispatchId = SESSION + ':tu-retired-a';
+  putDeferredProgression(firstDispatchId, { skillName: SKILL, logPath: logRel(label), handoff_path: handoffRel(label), opened_at: first.opened_at });
+
+  // Verified re-run of the same skill, phase and handoff path retires the
+  // older deferred progression instead of leaving it for the CLI.
+  const rerun = seedDispatch(label, { tool_use_id: 'tu-retired-b', agent_id: 'agent-reconcile-2' });
+  const rerunTranscript = writeForkTranscript('retired-rerun', 'agent-reconcile-2', SESSION, [
+    forkAssistant('agent-reconcile-2', SESSION)
+  ]);
+  const handoff: ParsedHandoff = {
+    id: 'reconcile-' + label,
+    skill: SKILL,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: '/' + logRel(label) }
+  };
+  completeDispatch(rerun, {
+    skillName: SKILL,
+    argsPath: rerun.handoff_path,
+    handoff,
+    toolOutput: 'DONE\nLog: /' + logRel(label) + '\nCoverage: complete',
+    effortEvidence: {
+      kind: 'fork',
+      transcriptPath: rerunTranscript,
+      agentId: 'agent-reconcile-2',
+      sessionId: SESSION,
+      hookEffortLevel: 'medium'
+    }
+  });
+  expect(hookState().deferred_progressions?.[firstDispatchId], 'verified re-run retires the deferred entry').toBe(undefined);
+  const queueAfterRerun = gitQueueLength();
+
+  const result = runReconcile();
+  expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
+  const summary = reconcileSummary(result.stdout);
+  expect(summary.results[firstDispatchId], 'retired deferred entry is not a target').toBe(undefined);
+  expect(gitQueueLength(), 'retired progression not replayed').toBe(queueAfterRerun);
+});
+
+afterAll(() => {
+  project.cleanup();
+});

@@ -1,0 +1,34 @@
+slug: effort-evidence-lag
+phase: merged
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#67"
+  - "Tamdoma/tamdoma-framework#71"
+  - "Tamdoma/tamdoma-framework#86"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t68
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/effort-evidence-lag
+pane: 
+  A: wA:pC2
+  B: wA:pC3
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

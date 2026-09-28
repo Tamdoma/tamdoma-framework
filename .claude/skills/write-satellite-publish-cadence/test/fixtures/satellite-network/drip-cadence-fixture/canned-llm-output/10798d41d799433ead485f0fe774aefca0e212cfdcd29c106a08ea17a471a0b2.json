@@ -1,0 +1,48 @@
+{
+  "_schema_version": "1.0.0",
+  "prompt_template": "new-article",
+  "prompt_hash": "10798d41d799433ead485f0fe774aefca0e212cfdcd29c106a08ea17a471a0b2",
+  "model_used": "fixture-replay",
+  "suggestions": [
+    {
+      "idea_id": "fixture-new-1",
+      "title": "Seasonal maintenance planning guide",
+      "page_kind": "article",
+      "topic_tags": [
+        "hvac",
+        "maintenance"
+      ],
+      "rationale": "Extends the site persona with a practical seasonal planning topic."
+    },
+    {
+      "idea_id": "fixture-new-2",
+      "title": "Repair warning signs checklist",
+      "page_kind": "article",
+      "topic_tags": [
+        "hvac",
+        "repair"
+      ],
+      "rationale": "Adds a diagnostic article idea for visitors comparing repair options."
+    },
+    {
+      "idea_id": "fixture-new-3",
+      "title": "Home comfort preparation guide",
+      "page_kind": "article",
+      "topic_tags": [
+        "hvac",
+        "home"
+      ],
+      "rationale": "Builds topical depth around common homeowner preparation questions."
+    },
+    {
+      "idea_id": "fixture-new-4",
+      "title": "Maintenance cost factors explainer",
+      "page_kind": "article",
+      "topic_tags": [
+        "hvac",
+        "cost"
+      ],
+      "rationale": "Covers pricing intent without drafting the article itself."
+    }
+  ]
+}

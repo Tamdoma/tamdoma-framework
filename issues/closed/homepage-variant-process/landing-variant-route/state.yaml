@@ -1,0 +1,34 @@
+slug: landing-variant-route
+phase: merged
+created: 2026-09-23
+repo: framework
+debate: "no"
+blocked-by: 
+  - variant-brief-planner
+  - isolated-variant-workers
+  - rendered-variant-review
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t5E
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/landing-variant-route
+pane: 
+  A: wA:pAF
+  B: wA:pAG
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

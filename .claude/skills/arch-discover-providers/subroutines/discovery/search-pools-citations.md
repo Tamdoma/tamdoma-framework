@@ -28,8 +28,13 @@ Collect sourced pool and citation observations for the network and write `pool-o
 4. The `page_kind`/`route_key` pairs to cover come from the build script error output when a slug pool is missing or short: `POOL_COUNT_INSUFFICIENT` details name `slug pool <page_kind>/<route_key>`. Never derive them by running plan code and never invent them. A `route_key` is `default` or a `BRAND_ARCHETYPES` entry.
 5. Drop unsourced values: every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); an entry without a source is dropped. Never invent a value, slug, question, neighborhood, or URL.
 6. Keep values unique case-insensitively within each pool array and citations unique by URL.
-7. Write `{ "network_id": <network_id>, "name_topics": [...], "slug_pools": [...], "qa_questions": [...], "qa_topics": [...], "neighborhoods": [...], "qa_geo_scopes": [...], "citations": [...] }` to `<output_path>/pool-observations.json`. Every key is required; use an empty array for a pool with no sourced entries.
+7. Self-check against the ban file: re-read every recorded value against the current contents of `.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json` (see Ban obedience below). Drop a violating value, or replace it with another sourced value that passes; a violation that survives this check halts the build with `POOL_SMELL_FAILED`.
+8. Write `{ "network_id": <network_id>, "name_topics": [...], "slug_pools": [...], "qa_questions": [...], "qa_topics": [...], "neighborhoods": [...], "qa_geo_scopes": [...], "citations": [...] }` to `<output_path>/pool-observations.json`. Every key is required; use an empty array for a pool with no sourced entries.
+
+## Ban obedience
+
+Pool copy rules live in `.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json` and are read live from that file, never copied into this subroutine. Three rule kinds apply: banned tokens (the `banned_tokens` key), phrase patterns (the `phrase_patterns` key), and a phrase-repetition threshold (the `phrase_repetition_threshold` key). The build step reads the same file and enforces the same rules, so values that pass here also pass at freeze.
 
 ## Output
 
-Return the observations file path plus the per-pool entry counts. The build step owns all halts, including `POOL_COUNT_INSUFFICIENT` when a pool lands below its needed size; the remedy for that halt is more sourced entries for the named `page_kind`/`route_key` in this file, never a hand-edited pool.
+Return the observations file path plus the per-pool entry counts. The build step owns all halts, including `POOL_COUNT_INSUFFICIENT` when a pool lands below its needed size and `POOL_SMELL_FAILED` when built pool copy violates a ban-file rule; the remedy for either is more or cleaner sourced entries in this file, never a hand-edited pool.

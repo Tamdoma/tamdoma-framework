@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Cottonwood Plumbin
 schema_payload_path: 02-schema/schema.json
 slug: cottonwood-plumbing-drain
 title: Cottonwood Plumbing Drain - Tucson Plumbing Scout
-url_path: /top-3-water-filtration-options/cottonwood-plumbing-drain
+url_path: /best-water-heaters/cottonwood-plumbing-drain
 ---
 Hard desert water leaves mineral scale inside heater tanks over time.
 
@@ -18,12 +18,12 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Water Heating Guide 130](https://www.energy.gov/energysaver/water-heating-guide-129) for guidance 1.
+See [WaterSense Specification for Showerheads](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-spec-showerheads.pdf) for guidance 1.
 
-See [Plumbing Topic Review 159](https://www.thisoldhouse.com/plumbing/reviews/topic-158) for guidance 2.
+See [Liquid Waste Permitting Process](https://www.env.nm.gov/septic/liquid-waste-permitting-process/) for guidance 2.
 
-See [Hard-water trend raises hard choices for Tucson](https://tucson.com/news/science/environment/hard-water-trend-raises-hard-choices-for-tucson/article_7d8f9e64-f66d-5b31-97f7-7bad129a90e4.html) for guidance 3.
+See [Residential Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits) for guidance 3.
 
-See [Water Heating Guide 178](https://www.energy.gov/energysaver/water-heating-guide-177) for guidance 4.
+See [Updated 2019.2.4 CITY OF TUCSON Planning and Development Services](https://www.tucsonaz.gov/files/sharedassets/public/v/1/pdsd/documents/permits/residential-permits/gas_handout_2018_irc_2019.2.4.pdf) for guidance 4.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

@@ -558,7 +558,7 @@ test('closed interval with zero assistant entries completes as no-model-request'
   expect(effortFailures(), 'no-model-request writes no failure').toEqual({});
 });
 
-test('never-closed interval stays pending and the CLI records unverified with null end', () => {
+test('never-closed interval stays pending with no evidence and no failure', () => {
   const sessionId = 'sess-inline-open';
   const toolUseId = 'tu-inline-open';
   const transcript = writeTranscript('inline-open', [
@@ -581,16 +581,64 @@ test('never-closed interval stays pending and the CLI records unverified with nu
 
   const pending = pendingInline();
   expect(Object.keys(pending), 'never-closed entry stays pending').toEqual([sessionId + ':' + toolUseId]);
-  const records = readEvidenceRecords();
-  expect(records.length, 'one unverified record').toBe(1);
-  expect(records[0].status).toBe('unverified');
-  expect(records[0].reason).toBe('interval-open');
-  expect(records[0].interval?.end, 'never-closed interval records null end').toBe(null);
-  expect(records[0].source).toBe('cli-reconcile');
-  expect(effortFailures()[sessionId + ':' + toolUseId]?.status, 'never-closed records an unverified failure').toBe('unverified');
+  expect(readEvidenceRecords(), 'never-closed appends no evidence').toEqual([]);
+  expect(effortFailures(), 'never-closed writes no failure').toEqual({});
   const dispatch = dispatchRecord();
   expect(dispatch?.claimed_at, 'never-closed dispatch unclaimed').toBe(undefined);
   expect(dispatch?.completed_at, 'never-closed dispatch not completed').toBe(undefined);
+
+  const repeat = runReconcile();
+  expect(repeat.status, `repeat reconcile exit: ${repeat.stderr}`).toBe(0);
+  expect(reconcileSummary(repeat.stdout).results[sessionId + ':' + toolUseId]).toBe('still-unverified');
+  expect(readEvidenceRecords(), 'repeat reconcile still appends nothing').toEqual([]);
+  expect(Object.keys(pendingInline()), 'repeat reconcile keeps the entry pending').toEqual([sessionId + ':' + toolUseId]);
+});
+
+test('pretool close with the closing entry absent leaves pending; a later call completes once', () => {
+  const sessionId = 'sess-inline-late';
+  const toolUseId = 'tu-inline-late';
+  const toolUseId2 = 'tu-inline-late-2';
+  const transcript = writeTranscript('inline-late', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId)
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+  expect(Object.keys(pendingInline()), 'pending entry stored').toEqual([sessionId + ':' + toolUseId]);
+
+  // The next dispatch's own entry is not yet on disk: the interval is still
+  // open, so the pending completion is left in place.
+  const early = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+  expect(early.error, 'early pretool spawned').toBeUndefined();
+  expect(Object.keys(pendingInline()), 'absent closing entry keeps pending').toEqual([sessionId + ':' + toolUseId]);
+  expect(readEvidenceRecords(), 'absent closing entry appends no evidence').toEqual([]);
+
+  fs.appendFileSync(transcript, JSON.stringify(skillCallEntry(sessionId, toolUseId2)) + '\n', 'utf8');
+
+  const late = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+  expect(late.error, 'late pretool spawned').toBeUndefined();
+
+  expect(pendingInline(), 'present closing entry consumes pending').toEqual({});
+  const dispatch = dispatchRecord();
+  expect(dispatch?.claimed_at !== undefined, 'dispatch claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'dispatch completed').toBe(true);
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record').toBe(1);
+  expect(records[0].interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: toolUseId2 });
+
+  const completedAt = dispatchRecord()?.completed_at;
+  const reconcile = runReconcile();
+  expect(reconcile.status, `reconcile exit: ${reconcile.stderr}`).toBe(0);
+  expect(reconcileSummary(reconcile.stdout).reconciled, 'consumed entry leaves no CLI target').toBe(0);
+  expect(readEvidenceRecords().length, 'CLI does not append a second record').toBe(1);
+  expect(dispatchRecord()?.completed_at, 'dispatch not completed twice').toBe(completedAt);
 });
 
 afterAll(() => {

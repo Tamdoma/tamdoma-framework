@@ -1,0 +1,35 @@
+slug: pool-smell-freeze
+phase: check.review
+created: 2026-09-28
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  A: 2026-09-28T09:28:16.133Z
+  B: 2026-09-28T09:28:16.640Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t67
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pool-smell-freeze
+pane: 
+  A: wA:pB0
+  B: wA:pC1
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pool-smell-freeze--/2026-09-28T09-28-12-810Z_01a0e757-e709-77d7-b252-9afc6deee5a9.jsonl
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-pool-smell-freeze--/2026-09-28T07-37-30-109Z_01a0e6f2-8afd-729d-b416-cbf34babe597.jsonl
+prompted_at: 
+  A: 2026-09-28T09:28:16.133Z
+  B: 2026-09-28T09:28:16.640Z
+delivery_error: 
+  {}

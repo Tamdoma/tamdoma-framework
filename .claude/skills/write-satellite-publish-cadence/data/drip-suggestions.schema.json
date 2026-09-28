@@ -8,6 +8,7 @@
     "_schema_version",
     "network_id",
     "site_id",
+    "run_id",
     "generated_at",
     "output_mode",
     "model_used",
@@ -22,7 +23,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "network_id": {
       "type": "string",
@@ -31,6 +32,10 @@
     "site_id": {
       "type": "string",
       "pattern": "^site-[1-9][0-9]*$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
     },
     "generated_at": {
       "type": "string",
@@ -128,10 +133,11 @@
     "new_article": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["idea_id", "title", "topic_tags", "rationale", "provenance"],
+      "required": ["idea_id", "title", "page_kind", "topic_tags", "rationale", "provenance"],
       "properties": {
         "idea_id": { "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
+        "page_kind": { "type": "string", "enum": ["blog_post", "article"] },
         "topic_tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "rationale": { "type": "string", "minLength": 1 },
         "provenance": { "$ref": "#/$defs/provenance" }

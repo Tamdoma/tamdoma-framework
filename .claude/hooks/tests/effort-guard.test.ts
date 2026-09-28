@@ -6,7 +6,6 @@
  * - pin missing, slot/worker pin mismatch
  * - env override mismatch and match
  * - caps below, equal, above pin and lowest-of-many
- * - host versions below, at, above floor and unknown
  * - model allow/block with managed-overrides-user and aliases
  * - classifyEvidence verified/mismatch/unverified/no-model-request
  * - readEffortSettings caps, availableModels, unreadable sources, no writes
@@ -41,7 +40,6 @@ function input(overrides: Partial<EvaluateInput> = {}): EvaluateInput {
     pin: PIN,
     envOverride: null,
     caps: [],
-    runningVersion: HOST_VERSION_FLOOR,
     availableModels: { managed: null, user: null },
     ...overrides,
   };
@@ -123,22 +121,6 @@ describe('evaluateDispatch', () => {
     }
   });
 
-  test('running version below floor blocks as host-version-below-floor', () => {
-    expect(blockedReason(evaluateDispatch(input({ runningVersion: '2.1.279' })))).toBe('host-version-below-floor');
-  });
-
-  test('running version at floor allows', () => {
-    expect(evaluateDispatch(input({ runningVersion: '2.1.280' })).allow).toBe(true);
-  });
-
-  test('running version above floor allows', () => {
-    expect(evaluateDispatch(input({ runningVersion: '2.2.0' })).allow).toBe(true);
-  });
-
-  test('unknown running version blocks as host-version-unknown', () => {
-    expect(blockedReason(evaluateDispatch(input({ runningVersion: null })))).toBe('host-version-unknown');
-  });
-
   test('model excluded by user list blocks as model-not-available', () => {
     const result = evaluateDispatch(input({ availableModels: { managed: null, user: ['claude-sonnet-4-5'] } }));
     expect(blockedReason(result)).toBe('model-not-available');
@@ -218,6 +200,14 @@ describe('classifyEvidence', () => {
 
   test('assistant entry missing a model is mismatch, not verified', () => {
     expect(classifyEvidence(expected, observed({ models: [], assistantMessages: 1 }))).toBe('mismatch');
+  });
+
+  test('assistant entry missing an effort is mismatch, not verified', () => {
+    expect(classifyEvidence(expected, observed({ efforts: [], assistantMessages: 1 }))).toBe('mismatch');
+  });
+
+  test('assistant entry missing a host version is mismatch, not verified', () => {
+    expect(classifyEvidence(expected, observed({ hostVersions: [], assistantMessages: 1 }))).toBe('mismatch');
   });
 });
 

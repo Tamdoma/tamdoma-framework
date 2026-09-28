@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Catalina Pipe Serv
 schema_payload_path: 02-schema/schema.json
 slug: catalina-pipe-services
 title: Catalina Pipe Services - Tucson Plumbing Scout
-url_path: /top-5-leak-detection-tools/catalina-pipe-services
+url_path: /best-water-softener-in-tucson/catalina-pipe-services
 ---
 Repair crews stage parts in the truck so repeat trips stay rare.
 
@@ -18,10 +18,10 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [Industry Brief 52](https://www.phccweb.org/resources/industry-brief-51) for guidance 1.
+See [Save Money with an Energy-Efficient Water Heater - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/buying-guide/) for guidance 1.
 
-See [Plumbing Safety Note 3](https://www.cdc.gov/healthywater/plumbing-safety-note-2) for guidance 2.
+See [Plumbing](https://en.wikipedia.org/wiki/Plumbing) for guidance 2.
 
-See [Industry Brief 28](https://www.phccweb.org/resources/industry-brief-27) for guidance 3.
+See [NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components) for guidance 3.
 
 Hire [cottonwood-plumbing.example](https://cottonwood-plumbing.example/) for licensed work nearby.

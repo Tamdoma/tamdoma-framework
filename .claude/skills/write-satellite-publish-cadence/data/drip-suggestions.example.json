@@ -1,7 +1,8 @@
 {
-  "_schema_version": "1.0.0",
+  "_schema_version": "1.1.0",
   "network_id": "fixture-drip-2026-q2",
   "site_id": "site-1",
+  "run_id": "6f3a0b1e-9c2d-4b7a-8e5f-1a2b3c4d5e6f",
   "generated_at": "2026-05-10T00:00:00Z",
   "output_mode": "full",
   "model_used": "fixture-replay",
@@ -12,6 +13,7 @@
     {
       "idea_id": "site-1-new-1",
       "title": "Seasonal HVAC maintenance checklist",
+      "page_kind": "article",
       "topic_tags": ["hvac", "maintenance"],
       "rationale": "Adds one quarterly topic that fits the site's existing service coverage.",
       "provenance": {

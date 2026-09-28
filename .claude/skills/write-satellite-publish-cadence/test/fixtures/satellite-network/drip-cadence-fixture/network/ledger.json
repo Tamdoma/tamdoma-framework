@@ -1,5 +1,5 @@
 {
-  "_schema_version": "0.3.0",
+  "_schema_version": "0.4.0",
   "network_id": "fixture-drip-2026-q2",
   "config_hash": "fixture",
   "current_state": "live",
@@ -123,9 +123,48 @@
       "drip_state": "active",
       "drip_last_run_ts": "2026-05-01T00:00:00Z",
       "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-9",
+      "site_type": "partner_business",
+      "current_state": "handed_off",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-9",
+      "domain": {
+        "mode": "new",
+        "name": "site-9.example",
+        "status": "configured"
+      },
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
+      "last_updated_at": "2026-05-10T00:00:00Z",
+      "handed_off": true
     }
   ],
-  "phase_log": [],
+  "phase_log": [
+    {
+      "phase": "09-deploy",
+      "site_id": "site-1",
+      "started_at": "2026-05-10T00:00:00Z",
+      "completed_at": "2026-05-10T00:00:00Z",
+      "status": "completed",
+      "input_hash": "6c9e3fd2845dec2885893215cb1e2198cb31eeeac5df9ea405baf76e6a019d09",
+      "output_hash": "282ebd1ba0b9473a2db59222b5909b6ceb81202da7badae8e8c589a1680067ee",
+      "deliverables": [],
+      "error": null
+    },
+    {
+      "phase": "09-deploy",
+      "site_id": "site-2",
+      "started_at": "2026-05-10T00:00:00Z",
+      "completed_at": "2026-05-10T00:00:00Z",
+      "status": "completed",
+      "input_hash": "789d20d774fea59e4741d38c218e494e193078c3734f06b9c7e201dc2b5d0731",
+      "output_hash": "1aa817cf482a45e9993c1a66842be17dcefe1178cc0f070a42d3bb264367d858",
+      "deliverables": [],
+      "error": null
+    }
+  ],
+  "update_cycles": [],
   "drip_history": null,
   "teardown": null,
   "indexing": null,
