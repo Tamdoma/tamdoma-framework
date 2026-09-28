@@ -89,6 +89,8 @@ interface SiteOptions {
   designSystemSlug?: string;
   bodyText?: string;
   pageBodyTexts?: string[];
+  navLinks?: string[];
+  footerLinks?: string[];
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
@@ -352,12 +354,20 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
   });
 }
 
-function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}.`): string {
+const secondSentence = 'The second sentence runs considerably longer than the first and keeps the prose variance healthy.';
+
+const fixtureNavLinks = ['Home', 'Services', 'Pricing'];
+
+const fixtureFooterLinks = Array.from({ length: 20 }, (_, index) => `Footer${index + 1}`);
+
+function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`): string {
   const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
-  return `<html><head>${generator}${darkMedia}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
+  const nav = options.navLinks ? `<nav>${options.navLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</nav>` : '';
+  const footer = options.footerLinks ? `<footer>${options.footerLinks.map((label) => `<a class="text-role-link" href="/${label.toLowerCase()}">${label}</a>`).join('')}</footer>` : '';
+  return `<html><head>${generator}${darkMedia}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base">${nav}<main><p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main>${footer}</body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -531,7 +541,7 @@ function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page:
     const pagePath = page.slug === 'index' ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', page.slug, 'index.html');
     const clientLink = '<a href="https://client.example/">Client</a>';
     const placement = plannedPage.client_link.position === 'footer' ? `</main><footer>${clientLink}</footer>` : `${clientLink}</main>`;
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p>${placement.replace('<a ', '<a class="text-role-link" ')}<img src="/logo.jpg"></body></html>`);
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer for ${siteId}. ${secondSentence}</p>${placement.replace('<a ', '<a class="text-role-link" ')}<img src="/logo.jpg"></body></html>`);
   }
 }
 
@@ -563,7 +573,7 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
   const siteRoot = makeSite(siteId, {
     pages: 6,
     pageKinds: ['home', 'question_detail', 'question_detail', 'question_detail', 'topic_cluster', 'geo_cluster'],
-    bodyText: `Local QA answer text for ${siteId}.`
+    bodyText: `Local QA answer for ${siteId}. ${secondSentence}`
   });
   const pages = localQaFixturePages(options);
   const plannedPages = localQaPlannedPages(pages, options);
@@ -680,11 +690,11 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
   const selected = placements[scenario];
   writeText(
     join(siteRoot, '07-build', 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Home fixture paragraph.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Home fixture paragraph. ${secondSentence}</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph. ${secondSentence}</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
   );
   if (scenario === 'missing-page') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
   return siteRoot;
@@ -914,8 +924,8 @@ function commandAvailable(command: string): boolean {
 
 async function runPassingNetwork(): Promise<{ site1: string; site2: string; payload1: string; payload2: string }> {
   reset();
-  const site1 = makeSite('site-1', { bodyText: 'Alpha service text with local examples.' });
-  const site2 = makeSite('site-2', { bodyText: 'Beta directory copy with separate phrasing.', pages: 2 });
+  const site1 = makeSite('site-1', { bodyText: `Alpha service text with local examples. ${secondSentence}` });
+  const site2 = makeSite('site-2', { bodyText: `Beta directory copy with separate phrasing. ${secondSentence}`, pages: 2 });
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
@@ -941,7 +951,7 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
     ]
   });
   const site1 = makeLocalQaSite('site-1', options);
-  const site2 = makeSite('site-2', { bodyText: 'Separate comparison fixture text.' });
+  const site2 = makeSite('site-2', { bodyText: `Separate comparison fixture text. ${secondSentence}` });
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   await runNetworkComparison(networkHandoff([
@@ -977,8 +987,8 @@ async function deterministicCase(): Promise<CaseResult> {
 
 async function canonicalPathFieldCase(): Promise<CaseResult> {
   reset();
-  const site1 = makeSite('site-1', { bodyText: 'Canonical alpha service text.' });
-  const site2 = makeSite('site-2', { bodyText: 'Canonical beta service text.', pages: 2 });
+  const site1 = makeSite('site-1', { bodyText: `Canonical alpha service text. ${secondSentence}` });
+  const site2 = makeSite('site-2', { bodyText: `Canonical beta service text. ${secondSentence}`, pages: 2 });
   await runPerSite(canonicalPerSiteHandoff('site-1', site1));
   await runPerSite(canonicalPerSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
@@ -2113,7 +2123,7 @@ async function run(): Promise<CaseResult[]> {
     name: 'contrast light-only ignores dark-media text outside CSS',
     status: await (async () => {
       reset();
-      const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS.' });
+      const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS. This trailing clause keeps the fixture page prose long enough to exercise the sentence length variance check during a normal deterministic audit run.' });
       await runPerSite(perSiteHandoff('site-1', site));
       return 'pass' as const;
     })()
@@ -2196,6 +2206,42 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('LLM_TIC_DETECTED', 'LLM_TIC_DETECTED', async () => {
     reset();
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { llmTic: true })));
+  }));
+
+  results.push({
+    name: 'varied prose with nav and footer labels passes',
+    status: await (async () => {
+      reset();
+      await runPerSite(perSiteHandoff('site-1', makeSite('site-1', {
+        bodyText: 'Tucson crews inspect every rooftop system. They record honest findings in plain language for each homeowner after every single visit.',
+        navLinks: fixtureNavLinks,
+        footerLinks: fixtureFooterLinks
+      })));
+      return 'pass' as const;
+    })()
+  });
+
+  results.push(await expectHalt('uniform robotic prose', 'LLM_TIC_DETECTED', async () => {
+    reset();
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'Uniform prose repeats evenly. Uniform prose repeats evenly.' })));
+  }));
+
+  results.push({
+    name: 'labels-only page with zero sentences passes',
+    status: await (async () => {
+      reset();
+      await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'Unterminated fragment', navLinks: fixtureNavLinks, footerLinks: fixtureFooterLinks })));
+      return 'pass' as const;
+    })()
+  });
+
+  results.push(await expectHalt('uniform prose with nav and footer labels', 'LLM_TIC_DETECTED', async () => {
+    reset();
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', {
+      bodyText: 'Uniform prose repeats evenly. Uniform prose repeats evenly.',
+      navLinks: fixtureNavLinks,
+      footerLinks: fixtureFooterLinks
+    })));
   }));
 
   results.push(await expectHalt('SENTENCE_LENGTH_VARIANCE', 'LLM_TIC_DETECTED', async () => {
