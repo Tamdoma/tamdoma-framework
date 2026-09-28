@@ -191,12 +191,25 @@ export async function seedFixtureNetwork(
     fs.writeFileSync(configPath, JSON.stringify(seed, null, 2) + '\n');
   }
 
-  // The live research session owns 00-network: it starts empty so the skill's
-  // preflight reports EMPTY and the session runs fresh WebSearch plus the
-  // build scripts. Seeding recorded outputs there would halt the run as a
-  // half-frozen set. Only the operator-supplied ranking override is seeded,
-  // on the input side next to the config.
-  const recordedRanking = path.join(fixtureRoot, '00-network', 'operator-ranking.json');
+  // Research input seeding (fixture-network replay pattern): the recorded
+  // search outputs are replayed as inputs to the real build steps. A fully
+  // live WebSearch cannot rank the fixture's fictional client (fresh
+  // providers match neither the recorded ranking override nor organic
+  // client-first ranking, proven by live-replay run 4), so the research
+  // session runs the finalize subroutines over these recorded observations.
+  // Only observations are seeded: no pools/ and no citations.json, so the
+  // build-pools preflight reports EMPTY rather than half-frozen.
+  const recorded00 = path.join(fixtureRoot, '00-network');
+  const consumer00 = path.join(consumer.root, 'seo', 'satellite-network', networkId, '00-network');
+  for (const rel of ['provider-observations.json', 'pool-observations.json']) {
+    const src = path.join(recorded00, rel);
+    if (fs.existsSync(src)) {
+      fs.mkdirSync(consumer00, { recursive: true });
+      fs.copyFileSync(src, path.join(consumer00, rel));
+    }
+  }
+  // The operator-supplied ranking override is seeded on the input side.
+  const recordedRanking = path.join(recorded00, 'operator-ranking.json');
   if (fs.existsSync(recordedRanking)) {
     fs.copyFileSync(recordedRanking, path.join(controlRoot, 'operator-ranking.json'));
   }

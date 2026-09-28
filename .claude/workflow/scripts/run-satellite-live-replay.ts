@@ -802,7 +802,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
     mode: 'blueprint',
     blueprint: BLUEPRINT,
     phase: 'network-research',
-    objective: 'Discover and freeze the v2 provider dossier for network ' + networkId + ' (providers.json plus provider-observations.json).',
+    objective: 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize subroutines for network ' + networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.',
     session_run: { model: researchPin.model, effort: researchPin.effort },
     inputs: {
       network_config_path: repoRel(consumer.root, paths.configPath),

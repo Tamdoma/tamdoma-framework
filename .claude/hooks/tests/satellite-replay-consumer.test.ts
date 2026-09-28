@@ -9,8 +9,8 @@
  *   logs argv; no network install)
  * - env carries the trap preload, no ANTHROPIC_API_KEY, no launcher vars
  * - trap blocks fetch to api.anthropic.com (logged), ignores refused localhost
- * - seed writes config + operator-ranking input, leaves 00-network empty;
- *   readTrapHits parses the log
+ * - seed writes config + operator-ranking input + recorded observations
+ *   (no frozen outputs); readTrapHits parses the log
  * - trust pre-accepted for the consumer dir in a scratch trust store
  */
 
@@ -191,7 +191,7 @@ test('trust pre-accepted for consumer dir; other entries preserved', async () =>
   expect(merged.projects[consumer.root].hasTrustDialogAccepted).toBe(true);
 });
 
-test('seed writes config + ranking input, 00-network stays empty; readTrapHits parses the log', async () => {
+test('seed writes config + ranking input + recorded observations; no frozen outputs', async () => {
   const { consumer } = await makeCleanConsumer();
   const seeded = await seedFixtureNetwork(consumer);
   expect(seeded.network_id).toBe('fixture-network-2026-q1');
@@ -211,7 +211,14 @@ test('seed writes config + ranking input, 00-network stays empty; readTrapHits p
     fs.readFileSync(path.join(FIXTURE_ROOT, '00-network', 'operator-ranking.json'), 'utf8'),
   );
   const outDir = path.join(consumer.root, 'seo', 'satellite-network', 'fixture-network-2026-q1', '00-network');
-  expect(fs.existsSync(outDir)).toBe(false);
+  for (const rel of ['provider-observations.json', 'pool-observations.json']) {
+    expect(fs.readFileSync(path.join(outDir, rel), 'utf8')).toBe(
+      fs.readFileSync(path.join(FIXTURE_ROOT, '00-network', rel), 'utf8'),
+    );
+  }
+  expect(fs.existsSync(path.join(outDir, 'pools'))).toBe(false);
+  expect(fs.existsSync(path.join(outDir, 'citations.json'))).toBe(false);
+  expect(fs.existsSync(path.join(outDir, 'providers.json'))).toBe(false);
 
   fs.writeFileSync(consumer.trap_log_path, [
     { url: 'https://api.anthropic.com/v1/messages', at: '2026-09-28T00:00:00.000Z' },
@@ -242,6 +249,9 @@ test('seedFixtureNetwork honors a scratch config and fixture root', async () => 
   const seeded = await seedFixtureNetwork(consumer, config, { fixtureRoot: scratchRoot });
   expect(seeded.network_id).toBe('scratch-net-1');
   expect(JSON.parse(fs.readFileSync(seeded.config_path, 'utf8')).network_id).toBe('scratch-net-1');
+  // scratch fixture root carries only provider-observations: that one file is
+  // replayed, the ranking is absent, and no frozen outputs exist.
+  expect(fs.existsSync(path.join(consumer.root, 'seo', 'satellite-network', 'scratch-net-1', '00-network', 'provider-observations.json'))).toBe(true);
+  expect(fs.existsSync(path.join(consumer.root, 'seo', 'satellite-network', 'scratch-net-1', '00-network', 'pool-observations.json'))).toBe(false);
   expect(fs.existsSync(path.join(consumer.root, '.spec', 'workspaces', 'seo', 'satellite-network', 'scratch-net-1', 'operator-ranking.json'))).toBe(false);
-  expect(fs.existsSync(path.join(consumer.root, 'seo', 'satellite-network', 'scratch-net-1', '00-network'))).toBe(false);
 });
