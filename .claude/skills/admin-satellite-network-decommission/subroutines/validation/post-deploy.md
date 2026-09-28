@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Validate link-removal deploy logs before stage 1 can advance to cooldown.
+Validate link-removal deploy receipts before stage 1 can advance to cooldown.
 
 ## Required Inputs
 
@@ -13,11 +13,11 @@ Validate link-removal deploy logs before stage 1 can advance to cooldown.
 
 ## Procedure
 
-1. Confirm every target site has a deploy log.
-2. Confirm `link_removed` is true.
-3. Confirm `link_removed_at` is present.
-4. Confirm deployed-tree hash is present.
-5. Confirm live URL is present.
+1. Confirm every target site has a rewritten `09-deploy/deploy_log.json` receipt.
+2. Confirm receipt `link_removed` is true.
+3. Confirm receipt `link_removed_at` is present.
+4. Confirm receipt `_deployed_dist_tree_hash` is present.
+5. Confirm receipt `live_url` is present.
 6. Confirm no pending target is silently skipped.
 7. Report per-site failures.
 8. Halt before cooldown on any failure.

@@ -26,11 +26,14 @@ Dry run writes a fully shaped deploy log with `dry_run: true`, skips Wrangler/AP
 
 Pitch mode runs `scripts/run-per-pitch.ts`, deploys `pitch_root` to a Worker named by `target_project_name`, routes `target_host` through the generated Workers config, verifies liveness at `/` for subdomain mode or `target_path` for subfolder mode, and writes `pitch_root/deploy/pitch-deploy-log.json` plus the terminal `outputs.log_path`. It does not mutate satellite ledgers.
 
+Shutdown handoffs pass `mode` (`link-removal-only` or `restore-link`), `site_id`, `site_root`, `deploy_log_path`, optional `dry_run`, `routes` (normalized slug, `route_path`, `dist_file`, `live_url`, `client_links`), and `restore_source_dist` for restore only, plus `outputs.log_path`. `scripts/run-per-site.ts` dispatches any handoff with `inputs.mode` to `scripts/shutdown-core.ts`; there is no agent route. The site report at `outputs.log_path` carries `site_id`, `link_removed`, `link_removed_at`, and `deploy_log_path`. The receipt gains optional `link_removed` and `link_removed_at` and keeps its hosting and account fields. A handoff carrying both `mode` and `deploy_mode` halts `INVALID_HANDOFF`.
+
 Evidence:
 
 - `09-deploy/deploy_log.json`
 - `09-deploy/deploy_error.json`
 - `09-network/deploy-index.json`
+- shutdown: rewritten `09-deploy/deploy_log.json` (same file, `link_removed` fields) plus the site report at `outputs.log_path`
 - ledger site fields: `hosting_platform`, `cf_hosting_label`, `cf_account_id`, env var names, `cf_worker_name`, `_deployed_dist_tree_hash`, `live_url`, `deploy_log`
 
 Halt codes:
@@ -69,6 +72,8 @@ Halt codes:
 - `DEPLOY_PENDING_RECONCILIATION`
 - `SNAPSHOT_SOURCE_CHANGED`
 - `NETWORK_INCOMPLETE`
+- `SHUTDOWN_UNKNOWN_MODE`
+- `SHUTDOWN_BASELINE_MISMATCH`
 
 Verification:
 
