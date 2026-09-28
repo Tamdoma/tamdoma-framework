@@ -168,7 +168,7 @@
     "tests/republish.test.ts": "835a40bfc46c1fdd8551bddc6a3e0d4a0c5a263446c492b9a67d241ec468a56e",
     "tests/resolve-gate.test.ts": "9bea3627b9e980097bfce07bd32cb0759cc7b53cf382b83c22b8acee1b75712e",
     "tests/rule-path.test.ts": "547a8478ef395c12f5c11d3777de7554d09badee3e2fc1077eb77244402753f1",
-    "tests/rule-pipeline-order.test.ts": "70349a84c5f49cc4d6127151bc1ac5b1b719226754fde3c0c2638252f3e388cd",
+    "tests/rule-pipeline-order.test.ts": "318a053fe6a5af721b9a207edbdac4f33319ba236124630fe8b07f0916d54ae7",
     "tests/run-manifest-validator.test.ts": "a6f5a96c0e96769456bd0bc01f564438d8f47b0dc239bcc3347d1f4a99ecd261",
     "tests/run-with-root-state-guard.test.ts": "d04437648782a2e217b8228f91c17f5309ab8f3b8d799abe2914be88ca4ce28e",
     "tests/satellite-config-gate.test.ts": "48ffc6dedcd7b39902edad4954bc9c85b992bc65f88790e6a4a375733a855581",
