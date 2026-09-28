@@ -18,8 +18,10 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [Residential Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits) for guidance 1.
+See [How to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) for guidance 1.
 
-See [Which type of water heater is right for you? - Consumer Reports](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) for guidance 2.
+See [NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>
+See [2021 International Plumbing Code (IPC)](https://codes.iccsafe.org/content/IPC2021P3) for guidance 3.
+
+See [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/).

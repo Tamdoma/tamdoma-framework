@@ -21,7 +21,8 @@ const LASTMOD = '2026-05-10';
 const CLIENT_NAME = 'Cottonwood Plumbing & Drain';
 
 interface SitemapPage { url_path: string; slug: string; page_kind: string; parent_url_path: string | null; display_title: string; question_text?: string }
-interface LinkPlanPage { slug: string; page_kind: string; client_link: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' }; qa_client_cta?: boolean }
+interface LinkPlanPage { slug: string; page_kind: string; client_link?: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' } }
+interface LinkPlan { pages: LinkPlanPage[]; site_placement?: 'footer' | 'rank' | 'home'; rank_topn_slug?: string }
 interface DilutorEntry { url: string; title: string }
 interface SiteSpec { site_id: string; working_title: string; target_city: string }
 
@@ -53,24 +54,33 @@ const proseFor = (siteId: string, slug: string, n = 4): string[] => {
   return Array.from({ length: n }, (_, i) => PROSE[(start + i) % PROSE.length]);
 };
 
-interface PagePlan { page: SitemapPage; link: LinkPlanPage; dilutors: DilutorEntry[] }
+interface PagePlan { page: SitemapPage; link: LinkPlanPage; dilutors: DilutorEntry[]; linkPlan: LinkPlan }
 
 function pageBody(site: SiteSpec, plan: PagePlan): { body: string; links: Array<Record<string, string>> } {
-  const { page, link, dilutors } = plan;
+  const { page, link, dilutors, linkPlan } = plan;
   const lines: string[] = [...proseFor(site.site_id, page.slug)];
   const links: Array<Record<string, string>> = [];
   dilutors.forEach((entry, i) => {
     lines.push(`See [${entry.title}](${entry.url}) for guidance ${i + 1}.`);
     links.push({ kind: 'dilutor', anchor_text: entry.title, anchor_type: 'dilutor', target_url: entry.url, position: 'dilutor' });
   });
-  if (link.client_link.position === 'body') {
-    lines.push(`Hire [${link.client_link.anchor_text}](${link.client_link.url}) for licensed work nearby.`);
+  const cl = link.client_link;
+  // Canonical body-link sentence (reconcileSiteContent's own form), so a
+  // strip+re-add of the client link lands cleanly instead of duplicating a
+  // ranked-list block that would shadow the anchor in a later <ol>. On the
+  // rank target the link belongs only inside the ranked list's first item,
+  // so no body sentence here.
+  const isRankTarget = linkPlan.site_placement === 'rank' && linkPlan.rank_topn_slug === page.slug;
+  if (cl !== undefined && cl.position === 'body' && !isRankTarget) {
+    lines.push(`See [${cl.anchor_text}](${cl.url}).`);
   }
   let body = lines.join('\n\n');
-  if (link.client_link.position === 'footer') {
-    body += `\n\n<footer><a href="${link.client_link.url}">${link.client_link.anchor_text}</a></footer>`;
+  if (cl !== undefined && cl.position === 'footer') {
+    body += `\n\n<footer><a href="${cl.url}">${cl.anchor_text}</a></footer>`;
   }
-  links.unshift({ kind: 'client', anchor_text: link.client_link.anchor_text, anchor_type: link.client_link.anchor_type, target_url: link.client_link.url, position: link.client_link.position });
+  if (cl !== undefined) {
+    links.unshift({ kind: 'client', anchor_text: cl.anchor_text, anchor_type: cl.anchor_type, target_url: cl.url, position: cl.position });
+  }
   return { body: body + '\n', links };
 }
 
@@ -126,15 +136,21 @@ function resolveRefs(node: unknown, expert: { name: string; title?: string; url:
 function pageHtml(site: SiteSpec, plan: PagePlan, personaName: string, city: string, payload: unknown, mdBody: string, expert: { name: string; title?: string; url: string } | null): string {
   const { page, link } = plan;
   const meta = `Practical plumbing notes for ${city} homes: ${page.display_title}.`;
+  const cl = link.client_link;
+  const isRankTarget = plan.linkPlan.site_placement === 'rank' && plan.linkPlan.rank_topn_slug === page.slug;
   const paragraphs = mdBody.trimEnd().split('\n\n').map((chunk) => {
     const html = esc(chunk)
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text: string, href: string) => `<a class="text-role-link" href="${href}">${text}</a>`);
     return `      <p class="text-role-body">${html}</p>`;
   });
-  const footerLink = link.client_link.position === 'footer'
-    ? `    <p class="text-role-muted">Recommended partner: <a class="text-role-link" href="${link.client_link.url}">${esc(link.client_link.anchor_text)}</a></p>`
+  // The per-site audit locates the ranked list as the first <ol> after the
+  // ranked-list h2; the client anchor must sit in its first <li>.
+  if (isRankTarget && cl !== undefined) {
+    paragraphs.push(`      <h2 class="text-role-heading">ranked-list</h2>\n      <ol><li class="text-role-body"><a class="text-role-link" href="${cl.url}">${esc(cl.anchor_text)}</a></li><li class="text-role-body">Vendor B</li><li class="text-role-body">Vendor C</li></ol>`);
+  }
+  const footerLink = cl !== undefined && cl.position === 'footer'
+    ? `    <p class="text-role-muted">Recommended partner: <a class="text-role-link" href="${cl.url}">${esc(cl.anchor_text)}</a></p>`
     : '';
-  const rawFooter = mdBody.includes('<footer>') ? '' : ''; // footer link already excluded from md paragraphs
   return [
     '<!DOCTYPE html>',
     '<html lang="en">',
@@ -195,7 +211,7 @@ for (const site of config.sites) {
   const domain = ledger.sites.find((s) => s.site_id === site.site_id)!.domain.name;
   const sitemap = readJson<{ pages: SitemapPage[] }>(join(src, '03-ia', 'sitemap.json'));
   const schema = readJson<{ pages: Record<string, { payload: unknown }> }>(join(src, '02-schema', 'schema.json'));
-  const linkPlan = readJson<{ pages: LinkPlanPage[] }>(join(src, '04-content', 'link-plan.json'));
+  const linkPlan = readJson<LinkPlan>(join(src, '04-content', 'link-plan.json'));
   const dilutors = readJson<{ pages: Array<{ slug: string; dilutors: DilutorEntry[] }> }>(join(src, '04-content', 'dilutors.json'));
   const persona = readJson<{ business_name: string }>(join(src, '01-persona', 'persona.json'));
   const linkBySlug = new Map(linkPlan.pages.map((p) => [p.slug, p]));
@@ -208,7 +224,7 @@ for (const site of config.sites) {
   for (const page of sitemap.pages) {
     const link = linkBySlug.get(page.slug);
     if (link === undefined) throw new Error(site.site_id + ': no link-plan page for ' + page.slug);
-    const plan: PagePlan = { page, link, dilutors: dilutorsBySlug.get(page.slug) ?? [] };
+    const plan: PagePlan = { page, link, dilutors: dilutorsBySlug.get(page.slug) ?? [], linkPlan };
     const { markdown, body, links } = pageMarkdown(site, plan, site.target_city, site.working_title);
     writeText(join(dst, '04-content', 'pages', page.slug + '.md'), markdown);
     const bodyHash = sha(body);
@@ -243,11 +259,18 @@ for (const site of config.sites) {
   };
   keepFile('_astro/site.css');
   keepFile('logo.svg');
+  // Contrast audit requires a dark media block only when the fresh tokens say
+  // theme_mode: both; dark/light must not carry one.
+  const themeMode = (readFileSync(join(src, '05-design-system', 'tokens.yaml'), 'utf8').match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
+  const siteCss = preserved.get('_astro/site.css');
+  if (siteCss !== undefined && themeMode === 'both') {
+    preserved.set('_astro/site.css', siteCss + '\n@media (prefers-color-scheme: dark) {\n  :root {\n  }\n}\n');
+  }
   rmSync(oldDist, { recursive: true, force: true });
   for (const [rel, buf] of preserved) writeText(join(oldDist, rel), buf.toString('utf8'));
   for (const page of sitemap.pages) {
     const link = linkBySlug.get(page.slug)!;
-    const plan: PagePlan = { page, link, dilutors: dilutorsBySlug.get(page.slug) ?? [] };
+    const plan: PagePlan = { page, link, dilutors: dilutorsBySlug.get(page.slug) ?? [], linkPlan };
     const { body } = pageBody(site, plan);
     const payload = schema.pages[page.slug]?.payload;
     if (payload === undefined) throw new Error(site.site_id + ': no schema payload for ' + page.slug);

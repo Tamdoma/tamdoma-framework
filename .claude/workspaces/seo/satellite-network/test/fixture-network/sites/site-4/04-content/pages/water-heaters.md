@@ -18,10 +18,10 @@ Hard desert water leaves mineral scale inside heater tanks over time.
 
 A pressure test at the hose bib tells a homeowner plenty about the main.
 
-See [Private Well Outreach | Environmental Health Practice | CDC](https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html) for guidance 1.
+See [Liquid Waste Regulations](https://www.env.nm.gov/septic/laws-and-regulations/) for guidance 1.
 
-See [Backflow Prevention City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention) for guidance 2.
+See [IAPMO](https://en.wikipedia.org/wiki/IAPMO) for guidance 2.
 
-See [ASPE - American Society of Plumbing Engineers](https://aspe.org/) for guidance 3.
+See [Your Drinking Water - FAQ's - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-faqs/) for guidance 3.
 
-<footer><a href="https://cottonwood-plumbing.example/">Water Heaters</a></footer>
+See [Tips to Save Water and Money | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_g/G533/index.html) for guidance 4.

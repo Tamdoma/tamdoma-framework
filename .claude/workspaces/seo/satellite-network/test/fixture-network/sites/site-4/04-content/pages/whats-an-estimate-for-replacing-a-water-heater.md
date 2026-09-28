@@ -18,10 +18,6 @@ Most older homes here still carry mixed copper and polybutylene runs.
 
 Technicians photograph each shutoff valve before work begins on site.
 
-See [Wastewater Newsroom | Pima County, AZ](https://www.pima.gov/2887/Wastewater-Newsroom) for guidance 1.
+See [5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/) for guidance 1.
 
-See [Tankless water heating](https://en.wikipedia.org/wiki/Tankless_water_heating) for guidance 2.
-
-See [CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-washing-machines/) for guidance 3.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [Statistics and Facts | US EPA](https://www.epa.gov/watersense/statistics-and-facts) for guidance 2.

@@ -138,11 +138,11 @@ const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string
   const dist = join(siteRoot(ctx, s), '07-build', 'dist');
   const evidenceDir = join(ctx.runRoot, '.fixture-evidence', s.site_id);
   mkdirSync(evidenceDir, { recursive: true });
-  // design-tokens (theme_mode) decides the contrast scheme set: 'both' expects
-  // light and dark passes per sampled page, anything else light only.
+  // design-tokens (theme_mode) decides the contrast scheme set: 'both' runs
+  // light and dark passes, 'dark' runs dark only, 'light' runs light only.
   const tokens = readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8');
   const themeMode = (tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
-  const schemes = themeMode === 'both' ? ['light', 'dark'] : ['light'];
+  const schemes = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
   const lighthouse = {
     pages: sampled.map((f: string) => ({
       path: slugForFile(dist, f),

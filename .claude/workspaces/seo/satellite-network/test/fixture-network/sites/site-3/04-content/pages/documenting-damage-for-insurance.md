@@ -18,8 +18,8 @@ Crews label each branch line so future service calls go faster.
 
 Technicians check the anode rod during every standard heater visit.
 
-See [Publication No. C 07-01 Arizona Department of Environmental Quality's Guide](https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf) for guidance 1.
+See [How to Unclog a Drain Without Harsh Chemicals | Family Handyman](https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/) for guidance 1.
 
-See [Your Drinking Water - Download Report English / Spanish - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-download-report-english-spanish/) for guidance 2.
+See [How to Unclog Anything — The Family Handyman](https://www.familyhandyman.com/list/how-to-unclog-anything/) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

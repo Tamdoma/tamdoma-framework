@@ -18,10 +18,10 @@ A slow drain under a bathroom sink usually traces to a simple trap clog.
 
 Hard desert water leaves mineral scale inside heater tanks over time.
 
-See [Do I Need a Permit? (Exemptions) City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions) for guidance 1.
+See [Showerheads | US EPA](https://www.epa.gov/watersense/showerheads) for guidance 1.
 
-See [Tips to Save Water and Money | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_g/G533/index.html) for guidance 2.
+See [Water Conservation Rebate Requirements](https://www.abcwua.org/wp-content/uploads/2024/01/Water-Conservation-Rebate-Administrative-Procedures_Effective-April-19-2023.pdf) for guidance 2.
 
-See [How To Unclog a Bathtub Drain Without Chemicals | Family Handyman](https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all) for guidance 3.
+See [Indoor Water Use in the United States](https://www.epa.gov/sites/default/files/2017-03/documents/ws-facthseet-indoor-water-use-in-the-us.pdf) for guidance 3.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [IAPMO Codes](https://codes.iapmo.org/) for guidance 4.

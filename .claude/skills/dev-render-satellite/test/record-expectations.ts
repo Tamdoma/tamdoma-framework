@@ -569,7 +569,17 @@ async function recordExpectations(
 	linkOrSandboxClaude(ctx, REPO, null);
 	await buildFixtureSites(ctx, REPO, SITE_IDS);
 	const versionDir = join(SKILL_DIR, "renderers", version);
-	const produced = await renderAllAndHash(versionDir, ctx);
+	// Same persona staging as verifyVersion: old frozen bundles validate
+	// against their own schema while the live generator emits newer versions.
+	const personaOriginals = stagePersonasFor(versionDir, ctx);
+	let produced: Record<string, SiteExpectation>;
+	try {
+		produced = await renderAllAndHash(versionDir, ctx);
+	} finally {
+		for (const [personaPath, raw] of personaOriginals) {
+			writeFileSync(personaPath, raw);
+		}
+	}
 	const expectations: ExpectationsFile = {
 		renderer_version: version,
 		recorded_with_bun: Bun.version,

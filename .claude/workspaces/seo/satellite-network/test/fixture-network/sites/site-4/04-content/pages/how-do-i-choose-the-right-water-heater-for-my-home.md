@@ -18,8 +18,10 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-See [WaterSense Specification for Showerheads](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-spec-showerheads.pdf) for guidance 1.
+See [Water Conservation Series: Home, Yard, Farm & Ranch](https://moraextension.nmsu.edu/documents/waterhome.pdf) for guidance 1.
 
-See [Lead in Drinking Water | US EPA](https://www.epa.gov/lead/lead-drinking-water) for guidance 2.
+See [Tankless or Demand-Type Water Heaters | Department of Energy](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [ASPE - American Society of Plumbing Engineers](https://aspe.org/) for guidance 3.
+
+See [Securing Our Water Future Water Conservation Plan](https://www.abcwua.org/wp-content/uploads/Conservation_Rebates/2037_Water_Conservation_Plan.pdf) for guidance 4.

@@ -18,8 +18,8 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [WaterSense | MaP Toilet Testing](https://map-testing.com/watersense/) for guidance 1.
+See [Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits) for guidance 1.
 
-See [Development Services | Pima County, AZ](https://www.pima.gov/970/Development-Services) for guidance 2.
+See [Which type of water heater is right for you? - Consumer Reports](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>
+See [WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ](https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection) for guidance 3.

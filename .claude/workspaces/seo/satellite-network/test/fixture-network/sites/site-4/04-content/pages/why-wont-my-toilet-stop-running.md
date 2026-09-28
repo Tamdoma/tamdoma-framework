@@ -18,8 +18,10 @@ Soil shifts under slab lines after long dry stretches break suddenly.
 
 Crews label each branch line so future service calls go faster.
 
-See [Monitoring Your Well Water | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_m/M118/index.html) for guidance 1.
+See [Rules, Forms, & Other Aides for Designers | UA Cooperative Extension](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) for guidance 1.
 
-See [Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-water-quality-report/) for guidance 2.
+See [CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-washing-machines/) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Why won't my toilet stop running?</a></footer>
+See [Sewer System - Fats, Oils and Grease (FOG) - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/) for guidance 3.
+
+See [Preventing & Thawing Frozen Pipes | American Red Cross](https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html) for guidance 4.

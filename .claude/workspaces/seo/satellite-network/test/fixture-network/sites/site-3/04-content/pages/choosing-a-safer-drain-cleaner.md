@@ -18,10 +18,12 @@ Gate valves stick after years of sitting open in hot garages.
 
 Soil shifts under slab lines after long dry stretches break suddenly.
 
-See [Statistics and Facts | US EPA](https://www.epa.gov/watersense/statistics-and-facts) for guidance 1.
+See [AN ARIZONA GUIDE TO WATER QUALITy AND USES](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf) for guidance 1.
 
-See [Preventing & Thawing Frozen Pipes | American Red Cross](https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html) for guidance 2.
+See [Consumers](https://www.phccma.org/consumers) for guidance 2.
 
-See [How to Unclog a Drain Without Harsh Chemicals | Family Handyman](https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/) for guidance 3.
+See [CONSERVATION & REBATES - REBATES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-rebates/) for guidance 3.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Uniform Plumbing Code (IAPMO/ANSI UPC 1-2021) - The ANSI Blog](https://blog.ansi.org/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

@@ -18,12 +18,12 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [Tankless water heating](https://en.wikipedia.org/wiki/Tankless_water_heating) for guidance 1.
+See [PREFACE - 2021 INTERNATIONAL PLUMBING CODE (IPC)](https://codes.iccsafe.org/content/IPC2021P1/preface) for guidance 1.
 
-See [Irrigation Systems & Backflow Prevention Requirements](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/isbf-req.pdf) for guidance 2.
+See [Whole Home Tankless Gas Water Heaters | ENERGY STAR](https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters) for guidance 2.
 
-See [Conservation Rebates - Metro Water](https://metrowater.com/conservation/conservation-rebates/) for guidance 3.
+See [Inspecting Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/inspecting-your-household-septic-system) for guidance 3.
 
-See [Using Gray Water for Irrigation - May 31, 2006](https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html) for guidance 4.
+See [Steps to Develop a Water Management Program | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/wmp/wmp-steps.html) for guidance 4.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
