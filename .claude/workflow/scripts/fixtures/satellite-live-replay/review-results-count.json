@@ -1,0 +1,9 @@
+{
+  "expect": "review-results-count",
+  "note": "c6: two review_results entries for one site",
+  "mutate": {
+    "kind": "review-envelope",
+    "op": "duplicate",
+    "site": "site-4"
+  }
+}

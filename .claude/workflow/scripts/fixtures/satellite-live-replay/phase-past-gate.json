@@ -1,0 +1,13 @@
+{
+  "expect": "phase-past-gate",
+  "note": "c6: a phase event past the pending human gate",
+  "mutate": {
+    "kind": "events-append",
+    "events": [
+      {
+        "phase": "network-human-gate",
+        "event": "dispatched"
+      }
+    ]
+  }
+}

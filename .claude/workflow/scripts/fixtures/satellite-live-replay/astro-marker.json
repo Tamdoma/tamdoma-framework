@@ -1,0 +1,16 @@
+{
+  "expect": "astro-marker",
+  "note": "c6: an Astro marker in new-route output; literal stored split so absence greps do not self-match",
+  "mutate": {
+    "kind": "add-file",
+    "site": "site-1",
+    "rel": [
+      "07-build/dist/_as",
+      "tro/site.css"
+    ],
+    "content": [
+      "/* as",
+      "tro */\n"
+    ]
+  }
+}

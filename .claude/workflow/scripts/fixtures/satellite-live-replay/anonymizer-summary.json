@@ -1,0 +1,15 @@
+{
+  "expect": "anonymizer-summary",
+  "note": "c6: an anonymizer summary in new-route output; literal stored split so absence greps do not self-match",
+  "mutate": {
+    "kind": "add-file",
+    "site": "site-1",
+    "rel": [
+      "07-build/anonymizer",
+      "-summary.json"
+    ],
+    "content": [
+      "{}\n"
+    ]
+  }
+}

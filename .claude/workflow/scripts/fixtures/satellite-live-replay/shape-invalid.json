@@ -1,0 +1,9 @@
+{
+  "expect": "shape-invalid",
+  "note": "c6: receipt label is fixture, not live",
+  "mutate": {
+    "kind": "receipt-set",
+    "dot": "label",
+    "value": "fixture"
+  }
+}

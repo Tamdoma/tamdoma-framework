@@ -1,0 +1,9 @@
+{
+  "expect": "repair-round-order",
+  "note": "c6: repair round out of order; accepted gate dispatched before the repair batch",
+  "mutate": {
+    "kind": "events-swap-tool-use",
+    "a": "tu-cw-repair",
+    "b": "tu-content-verify-gate-2"
+  }
+}

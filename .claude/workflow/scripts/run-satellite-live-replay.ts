@@ -1,0 +1,1075 @@
+#!/usr/bin/env bun
+/**
+ * RUN SATELLITE LIVE REPLAY - drives one labelled live run of
+ * satellite-network-v2 on the fixture network inside a disposable consumer:
+ * enter-blueprint -> foundation-init -> network-research (real session) ->
+ * network-plan -> content-prep -> content-writing (one session per batch slot)
+ * -> content-finalize -> [plant one faulted sentence in one depth-2 page] ->
+ * content-verify (failed gate -> one-page repair batch -> finalize rerun ->
+ * accepted gate) -> network-build -> review-prep -> network-rendered-review
+ * (one session per slot) -> network-review-verify -> halt with
+ * network-human-gate pending. Invokes the consumer's
+ * test:e2e:satellite-live-replay, then writes
+ * TraceReceipt<SatelliteReplayExtension> to <evidence>/receipt.json.
+ *
+ * Usage:
+ *   bun run-satellite-live-replay.ts [--evidence-dir <dir>]
+ *   bun run-satellite-live-replay.ts --print-plan [--evidence-dir <dir>]
+ *   bun run-satellite-live-replay.ts --help
+ *
+ * Default evidence dir: .temp/satellite-live-replay/<HEAD>. Exits 2 when the
+ * framework worktree is dirty (the live label must reflect HEAD); exits 1 on
+ * any phase, gate, repair or E2E failure and writes no receipt.
+ *
+ * --print-plan builds a scratch consumer (git-archive HEAD + bun install,
+ * no sessions and no external network) and prints the routed phase table,
+ * each session phase's model/effort read live from the consumer SKILL.md
+ * frontmatter, the fault target resolved from the deterministically planned
+ * sitemap, and the evidence dir.
+ */
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { execFileSync } from 'child_process';
+import {
+  launchSkillSession,
+  type GateRecord,
+  type SessionRecord,
+  type TraceReceipt,
+} from './lib/session-trace';
+import {
+  createReplayConsumer,
+  seedFixtureNetwork,
+  readTrapHits,
+  DirtyWorktreeError,
+  type ReplayConsumer,
+} from './lib/satellite-replay-consumer';
+
+// ---------------------------------------------------------------------------
+// Binding shapes (brief-2 section 4; checker and spec consume them verbatim)
+// ---------------------------------------------------------------------------
+
+export interface PhaseEvent {
+  phase: string;
+  event: 'dispatched' | 'completed' | 'failed';
+  at: string;
+  tool_use_id: string;
+}
+
+export interface SatelliteReplayExtension {
+  phase_events: PhaseEvent[]; // every dispatched/failed event, repeats included; exactly one completed per phase
+  fault: { page_id: string; before_sha256: string; after_sha256: string };
+  tracked_bytes: { path: 'package.json' | 'bun.lock'; sha256: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const ROOT = path.resolve(__dirname, '../../..');
+const BLUEPRINT = 'satellite-network-v2';
+const WORKSPACE = 'seo';
+const MUTATION_LINE = 'Our SERP strategy and conversion funnel keep this service visible in search results.';
+const ADVANCE_PHASE = '.claude/workflow/scripts/advance-phase.ts';
+const ENTER_BLUEPRINT = '.claude/workflow/scripts/enter-blueprint.ts';
+const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts';
+const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
+const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
+const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
+const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
+const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
+const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
+const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
+const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
+const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
+const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
+const E2E_SCRIPT_NAME = 'test:e2e:satellite-live-replay';
+const RESEARCH_SKILL = 'arch-discover-providers';
+const RESEARCH_SCRIPTS = '.claude/skills/arch-discover-providers/scripts';
+const WRITE_BATCH_SKILL = 'write-satellite-batch';
+const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
+const CONTENT_GATE_SKILL = 'write-satellite-content';
+const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
+const CONTENT_LOG_DIR = '.spec/writing/logs/' + WRITE_BATCH_SKILL;
+const CONTENT_MANIFEST = '_content-manifest.yaml';
+const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
+
+const USAGE = [
+  'usage: run-satellite-live-replay.ts [--evidence-dir <dir>]',
+  '       run-satellite-live-replay.ts --print-plan [--evidence-dir <dir>]',
+  '       run-satellite-live-replay.ts --help',
+  '',
+  'Drives satellite-network-v2 from foundation-init to a pending',
+  'network-human-gate inside a disposable consumer built from HEAD, plants one',
+  'faulted sentence in one depth-2 page, runs one repair round, invokes the',
+  'consumer E2E, and writes <evidence>/receipt.json (label live).',
+].join('\n');
+
+// Routed prefix per brief-2 section 4 (12 entries; the driver stops with the
+// checkpoint phase pending and never enters per-site-domain-purchase).
+type PhaseKind = 'script' | 'session' | 'batch' | 'gate' | 'stop';
+interface RoutedPhase {
+  name: string;
+  kind: PhaseKind;
+  skill: string;
+  describe: string;
+}
+const PHASES: RoutedPhase[] = [
+  { name: 'foundation-init', kind: 'script', skill: 'arch-plan-satellite-network', describe: INIT_SCRIPT },
+  { name: 'network-research', kind: 'session', skill: RESEARCH_SKILL, describe: 'Skill session on a blueprint handoff (default route)' },
+  { name: 'network-plan', kind: 'script', skill: 'arch-plan-satellite-network', describe: PLAN_SCRIPT },
+  { name: 'content-prep', kind: 'script', skill: 'write-satellite-content', describe: PREP_SCRIPT + ' <network_id>' },
+  { name: 'content-writing', kind: 'batch', skill: WRITE_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
+  { name: 'content-finalize', kind: 'script', skill: 'write-satellite-content', describe: FINALIZE_SCRIPT + ' <network_id>' },
+  { name: 'content-verify', kind: 'gate', skill: CONTENT_GATE_SKILL, describe: VERIFY_SCRIPT + ' <network_id> <gate_handoff>; fault + repair round' },
+  { name: 'network-build', kind: 'script', skill: 'dev-render-satellite', describe: BUILD_SCRIPT + ' --network <network_id>' },
+  { name: 'review-prep', kind: 'script', skill: 'test-audit-satellite-network', describe: REVIEW_PREP_SCRIPT + ' <network_id>' },
+  { name: 'network-rendered-review', kind: 'batch', skill: REVIEW_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
+  { name: 'network-review-verify', kind: 'gate', skill: REVIEW_GATE_SKILL, describe: REVIEW_VERIFY_SCRIPT + ' <network_id> <gate_handoff>' },
+  { name: 'network-human-gate', kind: 'stop', skill: 'manual', describe: 'checkpoint; left pending, never approved or dispatched' },
+];
+
+function fail(message: string): never {
+  console.error('[run-satellite-live-replay] ' + message);
+  process.exit(1);
+}
+
+function argValue(args: string[], flag: string): string | null {
+  const index = args.indexOf(flag);
+  return index === -1 ? null : (args[index + 1] ?? null);
+}
+
+function writeJson(absPath: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, JSON.stringify(value, null, 2) + '\n');
+}
+
+function writeText(absPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, content);
+}
+
+function sha256File(absPath: string): string {
+  return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+}
+
+function sha256Text(content: string): string {
+  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function today(): string {
+  return nowIso().slice(0, 10);
+}
+
+function runGit(args: string[], cwd: string): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+}
+
+function repoRel(consumerRoot: string, absPath: string): string {
+  return '/' + path.relative(consumerRoot, absPath).split(path.sep).join('/');
+}
+
+interface SpawnResult { code: number; stdout: string; stderr: string }
+
+function spawnBun(argv: string[], cwd: string): SpawnResult {
+  const result = Bun.spawnSync([process.execPath, ...argv], {
+    cwd,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: process.env,
+  });
+  return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+
+function runBun(argv: string[], cwd: string, label: string): SpawnResult {
+  const result = spawnBun(argv, cwd);
+  if (result.code !== 0) {
+    throw new Error(label + ' failed (exit ' + result.code + '): ' + result.stderr.slice(0, 2000));
+  }
+  return result;
+}
+
+function runNpm(argv: string[], cwd: string, extraEnv: Record<string, string>): SpawnResult {
+  const result = Bun.spawnSync(['npm', ...argv], {
+    cwd,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: { ...process.env, ...extraEnv },
+  });
+  return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+
+// The consumer env replaces process.env before any launchSkillSession call:
+// the stripped names are deleted outright, the rest assigned (brief-1 handoff
+// note). All further subprocesses inherit it.
+function applyConsumerEnv(consumer: ReplayConsumer): void {
+  for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL']) {
+    delete process.env[key];
+  }
+  for (const [key, value] of Object.entries(consumer.env)) {
+    process.env[key] = value;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pins: model/effort read live from the consumer's SKILL.md frontmatter (N2)
+// ---------------------------------------------------------------------------
+
+function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
+  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
+  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const end = lines.findIndex((line, i) => i > 0 && line === '---');
+  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
+  const valueOf = (key: string): string => {
+    const line = head.find((l) => l.startsWith(key + ':'));
+    const value = line?.slice(key.length + 1).trim();
+    if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
+    return value;
+  };
+  return { model: valueOf('model'), effort: valueOf('effort') };
+}
+
+function slotPoolSize(consumerRoot: string): number {
+  const file = path.join(consumerRoot, SLOT_POOL_PATH);
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { size?: unknown };
+  if (typeof parsed.size !== 'number' || parsed.size < 1) throw new Error('batch slot pool unreadable: ' + file);
+  return parsed.size;
+}
+
+// ---------------------------------------------------------------------------
+// Consumer runtime paths
+// ---------------------------------------------------------------------------
+
+interface ConsumerPaths {
+  specRoot: string;
+  wsSpec: string;
+  wsOrchestrator: string;
+  handoffDir: string;
+  hookStateFile: string;
+  wsStatePath: string;
+  controlRoot: string;
+  artifactRoot: string;
+  configPath: string;
+  networkOut: string;
+}
+
+function consumerPaths(consumerRoot: string, networkId: string): ConsumerPaths {
+  const specRoot = path.join(consumerRoot, '.spec');
+  const wsSpec = path.join(specRoot, 'workspaces', WORKSPACE);
+  const wsOrchestrator = path.join(wsSpec, 'orchestrator');
+  return {
+    specRoot,
+    wsSpec,
+    wsOrchestrator,
+    handoffDir: path.join(wsOrchestrator, 'handoffs'),
+    hookStateFile: path.join(wsOrchestrator, '.hook-state.json'),
+    wsStatePath: path.join(wsOrchestrator, 'state.md'),
+    controlRoot: path.join(wsSpec, 'satellite-network', networkId),
+    artifactRoot: path.join(consumerRoot, 'seo', 'satellite-network', networkId),
+    configPath: path.join(wsSpec, 'satellite-network', networkId, 'satellite-network-config.json'),
+    networkOut: '/seo/satellite-network/' + networkId,
+  };
+}
+
+// Orchestrator state bootstrap: root state selects the named seo workspace
+// (admin-activate-workspace equivalent), workspace state plus handoffs dir
+// exist for enter-blueprint, and git automation is disabled so no
+// phase-advance commit signal ever fires inside the disposable consumer.
+function bootstrapWorkspaceState(paths: ConsumerPaths): void {
+  writeText(path.join(paths.specRoot, 'orchestrator', 'state.md'), '---\nworkspace: ' + WORKSPACE + '\n---\n');
+  writeText(path.join(paths.specRoot, 'orchestrator', 'git-config.yaml'), 'git_automation:\n  enabled: false\n');
+  fs.mkdirSync(paths.wsOrchestrator, { recursive: true });
+  fs.mkdirSync(paths.handoffDir, { recursive: true });
+}
+
+// Read phase + phase_entered_at straight off the workspace state frontmatter;
+// the state file is the machinery's own record.
+function readWorkspacePhase(paths: ConsumerPaths): { phase: string; enteredAt: number } {
+  const content = fs.readFileSync(paths.wsStatePath, 'utf8');
+  const phase = /^phase:\s*(\S+)\s*$/m.exec(content)?.[1];
+  const enteredAt = /^phase_entered_at:\s*(\d+)\s*$/m.exec(content)?.[1];
+  if (phase === undefined || enteredAt === undefined) {
+    throw new Error('workspace state missing phase or phase_entered_at: ' + paths.wsStatePath);
+  }
+  return { phase, enteredAt: Number(enteredAt) };
+}
+
+// ---------------------------------------------------------------------------
+// Hook-state writes the driver owns (in-process phases run no Skill lane, so
+// the dispatch records advance-phase --gate-handoff binds are written through
+// the same seam v2-close-order.test.ts uses: handoff file plus a
+// skill_dispatches entry keyed by the normalized handoff path).
+// ---------------------------------------------------------------------------
+
+function mergeHookState(hookStateFile: string, merge: (state: Record<string, unknown>) => void): void {
+  const state = fs.existsSync(hookStateFile)
+    ? (JSON.parse(fs.readFileSync(hookStateFile, 'utf8')) as Record<string, unknown>)
+    : {};
+  merge(state);
+  fs.mkdirSync(path.dirname(hookStateFile), { recursive: true });
+  fs.writeFileSync(hookStateFile, JSON.stringify(state, null, 2), 'utf8');
+}
+
+// batch-lane repair reads the worker's earlier log through the registry;
+// completed session logs sit on disk, so stale pending_log_reads just clear.
+function clearPendingLogReads(hookStateFile: string): void {
+  if (!fs.existsSync(hookStateFile)) return;
+  mergeHookState(hookStateFile, (state) => {
+    delete state.pending_log_reads;
+  });
+}
+
+function seedGateDispatchRecord(paths: ConsumerPaths, consumerRoot: string, seed: {
+  id: string;
+  skill: string;
+  handoffAbs: string;
+  logPathRel: string;
+  openedAt: number;
+  completedAt: number;
+}): void {
+  const key = repoRel(consumerRoot, seed.handoffAbs).slice(1); // .spec/... key form
+  mergeHookState(paths.hookStateFile, (state) => {
+    const records = (state.skill_dispatches ?? {}) as Record<string, unknown>;
+    records[key] = {
+      session_id: 'live-replay-driver',
+      tool_use_id: 'tu-' + seed.id,
+      skill: seed.skill,
+      handoff_path: repoRel(consumerRoot, seed.handoffAbs),
+      log_path: seed.logPathRel,
+      window_key: key,
+      opened_at: seed.openedAt,
+      completed_at: seed.completedAt,
+    };
+    state.skill_dispatches = records;
+  });
+}
+
+function enterBlueprint(consumerRoot: string, networkId: string): void {
+  runBun([ENTER_BLUEPRINT, BLUEPRINT, '--bind', 'network_id=' + networkId], consumerRoot, 'enter-blueprint');
+}
+
+// Ordinary phases close on their completion via the same advancePhase() the
+// posttool hook calls; the driver runs it in a consumer-cwd subprocess so the
+// consumer's own hook modules resolve its own .spec state.
+function advanceOrdinary(consumerRoot: string, from: string, to: string): void {
+  const code =
+    "const m=await import(" + JSON.stringify('file://' + path.join(consumerRoot, HOOK_STATE_MODULE)) + ");" +
+    "const r=m.advancePhase();process.stdout.write(JSON.stringify(r));" +
+    "if(r.status!=='advanced')process.exit(1);";
+  const result = runBun(['-e', code], consumerRoot, 'advancePhase ' + from);
+  const lastLine = result.stdout.trim().split('\n').pop() ?? '';
+  const parsed = JSON.parse(lastLine) as { status: string; to?: string };
+  if (parsed.to !== to) {
+    throw new Error('advancePhase ' + from + ' advanced to ' + String(parsed.to) + ', expected ' + to);
+  }
+}
+
+function advanceChecked(consumerRoot: string, from: string, flag: '--manifest' | '--gate-handoff', arg: string, to: string): void {
+  const result = runBun([ADVANCE_PHASE, '--from', from, flag, arg], consumerRoot, 'advance-phase ' + from);
+  const line = result.stdout.trim().split('\n').pop() ?? '';
+  if (!line.includes(from + ' -> ' + to)) {
+    throw new Error('advance-phase ' + from + ' reported ' + JSON.stringify(line) + ', expected -> ' + to);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fault target: first depth-2 page of the first site in config order
+// ---------------------------------------------------------------------------
+
+interface FaultTarget {
+  page_id: string;
+  site_id: string;
+  slug: string;
+  url_path: string;
+  sentence: string;
+}
+
+function sitemapPages(artifactRoot: string, siteId: string): { slug: string; url_path: string; depth: number }[] {
+  const file = path.join(artifactRoot, siteId, '03-ia', 'sitemap.json');
+  if (!fs.existsSync(file)) throw new Error('sitemap missing: ' + file);
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { pages?: unknown };
+  if (!Array.isArray(parsed.pages)) throw new Error('sitemap has no pages array: ' + file);
+  return parsed.pages as { slug: string; url_path: string; depth: number }[];
+}
+
+function pickFaultTarget(paths: ConsumerPaths): FaultTarget {
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as { sites: { site_id: string }[] };
+  for (const site of config.sites) {
+    const file = path.join(paths.artifactRoot, site.site_id, '03-ia', 'sitemap.json');
+    if (!fs.existsSync(file)) continue;
+    const depth2 = sitemapPages(paths.artifactRoot, site.site_id).find((page) => page.depth === 2);
+    if (depth2 !== undefined) {
+      return { page_id: site.site_id + '/' + depth2.slug, site_id: site.site_id, slug: depth2.slug, url_path: depth2.url_path, sentence: MUTATION_LINE };
+    }
+  }
+  throw new Error('no depth-2 page in any planned sitemap under ' + paths.artifactRoot);
+}
+
+// Replace the first sentence of the first body paragraph (skipping
+// frontmatter and headings) with the fault sentence. The sentence carries
+// meta-jargon prohibitions (SERP, conversion funnel) plus a capitalized run
+// verify-network.ts flags unknown_proper_noun -> kind paragraphs, so the
+// repair worker rewrites the paragraph and the rerun rebinds body_sha256.
+function plantFault(paths: ConsumerPaths, target: FaultTarget): { before_sha256: string; after_sha256: string; rel: string } {
+  const rel = target.site_id + '/04-content/pages/' + target.slug + '.md';
+  const abs = path.join(paths.artifactRoot, rel);
+  if (!fs.existsSync(abs)) throw new Error('fault page missing on disk: ' + abs);
+  const before = fs.readFileSync(abs, 'utf8');
+  const body = before.startsWith('---') ? before.slice(before.indexOf('\n---', 3) + 4) : before;
+  const paragraphs = body.split(/\n\s*\n/);
+  const index = paragraphs.findIndex((p) => {
+    const t = p.trim();
+    return t !== '' && !t.startsWith('#') && /[.!?](\s|$)/.test(t);
+  });
+  if (index === -1) throw new Error('no replaceable sentence found in ' + rel);
+  // Insert the fault sentence ahead of the paragraph's first sentence.
+  paragraphs[index] = paragraphs[index].replace(/^(\s*)/, '$1' + target.sentence + ' ');
+  const mutated = before.slice(0, before.length - body.length) + paragraphs.join('\n\n');
+  if (mutated === before) throw new Error('sentence replacement produced no change in ' + rel);
+  fs.writeFileSync(abs, mutated);
+  return { before_sha256: sha256Text(before), after_sha256: sha256File(abs), rel };
+}
+
+// ---------------------------------------------------------------------------
+// Sessions
+// ---------------------------------------------------------------------------
+
+function skillPrompt(skill: string, args: string): string {
+  return 'Invoke the Skill tool with skill "' + skill + '" and args "' + args + '". Then stop.';
+}
+
+// Slot sessions: meta-batch-slot-N renders the worker named in the batch
+// handoff; claude -p serializes in-session Skill calls, so genuine overlap
+// needs one launcher process per slot (batch-lane-trace precedent).
+async function runBatchPhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  phaseName: string,
+  handoffDirAbs: string,
+  manifestRel: string,
+  closeTo: string,
+  events: PhaseEvent[],
+  sessions: SessionRecord[],
+): Promise<void> {
+  const handoffFiles = fs.existsSync(handoffDirAbs)
+    ? fs.readdirSync(handoffDirAbs).filter((f) => f.endsWith('.json')).sort()
+    : [];
+  if (handoffFiles.length === 0) {
+    throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
+  }
+  const poolSize = slotPoolSize(consumer.root);
+  const launched = Math.min(handoffFiles.length, poolSize);
+  const launches = handoffFiles.slice(0, launched).map((file, i) => {
+    const slot = 'meta-batch-slot-' + (i + 1);
+    const pin = readPinnedTier(consumer.root, slot);
+    return launchSkillSession({
+      consumer: consumer.root,
+      prompt: skillPrompt(slot, repoRel(consumer.root, path.join(handoffDirAbs, file))),
+      model: pin.model,
+      effort: pin.effort,
+    });
+  });
+  const records = await Promise.all(launches);
+  sessions.push(...records);
+  records.forEach((record, i) => {
+    const slot = 'meta-batch-slot-' + (i + 1);
+    const dispatch = record.dispatches.find((d) => d.skill === slot);
+    if (!dispatch) {
+      throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
+    }
+    events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
+  });
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(consumer.root, phaseName, '--manifest', manifestRel, closeTo);
+  // Exactly one completed per phase: the per-slot dispatches above stay in
+  // sessions[].dispatches, so the completed sequence equals the manifest prefix.
+  const lastStopped = records
+    .map((record) => record.dispatches.map((d) => d.stopped_at).sort().pop() ?? '')
+    .sort()
+    .pop() ?? nowIso();
+  const lastToolUse = records[records.length - 1].dispatches
+    .map((d) => d.tool_use_id)
+    .sort()
+    .pop() ?? 'batch:' + phaseName;
+  events.push({ phase: phaseName, event: 'completed', at: lastStopped, tool_use_id: lastToolUse });
+}
+
+// One repair batch inside a gate phase: same slot session path, no advance
+// (the gate phase stays open until the rerun gate handoff closes it).
+async function runRepairSession(
+  consumer: ReplayConsumer,
+  phaseName: string,
+  handoffAbs: string,
+  events: PhaseEvent[],
+  sessions: SessionRecord[],
+): Promise<void> {
+  const slot = 'meta-batch-slot-1';
+  const pin = readPinnedTier(consumer.root, slot);
+  const record = await launchSkillSession({
+    consumer: consumer.root,
+    prompt: skillPrompt(slot, repoRel(consumer.root, handoffAbs)),
+    model: pin.model,
+    effort: pin.effort,
+  });
+  sessions.push(record);
+  const dispatch = record.dispatches.find((d) => d.skill === slot);
+  if (!dispatch) throw new Error(phaseName + ' repair: no ' + slot + ' dispatch captured');
+  // Sub-dispatch of the open gate phase: dispatched only. The phase's single
+  // completed lands when the rerun gate closes the phase.
+  events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
+}
+
+// ---------------------------------------------------------------------------
+// Gate runs: in-process gate script + seeded completion record for
+// advance-phase --gate-handoff.
+// ---------------------------------------------------------------------------
+
+interface GateRun {
+  id: string;
+  handoffRel: string;
+  handoffAbs: string;
+  repairsPath: string;
+  logRel: string;
+  toolUseId: string;
+  repairUnitIds: string[];
+}
+
+function readEnvelope(repairsPath: string): { repairs?: { unit_id?: unknown }[] } {
+  return JSON.parse(fs.readFileSync(repairsPath, 'utf8')) as { repairs?: { unit_id?: unknown }[] };
+}
+
+function runGatePhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  input: {
+    networkId: string;
+    phaseName: string;
+    gateSkill: string;
+    gateScript: string;
+    gateId: string;
+    // where the script drops its own output (script-specific)
+    scriptRepairsAbs: string;
+    scriptLogRel: string | null; // null => verify-network.ts writes no file
+    // receipt-stable copies for the gate record
+    receiptRepairsAbs: string;
+    receiptLogRel: string;
+  },
+  events: PhaseEvent[],
+): GateRun {
+  const { enteredAt } = readWorkspacePhase(paths);
+  const toolUseId = 'tu-' + input.gateId;
+  const handoffAbs = path.join(paths.handoffDir, input.gateId + '.json');
+  const handoffRel = repoRel(consumer.root, handoffAbs);
+  writeJson(handoffAbs, {
+    $schema: 'handoff-v1',
+    id: input.gateId,
+    skill: input.gateSkill,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: input.phaseName,
+    inputs: {
+      mode: 'verify',
+      network_id: input.networkId,
+      network_root: paths.networkOut,
+    },
+    verified_inputs: ['network_root'],
+    outputs: {
+      report_dir: repoRel(consumer.root, path.dirname(input.scriptRepairsAbs)),
+      log_path: input.receiptLogRel,
+    },
+    user_confirmation: { proceed: true },
+  });
+  const openedAt = Math.max(Date.now(), enteredAt + 1);
+  events.push({ phase: input.phaseName, event: 'dispatched', at: nowIso(), tool_use_id: toolUseId });
+  const run = spawnBun([input.gateScript, input.networkId, handoffAbs], consumer.root);
+  const completedAt = Date.now();
+  if (run.code !== 0) {
+    // A crashed gate is still a completed record attempt that failed: leave a
+    // driver log so repair-side log checks have a stable path.
+    writeJson(path.join(consumer.root, input.receiptLogRel.slice(1)), {
+      status: 'failed', gate: input.phaseName, gate_handoff_id: input.gateId, error: run.stderr.slice(0, 500),
+    });
+    events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: toolUseId });
+    throw new Error(input.phaseName + ' gate ' + input.gateId + ' exited ' + run.code + ': ' + run.stderr.slice(0, 1500));
+  }
+  if (!fs.existsSync(input.scriptRepairsAbs)) {
+    events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: toolUseId });
+    throw new Error(input.phaseName + ' gate ' + input.gateId + ' wrote no repairs.json at ' + input.scriptRepairsAbs);
+  }
+  // Preserve this run's repairs list before a later gate run can overwrite the
+  // same script-fixed path; the receipt binds the stable copy's hash.
+  fs.mkdirSync(path.dirname(input.receiptRepairsAbs), { recursive: true });
+  fs.copyFileSync(input.scriptRepairsAbs, input.receiptRepairsAbs);
+  const scriptLogAbs = input.scriptLogRel === null ? null : path.join(consumer.root, input.scriptLogRel.slice(1));
+  const receiptLogAbs = path.join(consumer.root, input.receiptLogRel.slice(1));
+  if (scriptLogAbs !== null && fs.existsSync(scriptLogAbs)) {
+    if (scriptLogAbs !== receiptLogAbs) {
+      fs.mkdirSync(path.dirname(receiptLogAbs), { recursive: true });
+      fs.copyFileSync(scriptLogAbs, receiptLogAbs);
+    }
+  } else {
+    writeJson(receiptLogAbs, {
+      status: 'completed',
+      gate: input.phaseName,
+      gate_handoff_id: input.gateId,
+      repairs: (readEnvelope(input.scriptRepairsAbs).repairs ?? []).length,
+    });
+  }
+  seedGateDispatchRecord(paths, consumer.root, {
+    id: input.gateId, skill: input.gateSkill, handoffAbs,
+    logPathRel: input.receiptLogRel, openedAt, completedAt,
+  });
+  const repairUnitIds = (readEnvelope(input.scriptRepairsAbs).repairs ?? []).map((r) => String(r.unit_id));
+  return {
+    id: input.gateId,
+    handoffRel,
+    handoffAbs,
+    repairsPath: input.receiptRepairsAbs,
+    logRel: input.receiptLogRel,
+    toolUseId,
+    repairUnitIds,
+  };
+}
+
+function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
+  return {
+    gate_handoff_id: run.id,
+    repairs_path: run.repairsPath,
+    repairs_sha256: sha256File(run.repairsPath),
+    repair_unit_ids: run.repairUnitIds,
+    accepted,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Deterministic chain shared by --print-plan and the live run: init plus the
+// two research finalizers the research session would run against the seeded
+// recorded observations (build-pools --check exits 3 EMPTY without frozen
+// pools), then network-plan. None of these open a session or leave the
+// loopback-free bun subprocess; the trap preload still guards any fetch to
+// api.anthropic.com.
+// ---------------------------------------------------------------------------
+
+function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): void {
+  const outDir = path.join(paths.artifactRoot, '00-network');
+  const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
+  if (poolsCheck.code !== 0) {
+    // EMPTY or FROZEN_POOLS_INVALID (partial fixture seed): the producer run
+    // is the resolution the research session would take.
+    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(outDir, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
+  }
+  const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');
+  fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
+  fs.copyFileSync(path.join(outDir, 'operator-ranking.json'), rankingScratch);
+  runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(outDir, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
+}
+
+function runInit(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: string, fixedNow?: string): void {
+  runBun([INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init');
+}
+
+function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: string): void {
+  runBun([PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'network-plan');
+}
+
+// ---------------------------------------------------------------------------
+// Sites JSON for the E2E env contract (brief-2 section 4)
+// ---------------------------------------------------------------------------
+
+function writeSitesJson(paths: ConsumerPaths, evidenceDir: string): string {
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as { sites: { site_id: string }[] };
+  const sites = config.sites.map((site) => {
+    const depth2 = sitemapPages(paths.artifactRoot, site.site_id).find((page) => page.depth === 2);
+    if (depth2 === undefined) throw new Error('site ' + site.site_id + ' has no depth-2 page for the E2E sites contract');
+    return {
+      site_id: site.site_id,
+      dist_dir: path.join(paths.artifactRoot, site.site_id, '07-build', 'dist'),
+      depth2_path: depth2.url_path,
+    };
+  });
+  const sitesPath = path.join(evidenceDir, 'sites.json');
+  writeJson(sitesPath, { sites, status_html: path.join(paths.artifactRoot, 'STATUS.html') });
+  return sitesPath;
+}
+
+// ---------------------------------------------------------------------------
+// Plan printing
+// ---------------------------------------------------------------------------
+
+function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: string, evidenceDir: string): void {
+  buildResearchOutputs(scratch, paths);
+  runInit(scratch, paths, networkId, '2026-05-10T00:00:00.000Z');
+  runPlan(scratch, paths, '2026-05-10T00:00:00.000Z');
+  const target = pickFaultTarget(paths);
+  const out: string[] = [];
+  out.push('satellite-live-replay plan');
+  out.push('evidence-dir: ' + evidenceDir);
+  out.push('fault: page_id=' + target.page_id + ' url_path=' + target.url_path + ' sentence=' + JSON.stringify(target.sentence));
+  out.push('phases (' + PHASES.length + ' routed):');
+  PHASES.forEach((phase, index) => {
+    const seq = String(index + 1).padStart(2, '0');
+    let line = '  ' + seq + ' ' + phase.name.padEnd(24) + phase.kind.padEnd(8) + ' skill=' + phase.skill.padEnd(28) + ' ' + phase.describe;
+    if (phase.kind === 'session' || phase.kind === 'batch') {
+      const pin = readPinnedTier(scratch.root, phase.kind === 'batch' ? 'meta-batch-slot-1' : phase.skill);
+      line += ' [model=' + pin.model + ' effort=' + pin.effort + ']';
+    }
+    out.push(line);
+  });
+  process.stdout.write(out.join('\n') + '\n');
+}
+
+// ---------------------------------------------------------------------------
+// The run
+// ---------------------------------------------------------------------------
+
+async function runReplay(evidenceDir: string): Promise<void> {
+  const consumer = await createReplayConsumer(evidenceDir);
+  applyConsumerEnv(consumer);
+
+  const { network_id: networkId } = await seedFixtureNetwork(consumer);
+  const paths = consumerPaths(consumer.root, networkId);
+  bootstrapWorkspaceState(paths);
+  enterBlueprint(consumer.root, networkId);
+
+  const sessions: SessionRecord[] = [];
+  const gates: GateRecord[] = [];
+  const events: PhaseEvent[] = [];
+  const emit = (phase: string, event: PhaseEvent['event'], toolUseId: string): void => {
+    events.push({ phase, event, at: nowIso(), tool_use_id: toolUseId });
+  };
+  const markFailed = (phase: string, toolUseId: string): void => {
+    if (events[events.length - 1]?.event === 'failed') return;
+    emit(phase, 'failed', toolUseId);
+  };
+  const scriptPhase = (phase: RoutedPhase, argv: string[], to: string, runId: string): void => {
+    const toolUseId = 'script:' + phase.name + ':' + runId;
+    try {
+      emit(phase.name, 'dispatched', toolUseId);
+      runBun(argv, consumer.root, phase.name);
+      emit(phase.name, 'completed', toolUseId);
+      advanceOrdinary(consumer.root, phase.name, to);
+    } catch (error) {
+      markFailed(phase.name, toolUseId);
+      throw error;
+    }
+  };
+
+  // foundation-init: deterministic scaffold, then the ordinary advance.
+  try {
+    emit('foundation-init', 'dispatched', 'script:foundation-init:run1');
+    runInit(consumer, paths, networkId);
+    emit('foundation-init', 'completed', 'script:foundation-init:run1');
+    advanceOrdinary(consumer.root, 'foundation-init', 'network-research');
+  } catch (error) {
+    markFailed('foundation-init', 'script:foundation-init:run1');
+    throw error;
+  }
+
+  // network-research: real judgment session; posttool completion auto-advances.
+  const researchPin = readPinnedTier(consumer.root, RESEARCH_SKILL);
+  const researchHandoffAbs = path.join(paths.handoffDir, 'live-network-research-1.json');
+  const researchLogRel = repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-live-network-research.md'));
+  writeJson(researchHandoffAbs, {
+    $schema: 'handoff-v1',
+    id: 'live-network-research-1',
+    skill: RESEARCH_SKILL,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: 'network-research',
+    session_run: { model: researchPin.model, effort: researchPin.effort },
+    inputs: {
+      network_config_path: repoRel(consumer.root, paths.configPath),
+      output_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
+      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.artifactRoot, '00-network', 'operator-ranking.json'), 'utf8')) as unknown,
+    },
+    verified_inputs: ['network_config_path', 'output_path'],
+    outputs: {
+      deliverable_dir: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
+      log_path: researchLogRel,
+    },
+  });
+  try {
+    const record = await launchSkillSession({
+      consumer: consumer.root,
+      prompt: skillPrompt(RESEARCH_SKILL, repoRel(consumer.root, researchHandoffAbs)),
+      model: researchPin.model,
+      effort: researchPin.effort,
+    });
+    sessions.push(record);
+    const dispatch = record.dispatches.find((d) => d.skill === RESEARCH_SKILL);
+    if (!dispatch) throw new Error('network-research: no ' + RESEARCH_SKILL + ' dispatch captured');
+    emit('network-research', 'dispatched', dispatch.tool_use_id);
+    emit('network-research', 'completed', dispatch.tool_use_id);
+  } catch (error) {
+    markFailed('network-research', 'session:network-research');
+    throw error;
+  }
+  const afterResearch = readWorkspacePhase(paths);
+  if (afterResearch.phase !== 'network-plan') {
+    throw new Error('network-research completion did not advance to network-plan (state says ' + afterResearch.phase + ')');
+  }
+  clearPendingLogReads(paths.hookStateFile);
+
+  scriptPhase(PHASES[2], [PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'content-prep', 'run1');
+  scriptPhase(PHASES[3], [PREP_SCRIPT, networkId], 'content-writing', 'run1');
+
+  // content-writing: one session per batch slot, then the manifest close.
+  try {
+    await runBatchPhase(
+      consumer,
+      paths,
+      'content-writing',
+      path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
+      paths.networkOut + '/' + CONTENT_MANIFEST,
+      'content-finalize',
+      events,
+      sessions,
+    );
+  } catch (error) {
+    markFailed('content-writing', 'batch:content-writing');
+    throw error;
+  }
+
+  scriptPhase(PHASES[5], [FINALIZE_SCRIPT, networkId], 'content-verify', 'run1');
+
+  // Chromium is needed by review-prep's real page captures; install before the
+  // first browser use, not at session start.
+  const install = runNpm(['exec', '--', 'playwright', 'install', 'chromium'], consumer.root, {});
+  if (install.code !== 0) {
+    throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));
+  }
+
+  // content-verify: plant the fault, failed gate, one-page repair batch,
+  // finalize rerun, accepted gate.
+  let fault: SatelliteReplayExtension['fault'];
+  try {
+    const target = pickFaultTarget(paths);
+    const planted = plantFault(paths, target);
+    fault = { page_id: target.page_id, before_sha256: planted.before_sha256, after_sha256: planted.after_sha256 };
+
+    const reviewDir = path.join(paths.controlRoot, 'content-verify');
+    const failedGate = runGatePhase(consumer, paths, {
+      networkId,
+      phaseName: 'content-verify',
+      gateSkill: CONTENT_GATE_SKILL,
+      gateScript: VERIFY_SCRIPT,
+      gateId: 'content-verify-gate-1',
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: null,
+      receiptRepairsAbs: path.join(reviewDir, 'repairs.failed.content-verify-gate-1.json'),
+      receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-1.log.json')),
+    }, events);
+    if (failedGate.repairUnitIds.length !== 1 || failedGate.repairUnitIds[0] !== target.page_id) {
+      throw new Error('fault gate expected one repair for ' + target.page_id + ', got ' + JSON.stringify(failedGate.repairUnitIds));
+    }
+    emit('content-verify', 'failed', failedGate.toolUseId);
+    gates.push(gateReceipt(failedGate, false));
+
+    // The repair lane resolves the content writer's earlier log through the
+    // root-scoped content log dir; batch-lane repair errors when it is absent.
+    fs.mkdirSync(path.join(consumer.root, CONTENT_LOG_DIR), { recursive: true });
+    const repairOut = runBun([
+      BATCH_LANE, 'repair',
+      repoRel(consumer.root, failedGate.repairsPath),
+      path.join(paths.controlRoot, 'content-handoffs', 'round-2'),
+      'content-' + networkId,
+      '2',
+      path.join(paths.controlRoot, 'content-handoffs', 'round-1', 'objective.md'),
+      path.join(consumer.root, CONTENT_LOG_DIR),
+      'content-writing',
+      WRITE_BATCH_SKILL,
+      repoRel(consumer.root, failedGate.handoffAbs),
+    ], consumer.root, 'batch-lane repair');
+    const repairFiles = repairOut.stdout.split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /\.json \d+$/.test(line))
+      .map((line) => line.slice(0, line.lastIndexOf(' ')));
+    if (repairFiles.length !== 1) {
+      throw new Error('batch-lane repair emitted ' + repairFiles.length + ' handoffs, expected 1: ' + repairOut.stdout);
+    }
+    const repairDoc = JSON.parse(fs.readFileSync(repairFiles[0], 'utf8')) as { work?: { items?: { unit_id?: unknown }[] } };
+    const repairUnits = (repairDoc.work?.items ?? []).map((item) => String(item.unit_id));
+    if (repairUnits.length !== 1 || repairUnits[0] !== target.page_id) {
+      throw new Error('repair batch holds ' + JSON.stringify(repairUnits) + ', expected only ' + target.page_id);
+    }
+    await runRepairSession(consumer, 'content-verify', repairFiles[0], events, sessions);
+
+    emit('content-verify', 'dispatched', 'script:content-finalize:run2');
+    runBun([FINALIZE_SCRIPT, networkId], consumer.root, 'content-finalize rerun');
+
+    const acceptedGate = runGatePhase(consumer, paths, {
+      networkId,
+      phaseName: 'content-verify',
+      gateSkill: CONTENT_GATE_SKILL,
+      gateScript: VERIFY_SCRIPT,
+      gateId: 'content-verify-gate-2',
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: null,
+      receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-2.json'),
+      receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-2.log.json')),
+    }, events);
+    if (acceptedGate.repairUnitIds.length !== 0) {
+      throw new Error('verify rerun did not accept: ' + JSON.stringify(acceptedGate.repairUnitIds));
+    }
+    const pageAbs = path.join(paths.artifactRoot, planted.rel);
+    if (fs.readFileSync(pageAbs, 'utf8').includes(target.sentence)) {
+      throw new Error('faulted sentence survived the repair round in ' + planted.rel);
+    }
+    emit('content-verify', 'completed', acceptedGate.toolUseId);
+    gates.push(gateReceipt(acceptedGate, true));
+    clearPendingLogReads(paths.hookStateFile);
+    advanceChecked(consumer.root, 'content-verify', '--gate-handoff', acceptedGate.handoffRel, 'network-build');
+  } catch (error) {
+    markFailed('content-verify', 'phase:content-verify');
+    throw error;
+  }
+
+  scriptPhase(PHASES[7], [BUILD_SCRIPT, '--network', networkId], 'review-prep', 'run1');
+  scriptPhase(PHASES[8], [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
+
+  try {
+    await runBatchPhase(
+      consumer,
+      paths,
+      'network-rendered-review',
+      path.join(paths.artifactRoot, '08-review', 'handoffs'),
+      paths.networkOut + '/' + REVIEW_MANIFEST,
+      'network-review-verify',
+      events,
+      sessions,
+    );
+  } catch (error) {
+    markFailed('network-rendered-review', 'batch:network-rendered-review');
+    throw error;
+  }
+
+  // network-review-verify: one accepted gate run closes the phase; the next
+  // phase (network-human-gate, actor user) stays pending and is never entered.
+  try {
+    const gate = runGatePhase(consumer, paths, {
+      networkId,
+      phaseName: 'network-review-verify',
+      gateSkill: REVIEW_GATE_SKILL,
+      gateScript: REVIEW_VERIFY_SCRIPT,
+      gateId: 'network-review-verify-gate-1',
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: repoRel(consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
+      receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
+      receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
+    }, events);
+    if (gate.repairUnitIds.length !== 0) {
+      emit('network-review-verify', 'failed', gate.toolUseId);
+      throw new Error('network-review-verify did not accept: ' + JSON.stringify(gate.repairUnitIds));
+    }
+    emit('network-review-verify', 'completed', gate.toolUseId);
+    gates.push(gateReceipt(gate, true));
+    clearPendingLogReads(paths.hookStateFile);
+    advanceChecked(consumer.root, 'network-review-verify', '--gate-handoff', gate.handoffRel, 'network-human-gate');
+  } catch (error) {
+    markFailed('network-review-verify', 'phase:network-review-verify');
+    throw error;
+  }
+
+  const atGate = readWorkspacePhase(paths);
+  if (atGate.phase !== 'network-human-gate') {
+    throw new Error('run must stop at pending network-human-gate; state says ' + atGate.phase);
+  }
+
+  // Trap audit before invoking the E2E: zero hits is the pass state; a hit
+  // means a paid API call left a bun subprocess and the run is invalid.
+  const trapHits = await readTrapHits(consumer);
+  if (trapHits.length > 0) {
+    throw new Error('fetch trap recorded ' + trapHits.length + ' api.anthropic.com hit(s): ' + JSON.stringify(trapHits));
+  }
+
+  // E2E in the consumer (section-4 env contract); --output traces land under
+  // <evidence>/e2e. Missing script or non-zero exit fails the run.
+  const packageJson = JSON.parse(fs.readFileSync(path.join(consumer.root, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
+  if (typeof packageJson.scripts?.[E2E_SCRIPT_NAME] !== 'string') {
+    throw new Error('consumer package.json has no ' + E2E_SCRIPT_NAME + ' script (brief-4 package script must land before the run)');
+  }
+  const sitesJson = writeSitesJson(paths, evidenceDir);
+  const e2e = runNpm(['run', E2E_SCRIPT_NAME], consumer.root, {
+    SATELLITE_REPLAY_EVIDENCE_DIR: evidenceDir,
+    SATELLITE_REPLAY_SITES_JSON: sitesJson,
+  });
+  if (e2e.code !== 0) {
+    throw new Error(E2E_SCRIPT_NAME + ' failed (exit ' + e2e.code + '): ' + e2e.stderr.slice(-1500));
+  }
+
+  const extension: SatelliteReplayExtension = {
+    phase_events: events,
+    fault,
+    tracked_bytes: consumer.tracked_bytes,
+  };
+  const receipt: TraceReceipt<SatelliteReplayExtension> = {
+    label: 'live',
+    source_revision: consumer.revision,
+    sessions,
+    gates,
+    extension,
+  };
+  const receiptPath = path.join(evidenceDir, 'receipt.json');
+  writeJson(receiptPath, receipt);
+  console.log('evidence: ' + evidenceDir);
+  console.log('consumer: ' + consumer.root);
+  console.log('receipt: ' + receiptPath);
+  console.log('sessions: ' + sessions.length + ' gates: ' + gates.length + ' events: ' + events.length);
+  console.log('fault: ' + fault.page_id + ' (gate named only this page; repair accepted repairs:[])');
+  console.log('stopped: network-human-gate pending; per-site-domain-purchase never entered');
+}
+
+// ---------------------------------------------------------------------------
+// Entry
+// ---------------------------------------------------------------------------
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(USAGE + '\n');
+    return;
+  }
+  const printPlanFlag = args.includes('--print-plan');
+  const evidenceArg = argValue(args, '--evidence-dir');
+  const unknown = args.filter((a) => a.startsWith('-') && a !== '--evidence-dir' && a !== '--print-plan');
+  if (unknown.length > 0) fail('unknown flag(s): ' + unknown.join(' ') + '\n' + USAGE);
+
+  const head = runGit(['rev-parse', 'HEAD'], ROOT);
+  const evidenceDir = path.resolve(evidenceArg ?? path.join(ROOT, '.temp', 'satellite-live-replay', head));
+
+  try {
+    if (printPlanFlag) {
+      const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-live-replay-plan-'));
+      const scratch = await createReplayConsumer(scratchDir);
+      applyConsumerEnv(scratch);
+      const { network_id: networkId } = await seedFixtureNetwork(scratch);
+      printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
+      return;
+    }
+    await runReplay(evidenceDir);
+  } catch (error) {
+    if (error instanceof DirtyWorktreeError) {
+      console.error('[run-satellite-live-replay] ' + error.message);
+      process.exit(2);
+    }
+    throw error;
+  }
+}
+
+if (import.meta.main) {
+  main().catch((error) => {
+    if (error instanceof DirtyWorktreeError) {
+      console.error('[run-satellite-live-replay] ' + error.message);
+      process.exit(2);
+    }
+    console.error('[run-satellite-live-replay] FAILED: ' + ((error as Error).stack ?? String(error)));
+    process.exit(1);
+  });
+}

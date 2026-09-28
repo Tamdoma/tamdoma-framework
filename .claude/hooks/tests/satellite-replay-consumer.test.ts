@@ -1,0 +1,220 @@
+/**
+ * satellite-replay-consumer test
+ *
+ * Proves the live-replay consumer lib against scratch repos under os.tmpdir()
+ * (never the worktree):
+ * - dirty source tree -> stable 'dirty-worktree' error naming the status lines
+ * - clean tree -> consumer holds HEAD's bytes, tracked_bytes sha256 equal the
+ *   HEAD blobs, and install ran as 'bun install --frozen-lockfile' (PATH shim
+ *   logs argv; no network install)
+ * - env carries the trap preload, no ANTHROPIC_API_KEY, no launcher vars
+ * - trap blocks fetch to api.anthropic.com (logged), ignores refused localhost
+ * - seedFixtureNetwork writes config + 00-network inputs; readTrapHits parses
+ */
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, expect, test } from 'bun:test';
+import { execFileSync } from 'child_process';
+import {
+  createReplayConsumer,
+  seedFixtureNetwork,
+  readTrapHits,
+  type ReplayConsumer,
+} from '../../workflow/scripts/lib/satellite-replay-consumer';
+import type { SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+
+const repoRoot = path.resolve(import.meta.dir, '..', '..', '..');
+const FIXTURE_ROOT = path.join(
+  repoRoot,
+  '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network',
+);
+const INJECTOR_NEEDLE = '$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts';
+const BACKTICK = String.fromCharCode(96);
+
+const cleanupPaths: string[] = [];
+
+afterAll(() => {
+  for (const p of cleanupPaths) fs.rmSync(p, { recursive: true, force: true });
+});
+
+function tmpdir(prefix: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  cleanupPaths.push(dir);
+  return dir;
+}
+
+function git(args: string[], cwd: string): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+}
+
+function sha256File(absPath: string): string {
+  return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+}
+
+function makeSourceRepo(): string {
+  const src = tmpdir('replay-src-');
+  git(['init', '-q'], src);
+  fs.writeFileSync(path.join(src, 'package.json'), JSON.stringify({ name: 'scratch-consumer', version: '0.0.0' }) + '\n');
+  fs.writeFileSync(path.join(src, 'bun.lock'), '{"lockfileVersion":1,"packages":{}}\n');
+  const skillDir = path.join(src, '.claude', 'skills', 'meta-test-skill');
+  fs.mkdirSync(skillDir, { recursive: true });
+  const injectorLine = '!' + BACKTICK + INJECTOR_NEEDLE + ' meta-test-skill "$ARGUMENTS"' + BACKTICK;
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '---\nname: meta-test-skill\n---\n' + injectorLine + '\n');
+  git(['add', '-A'], src);
+  git(['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'], src);
+  return src;
+}
+
+function makeBunShim(): { binDir: string; logPath: string } {
+  const dir = tmpdir('replay-bun-shim-');
+  const binDir = path.join(dir, 'bin');
+  const logPath = path.join(dir, 'argv.log');
+  fs.mkdirSync(binDir, { recursive: true });
+  const shim = path.join(binDir, 'bun');
+  fs.writeFileSync(shim, '#!/bin/sh\necho "$*" >> "' + logPath + '"\nexit 0\n');
+  fs.chmodSync(shim, 0o755);
+  return { binDir, logPath };
+}
+
+async function makeCleanConsumer(): Promise<{ consumer: ReplayConsumer; src: string; shim: { binDir: string; logPath: string } }> {
+  const src = makeSourceRepo();
+  const shim = makeBunShim();
+  const evidence = tmpdir('replay-evidence-');
+  const consumer = await createReplayConsumer(evidence, {
+    root: src,
+    env: {
+      ...process.env,
+      PATH: shim.binDir + path.delimiter + process.env.PATH,
+      ANTHROPIC_API_KEY: 'sk-ant-test',
+      CLAUDE_PROJECT_DIR: '/wrong',
+      TAMDOMA_TEST_SPEC_ROOT: '/wrong',
+      CLAUDE_CODE_EFFORT_LEVEL: 'low',
+    },
+  });
+  return { consumer, src, shim };
+}
+
+test('dirty worktree throws stable dirty-worktree error naming status lines', async () => {
+  const src = makeSourceRepo();
+  fs.writeFileSync(path.join(src, 'dirty.txt'), 'uncommitted\n');
+  fs.writeFileSync(path.join(src, 'package.json'), '{"name":"mutated"}\n');
+  const evidence = tmpdir('replay-evidence-');
+  let thrown: Error | null = null;
+  try {
+    await createReplayConsumer(evidence, { root: src });
+  } catch (error) {
+    thrown = error as Error;
+  }
+  expect(thrown).not.toBeNull();
+  expect(thrown!.name).toBe('dirty-worktree');
+  expect(thrown!.message).toContain('dirty-worktree');
+  expect(thrown!.message).toContain('dirty.txt');
+  expect(thrown!.message).toContain('package.json');
+});
+
+test('clean tree materializes HEAD bytes; install ran frozen via PATH shim', async () => {
+  const { consumer, src, shim } = await makeCleanConsumer();
+  const head = git(['rev-parse', 'HEAD'], src);
+  expect(consumer.revision).toBe(head);
+  for (const rel of ['package.json', 'bun.lock']) {
+    const headBlob = git(['show', 'HEAD:' + rel], src);
+    expect(fs.readFileSync(path.join(consumer.root, rel), 'utf8').trim()).toBe(headBlob);
+  }
+  expect(consumer.tracked_bytes).toEqual([
+    { path: 'package.json', sha256: sha256File(path.join(consumer.root, 'package.json')) },
+    { path: 'bun.lock', sha256: sha256File(path.join(consumer.root, 'bun.lock')) },
+  ]);
+  const argvLog = fs.readFileSync(shim.logPath, 'utf8');
+  expect(argvLog).toContain('install --frozen-lockfile');
+  // Injector rewrite: consumer SKILL.md names the consumer path, not $(git rev-parse).
+  const skillMd = fs.readFileSync(path.join(consumer.root, '.claude', 'skills', 'meta-test-skill', 'SKILL.md'), 'utf8');
+  expect(skillMd).toContain(consumer.root + '/.claude/skills/_shared/scripts/inject-context.ts');
+  expect(skillMd).not.toContain('$(git rev-parse');
+  // consumer is its own git repo
+  expect(git(['rev-parse', '--is-inside-work-tree'], consumer.root)).toBe('true');
+});
+
+test('consumer env drops API key and launcher vars; BUN_OPTIONS loads the trap', async () => {
+  const { consumer } = await makeCleanConsumer();
+  expect(consumer.env.ANTHROPIC_API_KEY).toBeUndefined();
+  expect(consumer.env.CLAUDE_PROJECT_DIR).toBeUndefined();
+  expect(consumer.env.TAMDOMA_TEST_SPEC_ROOT).toBeUndefined();
+  expect(consumer.env.CLAUDE_CODE_EFFORT_LEVEL).toBeUndefined();
+  expect(consumer.env.SATELLITE_REPLAY_TRAP_LOG).toBe(consumer.trap_log_path);
+  const preloadFlag = '--preload=';
+  const idx = consumer.env.BUN_OPTIONS.indexOf(preloadFlag);
+  expect(idx).toBeGreaterThanOrEqual(0);
+  const trapPath = consumer.env.BUN_OPTIONS.slice(idx + preloadFlag.length).split(' ')[0];
+  expect(path.isAbsolute(trapPath)).toBe(true);
+  expect(fs.existsSync(trapPath)).toBe(true);
+  expect(trapPath.startsWith(consumer.root + path.sep)).toBe(true);
+});
+
+test('trap blocks api.anthropic.com with a log line; refused localhost is untrapped', async () => {
+  const { consumer } = await makeCleanConsumer();
+  const env = { ...consumer.env, PATH: process.env.PATH };
+  const code = [
+    'try { await fetch("https://api.anthropic.com/v1/x"); } catch (e) { console.log("threw"); }',
+    'try { await fetch("http://127.0.0.1:9/"); } catch (e) { console.log("refused"); }',
+  ].join(' ');
+  const proc = Bun.spawnSync({ cmd: ['bun', '-e', code], env, stdout: 'pipe', stderr: 'pipe' });
+  const out = proc.stdout.toString();
+  expect(out).toContain('threw');
+  expect(out).toContain('refused');
+  const log = fs.readFileSync(consumer.trap_log_path, 'utf8').trim().split('\n');
+  expect(log.length).toBe(1);
+  const hit = JSON.parse(log[0]);
+  expect(hit.url).toBe('https://api.anthropic.com/v1/x');
+  expect(typeof hit.at).toBe('string');
+});
+
+test('seedFixtureNetwork writes config + fixture inputs; readTrapHits parses the log', async () => {
+  const { consumer } = await makeCleanConsumer();
+  const seeded = await seedFixtureNetwork(consumer);
+  expect(seeded.network_id).toBe('fixture-network-2026-q1');
+  const expectedConfig = path.join(
+    consumer.root, '.spec', 'workspaces', 'seo', 'satellite-network',
+    'fixture-network-2026-q1', 'satellite-network-config.json',
+  );
+  expect(seeded.config_path).toBe(expectedConfig);
+  expect(fs.readFileSync(expectedConfig, 'utf8')).toBe(
+    fs.readFileSync(path.join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), 'utf8'),
+  );
+  for (const rel of ['provider-observations.json', 'pool-observations.json', 'operator-ranking.json', 'citations.json']) {
+    expect(fs.existsSync(path.join(consumer.root, 'seo', 'satellite-network', 'fixture-network-2026-q1', '00-network', rel))).toBe(true);
+  }
+
+  fs.writeFileSync(consumer.trap_log_path, [
+    { url: 'https://api.anthropic.com/v1/messages', at: '2026-09-28T00:00:00.000Z' },
+    { url: 'https://api.anthropic.com/v1/x', at: '2026-09-28T00:00:01.000Z' },
+  ].map((row) => JSON.stringify(row)).join('\n') + '\n');
+  const hits = await readTrapHits(consumer);
+  expect(hits).toEqual([
+    { url: 'https://api.anthropic.com/v1/messages', at: '2026-09-28T00:00:00.000Z' },
+    { url: 'https://api.anthropic.com/v1/x', at: '2026-09-28T00:00:01.000Z' },
+  ]);
+});
+
+test('seedFixtureNetwork honors a scratch config and fixture root', async () => {
+  const { consumer } = await makeCleanConsumer();
+  const scratchRoot = tmpdir('replay-fixture-');
+  const inputs = path.join(scratchRoot, '00-network');
+  fs.mkdirSync(inputs, { recursive: true });
+  fs.writeFileSync(path.join(inputs, 'provider-observations.json'), '{"custom":true}\n');
+  const config = {
+    _schema_version: '0.5.0',
+    network_id: 'scratch-net-1',
+    client: { industry: 'plumbing' },
+    geography: { region: 'AZ', country: 'US' },
+    strategy: { audit_evidence_ttl_days: 14 },
+    sites: [{ site_id: 'site-1', site_type: 'info_or_blog', target_city: 'Tucson', domain: { mode: 'new', preferred_name: 'x.example' } }],
+    per_site_overrides: [],
+  } as SatelliteNetworkConfig;
+  const seeded = await seedFixtureNetwork(consumer, config, { fixtureRoot: scratchRoot });
+  expect(seeded.network_id).toBe('scratch-net-1');
+  expect(JSON.parse(fs.readFileSync(seeded.config_path, 'utf8')).network_id).toBe('scratch-net-1');
+  expect(fs.existsSync(path.join(consumer.root, 'seo', 'satellite-network', 'scratch-net-1', '00-network', 'provider-observations.json'))).toBe(true);
+});

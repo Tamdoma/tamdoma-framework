@@ -1,0 +1,9 @@
+{
+  "expect": "batch-shape",
+  "note": "c6: a content batch holding two sites (cap is 8 pages, one site)",
+  "mutate": {
+    "kind": "handoff-add-unit",
+    "target": 0,
+    "unit_id": "site-2/extra-page"
+  }
+}

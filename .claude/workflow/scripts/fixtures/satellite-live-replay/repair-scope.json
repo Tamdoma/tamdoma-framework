@@ -1,0 +1,9 @@
+{
+  "expect": "repair-scope",
+  "note": "c6: repair batch names a second page",
+  "mutate": {
+    "kind": "handoff-add-unit",
+    "target": "repair",
+    "unit_id": "site-1/about"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "expect": "hvac-only-geography",
+  "note": "c6: hvac-only geography; industry hvac trips the single-industry arm",
+  "mutate": {
+    "kind": "config-set",
+    "dot": "client.industry",
+    "value": "hvac"
+  }
+}

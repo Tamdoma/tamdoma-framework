@@ -155,3 +155,11 @@ Stage B uses the real Astro builder and is reserved for nightly or labeled harde
 Networks already running under `satellite-network.md` (`version: "1.0.0"`) stay on v1. The legacy manifest, wrapper, phase-input map, and per-site CLIs are unchanged, and a recorded 1.0.0 state resumes its own phase list.
 
 In the v2 route the pre-gate STATUS (written by `network-review-verify`) shows each site's planned domain name and its assigned account. The operator approves those names and accounts together with the purchase spend caps at the human gate: `/satellite-approve` takes `--max-network-spend` and `--max-account-spend`, and the approval prints the sites and caps before recording them. `per-site-domain-purchase` buys exactly the approved names or halts, and nothing is rebuilt after the gate. Final STATUS is written by `network-deploy`.
+
+Live replay of this route (fixture network, halt at pending `network-human-gate`):
+
+```bash
+bun .claude/workflow/scripts/run-satellite-live-replay.ts
+```
+
+Evidence lands under `.temp/satellite-live-replay/<revision>/` (consumer tree, receipt.json, trap.log, sites.json, e2e traces). The run's E2E leg invokes `test:e2e:satellite-live-replay`, which serves each site dist plus STATUS.html headless and retains Playwright traces under `<evidence>/e2e`.

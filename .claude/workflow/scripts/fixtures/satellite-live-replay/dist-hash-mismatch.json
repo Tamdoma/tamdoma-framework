@@ -1,0 +1,12 @@
+{
+  "expect": "dist-hash-mismatch",
+  "note": "c6: build-record dist hash differs from the audited bytes",
+  "mutate": {
+    "kind": "dist-append",
+    "site": "site-1",
+    "bytes": [
+      " tam",
+      "pered"
+    ]
+  }
+}

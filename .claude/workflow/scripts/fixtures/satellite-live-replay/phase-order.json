@@ -1,0 +1,9 @@
+{
+  "expect": "phase-order",
+  "note": "c6: completed phase events out of manifest order",
+  "mutate": {
+    "kind": "events-swap-completed",
+    "a": "network-plan",
+    "b": "content-prep"
+  }
+}

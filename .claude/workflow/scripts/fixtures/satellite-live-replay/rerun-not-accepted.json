@@ -1,0 +1,9 @@
+{
+  "expect": "rerun-not-accepted",
+  "note": "c6: the content-verify rerun gate is not accepted",
+  "mutate": {
+    "kind": "receipt-set",
+    "dot": "gates.1.accepted",
+    "value": false
+  }
+}

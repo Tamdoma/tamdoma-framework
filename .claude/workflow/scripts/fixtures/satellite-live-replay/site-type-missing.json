@@ -1,0 +1,9 @@
+{
+  "expect": "site-type-missing",
+  "note": "c6: a missing site type; site-2 duplicates partner_business, review_or_comparison absent",
+  "mutate": {
+    "kind": "config-set",
+    "dot": "sites.1.site_type",
+    "value": "partner_business"
+  }
+}
