@@ -142,6 +142,7 @@
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
     "tests/inject-context.test.ts": "4a1121518323dd76ef4dddd0816f6c7fd9078bfee7cfb155922d5da90f14ad02",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
+    "tests/manual-gate-entry.test.ts": "40f4614da2d751c0bb8940e5f28e7ab1cb138e939878df610c423fdc6e3935fb",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/network-paths.test.ts": "ee9a38522f0584bc11f736411505401aa75d22fe2a6275269a7b2bdb3895ae08",
     "tests/orchestrator-wrapper.test.ts": "0b733a63756ad1d4034c8b00498d15d0a700c9d9e9c418e7a00c9916b7007a3c",
