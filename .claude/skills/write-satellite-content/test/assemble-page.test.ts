@@ -6,7 +6,6 @@ import Ajv2020 from 'ajv/dist/2020';
 import {
   bodyLinks,
   injectClientLink,
-  injectDilutors,
   parseMarkdownDocument,
   serializeMarkdownDocument,
   sha256,
@@ -92,7 +91,7 @@ function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unkn
 const CLEAN_BODY = [
   'Cold mornings strain old pipe joints in Tucson homes.',
   '',
-  'See [[DILUTOR_PLACEHOLDER_1]] for the permit checklist.',
+  'See [the permit checklist](' + DILUTOR.url + ') before starting.',
   '',
   'Crews photograph each shutoff before work begins.',
   '',
@@ -109,13 +108,13 @@ function planPage(brief: ReturnType<typeof baseBrief>): LinkPlanPage {
   };
 }
 
-// The final body exactly as assembly produces it: session body through the
-// contract injectors, then serialized and re-parsed so hashes match the page file.
+// The final body exactly as assembly produces it: the session body (which
+// already carries the writer's dilutor links) through the client-link injector,
+// then serialized and re-parsed so hashes match the page file.
 function expectedFinalBody(sessionBody: string, brief: ReturnType<typeof baseBrief>): string {
   const linked = injectClientLink(sessionBody, planPage(brief));
   if (linked.refusal !== null) throw new Error('fixture must place the client link');
-  const injected = injectDilutors(linked.body, brief.dilutors as Dilutor[], SLUG, 0, 10);
-  return parseMarkdownDocument(serializeMarkdownDocument({ slug: SLUG }, injected)).body;
+  return parseMarkdownDocument(serializeMarkdownDocument({ slug: SLUG }, linked.body)).body;
 }
 
 function judgmentsFor(finalBody: string): AnchorJudgment[] {
@@ -137,6 +136,7 @@ function writeDraft(fx: Fixture, finalBody: string, overrides: Record<string, un
     meta_description: 'Practical notes on frozen pipes for Tucson homes.',
     anchor_judgments_body_sha256: judgedHash,
     anchor_judgments: judgmentsFor(finalBody),
+    claim_bindings: [],
     applied_ideas: [],
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
@@ -201,6 +201,7 @@ describe('AC5.1 findings refuse with page and paragraph', () => {
       meta_description: 'Practical notes on frozen pipes for Tucson homes.',
       anchor_judgments_body_sha256: sha256(finalBody),
       anchor_judgments: judgments,
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -279,7 +280,7 @@ describe('AC5.3 prose is never rewritten', () => {
     const sessionBody = [
       'Pipe walls thin out after decades of mineral wear.',
       '',
-      'See [[DILUTOR_PLACEHOLDER_1]] for the permit checklist.',
+      'See [the permit checklist](' + DILUTOR.url + ') before starting.',
       '',
       'Ask [[BODY_LINK_HOST]] for a pressure reading.',
     ].join('\n');
@@ -311,6 +312,7 @@ describe('AC5.4 stale evidence and retargeted links refuse with a links diagnost
       meta_description: 'Practical notes on frozen pipes for Tucson homes.',
       anchor_judgments_body_sha256: sha256(originalFinal),
       anchor_judgments: judgmentsFor(originalFinal),
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -346,6 +348,7 @@ describe('AC5.4 stale evidence and retargeted links refuse with a links diagnost
       meta_description: 'Practical notes on frozen pipes for Tucson homes.',
       anchor_judgments_body_sha256: sha256(originalFinal),
       anchor_judgments: judgmentsFor(editedFinal),
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -370,6 +373,7 @@ describe('AC5.4 stale evidence and retargeted links refuse with a links diagnost
       meta_description: 'Practical notes on frozen pipes for Tucson homes.',
       anchor_judgments_body_sha256: sha256(expectedFinalBody(CLEAN_BODY, brief)),
       anchor_judgments: judgmentsFor(staleFinal),
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -526,6 +530,7 @@ describe('F2 refusals pipeline', () => {
       meta_description: 'Practical notes on frozen pipes for Tucson homes.',
       anchor_judgments_body_sha256: 'a'.repeat(64),
       anchor_judgments: [],
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -559,6 +564,7 @@ describe('F3.1 qa_client_cta on question_detail body links', () => {
         meta_description: 'Practical notes on frozen pipes for Tucson homes.',
         anchor_judgments_body_sha256: 'a'.repeat(64),
         anchor_judgments: [],
+        claim_bindings: [],
         applied_ideas: [],
         session_id: 'session-1',
         tool_use_id: 'toolu-1',
@@ -584,6 +590,138 @@ describe('F3.1 qa_client_cta on question_detail body links', () => {
   });
 });
 
+describe('AC3.1 writer links and claim bindings on the final body', () => {
+  test('a planned dilutor missing from the body fails dilutor_link_missing', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const body = CLEAN_BODY.replace('[the permit checklist](' + DILUTOR.url + ')', 'the permit checklist');
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
+    expect(res.stdout).toContain('dilutor_link_missing: ' + DILUTOR.url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a planned dilutor linked twice fails dilutor_link_duplicate', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const body = CLEAN_BODY + '\nSee [the checklist again](' + DILUTOR.url + ') too.\n';
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('dilutor_link_duplicate: ' + DILUTOR.url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a planned dilutor with an empty anchor fails dilutor_anchor_empty', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const body = CLEAN_BODY.replace('[the permit checklist](' + DILUTOR.url + ')', '[](' + DILUTOR.url + ')');
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('dilutor_anchor_empty: ' + DILUTOR.url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a planned dilutor whose anchor is a URL fails dilutor_anchor_is_url', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const body = CLEAN_BODY.replace(
+      '[the permit checklist](' + DILUTOR.url + ')',
+      '[' + DILUTOR.url + '](' + DILUTOR.url + ')'
+    );
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('dilutor_anchor_is_url: ' + DILUTOR.url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('an unplanned absolute link fails outbound_link_unplanned', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const body = CLEAN_BODY + '\nRead [another guide](https://other.example/x) here.\n';
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('outbound_link_unplanned: https://other.example/x');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a bare URL in reader text fails raw_url_in_text', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const body = CLEAN_BODY + '\nRaw source at https://raw.example/doc.\n';
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('raw_url_in_text');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a binding naming no dossier entry fails claim_binding_unknown_fact', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, CLEAN_BODY);
+    writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief), {
+      claim_bindings: [{
+        claim: 'Something',
+        provider: 'Nobody',
+        dossier_ref: { kind: 'fact', key: 'not a dossier claim' },
+        source_url: 'https://s.example/x',
+        observed_at: '2026-09-01',
+      }],
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('claim_binding_unknown_fact');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a stale judgments hash fails before link and binding checks run', () => {
+    const fx = makeSite();
+    // The plan changed the dilutor URL after the draft was bound: with the
+    // judged-hash check gating link/binding checks, only the mismatch lands.
+    const brief = baseBrief({ dilutors: [{ url: 'https://gov.example/permits-v2', title: 'Permit Guide' }] });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, CLEAN_BODY);
+    const finalBody = expectedFinalBody(CLEAN_BODY, brief);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: 'a'.repeat(64),
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('anchor_judgment_body_mismatch');
+    expect(res.stdout).not.toContain('dilutor_link_missing');
+    expect(res.stdout).not.toContain('outbound_link_unplanned');
+    expect(res.stdout).not.toContain('claim_binding');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
 describe('AC5.6 swap-repair assembly', () => {
   const OLD_URL = 'https://old.example/guide';
   const NEW_URL = 'https://new.example/guide';
@@ -599,6 +737,7 @@ describe('AC5.6 swap-repair assembly', () => {
 
   function swapBrief(): Record<string, unknown> {
     return baseBrief({
+      dilutors: [{ url: OLD_URL, title: 'Old Guide' }],
       update: {
         cycle_id: 'cycle-1',
         bound_body_sha256: null,
@@ -629,6 +768,7 @@ describe('AC5.6 swap-repair assembly', () => {
       meta_description: 'Notes on pipes.',
       anchor_judgments_body_sha256: sha256(finalBody),
       anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
       applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -663,6 +803,10 @@ describe('AC5.6 swap-repair assembly', () => {
 
   function dualSwapBrief(): Record<string, unknown> {
     return baseBrief({
+      dilutors: [
+        { url: OLD_URL, title: 'Old Guide' },
+        { url: OLD2_URL, title: 'Old Checklist' },
+      ],
       update: {
         cycle_id: 'cycle-1',
         bound_body_sha256: null,
@@ -691,6 +835,7 @@ describe('AC5.6 swap-repair assembly', () => {
       meta_description: 'Notes on pipes.',
       anchor_judgments_body_sha256: sha256(finalBody),
       anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
       applied_ideas: [
         { cycle_id: 'cycle-1', idea_id: 'd1' },
         { cycle_id: 'cycle-1', idea_id: 'd2' },

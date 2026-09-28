@@ -46,6 +46,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { buildBannedWordFragment } from './banned-word-fragment';
 import {
+  assertClaimBindings,
   bodyLinks,
   buildReviewProperNounAllowlist,
   isReviewPageKind,
@@ -55,13 +56,14 @@ import {
   sha256,
   validateAnchorJudgments,
   type AnchorJudgment,
+  type ClaimBinding,
   type DossierGeography,
   type Refusal,
   type LinkPlanPage,
   type MarkdownDocument,
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
-import { paragraphs, unknownProperNoun } from './assemble-page';
+import { CLAIM_CHECK_KIND, EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 
 const ROUTE = 'content-verify';
 const BLUEPRINT = 'satellite-network-v2';
@@ -102,6 +104,20 @@ const ITEM_KIND: Record<string, string> = {
   link_target_missing: 'links',
   dilutor_choice_stale: 'links',
   dilutor_swap_pending: 'links',
+  claim_bindings_missing: 'links',
+  raw_url_in_text: 'paragraphs',
+  claim_binding_missing: 'paragraphs',
+  claim_binding_wrong_provider: 'paragraphs',
+  claim_binding_unknown_fact: 'links',
+  provider_link_wrong_target: 'links',
+  provider_website_linked: 'links',
+  rank_item_link_forbidden: 'links',
+  client_link_misplaced: 'links',
+  dilutor_link_missing: 'links',
+  dilutor_link_duplicate: 'links',
+  dilutor_anchor_empty: 'links',
+  dilutor_anchor_is_url: 'links',
+  outbound_link_unplanned: 'links',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -119,6 +135,7 @@ interface Bucket {
 }
 
 interface ManifestLink {
+  kind: 'client' | 'dilutor';
   target_url: string;
 }
 
@@ -141,6 +158,7 @@ interface EvidenceDoc {
   generation?: { body_sha256?: string };
   anchor_judgments_body_sha256?: string;
   anchor_judgments?: AnchorJudgment[];
+  claim_bindings?: ClaimBinding[];
   refusals?: Refusal[];
 }
 
@@ -369,6 +387,9 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   if (evidence !== null && (typeof evidence.meta_description !== 'string' || evidence.meta_description.length === 0 || evidence.meta_description.length > 180)) {
     add(buckets, site, slug, 'meta_description_missing_or_invalid', 'meta_description');
   }
+  if (evidence !== null && evidence.claim_bindings !== undefined && !Array.isArray(evidence.claim_bindings)) {
+    add(buckets, site, slug, 'claim_bindings_missing', slug);
+  }
 
   const staleGen = [
     ...(evidence !== null && evidence.generation?.body_sha256 !== bodyHash ? ['evidence'] : []),
@@ -433,21 +454,44 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
     }
   });
 
-  if (isReviewPageKind(entry.kind)) {
-    if (site.geography === null) {
-      add(buckets, site, slug, 'provider_context_missing', entry.kind);
+  // Binding and link-shape checks rerun only when the committed generation
+  // hash still covers the body (D12): a stale body hash fails first.
+  if (staleGen.length === 0) {
+    const dilutorUrls = entry.links.filter((link) => link.kind === 'dilutor').map((link) => link.target_url);
+    const briefLink = briefsOf(site).get(slug)?.client_link;
+    const clientUrl =
+      entry.links.find((link) => link.kind === 'client')?.target_url
+      ?? (typeof briefLink === 'object' && briefLink !== null && typeof (briefLink as JsonRecord).url === 'string' ? (briefLink as JsonRecord).url as string : null)
+      ?? inputs.dossier.client.website;
+    const bindings: ClaimBinding[] = Array.isArray(evidence?.claim_bindings) ? (evidence.claim_bindings as ClaimBinding[]) : [];
+    const addCheck = (message: string): void => {
+      const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
+      const upper = match?.[1] ?? '';
+      const code = upper === '' ? message.toLowerCase() : upper.toLowerCase();
+      const detail = match?.[2] ?? message;
+      add(buckets, site, slug, code, detail);
+    };
+    if (isReviewPageKind(entry.kind)) {
+      if (site.geography === null) {
+        add(buckets, site, slug, 'provider_context_missing', entry.kind);
+      } else {
+        const planPage: LinkPlanPage = {
+          slug,
+          page_kind: entry.kind,
+          client_link: { url: clientUrl, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
+          cross_links: [],
+        };
+        const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
+        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl })) {
+          if (failure.reason === 'unknown_proper_noun') continue;
+          addCheck(failure.message);
+        }
+      }
     } else {
-      const planPage: LinkPlanPage = {
-        slug,
-        page_kind: entry.kind,
-        client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
-        cross_links: [],
-      };
-      const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
-      for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist })) {
-        if (failure.reason === 'unknown_proper_noun') continue;
-        const detail = failure.message.replace(/^[A-Z_]+: /, '');
-        add(buckets, site, slug, failure.reason, detail);
+      try {
+        assertClaimBindings(doc.body, bindings, site.geography ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: entry.kind });
+      } catch (error) {
+        addCheck((error as Error).message);
       }
     }
   }

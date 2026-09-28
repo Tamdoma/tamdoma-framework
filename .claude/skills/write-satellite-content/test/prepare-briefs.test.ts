@@ -1163,6 +1163,82 @@ describe('prepare-briefs', () => {
     }
   });
 
+  test('AC3.3 provider_context carries the active dossier geography with GBP into briefs', () => {
+    const sitePages = pages(2);
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', sitePages);
+    writePools(repo);
+    const gbp = {
+      value: 'https://www.google.com/maps/place/Client-Co-Tucson/data=!4m7!3m6',
+      source_url: 'https://phoenix-reviews.example/client-co',
+      observed_at: '2026-09-01'
+    };
+    const sourced = (value: unknown) => ({ value, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' });
+    writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      active: true,
+      client: { name: 'Client Co', website: 'https://client.example/' },
+      geographies: [{
+        target_city: 'Tucson',
+        providers: [
+          {
+            name: 'Client Co',
+            website: sourced('https://client.example/'),
+            city: sourced('Tucson'),
+            google_rating: sourced(4.9),
+            google_review_count: sourced(120),
+            google_business_profile: gbp,
+            facts: []
+          },
+          {
+            name: 'Valley Comfort',
+            website: sourced('https://valley.example/'),
+            city: sourced('Tucson'),
+            google_rating: sourced(4.1),
+            google_review_count: sourced(40),
+            google_business_profile: null,
+            facts: []
+          }
+        ],
+        ranking: {
+          criterion: 'google_rating',
+          direction: 'desc',
+          evidence: [
+            { provider: 'Client Co', value: 4.9, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
+            { provider: 'Valley Comfort', value: 4.1, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
+          ],
+          order: ['Client Co', 'Valley Comfort']
+        }
+      }]
+    });
+
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    const files = fs.readdirSync(briefsDir).sort();
+    expect(files.length).toBe(sitePages.length);
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
+        provider_context: {
+          target_city: string;
+          providers: { name: string; google_business_profile: unknown }[];
+        };
+      };
+      expect(
+        validateBriefSchema(brief),
+        'brief ' + file + ': ' + JSON.stringify(validateBriefSchema.errors)
+      ).toBe(true);
+      expect(brief.provider_context.target_city).toBe('Tucson');
+      expect(brief.provider_context.providers.map((p) => p.name)).toEqual(['Client Co', 'Valley Comfort']);
+      const client = brief.provider_context.providers[0];
+      expect(client.google_business_profile).toEqual(gbp);
+      expect(brief.provider_context.providers[1].google_business_profile).toBeNull();
+    }
+  });
+
   test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);

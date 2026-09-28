@@ -181,6 +181,7 @@ interface EvidenceOpts {
   bodyHash?: string;
   judgmentsHash?: string;
   judgments?: AnchorJudgment[];
+  claimBindings?: unknown[];
   cycleId?: string;
   ideaIds?: string[];
   refusals?: unknown[];
@@ -195,6 +196,7 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
     meta_description: 'Description for ' + slug,
     anchor_judgments_body_sha256: opts.judgmentsHash ?? bodyHash,
     anchor_judgments: opts.judgments ?? judgmentsFor(body),
+    claim_bindings: opts.claimBindings ?? [],
     applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
@@ -495,6 +497,7 @@ describe('verify-network', () => {
       meta_description: 'Description for page-01',
       anchor_judgments_body_sha256: sha256(finalBody),
       anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-2',
       tool_use_id: 'toolu-2'
@@ -536,6 +539,7 @@ describe('verify-network', () => {
       meta_description: 'Description for page-01',
       anchor_judgments_body_sha256: sha256(finalBody),
       anchor_judgments: [],
+      claim_bindings: [],
       applied_ideas: [],
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
@@ -656,7 +660,10 @@ describe('verify-network', () => {
     writeEvidence(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-02');
     writeWeaveManifest(repo, 'site-1', [
-      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-01', kind: 'article', links: [
+        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'footer' },
+        { kind: 'dilutor', anchor_text: 'Old Resource', anchor_type: 'dilutor', target_url: OLD_URL, position: 'dilutor' }
+      ] },
       { slug: 'page-02', kind: 'article' }
     ]);
     const bound = pageHash(repo, 'site-1', 'page-02');
@@ -804,6 +811,76 @@ describe('verify-network', () => {
       (JSON.parse(fs.readFileSync(path.join(handoffDir, f), 'utf8')) as { work: { items: unknown[] } }).work.items.length
     ).sort();
     expect(itemCounts).toEqual([7, 8]);
+  });
+
+  test('AC3.2 an unplanned absolute link on a committed page maps to a links repair', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    const body = BODY + '\nRead [another guide](https://other.example/x) here.\n\n' + FOOTER + '\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/page-01');
+    expect(repairs[0].kind).toBe('links');
+    expect(repairs[0].items as string[]).toContain('outbound_link_unplanned: https://other.example/x');
+  });
+
+  test('AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01', {
+      claimBindings: [{
+        claim: 'Something',
+        provider: 'Nobody',
+        dossier_ref: { kind: 'fact', key: 'not a dossier claim' },
+        source_url: 'https://s.example/x',
+        observed_at: '2026-09-01'
+      }]
+    });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].kind).toBe('links');
+    expect((repairs[0].items as string[]).some((item) => item.startsWith('claim_binding_unknown_fact:'))).toBe(true);
+  });
+
+  test('AC3.2 a stale generation hash fails before link and binding checks', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    const body = BODY + '\nRead [another guide](https://other.example/x) here.\n\n' + FOOTER + '\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const fresh = pageHash(repo, 'site-1', 'page-01');
+    const stale = hash('stale-body');
+    writeEvidence(repo, 'site-1', 'page-01', { bodyHash: stale, judgmentsHash: fresh });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: stale, judgmentsHash: fresh }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    const items = repairs[0].items as string[];
+    expect(items).toEqual(['body_hash_mismatch: evidence,manifest body_sha256 stale: body=' + fresh]);
   });
 
   test('AC7.6 the content-verify route row exists with the three repair kinds', () => {

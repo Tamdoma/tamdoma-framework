@@ -426,8 +426,9 @@ describe('finalize-network', () => {
       'page-02': [{ url: 'https://d.example/guide', title: 'Permit Guide' }]
     });
     const body = BODY + '\n<footer><a href="https://client.example/">Client Home</a></footer>\n';
+    const dilutorBody = BODY + '\nSee [the permit checklist](https://d.example/guide) before filing.\n\n<footer><a href="https://client.example/">Client Home</a></footer>\n';
     writePage(repo, 'site-1', 'page-01', 'article', body);
-    writePage(repo, 'site-1', 'page-02', 'blog_post', body);
+    writePage(repo, 'site-1', 'page-02', 'blog_post', dilutorBody);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeBrief(repo, 'site-1', 'page-02', 'blog_post');
     writeEvidence(repo, 'site-1', 'page-01');
@@ -452,7 +453,9 @@ describe('finalize-network', () => {
     const p2 = manifest.pages.find((p) => p.slug === 'page-02')!;
     expect(p2.kind).toBe('blog_post');
     expect(p2.links.some((l) => l.kind === 'client')).toBe(true);
-    expect(p2.links.some((l) => l.kind === 'dilutor' && l.target_url === 'https://d.example/guide')).toBe(true);
+    // D8: the manifest records the writer's worded anchor, not the plan title.
+    const dilutorLink = p2.links.find((l) => l.kind === 'dilutor' && l.target_url === 'https://d.example/guide')!;
+    expect(dilutorLink.anchor_text).toBe('the permit checklist');
     expect(manifest.placed_dilutor_urls).toEqual([
       { site_id: 'site-1', page_slug: 'page-02', url: 'https://d.example/guide', iso_timestamp: expect.any(String) }
     ]);

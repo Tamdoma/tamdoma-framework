@@ -17,4 +17,4 @@ cta plain plain plain plain plain plain plain plain plain plain plain plain plai
 [[BODY_LINK_HOST]]
 
 
-[[DILUTOR_PLACEHOLDER_1]]
+See [Dilutor 1](https://authority.example/d-1) for more detail.

@@ -209,10 +209,14 @@ function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: Li
   }
   const dilutorPage = dilutors?.pages.find((page) => page.slug === slug);
   const dilutorList = dilutorPage !== undefined ? dilutorPage.dilutors : (brief?.dilutors ?? []);
+  // D8: the manifest records the anchor the writer put in the final body, not
+  // the planned title; an unlinked dilutor falls back to the title so the entry
+  // stays schema-valid for verify to flag.
+  const writtenLinks = bodyLinks(doc.body);
   for (const dilutor of dilutorList) {
     links.push({
       kind: 'dilutor',
-      anchor_text: dilutor.title,
+      anchor_text: writtenLinks.find((link) => link.target_url === dilutor.url)?.anchor_text ?? dilutor.title,
       anchor_type: 'dilutor',
       target_url: dilutor.url,
       position: 'dilutor',
