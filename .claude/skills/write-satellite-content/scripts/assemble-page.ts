@@ -125,6 +125,7 @@ interface Brief {
   proper_noun_allowlist: string[];
   banned_tokens: string[];
   provider_context: DossierGeography | null;
+  planned_topn_slug?: string | null;
   update?: UpdateBlock;
 }
 
@@ -475,6 +476,8 @@ function main(): void {
             claim_bindings: bindings,
             dilutor_urls: dilutorUrls,
             client_url: brief.client_link.url,
+            page_slug: slug,
+            planned_topn_slug: brief.planned_topn_slug ?? null,
           }
         )) {
           if (failure.reason === 'unknown_proper_noun') continue;
@@ -483,7 +486,7 @@ function main(): void {
       }
     } else {
       try {
-        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl: brief.client_link.url, pageKind: brief.page_kind });
+        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl: brief.client_link.url, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
       } catch (error) {
         addCheckFinding((error as Error).message, 'links');
       }

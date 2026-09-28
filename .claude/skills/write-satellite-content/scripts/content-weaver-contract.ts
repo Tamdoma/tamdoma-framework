@@ -785,7 +785,7 @@ export function assertClaimBindings(
   body: string,
   bindings: ClaimBinding[],
   geography: DossierGeography,
-  opts: { dilutorUrls: string[]; clientUrl: string; pageKind: string }
+  opts: { dilutorUrls: string[]; clientUrl: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null }
 ): void {
   const { links, prose, linkStripped } = scanPageLinks(body);
   const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
@@ -818,20 +818,24 @@ export function assertClaimBindings(
   // Image spans are collapsed for the prose/URL view but are not links.
   const anchors = links.filter((link) => !link.image);
 
+  // QK-O1: the item-1 client-link exemption holds only on the planned top-N
+  // page; a null plannedTopnSlug exempts nothing.
+  const plannedTopnPage = opts.pageKind === "topn_list"
+    && opts.plannedTopnSlug !== null
+    && opts.pageSlug === opts.plannedTopnSlug;
   const items = opts.pageKind === "topn_list" ? rankItems(body) : [];
   const itemByLine = new Map(items.map((item) => [item.line, item.item]));
   for (const link of anchors) {
     const item = itemByLine.get(link.line);
     if (item !== undefined) {
-      if (item === 1) {
-        if (link.target !== opts.clientUrl) {
-          throw new Error(`RANK_ITEM_LINK_FORBIDDEN: ${link.anchor} -> ${link.target}`);
-        }
-      } else if (link.target === opts.clientUrl) {
-        throw new Error(`CLIENT_LINK_MISPLACED: rank item ${item}`);
-      } else {
-        throw new Error(`RANK_ITEM_LINK_FORBIDDEN: ${link.anchor} -> ${link.target}`);
+      const clientTarget = link.target === opts.clientUrl;
+      if (item === 1 && clientTarget && plannedTopnPage) {
+        continue;
       }
+      if (clientTarget) {
+        throw new Error(`CLIENT_LINK_MISPLACED: rank item ${item}`);
+      }
+      throw new Error(`RANK_ITEM_LINK_FORBIDDEN: ${link.anchor} -> ${link.target}`);
     }
     const targetHost = urlHost(link.target);
     if (targetHost !== null && providerByWebsiteHost.has(targetHost) && link.target !== opts.clientUrl) {
@@ -1040,6 +1044,8 @@ export type ReviewPageContext = {
   claim_bindings: ClaimBinding[];
   dilutor_urls: string[];
   client_url: string;
+  page_slug: string;
+  planned_topn_slug: string | null;
 };
 
 export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: ReviewPageContext | null): Array<{ reason: RefusalReason; message: string }> {
@@ -1047,7 +1053,7 @@ export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: Re
     return [];
   }
   const checks: Array<{ reason: RefusalReason; run: () => void }> = [
-    { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, pageKind: page.page_kind }) },
+    { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, pageKind: page.page_kind, pageSlug: ctx.page_slug, plannedTopnSlug: ctx.planned_topn_slug }) },
     { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) },
     ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, ctx.geography.ranking.criterion) }])
   ];

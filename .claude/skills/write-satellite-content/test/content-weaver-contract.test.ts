@@ -695,7 +695,7 @@ const PHOENIX_GEO = {
   }
 };
 
-const OPTS = { dilutorUrls: ["https://dilutor.example/heat-pumps"], clientUrl: "https://client.example/", pageKind: "provider_review" };
+const OPTS = { dilutorUrls: ["https://dilutor.example/heat-pumps"], clientUrl: "https://client.example/", pageKind: "provider_review", pageSlug: "phoenix-review", plannedTopnSlug: null };
 
 function binding(provider, kind, key, sourceUrl) {
   return { claim: key, provider, dossier_ref: { kind, key }, source_url: sourceUrl, observed_at: "2026-09-01" };
@@ -775,8 +775,8 @@ assertTest("PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the c
   assertClaimBindings("[Alpha Services](https://client.example/) serves Phoenix.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
 });
 
-assertTest("rank item links: item 1 client-only, items 2+ link-free", () => {
-  const opts = { ...OPTS, pageKind: "topn_list", dilutorUrls: [] };
+assertTest("rank item links: item-1 client link exempt only on the planned top-N page", () => {
+  const opts = { ...OPTS, pageKind: "topn_list", pageSlug: "the-planned-page", plannedTopnSlug: "the-planned-page", dilutorUrls: [] };
   const items = [
     "1. [Alpha Services](https://client.example/) leads.",
     "21. Beta Cooling follows.",
@@ -784,6 +784,14 @@ assertTest("rank item links: item 1 client-only, items 2+ link-free", () => {
   ].join("\n");
   assert.deepEqual(rankItems(items).map((item) => item.item), [1, 21, 91]);
   assertClaimBindings(items, [], PHOENIX_GEO, opts);
+  // The identical link on any other topn_list page is misplaced.
+  const otherList = { ...opts, pageSlug: "another-topn-list" };
+  assertCode(items, [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, otherList);
+  // Items 2+ stay closed on the non-planned page too.
+  const noItemLink = items.replace("1. [Alpha Services](https://client.example/)", "1. Alpha Services");
+  assertCode(noItemLink.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, otherList);
+  // A null planned slug exempts nothing.
+  assertCode(items, [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, { ...opts, plannedTopnSlug: null });
   assertCode(items.replace("91. Gamma Air", "91. [Gamma Air](https://gamma.example)"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);
   assertCode(items.replace("21. Beta Cooling", "21. [Beta Cooling](https://client.example/)"), [], "CLIENT_LINK_MISPLACED", PHOENIX_GEO, opts);
   assertCode(items.replace("1. [Alpha Services](https://client.example/)", "1. [Alpha Services](" + ALPHA_GBP + ")"), [], "RANK_ITEM_LINK_FORBIDDEN", PHOENIX_GEO, opts);

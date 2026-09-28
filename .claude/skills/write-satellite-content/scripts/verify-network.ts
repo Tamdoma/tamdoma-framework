@@ -464,6 +464,10 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       ?? (typeof briefLink === 'object' && briefLink !== null && typeof (briefLink as JsonRecord).url === 'string' ? (briefLink as JsonRecord).url as string : null)
       ?? inputs.dossier.client.website;
     const bindings: ClaimBinding[] = Array.isArray(evidence?.claim_bindings) ? (evidence.claim_bindings as ClaimBinding[]) : [];
+    // The planned top-N slug rides the prep/repair brief when present; absent
+    // or null keeps the item-1 exemption closed (QK-O1).
+    const plannedField = briefsOf(site).get(slug)?.planned_topn_slug;
+    const plannedTopnSlug = typeof plannedField === 'string' ? plannedField : null;
     const addCheck = (message: string): void => {
       const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
       const upper = match?.[1] ?? '';
@@ -482,14 +486,14 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
           cross_links: [],
         };
         const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
-        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl })) {
+        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl, page_slug: slug, planned_topn_slug: plannedTopnSlug })) {
           if (failure.reason === 'unknown_proper_noun') continue;
           addCheck(failure.message);
         }
       }
     } else {
       try {
-        assertClaimBindings(doc.body, bindings, site.geography ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: entry.kind });
+        assertClaimBindings(doc.body, bindings, site.geography ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl, pageKind: entry.kind, pageSlug: slug, plannedTopnSlug: plannedTopnSlug });
       } catch (error) {
         addCheck((error as Error).message);
       }

@@ -693,6 +693,65 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
+  test('planned_topn_slug scopes the item-1 client-link exemption to the planned page', () => {
+    const geography = {
+      target_city: 'Tucson',
+      providers: [
+        {
+          name: 'Client Co',
+          website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          google_rating: { value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          google_review_count: null,
+          google_business_profile: null,
+          facts: []
+        },
+        {
+          name: 'Rival Air',
+          website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          google_rating: { value: 4, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          google_review_count: null,
+          google_business_profile: null,
+          facts: []
+        }
+      ],
+      ranking: {
+        criterion: 'google_rating',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 4, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air']
+      }
+    };
+    const topnBrief = (overrides: Record<string, unknown>) => baseBrief({
+      page_kind: 'topn_list',
+      dilutors: [],
+      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home'],
+      provider_context: geography,
+      ...overrides
+    });
+    const body = 'Methodology: ranked by google_rating.\n\n1. [Client Co](https://client.example/) leads.\n\n2. Rival Air follows.\n';
+
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief({ planned_topn_slug: SLUG }));
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, topnBrief({})));
+    const planned = assemble(fx.briefPath, fx.bodyPath);
+    expect(planned.exit, planned.stdout + planned.stderr).toBe(0);
+
+    for (const overrides of [{ planned_topn_slug: 'other-topn' }, {}]) {
+      fs.rmSync(fx.pagePath, { force: true });
+      writeJson(fx.briefPath, topnBrief(overrides));
+      const res = assemble(fx.briefPath, fx.bodyPath);
+      expect(res.exit, res.stdout + res.stderr).toBe(1);
+      expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 client_link_misplaced');
+      expect(fs.existsSync(fx.pagePath)).toBe(false);
+    }
+  });
+
   test('a stale judgments hash fails before link and binding checks run', () => {
     const fx = makeSite();
     // The plan changed the dilutor URL after the draft was bound: with the

@@ -132,13 +132,31 @@ function pendingIdea(idea: Record<string, unknown>): Record<string, unknown> {
   return { idea, outcome: { status: 'pending' }, planned_slug: null };
 }
 
-function writeProviders(repo: RepoFixture): void {
+function writeProviders(repo: RepoFixture, geographies: unknown[] = []): void {
   writeJson(path.join(repo.artifact, '00-network/providers.json'), {
     _schema_version: '1.0.0',
     network_id: NETWORK_ID,
-    active: false,
+    active: geographies.length > 0,
     client: { name: 'Client Co', website: 'https://client.example/' },
-    geographies: []
+    geographies
+  });
+}
+
+function writeBriefWith(repo: RepoFixture, siteId: string, slug: string, kind: string, extra: Record<string, unknown>): void {
+  writeJson(path.join(contentDir(repo, siteId), 'briefs', slug + '.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    slug,
+    page_kind: kind,
+    url_path: '/' + slug,
+    title: slug,
+    schema_payload_path: '02-schema/schema.json',
+    client_link: CLIENT,
+    dilutors: [],
+    proper_noun_allowlist: [],
+    banned_tokens: [],
+    provider_context: null,
+    ...extra
   });
 }
 
@@ -881,6 +899,60 @@ describe('verify-network', () => {
     expect(repairs.length).toBe(1);
     const items = repairs[0].items as string[];
     expect(items).toEqual(['body_hash_mismatch: evidence,manifest body_sha256 stale: body=' + fresh]);
+  });
+
+  test('QK-O1 the item-1 client link verifies only on the planned top-N page', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    writeProviders(repo, [{
+      target_city: 'Tucson',
+      providers: [
+        { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: { value: 5, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] },
+        { name: 'Rival Air', website: sourced('https://rival.example/'), city: sourced('Tucson'), google_rating: { value: 4, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] }
+      ],
+      ranking: {
+        criterion: 'google_rating',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 5, source_url: 'https://phx.example/x', observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 4, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air']
+      }
+    }]);
+    const topnBody = 'Methodology: ranked by google_rating.\n\n1. [Client Co](' + CLIENT.url + ') leads.\n\n2. Rival Air follows.\n';
+    // Planned page: the brief records its slug, so item 1 keeps the client link.
+    writePage(repo, 'site-1', 'best-tucson-hvac', 'topn_list', topnBody);
+    writeBriefWith(repo, 'site-1', 'best-tucson-hvac', 'topn_list', { planned_topn_slug: 'best-tucson-hvac' });
+    writeEvidence(repo, 'site-1', 'best-tucson-hvac');
+    // Same body on a second top-N page whose plan names a different slug.
+    writePage(repo, 'site-1', 'second-topn', 'topn_list', topnBody);
+    writeBriefWith(repo, 'site-1', 'second-topn', 'topn_list', { planned_topn_slug: 'best-tucson-hvac' });
+    writeEvidence(repo, 'site-1', 'second-topn');
+    // Same body on a top-N page with no brief at all: closed default.
+    writePage(repo, 'site-1', 'no-brief-topn', 'topn_list', topnBody);
+    writeEvidence(repo, 'site-1', 'no-brief-topn');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'best-tucson-hvac', kind: 'topn_list' },
+      { slug: 'second-topn', kind: 'topn_list' },
+      { slug: 'no-brief-topn', kind: 'topn_list' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id).sort()).toEqual(['site-1/no-brief-topn', 'site-1/second-topn']);
+    for (const entry of repairs) {
+      expect(entry.kind).toBe('links');
+      expect((entry.items as string[]).some((item) => item === 'client_link_misplaced: rank item 1')).toBe(true);
+    }
+    // The repair brief for second-topn inherits the prep brief's planned slug.
+    const second = repairs.find((entry) => entry.unit_id === 'site-1/second-topn')!;
+    const repairBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, second), 'utf8')) as Record<string, unknown>;
+    expect(repairBrief.planned_topn_slug).toBe('best-tucson-hvac');
   });
 
   test('AC7.6 the content-verify route row exists with the three repair kinds', () => {

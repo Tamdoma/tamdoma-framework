@@ -1119,6 +1119,31 @@ describe('prepare-briefs', () => {
     }
   });
 
+  test('QK-O1 briefs carry planned_topn_slug from the link plan or null when absent', () => {
+    const repo = baseRepo(['site-1'], 2);
+    const planFile = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
+    const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>;
+    plan.planned_topn_slug = 'page-01';
+    writeJson(planFile, plan);
+
+    expectOk(runPrep(repo));
+    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
+    for (const file of fs.readdirSync(briefsDir).sort()) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(validateBriefSchema(brief), 'brief ' + String(brief.slug) + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+      expect(brief.planned_topn_slug).toBe('page-01');
+    }
+
+    // Rerun without the link-plan field: every brief carries an explicit null.
+    delete plan.planned_topn_slug;
+    writeJson(planFile, plan);
+    expectOk(runPrep(repo));
+    for (const file of fs.readdirSync(briefsDir).sort()) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(brief.planned_topn_slug).toBe(null);
+    }
+  });
+
   test('B1.1 plan client_link drops body_link_planning and carries qa_client_cta only when set', () => {
     const sitePages = pages(3);
     const repo = makeRepo();

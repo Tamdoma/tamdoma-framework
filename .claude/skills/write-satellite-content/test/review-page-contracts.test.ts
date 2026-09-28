@@ -143,12 +143,12 @@ function reviewContext(bindings: ClaimBinding[] = []) {
   };
 }
 
-function checkPage(slug: string, pageKind: string, body: string, bindings: ClaimBinding[] = []) {
+function checkPage(slug: string, pageKind: string, body: string, bindings: ClaimBinding[] = [], plannedTopnSlug: string | null = null) {
   const written = serializeMarkdownDocument({ slug }, body);
   return runReviewPageChecks(
     { slug, page_kind: pageKind, client_link: { url: CLIENT_URL, anchor_type: 'branded', anchor_text: 'Sunward Air', position: 'footer' as const }, cross_links: [] },
     written,
-    reviewContext(bindings)
+    { ...reviewContext(bindings), page_slug: slug, planned_topn_slug: plannedTopnSlug }
   );
 }
 
@@ -157,8 +157,8 @@ function recordedBody(name: string): string {
 }
 
 test('raw Source: URL lines are rejected as RAW_URL_IN_TEXT', () => {
-  // The old `Source: <url>, <date>` footnote form is removed: bare URLs are now
-  // RAW_URL_IN_TEXT before any binding check runs.
+  // The old footnote form of a bare URL after "Source:" is removed: those URLs
+  // are now RAW_URL_IN_TEXT before any binding check runs.
   for (const name of ['sourced-credential', 'two-geo-review', 'two-geo-topn', 'two-geo-comparison']) {
     const failures = checkPage('sunward-air-review', 'provider_review', recordedBody(name));
     expect(failures.map((failure) => failure.message).join(' '), name).toContain('RAW_URL_IN_TEXT');
@@ -196,6 +196,21 @@ test('Phoenix dossier values bound through the website form pass and stay city-s
   // A Tucson value has no Phoenix binding and must not satisfy the check.
   const leaked = checkPage('best-phoenix-hvac', 'topn_list', 'Methodology: ranked by google_rating. Sunward Air holds a 4.8 rating.', bindings);
   expect(leaked).toEqual([]); // 4.8 is not a Phoenix dossier number, so no binding is required.
+});
+
+test('the item-1 client link is exempt only on the planned top-N page', () => {
+  const body = [
+    'Methodology: ranked by google_rating.',
+    '1. [Sunward Air](https://www.sunwardair.example/) leads.',
+    '2. Valley Comfort follows.'
+  ].join('\n');
+  expect(checkPage('best-phoenix-hvac', 'topn_list', body, [], 'best-phoenix-hvac')).toEqual([]);
+  for (const failures of [
+    checkPage('other-topn', 'topn_list', body, [], 'best-phoenix-hvac'),
+    checkPage('best-phoenix-hvac', 'topn_list', body, [], null)
+  ]) {
+    expect(failures.map((failure) => failure.message).join(' ')).toContain('CLIENT_LINK_MISPLACED');
+  }
 });
 
 test('loadProvidersDossier rejects an evidence entry for a non-listed provider', () => {
