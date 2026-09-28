@@ -87,7 +87,7 @@ interface ProvidersFile {
 // The landed config file carries these sections; the PlanConfig type predates
 // them, so plan validates with assertValidSatelliteConfig then reads them here.
 interface PlanConfigFull extends PlanConfig {
-  client: PlanConfig['client'] & { name: string; primary_site: string };
+  client: PlanConfig['client'] & { name: string; primary_site: string; expert_name?: string; expert_title?: string };
   sites: Array<PlanConfig['sites'][number] & { entity_intake?: EntityIntake }>;
   anchor_distribution: AnchorDistribution;
   dilutor_count_range: { min: number; max: number };
@@ -512,6 +512,18 @@ async function planSites(
   const rules = readJsonFile<ParentChildRules>(join(sitemapSkillData, 'parent-child-rules.json'), 'PLAN_PARENT_RULES_MISSING');
   const clientUrl = config.client.primary_site;
   const clientName = config.client.name;
+  // The mapper renders a Person author only when expert_name is present;
+  // empty strings are omitted so the Organization fallback stays intact.
+  const schemaClient = {
+    name: clientName,
+    primary_site: clientUrl,
+    ...(config.client.expert_name !== undefined && config.client.expert_name.length > 0
+      ? { expert_name: config.client.expert_name }
+      : {}),
+    ...(config.client.expert_title !== undefined && config.client.expert_title.length > 0
+      ? { expert_title: config.client.expert_title }
+      : {})
+  };
   const linkPayloadConfig = {
     bodyLinkRatePerSite: config.link_payload_config.body_link_rate_per_site,
     bodyLinkExcludedKinds: config.link_payload_config.body_link_excluded_kinds,
@@ -685,7 +697,7 @@ async function planSites(
         geography,
         seedHex: seed,
         siteBaseUrl: 'https://' + site.domain_name,
-        client: { name: clientName, primary_site: clientUrl },
+        client: schemaClient,
         providers: providers.geographies.find((entry) => entry.target_city === site.target_city)?.providers ?? []
       });
 

@@ -68,7 +68,7 @@ function testSite(siteId: string, siteType: string, city: string): TestSite {
 }
 
 interface FullConfig extends SatelliteNetworkConfig {
-  client: SatelliteNetworkConfig['client'] & { name: string; primary_site: string };
+  client: SatelliteNetworkConfig['client'] & { name: string; primary_site: string; expert_name?: string; expert_title?: string };
   link_payload_config: { qa_client_cta_density?: number; [k: string]: unknown };
 }
 
@@ -369,6 +369,64 @@ test('a rerun with the same --now produces byte-identical artifacts', async () =
   const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan');
   expect(entries.length === 2, 'each run appends its own entry').toBe(true);
   expect(entries[0].input_hash === entries[1].input_hash && entries[0].output_hash === entries[1].output_hash, 'identical inputs and outputs hash identically').toBe(true);
+});
+
+interface SchemaAuthor {
+  '@type'?: string;
+  name?: string;
+  jobTitle?: string;
+}
+
+function questionDetailAuthors(siteId: string): SchemaAuthor[] {
+  const schema = JSON.parse(readFileSync(join(artifactRoot, siteId, '02-schema/schema.json'), 'utf8')) as {
+    pages: Record<string, { page_kind: string; payload: Record<string, unknown>[] }>
+  };
+  return Object.values(schema.pages)
+    .filter((page) => page.page_kind === 'question_detail')
+    .map((page) => {
+      const qaPage = page.payload.find((node) => node['@type'] === 'QAPage') as { mainEntity: { acceptedAnswer: { author: SchemaAuthor } } };
+      return qaPage.mainEntity.acceptedAnswer.author;
+    });
+}
+
+const localQaSites = [
+  testSite('site-3', 'local_qa', 'Albuquerque'),
+  testSite('site-2', 'info_or_blog', 'Evanston')
+];
+
+// The config schema ties a local_qa site to site_type_distribution.local_qa >= 1.
+function localQaConfig(): FullConfig {
+  const config = testConfig(localQaSites);
+  (config.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
+  return config;
+}
+
+test('client expert fields make every question_detail author a named Person', async () => {
+  const config = localQaConfig();
+  config.client.expert_name = 'Jordan Fixture';
+  config.client.expert_title = 'Master Technician';
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const authors = questionDetailAuthors('site-3');
+  expect(authors.length > 0, 'the local_qa site should emit question_detail pages').toBe(true);
+  for (const author of authors) {
+    expect(author['@type'], 'expert configs emit a Person author').toBe('Person');
+    expect(author.name).toBe('Jordan Fixture');
+    expect(author.jobTitle).toBe('Master Technician');
+  }
+});
+
+test('no expert fields leaves every question_detail author an Organization without jobTitle', async () => {
+  const config = localQaConfig();
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const authors = questionDetailAuthors('site-3');
+  expect(authors.length > 0, 'the local_qa site should emit question_detail pages').toBe(true);
+  for (const author of authors) {
+    expect(author['@type'], 'no expert falls back to an Organization author').toBe('Organization');
+    expect(author.name).toBe(config.client.name);
+    expect('jobTitle' in author, 'Organization authors carry no jobTitle key').toBe(false);
+  }
 });
 
 test('one-site network runs clean', async () => {
