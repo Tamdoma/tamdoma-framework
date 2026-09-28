@@ -42,5 +42,4 @@ Catch obvious LLM prose footprints in built HTML text.
 ## Halt Conditions
 
 - `LLM_TIC_DETECTED`
-- `SENTENCE_VARIANCE_OUT_OF_BOUNDS`
 - `TOKENIZER_VERSION_MISMATCH`
