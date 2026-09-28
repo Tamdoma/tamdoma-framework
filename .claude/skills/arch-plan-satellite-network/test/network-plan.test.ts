@@ -11,6 +11,7 @@ import type { SiteGeography } from '../../../workspaces/seo/satellite-network/li
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
@@ -617,7 +618,16 @@ test('an open cycle affects only its sites and appends new_article pages', async
     site_id: 'site-2',
     state: 'open',
     ideas: [{
-      idea: { kind: 'new_article', idea_id: 'idea-1', title: 'Fixture Article About Boilers', page_kind: 'blog_post', rationale: 'r' },
+      idea: {
+        kind: 'new_article',
+        idea_id: 'idea-1',
+        subject: 'boiler care',
+        title: 'Fixture Article About Boilers',
+        slug: 'winter-boiler-notes',
+        page_kind: 'blog_post',
+        group: null,
+        rationale: 'r'
+      },
       outcome: { status: 'pending' },
       planned_slug: null
     }]
@@ -626,26 +636,36 @@ test('an open cycle affects only its sites and appends new_article pages', async
   for (const [rel, bytes] of site1Bytes) {
     expect(readFileSync(join(artifactRoot, 'site-1', rel)).equals(bytes), 'unaffected site-1 should keep ' + rel + ' byte-identical').toBe(true);
   }
-  const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; url_path: string }> };
-  const appended = sitemap2.pages.filter((page) => page.slug === 'fixture-article-about-boilers');
-  expect(appended.length === 1 && appended[0].page_kind === 'blog_post', 'the idea should append one blog_post page, got ' + JSON.stringify(appended)).toBe(true);
+  const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; url_path: string; record_id?: string; subject?: string; group?: string }> };
+  const appended = sitemap2.pages.filter((page) => page.slug === 'winter-boiler-notes');
+  expect(appended.length === 1 && appended[0].page_kind === 'blog_post', 'the idea should append one blog_post page at the authored slug, got ' + JSON.stringify(appended)).toBe(true);
   expect(appended[0].url_path === '/' + appended[0].slug, 'partner_business blog_post parents at root').toBe(true);
+  expect(appended[0].record_id === 'winter-boiler-notes' && appended[0].subject === 'boiler care', 'the appended page should persist record_id and subject').toBe(true);
+  expect('group' in appended[0], 'a blog_post should omit the group key').toBe(false);
   const ledger = readLedger();
   const idea = ledger.update_cycles?.[0].sites[0].ideas[0];
-  expect(idea?.planned_slug === 'fixture-article-about-boilers', 'the planned slug should be recorded before the write').toBe(true);
+  expect(idea?.planned_slug === 'winter-boiler-notes', 'the authored slug should be recorded verbatim before the write, got ' + String(idea?.planned_slug)).toBe(true);
 });
 
-test('a new_article title colliding with a drawn slug is rejected TITLE_COLLISION', async () => {
+test('a new_article slug colliding with a drawn slug is rejected TITLE_COLLISION', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string }> };
   const drawnArticle = sitemap1.pages.find((page) => page.page_kind === 'article')!;
-  const title = drawnArticle.slug.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
     ideas: [{
-      idea: { kind: 'new_article', idea_id: 'idea-collision', title, page_kind: 'article', rationale: 'r' },
+      idea: {
+        kind: 'new_article',
+        idea_id: 'idea-collision',
+        subject: 'collision subject',
+        title: 'Fixture Collision Candidate',
+        slug: drawnArticle.slug,
+        page_kind: 'article',
+        group: 'drawn-collision-group',
+        rationale: 'r'
+      },
       outcome: { status: 'pending' },
       planned_slug: null
     }]
@@ -657,6 +677,133 @@ test('a new_article title colliding with a drawn slug is rejected TITLE_COLLISIO
   expect(outcome.status === 'rejected' && outcome.reason === 'TITLE_COLLISION', 'the colliding idea should be rejected, got ' + JSON.stringify(idea)).toBe(true);
   const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
   expect(sitemap.pages.filter((page) => page.slug === drawnArticle.slug).length === 1, 'no duplicate page should be appended').toBe(true);
+});
+
+test('a new_article with a reserved slug rejects TITLE_COLLISION with the check detail', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{
+      idea: {
+        kind: 'new_article',
+        idea_id: 'idea-reserved',
+        subject: 'reserved subject',
+        title: 'Fixture Reserved Slug Note',
+        slug: 'sitemap',
+        page_kind: 'article',
+        group: 'reserved-group',
+        rationale: 'r'
+      },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const idea = readLedger().update_cycles?.[0].sites[0].ideas[0];
+  const outcome = idea?.outcome as { status: string; reason?: string; detail?: string };
+  expect(outcome.status === 'rejected' && outcome.reason === 'TITLE_COLLISION', 'the reserved slug should be rejected, got ' + JSON.stringify(idea)).toBe(true);
+  expect(outcome.detail?.includes('slug sitemap is reserved'), 'the detail should carry the check detail, got ' + String(outcome.detail)).toBe(true);
+  expect(idea?.planned_slug === null, 'a rejected idea should record no planned_slug').toBe(true);
+});
+
+test('a new_article title matching a peer sitemap page rejects TITLE_COLLISION naming the holder', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; display_title: string }> };
+  const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; display_title: string; record_id?: string }> };
+  const records = (JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] }).records;
+  const recordTitles = new Set(records.map((record) => record.title.trim().toLowerCase()));
+  const site1Titles = new Set(sitemap1.pages.map((page) => page.display_title.trim().toLowerCase()));
+  const bans = loadPoolSmellBans();
+  const peerPage = sitemap2.pages.find((page) =>
+    page.record_id === undefined &&
+    !recordTitles.has(page.display_title.trim().toLowerCase()) &&
+    !site1Titles.has(page.display_title.trim().toLowerCase()) &&
+    smellPoolValues([page.display_title], bans).length === 0
+  )!;
+  expect(peerPage !== undefined, 'the peer should hold a clean title not claimed elsewhere').toBe(true);
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{
+      idea: {
+        kind: 'new_article',
+        idea_id: 'idea-peer-title',
+        subject: 'peer title subject',
+        title: peerPage.display_title,
+        slug: 'peer-title-note',
+        page_kind: 'article',
+        group: 'peer-title-group',
+        rationale: 'r'
+      },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const idea = readLedger().update_cycles?.[0].sites[0].ideas[0];
+  const outcome = idea?.outcome as { status: string; reason?: string; detail?: string };
+  expect(outcome.status === 'rejected' && outcome.reason === 'TITLE_COLLISION', 'the peer-title idea should be rejected, got ' + JSON.stringify(idea)).toBe(true);
+  expect(outcome.detail?.includes('site-2/' + peerPage.slug), 'the detail should name the peer page holder, got ' + String(outcome.detail)).toBe(true);
+});
+
+test('a new_article appends under the drawn topic_hub sharing its group', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const drawn = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; url_path: string; group?: string }> };
+  const hubs = drawn.pages.filter((page) => page.page_kind === 'topic_hub' && page.group !== undefined);
+  expect(hubs.length >= 2, 'the draw should hold more than one grouped topic_hub').toBe(true);
+  const hub = hubs[hubs.length - 1];
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{
+      idea: {
+        kind: 'new_article',
+        idea_id: 'idea-grouped',
+        subject: 'grouped subject',
+        title: 'Fixture Grouped Article',
+        slug: 'fixture-grouped-article',
+        page_kind: 'article',
+        group: hub.group as string,
+        rationale: 'r'
+      },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; url_path: string; parent_url_path: string; group?: string }> };
+  const appended = sitemap.pages.find((page) => page.slug === 'fixture-grouped-article')!;
+  expect(appended !== undefined, 'the single sibling-free article should plan clean').toBe(true);
+  expect(appended.parent_url_path === hub.url_path && appended.url_path === hub.url_path + '/fixture-grouped-article', 'the article should parent under the group-matching hub, got ' + JSON.stringify(appended)).toBe(true);
+});
+
+test('a new_article group with no matching section halts PLAN_IDEA_UNPLACEABLE', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{
+      idea: {
+        kind: 'new_article',
+        idea_id: 'idea-unplaceable',
+        subject: 'unplaceable subject',
+        title: 'Fixture Unplaceable Article',
+        slug: 'fixture-unplaceable-article',
+        page_kind: 'article',
+        group: 'ghost-group',
+        rationale: 'r'
+      },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('HALT: PLAN_IDEA_UNPLACEABLE: site-1: idea-unplaceable: group ghost-group'), 'the halt should name site, idea and group, got: ' + error.message).toBe(true);
 });
 
 test('changed pools after a published snapshot halt PLAN_DRIFT before renames', async () => {
@@ -727,34 +874,51 @@ test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => 
 test('a deployed cycle re-emits a recorded planned_slug at its position without drift', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const drawn1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; url_path: string; group?: string }> };
+  const hub = drawn1.pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined)!;
+  const plannedSlug = 'fixture-article-about-furnaces';
+  const pendingIdea = {
+    kind: 'new_article' as const,
+    idea_id: 'idea-1',
+    subject: 'furnace upkeep',
+    title: 'Fixture Article About Furnaces',
+    slug: plannedSlug,
+    page_kind: 'article' as const,
+    group: hub.group as string,
+    rationale: 'r'
+  };
   await publishAll(twoCityConfig, 'rev-1');
   await pushCycle('cycle-1', [{
     site_id: 'site-1',
     state: 'open',
-    ideas: [{
-      idea: { kind: 'new_article', idea_id: 'idea-1', title: 'Fixture Article About Furnaces', page_kind: 'article', rationale: 'r' },
-      outcome: { status: 'pending' },
-      planned_slug: null
-    }]
+    ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }]
   }]);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-  const sitemapV1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+  const sitemapV1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; url_path: string; parent_url_path: string; record_id?: string; subject?: string; group?: string }> };
   const countV1 = sitemapV1.pages.length;
-  const plannedSlug = 'fixture-article-about-furnaces';
-  expect(sitemapV1.pages[countV1 - 1].slug === plannedSlug, 'the appended page should sit after the drawn pages').toBe(true);
+  const appended = sitemapV1.pages[countV1 - 1];
+  expect(appended.slug === plannedSlug, 'the appended page should sit after the drawn pages').toBe(true);
+  expect(appended.parent_url_path === hub.url_path && appended.url_path === hub.url_path + '/' + plannedSlug, 'the article should append under the group-matching topic_hub').toBe(true);
+  expect(appended.record_id === plannedSlug && appended.subject === 'furnace upkeep' && appended.group === hub.group, 'the appended page should persist record_id, subject and group').toBe(true);
   await publishAll(twoCityConfig, 'rev-2');
   // close cycle-1 site-1 as deployed with the idea applied, then open cycle-2
+  // carrying the identical idea: the replay reuses the recorded slug instead of
+  // colliding with the deployed sitemap page.
   await updateNetworkLedger(ledgerPath, (ledger) => setIdeaOutcome(ledger, 'cycle-1', 'site-1', 'idea-1', { status: 'applied', slugs: [plannedSlug], dilutor_url: null }));
   await updateNetworkLedger(ledgerPath, (ledger) => closeCycleSite(ledger, 'cycle-1', 'site-1', 'deployed'));
   await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
     cycle_id: 'cycle-2',
     opened_at: NOW_RERUN,
-    sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [], state: 'open' }],
+    sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }], state: 'open' }],
     gate_intent: null
   }));
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   const sitemapV2 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
   expect(sitemapV2.pages.length === countV1 && sitemapV2.pages[countV1 - 1].slug === plannedSlug, 'the deployed idea re-emits its recorded slug at position').toBe(true);
+  expect(sitemapV2.pages.filter((page) => page.slug === plannedSlug).length === 1, 'the replay should not emit a duplicate page').toBe(true);
+  const cycle2Idea = readLedger().update_cycles?.[1].sites[0].ideas[0];
+  const cycle2Outcome = cycle2Idea?.outcome as { status: string; reason?: string };
+  expect(cycle2Idea?.planned_slug === plannedSlug && cycle2Outcome.status === 'pending', 'the replay should reuse the deployed planned_slug without rejecting, got ' + JSON.stringify(cycle2Idea)).toBe(true);
   expect(lastPlanEntry().status === 'completed', 'the re-emission run should complete without drift').toBe(true);
 });
 

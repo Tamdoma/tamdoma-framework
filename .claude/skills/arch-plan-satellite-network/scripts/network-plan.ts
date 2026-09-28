@@ -31,8 +31,11 @@ import {
   setIdeaOutcome,
   setPlannedSlug,
   type CycleIdea,
-  type IdeaOutcome
+  type IdeaOutcome,
+  type UpdateCycle
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { assertValidPageRecord, PageRecordError } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import { loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
@@ -178,12 +181,6 @@ function assertCitations(value: unknown, path: string): FrozenCitation[] {
   });
 }
 
-// Slug derivation for appended pages: lowercase, non-alphanumerics to '-', the
-// sitemap slug pattern. Mirrors pool-paths slugify (kept private there).
-function slugifyTitle(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
-}
-
 interface EffectiveSite {
   site_id: string;
   site_type: SiteType;
@@ -285,16 +282,14 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
 }
 
 // new_article pages are appended after the drawn pages in effectiveIdeas order;
-// url_path and parent follow the shared parent-child rules.
+// url_path and parent follow the shared parent-child rules. A non-root parent
+// rule matches the first drawn page of that kind carrying the idea's group (D8).
 function appendedPages(
   site: EffectiveSite,
   emitted: CycleIdea[],
   pages: SitemapPage[],
   rules: ParentChildRules
 ): SitemapPage[] {
-  const emittedKinds = new Map<PageKind, number>();
-  const drawnKindCounts = new Map<PageKind, number>();
-  for (const page of pages) drawnKindCounts.set(page.page_kind, (drawnKindCounts.get(page.page_kind) ?? 0) + 1);
   return emitted.map((entry): SitemapPage => {
     const idea = entry.idea;
     if (idea.kind !== 'new_article' || entry.planned_slug === null) {
@@ -309,14 +304,12 @@ function appendedPages(
     if (parentRule === '/') {
       parentUrlPath = '/';
     } else {
-      const candidates = pages.filter((page) => page.page_kind === parentRule).map((page) => page.url_path);
-      if (candidates.length === 0) {
-        halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': ' + idea.idea_id + ': no ' + parentRule + ' page to parent under');
+      const parent = pages.find((page) => page.page_kind === parentRule && page.group === idea.group);
+      if (parent === undefined) {
+        halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': ' + idea.idea_id + ': group ' + idea.group);
       }
-      const ordinal = (drawnKindCounts.get(idea.page_kind) ?? 0) + (emittedKinds.get(idea.page_kind) ?? 0);
-      parentUrlPath = candidates[ordinal % candidates.length];
+      parentUrlPath = parent.url_path;
     }
-    emittedKinds.set(idea.page_kind, (emittedKinds.get(idea.page_kind) ?? 0) + 1);
     const urlPath = parentUrlPath === '/' ? '/' + slug : parentUrlPath + '/' + slug;
     return {
       url_path: urlPath,
@@ -324,7 +317,10 @@ function appendedPages(
       page_kind: idea.page_kind,
       parent_url_path: parentUrlPath,
       display_title: idea.title,
-      depth: urlPath.split('/').length - 1
+      depth: urlPath.split('/').length - 1,
+      record_id: slug,
+      subject: idea.subject,
+      ...(idea.group === null ? {} : { group: idea.group })
     };
   });
 }
@@ -564,6 +560,33 @@ async function planSites(
       if (page.record_id !== undefined) peerRecordIds.add(page.record_id);
     }
   }
+
+  // (D6-D7) new_article gate inputs: one smell ban file for the run, plus
+  // folded titles and exact slugs already held by the frozen record pool and
+  // by every config site's sitemap. Affected sites read their pre-run file
+  // (absent on the first run); peers were already asserted present above.
+  const bans = loadPoolSmellBans();
+  const collisionTitles = new Map<string, string>();
+  const collisionSlugs = new Map<string, string>();
+  const recordPoolPath = join(cli.artifactRoot, '00-network', 'pools', 'page-records.json');
+  for (const record of existsSync(recordPoolPath)
+    ? (readJsonFile<{ records?: Array<{ record_id: string; title: string; slug: string }> }>(recordPoolPath, 'PLAN_POOL_INVALID').records ?? [])
+    : []) {
+    const title = record.title.trim().toLowerCase();
+    if (!collisionTitles.has(title)) collisionTitles.set(title, 'record ' + record.record_id);
+    if (!collisionSlugs.has(record.slug)) collisionSlugs.set(record.slug, 'record ' + record.record_id);
+  }
+  for (const configSite of config.sites) {
+    const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
+    if (!existsSync(sitemapPath)) continue;
+    for (const page of readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING').pages) {
+      const holder = configSite.site_id + '/' + page.slug;
+      const title = page.display_title.trim().toLowerCase();
+      if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
+      if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
+    }
+  }
+
   const drawnRecordIds = new Set<string>();
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
@@ -619,9 +642,12 @@ async function planSites(
         : (readJsonAt(snapshot.tree_root, '03-ia/sitemap.json') as Sitemap | null);
       const snapshotSlugs = new Set((snapshotSitemap?.pages ?? []).map((page) => page.slug));
 
-      // Slug recording precedes every output write: derive each unplanned
-      // new_article slug, reject collisions through setIdeaOutcome, and record
-      // survivors through setPlannedSlug in one ledger update.
+      // Slug recording precedes every output write: each unplanned
+      // new_article keeps its authored slug verbatim after the value check and
+      // the collision sweep; rejections go through setIdeaOutcome and survivors
+      // through setPlannedSlug in one ledger update. A pending idea replaying
+      // a deployed applied entry with identical slug/title/subject/group skips
+      // the sets and reuses that entry's planned_slug.
       const ideas = effectiveIdeas(ledger, siteId);
       const cycleEntry = ideas.length === 0 ? null : openCycleSite(ledger, siteId);
       const drawnSlugs = new Set(drawnSitemap.pages.map((page) => page.slug));
@@ -633,30 +659,83 @@ async function planSites(
       const mutations: Array<(next: NetworkLedger) => NetworkLedger> = [];
       if (cycleEntry !== null) {
         const cycleId = cycleEntry.cycle_id;
+        const pendingSlugs = new Map<string, string>();
+        const pendingTitles = new Map<string, string>();
+        for (const entry of cycleEntry.site.ideas) {
+          if (entry.idea.kind !== 'new_article' || entry.outcome.status === 'rejected') continue;
+          pendingSlugs.set(entry.idea.slug, entry.idea.idea_id);
+          pendingTitles.set(entry.idea.title.trim().toLowerCase(), entry.idea.idea_id);
+        }
+        const deployedApplied = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
+          .flatMap((cycle) => cycle.sites)
+          .filter((site) => site.site_id === siteId && site.state === 'deployed')
+          .flatMap((site) => site.ideas)
+          .filter((entry) => entry.outcome.status === 'applied' && entry.planned_slug !== null);
         for (const entry of cycleEntry.site.ideas) {
           if (entry.idea.kind !== 'new_article' || entry.planned_slug !== null || entry.outcome.status === 'rejected') continue;
-          const slug = slugifyTitle(entry.idea.title);
-          const collision = slug.length === 0
-            ? 'empty slug derived from title'
-            : drawnSlugs.has(slug)
-              ? 'drawn page'
-              : snapshotSlugs.has(slug)
-                ? 'deployed page'
-                : plannedTaken.has(slug)
-                  ? 'another idea planned_slug'
-                  : rules.site_types[site.site_type]?.parents[entry.idea.page_kind] === undefined
-                    ? 'no parent rule for ' + entry.idea.page_kind + ' on ' + site.site_type
-                    : null;
+          const idea = entry.idea;
+          const replay = deployedApplied.find(
+            (deployed) =>
+              deployed.idea.kind === 'new_article' &&
+              deployed.idea.idea_id === idea.idea_id &&
+              deployed.idea.slug === idea.slug &&
+              deployed.idea.title === idea.title &&
+              deployed.idea.subject === idea.subject &&
+              deployed.idea.group === idea.group
+          );
+          if (replay !== undefined) {
+            plannedTaken.add(replay.planned_slug as string);
+            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, idea.idea_id, replay.planned_slug as string));
+            continue;
+          }
+          const slug = idea.slug;
+          let collision: string | null = null;
+          try {
+            assertValidPageRecord({
+              record_id: slug,
+              subject: idea.subject,
+              title: idea.title,
+              slug,
+              group: idea.group ?? '',
+              page_kind: idea.page_kind === 'article' ? 'article' : 'topic_hub',
+              route_key: 'default'
+            }, bans);
+          } catch (error) {
+            if (!(error instanceof PageRecordError)) throw error;
+            collision = error.detail;
+          }
+          const foldedTitle = idea.title.trim().toLowerCase();
+          if (collision === null) {
+            if (drawnSlugs.has(slug)) {
+              collision = 'drawn page ' + slug;
+            } else if (snapshotSlugs.has(slug)) {
+              collision = 'deployed page ' + slug;
+            } else if (plannedTaken.has(slug)) {
+              collision = 'another idea planned_slug';
+            } else {
+              const pendingSlugHolder = pendingSlugs.get(slug);
+              const pendingTitleHolder = pendingTitles.get(foldedTitle);
+              collision = pendingSlugHolder !== undefined && pendingSlugHolder !== idea.idea_id
+                ? 'pending idea ' + pendingSlugHolder
+                : collisionSlugs.get(slug) !== undefined
+                  ? collisionSlugs.get(slug) as string
+                  : pendingTitleHolder !== undefined && pendingTitleHolder !== idea.idea_id
+                    ? 'pending idea ' + pendingTitleHolder
+                    : collisionTitles.get(foldedTitle) !== undefined
+                      ? collisionTitles.get(foldedTitle) as string
+                      : null;
+            }
+          }
           if (collision !== null) {
             const outcome: IdeaOutcome = {
               status: 'rejected',
               reason: 'TITLE_COLLISION',
               detail: siteId + ': ' + slug + ' collides with ' + collision
             };
-            mutations.push((next) => setIdeaOutcome(next, cycleId, siteId, entry.idea.idea_id, outcome));
+            mutations.push((next) => setIdeaOutcome(next, cycleId, siteId, idea.idea_id, outcome));
           } else {
             plannedTaken.add(slug);
-            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, entry.idea.idea_id, slug));
+            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, idea.idea_id, slug));
           }
         }
       }
@@ -665,7 +744,13 @@ async function planSites(
       }
 
       const ideasNow = effectiveIdeas(ledger, siteId);
-      const emitted = ideasNow.filter((entry) => entry.idea.kind === 'new_article' && entry.planned_slug !== null);
+      const emitted: CycleIdea[] = [];
+      const seenSlugs = new Set<string>();
+      for (const entry of ideasNow) {
+        if (entry.idea.kind !== 'new_article' || entry.planned_slug === null || seenSlugs.has(entry.planned_slug)) continue;
+        seenSlugs.add(entry.planned_slug);
+        emitted.push(entry);
+      }
       const emittedSlugs = new Set(emitted.map((entry) => entry.planned_slug as string));
       const appended = appendedPages(site, emitted, drawnSitemap.pages, rules);
       const sitemap: Sitemap = { ...drawnSitemap, pages: [...drawnSitemap.pages, ...appended] };
