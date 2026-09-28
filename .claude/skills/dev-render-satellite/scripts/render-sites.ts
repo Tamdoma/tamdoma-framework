@@ -62,7 +62,7 @@ import {
 	VARIANT_SLOTS,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.0.2";
+export const RENDERER_VERSION = "1.1.1";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),

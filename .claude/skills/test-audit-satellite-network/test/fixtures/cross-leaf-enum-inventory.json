@@ -248,7 +248,7 @@
       ]
     },
     {
-      "path": ".claude/skills/dev-render-satellite/renderers/1.0.2/assets/.claude/skills/arch-discover-page-schema/schema.schema.json",
+      "path": ".claude/skills/dev-render-satellite/renderers/1.1.1/assets/.claude/skills/arch-discover-page-schema/schema.schema.json",
       "location": "/properties/site_type/enum",
       "current_enum_or_keys": [
         "partner_business",
