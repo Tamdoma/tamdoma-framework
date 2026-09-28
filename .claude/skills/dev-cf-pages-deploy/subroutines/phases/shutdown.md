@@ -37,4 +37,4 @@ bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts "$ARGUMENTS"
 - No ledger read or write.
 - No build run and no build record, anonymizer, or audit write.
 - No `09-network/deploy-index.json` or phase-log write.
-- Halts write `09-deploy/deploy_error.json` under `site_root`; the work copy is deleted on exit.
+- Halts write `09-deploy/deploy_error.json` under `site_root`; the work copy is deleted on exit except dry run keeps it under the OS temp directory for inspection.
