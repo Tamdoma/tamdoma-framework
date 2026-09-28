@@ -1,8 +1,10 @@
-// link-allocator.ts: production-mode link allocation for plan D6. Implements the
-// write-network-link-plan anchor-distribution.md largest-remainder quotas, process.md
-// placement derivations, and the dilutor-pool contract over a frozen citation input.
-// Returns the 04-content/link-plan.json and 04-content/dilutors.json documents; the
-// caller (network-plan.ts) owns the write. applyDilutorSwaps is the design block verbatim.
+// link-allocator.ts: production-mode link emission for one-client-link (plan D5).
+// Each site carries exactly one client link at its assigned placement (footer,
+// rank top-N, or home page); every page still draws dilutors through the shared
+// pool. Returns the 04-content/link-plan.json and 04-content/dilutors.json
+// documents; the caller (network-plan.ts) owns placement, anchor-type
+// assignment, and the write. Validates link-plan against this skill's 0.2.0
+// schema. applyDilutorSwaps is the design block verbatim.
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -13,18 +15,12 @@ import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import type { Sitemap, SitemapPage } from './schema-mapper';
 
 export type AnchorType = 'branded' | 'partial_match' | 'naked' | 'exact_match';
-export type AnchorDistribution = Record<AnchorType, number>;
 export type AnchorSummary = Record<AnchorType, number>;
+export type SitePlacement = 'footer' | 'rank' | 'home';
 
 export interface FrozenCitation {
   url: string;
   title: string;
-}
-
-export interface LinkPayloadConfig {
-  bodyLinkRatePerSite?: number;
-  bodyLinkExcludedKinds?: string[];
-  qaClientCtaDensity?: number;
 }
 
 export interface AllocateSiteLinksArgs {
@@ -34,18 +30,18 @@ export interface AllocateSiteLinksArgs {
   siteId: string;
   citations: FrozenCitation[];
   clientUrl: string;
-  seed: string;
-  anchorDistribution: AnchorDistribution;
-  dilutorRange: { min: number; max: number };
-  plannedNetworkClientLinkTotal: number;
-  networkAnchorUsedSoFar: AnchorSummary;
   clientName?: string;
-  linkPayloadConfig?: LinkPayloadConfig;
-  excludedSlugs?: string[];
+  seed: string;
+  dilutorRange: { min: number; max: number };
+  placement: SitePlacement;
+  anchorType: AnchorType;
+  rankSlug?: string;
+  homeSlug?: string;
   now?: string;
 }
 
-// Parsed shapes of write-network-link-plan/{link-plan,dilutors}.schema.json.
+// Dilutors keep the legacy write-network-link-plan schema; the link plan moved
+// to this skill's 0.2.0 schema.
 export interface DilutorEntry {
   url: string;
   title: string;
@@ -80,17 +76,18 @@ export interface ClientLink {
 export interface LinkPlanPage {
   slug: string;
   page_kind: string;
-  client_link: ClientLink;
+  client_link?: ClientLink;
   cross_links: never[];
-  qa_client_cta?: boolean;
 }
 
 export interface LinkPlanFile {
-  schema_version: '0.1.0';
+  schema_version: '0.2.0';
   site_id: string;
   mode: 'production' | 'direct';
   generated_at: string;
   client_url: string;
+  site_placement: SitePlacement;
+  rank_topn_slug?: string;
   total_pages: number;
   anchor_summary: AnchorSummary;
   pages: LinkPlanPage[];
@@ -112,19 +109,20 @@ function refuse(code: string, details: Record<string, unknown>): never {
   throw new LinkAllocatorError(code, details);
 }
 
-const linkSkillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'write-network-link-plan');
+const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dilutorSkillDir = path.resolve(skillDir, '..', 'write-network-link-plan');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);
-const validateLinkPlan = ajv.compile<LinkPlanFile>(readJson<Record<string, unknown>>(path.join(linkSkillDir, 'link-plan.schema.json')));
-const validateDilutors = ajv.compile<DilutorsFile>(readJson<Record<string, unknown>>(path.join(linkSkillDir, 'dilutors.schema.json')));
+const validateLinkPlan = ajv.compile<LinkPlanFile>(readJson<Record<string, unknown>>(path.join(skillDir, 'schemas', 'link-plan.schema.json')));
+const validateDilutors = ajv.compile<DilutorsFile>(readJson<Record<string, unknown>>(path.join(dilutorSkillDir, 'dilutors.schema.json')));
 
 function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
 }
 
-const ANCHOR_ORDER: readonly AnchorType[] = ['branded', 'partial_match', 'naked', 'exact_match'];
+export const ANCHOR_ORDER: readonly AnchorType[] = ['branded', 'partial_match', 'naked', 'exact_match'];
 
-function hashOrder(values: string[], label: string, seed: string): string[] {
+export function hashOrder(values: string[], label: string, seed: string): string[] {
   return [...values].sort((a, b) => {
     const left = sha256(a + '|' + seed + label);
     const right = sha256(b + '|' + seed + label);
@@ -138,7 +136,7 @@ function digestMod(input: string, modulus: number): number {
 
 // Largest-remainder: floor every raw share, then hand the leftover slots to the
 // largest fractional remainders, ties in ANCHOR_ORDER.
-function largestRemainder(rawShares: Record<AnchorType, number>, slots: number): AnchorSummary {
+export function largestRemainder(rawShares: Record<AnchorType, number>, slots: number): AnchorSummary {
   const floors = Object.fromEntries(ANCHOR_ORDER.map((t) => [t, Math.floor(rawShares[t])])) as AnchorSummary;
   let remaining = slots - ANCHOR_ORDER.reduce((sum, t) => sum + floors[t], 0);
   const ranked = [...ANCHOR_ORDER].sort((a, b) => {
@@ -154,45 +152,6 @@ function largestRemainder(rawShares: Record<AnchorType, number>, slots: number):
   return floors;
 }
 
-// anchor-distribution.md steps 3-5: desired final counts, positive deficits, site slots
-// allocated proportionally over the deficits by largest remainder. When the deficits
-// do not cover the site (used totals already exceed the plan), the leftover slots fill
-// in canonical order so anchor_summary still sums to planned_site_total.
-function siteAnchorCounts(
-  distribution: AnchorDistribution,
-  plannedTotal: number,
-  usedSoFar: AnchorSummary,
-  siteTotal: number
-): AnchorSummary {
-  const desired = largestRemainder(
-    Object.fromEntries(ANCHOR_ORDER.map((t) => [t, distribution[t] * plannedTotal])) as AnchorDistribution,
-    plannedTotal
-  );
-  const deficits = Object.fromEntries(
-    ANCHOR_ORDER.map((t) => [t, desired[t] - usedSoFar[t]])
-  ) as Record<AnchorType, number>;
-  const positive = ANCHOR_ORDER.filter((t) => deficits[t] > 0);
-  const posSum = positive.reduce((sum, t) => sum + deficits[t], 0);
-  const counts = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 } as AnchorSummary;
-  let remaining = siteTotal;
-  if (posSum > 0) {
-    const share = Math.min(remaining, posSum);
-    const allocated = largestRemainder(
-      Object.fromEntries(ANCHOR_ORDER.map((t) => [t, deficits[t] > 0 ? (deficits[t] / posSum) * share : 0])) as AnchorDistribution,
-      share
-    );
-    for (const type of ANCHOR_ORDER) counts[type] += allocated[type];
-    remaining -= share;
-  }
-  let index = 0;
-  while (remaining > 0) {
-    counts[ANCHOR_ORDER[index % ANCHOR_ORDER.length]] += 1;
-    remaining -= 1;
-    index += 1;
-  }
-  return counts;
-}
-
 function hostnameOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, '');
 }
@@ -201,142 +160,121 @@ function titleize(host: string): string {
   return host.split('.')[0].split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
 }
 
-function anchorText(type: AnchorType, page: SitemapPage, clientUrl: string, clientName: string): string {
+// Planned anchor text: branded is the client name, naked is the host, partial is
+// the site niche (the writer rephrases it into evidence), exact is the page title.
+function anchorText(type: AnchorType, page: SitemapPage, sitemap: Sitemap, clientUrl: string, clientName: string): string {
   if (type === 'branded') return clientName;
   if (type === 'naked') return hostnameOf(clientUrl);
+  if (type === 'partial_match') return sitemap.niche;
   return page.display_title;
 }
 
-interface Placement {
-  position: 'footer' | 'body';
-  qaClientCta?: boolean;
-}
-
-// select-eligible-pages.md: local_qa runs the qa_client_cta derivation; other site
-// types take round(rate * total_pages) eligible pages by seeded hash order.
-function placementsFor(sitemap: Sitemap, config: LinkPayloadConfig, excludedSlugs: string[], seed: string): Map<string, Placement> {
-  const placements = new Map<string, Placement>();
-  if (sitemap.site_type === 'local_qa') {
-    const density = config.qaClientCtaDensity;
-    if (density === undefined) {
-      refuse('MISSING_REQUIRED_INPUT', { input: 'link_payload_config.qa_client_cta_density', site_type: sitemap.site_type });
-    }
-    const questions = sitemap.pages.filter((page) => page.page_kind === 'question_detail');
-    const ctaSlugs = new Set(
-      hashOrder(questions.map((page) => page.slug), '|qa-client-cta', seed).slice(0, Math.round(density * questions.length))
-    );
-    for (const page of sitemap.pages) {
-      const cta = ctaSlugs.has(page.slug);
-      placements.set(page.slug, { position: cta ? 'body' : 'footer', qaClientCta: cta });
-    }
-    return placements;
+// Dilutor draw for any page list: per-page count sha256(slug|seed) mod
+// (max-min+1) + min, unique citation draw across the pool after exclusions.
+// Appended pages call this directly so they get dilutors with no client link.
+export function allocateDilutors(
+  pages: SitemapPage[],
+  siteId: string,
+  citations: FrozenCitation[],
+  dilutorRange: { min: number; max: number },
+  seed: string,
+  now: string,
+  excludeUrls?: ReadonlySet<string>
+): DilutorsFile {
+  const pool = hashOrder(
+    citations.filter((citation) => excludeUrls === undefined || !excludeUrls.has(citation.url)).map((citation) => citation.url),
+    '',
+    seed
+  ).map((url) => citations.find((citation) => citation.url === url) as FrozenCitation);
+  const perPageCounts = pages.map((page) => digestMod(page.slug + '|' + seed, dilutorRange.max - dilutorRange.min + 1) + dilutorRange.min);
+  const needed = perPageCounts.reduce((sum, count) => sum + count, 0);
+  if (needed > pool.length) {
+    refuse('INSUFFICIENT_AUTHORITIES', { needed, available: pool.length });
   }
-  const excludedKinds = new Set(config.bodyLinkExcludedKinds ?? ['home', 'about', 'contact']);
-  const excluded = new Set(excludedSlugs);
-  const eligible = sitemap.pages.filter((page) => !excludedKinds.has(page.page_kind) && !excluded.has(page.slug));
-  const rate = config.bodyLinkRatePerSite ?? 0.4;
-  const bodyCount = Math.round(rate * sitemap.pages.length);
-  if (bodyCount > eligible.length) {
-    refuse('INSUFFICIENT_BODY_LINK_PAGES', {
-      body_count: bodyCount,
-      eligible_count: eligible.length,
-      total_pages: sitemap.pages.length
-    });
+  let cursor = 0;
+  const dilutors: DilutorsFile = {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: now,
+    dilutor_count_range: { min: dilutorRange.min, max: dilutorRange.max },
+    pages: pages.map((page, index) => ({
+      slug: page.slug,
+      dilutors: pool.slice(cursor, (cursor += perPageCounts[index])).map((citation) => ({
+        url: citation.url,
+        title: citation.title,
+        source: 'fresh' as const,
+        verified_at: now
+      }))
+    }))
+  };
+  if (!validateDilutors(dilutors)) {
+    refuse('SCHEMA_INVALID', { artifact: 'dilutors', errors: JSON.stringify(validateDilutors.errors ?? []) });
   }
-  const bodySlugs = new Set(hashOrder(eligible.map((page) => page.slug), '|body-position', seed).slice(0, bodyCount));
-  for (const page of sitemap.pages) {
-    placements.set(page.slug, { position: bodySlugs.has(page.slug) ? 'body' : 'footer' });
-  }
-  return placements;
+  return dilutors;
 }
 
 export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: LinkPlanFile; dilutors: DilutorsFile } {
   const sitemap = args.sitemap;
   const now = args.now ?? new Date().toISOString();
   const pages = sitemap.pages;
-  const totalPages = pages.length;
 
-  const counts = siteAnchorCounts(args.anchorDistribution, args.plannedNetworkClientLinkTotal, args.networkAnchorUsedSoFar, totalPages);
-  if (counts.branded > 0 && (args.clientName === undefined || args.clientName.length === 0)) {
+  if (args.anchorType === 'branded' && (args.clientName === undefined || args.clientName.length === 0)) {
     refuse('MISSING_REQUIRED_INPUT', { input: 'client_name' });
   }
   const clientName = args.clientName ?? titleize(hostnameOf(args.clientUrl));
-
-  // anchor-distribution.md step 6: shuffle the assigned multiset onto link ids by
-  // sha256(link_id|seed); link ids are <site_id>:<slug> per anchor-allocator.md.
-  const linkIds = hashOrder(pages.map((page) => sitemap.site_id + ':' + page.slug), '', args.seed);
-  const multiset = ANCHOR_ORDER.flatMap((type) => Array.from({ length: counts[type] }, () => type));
-  const anchorByLinkId = new Map(linkIds.map((id, index) => [id, multiset[index]]));
-  const placements = placementsFor(sitemap, args.linkPayloadConfig ?? {}, args.excludedSlugs ?? [], args.seed);
-
-  // process.md step 5: per-page dilutor count is sha256(slug|seed) mod (max-min+1) + min.
-  const perPageCounts = pages.map((page) => digestMod(page.slug + '|' + args.seed, args.dilutorRange.max - args.dilutorRange.min + 1) + args.dilutorRange.min);
-  const needed = perPageCounts.reduce((sum, count) => sum + count, 0);
-  if (needed > args.citations.length) {
-    refuse('INSUFFICIENT_AUTHORITIES', { needed, available: args.citations.length });
+  if (args.placement === 'rank' && args.rankSlug === undefined) {
+    refuse('MISSING_REQUIRED_INPUT', { input: 'rank_topn_slug' });
+  }
+  if (args.placement === 'home' && args.homeSlug === undefined) {
+    refuse('MISSING_REQUIRED_INPUT', { input: 'home_slug' });
   }
 
-  // Frozen pool, seeded order, unique draw across the site (process.md step 10's
-  // duplicate avoidance; a pool too short halts above before any output exists).
-  const pool = hashOrder(args.citations.map((citation) => citation.url), '', args.seed)
-    .map((url) => args.citations.find((citation) => citation.url === url) as FrozenCitation);
-  let cursor = 0;
-  const dilutorPages = pages.map((page, index) => ({
-    slug: page.slug,
-    dilutors: pool.slice(cursor, (cursor += perPageCounts[index])).map((citation) => ({
-      url: citation.url,
-      title: citation.title,
-      source: 'fresh' as const,
-      verified_at: now
-    }))
-  }));
+  const dilutors = allocateDilutors(pages, args.siteId, args.citations, args.dilutorRange, args.seed, now);
 
   const linkPlanPages: LinkPlanPage[] = pages.map((page) => {
-    const linkId = sitemap.site_id + ':' + page.slug;
-    const anchorType = anchorByLinkId.get(linkId) as AnchorType;
-    const placement = placements.get(page.slug) as Placement;
-    const text = anchorText(anchorType, page, args.clientUrl, clientName);
-    const clientLink: ClientLink = {
-      url: args.clientUrl,
-      anchor_type: anchorType,
-      anchor_text: text,
-      position: placement.position,
-      ...(placement.position === 'body'
-        ? { body_link_planning: { target_slug: page.slug, suggested_anchor: text, suggested_anchor_type: anchorType, context_hint: 'Place in the next-steps section only.' } }
-        : {})
-    };
-    return {
-      slug: page.slug,
-      page_kind: page.page_kind,
-      client_link: clientLink,
-      cross_links: [],
-      ...(placement.qaClientCta === undefined ? {} : { qa_client_cta: placement.qaClientCta })
-    };
+    const linked =
+      args.placement === 'footer' ||
+      (args.placement === 'rank' && page.slug === args.rankSlug) ||
+      (args.placement === 'home' && page.slug === args.homeSlug);
+    if (!linked) {
+      return { slug: page.slug, page_kind: page.page_kind, cross_links: [] };
+    }
+    const text = anchorText(args.anchorType, page, sitemap, args.clientUrl, clientName);
+    const clientLink: ClientLink =
+      args.placement === 'footer'
+        ? { url: args.clientUrl, anchor_type: args.anchorType, anchor_text: text, position: 'footer' }
+        : {
+            url: args.clientUrl,
+            anchor_type: args.anchorType,
+            anchor_text: text,
+            position: 'body',
+            body_link_planning: {
+              target_slug: page.slug,
+              suggested_anchor: text,
+              suggested_anchor_type: args.anchorType,
+              context_hint: args.placement === 'rank'
+                ? 'Place on the client item in the ranked list only.'
+                : 'Place in the homepage body only.'
+            }
+          };
+    return { slug: page.slug, page_kind: page.page_kind, client_link: clientLink, cross_links: [] };
   });
 
   const linkPlan: LinkPlanFile = {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: args.siteId,
     mode: 'production',
     generated_at: now,
     client_url: args.clientUrl,
-    total_pages: totalPages,
-    anchor_summary: counts,
+    site_placement: args.placement,
+    ...(args.placement === 'rank' ? { rank_topn_slug: args.rankSlug as string } : {}),
+    total_pages: pages.length,
+    anchor_summary: Object.fromEntries(ANCHOR_ORDER.map((type) => [type, type === args.anchorType ? 1 : 0])) as AnchorSummary,
     pages: linkPlanPages
-  };
-  const dilutors: DilutorsFile = {
-    schema_version: '0.1.0',
-    site_id: args.siteId,
-    mode: 'production',
-    generated_at: now,
-    dilutor_count_range: { min: args.dilutorRange.min, max: args.dilutorRange.max },
-    pages: dilutorPages
   };
   if (!validateLinkPlan(linkPlan)) {
     refuse('SCHEMA_INVALID', { artifact: 'link-plan', errors: JSON.stringify(validateLinkPlan.errors ?? []) });
-  }
-  if (!validateDilutors(dilutors)) {
-    refuse('SCHEMA_INVALID', { artifact: 'dilutors', errors: JSON.stringify(validateDilutors.errors ?? []) });
   }
   return { linkPlan, dilutors };
 }
