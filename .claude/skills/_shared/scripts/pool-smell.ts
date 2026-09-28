@@ -17,7 +17,7 @@ export interface PoolSmellFailure {
   reason: string;
 }
 
-interface BanFile {
+export interface BanFile {
   banned_tokens: string[];
   phrase_patterns: string[];
   phrase_repetition_threshold: number;
@@ -78,25 +78,33 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function copyGroups(filePath: string): Array<{ field: string; values: string[] }> {
-  const data = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
+export function loadPoolSmellBans(): BanFile {
+  return JSON.parse(fs.readFileSync(bansPath, 'utf8')) as BanFile;
+}
+
+export function poolCopyGroupsFromData(data: unknown): Array<{ field: string; values: string[] }> {
   const groups: Array<{ field: string; values: string[] }> = [];
+  const record = data as Record<string, unknown>;
   for (const field of copyFields) {
-    const fieldValue = data[field];
+    const fieldValue = record[field];
     if (Array.isArray(fieldValue)) groups.push({ field, values: fieldValue.filter((entry): entry is string => typeof entry === 'string') });
   }
-  if (Array.isArray(data.questions)) {
-    const records = data.questions.filter(isRecord);
+  if (Array.isArray(record.questions)) {
+    const records = record.questions.filter(isRecord);
     groups.push({ field: 'question', values: records.flatMap((record) => typeof record.question === 'string' ? [record.question] : []) });
     groups.push({ field: 'slug', values: records.flatMap((record) => typeof record.slug === 'string' ? [record.slug] : []) });
   }
-  if (Array.isArray(data.geographies)) {
-    const names = data.geographies.flatMap((geography) => isRecord(geography) && Array.isArray(geography.providers)
+  if (Array.isArray(record.geographies)) {
+    const names = record.geographies.flatMap((geography) => isRecord(geography) && Array.isArray(geography.providers)
       ? geography.providers.flatMap((provider) => isRecord(provider) && typeof provider.name === 'string' ? [provider.name] : [])
       : []);
     groups.push({ field: 'provider name', values: [...new Set(names)] });
   }
   return groups;
+}
+
+function copyGroups(filePath: string): Array<{ field: string; values: string[] }> {
+  return poolCopyGroupsFromData(JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>);
 }
 
 export function smellPoolValues(values: string[], bans: BanFile): string[] {
@@ -122,7 +130,7 @@ export function smellPoolValues(values: string[], bans: BanFile): string[] {
 }
 
 export function scanPools(poolPaths: PoolPaths, providersPath: string): PoolSmellFailure[] {
-  const bans = JSON.parse(fs.readFileSync(bansPath, 'utf8')) as BanFile;
+  const bans = loadPoolSmellBans();
   const failures: PoolSmellFailure[] = [];
   if (!fs.existsSync(poolPaths.name_pool_dir)) failures.push({ pool: 'name-pools', reason: 'pool dir missing: ' + poolLabel(poolPaths.name_pool_dir) });
   if (!fs.existsSync(poolPaths.slug_pool_dir)) failures.push({ pool: 'slug-pools', reason: 'pool dir missing: ' + poolLabel(poolPaths.slug_pool_dir) });

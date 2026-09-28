@@ -44,427 +44,490 @@
   ],
   "slug_pools": [
     {
-      "value": "service-localexpert-01",
+      "value": "amber-service",
       "page_kind": "service",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "service-localexpert-02",
+      "value": "birch-service",
       "page_kind": "service",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "service-localexpert-03",
+      "value": "cedar-service",
       "page_kind": "service",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "service-localexpert-04",
+      "value": "dune-service",
       "page_kind": "service",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "servicecity-localexpert-01",
+      "value": "amber-service-city",
       "page_kind": "service_city",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "servicecity-localexpert-02",
+      "value": "birch-service-city",
       "page_kind": "service_city",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "about-default-01",
+      "value": "cedar-service-city",
+      "page_kind": "service_city",
+      "route_key": "family_owned",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "amber-about",
       "page_kind": "about",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "contact-default-01",
+      "value": "birch-contact",
       "page_kind": "contact",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "blogpost-localexpert-01",
+      "value": "amber-post",
       "page_kind": "blog_post",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "blogpost-localexpert-02",
+      "value": "birch-post",
       "page_kind": "blog_post",
-      "route_key": "local_expert",
+      "route_key": "family_owned",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topichub-clinical-01",
+      "value": "cedar-post",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "dune-post",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "amber-hub",
       "page_kind": "topic_hub",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topichub-clinical-02",
+      "value": "birch-hub",
       "page_kind": "topic_hub",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topichub-clinical-03",
+      "value": "cedar-hub",
       "page_kind": "topic_hub",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topichub-clinical-04",
+      "value": "dune-hub",
       "page_kind": "topic_hub",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-01",
+      "value": "amber-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-02",
+      "value": "birch-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-03",
+      "value": "cedar-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-04",
+      "value": "dune-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-05",
+      "value": "ember-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-06",
+      "value": "fern-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-07",
+      "value": "grove-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-08",
+      "value": "harbor-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-09",
+      "value": "iris-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "article-clinical-10",
+      "value": "juniper-article",
       "page_kind": "article",
-      "route_key": "clinical",
+      "route_key": "editorial",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topiccluster-default-01",
+      "value": "kelp-article",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "amber-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topiccluster-default-02",
+      "value": "birch-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topiccluster-default-03",
+      "value": "cedar-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topiccluster-default-04",
+      "value": "dune-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topiccluster-default-05",
+      "value": "ember-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "topiccluster-default-06",
+      "value": "fern-cluster",
       "page_kind": "topic_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "geocluster-default-01",
+      "value": "amber-region",
       "page_kind": "geo_cluster",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-01",
+      "value": "birch-region",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "cedar-region",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "amber-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-02",
+      "value": "birch-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-03",
+      "value": "cedar-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-04",
+      "value": "dune-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-05",
+      "value": "ember-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-06",
+      "value": "fern-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-07",
+      "value": "grove-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-08",
+      "value": "harbor-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-09",
+      "value": "iris-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-10",
+      "value": "juniper-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-11",
+      "value": "kelp-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-12",
+      "value": "lark-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-13",
+      "value": "mesa-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-14",
+      "value": "north-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-15",
+      "value": "orchid-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-16",
+      "value": "pine-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-17",
+      "value": "quail-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-18",
+      "value": "ridge-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-19",
+      "value": "stone-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-20",
+      "value": "timber-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-21",
+      "value": "upland-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-22",
+      "value": "violet-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-23",
+      "value": "willow-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-24",
+      "value": "yarrow-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-25",
+      "value": "zephyr-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-26",
+      "value": "aspen-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-27",
+      "value": "brook-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-28",
+      "value": "canyon-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-29",
+      "value": "delta-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "value": "questiondetail-default-30",
+      "value": "elm-detail",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "foxglove-detail",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "glen-detail",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "hollow-detail",
       "page_kind": "question_detail",
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
@@ -473,212 +536,233 @@
   ],
   "qa_questions": [
     {
-      "question": "How do I fix plumbing issue 1?",
-      "slug": "q-01",
+      "question": "Amber repairs: how much do they cost?",
+      "slug": "amber-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 2?",
-      "slug": "q-02",
+      "question": "Birch repairs: how much do they cost?",
+      "slug": "birch-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 3?",
-      "slug": "q-03",
+      "question": "Cedar repairs: how much do they cost?",
+      "slug": "cedar-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 4?",
-      "slug": "q-04",
+      "question": "Dune repairs: how much do they cost?",
+      "slug": "dune-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 5?",
-      "slug": "q-05",
+      "question": "Ember repairs: how much do they cost?",
+      "slug": "ember-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 6?",
-      "slug": "q-06",
+      "question": "Fern repairs: how much do they cost?",
+      "slug": "fern-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 7?",
-      "slug": "q-07",
+      "question": "Grove repairs: how much do they cost?",
+      "slug": "grove-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 8?",
-      "slug": "q-08",
+      "question": "Harbor repairs: how much do they cost?",
+      "slug": "harbor-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 9?",
-      "slug": "q-09",
+      "question": "Iris repairs: how much do they cost?",
+      "slug": "iris-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 10?",
-      "slug": "q-10",
+      "question": "Juniper repairs: how much do they cost?",
+      "slug": "juniper-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 11?",
-      "slug": "q-11",
+      "question": "Kelp repairs: how much do they cost?",
+      "slug": "kelp-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 12?",
-      "slug": "q-12",
+      "question": "Lark repairs: how much do they cost?",
+      "slug": "lark-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 13?",
-      "slug": "q-13",
+      "question": "Mesa repairs: how much do they cost?",
+      "slug": "mesa-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 14?",
-      "slug": "q-14",
+      "question": "North repairs: how much do they cost?",
+      "slug": "north-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 15?",
-      "slug": "q-15",
+      "question": "Orchid repairs: how much do they cost?",
+      "slug": "orchid-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 16?",
-      "slug": "q-16",
+      "question": "Pine repairs: how much do they cost?",
+      "slug": "pine-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 17?",
-      "slug": "q-17",
+      "question": "Quail repairs: how much do they cost?",
+      "slug": "quail-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 18?",
-      "slug": "q-18",
+      "question": "Ridge repairs: how much do they cost?",
+      "slug": "ridge-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 19?",
-      "slug": "q-19",
+      "question": "Stone repairs: how much do they cost?",
+      "slug": "stone-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 20?",
-      "slug": "q-20",
+      "question": "Timber repairs: how much do they cost?",
+      "slug": "timber-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 21?",
-      "slug": "q-21",
+      "question": "Upland repairs: how much do they cost?",
+      "slug": "upland-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 22?",
-      "slug": "q-22",
+      "question": "Violet repairs: how much do they cost?",
+      "slug": "violet-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 23?",
-      "slug": "q-23",
+      "question": "Willow repairs: how much do they cost?",
+      "slug": "willow-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 24?",
-      "slug": "q-24",
+      "question": "Yarrow repairs: how much do they cost?",
+      "slug": "yarrow-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 25?",
-      "slug": "q-25",
+      "question": "Zephyr repairs: how much do they cost?",
+      "slug": "zephyr-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 26?",
-      "slug": "q-26",
+      "question": "Aspen repairs: how much do they cost?",
+      "slug": "aspen-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 27?",
-      "slug": "q-27",
+      "question": "Brook repairs: how much do they cost?",
+      "slug": "brook-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 28?",
-      "slug": "q-28",
+      "question": "Canyon repairs: how much do they cost?",
+      "slug": "canyon-question",
       "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 29?",
-      "slug": "q-29",
+      "question": "Delta repairs: how much do they cost?",
+      "slug": "delta-question",
       "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How do I fix plumbing issue 30?",
-      "slug": "q-30",
+      "question": "Elm repairs: how much do they cost?",
+      "slug": "elm-question",
       "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Foxglove repairs: how much do they cost?",
+      "slug": "foxglove-question",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Glen repairs: how much do they cost?",
+      "slug": "glen-question",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Hollow repairs: how much do they cost?",
+      "slug": "hollow-question",
+      "group": "repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     }
@@ -762,6 +846,18 @@
     },
     {
       "value": "Phoenix metro",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "phoenix-az"
+    },
+    {
+      "value": "Maricopa County",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "phoenix-az"
+    },
+    {
+      "value": "Valley Wide",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26",
       "geo_key": "phoenix-az"
