@@ -4,7 +4,7 @@ aliases:
   - admin-pbn-network-teardown
 _schema_version: "3.0.1"
 description: |
-  Decommissions a satellite network in two operator-triggered stages with a cooldown window in between. Stage 1 snapshots ledger and deliverables to a timestamped immutable archive, deploys a surgical-edit graceful-decay build that removes the client link from every site, and live-verifies the link is gone. Stage 2 retires domains and retires hosting by platform after the cooldown elapses: legacy CF Pages projects are archived and CF Workers scripts are deleted. Reversible before stage 2 starts.
+  Decommissions a satellite network in two operator-triggered stages with a cooldown window in between. Stage 1 snapshots ledger and deliverables to a timestamped immutable archive, deploys a surgical-edit graceful-decay build that removes the client link from every site, and live-verifies the link is gone. Stage 2 retires domains and retires hosting by platform after the cooldown elapses: CF Pages projects are archived and CF Workers scripts are deleted. Reversible before stage 2 starts.
 model: claude-opus-5-5
 effort: medium
 output-type: artifact
@@ -35,7 +35,7 @@ routes:
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `analytics/summarize-stage` | Print one structured transition summary. | A phase changes ledger state. | yes | ledger state, report path | one stdout summary |
-| `connectors/archive-cf-pages-project` | Archive legacy CF Pages projects with per-operation status. | Stage 2 retires Pages-hosted sites. | yes | deploy log, archive contract | operation status rows |
+| `connectors/archive-cf-pages-project` | Archive CF Pages projects with per-operation status. | Stage 2 retires Pages-hosted sites. | yes | deploy log, archive contract | operation status rows |
 | `connectors/deploy-link-removed` | Build peer deploy handoffs for surgical link removal. | Stage 1 handles live or prior-deployed sites. | yes | link plan, deploy log | link removal deploy log |
 | `connectors/retire-domain` | Record domain retirement decisions without auto-renew mutation. | Stage 2 processes purchased domains. | yes | purchase log, retirement mode | retirement evidence |
 | `connectors/snapshot-to-archive` | Copy deliverables into immutable snapshot and manifest. | Stage 1 or cancel-pending starts. | no | network root, archive root | snapshot, manifest |

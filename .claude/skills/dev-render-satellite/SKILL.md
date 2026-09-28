@@ -56,7 +56,7 @@ routes:
 
 ## Purpose
 
-Render each affected satellite site into a semantic-carrier, zero-JS static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays legacy-compatible: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what the existing audit and deploy pipeline reads.
+Render each affected satellite site into a semantic-carrier, zero-JS static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays compatible with the existing audit and deploy pipeline: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what it reads.
 
 ## Subroutines
 
@@ -123,7 +123,7 @@ The CLI writes the render report under the network artifact root and appends the
 - [ ] No JS is emitted; only JSON-LD script tags.
 - [ ] Every referenced asset (css, svg) exists under dist/assets/ with content-hash naming.
 - [ ] variant-assignment.json is written before dist emission; fixture files are honored verbatim.
-- [ ] runPerSite is called unmodified with legacy-compatible handoffs.
+- [ ] runPerSite is called unmodified with handoffs compatible with the audit and deploy pipeline.
 - [ ] site-render and network-build ledger entries exist with output hashes.
 - [ ] Failures write failed ledger entries and exit non-zero.
 

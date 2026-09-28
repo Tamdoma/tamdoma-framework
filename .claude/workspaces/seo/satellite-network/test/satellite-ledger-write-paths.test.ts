@@ -7,9 +7,7 @@ import { test, expect } from 'bun:test';
 const repoRoot = join(import.meta.dir, '..', '..', '..', '..', '..');
 const scanRoots = ['.claude/skills', '.claude/workspaces'];
 const allowedFiles = new Set([
-  '.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts',
-  // generic filename-registry writer (network_filename_ledger_path); never receives a ledger.json path
-  '.claude/skills/dev-anonymize-dom/libraries/atomic-ledger.ts'
+  '.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts'
 ]);
 const skippedDirNames = new Set(['test', 'tests', 'fixtures', 'node_modules', '.temp']);
 const skippedFileNames = new Set(['regenerate-fixture.ts']);

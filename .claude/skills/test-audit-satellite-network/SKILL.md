@@ -45,8 +45,8 @@ routes:
 | `phases/rendered-review-verify` | Rendered-review gate: comparison rerun, review freshness, P2 coverage, envelope merge, pre-gate STATUS. | The handoff mode is rendered-review-verify. | ordered-only | network_id, gate_handoff_path | repairs.json envelope, STATUS.html |
 | `validation/check-cross-site-content-overlap-deferred` | Emit per-site content shingles for later pairwise comparison. | Per-site mode reaches the content payload step. | yes | dist, persona | per-site-comparison-payload.json |
 | `validation/check-dilutor-liveness` | Validate dilutor URLs are live. | Per-site mode checks authority dilutors. | yes | dilutors.json | check evidence |
-| `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes | dist, anonymizer summary | per-site-comparison-payload.json |
-| `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes | dist, anonymizer summary | check evidence |
+| `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes | dist, build-record.json | per-site-comparison-payload.json |
+| `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes | dist, build-record.json | check evidence |
 | `validation/check-image-slots-and-exif` | Verify image slots and EXIF/XMP/IPTC stripping. | Per-site mode checks image outputs. | yes | image-manifest.json, dist | check evidence |
 | `validation/check-lighthouse` | Verify page-kind Lighthouse sample against floors. | Per-site mode checks performance floors. | yes | dist | check evidence |
 | `validation/check-link-payload` | Verify configured client link placements. | Per-site mode checks link payload. | yes | link-plan.json, refusals.json, dist | check evidence |

@@ -15,7 +15,6 @@ const {
   assertRefusalsRenderingMatches,
   bannedWordSystemPrompt,
   bodyLinks,
-  buildDryRunReport,
   canonicalJson,
   DRIFT_HALT_CODES,
   probeRefusalFromResponse,
@@ -54,10 +53,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 31 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 21 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 31);
+  assert.equal(catalogued.length, 21);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
@@ -671,23 +670,6 @@ assertTest("assembly writes no page when anchor judgments mismatch the body", ()
   assert.equal(fs.existsSync(staged.pagePath), false);
 });
 
-
-assertTest("dry-run report records feasibility blockers without prose generation", () => {
-  const report = buildDryRunReport({
-    site_id: "site-1",
-    linkPlanPages: [{
-      slug: "contact",
-      page_kind: "contact",
-      client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-      cross_links: []
-    }],
-    noHostKinds: ["contact"],
-    plannedDilutorUrls: ["https://authority.example/one"],
-    ledgerUrls: ["https://authority.example/one"]
-  });
-  assert.equal(report.prose_generated, false);
-  assert.deepEqual(report.blocking_codes, ["BODY_LINK_HOST_INFEASIBLE", "DILUTOR_URL_COLLISION"]);
-});
 
 assertTest("canonical JSON is stable across key order", () => {
   assert.equal(canonicalJson({ b: 2, a: 1 }), canonicalJson({ a: 1, b: 2 }));

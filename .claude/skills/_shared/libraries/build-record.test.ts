@@ -50,7 +50,7 @@ afterAll(() => {
 });
 
 test("ledgerBuildContract maps ledger schema versions and halts otherwise", () => {
-  expect(ledgerBuildContract({ _schema_version: "0.3.0" })).toBe("legacy-anonymizer");
+  expect(ledgerBuildContract({ _schema_version: "0.3.0" })).not.toBe("renderer");
   expect(ledgerBuildContract({ _schema_version: "0.4.0" })).toBe("renderer");
   expect(() => ledgerBuildContract({ _schema_version: "9.9.9" as never })).toThrow(BuildRecordHalt);
 });

@@ -4,8 +4,6 @@
 
 Pass a `handoff-v1` JSON file as `$ARGUMENTS` with a `mode` key:
 
-- `per-site`: the legacy one-site weave, now on the zero-API loop below.
-- `dry-run-feasibility`: orchestrator preflight without prose generation.
 - `prep`: write per-page briefs, the cumulative manifest and batch assignments for the network, then emit batch handoffs.
 - `finalize`: sync batch statuses and write per-site manifests and refusal files from page evidence.
 - `verify`: recheck finalized pages and write the gate-repairs envelope for the repair round.

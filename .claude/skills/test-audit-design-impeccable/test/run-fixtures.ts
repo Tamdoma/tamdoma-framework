@@ -272,7 +272,6 @@ function run(): CaseResult[] {
   const blueprintSmokes = [
     { family: 'website', path: '.claude/workspaces/website/blueprints/local-business-website.md' },
     { family: 'landing-pages', path: '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md' },
-    { family: 'seo', path: '.claude/workspaces/seo/blueprints/satellite-network.md' },
     { family: 'single-phase', path: '.claude/skills/test-audit-design-impeccable/test/blueprint-fixtures/single-phase.md' },
     { family: 'phase-triple', path: '.claude/skills/test-audit-design-impeccable/test/blueprint-fixtures/phase-triple.md' }
   ].map((smoke) => runBlueprintSmoke(smoke, pass1Rules));

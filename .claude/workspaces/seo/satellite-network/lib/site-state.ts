@@ -36,6 +36,3 @@ export function canTransitionSiteState(from: string, to: string): boolean {
   return edges !== undefined && edges.includes(to as SiteState);
 }
 
-export function canForceResetSiteState(state: string): boolean {
-  return canTransitionSiteState(state, 'building');
-}

@@ -115,7 +115,7 @@ function configSite(
 	return site;
 }
 
-/** site_url mirrors the legacy build handoff: planned/purchased domain from the ledger, else config. */
+/** site_url mirrors the 0.3.0 build handoff: planned/purchased domain from the ledger, else config. */
 function siteUrlFor(
 	ledger: NetworkLedger,
 	config: SatelliteNetworkConfig,

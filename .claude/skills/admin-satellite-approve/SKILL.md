@@ -57,3 +57,4 @@ The renderer branch also owns the purchase approval (single producer). When any 
 - Call `setCheckpointGate`
 - Import `hook-state.ts` helpers other than `getCheckpointGate` and `resolveCheckpointGate`
 - Approve stale audit evidence
+- Approve a frozen 0.3.0 ledger; the script refuses it (SATELLITE_APPROVAL_REFUSED) and only shutdown acts on frozen networks

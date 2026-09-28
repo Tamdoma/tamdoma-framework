@@ -27,14 +27,10 @@ import {
   isLargeText,
   parseColor,
   parseContrastTokens,
-  parseLegacyContrastTokens,
-  repairLegacyCarrierClasses,
   validateStaticSemanticCarrier,
   type Scheme,
   type TextStyleEvidence
 } from '../scripts/contrast-core';
-import { runPipelineFromParts } from '../../dev-anonymize-dom/scripts/run-pipeline';
-import type { NetworkConfig as AnonymizerNetworkConfig } from '../../dev-anonymize-dom/libraries/contracts';
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
@@ -81,7 +77,6 @@ interface CaseResult {
 }
 
 interface SiteOptions {
-  omitImageManifest?: boolean;
   deadDilutor?: boolean;
   llmTic?: boolean;
   missingImageSlot?: boolean;
@@ -97,9 +92,7 @@ interface SiteOptions {
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
-  renderer?: boolean;
   weakBorder?: boolean;
-  legacyTint?: boolean;
   tamperBindingHash?: boolean;
   city?: string;
   region?: string;
@@ -270,7 +263,7 @@ function reset(): void {
   rmSync(tempRoot, { recursive: true, force: true });
   mkdirSync(tempRoot, { recursive: true });
   writeBaseConfig({});
-  writeLedger('0.3.0');
+  writeLedger('0.4.0');
 }
 
 function writeLedger(schemaVersion: '0.3.0' | '0.4.0'): void {
@@ -320,22 +313,13 @@ function writeBaseConfig(overrides: object): void {
     sitemap_lastmod_band_days_max: 90,
     dilutor_liveness_concurrency: 4,
     network_comparison_min_sites: 2,
-    sites: [{ site_id: 'site-1' }, { site_id: 'site-2' }],
+    geography: { region: 'AZ', country: 'US' },
+    sites: [
+      { site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' },
+      { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
+    ],
     ...overrides
   });
-}
-
-// Anonymizer pipeline config for the #59 legacy dist repair path.
-function anonymizerConfigFor(): AnonymizerNetworkConfig {
-  return {
-    structural_similarity_threshold: 0.6,
-    class_hash_length: 8,
-    asset_dir_prefix_format: '_a-<site-hash>',
-    reversibility_map_emit: false,
-    dom_permutation_enabled: false,
-    network_filename_ledger_path: join(tempRoot, 'network-filename-ledger.json'),
-    idempotency_exclusion_extra: []
-  };
 }
 
 function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[]): void {
@@ -373,9 +357,7 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
-  const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
-  const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
-  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
+  return `<html><head>${generator}${darkMedia}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -403,9 +385,7 @@ function writeImageFixture(siteRoot: string, options: SiteOptions): void {
     SourceFile: join(siteRoot, '07-build', 'dist', 'logo.jpg'),
     ...(options.exifLeak ? { 'EXIF:Make': 'FixtureCam' } : {})
   }]);
-  if (!options.omitImageManifest) {
-    writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? '07-build/dist/missing.jpg' : '07-build/dist/logo.jpg', exif_stripped: true }] });
-  }
+  writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? '07-build/dist/missing.jpg' : '07-build/dist/logo.jpg', exif_stripped: true }] });
 }
 
 const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text: [string, string, string]; brand: [string, string, string]; border: string }> = {
@@ -416,16 +396,16 @@ const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text:
 function schemeYaml(scheme: Scheme, options: SiteOptions): string {
   const palette = schemePalettes[scheme];
   const border = options.weakBorder ? (scheme === 'light' ? '#cccccc' : '#666666') : palette.border;
-  const tint = options.legacyTint ? '        tint: "#F8EEE1"\n' : '';
-  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n${tint}      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
+  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
 }
 
-// Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site.
+// Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site;
+// designSystemSlug forces a shared file so two sites collide on the slug.
 function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOptions): void {
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
   const emitted = options.malformedDarkTokens && mode !== 'light' ? schemes.filter((scheme) => scheme !== 'dark') : schemes;
-  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme, options)).join('')}`);
+  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${options.designSystemSlug ?? siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme, options)).join('')}`);
 }
 
 function passingEvidence(): TextStyleEvidence[] {
@@ -471,17 +451,13 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     placed_dilutor_urls: [],
     pages: pages.map((page) => ({ slug: page.slug, kind: page.page_kind, links: [] }))
   });
-  if (!options.renderer) {
-    writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
-  }
   writeContrastTokens(siteRoot, siteId, options);
-  if (options.renderer) writeRendererArtifacts(siteRoot, siteId, options);
-  else writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
+  writeRendererArtifacts(siteRoot, siteId, options);
   return siteRoot;
 }
 
 // Renderer-contract inputs (ledger 0.4.0): schema.json carries the binding hash the
-// plan script wrote, and 07-build/build-record.json replaces anonymizer-summary.
+// plan script wrote, and 07-build/build-record.json records the build.
 function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteOptions): void {
   const config = readJsonFile<{ geography?: { region?: string; country?: string }; sites?: Array<{ site_id: string; region?: string; target_city?: string; entity_intake?: EntityIntake | null }> }>(configPath);
   const site = (config.sites || []).find((entry) => entry.site_id === siteId);
@@ -959,7 +935,10 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}): Promise<void
     link_payload_config: {
       qa_client_cta_density: 0.4
     },
-    sites: [{ site_id: 'site-1', site_type: 'local_qa' }, { site_id: 'site-2', site_type: 'partner_business' }]
+    sites: [
+      { site_id: 'site-1', site_type: 'local_qa', target_city: 'Tucson', region: 'AZ' },
+      { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
+    ]
   });
   const site1 = makeLocalQaSite('site-1', options);
   const site2 = makeSite('site-2', { bodyText: 'Separate comparison fixture text.' });
@@ -1459,7 +1438,7 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
 }
 
 const buildPayloadForReview = async (siteRoot: string, siteId: string): Promise<object> =>
-  (await import('../scripts/audit-core')).buildPayload(siteRoot, siteId, sha256('gap|' + siteId), 'renderer');
+  (await import('../scripts/audit-core')).buildPayload(siteRoot, siteId, sha256('gap|' + siteId));
 
 export function reviewGapGateHandoff(): string {
   const gatePath = join(networkControlRoot(REVIEW_GAP_NETWORK), '08-review-gate.json');
@@ -1519,7 +1498,7 @@ function cleanupReviewNets(): void {
 
 interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
 interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string }
-interface ReviewNetSpec { ledgerVersion?: '0.4.0' | '0.3.0'; updateCycles?: object[]; prepare?: boolean }
+interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean }
 
 const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
   page.html ?? '<html><head><title>' + siteId + ' ' + page.url_path + '</title></head><body><header><nav><a href="/">Home</a></nav></header><main><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>';
@@ -1551,9 +1530,8 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     network_comparison_min_sites: 2
   });
   writeJson(join(controlRoot, 'satellite-network-config.json'), config);
-  const ledgerVersion = options.ledgerVersion ?? '0.4.0';
   const ledger: Record<string, unknown> = {
-    _schema_version: ledgerVersion,
+    _schema_version: '0.4.0',
     network_id: networkId,
     config_hash: 'hash',
     current_state: 'audited',
@@ -1575,7 +1553,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     indexing: [],
     operator_intents: []
   };
-  if (ledgerVersion !== '0.3.0') ledger.update_cycles = options.updateCycles ?? [];
+  ledger.update_cycles = options.updateCycles ?? [];
   writeJson(join(controlRoot, 'ledger.json'), ledger);
   const buildRecord = { currentBuildInputHashes, writeBuildRecord };
   for (const site of sites) {
@@ -1608,7 +1586,6 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
     writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
     writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
-    writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { status: 'already_anonymized' });
     writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
       _schema_version: '1.0.0',
       site_id: site.siteId,
@@ -1707,14 +1684,13 @@ async function writeFreshSiteReview(networkId: string, siteId: string, peers: st
 }
 
 // Stage control, artifacts, audit payloads, stub captures and fresh site
-// reviews for every configured site. Payloads follow the ledger contract.
+// reviews for every configured site.
 async function stageReviewNetwork(networkId: string, controlRoot: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, options: ReviewNetSpec = {}): Promise<string> {
   const networkRoot = networkArtifactRoot(networkId);
   await writeReviewNetwork(networkId, controlRoot, sites, options);
-  const contract = options.ledgerVersion === '0.3.0' ? 'legacy-anonymizer' : 'renderer';
   for (const site of sites) {
     const siteRoot = join(networkRoot, site.siteId);
-    const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId), contract);
+    const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId));
     writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
   }
   if (options.prepare === true) {
@@ -1944,7 +1920,9 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('MISSING_INPUTS', 'MISSING_INPUTS', async () => {
     reset();
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { omitImageManifest: true })));
+    const site = makeSite('site-1');
+    rmSync(join(site, '06-images', 'image-manifest.json'));
+    await runPerSite(perSiteHandoff('site-1', site));
   }));
 
   results.push({
@@ -2310,13 +2288,19 @@ async function run(): Promise<CaseResult[]> {
     postAudit(handoff);
   }));
 
+  // D8: a frozen 0.3.0 ledger is refused before any check runs.
+  results.push(await expectHalt('AUDIT_CONTRACT_REFUSED on a frozen 0.3.0 ledger', 'AUDIT_CONTRACT_REFUSED', async () => {
+    reset();
+    writeLedger('0.3.0');
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1')));
+  }));
+
   // C18/D10: renderer contract end to end: 0.4.0 ledger, build record required,
-  // payload 3.0.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
+  // payload 3.1.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
   results.push({
     name: 'renderer contract payload and identity binding',
     status: await (async () => {
       reset();
-      writeLedger('0.4.0');
       writeBaseConfig({
         geography: { region: 'AZ', country: 'US' },
         sites: [
@@ -2324,8 +2308,8 @@ async function run(): Promise<CaseResult[]> {
           { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
         ]
       });
-      const site1 = makeSite('site-1', { renderer: true });
-      const site2 = makeSite('site-2', { renderer: true, pages: 2 });
+      const site1 = makeSite('site-1');
+      const site2 = makeSite('site-2', { pages: 2 });
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const payload = readJsonFile<Payload>(join(site1, '08-audit', 'per-site-comparison-payload.json'));
@@ -2337,7 +2321,6 @@ async function run(): Promise<CaseResult[]> {
       ], 'renderer-pass')) as { overall_status: string };
       return payload._schema_version === '3.1.0'
         && payload.source_artifact_hashes.build_record_hash === recordHash
-        && payload.source_artifact_hashes.anonymizer_summary_hash === undefined
         && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12)
         && comparison.overall_status === 'pass' ? 'pass' : 'fail';
     })()
@@ -2345,47 +2328,24 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('IDENTITY_BINDING_MISMATCH', 'IDENTITY_BINDING_MISMATCH', async () => {
     reset();
-    writeLedger('0.4.0');
-    writeBaseConfig({
-      geography: { region: 'AZ', country: 'US' },
-      sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
-    });
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { renderer: true, tamperBindingHash: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { tamperBindingHash: true })));
   }));
 
   results.push(await expectHalt('MISSING_INPUTS renderer build record', 'MISSING_INPUTS', async () => {
     reset();
-    writeLedger('0.4.0');
-    writeBaseConfig({
-      geography: { region: 'AZ', country: 'US' },
-      sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
-    });
-    const site = makeSite('site-1', { renderer: true });
-    writeJson(join(site, '07-build', 'anonymizer-summary.json'), { status: 'already_anonymized' });
+    const site = makeSite('site-1');
     rmSync(join(site, '07-build', 'build-record.json'));
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push(await expectHalt('MISSING_INPUTS legacy anonymizer summary', 'MISSING_INPUTS', async () => {
-    reset();
-    const site = makeSite('site-1');
-    rmSync(join(site, '07-build', 'anonymizer-summary.json'));
-    await runPerSite(perSiteHandoff('site-1', site));
-  }));
-
   // checkSatellitePairs: a weak border.default passes surface contrast (>=4.5+0.5
-  // token gate) but fails the pair table (>=3+0.5); the renderer contract must
-  // surface the pair finding while the legacy contract does not check it.
+  // token gate) but fails the pair table (>=3+0.5); the renderer contract
+  // surfaces the pair finding.
   results.push({
     name: 'renderer border.default pair finding',
     status: await (async () => {
       reset();
-      writeLedger('0.4.0');
-      writeBaseConfig({
-        geography: { region: 'AZ', country: 'US' },
-        sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
-      });
-      const site = makeSite('site-1', { renderer: true, weakBorder: true });
+      const site = makeSite('site-1', { weakBorder: true });
       try {
         await runPerSite(perSiteHandoff('site-1', site));
         return 'fail' as const;
@@ -2395,58 +2355,6 @@ async function run(): Promise<CaseResult[]> {
         return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' as const : 'fail' as const;
       }
     })()
-  });
-
-  // Legacy must ignore the satellite pair table entirely.
-  results.push({
-    name: 'legacy tokens skip the satellite pair table',
-    status: await (async () => {
-      reset();
-      const site = makeSite('site-1', { weakBorder: true });
-      await runPerSite(perSiteHandoff('site-1', site));
-      return 'pass' as const;
-    })().then(() => 'pass' as const, () => 'fail' as const)
-  });
-
-  // C21 / #59: legacy tokens ship surface.tint; the legacy parser tolerates the
-  // extra fill-only key while the strict parser halts; the real anonymizer
-  // pipeline repairs bg-surface-tint onto a legal carrier role in dist, and the
-  // site passes end to end.
-  results.push({
-    name: '#59 legacy surface.tint end to end',
-    status: await (async () => {
-      reset();
-      const site = makeSite('site-1', { legacyTint: true });
-      const tokenPath = join(site, '05-design-system', 'tokens.yaml');
-      const parsed = loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0];
-      try {
-        parseContrastTokens(parsed);
-        return 'fail' as const;
-      } catch {
-        // strict parser must refuse the extra surface key
-      }
-      try {
-        parseLegacyContrastTokens(parsed);
-      } catch {
-        return 'fail' as const;
-      }
-      if (JSON.stringify(repairLegacyCarrierClasses(['bg-surface-tint', 'bg-surface-base'])) !== JSON.stringify(['bg-surface-base'])) return 'fail' as const;
-      const dist = join(site, '07-build', 'dist');
-      if (!readFileSync(join(dist, 'index.html'), 'utf8').includes('bg-surface-tint')) return 'fail' as const;
-      // the real legacy build path: the astro asset dir must exist even when the
-      // build inlined every stylesheet
-      mkdirSync(join(dist, '_astro'), { recursive: true });
-      const pipeline = await runPipelineFromParts(dist, 'seed-site-1', anonymizerConfigFor(), 'site-1');
-      if (pipeline.status !== 'ok') return 'fail' as const;
-      const shipped = readFileSync(join(dist, 'index.html'), 'utf8');
-      const surfaceClasses = [...shipped.matchAll(/class="([^"]*)"/g)]
-        .flatMap((match) => (match[1] ?? '').split(/\s+/))
-        .filter((token) => token.startsWith('bg-surface-'));
-      if (shipped.includes('bg-surface-tint')) return 'fail' as const;
-      if (!surfaceClasses.every((token) => /^bg-surface-(base|card|elevated)$/.test(token))) return 'fail' as const;
-      await runPerSite(perSiteHandoff('site-1', site));
-      return 'pass' as const;
-    })().then((result) => result, () => 'fail' as const)
   });
 
   results.push({
@@ -3098,7 +3006,7 @@ async function run(): Promise<CaseResult[]> {
         const payloadPaths: string[] = [];
         for (const site of sites) {
           const siteRoot = join(networkRoot, site.siteId);
-          const payload = await buildPayload(siteRoot, site.siteId, sha256('advisory|' + site.siteId), 'renderer');
+          const payload = await buildPayload(siteRoot, site.siteId, sha256('advisory|' + site.siteId));
           writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
           payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
         }
@@ -3138,19 +3046,23 @@ async function run(): Promise<CaseResult[]> {
   });
 
   results.push({
-    name: 'legacy 2.0.0 and downgraded 3.0.0 payloads compare with no advisory rows',
+    name: 'downgraded 3.0.0 payloads compare with no advisory rows',
     status: await (async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('legacy-2026-q2');
+      // A 3.0.0 payload (tag_shingles stripped) is accepted and produces no
+      // advisory rows.
+      const { networkId, networkRoot, controlRoot } = reviewNet('downgrade-2026-q2');
       try {
         const sites = [
           { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
         ];
-        await writeReviewNetwork(networkId, controlRoot, sites, { ledgerVersion: '0.3.0' });
+        await writeReviewNetwork(networkId, controlRoot, sites);
         const payloadPaths: string[] = [];
         for (const site of sites) {
           const siteRoot = join(networkRoot, site.siteId);
-          const payload = await buildPayload(siteRoot, site.siteId, sha256('legacy|' + site.siteId), 'legacy-anonymizer');
+          const payload = await buildPayload(siteRoot, site.siteId, sha256('downgrade|' + site.siteId)) as unknown as Record<string, unknown>;
+          delete payload.tag_shingles;
+          payload._schema_version = '3.0.0';
           writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
           payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
         }
@@ -3169,41 +3081,7 @@ async function run(): Promise<CaseResult[]> {
             log_path: join(networkRoot, '09-network', 'network-audit.log.json')
           }
         }) as { overall_status: string; advisory_near_similarity: unknown[] };
-        if (comparison.overall_status !== 'pass' || comparison.advisory_near_similarity.length !== 0) return 'fail' as const;
-
-        // A 3.0.0 payload (tag_shingles stripped) reads identically: accepted,
-        // no advisory rows.
-        const { networkId: secondId, networkRoot: secondRoot, controlRoot: secondControl } = reviewNet('downgrade-2026-q2');
-        try {
-          await writeReviewNetwork(secondId, secondControl, sites);
-          const secondPaths: string[] = [];
-          for (const site of sites) {
-            const siteRoot = join(secondRoot, site.siteId);
-            const payload = await buildPayload(siteRoot, site.siteId, sha256('downgrade|' + site.siteId), 'renderer') as Record<string, unknown>;
-            delete payload.tag_shingles;
-            payload._schema_version = '3.0.0';
-            writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
-            secondPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
-          }
-          const second = await runNetworkComparison({
-            $schema: 'handoff-v1',
-            inputs: {
-              mode: 'network-comparison',
-              network_id: secondId,
-              network_root: secondRoot,
-              network_config_path: join(secondControl, 'satellite-network-config.json'),
-              ledger_path: join(secondControl, 'ledger.json'),
-              payload_paths: secondPaths
-            },
-            outputs: {
-              network_dir: join(secondRoot, '09-network'),
-              log_path: join(secondRoot, '09-network', 'network-audit.log.json')
-            }
-          }) as { overall_status: string; advisory_near_similarity: unknown[] };
-          return second.overall_status === 'pass' && second.advisory_near_similarity.length === 0 ? 'pass' as const : 'fail' as const;
-        } finally {
-          // site-2 net cleaned by the outer finally via reviewNets
-        }
+        return comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0 ? 'pass' as const : 'fail' as const;
       } finally {
         cleanupReviewNets();
       }

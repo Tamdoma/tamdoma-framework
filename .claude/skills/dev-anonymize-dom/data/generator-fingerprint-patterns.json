@@ -1,7 +1,0 @@
-{
-  "_schema_version": "1.0.0",
-  "meta_names": ["generator"],
-  "meta_content_contains": ["astro", "vite", "svelte"],
-  "attribute_prefixes": ["data-astro-cid-", "data-astro-source-", "data-svelte-", "data-vite-"],
-  "comment_contains": ["astro", "vite", "svelte"]
-}

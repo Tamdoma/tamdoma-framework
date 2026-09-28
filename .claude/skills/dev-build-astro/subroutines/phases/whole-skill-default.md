@@ -254,8 +254,6 @@ Create project structure manually (no interactive wizards):
 
 **Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`.
 
-When the handoff `scope` is `satellite-network` (legacy satellite builds), also write `scopedStyleStrategy: 'class'` into the generated `astro.config.mjs` so scoped styles key on classes that survive DOM anonymization; builds for any other scope omit this setting.
-
 **Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
 
 **Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `.env` is gitignored by `pattern-gitignore` and the handoff stays the authority.

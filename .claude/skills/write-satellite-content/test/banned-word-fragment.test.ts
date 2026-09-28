@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'bun:test';
@@ -67,10 +67,3 @@ test('CLI prints the tokens and fragment JSON on stdout', () => {
   expect(payload.fragment.includes('ever evolving')).toBe(true);
 });
 
-test('preflight still declares the MISSING_INPUT halt for absent inputs', () => {
-  const preflight = readFileSync(
-    join(REPO_ROOT, '.claude/skills/write-satellite-content/subroutines/validation/preflight.md'),
-    'utf8'
-  );
-  expect(preflight.includes('MISSING_INPUT')).toBe(true);
-});

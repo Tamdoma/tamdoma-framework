@@ -80,8 +80,7 @@ function blueprintRows(): FixtureTree {
     '.claude/workspaces/website/blueprints/local-business-website.md': content,
     '.claude/workspaces/website/blueprints/national-brand-website.md': content,
     '.claude/workspaces/website/blueprints/ecommerce-website.md': content,
-    '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md': content,
-    '.claude/workspaces/seo/blueprints/satellite-network.md': content
+    '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md': content
   };
 }
 

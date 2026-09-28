@@ -38,7 +38,6 @@ const LINK_PLAN_EVIDENCE_PATHS: readonly string[] = [
   ".claude/skills/arch-plan-satellite-network/scripts/link-allocator.ts",
   ".claude/skills/write-satellite-content/scripts/prepare-briefs.ts",
   ".claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/link-plan.json",
-  ".claude/skills/dev-anonymize-dom/test/run-legacy-scoped-style.ts",
 ];
 
 interface LinkPlanPageEntry {

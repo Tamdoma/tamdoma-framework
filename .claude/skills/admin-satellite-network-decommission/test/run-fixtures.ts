@@ -161,7 +161,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
   process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(tempRoot, "browser-core.jsonl");
   const results: CaseResult[] = [];
 
-  results.push(await pass("legacy Pages tear-down report schema remains valid", "tier1", async () => {
+  results.push(await pass("Pages tear-down report schema remains valid", "tier1", async () => {
     const valid = ajv.validate(tearDownReportSchema, {
       _schema_version: "1.0.0",
       network_id: "teardown-fixture",
@@ -317,7 +317,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
     assert(deployHandoff.inputs.site_root.endsWith(path.join("sites", "site-1")), "deployer handoff should carry the site root");
     assert("public_path" in deployHandoff.inputs === false, "deployer handoff should not carry public_path");
     assert(domainHandoff.inputs.mode === "retire-domain" && domainHandoff.inputs.purchase_log_path.endsWith(path.join("08-domain", "purchase_log.json")), "domain handoff should reference purchase log");
-    assert(archiveHandoff.inputs.mode === "archive-project" && archiveHandoff.inputs.project_name.length > 0, "archive handoff should name the legacy Pages project");
+    assert(archiveHandoff.inputs.mode === "archive-project" && archiveHandoff.inputs.project_name.length > 0, "archive handoff should name the Pages project");
   }));
 
   results.push(await pass("mixed platform stage 2 dispatch", "tier2", async () => {

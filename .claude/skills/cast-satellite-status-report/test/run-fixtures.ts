@@ -394,8 +394,8 @@ function run(): CaseResult[] {
   results.push({ name: 'REVIEW_STALE_MARKING', status: staleHtml.includes('<dd>stale</dd>') ? 'pass' : 'fail' });
 
   reset();
-  const legacyHtml = runDryRun(handoff({ mode: 'dry-run' }));
-  results.push({ name: 'LEGACY_NETWORK_NO_REVIEW', status: legacyHtml.includes('no rendered review recorded') ? 'pass' : 'fail' });
+  const frozenHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'FROZEN_NETWORK_NO_REVIEW', status: frozenHtml.includes('no rendered review recorded') ? 'pass' : 'fail' });
 
   {
     const scanned = [

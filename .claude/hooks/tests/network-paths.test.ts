@@ -1,7 +1,6 @@
 
 import { join } from 'node:path';
 import {
-  forceResetLockPath,
   networkArtifactRoot,
   networkConfigPath,
   networkControlRoot,
@@ -23,8 +22,7 @@ const resolvedPaths = [
   networkLedgerPath(networkId),
   networkConfigPath(networkId),
   networkDeployReadinessPath(networkId),
-  siteArtifactRoot(networkId, siteId),
-  forceResetLockPath(networkId)
+  siteArtifactRoot(networkId, siteId)
 ];
 
 test('satellite network paths follow the declared two-root layout', () => {
@@ -35,7 +33,6 @@ test('satellite network paths follow the declared two-root layout', () => {
   expect(networkConfigPath(networkId) === join(controlRoot, 'satellite-network-config.json'), 'config should use the control root').toBe(true);
   expect(networkDeployReadinessPath(networkId) === join(artifactRoot, '09-network', 'network-deploy-readiness.json'), 'network readiness should use the artifact root').toBe(true);
   expect(siteArtifactRoot(networkId, siteId) === join(artifactRoot, siteId), 'site artifacts should use the artifact root').toBe(true);
-  expect(forceResetLockPath(networkId) === join(controlRoot, '.force-reset.lock'), 'force-reset lock should use the control root').toBe(true);
   expect(join(controlRoot, 'deliverables').split(/[\\/]/).includes('deliverables'), 'segment check should detect deliverables on this platform').toBe(true);
   expect(resolvedPaths.every((path) => !path.split(/[\\/]/).includes('deliverables')), 'resolved paths should not contain a deliverables segment').toBe(true);
 });

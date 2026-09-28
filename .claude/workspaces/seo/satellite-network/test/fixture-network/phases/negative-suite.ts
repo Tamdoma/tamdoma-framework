@@ -55,7 +55,7 @@ const negatives: NegativeSpec[] = [
     lastStep: 'per-site-audit',
     expectStep: 'per-site-audit',
     expectReason: /CLIENT_LINK_PAYLOAD_MISSING/,
-    afterStep: 'per-site-dom-anonymize',
+    afterStep: 'recorded-build',
     inject: (ctx) => {
       // remove a depth-2 question page the real sitemap drew for site-4
       const sitemap = readJson<{ pages: Array<{ url_path: string; slug: string }> }>(join(siteRoot(ctx, 'site-4'), '03-ia', 'sitemap.json'));

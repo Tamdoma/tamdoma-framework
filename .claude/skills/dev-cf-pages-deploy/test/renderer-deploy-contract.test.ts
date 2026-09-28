@@ -4,6 +4,7 @@ import path from "path";
 import { runPerSiteDeploy } from "../scripts/deploy-core";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
+import { BUILD_SUMMARY_PATH } from "../scripts/libraries/paths";
 import { createFixture, createRendererFixture, type Fixture } from "./_helpers/site-fixture";
 
 const originalEnv = { ...process.env };
@@ -46,7 +47,7 @@ test("renderer build record accepted by deploy preflight", async () => {
 test("renderer site with already_anonymized summary and no record is refused", async () => {
   const fixture = await createRendererFixture("renderer-summary-no-record", { dryRun: true });
   await writeFile(
-    path.join(fixture.siteRoot, "07-build", "anonymizer-summary.json"),
+    path.join(fixture.siteRoot, BUILD_SUMMARY_PATH),
     JSON.stringify({ status: "already_anonymized", generator_metadata_found: false }) + "\n",
   );
   await rm(buildRecordPath(fixture.siteRoot));
@@ -64,7 +65,7 @@ test("legacy site with a build record and no summary is refused", async () => {
     input_hashes: await currentBuildInputHashes(fixture.siteRoot),
     built_at: "2026-05-09T00:00:00.000Z",
   });
-  await rm(path.join(fixture.siteRoot, "07-build", "anonymizer-summary.json"));
+  await rm(path.join(fixture.siteRoot, BUILD_SUMMARY_PATH));
   try {
     await runPerSiteDeploy(fixture.handoffPath);
   } catch {

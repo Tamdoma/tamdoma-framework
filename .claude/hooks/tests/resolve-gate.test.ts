@@ -97,9 +97,9 @@ workspace: seo
 `, 'utf8');
   writeWorkspaceStateMd(`---
 mode: blueprint
-blueprint: satellite-network
+blueprint: satellite-network-v2
 phase: network-human-gate
-current_phase_index: 15
+current_phase_index: 11
 phase_entered_at: 1750000000000
 active_skill:
 ---
@@ -114,7 +114,7 @@ function invocationForDomainPurchase(): Record<string, unknown> {
     skillName: 'dev-cf-domain-purchase',
     taskPrompt: 'Phase: per-site-domain-purchase',
     handoff: {
-      blueprint: 'satellite-network',
+      blueprint: 'satellite-network-v2',
       phase: 'per-site-domain-purchase',
       skill: 'dev-cf-domain-purchase'
     }
@@ -296,24 +296,24 @@ async function writeRendererReviews(overrides: { omitCoverageRegion?: string } =
   });
 }
 
-test('approve clears gate and advances to domain purchase', async () => {
+test('approve refuses a frozen 0.3.0 ledger and keeps the gate pending', async () => {
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
-  expect(getCheckpointGate() === null, 'checkpoint gate should be cleared').toBe(true);
-  const stateMd = readFileSync(stateMdPath, 'utf8');
-  expect(stateMd.includes('phase: per-site-domain-purchase'), 'state should advance to domain purchase').toBe(true);
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  expect(getCheckpointGate() !== null, 'checkpoint gate should stay pending on a refused ledger').toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { current_state: string };
+  expect(ledger.current_state === 'awaiting_approval', 'refused approval must not change current_state').toBe(true);
 });
 
 test('pending gate blocks domain purchase spawn', () => {
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
@@ -323,9 +323,9 @@ test('pending gate blocks domain purchase spawn', () => {
 test('invalid extension selection blocks before checkpoint warning demotion', () => {
   writeWorkspaceStateMd(`---
 mode: blueprint
-blueprint: satellite-network
+blueprint: satellite-network-v2
 phase: network-human-gate
-current_phase_index: 15
+current_phase_index: 11
 selected_extension_ids:
   - missing-extension
 ---
@@ -333,9 +333,9 @@ selected_extension_ids:
 # State
 `);
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
 
@@ -347,9 +347,9 @@ selected_extension_ids:
 
 test('reject all leaves stopped gate active', async () => {
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await rejectSatelliteGate(networkId, [], 'operator rejected network');
@@ -362,9 +362,9 @@ test('renderer approval binds to reviewed bytes and approves when fresh', async 
   await writeRendererNetwork();
   await writeRendererReviews();
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
@@ -375,9 +375,9 @@ test('renderer approval records purchase_approval with planned names, accounts a
   await writeRendererNetwork();
   await writeRendererReviews();
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
@@ -405,9 +405,9 @@ test('renderer approval halts PURCHASE_CAPS_MISSING when a new affected site is 
   await writeRendererNetwork();
   await writeRendererReviews();
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('PURCHASE_CAPS_MISSING');
@@ -428,9 +428,9 @@ test('renderer approval with every affected domain ready approves without caps a
   }
   writeJson(ledgerPath, ledger);
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
@@ -440,18 +440,18 @@ test('renderer approval with every affected domain ready approves without caps a
   expect(after.current_state === 'approved').toBe(true);
 });
 
-test('legacy approval ignores caps and never writes purchase_approval', async () => {
+test('frozen 0.3.0 approval refuses before caps handling and never writes purchase_approval', async () => {
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
-  expect(getCheckpointGate() === null).toBe(true);
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 })).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  expect(getCheckpointGate() !== null).toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
-  expect(ledger.purchase_approval === undefined, 'legacy contract writes no purchase_approval').toBe(true);
-  expect(ledger.current_state === 'approved').toBe(true);
+  expect(ledger.purchase_approval === undefined, 'refused approval writes no purchase_approval').toBe(true);
+  expect(ledger.current_state === 'awaiting_approval').toBe(true);
 });
 
 test('renderer approval refuses when a dist byte changed after the envelope', async () => {
@@ -460,9 +460,9 @@ test('renderer approval refuses when a dist byte changed after the envelope', as
   const distFile = join(networkArtifactRoot(networkId), 'site-1', '07-build', 'dist', 'index.html');
   writeFileSync(distFile, readFileSync(distFile, 'utf8') + '<!-- post-review edit -->', 'utf8');
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_DIST_STALE');
@@ -472,9 +472,9 @@ test('renderer approval refuses when a dist byte changed after the envelope', as
 test('renderer approval refuses without a review envelope', async () => {
   await writeRendererNetwork();
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_REVIEW_ENVELOPE_INVALID');
@@ -484,9 +484,9 @@ test('renderer approval refuses on missing pair coverage', async () => {
   await writeRendererNetwork();
   await writeRendererReviews({ omitCoverageRegion: 'main' });
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
   await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_P2_COVERAGE_MISSING');
@@ -496,9 +496,9 @@ test('renderer approval refuses on missing pair coverage', async () => {
 
 function openGate(): void {
   setCheckpointGate({
-    blueprint: 'satellite-network',
+    blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
-    phaseIndex: 15,
+    phaseIndex: 11,
     skill: 'manual'
   });
 }
