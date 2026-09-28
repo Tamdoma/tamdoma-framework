@@ -5,7 +5,8 @@
  *   enter-blueprint -> advancePhase x4 -> content-writing closes on
  *   --manifest once every unit page exists -> content-finalize (completion
  *   advance) -> content-verify closes on --gate-handoff repairs: [] ->
- *   network-build -> review-prep -> network-rendered-review --manifest ->
+ *   network-photo-gate -> network-build -> review-prep ->
+ *   network-rendered-review --manifest ->
  *   network-review-verify --gate-handoff -> network-human-gate.
  * Run at 10 sites (one batch record) and 11 sites (two batch records).
  *
@@ -359,8 +360,9 @@ function runCloseOrder(networkId: string, siteCount: number): void {
     repairs: []
   });
   const gateClosed = runCli(ADVANCE_PHASE, ['--from', 'content-verify', '--gate-handoff', verifyGate.gateHandoffRel]);
-  expectAdvance(gateClosed, 'content-verify', 'network-build');
+  expectAdvance(gateClosed, 'content-verify', 'network-photo-gate');
 
+  expectCompletionAdvance('network-build');
   expectCompletionAdvance('review-prep');
   expectCompletionAdvance('network-rendered-review');
 

@@ -70,6 +70,10 @@ This skill owns the `06-images/` bootstrap layer for satellite-network sites. It
 
 The runtime must not ask a model to draw SVGs. All SVG output comes from deterministic shared rendering libraries and all manifest/helper-prompt text comes from one shared image model.
 
+### SVG-Only Path (v2)
+
+On the satellite-network v2 route the handoff carries `inputs.svg_only: true`. That path writes only `logo.svg`, `background.svg`, and `og-card-template.svg`: no `image-manifest.json`, no `helper-prompt.md`, and no `pages/<slug>/` folders, and no `slot-plan.json` is read or required. Step 5 and the manifest/page-folder checklist items do not apply on this path.
+
 ## Input
 
 This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
@@ -156,6 +160,8 @@ Writes into `handoff.inputs.output_path`:
     \-- <slug>/
         \-- .gitkeep
 ```
+
+Under `inputs.svg_only` the output is the three SVG files only.
 
 ## Validation Checklist
 

@@ -23,14 +23,15 @@ Confirm every declared image slot has a conforming raster and no EXIF/XMP/IPTC m
 
 ## Inputs
 
-- `06-images/image-manifest.json`
+- `06-images/photos.json` (declared photo files; a missing `photos.json` means the site carries no photos and the slot check passes)
+- `06-images/image-manifest.json` (v1 slot declarations)
 - `06-images/pages/**`
 - `07-build/dist/**`
 
 ## Steps
 
 1. Run `scripts/check-image-slots-and-exif.ts` with the handoff path.
-2. Resolve every manifest slot path.
+2. Read `06-images/photos.json` when present and resolve every declared `file` under `06-images/pages/<page>/`; a declared file absent on disk halts `IMAGE_SLOT_MISSING`.
 3. Compute source and dist raster hashes and scan metadata.
 
 ## Outputs
