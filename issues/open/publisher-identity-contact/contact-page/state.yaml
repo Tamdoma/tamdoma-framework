@@ -1,0 +1,8 @@
+slug: contact-page
+phase: plan.synthesis
+created: '2026-09-28'
+repo: framework
+debate: 'no'
+blocked-by: [editorial-identity]
+sources:
+  - Tamdoma/tamdoma-framework#83
