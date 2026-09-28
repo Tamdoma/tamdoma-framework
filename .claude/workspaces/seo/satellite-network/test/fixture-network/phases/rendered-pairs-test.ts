@@ -373,7 +373,6 @@ export async function runPhase(): Promise<void> {
         roots[index],
         site.siteId,
         sha256("rendered-pairs|" + site.siteId),
-        "renderer",
       );
       if (
         payload._schema_version !== "3.1.0" ||

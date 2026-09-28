@@ -22,7 +22,6 @@ import {
   checkSatellitePairs,
   evaluateTextStyleEvidence,
   parseContrastTokens,
-  parseLegacyContrastTokens,
   schemePasses,
   validateStaticSemanticCarrier,
   type ContrastFinding,
@@ -211,13 +210,12 @@ interface Readiness {
 }
 
 export interface Payload {
-  _schema_version: '2.0.0' | '3.0.0' | '3.1.0';
+  _schema_version: '3.0.0' | '3.1.0';
   site_id: string;
   audit_run_id: string;
   source_artifact_hashes: {
     dist_tree_hash: string;
     image_manifest_hash: string;
-    anonymizer_summary_hash?: string;
     build_record_hash?: string;
     link_plan_hash: string;
     persona_hash: string;
@@ -225,7 +223,7 @@ export interface Payload {
   content_shingles: Array<{ page_slug: string; shingle_hashes: string[] }>;
   structural_digests: Array<{ page_slug: string; hash: string }>;
   // Renderer 3.1.0 writes normalized tag shingles for the advisory metric;
-  // 2.0.0 and 3.0.0 payloads omit the field.
+  // 3.0.0 payloads omit the field.
   tag_shingles?: TagShinglePage[];
   url_slugs: string[];
   archetype: string;
@@ -285,7 +283,7 @@ export class CheckResultHalt extends AuditHalt {
 }
 
 const skillVersion = '1.0.0';
-const payloadSchemaVersions = new Set(['2.0.0', '3.0.0', '3.1.0']);
+const payloadSchemaVersions = new Set(['3.0.0', '3.1.0']);
 const requiredThresholdFields = [
   'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
@@ -310,14 +308,16 @@ function majorInRange(version: string, minimum: number, maximum: number): boolea
   return major >= minimum && major <= maximum;
 }
 
-// One contract branch per reader (D4): the ledger _schema_version decides.
-// 0.3.0 -> legacy anonymizer summary, 0.4.0 -> renderer build record. No fallback.
+// The ledger _schema_version decides the build contract (D4); the audit runs
+// renderer sites only, so a frozen 0.3.0 ledger is refused, not audited again.
 export function auditContract(handoff: AuditHandoff): BuildContract {
   if (handoff.inputs.ledger_path === undefined) throw new AuditHalt('MISSING_INPUTS', 'ledger_path');
   const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
   if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
   try {
-    return ledgerBuildContract(readJson<{ _schema_version: LedgerSchemaVersion }>(ledgerPath));
+    const contract = ledgerBuildContract(readJson<{ _schema_version: LedgerSchemaVersion }>(ledgerPath));
+    if (contract !== 'renderer') throw new AuditHalt('AUDIT_CONTRACT_REFUSED', ledgerPath + ': ' + contract);
+    return contract;
   } catch (error) {
     if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, ledgerPath + ': ' + error.field + ': ' + error.message);
     throw error;
@@ -344,7 +344,8 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   if (handoff.inputs.mode === 'per-site') {
     if (!handoff.inputs.site_root) throw new AuditHalt('MISSING_INPUTS', 'site_root');
     const siteRoot = resolveRepoPathField(handoff.inputs.site_root);
-    const missing = requiredInputPaths(siteRoot, auditContract(handoff));
+    auditContract(handoff);
+    const missing = requiredInputPaths(siteRoot);
     if (missing.length > 0) throw new AuditHalt('MISSING_INPUTS', missing.join(','));
     const pageKindCount = new Set(pageKindEntries(siteRoot).map((entry) => entry.page_kind)).size;
     if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
@@ -364,15 +365,15 @@ export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Pro
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
   const siteId = resolveSiteId(handoff, siteRoot, config);
-  const contract = auditContract(handoff);
+  auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
   if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') await checkLighthouse(siteRoot, handoff, config);
-  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config, contract);
-  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config, handoff, contract);
+  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config);
+  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config, handoff);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
   return genericCheckResult(checkId);
 }
@@ -407,7 +408,7 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
   const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
-  const contract = auditContract(handoff);
+  auditContract(handoff);
   const checks: CheckResult[] = [];
   for (const checkId of perSiteCheckIds()) checks.push(await runNamedCheck(checkId, handoff));
   const readiness: Readiness = {
@@ -425,7 +426,7 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
     checks,
     overall_status: 'pass'
   };
-  const payload = await buildPayload(siteRoot, siteId, auditRunId, contract);
+  const payload = await buildPayload(siteRoot, siteId, auditRunId);
   const readinessPath = join(siteAuditDir, 'deploy-readiness.json');
   const payloadPath = join(siteAuditDir, 'per-site-comparison-payload.json');
   const reportPath = join(siteAuditDir, 'audit-report.md');
@@ -536,9 +537,8 @@ function weaveManifestSlugs(siteRoot: string): Set<string> {
 }
 
 // D10: the renderer contract emits schema 3.1.0 with build_record_hash plus
-// advisory tag shingles (D17); the legacy contract keeps 2.0.0 with
-// anonymizer_summary_hash. Consumers accept 2.0.0, 3.0.0 and 3.1.0.
-export async function buildPayload(siteRoot: string, siteId: string, auditRunId: string, contract: BuildContract): Promise<Payload> {
+// advisory tag shingles (D17). Consumers accept 3.0.0 and 3.1.0.
+export async function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Promise<Payload> {
   const dist = siteDist(siteRoot);
   const manifestSlugs = weaveManifestSlugs(siteRoot);
   const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
@@ -562,27 +562,19 @@ export async function buildPayload(siteRoot: string, siteId: string, auditRunId:
     link_plan_hash: hashFile(join(siteRoot, '04-content', 'link-plan.json')),
     persona_hash: hashFile(join(siteRoot, '01-persona', 'persona.json'))
   };
-  if (contract === 'renderer') {
-    let record: Awaited<ReturnType<typeof parseBuildRecord>>;
-    try {
-      record = await parseBuildRecord(siteRoot);
-    } catch (error) {
-      if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, error.message);
-      throw error;
-    }
-    return {
-      _schema_version: '3.1.0',
-      ...shared,
-      tag_shingles: tagShinglesForPages(siteRoot),
-      source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
-      design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
-    };
+  let record: Awaited<ReturnType<typeof parseBuildRecord>>;
+  try {
+    record = await parseBuildRecord(siteRoot);
+  } catch (error) {
+    if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, error.message);
+    throw error;
   }
   return {
-    _schema_version: '2.0.0',
+    _schema_version: '3.1.0',
     ...shared,
-    source_artifact_hashes: { ...baseHashes, anonymizer_summary_hash: hashFile(join(siteRoot, '07-build', 'anonymizer-summary.json')) },
-    design_system_slug: designSystemSlug(siteRoot, siteId)
+    tag_shingles: tagShinglesForPages(siteRoot),
+    source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
+    design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
   };
 }
 
@@ -606,10 +598,10 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
   const payloads = payloadPaths.map((payloadPath) => {
     const payload = readJson<Payload>(payloadPath);
-    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 2.0.0, 3.0.0 or 3.1.0, received ' + payload._schema_version);
+    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 3.0.0 or 3.1.0, received ' + payload._schema_version);
     return payload;
   });
-  await verifyPayloadFreshness(payloadPaths, payloads, auditContract(handoff));
+  await verifyPayloadFreshness(payloadPaths, payloads);
   networkQAChecks(payloadPaths, payloads, config);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
@@ -660,7 +652,7 @@ function siteDist(siteRoot: string): string {
   return join(siteRoot, '07-build', 'dist');
 }
 
-function requiredInputPaths(siteRoot: string, contract: BuildContract): string[] {
+function requiredInputPaths(siteRoot: string): string[] {
   return [
     join(siteDist(siteRoot), 'index.html'),
     join(siteDist(siteRoot), 'robots.txt'),
@@ -671,7 +663,7 @@ function requiredInputPaths(siteRoot: string, contract: BuildContract): string[]
     join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
     join(siteRoot, '06-images', 'image-manifest.json'),
-    contract === 'renderer' ? buildRecordPath(siteRoot) : join(siteRoot, '07-build', 'anonymizer-summary.json')
+    buildRecordPath(siteRoot)
   ].filter((filePath) => !existsSync(filePath));
 }
 
@@ -756,13 +748,6 @@ function suppressInvariantShingles(pages: Array<{ page_slug: string; shingle_has
 function structuralHash(html: string): string {
   const tagShape = [...html.matchAll(/<\/?([a-z0-9-]+)(?:\s|>)/gi)].map((match) => match[1].toLowerCase()).join('/');
   return sha256(tagShape);
-}
-
-function designSystemSlug(siteRoot: string, siteId: string): string {
-  const chosenPath = join(siteRoot, '05-design-system', 'chosen-ds.json');
-  if (!existsSync(chosenPath)) return `ds-${siteId}`;
-  const chosen = readJson<{ slug?: string; design_system_slug?: string }>(chosenPath);
-  return chosen.design_system_slug || chosen.slug || `ds-${siteId}`;
 }
 
 interface PlannedClientLink {
@@ -1001,11 +986,11 @@ function throwContrastInfrastructureHalt(code: string, route: string, scheme: Sc
   }], evidencePaths);
 }
 
-// D11: renderer tokens parse strictly through parseContrastTokens plus the satellite
-// pair table; legacy tokens parse through the #59 superset parser. No mode flag.
-function readContrastTokenModel(tokenPath: string, tokensYaml: string, contract: BuildContract): ContrastTokenModel {
+// D11: renderer tokens parse strictly through parseContrastTokens plus the
+// satellite pair table.
+function readContrastTokenModel(tokenPath: string, tokensYaml: string): ContrastTokenModel {
   try {
-    const parsed = (contract === 'renderer' ? parseContrastTokens : parseLegacyContrastTokens)(loadYaml(tokensYaml) as Parameters<typeof parseContrastTokens>[0]);
+    const parsed = parseContrastTokens(loadYaml(tokensYaml) as Parameters<typeof parseContrastTokens>[0]);
     return parsed;
   } catch (error) {
     throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', 'tokens.yaml', 'light', error instanceof Error ? error.message : String(error), [tokenPath]);
@@ -1114,11 +1099,11 @@ function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPat
   return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
 }
 
-async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig, contract: BuildContract): Promise<CheckResult> {
+async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<CheckResult> {
   const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
   const tokensYaml = readFileSync(tokenPath, 'utf8');
-  const model = readContrastTokenModel(tokenPath, tokensYaml, contract);
-  if (contract === 'renderer') assertSatellitePairs(tokensYaml, tokenPath);
+  const model = readContrastTokenModel(tokenPath, tokensYaml);
+  assertSatellitePairs(tokensYaml, tokenPath);
   const dist = siteDist(siteRoot);
   assertSchemeEmission(dist, model, tokenPath);
   assertStaticContrastCarrier(dist, model, tokenPath);
@@ -1254,13 +1239,13 @@ function coefficientOfVariation(values: number[]): number {
   return Number((Math.sqrt(variance) / mean).toFixed(6));
 }
 
-function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff, contract: BuildContract): void {
+function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): void {
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindByRoute = pageKindMap(sitemap);
   const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
   const dist = siteDist(siteRoot);
-  const expectedBindingHash = contract === 'renderer' ? identityBindingFor(siteRoot, siteId, config, handoff) : undefined;
+  const expectedBindingHash = identityBindingFor(siteRoot, siteId, config, handoff);
   for (const filePath of htmlFiles(dist)) {
     const pageKind = pageKindByRoute[distRoute(dist, filePath)];
     for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -1280,8 +1265,7 @@ function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConf
 }
 
 // #50.1: the renderer binds emitted JSON-LD to intake-or-null, persona_id, geography
-// and seed. The audit re-derives it with the plan script's live identityBindingHash;
-// legacy hashes are never re-derived (D11).
+// and seed. The audit re-derives it with the plan script's live identityBindingHash.
 function identityBindingFor(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): string {
   const schemaPath = join(siteRoot, '02-schema', 'schema.json');
   if (!existsSync(schemaPath)) throw new AuditHalt('MISSING_INPUTS', schemaPath);
@@ -1381,10 +1365,10 @@ function inferSiteRootFromPayloadPath(payloadPath: string): string {
   return dirname(dirname(resolve(payloadPath)));
 }
 
-async function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[], contract: BuildContract): Promise<void> {
+async function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): Promise<void> {
   for (const [index, payload] of payloads.entries()) {
     const siteRoot = inferSiteRootFromPayloadPath(payloadPaths[index]);
-    const current = (await buildPayload(siteRoot, payload.site_id, payload.audit_run_id, contract)).source_artifact_hashes;
+    const current = (await buildPayload(siteRoot, payload.site_id, payload.audit_run_id)).source_artifact_hashes;
     const stale = Object.entries(payload.source_artifact_hashes).filter(([key, value]) => current[key as keyof Payload['source_artifact_hashes']] !== value).map(([key]) => key);
     if (stale.length > 0) throw new AuditHalt('STALE_PAYLOAD_DETECTED', `${payload.site_id}:${stale.join(',')}`);
   }

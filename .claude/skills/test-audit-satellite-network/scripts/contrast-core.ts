@@ -95,18 +95,11 @@ function schemeValue(scheme: YamlMap, reference: string, field: string): string 
   return asString(value, `${field}.${reference}`);
 }
 
-function assertSupersetKeys(map: YamlMap, expected: string[], field: string): void {
-  const missing = expected.filter((key) => !(key in map));
-  if (missing.length > 0) {
-    throw new Error(`Expected ${field} keys to include ${expected.join(',')}; missing ${missing.join(',')}`);
-  }
-}
-
-function parseScheme(root: YamlMap, schemeName: Scheme, strictSurfaces: boolean): SchemeTokens {
+function parseScheme(root: YamlMap, schemeName: Scheme): SchemeTokens {
   const scheme = asMap(root[schemeName], `semantic.colors.${schemeName}`);
   const surfaces = asMap(scheme.surface, `semantic.colors.${schemeName}.surface`);
   const roleMap = asMap(scheme.surface_foreground, `semantic.colors.${schemeName}.surface_foreground`);
-  (strictSurfaces ? assertExactKeys : assertSupersetKeys)(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
+  assertExactKeys(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
   assertExactKeys(roleMap, surfaceRoles, `semantic.colors.${schemeName}.surface_foreground`);
   const tokens: SchemeTokens = {
     scheme: schemeName,
@@ -128,18 +121,6 @@ function parseScheme(root: YamlMap, schemeName: Scheme, strictSurfaces: boolean)
 }
 
 export function parseContrastTokens(value: YamlValue): ContrastTokenModel {
-  return parseTokensWithSurfaceRule(value, true);
-}
-
-// #59: legacy token files ship fill-only surface keys (e.g. surface.tint) with no
-// surface_foreground row; the shipped file still has to pass the audit. Fill-only
-// extras never carry text, so the surface set may be a superset while
-// surface_foreground and the text roles stay exact.
-export function parseLegacyContrastTokens(value: YamlValue): ContrastTokenModel {
-  return parseTokensWithSurfaceRule(value, false);
-}
-
-function parseTokensWithSurfaceRule(value: YamlValue, strictSurfaces: boolean): ContrastTokenModel {
   const root = asMap(value, 'tokens.yaml');
   const meta = asMap(root.meta, 'meta');
   const mode = themeMode(meta.theme_mode);
@@ -147,7 +128,7 @@ function parseTokensWithSurfaceRule(value: YamlValue, strictSurfaces: boolean): 
   const requiredSchemes: Scheme[] = mode === 'both' ? ['light', 'dark'] : [mode];
   return {
     themeMode: mode,
-    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme, strictSurfaces)]))
+    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme)]))
   };
 }
 
@@ -237,10 +218,6 @@ function validateSchemeContrast(tokens: SchemeTokens): void {
 export function isLargeText(fontSizePx: number, fontWeight: number): boolean {
   return fontSizePx >= 24 || (fontWeight >= 700 && fontSizePx >= 18.67);
 }
-
-// #59 lives on the shared contract: the anonymizer pipeline applies it when
-// rewriting classes, this module re-exports it for audit consumers.
-export { repairLegacyCarrierClasses } from '../../_shared/schemas/semantic-carrier-contract';
 
 function cssColor(color: Rgba): string {
   return `rgba(${Math.round(color.red)}, ${Math.round(color.green)}, ${Math.round(color.blue)}, ${Number(color.alpha.toFixed(4))})`;
