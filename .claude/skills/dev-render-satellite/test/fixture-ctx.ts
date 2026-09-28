@@ -22,6 +22,11 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
+import {
+	MAX_LABEL_LENGTH,
+	sectionRoots,
+} from "../../_shared/libraries/chrome-copy";
+import type { SiteType } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 
 export const NETWORK_ID = "fixture-network-2026-q1";
 export const FROZEN = "2026-05-10T12:00:00.000Z";
@@ -383,6 +388,59 @@ export async function buildFixtureSites(
 		join(ctx.controlRoot, "satellite-network-config.json"),
 	);
 	patchLocalQaAuthors(ctx, siteIds, config);
+	canChrome(ctx, siteIds);
+}
+
+/**
+ * Can a minimal valid 04-content/chrome.json per fixture site so the renderer
+ * and its freeze recording run green. nav_labels keys are the sitemap's U1
+ * sectionRoots; labels are the root segment title-cased, fit to the 22-char
+ * cap.
+ */
+function canChrome(ctx: RunRoot, siteIds: string[]): void {
+	const labelOf = (route: string): string => {
+		const segment = route.split("/").filter(Boolean).pop() ?? route;
+		const words = segment
+			.split("-")
+			.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
+		let label = "";
+		for (const word of words) {
+			const next = label === "" ? word : label + " " + word;
+			if (next.length > MAX_LABEL_LENGTH) break;
+			label = next;
+		}
+		return label === "" ? words.join(" ").slice(0, MAX_LABEL_LENGTH) : label;
+	};
+	for (const siteId of siteIds) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const sitemap = readJson<{
+			site_type: SiteType;
+			pages: {
+				url_path: string;
+				page_kind: string;
+				parent_url_path: string | null;
+				noindex?: boolean;
+			}[];
+		}>(join(siteRoot, "03-ia", "sitemap.json"));
+		const nav_labels = Object.fromEntries(
+			sectionRoots(sitemap.pages, sitemap.site_type).map((root) => [
+				root.route,
+				labelOf(root.route),
+			]),
+		);
+		writeJson(join(siteRoot, "04-content", "chrome.json"), {
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			nav_labels,
+			menu_label: "Menu",
+			not_found: {
+				heading: "Page not found",
+				body: "That page does not exist.",
+				return_link: "Return to the front page",
+			},
+			footer_line: "Independent " + siteId + " fixture copy.",
+		});
+	}
 }
 
 /** Deterministic site_url for expectation renders (no ledger lookup needed). */
