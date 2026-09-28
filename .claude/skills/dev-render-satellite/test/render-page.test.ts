@@ -12,7 +12,7 @@ const ctxA: PageContext = {
   nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
-  rendererVersion: '1.0.0'
+  rendererVersion: '1.0.1'
 };
 
 const ctxB: PageContext = { ...ctxA, siteId: 'site-2', businessName: 'Beta Drains' };

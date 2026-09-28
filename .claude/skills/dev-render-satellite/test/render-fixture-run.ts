@@ -265,7 +265,7 @@ async function runTwoVersionUpgrade(
 	const evidence = join(ctx.runRoot, ".fixture-evidence");
 	const siteRoot = siteRootOf(ctx, siteId);
 	const OLD = "0.9.0";
-	const CURRENT = "1.0.0";
+	const CURRENT = "1.0.1";
 	injectRendererVersion(ctx.runRoot, CURRENT, OLD);
 	const outcome = (error: unknown): Record<string, unknown> => ({
 		ok: false,
@@ -317,7 +317,7 @@ async function runTwoVersionUpgrade(
 	const removed = await call(CURRENT);
 	writeJson(modulesPath, modules);
 	// Target version != file version without an upgrade: pin the record to
-	// 1.0.0 while the assignment still says 0.9.0; the render must halt.
+	// 1.0.1 while the assignment still says 0.9.0; the render must halt.
 	const recordPath = join(siteRoot, "07-build", "build-record.json");
 	const recordMut = readJson<Record<string, unknown>>(recordPath);
 	recordMut.renderer_version = CURRENT;
@@ -352,7 +352,7 @@ async function runTwoVersionUpgrade(
 	const noUpgradeOk =
 		noUpgrade.ok === false &&
 		noUpgradeMessage.includes("0.9.0") &&
-		noUpgradeMessage.includes("1.0.0");
+		noUpgradeMessage.includes("1.0.1");
 	return {
 		ok:
 			removedOk &&
@@ -408,7 +408,7 @@ async function main(): Promise<void> {
 			{
 				_schema_version: "1.0.0",
 				site_id: siteId,
-				renderer_version: "1.0.0",
+				renderer_version: "1.0.1",
 				source: "fixture",
 				slots: assignment,
 			},
