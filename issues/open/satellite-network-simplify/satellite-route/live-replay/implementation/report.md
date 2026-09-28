@@ -1,6 +1,12 @@
-# Implementation report: live-replay (slot B, implement pass 1)
+# Implementation report: live-replay (slot B, implement passes 1-2)
 
-## Outcome: BLOCKED by a pre-existing cross-leaf defect
+## Outcome: BLOCKED by a second pre-existing cross-leaf defect
+
+Update 2026-09-28 pm: blocker #1 (pool-smell) was resolved upstream by
+pool-smell-freeze (merged to main; this branch merged main at `522c0ae9a`).
+Runs 7-8 then surfaced blocker #2 below. The leaf code is complete and
+committed; the labelled run cannot pass until content-batch normalizes
+plan-script dilutor provenance to its own brief schema.
 
 The leaf code is complete, committed, and unit-proven. The labelled live run
 cannot pass: `content-prep`'s pool-smell gate rejects the pools built from the
@@ -10,10 +16,39 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `ee2d111d52cf4c111cb60298bfa4928ed4871ccc` (4 commits, 33 files)
+- Committed head: `9e4cac25fc3e5ccb5961509e63c7721422eaa4fd` (7 commits incl. main merge at `522c0ae9a`)
 - Branch: `live-replay`, worktree clean at head.
 
-## The blocker (exact)
+## Blocker #2 (current): plan dilutor provenance vs brief schema (exact)
+
+`arch-plan-satellite-network` writes `04-content/dilutors.json` entries as
+`{url, title, source, verified_at}` (provenance stamping; `source: "fresh"`,
+live `verified_at`). `write-satellite-content/scripts/prepare-briefs.ts:646`
+copies them verbatim into page briefs. `data/page-brief.schema.json` allows
+only `{url, title}` per dilutor (`additionalProperties: false`).
+`prepare-briefs` never validates its output (only `assemble-page.ts`
+loads the schema), so content-prep exits 0 on invalid briefs; every
+content-writing worker then fails assembly with
+`ASSEMBLY_BRIEF_SCHEMA_INVALID` before any page is written, and
+`advance-phase --manifest` refuses coverage (run 8: all units missing).
+
+All four files (prepare-briefs, schema, assemble-page, and the plan-output
+contract) belong to content-batch except the producer (plan-script); the
+minimal fix is inside content-batch (strip to `{url, title}` when writing
+briefs, and/or validate briefs at prep). content-batch's own tests pass
+because its fixtures lack provenance fields. Out of live-replay scope.
+
+## Exact operator action (blocker #2)
+
+1. Reopen content-batch with the mismatch above: strip dilutor provenance
+   to `{url, title}` in `prepare-briefs.ts` (and validate briefs against
+   `page-brief.schema.json` at prep so this fails fast).
+2. After its merge, merge main here and resume live-replay implement: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD (exercises the
+   committed N12 all-handoffs fix over 13 batches), then the checker, then
+   complete C2/C3/C8/C9.
+
+## Blocker #1 (resolved upstream by pool-smell-freeze)
 
 `write-satellite-content/scripts/prepare-briefs.ts` (content-batch) runs
 `_shared/scripts/pool-smell.ts` over the network pools. The pools built from
@@ -47,7 +82,7 @@ Owner candidates (B cannot decide intent): content-batch (gate calibration
 for review-site pools) and/or research-pools (recording quality); the ban
 data itself belongs to arch-differentiate-satellite-anatomy.
 
-## Exact operator action
+## Exact operator action (blocker #1, done)
 
 1. Reopen one owning leaf (content-batch or research-pools) with the 4
    failures above plus this report's reproduction steps.
@@ -114,7 +149,9 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | 3 | ba2e5a1 | seeded 00-network half-frozen, skill preflight halted (N8) |
 | 4 | 8c485b5 | fresh WebSearch cannot rank fictional client, `CLIENT_NOT_RANKABLE` (N9) |
 | 5 | 5d292f2 | missing consumer config.md wiped workspace; missing min_providers (N10) |
-| 6 | ee2d111 | research + plan pass live; content-prep POOL_SMELL_FAILED (BLOCKER) |
+| 6 | ee2d111 | research + plan pass live; content-prep POOL_SMELL_FAILED (BLOCKER #1, since fixed upstream) |
+| 7 | 522c0ae | past content-prep; concurrent slot launchers refused by session lease (N11: sequential + release) |
+| 8 | bc8df19 | 5/13 batches launched (N12: cycle all handoffs, committed); workers fail `ASSEMBLY_BRIEF_SCHEMA_INVALID` on brief dilutor provenance (BLOCKER #2) |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the
@@ -138,7 +175,9 @@ C2, C3 (run never reached the gate), C4 live-binding, C5 positive leg, C6
 live legs (all 22 proven on temp evidence only), C7 live leg (scratch only),
 C8 (no same-HEAD component list without a run), C9 run half (code + runbook
 + script committed; the single run pending). C1 (scripts + trap), C10
-(typecheck + verify) verified. C6 temp-evidence legs verified 22/22.
+(typecheck + verify at merged HEAD: 1925 tests, parity 17/17, zero fails)
+verified. C6 temp-evidence legs verified 22/22. The N12 all-handoffs fix is
+committed but unverified live (verify in the resume run).
 
 ## Worker returns folded in
 
