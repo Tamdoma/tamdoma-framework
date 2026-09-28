@@ -852,3 +852,107 @@ test("deploy-index update rejects unsupported schema versions", async () => {
 
   await expect(updateDeployIndex(run, "site-2/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
 });
+
+test("pitch deploy to matching workers.dev host enables workers_dev and clears routes", async () => {
+  const fixture = await createFixture("pitch-workers-dev-match");
+  const pitchRoot = path.join(fixture.root, "pitch", "wd-match");
+  const handoffPath = path.join(fixture.root, "pitch-wd-match-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "wd-match",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-wd-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "tamdoma-wd-pitch.acme.workers.dev",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const log = await runPerPitchDeploy(handoffPath);
+  expect(log.pitch_id).toBe("wd-match");
+  expect(log.live_url).toBe("https://tamdoma-wd-pitch.acme.workers.dev/");
+  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
+    workers_dev: boolean;
+    routes: Array<{ pattern: string; custom_domain: boolean }>;
+  };
+  expect(wranglerConfig.workers_dev).toBe(true);
+  expect(wranglerConfig.routes).toEqual([]);
+});
+
+test("pitch deploy to custom-domain host keeps workers_dev false with custom route", async () => {
+  const fixture = await createFixture("pitch-custom-domain");
+  const pitchRoot = path.join(fixture.root, "pitch", "custom-domain");
+  const handoffPath = path.join(fixture.root, "pitch-custom-domain-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "custom-domain",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-wd-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "reports-wd.example.test",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const log = await runPerPitchDeploy(handoffPath);
+  expect(log.pitch_id).toBe("custom-domain");
+  expect(log.live_url).toBe("https://reports-wd.example.test/");
+  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
+    workers_dev: boolean;
+    routes: Array<{ pattern: string; custom_domain: boolean }>;
+  };
+  expect(wranglerConfig.workers_dev).toBe(false);
+  expect(wranglerConfig.routes).toEqual([{ pattern: "reports-wd.example.test", custom_domain: true }]);
+});
+
+test("pitch deploy rejects workers.dev host whose first label differs from project name", async () => {
+  const fixture = await createFixture("pitch-workers-dev-mismatch");
+  const pitchRoot = path.join(fixture.root, "pitch", "wd-mismatch");
+  const handoffPath = path.join(fixture.root, "pitch-wd-mismatch-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "wd-mismatch",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-wd-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "other-name.acme.workers.dev",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runPerPitchDeploy(handoffPath)).rejects.toThrow("INVALID_HANDOFF");
+  expect(existsSync(path.join(pitchRoot, "deploy", "wrangler.jsonc"))).toBe(false);
+});
