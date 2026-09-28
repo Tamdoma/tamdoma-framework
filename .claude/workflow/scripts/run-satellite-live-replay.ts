@@ -292,7 +292,35 @@ function consumerPaths(consumerRoot: string, networkId: string): ConsumerPaths {
 // exist for enter-blueprint, and git automation is disabled so no
 // phase-advance commit signal ever fires inside the disposable consumer.
 function bootstrapWorkspaceState(paths: ConsumerPaths): void {
-  writeText(path.join(paths.specRoot, 'orchestrator', 'state.md'), '---\nworkspace: ' + WORKSPACE + '\n---\n');
+  // .spec/config.md must exist before any session runs: the first hook call
+  // copies the whole .spec template when config.md is missing, which would
+  // overwrite the workspace selection below (proven by live-replay run 5).
+  const nowIso = new Date().toISOString();
+  writeText(path.join(paths.specRoot, 'config.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "satellite-live-replay"',
+    'last_updated: "' + nowIso + '"',
+    'mode: blueprint',
+    'blueprint: ' + BLUEPRINT,
+    '---',
+    '',
+    '# Project Config',
+    '',
+    'Live-replay consumer for the satellite-network-v2 route.',
+    '',
+  ].join('\n'));
+  writeText(path.join(paths.specRoot, 'orchestrator', 'state.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "satellite-live-replay"',
+    'last_updated: "' + nowIso + '"',
+    'workspace: ' + WORKSPACE,
+    '---',
+    '',
+    '# Orchestrator State',
+    '',
+  ].join('\n'));
   writeText(path.join(paths.specRoot, 'orchestrator', 'git-config.yaml'), 'git_automation:\n  enabled: false\n');
   fs.mkdirSync(paths.wsOrchestrator, { recursive: true });
   fs.mkdirSync(paths.handoffDir, { recursive: true });
@@ -807,6 +835,9 @@ async function runReplay(evidenceDir: string): Promise<void> {
     inputs: {
       network_config_path: repoRel(consumer.root, paths.configPath),
       output_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
+      // The recorded fixture set holds 8 Tucson providers; the script default
+      // is 12, so the replay pins the recorded size (print-plan already does).
+      min_providers: 8,
       operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
     },
     verified_inputs: ['network_config_path', 'output_path'],
