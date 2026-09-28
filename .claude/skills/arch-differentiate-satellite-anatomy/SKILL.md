@@ -111,7 +111,7 @@ Write one JSON sitemap to handoff.outputs.sitemap_path. The sitemap uses url_pat
 
 - [ ] Handoff was read before any data files.
 - [ ] All seven required inputs were present.
-- [ ] Every legacy sitemap has at least 10 pages; local_qa sitemaps have 26-51 pages with at least 20 question_detail pages.
+- [ ] Every non-local_qa sitemap has at least 10 pages; local_qa sitemaps have 26-51 pages with at least 20 question_detail pages.
 - [ ] Every url_path is unique inside the sitemap.
 - [ ] Every non-home parent_url_path resolves to another page.
 - [ ] provider_review pages include provider_name drawn from ranking.order in order with client.name first, topn_list pages carry the full order in providers, service_city pages include city, question_detail pages include question_text, topic_cluster pages include topic_slug, and geo_cluster pages include geo_scope.

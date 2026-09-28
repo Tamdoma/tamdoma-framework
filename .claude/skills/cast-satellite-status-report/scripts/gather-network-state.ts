@@ -156,7 +156,7 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
 
 // The review envelope lives at <network_root>/08-review/repairs.json; the
 // report reads it read-only through the domain-owned parser. Absent envelope
-// means a legacy-contract network: every site's review block renders null.
+// means a 0.3.0-contract network: every site's review block renders null.
 function readReviewEnvelope(networkRoot: string): RenderedReviewEnvelope | null {
   const envelopePath = join(networkRoot, '08-review', 'repairs.json');
   if (!existsSync(envelopePath)) return null;
