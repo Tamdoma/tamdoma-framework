@@ -67,7 +67,7 @@ const SKILL_DIR = path.resolve(
 );
 
 /** Lowest frozen renderer that ships photo emission (plan D6). */
-const PHOTO_MIN_VERSION = "1.1.0";
+const PHOTO_MIN_VERSION = "1.2.0";
 
 const NO_FOLDER_KINDS = new Set(["thank_you", "not_found"]);
 

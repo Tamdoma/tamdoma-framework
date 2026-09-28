@@ -1,7 +1,7 @@
 /**
  * Frozen-bundle proof of the tight-list fix: builds the fixture network,
  * extends site-1 with one page whose body holds a tight list, renders it
- * through renderers/1.0.1/render.js, and asserts on the emitted dist HTML.
+ * through renderers/1.1.0/render.js, and asserts on the emitted dist HTML.
  * Pointed at renderers/1.0.0/render.js the same flow fails the assertion.
  */
 
@@ -24,7 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(HERE, "..");
 const REPO = resolve(SKILL_DIR, "..", "..", "..");
 const RUN_ROOT = join(REPO, ".temp", "frozen-tight-list");
-const VERSION_DIR = join(SKILL_DIR, "renderers", "1.0.1");
+const VERSION_DIR = join(SKILL_DIR, "renderers", "1.1.0");
 const SLUG = "leak-detection-basics";
 
 const siteSeed = (siteRoot: string, siteId: string): string =>
@@ -124,7 +124,7 @@ function extendSite(siteRoot: string): void {
 	writeJson(planPath, plan);
 }
 
-describe("frozen 1.0.1 tight list", () => {
+describe("frozen 1.1.0 tight list", () => {
 	test("dist HTML emits no <p> inside <li> and stays balanced", async () => {
 		rmSync(RUN_ROOT, { recursive: true, force: true });
 		mkdirSync(RUN_ROOT, { recursive: true });
@@ -136,7 +136,7 @@ describe("frozen 1.0.1 tight list", () => {
 			extendSite(siteRoot);
 			stagePersonaFor(VERSION_DIR, siteRoot);
 			const version = renderWithVersion(VERSION_DIR, siteRoot, "site-1");
-			expect(version).toBe("1.0.1");
+			expect(version).toBe("1.1.0");
 			const html = readFileSync(
 				join(siteRoot, "07-build", "dist", SLUG, "index.html"),
 				"utf8",

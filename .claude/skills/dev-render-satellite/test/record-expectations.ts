@@ -67,7 +67,7 @@ const distHash = async (siteRoot: string): Promise<string> => {
 
 const fileSha = (p: string): string => sha256(readFileSync(p));
 
-// svg_only renders (renderer >= 1.1.0) emit no image-manifest.json; the
+// svg_only renders (renderer >= 1.2.0) emit no image-manifest.json; the
 // expectation for them is the empty hash.
 const manifestSha = (siteRoot: string): string => {
 	const manifestPath = join(siteRoot, "06-images", "image-manifest.json");

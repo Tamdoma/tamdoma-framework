@@ -1164,7 +1164,7 @@ async function main(): Promise<void> {
 				},
 				{
 					kind: "image",
-					apply: () => append("06-images/image-manifest.json"),
+					apply: () => append("06-images/slot-plan.json"),
 				},
 				{
 					kind: "domain",
