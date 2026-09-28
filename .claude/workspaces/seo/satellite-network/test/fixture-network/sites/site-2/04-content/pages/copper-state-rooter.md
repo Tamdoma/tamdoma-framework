@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Copper State Roote
 schema_payload_path: 02-schema/schema.json
 slug: copper-state-rooter
 title: Copper State Rooter - Tucson Plumbing Scout
-url_path: /best-water-softener-in-tucson/copper-state-rooter
+url_path: /water-heater-installers/copper-state-rooter
 ---
 Soil shifts under slab lines after long dry stretches break suddenly.
 

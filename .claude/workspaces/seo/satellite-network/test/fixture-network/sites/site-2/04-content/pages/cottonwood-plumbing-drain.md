@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Cottonwood Plumbin
 schema_payload_path: 02-schema/schema.json
 slug: cottonwood-plumbing-drain
 title: Cottonwood Plumbing Drain - Tucson Plumbing Scout
-url_path: /best-water-heaters/cottonwood-plumbing-drain
+url_path: /leak-detection-services/cottonwood-plumbing-drain
 ---
 Hard desert water leaves mineral scale inside heater tanks over time.
 

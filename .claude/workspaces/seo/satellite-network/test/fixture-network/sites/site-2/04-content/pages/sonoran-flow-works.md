@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Sonoran Flow Works
 schema_payload_path: 02-schema/schema.json
 slug: sonoran-flow-works
 title: Sonoran Flow Works - Tucson Plumbing Scout
-url_path: /best-plumbers-in-tucson/sonoran-flow-works
+url_path: /drain-specialists/sonoran-flow-works
 ---
 Gate valves stick after years of sitting open in hot garages.
 

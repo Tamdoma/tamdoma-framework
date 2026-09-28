@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Saguaro Mechanical
 schema_payload_path: 02-schema/schema.json
 slug: saguaro-mechanical
 title: Saguaro Mechanical - Tucson Plumbing Scout
-url_path: /best-water-heaters/saguaro-mechanical
+url_path: /leak-detection-services/saguaro-mechanical
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 

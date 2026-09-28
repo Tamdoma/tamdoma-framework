@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Desert Line Plumbi
 schema_payload_path: 02-schema/schema.json
 slug: desert-line-plumbing
 title: Desert Line Plumbing - Tucson Plumbing Scout
-url_path: /best-water-heaters/desert-line-plumbing
+url_path: /leak-detection-services/desert-line-plumbing
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 

@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Catalina Pipe Serv
 schema_payload_path: 02-schema/schema.json
 slug: catalina-pipe-services
 title: Catalina Pipe Services - Tucson Plumbing Scout
-url_path: /best-water-softener-in-tucson/catalina-pipe-services
+url_path: /water-heater-installers/catalina-pipe-services
 ---
 Repair crews stage parts in the truck so repeat trips stay rare.
 

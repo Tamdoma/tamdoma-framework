@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Old Pueblo Drain C
 schema_payload_path: 02-schema/schema.json
 slug: old-pueblo-drain-co
 title: Old Pueblo Drain Co - Tucson Plumbing Scout
-url_path: /best-plumbers-in-tucson/old-pueblo-drain-co
+url_path: /drain-specialists/old-pueblo-drain-co
 ---
 Technicians check the anode rod during every standard heater visit.
 

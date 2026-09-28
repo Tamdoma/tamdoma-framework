@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Dunbar Spring."
 schema_payload_path: 02-schema/schema.json
 slug: dunbar-spring
 title: Dunbar Spring - Valley Route Plumbing Co
-url_path: /plumbing-fixtures-and-appliances-repair/dunbar-spring
+url_path: /valve-maintenance/dunbar-spring
 ---
 Most older homes here still carry mixed copper and polybutylene runs.
 

@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Mitman."
 schema_payload_path: 02-schema/schema.json
 slug: mitman
 title: Mitman - Valley Route Plumbing Co
-url_path: /valve-maintenance/mitman
+url_path: /plumbing-fixtures-and-appliances-repair/mitman
 ---
 Repair crews stage parts in the truck so repeat trips stay rare.
 
