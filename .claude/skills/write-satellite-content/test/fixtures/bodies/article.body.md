@@ -14,6 +14,6 @@ conclusion plain plain plain plain plain plain plain plain plain plain plain pla
 [[BODY_LINK_HOST]]
 
 
-[[DILUTOR_PLACEHOLDER_1]]
-[[DILUTOR_PLACEHOLDER_2]]
-[[DILUTOR_PLACEHOLDER_3]]
+See [Dilutor 1](https://authority.example/d-1) for more detail.
+See [Dilutor 2](https://authority.example/d-2) for more detail.
+See [Dilutor 3](https://authority.example/d-3) for more detail.

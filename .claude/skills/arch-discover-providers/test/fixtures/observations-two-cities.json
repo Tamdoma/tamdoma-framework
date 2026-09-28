@@ -30,7 +30,8 @@
           "source_url": "https://www.acme-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -61,7 +62,8 @@
           "source_url": "https://www.austin-pro-plumbers.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -92,7 +94,8 @@
           "source_url": "https://www.capital-city-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -123,7 +126,8 @@
           "source_url": "https://www.hill-country-rooter.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -154,7 +158,8 @@
           "source_url": "https://www.lone-star-plumbing-co.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -185,7 +190,8 @@
           "source_url": "https://www.river-city-pipeworks.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -216,7 +222,8 @@
           "source_url": "https://www.south-congress-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -247,7 +254,8 @@
           "source_url": "https://www.travis-county-plumbers.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -278,7 +286,8 @@
           "source_url": "https://www.zilker-drain-and-pipe.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -309,7 +318,8 @@
           "source_url": "https://www.barton-springs-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -340,7 +350,8 @@
           "source_url": "https://www.mueller-plumbing-services.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Austin",
@@ -371,7 +382,8 @@
           "source_url": "https://www.eastside-rapid-rooter.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -402,7 +414,8 @@
           "source_url": "https://www.acme-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -433,7 +446,8 @@
           "source_url": "https://www.mile-high-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -464,7 +478,8 @@
           "source_url": "https://www.front-range-rooter.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -495,7 +510,8 @@
           "source_url": "https://www.rocky-mountain-pipe-co.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -526,7 +542,8 @@
           "source_url": "https://www.denver-drain-masters.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -557,7 +574,8 @@
           "source_url": "https://www.cherry-creek-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -588,7 +606,8 @@
           "source_url": "https://www.lodo-pipeworks.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -619,7 +638,8 @@
           "source_url": "https://www.highland-plumbing-pros.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -650,7 +670,8 @@
           "source_url": "https://www.capitol-hill-rooter.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -681,7 +702,8 @@
           "source_url": "https://www.wash-park-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -712,7 +734,8 @@
           "source_url": "https://www.five-points-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     },
     {
       "target_city": "Denver",
@@ -735,7 +758,8 @@
           "source_url": "https://www.aurora-budget-plumbing.example.com/services",
           "observed_at": "2026-09-22"
         }
-      ]
+      ],
+      "google_business_profile": null
     }
   ]
 }

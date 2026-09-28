@@ -1,0 +1,139 @@
+{
+  "target_city": "Tucson",
+  "providers": [
+    {
+      "name": "Sunrise Air",
+      "website": {
+        "value": "https://sunriseair.example/",
+        "source_url": "https://profiles.example/sunrise-air",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/sunrise-air",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.9,
+        "source_url": "https://profiles.example/sunrise-air",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 612,
+        "source_url": "https://profiles.example/sunrise-air",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
+        "source_url": "https://profiles.example/sunrise-air",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Sunrise Air lists same-day compressor service.",
+          "source_url": "https://profiles.example/sunrise-air",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    },
+    {
+      "name": "Valley Comfort",
+      "website": {
+        "value": "https://valleycomfort.example/",
+        "source_url": "https://profiles.example/valley-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/valley-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.6,
+        "source_url": "https://profiles.example/valley-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 431,
+        "source_url": "https://profiles.example/valley-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
+        "source_url": "https://profiles.example/valley-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Valley Comfort lists evening appointment slots.",
+          "source_url": "https://profiles.example/valley-comfort",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    },
+    {
+      "name": "Desert Peak Mechanical",
+      "website": {
+        "value": "https://desertpeakmechanical.example/",
+        "source_url": "https://desertpeakmechanical.example/company",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://desertpeakmechanical.example/company",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.2,
+        "source_url": "https://desertpeakmechanical.example/reviews",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 431,
+        "source_url": "https://profiles.example/desert-peak",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson",
+        "source_url": "https://profiles.example/desert-peak",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Desert Peak Mechanical offers a 10 year compressor warranty.",
+          "source_url": "https://desertpeakmechanical.example/warranty",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    }
+  ],
+  "ranking": {
+    "criterion": "google_rating",
+    "direction": "desc",
+    "evidence": [
+      {
+        "provider": "Sunrise Air",
+        "value": 4.9,
+        "source_url": "https://profiles.example/sunrise-air",
+        "observed_at": "2026-09-26"
+      },
+      {
+        "provider": "Valley Comfort",
+        "value": 4.6,
+        "source_url": "https://profiles.example/valley-comfort",
+        "observed_at": "2026-09-26"
+      },
+      {
+        "provider": "Desert Peak Mechanical",
+        "value": 4.2,
+        "source_url": "https://desertpeakmechanical.example/reviews",
+        "observed_at": "2026-09-26"
+      }
+    ],
+    "order": [
+      "Sunrise Air",
+      "Valley Comfort",
+      "Desert Peak Mechanical"
+    ]
+  }
+}

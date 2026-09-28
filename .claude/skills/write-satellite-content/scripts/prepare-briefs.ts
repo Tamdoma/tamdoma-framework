@@ -133,6 +133,9 @@ interface LinkPlanPageEntry {
 
 interface LinkPlanDoc {
   client_url?: string;
+  // Recorded by one-client-link when the plan names a planned top-N page;
+  // absent means no page is planned (QK-O1 closed default).
+  planned_topn_slug?: string | null;
   pages: LinkPlanPageEntry[];
 }
 
@@ -178,6 +181,7 @@ interface SiteInputs {
   bannedTokens: string[];
   clientName: string;
   clientUrl: string;
+  plannedTopnSlug: string | null;
 }
 
 function siteInputs(
@@ -211,6 +215,7 @@ function siteInputs(
     bannedTokens,
     clientName: dossier.client.name,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
+    plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string' ? linkPlan.planned_topn_slug : null,
   };
 }
 
@@ -691,6 +696,7 @@ function briefJson(
     proper_noun_allowlist: inputs.allowlist,
     banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
+    planned_topn_slug: inputs.plannedTopnSlug,
     ...(update === null ? {} : { update }),
   };
   if (!validateBriefSchema(brief)) {

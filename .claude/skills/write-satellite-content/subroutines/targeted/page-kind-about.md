@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.about.required_sections`: `founding-story`, `values`, `team-snippet`, `community-mention`, `cta`
 - `page_kind_anatomy.about.optional_sections`: `timeline`
 - `body_link_host`: `community-mention`
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 - `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations from `persona_path`
 
@@ -24,7 +24,7 @@ Output structure:
 5. Optional `timeline`: include only if source facts support it.
 6. `cta`: calm next step.
 
-Place exactly `dilutor_placeholder_count` `[[DILUTOR_PLACEHOLDER_<N>]]` tokens outside the footer.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside the footer.
 
 ## Validation
 

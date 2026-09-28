@@ -2,8 +2,9 @@
 // assemble-page.ts <brief_path> <body_path>
 //
 // Turns a session-written body plus its evidence draft into the final page:
-// SOURCE_CHANGED guard, banned-token and proper-noun scans, link injection via
-// content-weaver-contract, front matter, then page plus evidence writes through
+// SOURCE_CHANGED guard, banned-token and proper-noun scans, client-link
+// injection via content-weaver-contract, writer-link and claim-binding checks
+// on the final body, front matter, then page plus evidence writes through
 // temp files and renames. Any finding exits 1 with
 // "ASSEMBLY_FINDING <kind> <slug> paragraph-<N> <detail>" lines (paragraph-0
 // scopes the whole page) and writes nothing. A clean run exits 0 printing
@@ -15,10 +16,13 @@
 //   <site>/04-content/evidence/<slug>.json the evidence draft and final evidence
 //
 // The script never generates prose and never writes link-plan.json or
-// dilutors.json. Swap-repair mode triggers when brief.update.ideas carries a
-// dilutor_refresh idea with an applied outcome: the body is the published
-// Markdown after repair, injection is skipped, and the swap counts plus
-// judgments are re-checked.
+// dilutors.json. The session body carries dilutor links as writer-written
+// Markdown; assembly validates them via assertClaimBindings (exactly once,
+// nonempty non-URL anchors, no unplanned outbound targets) and binds every
+// dossier number through the draft's claim_bindings. Swap-repair mode triggers
+// when brief.update.ideas carries a dilutor_refresh idea with an applied
+// outcome: the body is the published Markdown after repair, injection is
+// skipped, and the swap counts plus judgments are re-checked.
 import {
   existsSync,
   mkdirSync,
@@ -29,12 +33,13 @@ import {
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 import {
   assertCanonicalPageKind,
+  assertClaimBindings,
   BODY_LINK_SENTINEL,
   bodyLinks,
   injectClientLink,
-  injectDilutors,
   isReviewPageKind,
   parseMarkdownDocument,
   pageBodySha256,
@@ -42,6 +47,7 @@ import {
   serializeMarkdownDocument,
   sha256,
   type AnchorJudgment,
+  type ClaimBinding,
   type Dilutor,
   type DossierGeography,
   type LinkPlanPage,
@@ -49,7 +55,7 @@ import {
 } from './content-weaver-contract';
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
-const ajv = new Ajv2020({ allErrors: true, strict: false });
+const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
 const validateBriefSchema = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
 );
@@ -62,8 +68,36 @@ const validateFrontmatterSchema = ajv.compile(
 const manifestSchema = JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as { $defs: Record<string, unknown> };
 const validateManifestPageSchema = ajv.compile({ ...(manifestSchema.$defs.page as object), $defs: manifestSchema.$defs });
 
-const DILUTOR_MIN = 0;
-const DILUTOR_MAX = 10;
+// Non-review pages have no dossier requirement, so when the brief carries a
+// null provider_context the claim-binding validator runs against this empty
+// geography: bindings reference nothing and the dossier-number set is empty,
+// while the link-shape checks still apply. When provider_context is populated
+// (prep fills it for every page on a review site), the validator uses it and
+// dossier-number binding plus provider-link rules apply to non-review pages
+// too; verify-network passes the same fallback as site.geography ?? EMPTY_GEOGRAPHY.
+export const EMPTY_GEOGRAPHY: DossierGeography = {
+  target_city: '',
+  providers: [],
+  ranking: { criterion: '', direction: 'desc', evidence: [], order: [] },
+};
+
+// Verify's ITEM_KIND uses the same split: citation-content findings repair
+// paragraphs, link-shape findings repair links.
+export const CLAIM_CHECK_KIND: Record<string, 'paragraphs' | 'links'> = {
+  RAW_URL_IN_TEXT: 'paragraphs',
+  CLAIM_BINDING_MISSING: 'paragraphs',
+  CLAIM_BINDING_WRONG_PROVIDER: 'paragraphs',
+  CLAIM_BINDING_UNKNOWN_FACT: 'links',
+  PROVIDER_LINK_WRONG_TARGET: 'links',
+  PROVIDER_WEBSITE_LINKED: 'links',
+  RANK_ITEM_LINK_FORBIDDEN: 'links',
+  CLIENT_LINK_MISPLACED: 'links',
+  DILUTOR_LINK_MISSING: 'links',
+  DILUTOR_LINK_DUPLICATE: 'links',
+  DILUTOR_ANCHOR_EMPTY: 'links',
+  DILUTOR_ANCHOR_IS_URL: 'links',
+  OUTBOUND_LINK_UNPLANNED: 'links',
+};
 
 type JsonRecord = Record<string, unknown>;
 type Finding = { kind: string; paragraph: number; detail: string };
@@ -95,6 +129,7 @@ interface Brief {
   proper_noun_allowlist: string[];
   banned_tokens: string[];
   provider_context: DossierGeography | null;
+  planned_topn_slug?: string | null;
   update?: UpdateBlock;
 }
 
@@ -103,6 +138,7 @@ interface EvidenceDraft {
   meta_description: string;
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
+  claim_bindings: ClaimBinding[];
   applied_ideas: { cycle_id: string; idea_id: string }[];
   session_id: string;
   tool_use_id: string;
@@ -177,6 +213,12 @@ function swapContexts(update: UpdateBlock | undefined, slug: string): { replaceU
     swaps.push({ replaceUrl: entry.idea.replace_url, dilutorUrl: entry.outcome.dilutor_url, sourceBody });
   }
   return swaps;
+}
+
+// 1-based paragraph index of the paragraph containing the URL, or 0.
+function urlParagraph(bodyParas: string[], url: string): number {
+  const index = bodyParas.findIndex((para) => para.includes(url));
+  return index < 0 ? 0 : index + 1;
 }
 
 function countTarget(body: string, url: string): number {
@@ -276,38 +318,35 @@ function main(): void {
   if (!Array.isArray(draft.anchor_judgments)) {
     addFinding('links', 0, 'anchor_judgments_missing');
   }
+  // A draft that omits claim_bindings binds nothing; a present non-array is
+  // malformed input worth naming.
+  if (draft.claim_bindings !== undefined && !Array.isArray(draft.claim_bindings)) {
+    addFinding('links', 0, 'claim_bindings_missing');
+  }
   if (typeof draft.anchor_judgments_body_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(draft.anchor_judgments_body_sha256)) {
     addFinding('links', 0, 'anchor_judgments_body_sha256_missing');
   }
   if (findings.length > 0) emitFindings();
 
-  // Link injection via the contract helpers, skipped for swap-repair bodies
-  // which are already-published Markdown. writtenBody is the body as it parses
-  // back out of the page file; every hash and link check runs on that form.
-  // A draft refusal whose planned_target_url is the client-link URL records
-  // that the worker already refused this link: skip the body-host requirement
-  // and omit the client link instead of emitting a finding.
+  // Client-link injection via the contract helper, skipped for swap-repair
+  // bodies which are already-published Markdown. Dilutor links are written by
+  // the session itself, so nothing else is injected; the final body as it
+  // parses back out of the page file is what every hash and link check runs
+  // on. A draft refusal whose planned_target_url is the client-link URL
+  // records that the worker already refused this link: skip the body-host
+  // requirement and omit the client link instead of emitting a finding.
   const draftRefusals = Array.isArray(draft.refusals) ? draft.refusals : [];
   const clientLinkRefused = draftRefusals.some(
     (refusal) => refusal.planned_target_url === brief.client_link.url
   );
   const swaps = swapContexts(update, slug);
+  const swapMap = new Map(swaps.map((swap) => [swap.replaceUrl, swap.dilutorUrl]));
   let injected = sessionBody;
   let clientRefused = false;
   if (swaps.length === 0 && clientLinkRefused) {
     clientRefused = true;
     if (injected.includes(BODY_LINK_SENTINEL)) {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
-    }
-    try {
-      injected = injectDilutors(injected, brief.dilutors, slug, DILUTOR_MIN, DILUTOR_MAX);
-    } catch (error) {
-      const message = (error as Error).message;
-      if (message.startsWith('DILUTOR_COUNT_MISMATCH')) {
-        addFinding('links', 0, 'dilutor_count_mismatch: ' + slug);
-      } else {
-        throw error;
-      }
     }
   } else if (swaps.length === 0) {
     const planPage: LinkPlanPage = {
@@ -323,15 +362,13 @@ function main(): void {
         clientRefused = true;
         addFinding('links', 0, 'no_natural_host: ' + linked.refusal.planned_anchor + ' -> ' + linked.refusal.planned_target_url);
       }
-      injected = injectDilutors(linked.body, brief.dilutors, slug, DILUTOR_MIN, DILUTOR_MAX);
+      injected = linked.body;
     } catch (error) {
       const message = (error as Error).message;
       if (message.startsWith('QA_BODY_LINK_PLAN_VIOLATION')) {
         addFinding('links', 0, 'planned_position_impossible: ' + message);
       } else if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
         addFinding('links', 0, 'multiple_body_link_hosts: ' + slug);
-      } else if (message.startsWith('DILUTOR_COUNT_MISMATCH')) {
-        addFinding('links', 0, 'dilutor_count_mismatch: ' + slug);
       } else {
         throw error;
       }
@@ -363,7 +400,8 @@ function main(): void {
   // same multiset comparison as validateAnchorJudgments.
   const judgments = draft.anchor_judgments as AnchorJudgment[];
   const finalHash = sha256(finalBody);
-  if (draft.anchor_judgments_body_sha256 !== finalHash) {
+  const hashMatches = draft.anchor_judgments_body_sha256 === finalHash;
+  if (!hashMatches) {
     addFinding('links', 0, 'anchor_judgment_body_mismatch: judgments cover ' + draft.anchor_judgments_body_sha256 + ' body hashes to ' + finalHash);
   }
   const linkCounts = new Map<string, number>();
@@ -412,16 +450,49 @@ function main(): void {
       weaver_recommended_action: 'Re-run link planning with a topically compatible body-link target.',
     }));
 
-  // Review-page checks (sourced numbers, methodology note); the proper-noun leg
-  // already ran per paragraph above.
-  if (isReviewPageKind(brief.page_kind)) {
-    if (brief.provider_context === null) {
-      addFinding('review', 0, 'provider_context_missing: ' + brief.page_kind);
+  // Writer-link and claim-binding checks run only once the judged hash covers
+  // the body: a stale hash fails first and these checks wait for the next pass
+  // (plan D12). Swap repairs substitute each replaced URL with its applied
+  // dilutor_url so the post-swap plan is what the checks see.
+  if (hashMatches) {
+    const finalParasForChecks = paragraphs(finalBody);
+    const bindings: ClaimBinding[] = Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [];
+    const dilutorUrls = brief.dilutors.map((dilutor) => swapMap.get(dilutor.url) ?? dilutor.url);
+    const addCheckFinding = (message: string, fallbackKind: 'links' | 'review'): void => {
+      const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
+      const code = (match?.[1] ?? message).toLowerCase();
+      const detail = match?.[2] ?? '';
+      addFinding(CLAIM_CHECK_KIND[match?.[1] ?? ''] ?? fallbackKind, urlParagraph(finalParasForChecks, detail), code + (detail === '' ? '' : ': ' + detail));
+    };
+    if (isReviewPageKind(brief.page_kind)) {
+      // Review-page checks (claim bindings, methodology note); the proper-noun
+      // leg already ran per paragraph above.
+      if (brief.provider_context === null) {
+        addFinding('review', 0, 'provider_context_missing: ' + brief.page_kind);
+      } else {
+        const written = serializeMarkdownDocument({ slug }, finalBody);
+        for (const failure of runReviewPageChecks(
+          planPageFor(brief),
+          written,
+          {
+            geography: brief.provider_context,
+            allowlist: brief.proper_noun_allowlist,
+            claim_bindings: bindings,
+            dilutor_urls: dilutorUrls,
+            client_url: brief.client_link.url,
+            page_slug: slug,
+            planned_topn_slug: brief.planned_topn_slug ?? null,
+          }
+        )) {
+          if (failure.reason === 'unknown_proper_noun') continue;
+          addCheckFinding(failure.message, 'review');
+        }
+      }
     } else {
-      const written = serializeMarkdownDocument({ slug }, finalBody);
-      for (const failure of runReviewPageChecks(planPageFor(brief), written, { geography: brief.provider_context, allowlist: brief.proper_noun_allowlist })) {
-        if (failure.reason === 'unknown_proper_noun') continue;
-        addFinding('review', 0, failure.message);
+      try {
+        assertClaimBindings(finalBody, bindings, brief.provider_context ?? EMPTY_GEOGRAPHY, { dilutorUrls, clientUrl: brief.client_link.url, pageKind: brief.page_kind, pageSlug: slug, plannedTopnSlug: brief.planned_topn_slug ?? null });
+      } catch (error) {
+        addCheckFinding((error as Error).message, 'links');
       }
     }
   }
@@ -453,6 +524,7 @@ function main(): void {
 
   const finalEvidence = {
     ...rawDraft,
+    claim_bindings: Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [],
     refusals: [...draftRefusals, ...autoRefusals],
     generation: {
       source: 'session',
@@ -464,13 +536,19 @@ function main(): void {
   if (!validateEvidenceSchema(finalEvidence)) {
     fail('EVIDENCE_SCHEMA_INVALID: ' + JSON.stringify(validateEvidenceSchema.errors));
   }
+  const finalLinks = bodyLinks(finalBody);
   const manifestEntry = {
     slug,
     kind: brief.page_kind,
     generation: finalEvidence.generation,
     links: [
       ...(clientRefused ? [] : [{ kind: 'client', anchor_text: brief.client_link.anchor_text, anchor_type: brief.client_link.anchor_type, target_url: brief.client_link.url, position: brief.client_link.position }]),
-      ...brief.dilutors.map((dilutor) => ({ kind: 'dilutor', anchor_text: dilutor.title, anchor_type: 'dilutor', target_url: dilutor.url, position: 'dilutor' })),
+      // Manifest anchors record the writer's worded anchor from the final body
+      // (D8); a swapped dilutor records its applied URL.
+      ...brief.dilutors.map((dilutor) => {
+        const url = swapMap.get(dilutor.url) ?? dilutor.url;
+        return { kind: 'dilutor', anchor_text: finalLinks.find((link) => link.target_url === url)?.anchor_text ?? dilutor.title, anchor_type: 'dilutor', target_url: url, position: 'dilutor' };
+      }),
     ],
     anchor_judgments_body_sha256: draft.anchor_judgments_body_sha256,
     anchor_judgments: judgments,

@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.article.required_sections`: `title`, `intro`, `h2-h3-structure`, `conclusion`
 - `page_kind_anatomy.article.optional_sections`: `sources-note`
 - `body_link_host`: `conclusion`
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 - `subject`
 
@@ -25,7 +25,7 @@ Output structure:
 4. Optional `sources-note`: mention only provided authority context; no fabricated citations.
 5. `conclusion`: practical recommendation. Emit `[[BODY_LINK_HOST]]` near the conclusion only when the planned anchor is editorially justified.
 
-Spread `[[DILUTOR_PLACEHOLDER_<N>]]` tokens across non-adjacent sections according to `dilutor_placeholder_count`.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — spread across non-adjacent sections.
 
 ## Validation
 

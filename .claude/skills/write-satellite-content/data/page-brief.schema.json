@@ -103,6 +103,10 @@
     "provider_context": {
       "type": ["object", "null"]
     },
+    "planned_topn_slug": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
     "update": {
       "type": "object",
       "additionalProperties": false,

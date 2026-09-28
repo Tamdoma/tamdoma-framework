@@ -11,7 +11,7 @@ Inputs to splice:
 - `page_kind_anatomy.service_city.required_sections`: `service-name`, `local-context`, `service-description`, `benefits-list`, `cta`
 - `page_kind_anatomy.service_city.optional_sections`: `nearby-areas`
 - `body_link_host`: `benefits-list`
-- `dilutor_placeholder_count`
+- `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 
 Output structure:
@@ -23,7 +23,7 @@ Output structure:
 5. Optional `nearby-areas`: include only provided service-area names.
 6. `cta`: modest local next step.
 
-Emit `[[DILUTOR_PLACEHOLDER_1]]` through the requested `dilutor_placeholder_count` in body sections. Do not fabricate NAP details.
+Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in body sections. Do not fabricate NAP details.
 
 ## Validation
 

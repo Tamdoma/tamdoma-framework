@@ -1,0 +1,121 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "best-tucson-hvac",
+  "meta_description": "Tucson HVAC providers ranked by Google rating.",
+  "anchor_judgments_body_sha256": "ea810f0312e9b15967b3afd93566091c66fcc7b41151a41892ddba03b77565db",
+  "anchor_judgments": [
+    {
+      "anchor_text": "HVAC maintenance guide",
+      "target_url": "https://energy.example/coil-cleaning",
+      "verdict": "YES",
+      "rationale": "Anchor 0 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    },
+    {
+      "anchor_text": "Sunrise Air on Google",
+      "target_url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
+      "verdict": "YES",
+      "rationale": "Anchor 1 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    },
+    {
+      "anchor_text": "Sunrise Air",
+      "target_url": "https://sunriseair.example/",
+      "verdict": "YES",
+      "rationale": "Anchor 2 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    },
+    {
+      "anchor_text": "Sunrise Air",
+      "target_url": "https://www.google.com/maps/place/Sunrise-Air-Tucson",
+      "verdict": "YES",
+      "rationale": "Anchor 3 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    },
+    {
+      "anchor_text": "Valley Comfort",
+      "target_url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
+      "verdict": "YES",
+      "rationale": "Anchor 4 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    },
+    {
+      "anchor_text": "Sunrise Air",
+      "target_url": "https://sunriseair.example/",
+      "verdict": "YES",
+      "rationale": "Anchor 5 fits the surrounding sentence.",
+      "session_id": "session-1",
+      "tool_use_id": "toolu-1"
+    }
+  ],
+  "claim_bindings": [
+    {
+      "claim": "Sunrise rating",
+      "provider": "Sunrise Air",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://profiles.example/sunrise-air",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "claim": "Sunrise count",
+      "provider": "Sunrise Air",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://profiles.example/sunrise-air",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "claim": "Valley rating",
+      "provider": "Valley Comfort",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://profiles.example/valley-comfort",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "claim": "Valley count",
+      "provider": "Valley Comfort",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://profiles.example/valley-comfort",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "claim": "Desert rating",
+      "provider": "Desert Peak Mechanical",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://desertpeakmechanical.example/reviews",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "claim": "Desert warranty",
+      "provider": "Desert Peak Mechanical",
+      "dossier_ref": {
+        "kind": "fact",
+        "key": "Desert Peak Mechanical offers a 10 year compressor warranty."
+      },
+      "source_url": "https://desertpeakmechanical.example/warranty",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "applied_ideas": [],
+  "session_id": "session-1",
+  "tool_use_id": "toolu-1"
+}
