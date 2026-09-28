@@ -159,7 +159,6 @@ describe('question records', () => {
     expect(error.details.have).toBe(0);
   });
 
-<<<<<<< HEAD
   test('joint selection finds a feasible hub set when the only matching group is drawn last', () => {
     const persona = readJson<{ persona_id: string }>(path.join(fixtureDir, 'personas', 'persona-01.json'));
     const digest = createHash('sha256').update(`${persona.persona_id}|hvac|Phoenix|AZ|0x01`).digest('hex');

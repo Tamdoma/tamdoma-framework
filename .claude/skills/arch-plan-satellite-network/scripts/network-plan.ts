@@ -409,7 +409,7 @@ function checkDrift(
       // re-applied dilutor_refresh compares equal; verified_at is excluded
       // because it is a stamping field.
       const snapNormalized = applyDilutorSwaps(
-        { schema_version: '0.1.0', site_id: siteId, mode: 'production', generated_at: '', client_url: '', total_pages: 1, anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, pages: [] },
+        { schema_version: '0.2.0', site_id: siteId, site_placement: 'home', mode: 'production', generated_at: '', client_url: '', total_pages: 1, anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, pages: [] },
         snapFile,
         swaps
       ).dilutors;

@@ -15,6 +15,7 @@ import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import type { Sitemap, SitemapPage } from './schema-mapper';
 
 export type AnchorType = 'branded' | 'partial_match' | 'naked' | 'exact_match';
+export type AnchorDistribution = Record<AnchorType, number>;
 export type AnchorSummary = Record<AnchorType, number>;
 export type SitePlacement = 'footer' | 'rank' | 'home';
 
