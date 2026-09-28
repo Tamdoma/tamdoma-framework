@@ -106,6 +106,7 @@ interface SitemapPage {
   slug: string;
   page_kind: string;
   display_title: string;
+  subject?: string;
 }
 
 interface SitemapDoc {
@@ -218,6 +219,7 @@ interface BriefFields {
   page_kind: string;
   url_path: string;
   title: string;
+  subject?: string;
 }
 
 function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKind: string): BriefFields {
@@ -227,7 +229,13 @@ function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKin
 function sitemapFields(inputs: SiteInputs, slug: string): BriefFields {
   const page = inputs.sitemap.pages.find((p) => p.slug === slug);
   if (!page) halt('SITEMAP_PAGE_MISSING', slug);
-  return { slug, page_kind: page.page_kind, url_path: page.url_path, title: page.display_title };
+  return {
+    slug,
+    page_kind: page.page_kind,
+    url_path: page.url_path,
+    title: page.display_title,
+    ...(page.subject === undefined ? {} : { subject: page.subject }),
+  };
 }
 
 interface BriefClientLink {
@@ -562,7 +570,7 @@ async function main(): Promise<void> {
         units.push(unit);
         briefWrites.push({
           absPath: join(siteRootAbs, '04-content', 'briefs', page.slug + '.json'),
-          content: briefJson(siteId, inputs, { slug: page.slug, page_kind: page.page_kind, url_path: page.url_path, title: page.display_title }, null),
+          content: briefJson(siteId, inputs, sitemapFields(inputs, page.slug), null),
         });
       }
       continue;
@@ -676,6 +684,7 @@ function briefJson(
     page_kind: fields.page_kind,
     url_path: fields.url_path,
     title: fields.title,
+    ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
     client_link: clientLinkFor(inputs, fields.slug),
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],

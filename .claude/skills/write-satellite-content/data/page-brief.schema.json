@@ -42,6 +42,10 @@
       "type": "string",
       "minLength": 1
     },
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
     "schema_payload_path": {
       "type": "string",
       "minLength": 1

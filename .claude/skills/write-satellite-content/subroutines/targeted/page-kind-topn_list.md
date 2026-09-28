@@ -15,6 +15,9 @@ Inputs to splice:
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)
 - `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
+- `subject`
+
+The page is about `subject`; frame the content around it.
 
 Prose rule, literal: a number, date, or named credential about a provider appears only with its `source_url` in the same sentence or a footnote line `Source: <url>, <observed_at>`. A null value is described as unavailable, never printed as a number. Competitors get no claim beyond their sourced facts.
 
