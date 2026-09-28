@@ -489,6 +489,13 @@ function plantFault(paths: ConsumerPaths, target: FaultTarget): { before_sha256:
 // Sessions
 // ---------------------------------------------------------------------------
 
+// Skill-dispatch args carry repo-relative handoff paths WITHOUT a leading
+// slash. That is the one form both resolvers accept: the pretool hook joins
+// it onto the repo root, and inject-context resolves it against the session
+// cwd. A leading slash breaks inject-context for artifact-root handoffs
+// (/seo/..., where review-prep writes), and a true absolute path breaks the
+// hook (it joins the repo root onto any leading-slash path). Proven by
+// rehearsal R3 (both failure modes observed).
 function skillPrompt(skill: string, args: string): string {
   return 'Invoke the Skill tool with skill "' + skill + '" and args "' + args + '". Then stop.';
 }
@@ -537,7 +544,7 @@ async function runBatchPhase(
     const pin = readPinnedTier(consumer.root, slot);
     records.push(await launchChecked({
       consumer: consumer.root,
-      prompt: skillPrompt(slot, repoRel(consumer.root, path.join(handoffDirAbs, file))),
+      prompt: skillPrompt(slot, path.relative(consumer.root, path.join(handoffDirAbs, file))),
       model: pin.model,
       effort: pin.effort,
     }));
@@ -580,7 +587,7 @@ async function runRepairSession(
   const pin = readPinnedTier(consumer.root, slot);
   const record = await launchChecked({
     consumer: consumer.root,
-    prompt: skillPrompt(slot, repoRel(consumer.root, handoffAbs)),
+    prompt: skillPrompt(slot, path.relative(consumer.root, handoffAbs)),
     model: pin.model,
     effort: pin.effort,
   });
@@ -947,7 +954,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
   try {
     const record = await launchChecked({
       consumer: consumer.root,
-      prompt: skillPrompt(RESEARCH_SKILL, repoRel(consumer.root, researchHandoffAbs)),
+      prompt: skillPrompt(RESEARCH_SKILL, path.relative(consumer.root, researchHandoffAbs)),
       model: researchPin.model,
       effort: researchPin.effort,
     });
