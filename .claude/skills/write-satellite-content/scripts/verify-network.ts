@@ -31,6 +31,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import {
+  ChromeCopyHalt,
+  MAX_LABEL_LENGTH,
+  parseChromeJson,
+  sectionRoots,
+} from '../../_shared/libraries/chrome-copy';
+import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
   affectedSites,
@@ -71,7 +78,7 @@ import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page'
 const ROUTE = 'content-verify';
 const BLUEPRINT = 'satellite-network-v2';
 const UNITS_PER_BATCH = 8;
-const KIND_ORDER = ['paragraphs', 'review', 'links'] as const;
+const KIND_ORDER = ['paragraphs', 'review', 'links', 'chrome'] as const;
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
 const BANNED_TOKEN_PATH = join(
@@ -124,6 +131,7 @@ const ITEM_KIND: Record<string, string> = {
   dilutor_anchor_is_url: 'links',
   outbound_link_unplanned: 'links',
   cross_site_sentence_repeat: 'paragraphs',
+  chrome_copy_invalid: 'chrome',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -193,6 +201,7 @@ interface SiteCtx {
   linkPlan: LinkPlanDoc;
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
+  chromeRoots: { route: string; kind: string; display_title: string }[] | null;
 }
 
 function haltErr(detail: string): Error {
@@ -315,6 +324,21 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   const allowlist = geography === null
     ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
     : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+  // Sitemap supplies the chrome gate's section roots and their display
+  // titles. A missing or unreadable sitemap leaves chromeRoots null: root
+  // label checks are skipped and a chrome repair brief carries no roots.
+  let chromeRoots: SiteCtx['chromeRoots'] = null;
+  try {
+    const sitemap = JSON.parse(readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')) as {
+      site_type: SiteType;
+      pages: { url_path: string; page_kind: string; parent_url_path: string | null; noindex?: boolean; display_title?: string }[];
+    };
+    const titles = new Map(sitemap.pages.map((page) => [page.url_path, page.display_title]));
+    chromeRoots = sectionRoots(sitemap.pages, sitemap.site_type)
+      .map((root) => ({ ...root, display_title: titles.get(root.route) ?? root.route }));
+  } catch {
+    chromeRoots = null;
+  }
   return {
     siteId,
     contentDir,
@@ -327,6 +351,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     linkPlan: linkPlan as LinkPlanDoc,
     bodies: new Map(),
     briefsBySlug: null,
+    chromeRoots,
   };
 }
 
@@ -607,6 +632,58 @@ function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx,
   }
 }
 
+// ---------- chrome gate ----------
+
+// One chrome unit per site: every chrome_copy_invalid item lands in the same
+// site/chrome bucket so the repair rewrites chrome.json once. page_unit false
+// makes evidence_path resolve to the unit path, like dilutor_choice.
+function chromeBucket(buckets: Map<string, Bucket>, site: SiteCtx): Bucket {
+  const unitId = site.siteId + '/chrome';
+  let bucket = buckets.get(unitId);
+  if (bucket === undefined) {
+    bucket = {
+      unit_id: unitId,
+      path: site.siteId + '/04-content/chrome.json',
+      site_id: site.siteId,
+      slug: 'chrome',
+      unit_type: 'chrome',
+      page_unit: false,
+      cycle_id: null,
+      items: [],
+    };
+    buckets.set(unitId, bucket);
+  }
+  return bucket;
+}
+
+// The only halt in the gate is a missing file; every other failure is a
+// chrome_copy_invalid item whose detail names site, route and field (the
+// ChromeCopyHalt message already carries all three).
+function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
+  const file = join(site.contentDir, 'chrome.json');
+  if (!existsSync(file)) {
+    throw haltErr('CHROME_MISSING: ' + file);
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    chromeBucket(buckets, site).items.push({
+      code: 'chrome_copy_invalid',
+      detail: site.siteId + ' - chrome.json: unparseable: ' + (error instanceof Error ? error.message : String(error)),
+    });
+    return;
+  }
+  try {
+    parseChromeJson(value, site.siteId, site.chromeRoots === null ? undefined : site.chromeRoots.map((root) => root.route));
+  } catch (error) {
+    chromeBucket(buckets, site).items.push({
+      code: 'chrome_copy_invalid',
+      detail: error instanceof ChromeCopyHalt ? error.message.replace(/^CHROME_COPY_INVALID: /, '') : String(error),
+    });
+  }
+}
+
 // ---------- update-cycle findings ----------
 
 function choiceBucket(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideaId: string): Bucket {
@@ -874,6 +951,16 @@ function repairBrief(
   cycleIdeas: CycleIdea[] | null,
   cycleId: string | null
 ): JsonRecord {
+  // Chrome repair brief: identity, section roots with display titles, and the
+  // label constraints are all the repair subroutine needs to rewrite the file.
+  if (bucket.unit_type === 'chrome') {
+    return {
+      site_id: siteId,
+      editorial_identity: site.editorialIdentity ?? null,
+      section_roots: site.chromeRoots ?? [],
+      label_constraints: { min_words: 1, max_words: 3, max_length: MAX_LABEL_LENGTH },
+    };
+  }
   const base: JsonRecord = (() => {
     const prep = briefsOf(site).get(bucket.slug);
     if (prep !== undefined) return { ...prep };
@@ -991,6 +1078,7 @@ async function main(): Promise<void> {
       const clientHost = urlHost(inputs.dossier.client.website);
       if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);
       authoredClientLinkFindings(buckets, site, clientHost);
+      checkChrome(buckets, site);
       if (cycle !== null) {
         updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
       }
