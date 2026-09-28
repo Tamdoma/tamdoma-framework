@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/skills/arch-define-entity/persona.schema.json",
   "title": "Satellite Network Persona",
-  "description": "Deterministic persona contract. persona_id is sha256(niche|geography|site_type|seed|brand_archetype|temperament).slice(0,16), with the blacklist deliberately excluded. business_name is a display name, not a slug. signature_transitions and banned_transitions must have an empty intersection; the generator enforces that invariant.",
+  "description": "Deterministic persona contract. persona_id is sha256(niche|geography|site_type|seed|brand_archetype|temperament).slice(0,16), with the blacklist deliberately excluded. business_name is a display name, not a slug. signature_transitions and banned_transitions must have an empty intersection; the generator enforces that invariant. editorial_identity is a full record drawn deterministically from the editorial identity pool and does not enter persona_id.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,11 +13,12 @@
     "temperament",
     "tone_of_voice",
     "writing_instructions",
-    "voice_seed"
+    "voice_seed",
+    "editorial_identity"
   ],
   "properties": {
     "_schema_version": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "persona_id": {
       "type": "string",
@@ -144,6 +145,43 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 3
+        }
+      }
+    },
+    "editorial_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "site_reason",
+        "topic_focus",
+        "research_method",
+        "voice"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "pattern": "^ed-[0-9]{2}$"
+        },
+        "site_reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "topic_focus": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "research_method": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "voice": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         }
       }
     }

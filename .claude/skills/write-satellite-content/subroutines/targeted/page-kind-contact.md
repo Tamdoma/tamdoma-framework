@@ -29,3 +29,4 @@ Do not emit `[[BODY_LINK_HOST]]`. Contact pages never host body client links. Li
 - Sentinel count is exactly 0.
 - Required contact sections exist.
 - No invented phone, street address, email, or map location is introduced.
+- Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

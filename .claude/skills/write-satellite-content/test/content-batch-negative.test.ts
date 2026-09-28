@@ -27,6 +27,15 @@ const FIXTURE_CONFIG = path.join(
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
 );
 const NETWORK_ID = 'negative-test-2026-01';
+// The plan-fixed identity every prep brief and persona fixture carries now
+// that page-brief.schema.json requires it.
+const IDENTITY = {
+  identity_id: 'ed-01',
+  site_reason: 'fixture site reason',
+  topic_focus: 'fixture topic focus',
+  research_method: 'fixture research method',
+  voice: 'fixture voice'
+};
 const CLIENT_URL = 'https://client.example/';
 const CLIENT_ANCHOR = 'Client Home';
 
@@ -113,7 +122,8 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
   const root = path.join(repo.artifact, siteId);
   writeJson(path.join(root, '01-persona/persona.json'), {
     credentials: ['Licensed Plumber'],
-    affiliations: []
+    affiliations: [],
+    editorial_identity: IDENTITY
   });
   writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
   writeJson(path.join(root, '03-ia/sitemap.json'), {

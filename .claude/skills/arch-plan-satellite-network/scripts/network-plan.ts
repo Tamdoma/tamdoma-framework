@@ -39,8 +39,10 @@ import { loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
+  assertIdentityPoolFits,
   generatePersona,
   type BlacklistCell,
+  type EditorialIdentity,
   type Persona
 } from '../../arch-define-entity/scripts/generate-persona';
 import { generateSitemap, validateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
@@ -111,6 +113,16 @@ const sitemapSkillData = join(
   '..',
   '..',
   'arch-differentiate-satellite-anatomy',
+  'data'
+);
+
+// Identity pool lives in the arch-define-entity skill data dir, resolved
+// file-relative for the same reason as personaNamePoolDir.
+const entitySkillData = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'arch-define-entity',
   'data'
 );
 
@@ -232,6 +244,14 @@ interface PeerPlanState {
   drawnPageCount: number;
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
+  identityId: string | null;
+}
+
+// Peer personas may be schema 1.0.0, which has no editorial_identity.
+interface PeerPersona {
+  brand_archetype: Persona['brand_archetype'];
+  temperament: Persona['temperament'];
+  editorial_identity?: EditorialIdentity;
 }
 
 interface AffectedPlanState {
@@ -259,7 +279,7 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const linkPlanPath = join(root, '04-content', 'link-plan.json');
   const missing = [personaPath, sitemapPath, linkPlanPath].filter((path) => !existsSync(path));
   if (missing.length > 0) halt('PLAN_PEER_INPUT_MISSING', siteId + ': ' + missing.join(', '));
-  const persona = readJsonFile<Persona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
+  const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
   const sitemap = readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING');
   const linkPlan = readJsonFile<LinkPlanFile>(linkPlanPath, 'PLAN_PEER_INPUT_MISSING');
   // Peer's appended pages never entered the network anchor quota; recover its
@@ -277,7 +297,8 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   return {
     drawnPageCount: sitemap.pages.length - appendedSlugs.size,
     drawnAnchors,
-    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament }
+    personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
+    identityId: persona.editorial_identity?.identity_id ?? null
   };
 }
 
@@ -531,6 +552,23 @@ async function planSites(
     qaClientCtaDensity: config.link_payload_config.qa_client_cta_density
   };
 
+  // Every config site draws an editorial identity; refuse to start when the
+  // pool cannot cover the network (halt names pool size and site count).
+  const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
+  assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+
+  // Pre-scan every read-only peer: a 1.1.0 peer reserves its
+  // editorial_identity.identity_id regardless of where it sits in config order.
+  // 1.0.0 peers have no editorial_identity and contribute nothing.
+  const peers = new Map<string, PeerPlanState>();
+  const reservedIdentityIds = new Set<string>();
+  for (const configSite of config.sites) {
+    if (affectedSet.has(configSite.site_id)) continue;
+    const peer = peerState(ledger, cli.artifactRoot, configSite.site_id);
+    peers.set(configSite.site_id, peer);
+    if (peer.identityId !== null) reservedIdentityIds.add(peer.identityId);
+  }
+
   // A handed-off affected site halts before any write (G9).
   for (const siteId of affected) {
     const siteEntry = ledger.sites.find((site) => site.site_id === siteId);
@@ -544,7 +582,6 @@ async function planSites(
   // Pass 1: personas and sitemaps for affected sites in config order; peers are
   // read-only inputs for the persona blacklist and the anchor quota math.
   const perSite = new Map<string, AffectedPlanState>();
-  const peers = new Map<string, PeerPlanState>();
   const blacklist: BlacklistCell[] = [];
   // Record ids are one-use-per-network (D10): every non-affected site's frozen
   // record ids are collected up front so a peer ordered after an affected site
@@ -588,12 +625,16 @@ async function planSites(
   }
 
   const drawnRecordIds = new Set<string>();
+  // Fed in config order like the persona blacklist so each site redraws under
+  // the blacklist state its original draw saw; reservedIdentityIds still guards
+  // picks against trailing peers through the retry below.
+  const identityBlacklist: string[] = [];
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
     if (!affectedSet.has(siteId)) {
-      const peer = peerState(ledger, cli.artifactRoot, siteId);
-      peers.set(siteId, peer);
+      const peer = peers.get(siteId)!;
       blacklist.push(peer.personaCell);
+      if (peer.identityId !== null) identityBlacklist.push(peer.identityId);
       continue;
     }
     const site = effectiveSite(config, siteId);
@@ -607,20 +648,34 @@ async function planSites(
     try {
       const personaTmpPath = join(root, '01-persona', 'persona.json' + TMP_SUFFIX);
       const personaLogTmpPath = join(root, '01-persona', 'persona-log.json' + TMP_SUFFIX);
-      generatePersona({
-        $schema: 'handoff-v1',
-        inputs: {
-          niche: config.client.industry,
-          geography: geography.city + ', ' + geography.region,
-          site_type: site.site_type,
-          seed,
-          archetype_blacklist: blacklist,
-          pool_paths: planPoolPaths(cli.artifactRoot, geography)
-        },
-        outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
-      });
-      const personaDoc = JSON.parse(readFileSync(personaTmpPath, 'utf8')) as Persona;
+      const drawPersona = (identityBlacklistInput: string[]): Persona => {
+        generatePersona({
+          $schema: 'handoff-v1',
+          inputs: {
+            niche: config.client.industry,
+            geography: geography.city + ', ' + geography.region,
+            site_type: site.site_type,
+            seed,
+            archetype_blacklist: blacklist,
+            identity_blacklist: identityBlacklistInput,
+            pool_paths: planPoolPaths(cli.artifactRoot, geography)
+          },
+          outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
+        });
+        return JSON.parse(readFileSync(personaTmpPath, 'utf8')) as Persona;
+      };
+      let personaDoc = drawPersona(identityBlacklist);
+      if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
+        // Reachable only for a site with no prior pick: its original draw state
+        // could not include trailing peers. Redraw once with every reserved peer
+        // id appended; after that no peer collision remains possible.
+        personaDoc = drawPersona([...new Set([...identityBlacklist, ...reservedIdentityIds])]);
+        if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
+          halt('identity_pool_exhausted', siteId + ': identity draw still collides with a reserved peer id after retry');
+        }
+      }
       blacklist.push({ brand_archetype: personaDoc.brand_archetype, temperament: personaDoc.temperament });
+      identityBlacklist.push(personaDoc.editorial_identity.identity_id);
 
       const drawnSitemap = generateSitemap({
         site_type: site.site_type,

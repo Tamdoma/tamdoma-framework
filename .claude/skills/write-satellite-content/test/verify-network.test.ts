@@ -12,6 +12,7 @@ import {
   type AnchorJudgment,
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
+import { aboutSentences, normalizeSentence } from '../scripts/verify-network';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -30,6 +31,15 @@ const OLD_URL = 'https://old.example/res';
 const OLD2_URL = 'https://old.example/res-2';
 const NEW_A = 'https://new.example/a';
 const NEW_B = 'https://new.example/b';
+// The plan-fixed identity every prep brief and persona fixture carries now
+// that page-brief.schema.json requires it.
+const IDENTITY = {
+  identity_id: 'ed-01',
+  site_reason: 'fixture site reason',
+  topic_focus: 'fixture topic focus',
+  research_method: 'fixture research method',
+  voice: 'fixture voice'
+};
 const BODY = 'intro paragraph one.\n\nmiddle paragraph two.\n';
 const FOOTER = '<footer><a href="https://client.example/">Client Home</a></footer>';
 const LINKED_BODY = BODY + '\n' + FOOTER + '\n';
@@ -74,7 +84,7 @@ function contentDir(repo: RepoFixture, siteId: string): string {
   return path.join(repo.artifact, siteId, '04-content');
 }
 
-function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
   const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
   const siteTemplate = (template.sites as Record<string, unknown>[])[0];
   writeJson(path.join(repo.control, 'satellite-network-config.json'), {
@@ -84,7 +94,8 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
       ...siteTemplate,
       site_id: id,
       target_city: 'Tucson',
-      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' },
+      ...(suppliedFacts?.[id] === undefined ? {} : { supplied_facts: suppliedFacts[id] })
     })),
     per_site_overrides: []
   });
@@ -203,6 +214,7 @@ interface EvidenceOpts {
   cycleId?: string;
   ideaIds?: string[];
   refusals?: unknown[];
+  disclaimerSentences?: string[];
 }
 
 function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: EvidenceOpts = {}): void {
@@ -219,11 +231,15 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
     generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
-    ...(opts.refusals === undefined ? {} : { refusals: opts.refusals })
+    ...(opts.refusals === undefined ? {} : { refusals: opts.refusals }),
+    ...(opts.disclaimerSentences === undefined ? {} : {
+      disclaimer_sentences: opts.disclaimerSentences,
+      disclaimer_body_sha256: bodyHash
+    })
   });
 }
 
-function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: string): void {
+function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: string, suppliedFacts?: Record<string, string>): void {
   writeJson(path.join(contentDir(repo, siteId), 'briefs', slug + '.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -236,7 +252,16 @@ function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: strin
     dilutors: [],
     proper_noun_allowlist: [],
     banned_tokens: [],
-    provider_context: null
+    provider_context: null,
+    editorial_identity: IDENTITY,
+    ...(suppliedFacts === undefined ? {} : { supplied_facts: suppliedFacts })
+  });
+}
+
+function writePersona(repo: RepoFixture, siteId: string): void {
+  writeJson(path.join(repo.artifact, siteId, '01-persona', 'persona.json'), {
+    _schema_version: '1.1.0',
+    editorial_identity: IDENTITY
   });
 }
 
@@ -938,6 +963,7 @@ describe('verify-network', () => {
       { slug: 'best-tucson-hvac', kind: 'topn_list' },
       { slug: 'second-topn', kind: 'topn_list' },
       { slug: 'no-brief-topn', kind: 'topn_list' }
+
     ]);
     const handoff = writeGateHandoff(repo);
 
@@ -953,6 +979,273 @@ describe('verify-network', () => {
     const second = repairs.find((entry) => entry.unit_id === 'site-1/second-topn')!;
     const repairBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, second), 'utf8')) as Record<string, unknown>;
     expect(repairBrief.planned_topn_slug).toBe('best-tucson-hvac');
+  });
+
+  test('sentence helpers split on terminal punctuation and normalize to compare', () => {
+    expect(aboutSentences('First sentence here. Second one! Third… last bit')).toEqual([
+      'First sentence here',
+      'Second one',
+      'Third',
+      'last bit'
+    ]);
+    expect(aboutSentences('prose.\n\n<footer><a href="https://x.example/">Y</a></footer>')).toEqual(['prose']);
+    expect(normalizeSentence('Hello, World!  OK?')).toBe('hello world ok');
+    expect(normalizeSentence('  ')).toBe('');
+  });
+
+  test('supplied author_name passes verification and repair fallback carries identity plus facts', () => {
+    const repo = makeRepo();
+    const facts = { author_name: 'Marta Voss', background: 'a field editor of twelve years' };
+    writeConfig(repo, ['site-1'], { 'site-1': facts });
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    const body = 'Marta Voss writes here.\n\nservice notes follow.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeEvidence(repo, 'site-1', 'page-01');
+    // Stale manifest hash forces a finding without a prep brief, so the
+    // repair brief takes the synthesized fallback path.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article', bodyHash: hash('stale-body'), judgments: [], links: [] }
+
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+
+    expect(repairs.length).toBe(1);
+    const entry = repairs[0];
+    expect(entry.unit_id).toBe('site-1/page-01');
+    const items = entry.items as string[];
+    expect(items.some((item) => item.startsWith('unknown_proper_noun:')), 'author name must be allowlisted').toBe(false);
+    expect(items.some((item) => item.startsWith('body_hash_mismatch:'))).toBe(true);
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.editorial_identity).toEqual(IDENTITY);
+    expect(brief.supplied_facts).toEqual(facts);
+    expect((brief.proper_noun_allowlist as string[])).toContain('Marta Voss');
+  });
+
+  test('supplied_facts {} normalizes to absent in the repair-brief fallback', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], { 'site-1': {} });
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    // Stale manifest hash forces a finding without a prep brief, so the
+    // repair brief takes the synthesized fallback path.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article', bodyHash: hash('stale-body'), judgments: [], links: [] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/page-01')!;
+    expect(entry).toBeDefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.editorial_identity).toEqual(IDENTITY);
+    expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
+    expect(brief.proper_noun_allowlist).toEqual(['Client Co', 'Tucson']);
+  });
+
+  test('dilutor-choice fallback repair brief carries identity and supplied_facts', () => {
+    const repo = makeRepo();
+    const facts = { author_name: 'Marta Voss' };
+    writeConfig(repo, ['site-1'], { 'site-1': facts });
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] })
+        ])],
+        gate_intent: null
+      }
+    ]);
+    // No choice file at all: the stale-choice finding has no prep brief, so
+    // the repair brief is the dilutor_choice fallback.
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const entry = repairs.find((e) => e.unit_id === 'site-1/dilutor-choice-cycle-1-idea-d1')!;
+    expect(entry).toBeDefined();
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.editorial_identity).toEqual(IDENTITY);
+    expect(brief.supplied_facts).toEqual(facts);
+    expect((brief.proper_noun_allowlist as string[])).toContain('Marta Voss');
+  });
+
+  test('cross-site repeat: identical About sentences on two affected sites flag both pages', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    const shared = 'We study how clinics answer the phone before sunrise.';
+    const aboutBody = shared + '\n\nsite-1 keeps quiet notes.\n';
+    const aboutBody2 = 'site-2 keeps quiet notes.\n\n' + shared + '\n';
+    writePage(repo, 'site-1', 'about', 'about', aboutBody);
+    writePage(repo, 'site-1', 'page-01', 'article', 'intro paragraph one.\n');
+    writePage(repo, 'site-2', 'about', 'about', aboutBody2);
+    writePage(repo, 'site-2', 'page-01', 'article', 'intro paragraph two.\n');
+    for (const siteId of ['site-1', 'site-2']) {
+      writeBrief(repo, siteId, 'about', 'about');
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'about');
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [
+        { slug: 'about', kind: 'about', judgments: [], links: [] },
+        { slug: 'page-01', kind: 'article', judgments: [], links: [] }
+      ]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    const one = repairs.find((e) => e.unit_id === 'site-1/about')!;
+    const two = repairs.find((e) => e.unit_id === 'site-2/about')!;
+    expect(one.kind).toBe('paragraphs');
+    expect((one.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('We study how clinics answer the phone before sunrise') && item.includes('site-2')
+    )).toBe(true);
+    expect((two.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('site-1')
+    )).toBe(true);
+    // Both repair briefs land only under affected sites.
+    expect(fs.existsSync(repairSpecAbs(repo, one))).toBe(true);
+    expect(fs.existsSync(repairSpecAbs(repo, two))).toBe(true);
+  });
+
+  test('cross-site repeat: repeated marked disclaimer on a non-About page flags both sites', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    const disclaimer = 'This guide is written by one person with no outside staff.';
+    const body = 'intro notes.\n\n' + disclaimer + '\n';
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'page-01', 'article', body);
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01', { disclaimerSentences: [disclaimer] });
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    expect(repairs.every((e) => (e.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('This guide is written by one person with no outside staff')
+    ))).toBe(true);
+  });
+
+  test('cross-site repeat: an unmarked matching sentence on a non-About page does not flag', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    const body = 'intro notes.\n\nThis guide is written by one person with no outside staff.\n';
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'page-01', 'article', body);
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1', 'peer-9'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    const shared = 'We read every spec sheet ourselves.';
+    writePage(repo, 'site-1', 'about', 'about', shared + '\n');
+    writeBrief(repo, 'site-1', 'about', 'about');
+    writeEvidence(repo, 'site-1', 'about');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+    // Peer content: same About sentence, no writes permitted under its dir.
+    writePage(repo, 'peer-9', 'about', 'about', shared + '\n');
+    writeWeaveManifest(repo, 'peer-9', [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+    const peerBefore = fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8');
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/about');
+    expect((repairs[0].items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('peer-9')
+    )).toBe(true);
+    expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
+    expect(fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8')).toBe(peerBefore);
+  });
+
+  test('cross-site repeat: a peer with a missing content dir is skipped without halt', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1', 'peer-gone'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePage(repo, 'site-1', 'about', 'about', 'we read every spec sheet ourselves.\n');
+    writeBrief(repo, 'site-1', 'about', 'about');
+    writeEvidence(repo, 'site-1', 'about');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+    // peer-gone has a ledger row but no artifact dir at all.
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('cross-site repeat: sentences matching supplied_facts values are skipped', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2'], { 'site-1': { background: 'We study how clinics answer the phone before sunrise.' } });
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    const shared = 'We study how clinics answer the phone before sunrise.';
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'about', 'about', shared + '\n');
+      writeBrief(repo, siteId, 'about', 'about');
+      writeEvidence(repo, siteId, 'about');
+      writeWeaveManifest(repo, siteId, [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+
   });
 
   test('AC7.6 the content-verify route row exists with the three repair kinds', () => {

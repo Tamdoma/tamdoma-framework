@@ -44,3 +44,4 @@ Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor
 - Ranked entries are present.
 - Sentinel count is 0 or 1.
 - No `dilutors[]` URL is linked twice or missing, and no rank-item line carries a link — except the client link inside item 1 of the planned top-N page.
+- Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

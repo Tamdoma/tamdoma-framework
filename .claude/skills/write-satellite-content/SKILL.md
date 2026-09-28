@@ -95,6 +95,7 @@ routes:
 | `phases/prep` | Write per-page briefs, the cumulative manifest and batch assignments, then emit batch handoffs. | Content phase prep for a network run. | ordered-only | network_id, network_root | briefs, manifest, batch handoffs |
 | `phases/finalize` | Sync batch statuses and write per-site weave manifests and refusal files from page evidence. | Content phase close after batch writing. | ordered-only | network_id, network_root | weave-manifest, refusals |
 | `phases/verify` | Recheck finalized pages and write the gate-repairs envelope. | Content verify gate for a network run. | ordered-only | network_id, network_root, gate_handoff_path | repairs envelope |
+| `shared/disclaimer-instruction` | State the single disclaimer rule every page writer follows. | Any page may carry a disclaimer. | yes | editorial_identity, supplied_facts | at most one marked disclaimer sentence |
 
 
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
@@ -102,6 +103,8 @@ The `prep`, `finalize` and `verify` routes are the script-backed network phases 
 ## Startup
 
 Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema: handoff-v1`, resolve all input paths, and halt with `MISSING_INPUT: <list>` when required inputs are absent. Missing-input reporting lists every missing key at once.
+
+For page kinds that can name people or providers (`home`, `about`, `service`, `provider_review`), the proper-noun evidence surface is the brief's `proper_noun_allowlist`, built in `prepare-briefs.ts` from the dossier geography, `supplied_facts.author_name`, and any persona credentials or affiliations. The persona's `editorial_identity` grounds the site's purpose, coverage, and voice; it never names people. Headcount and background claims come only from the brief's `supplied_facts`. Assembly rejects unknown proper nouns; there is no persona-proper-noun halt.
 
 ## Contracts
 

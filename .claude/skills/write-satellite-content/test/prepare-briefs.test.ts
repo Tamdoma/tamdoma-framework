@@ -68,7 +68,7 @@ function makeRepo(): RepoFixture {
   return { root, control, artifact };
 }
 
-function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
   const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
   const siteTemplate = (template.sites as Record<string, unknown>[])[0];
   writeJson(path.join(repo.control, 'satellite-network-config.json'), {
@@ -79,7 +79,8 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
       site_id: id,
       target_city: 'Tucson',
       region: 'AZ',
-      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' },
+      ...(suppliedFacts?.[id] === undefined ? {} : { supplied_facts: suppliedFacts[id] })
     })),
     per_site_overrides: []
   });
@@ -157,7 +158,14 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
   const root = path.join(repo.artifact, siteId);
   writeJson(path.join(root, '01-persona/persona.json'), {
     credentials: ['Licensed Plumber'],
-    affiliations: []
+    affiliations: [],
+    editorial_identity: {
+      identity_id: 'ed-01',
+      site_reason: 'Help Tucson homeowners compare plumbing work.',
+      topic_focus: 'Residential plumbing repair and maintenance',
+      research_method: 'Permit records and provider documentation',
+      voice: 'Plain-spoken local explainer'
+    }
   });
   writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
   writeJson(path.join(root, '03-ia/sitemap.json'), {
@@ -473,10 +481,27 @@ describe('prepare-briefs', () => {
       const brief = JSON.parse(fs.readFileSync(path.join(repo.root, spec), 'utf8')) as Record<string, unknown>;
       expect(brief.slug).toBe(slug);
       expect(brief.site_id).toBe(siteId);
+      expect((brief.editorial_identity as { identity_id: string }).identity_id).toBe('ed-01');
+      expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
       const evidence = item.evidence_path as string;
       expect(evidence).toBe(
         'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json'
       );
+    }
+  });
+
+  test('AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], { 'site-1': {} });
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', pages(2));
+    writePools(repo);
+    const r = runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
+      expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
     }
   });
 
@@ -633,8 +658,9 @@ describe('prepare-briefs', () => {
     expect(items[0].review_only).toBe(true);
     const brief = JSON.parse(
       fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
-    ) as { update: { cycle_id: string; bound_body_sha256: string; ideas: { idea: { idea_id: string } }[] } };
+    ) as { update: { cycle_id: string; bound_body_sha256: string; ideas: { idea: { idea_id: string } }[] }; editorial_identity: { identity_id: string } };
     expect(brief.update.cycle_id).toBe('cycle-1');
+    expect(brief.editorial_identity.identity_id).toBe('ed-01');
     expect(brief.update.bound_body_sha256).toBe(bound);
     expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
     expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);

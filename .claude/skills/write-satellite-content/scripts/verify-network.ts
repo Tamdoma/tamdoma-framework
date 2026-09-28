@@ -58,9 +58,12 @@ import {
   type AnchorJudgment,
   type ClaimBinding,
   type DossierGeography,
+  type EditorialIdentity,
   type Refusal,
   type LinkPlanPage,
   type MarkdownDocument,
+  normalizeSuppliedFacts,
+  type SuppliedFacts,
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
@@ -118,6 +121,7 @@ const ITEM_KIND: Record<string, string> = {
   dilutor_anchor_empty: 'links',
   dilutor_anchor_is_url: 'links',
   outbound_link_unplanned: 'links',
+  cross_site_sentence_repeat: 'paragraphs',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -160,6 +164,7 @@ interface EvidenceDoc {
   anchor_judgments?: AnchorJudgment[];
   claim_bindings?: ClaimBinding[];
   refusals?: Refusal[];
+  disclaimer_sentences?: string[];
 }
 
 interface SiteCtx {
@@ -168,6 +173,8 @@ interface SiteCtx {
   city: string;
   allowlist: string[];
   geography: DossierGeography | null;
+  editorialIdentity: EditorialIdentity | undefined;
+  suppliedFacts: SuppliedFacts | undefined;
   manifest: WeaveManifest;
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
@@ -272,17 +279,21 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   }
   const city = siteCity(config, siteId) ?? '';
   const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
+  const suppliedFacts = normalizeSuppliedFacts((config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
   const personaPath = join(siteRoot, '01-persona', 'persona.json');
-  const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) : null;
+  const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) as { editorial_identity?: EditorialIdentity } : null;
+  const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
-    ? [inputs.dossier.client.name, city].sort()
-    : buildReviewProperNounAllowlist(geography, persona);
+    ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   return {
     siteId,
     contentDir,
     city,
     allowlist,
     geography,
+    editorialIdentity: persona?.editorial_identity,
+    suppliedFacts,
     manifest: manifest as WeaveManifest,
     bodies: new Map(),
     briefsBySlug: null,
@@ -597,6 +608,157 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
   }
 }
 
+// ---------- cross-site sentence repeats ----------
+
+// Sentences are split on runs of . ! ? and …; the injected footer is stripped
+// like checkPage does so boilerplate link chrome never counts as prose.
+export function aboutSentences(body: string): string[] {
+  return body
+    .replace(/<footer>[\s\S]*?<\/footer>/g, ' ')
+    .split(/[.!?…]+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+export function normalizeSentence(sentence: string): string {
+  return sentence.toLowerCase().replace(/\p{P}+/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+interface RepeatSource {
+  siteId: string;
+  aboutPages: { slug: string; body: string }[];
+  disclaimers: { slug: string; sentences: string[] }[];
+}
+
+function evidenceDirSlugs(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter((name) => name.endsWith('.json')).sort();
+  } catch {
+    return [];
+  }
+}
+
+function readBodyFile(contentDir: string, slug: string): string | null {
+  try {
+    return parseMarkdownDocument(readFileSync(join(contentDir, 'pages', slug + '.md'), 'utf8')).body;
+  } catch {
+    return null;
+  }
+}
+
+// Evidence-marked disclaimer sentences, kept only when the sentence appears
+// verbatim in that page's published body. Unreadable evidence or pages are
+// dropped, matching the repeat pass's never-halt rule.
+function markedDisclaimers(contentDir: string): { slug: string; sentences: string[] }[] {
+  const dir = join(contentDir, 'evidence');
+  const out: { slug: string; sentences: string[] }[] = [];
+  for (const file of evidenceDirSlugs(dir)) {
+    const slug = file.slice(0, -'.json'.length);
+    let doc: EvidenceDoc;
+    try {
+      doc = JSON.parse(readFileSync(join(dir, file), 'utf8')) as EvidenceDoc;
+    } catch {
+      continue;
+    }
+    const body = readBodyFile(contentDir, slug);
+    if (body === null) continue;
+    const sentences = (doc.disclaimer_sentences ?? []).filter((s) => typeof s === 'string' && body.includes(s));
+    if (sentences.length > 0) out.push({ slug, sentences });
+  }
+  return out;
+}
+
+// Affected-site sources use the manifest to find about pages and the already
+// parsed body cache.
+function affectedRepeatSource(site: SiteCtx): RepeatSource {
+  const aboutPages = site.manifest.pages
+    .filter((entry) => entry.kind === 'about')
+    .map((entry) => ({ slug: entry.slug, body: siteBody(site, entry.slug)?.body ?? null }))
+    .filter((entry): entry is { slug: string; body: string } => entry.body !== null);
+  return { siteId: site.siteId, aboutPages, disclaimers: markedDisclaimers(site.contentDir) };
+}
+
+// A peer with a missing or unreadable content dir contributes nothing; a peer
+// whose manifest or a page file fails to parse simply has fewer sentences.
+function peerRepeatSource(artifactRoot: string, siteId: string): RepeatSource | null {
+  const contentDir = join(artifactRoot, siteId, '04-content');
+  try {
+    readdirSync(contentDir);
+  } catch {
+    return null;
+  }
+  let manifest: WeaveManifest | null = null;
+  try {
+    manifest = JSON.parse(readFileSync(join(contentDir, 'weave-manifest.json'), 'utf8')) as WeaveManifest;
+  } catch {
+    manifest = null;
+  }
+  const aboutPages = (manifest?.pages ?? [])
+    .filter((entry) => entry.kind === 'about')
+    .map((entry) => ({ slug: entry.slug, body: readBodyFile(contentDir, entry.slug) }))
+    .filter((entry): entry is { slug: string; body: string } => entry.body !== null);
+  return { siteId, aboutPages, disclaimers: markedDisclaimers(contentDir) };
+}
+
+// Collect normalized sentences per (site, page), then flag every normalized
+// form carried by two or more distinct sites. Peers contribute sentences but
+// never receive items; supplied_facts values are skipped everywhere.
+function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], peers: RepeatSource[], config: SatelliteNetworkConfig): void {
+  const supplied = new Set<string>();
+  for (const cfgSite of config.sites) {
+    const facts = (cfgSite as { supplied_facts?: SuppliedFacts }).supplied_facts;
+    if (facts === undefined) continue;
+    for (const value of [facts.author_name, facts.narrator_headcount, facts.background]) {
+      const norm = value === undefined ? '' : normalizeSentence(value);
+      if (norm !== '') supplied.add(norm);
+    }
+  }
+
+  const occurrences = new Map<string, { sentence: string; bySite: Map<string, Set<string>> }>();
+  const record = (siteId: string, slug: string, sentence: string): void => {
+    const norm = normalizeSentence(sentence);
+    if (norm === '' || supplied.has(norm)) return;
+    let group = occurrences.get(norm);
+    if (group === undefined) {
+      group = { sentence: sentence.trim(), bySite: new Map() };
+      occurrences.set(norm, group);
+    }
+    let slugs = group.bySite.get(siteId);
+    if (slugs === undefined) {
+      slugs = new Set();
+      group.bySite.set(siteId, slugs);
+    }
+    slugs.add(slug);
+  };
+
+  const sources: RepeatSource[] = sites.map(affectedRepeatSource);
+  sources.push(...peers);
+  for (const source of sources) {
+    for (const page of source.aboutPages) {
+      for (const sentence of aboutSentences(page.body)) {
+        record(source.siteId, page.slug, sentence);
+      }
+    }
+    for (const entry of source.disclaimers) {
+      for (const sentence of entry.sentences) {
+        record(source.siteId, entry.slug, sentence);
+      }
+    }
+  }
+
+  for (const group of occurrences.values()) {
+    if (group.bySite.size < 2) continue;
+    for (const site of sites) {
+      const slugs = group.bySite.get(site.siteId);
+      if (slugs === undefined) continue;
+      const others = [...group.bySite.keys()].filter((id) => id !== site.siteId).sort();
+      for (const slug of [...slugs].sort()) {
+        add(buckets, site, slug, 'cross_site_sentence_repeat', JSON.stringify(group.sentence) + ' also on ' + others.join(', '));
+      }
+    }
+  }
+}
+
 // ---------- repair briefs ----------
 
 // Repair brief = the prep brief's copy with the update block refreshed from
@@ -626,6 +788,8 @@ function repairBrief(
         proper_noun_allowlist: site.allowlist,
         banned_tokens: inputs.bannedTokens,
         provider_context: site.geography,
+        editorial_identity: site.editorialIdentity,
+        ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
       };
     }
     const doc = siteBody(site, bucket.slug);
@@ -643,6 +807,8 @@ function repairBrief(
       proper_noun_allowlist: site.allowlist,
       banned_tokens: inputs.bannedTokens,
       provider_context: site.geography,
+      editorial_identity: site.editorialIdentity,
+      ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
     };
   })();
 
@@ -725,6 +891,15 @@ async function main(): Promise<void> {
         updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
       }
     }
+    // Peers are ledger sites outside the affected set; repeat sources are
+    // read-only, so nothing under a peer dir is ever written.
+    const affectedSet = new Set(affected);
+    const peers = inputs.ledger.sites
+      .map((site) => site.site_id)
+      .filter((id) => !affectedSet.has(id))
+      .map((id) => peerRepeatSource(artifactRoot, id))
+      .filter((source): source is RepeatSource => source !== null);
+    repeatFindings(buckets, sites, peers, inputs.config);
   } catch (error) {
     verdict = 'halt';
     haltDetail = error instanceof Error ? error.message : String(error);

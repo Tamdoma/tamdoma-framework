@@ -13,3 +13,5 @@ Emit [[BODY_LINK_HOST]] inside next-steps.
 - expert-note
 
 Write one `[worded anchor](url)` Markdown link per `dilutors[]` entry, `dilutor_link_count` links total, in body prose.
+
+Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

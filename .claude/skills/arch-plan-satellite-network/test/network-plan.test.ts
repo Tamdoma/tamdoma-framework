@@ -110,6 +110,7 @@ function writeGenericPools(config: FullConfig): void {
 function probePersonas(config: FullConfig): Map<string, { persona_id: string; brand_archetype: string }> {
   const hash = sha256(stableJsonForHash(config as never));
   const blacklist: BlacklistCell[] = [];
+  const identityBlacklist: string[] = [];
   const refs = new Map<string, { persona_id: string; brand_archetype: string }>();
   for (const site of config.sites as TestSite[]) {
     const geo = geography(config, site);
@@ -122,12 +123,14 @@ function probePersonas(config: FullConfig): Map<string, { persona_id: string; br
         site_type: site.site_type as never,
         seed: siteSeed(hash, site.site_id),
         archetype_blacklist: blacklist,
+        identity_blacklist: identityBlacklist,
         pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
       },
       outputs: { persona_path: join(dir, 'persona.json'), log_path: join(dir, 'log.json') }
     });
     const persona = JSON.parse(readFileSync(join(dir, 'persona.json'), 'utf8')) as Persona;
     blacklist.push({ brand_archetype: persona.brand_archetype, temperament: persona.temperament });
+    identityBlacklist.push(persona.editorial_identity.identity_id);
     refs.set(site.site_id, { persona_id: persona.persona_id, brand_archetype: persona.brand_archetype });
   }
   return refs;
@@ -271,6 +274,7 @@ function writeProviders(config: FullConfig): void {
         city: { value: city, source_url: 'https://src.example/city', observed_at: '2026-01-01' },
         google_rating: { value: 4.9 - index * 0.1, source_url: 'https://src.example/r', observed_at: '2026-01-01' },
         google_review_count: { value: 1000 - index, source_url: 'https://src.example/c', observed_at: '2026-01-01' },
+        google_business_profile: null,
         facts: [{ claim: 'fixture fact ' + String(index), source_url: 'https://src.example/f', observed_at: '2026-01-01' }]
       })),
       ranking: {
@@ -975,6 +979,91 @@ test('a handed-off affected site halts UPDATE_SITE_HANDED_OFF', async () => {
   }));
   const error = await planError(configPath);
   expect(error.message.includes('UPDATE_SITE_HANDED_OFF') && error.message.includes('site-1'), 'the halt should name the handed-off site, got: ' + error.message).toBe(true);
+});
+
+test('a trailing 1.1.0 peer reserves its identity and a 1.0.0 peer contributes nothing', async () => {
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'review_or_comparison', 'Evanston'),
+    testSite('site-3', 'info_or_blog', 'Naperville')
+  ]);
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // Age site-3's persona to schema 1.0.0 in place: no editorial_identity key.
+  const site3PersonaPath = join(artifactRoot, 'site-3', '01-persona', 'persona.json');
+  const site3Persona = JSON.parse(readFileSync(site3PersonaPath, 'utf8')) as Record<string, unknown>;
+  delete site3Persona.editorial_identity;
+  site3Persona._schema_version = '1.0.0';
+  writeJson(site3PersonaPath, site3Persona);
+  const site2PersonaPath = join(artifactRoot, 'site-2', '01-persona', 'persona.json');
+  const site2BytesBefore = readFileSync(site2PersonaPath);
+  const site3BytesBefore = readFileSync(site3PersonaPath);
+  const site2Identity = (JSON.parse(site2BytesBefore.toString('utf8')) as Persona).editorial_identity.identity_id;
+  const site1PersonaPath = join(artifactRoot, 'site-1', '01-persona', 'persona.json');
+  const site1BytesBefore = readFileSync(site1PersonaPath);
+  // Open a cycle for site-1 only: site-2 and site-3 become read-only peers, and
+  // site-2 sits after site-1 in config order, so its id must be pre-reserved.
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const site1Persona = JSON.parse(readFileSync(site1PersonaPath, 'utf8')) as Persona;
+  const site1Identity = site1Persona.editorial_identity.identity_id;
+  expect(readFileSync(site1PersonaPath).equals(site1BytesBefore), 'the replanned site should reproduce its persona byte-identically').toBe(true);
+  expect(site1Identity !== site2Identity, 'the replanned site should not draw the trailing 1.1.0 peer identity ' + site2Identity).toBe(true);
+  expect(readFileSync(site2PersonaPath).equals(site2BytesBefore), 'the 1.1.0 peer persona should be byte-identical').toBe(true);
+  expect(readFileSync(site3PersonaPath).equals(site3BytesBefore), 'the 1.0.0 peer persona should be byte-identical').toBe(true);
+  expect(lastPlanEntry().status === 'completed', 'the peer-reservation run should complete').toBe(true);
+  // Same inputs, same identities: rerun the open cycle unchanged.
+  const before = artifactBytes();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const after = artifactBytes();
+  for (const [path, bytes] of before) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
+  }
+  const site1IdentityAgain = (JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona).editorial_identity.identity_id;
+  expect(site1IdentityAgain === site1Identity, 'a rerun should draw the same identity').toBe(true);
+});
+
+test('an affected site that would draw a reserved trailing-peer identity redraws past it', async () => {
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'review_or_comparison', 'Evanston'),
+    testSite('site-3', 'info_or_blog', 'Naperville')
+  ]);
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // site-1 is first in config order, so it always draws under an empty
+  // blacklist; stamp that identity onto the trailing peer so the rerun's
+  // reproduced pick collides with a reserved id and must retry past it.
+  const natural = (JSON.parse(readFileSync(join(project.root, 'probe', 'site-1', 'persona.json'), 'utf8')) as Persona).editorial_identity.identity_id;
+  const site2PersonaPath = join(artifactRoot, 'site-2', '01-persona', 'persona.json');
+  const site2Persona = JSON.parse(readFileSync(site2PersonaPath, 'utf8')) as Persona;
+  site2Persona.editorial_identity.identity_id = natural;
+  writeJson(site2PersonaPath, site2Persona);
+  const site2BytesBefore = readFileSync(site2PersonaPath);
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const site1Persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  expect(site1Persona.editorial_identity.identity_id !== natural, 'the reserved peer id should force the pick off ' + natural).toBe(true);
+  expect(readFileSync(site2PersonaPath).equals(site2BytesBefore), 'the peer persona should be byte-identical').toBe(true);
+  expect(lastPlanEntry().status === 'completed', 'the retry run should complete').toBe(true);
+});
+
+test('a network larger than the identity pool halts before any write naming both counts', async () => {
+  resetRoots();
+  const config = testConfig(Array.from({ length: 21 }, (_v, i) => testSite('site-' + String(i + 1), 'info_or_blog', 'Chicago')));
+  const configPath = join(project.root, 'config-oversized.json');
+  writeJson(configPath, config);
+  writeProviders(config);
+  writeCitations();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const error = await planError(configPath);
+  expect(error.message.includes('identity_pool_exhausted'), 'an oversized network should halt on the pool fit check, got: ' + error.message).toBe(true);
+  expect(error.message.includes('20') && error.message.includes('21'), 'the halt should name the pool size and the site count, got: ' + error.message).toBe(true);
+  const strayTemps = [...artifactBytes().keys()].filter((rel) => rel.endsWith('.plan-tmp'));
+  expect(strayTemps.length === 0, 'no .plan-tmp files should exist after the halt, got ' + JSON.stringify(strayTemps)).toBe(true);
+  expect(existsSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json')), 'no persona should be written').toBe(false);
+  const entry = lastPlanEntry();
+  expect(entry.status === 'failed' && entry.error !== null && entry.error.includes('identity_pool_exhausted'), 'the failed entry should carry the pool halt').toBe(true);
 });
 
 test('the CLI entry runs a full plan and exits 0', async () => {

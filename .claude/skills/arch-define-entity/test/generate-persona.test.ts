@@ -72,6 +72,7 @@ function baseHandoff(slug: string, overrides: Partial<PersonaHandoff['inputs']> 
       site_type: 'partner_business',
       seed: 'base-seed',
       archetype_blacklist: [],
+      identity_blacklist: [],
       pool_paths: skillPoolPaths('roof repair', { city: 'Denver', region: 'CO', country: 'US' }),
       ...overrides
     },
@@ -172,6 +173,8 @@ describe('arch-define-entity deterministic core', () => {
     const first = runPersona('byte-first', { seed: 'byte-identical' });
     const second = runPersona('byte-second', { seed: 'byte-identical' });
     expect(second.raw).toBe(first.raw);
+    expect(first.persona.editorial_identity.identity_id).toMatch(/^ed-[0-9]{2}$/);
+    expect(second.persona.editorial_identity).toEqual(first.persona.editorial_identity);
     const keyPositions = [
       '"_schema_version"',
       '"persona_id"',

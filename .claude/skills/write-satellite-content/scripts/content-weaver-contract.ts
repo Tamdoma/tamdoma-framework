@@ -403,17 +403,62 @@ export function voiceSeedPromptFragment(voiceSeed: {
   ].join("\n");
 }
 
+function suppliedFactsLines(suppliedFacts: SuppliedFacts | undefined): string[] {
+  if (suppliedFacts === undefined) {
+    return [];
+  }
+  const pairs: Array<[string, string | undefined]> = [
+    ["Supplied author name", suppliedFacts.author_name],
+    ["Supplied narrator headcount", suppliedFacts.narrator_headcount],
+    ["Supplied background", suppliedFacts.background]
+  ];
+  return pairs
+    .filter((pair): pair is [string, string] => pair[1] !== undefined && pair[1].trim().length > 0)
+    .map(([label, value]) => `${label}: ${value}.`);
+}
+
+export type EditorialIdentity = {
+  identity_id: string;
+  site_reason: string;
+  topic_focus: string;
+  research_method: string;
+  voice: string;
+};
+export type SuppliedFacts = {
+  author_name?: string;
+  narrator_headcount?: string;
+  background?: string;
+};
+
+// Config supplied_facts is all-optional, so {} is legal there but the brief
+// schema requires minProperties: 1. Both reader entries normalize {} to absent
+// so briefs and repair briefs omit the key instead of carrying an empty object.
+export function normalizeSuppliedFacts(facts: SuppliedFacts | undefined): SuppliedFacts | undefined {
+  if (facts === undefined || Object.keys(facts).length === 0) {
+    return undefined;
+  }
+  return facts;
+}
+
 export function personaPromptFragment(persona: {
   brand_archetype: string;
   tone_of_voice: string;
   writing_instructions: string[];
   voice_seed: Parameters<typeof voiceSeedPromptFragment>[0];
-}): string {
+  editorial_identity?: EditorialIdentity;
+}, suppliedFacts?: SuppliedFacts): string {
   return [
     `Brand archetype: ${persona.brand_archetype}.`,
     `Tone of voice: ${persona.tone_of_voice}.`,
     `Writing instructions: ${persona.writing_instructions.slice().sort().join(" ")}`,
-    voiceSeedPromptFragment(persona.voice_seed)
+    voiceSeedPromptFragment(persona.voice_seed),
+    ...(persona.editorial_identity === undefined ? [] : [
+      `Site reason: ${persona.editorial_identity.site_reason}.`,
+      `Topic focus: ${persona.editorial_identity.topic_focus}.`,
+      `Research method: ${persona.editorial_identity.research_method}.`,
+      `Voice: ${persona.editorial_identity.voice}.`
+    ]),
+    ...suppliedFactsLines(suppliedFacts)
   ].join("\n");
 }
 
@@ -931,8 +976,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
 }
 
-export function buildReviewProperNounAllowlist(geography: DossierGeography, persona: unknown): string[] {
+export function buildReviewProperNounAllowlist(geography: DossierGeography, persona: unknown, suppliedFacts?: SuppliedFacts): string[] {
   const entries = new Set<string>(["Google", geography.target_city]);
+  const authorName = suppliedFacts?.author_name?.trim();
+  if (authorName !== undefined && authorName.length > 0) {
+    entries.add(authorName);
+  }
   for (const provider of geography.providers) {
     entries.add(provider.name);
     entries.add(provider.city.value);

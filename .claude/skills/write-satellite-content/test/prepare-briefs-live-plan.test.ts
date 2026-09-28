@@ -114,6 +114,24 @@ describe('prepare-briefs against live plan output', () => {
     const siteIds = ledger.sites.map((site) => site.site_id);
     expect(siteIds.length).toBeGreaterThan(0);
 
+    // Briefs require editorial_identity. Once the generator emits it into
+    // persona.json this backfill is a no-op; until then it authors the same
+    // 1.1.0 shape so brief validation exercises the real consumer path.
+    siteIds.forEach((siteId, index) => {
+      const personaPath = path.join(ctx.artifactRoot, siteId, '01-persona/persona.json');
+      const persona = readJson<{ editorial_identity?: Record<string, string> }>(personaPath);
+      if (persona.editorial_identity === undefined) {
+        persona.editorial_identity = {
+          identity_id: 'ed-' + String(index + 1).padStart(2, '0'),
+          site_reason: 'Help ' + siteId + ' readers compare local work.',
+          topic_focus: 'Residential service repair and maintenance',
+          research_method: 'Permit records and provider documentation',
+          voice: 'Plain-spoken local explainer'
+        };
+        fs.writeFileSync(personaPath, JSON.stringify(persona, null, 2) + '\n');
+      }
+    });
+
     // B2.2 precondition: the real plan output must actually carry the fields
     // that broke briefs before, so this test cannot pass vacuously.
     let bodyPlanned = 0;
@@ -145,11 +163,12 @@ describe('prepare-briefs against live plan output', () => {
       const briefsDir = path.join(ctx.artifactRoot, siteId, '04-content/briefs');
       const files = fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'));
       for (const file of files) {
-        const brief = readJson<unknown>(path.join(briefsDir, file));
+        const brief = readJson<{ editorial_identity?: { identity_id?: string } }>(path.join(briefsDir, file));
         expect(
           validateBriefSchema(brief),
           siteId + '/' + file + ': ' + JSON.stringify(validateBriefSchema.errors)
         ).toBe(true);
+        expect(brief.editorial_identity?.identity_id).toMatch(/^ed-[0-9]{2}$/);
         briefCount += 1;
       }
     }

@@ -16,6 +16,7 @@ const {
   assertRefusalsRenderingMatches,
   bannedWordSystemPrompt,
   bodyLinks,
+  buildReviewProperNounAllowlist,
   canonicalJson,
   DRIFT_HALT_CODES,
   loadProvidersDossier,
@@ -24,6 +25,7 @@ const {
   derivePageSeed,
   injectClientLink,
   nextFailedContentDir,
+  normalizeSuppliedFacts,
   parseMarkdownDocument,
   personaPromptFragment,
   rankItems,
@@ -54,10 +56,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 21 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 22 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 21);
+  assert.equal(catalogued.length, 22);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
@@ -93,6 +95,16 @@ assertTest("shared schemas and satellite-network config example validate", () =>
   const invalidDistribution = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.local-qa.example.json");
   invalidDistribution.strategy.site_type_distribution.local_qa = 0;
   assert.equal(satelliteNetworkSchemaValidate(invalidDistribution), false, "local_qa distribution must be at least the local_qa sites[] count");
+
+  const withSuppliedFacts = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  withSuppliedFacts.sites[1].supplied_facts = { author_name: "Dana Ruiz" };
+  assert.equal(satelliteNetworkSchemaValidate(withSuppliedFacts), true, `site supplied_facts: ${JSON.stringify(satelliteNetworkSchemaValidate.errors)}`);
+  const unknownSubKey = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  unknownSubKey.sites[1].supplied_facts = { author_name: "Dana Ruiz", credentials: "RN" };
+  assert.equal(satelliteNetworkSchemaValidate(unknownSubKey), false, "supplied_facts must reject unknown sub-keys");
+  const emptyValue = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  emptyValue.sites[1].supplied_facts = { background: "" };
+  assert.equal(satelliteNetworkSchemaValidate(emptyValue), false, "supplied_facts must reject empty-string values");
 });
 
 assertTest("canonical page kinds stay lockstep with sitemap enum and contact has no host", () => {
@@ -489,6 +501,84 @@ assertTest("persona and banned-word prep fragments are deterministic pure transf
   );
 });
 
+assertTest("persona fragment appends identity lines and supplied facts, and stays byte-identical without them", () => {
+  const basePersona = {
+    brand_archetype: "local helper",
+    tone_of_voice: "plain",
+    writing_instructions: ["avoid hype", "stay specific"],
+    voice_seed: {
+      vocabulary_register: "plain",
+      sentence_length_target_cv: 0.4,
+      sentence_starter_avoidance: ["Also"],
+      idiom_preference: "none"
+    }
+  };
+  const base = personaPromptFragment(basePersona);
+  assert.equal(personaPromptFragment({ ...basePersona }), base);
+  assert.equal(personaPromptFragment(basePersona, {}), base);
+  assert.equal(personaPromptFragment(basePersona, { author_name: "   " }), base);
+  const withIdentity = personaPromptFragment({
+    ...basePersona,
+    editorial_identity: {
+      identity_id: "ed-03",
+      site_reason: "Explain cooling failures plainly",
+      topic_focus: "Home cooling repair",
+      research_method: "Permit records",
+      voice: "Measured explainer"
+    }
+  });
+  assert.equal(withIdentity.startsWith(base + "\n"), true);
+  const appended = withIdentity.slice(base.length + 1);
+  assert.equal(appended, [
+    "Site reason: Explain cooling failures plainly.",
+    "Topic focus: Home cooling repair.",
+    "Research method: Permit records.",
+    "Voice: Measured explainer."
+  ].join("\n"));
+  const withFacts = personaPromptFragment(basePersona, {
+    author_name: "Dana Ruiz",
+    narrator_headcount: "two reviewers",
+    background: "Ten years managing rental properties"
+  });
+  assert.equal(withFacts.slice(base.length + 1), [
+    "Supplied author name: Dana Ruiz.",
+    "Supplied narrator headcount: two reviewers.",
+    "Supplied background: Ten years managing rental properties."
+  ].join("\n"));
+  const partial = personaPromptFragment(basePersona, { background: "Local homeowner", author_name: "" });
+  assert.equal(partial.slice(base.length + 1), "Supplied background: Local homeowner.");
+});
+
+assertTest("normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects", () => {
+  assert.equal(normalizeSuppliedFacts(undefined), undefined);
+  assert.equal(normalizeSuppliedFacts({}), undefined);
+  const facts = { author_name: "Dana Ruiz", narrator_headcount: "two reviewers", background: "Ten years" };
+  assert.equal(normalizeSuppliedFacts(facts), facts);
+  const partial = { background: "Local homeowner" };
+  assert.equal(normalizeSuppliedFacts(partial), partial);
+});
+
+assertTest("author name joins the review allowlist only when nonblank", () => {
+  const geography = {
+    target_city: "Tucson",
+    providers: [{
+      name: "Sunward Air",
+      website: { value: "https://sunward.example", source_url: "https://s.example", observed_at: "2026-09-01" },
+      city: { value: "Tucson", source_url: "https://s.example", observed_at: "2026-09-01" },
+      google_rating: null,
+      google_review_count: null,
+      facts: []
+    }],
+    ranking: { criterion: "rating", direction: "desc", evidence: [], order: ["Sunward Air"] }
+  };
+  const base = buildReviewProperNounAllowlist(geography, {});
+  const withAuthor = buildReviewProperNounAllowlist(geography, {}, { author_name: "Dana Ruiz" });
+  assert.equal(withAuthor.includes("Dana Ruiz"), true);
+  assert.equal(buildReviewProperNounAllowlist(geography, {}).join("\u0000"), base.join("\u0000"));
+  assert.equal(buildReviewProperNounAllowlist(geography, {}, { author_name: "  " }).join("\u0000"), base.join("\u0000"));
+  assert.equal(buildReviewProperNounAllowlist(geography, {}, {}).join("\u0000"), base.join("\u0000"));
+});
+
 assertTest("resume byte equality holds for deterministic serialization", () => {
   const frontmatter = {
     slug: "article",
@@ -532,7 +622,6 @@ assertTest("per-axis drift halts until a matching structured acceptance is prese
     }]), []);
   }
 });
-
 
 assertTest("recorded body fixtures contain one canonical body per page kind", () => {
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");

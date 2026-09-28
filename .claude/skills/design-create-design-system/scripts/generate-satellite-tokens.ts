@@ -382,7 +382,7 @@ function runCli(networkRoot: string): number {
 // ---------- self-test ----------
 
 const selfTestPersona = (id: string, archetype: string, temperament: string): Persona => ({
-  _schema_version: '1.0.0',
+  _schema_version: '1.1.0',
   persona_id: id,
   business_name: `Biz ${id.slice(0, 6)}`,
   brand_archetype: archetype as Persona['brand_archetype'],
@@ -396,6 +396,13 @@ const selfTestPersona = (id: string, archetype: string, temperament: string): Pe
     banned_transitions: ['moreover'],
     sensory_preference: 'mixed',
     clause_depth_target: 2
+  },
+  editorial_identity: {
+    identity_id: 'ed-01',
+    site_reason: 'self-test site reason',
+    topic_focus: 'self-test topic focus',
+    research_method: 'self-test research method',
+    voice: 'self-test voice'
   }
 });
 

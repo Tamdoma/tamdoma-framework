@@ -143,6 +143,8 @@ interface EvidenceDraft {
   session_id: string;
   tool_use_id: string;
   refusals?: Refusal[];
+  disclaimer_sentences?: string[];
+  disclaimer_body_sha256?: string;
 }
 
 function fail(detail: string): never {
@@ -325,6 +327,24 @@ function main(): void {
   }
   if (typeof draft.anchor_judgments_body_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(draft.anchor_judgments_body_sha256)) {
     addFinding('links', 0, 'anchor_judgments_body_sha256_missing');
+  }
+  // Disclaimer marking: at most one marked sentence, each marked sentence must
+  // appear verbatim in the session body, and disclaimer_body_sha256 pins the
+  // session body the marking was written against. Only marked sentences count;
+  // prose alone never implies a disclaimer.
+  const disclaimerSentences = Array.isArray(draft.disclaimer_sentences) ? draft.disclaimer_sentences : [];
+  if (disclaimerSentences.length > 1) {
+    addFinding('paragraphs', 0, 'disclaimer_sentence_count: ' + disclaimerSentences.length);
+  }
+  disclaimerSentences.forEach((sentence) => {
+    if (typeof sentence !== 'string' || !sessionBody.includes(sentence)) {
+      addFinding('paragraphs', 0, 'disclaimer_sentence_absent: ' + String(sentence));
+    }
+  });
+  const disclaimerHash = draft.disclaimer_body_sha256;
+  const sessionHash = sha256(sessionBody);
+  if ((disclaimerSentences.length > 0 || disclaimerHash !== undefined) && disclaimerHash !== sessionHash) {
+    addFinding('paragraphs', 0, 'disclaimer_body_sha256_mismatch: expected ' + sessionHash + ' found ' + String(disclaimerHash));
   }
   if (findings.length > 0) emitFindings();
 
