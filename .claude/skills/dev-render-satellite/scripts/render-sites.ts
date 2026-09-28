@@ -463,18 +463,25 @@ export async function renderSites(
 			),
 		),
 	);
-	await ensureNetworkAssignments({
-		networkId,
-		configSiteIds: config.sites.map((site) => site.site_id).sort(),
-		siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
-		targets: targets
-			.filter((siteId) => versionBySiteId.has(siteId))
-			.map((siteId) => ({
-				siteId,
-				siteRoot: siteArtifactRoot(networkId, siteId),
-				rendererVersion: versionBySiteId.get(siteId) as string,
-			})),
-	});
+	try {
+		await ensureNetworkAssignments({
+			networkId,
+			configSiteIds: config.sites.map((site) => site.site_id).sort(),
+			siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
+			targets: targets
+				.filter((siteId) => versionBySiteId.has(siteId))
+				.map((siteId) => ({
+					siteId,
+					siteRoot: siteArtifactRoot(networkId, siteId),
+					rendererVersion: versionBySiteId.get(siteId) as string,
+				})),
+		});
+	} catch (error) {
+		// The pre-pass only handles resolvable versions; an unknown version
+		// falls through so the loop's versionDirFor halts per-site with site
+		// context, exactly as before the pre-pass existed.
+		if (!(error instanceof VariantAssignmentHalt) || error.code !== "RENDERER_VERSION_UNAVAILABLE") throw error;
+	}
 	const configPath = networkConfigPath(networkId);
 	const ledgerPath = networkLedgerPath(networkId);
 	const receipts: SiteRenderReceipt[] = [];

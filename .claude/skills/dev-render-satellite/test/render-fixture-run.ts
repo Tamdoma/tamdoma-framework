@@ -405,15 +405,11 @@ async function main(): Promise<void> {
 		const assignment = Object.fromEntries(
 			pairs.split(",").map((pair) => pair.split("=") as [string, string]),
 		);
-		// The file must name the running renderer version or resolveVariantAssignment halts.
+		// The fixture file must target the renderer version the run executes:
+		// read the modules.json the render module will see (sandbox-aware).
+		const versionRoot = opts.twoVersionUpgrade === null ? REPO : ctx.runRoot;
 		const currentVersion = readJson<{ renderer_version: string }>(
-			join(
-				ctx.runRoot,
-				".claude",
-				"skills",
-				"dev-render-satellite",
-				"modules.json",
-			),
+			join(versionRoot, ".claude", "skills", "dev-render-satellite", "modules.json"),
 		).renderer_version;
 		writeJson(
 			join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),

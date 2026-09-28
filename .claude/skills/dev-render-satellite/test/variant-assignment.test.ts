@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 import {
 	assignNetworkPairs,
 	ensureNetworkAssignments,
+	loadVariantModuleFile,
 	loadVariantModuleTable,
+	ownModulesPath,
 	parseVariantAssignment,
 	resolveVariantAssignment,
 	seededAssignment,
@@ -21,11 +23,8 @@ import {
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Running renderer version (modules.json at the skill root), so hand-written
- * assignment files survive a RENDERER_VERSION bump. */
-const CURRENT_VERSION = (JSON.parse(
-	readFileSync(join(SKILL_DIR, "modules.json"), "utf8"),
-) as { renderer_version: string }).renderer_version;
+/** Version of the renderer running these tests; fixture files must target it to resolve. */
+const CURRENT_VERSION = loadVariantModuleFile(ownModulesPath()).rendererVersion;
 
 const TABLE: VariantModuleTable = {
 	header_nav: ["brand-left", "brand-center", "nav-minimal"],
