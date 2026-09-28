@@ -1,5 +1,5 @@
 slug: remove-legacy-route
-phase: check.review
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -10,27 +10,25 @@ sources:
   - "Tamdoma/tamdoma-framework#74"
   - "Tamdoma/tamdoma-framework#85"
 busy_since: 
-  A: 2026-09-28T19:06:28.818Z
+  {}
 busy_notified: 
   {}
 attempts: 
   A: 0
   B: 0
 done: 
-  - B
+  []
 fix_rounds: 0
 verdict: 
-  B: nits
+  {}
 tab: wA:t6G
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/remove-legacy-route
 pane: 
   A: wA:pCP
   B: wA:pCQ
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-remove-legacy-route--/2026-09-28T19-06-25-506Z_01a0e969-4561-708e-8547-c17f578acc38.jsonl
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-remove-legacy-route--/2026-09-28T16-12-55-208Z_01a0e8ca-6c28-743a-8dba-aa4fd9fb2c98.jsonl
+  {}
 prompted_at: 
-  A: 2026-09-28T19:06:28.818Z
-  B: 2026-09-28T19:06:29.527Z
+  {}
 delivery_error: 
   {}

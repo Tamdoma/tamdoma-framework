@@ -308,3 +308,12 @@ fixtures.
   `SATELLITE_CONFIG_INVALID` (`readSatelliteConfig`'s `_MISMATCH` variant is
   never called by plan); D1's code name is corrected to that, behavior
   unchanged.
+- 2026-09-28 (wave 5 findings, recorded for review): recorded weave/model
+  fixtures (`fixture-network` 04-content/07-build) cover a superseded page
+  set (0.6.0 re-rolled all `configHash` seeds) and rule; regenerating them
+  needs model re-authoring, so `test:satellite-fixture-network` stays red
+  (accepted limitation, follow-up re-record leaf proposed) and recorded
+  fixtures are untouched. Brief-10 rev 2 instead makes render `fixture-ctx`
+  emit consistent inputs in the run root only, and re-records the 1.0.0
+  expectations golden with the frozen 1.0.0 bytes on current inputs
+  (`renderers/1.0.0/` itself untouched).
