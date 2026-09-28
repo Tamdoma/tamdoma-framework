@@ -531,7 +531,7 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
       content: sha256(`${siteId}|content`),
       weave_manifest: sha256(`${siteId}|weave`),
       tokens: sha256(readFileSync(join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8')),
-      images: sha256(readFileSync(join(siteRoot, '06-images', 'image-manifest.json'), 'utf8')),
+      images: existsSync(join(siteRoot, '06-images', 'image-manifest.json')) ? sha256(readFileSync(join(siteRoot, '06-images', 'image-manifest.json'), 'utf8')) : sha256(''),
       variant_assignment: sha256(`${siteId}|variant`)
     },
     built_at: '2026-05-10T00:00:00.000Z'
@@ -2113,8 +2113,8 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('MISSING_INPUTS', 'MISSING_INPUTS', async () => {
     reset();
-    const site = makeSite('site-1');
-    rmSync(join(site, '06-images', 'image-manifest.json'));
+    const site = makeSite('site-1', { omitImageManifest: true });
+    rmSync(join(site, '04-content', 'link-plan.json'));
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 

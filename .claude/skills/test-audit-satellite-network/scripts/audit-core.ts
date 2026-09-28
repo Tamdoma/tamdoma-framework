@@ -686,7 +686,6 @@ function requiredInputPaths(siteRoot: string): string[] {
     join(siteRoot, '04-content', 'link-plan.json'),
     join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
-    join(siteRoot, '06-images', 'image-manifest.json'),
     buildRecordPath(siteRoot)
   ].filter((filePath) => !existsSync(filePath));
 }
