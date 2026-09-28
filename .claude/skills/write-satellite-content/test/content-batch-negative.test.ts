@@ -4,7 +4,6 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
-  injectClientLink,
   parseMarkdownDocument,
   serializeMarkdownDocument,
   sha256,
@@ -143,13 +142,14 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     }))
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
     client_url: CLIENT_URL,
+    site_placement: 'footer',
     total_pages: sitePages.length,
-    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
     pages: sitePages.map((p) => ({
       slug: p.slug,
       page_kind: p.page_kind,
@@ -242,37 +242,24 @@ function sha256hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-// Worker role: bodies plus evidence drafts with anchor judgments for the footer link.
+// Worker role: bodies plus evidence drafts. The fixture site's placement is
+// footer, so the writer emits no client link and the drafts judge an empty
+// link set.
 function actAsWorker(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
   const content = path.join(repo.artifact, siteId, '04-content');
   for (const p of sitePages) {
     const body = bodyFor(p.slug);
     fs.mkdirSync(path.join(content, 'bodies'), { recursive: true });
     fs.writeFileSync(path.join(content, 'bodies', p.slug + '.body.md'), body);
-    const injected = injectClientLink(body, {
-      slug: p.slug,
-      page_kind: p.page_kind,
-      client_link: { url: CLIENT_URL, anchor_type: 'branded', anchor_text: CLIENT_ANCHOR, position: 'footer' },
-      cross_links: []
-    }).body;
     // Same final-body convention the batch SKILL instructs: serialize/parse round-trip.
-    const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: p.slug }, injected)).body;
+    const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: p.slug }, body)).body;
     const judgedHash = sha256(finalBody);
     writeJson(path.join(content, 'evidence', p.slug + '.json'), {
       _schema_version: '1.0.0',
       slug: p.slug,
       meta_description: 'A short guide to steady drains for ' + p.slug + '.',
       anchor_judgments_body_sha256: judgedHash,
-      anchor_judgments: [
-        {
-          anchor_text: CLIENT_ANCHOR,
-          target_url: CLIENT_URL,
-          verdict: 'YES',
-          rationale: 'Footer brand link fits the page topic.',
-          session_id: 'session-test',
-          tool_use_id: 'toolu_test'
-        }
-      ],
+      anchor_judgments: [],
       applied_ideas: [],
       session_id: 'session-test',
       tool_use_id: 'toolu_test'

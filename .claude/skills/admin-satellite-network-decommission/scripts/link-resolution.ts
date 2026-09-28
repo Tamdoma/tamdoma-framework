@@ -28,14 +28,18 @@ export type ShutdownResolution =
       readonly context: Record<string, string>;
     };
 
-// Frozen-shape discovery: every link-plan producer and consumer on disk uses the
-// write-network-link-plan 0.1.0 page shape. No frozen 0.3.0 plan shape exists in
-// the repo, so 0.1.0 is the only accepted version and these are the evidence paths.
-const ACCEPTED_LINK_PLAN_SCHEMA_VERSIONS: readonly string[] = ["0.1.0"];
+// Frozen-shape discovery: producers and consumers on disk carry two link-plan
+// shapes. The write-network-link-plan 0.1.0 page shape links every planned page.
+// The arch-plan-satellite-network 0.2.0 shape carries site_placement: a footer
+// site links every planned page, a home site only its home page, a rank site only
+// rank_topn_slug. Any other version is unsupported; these are the evidence paths.
+const ACCEPTED_LINK_PLAN_SCHEMA_VERSIONS: readonly string[] = ["0.1.0", "0.2.0"];
 const LINK_PLAN_EVIDENCE_PATHS: readonly string[] = [
   ".claude/skills/write-network-link-plan/link-plan.schema.json",
   ".claude/skills/write-network-link-plan/examples/link-plan.example.partner_business.json",
+  ".claude/skills/arch-plan-satellite-network/schemas/link-plan.schema.json",
   ".claude/skills/arch-plan-satellite-network/scripts/link-allocator.ts",
+  ".claude/skills/arch-plan-satellite-network/scripts/network-plan.ts",
   ".claude/skills/write-satellite-content/scripts/prepare-briefs.ts",
   ".claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/link-plan.json",
 ];
@@ -43,6 +47,12 @@ const LINK_PLAN_EVIDENCE_PATHS: readonly string[] = [
 interface LinkPlanPageEntry {
   readonly slug: string;
   readonly clientLink: ShutdownResolvedLink;
+}
+
+interface LinkPlan020Page {
+  readonly slug: string;
+  readonly pageKind: string;
+  readonly clientLink: ShutdownResolvedLink | null;
 }
 
 const isRecord = (value: JsonValue | null): value is JsonObject =>
@@ -101,6 +111,61 @@ const parseLinkPlanPages = (plan: JsonObject): readonly LinkPlanPageEntry[] | nu
   return pages;
 };
 
+const parseLinkPlanPages020 = (plan: JsonObject): readonly LinkPlan020Page[] | null => {
+  if (!Array.isArray(plan.pages) || plan.pages.length === 0) return null;
+  const pages: LinkPlan020Page[] = [];
+  for (const entry of plan.pages) {
+    if (!isRecord(entry) || !isString(entry.slug) || entry.slug.length === 0 || !isString(entry.page_kind) || entry.page_kind.length === 0) return null;
+    const clientLink = entry.client_link === undefined ? null : parseClientLink(entry.client_link);
+    if (entry.client_link !== undefined && clientLink === null) return null;
+    pages.push({ slug: entry.slug, pageKind: entry.page_kind, clientLink });
+  }
+  return pages;
+};
+
+// 0.2.0 route set: footer plans every page, home plans the home-kind page,
+// rank plans rank_topn_slug. Footer appended pages carry no client_link yet
+// render the site footer link, so they resolve with the link from a linked
+// plan page; only a footer plan with no linked page at all is off-shape. A
+// home or rank route with no client link rejects as off-shape, matching the
+// 0.1.0 rule. A planned route that does not exist among the plan's pages is
+// an unresolved target, not a shape failure.
+const linkedSlugs020 = (plan: JsonObject, pages: readonly LinkPlan020Page[]): readonly string[] | null => {
+  const placement = plan.site_placement;
+  if (placement === "footer") return pages.map((page) => page.slug);
+  if (placement === "home") {
+    const home = pages.find((page) => page.pageKind === "home");
+    return home === undefined ? [] : [home.slug];
+  }
+  if (placement === "rank") {
+    return isString(plan.rank_topn_slug) && plan.rank_topn_slug.length > 0 ? [plan.rank_topn_slug] : null;
+  }
+  return null;
+};
+
+type LinkPlan020Parse =
+  | { readonly status: "ok"; readonly entries: readonly LinkPlanPageEntry[] }
+  | { readonly status: "shape" }
+  | { readonly status: "unresolved"; readonly slug: string | null };
+
+const parseLinkPlan020 = (plan: JsonObject): LinkPlan020Parse => {
+  const pages = parseLinkPlanPages020(plan);
+  if (pages === null) return { status: "shape" };
+  const slugs = linkedSlugs020(plan, pages);
+  if (slugs === null) return { status: "shape" };
+  if (slugs.length === 0) return { status: "unresolved", slug: null };
+  const footerLink = plan.site_placement === "footer" ? pages.find((page) => page.clientLink !== null)?.clientLink ?? null : null;
+  const entries: LinkPlanPageEntry[] = [];
+  for (const slug of slugs) {
+    const page = pages.find((candidate) => candidate.slug === slug);
+    if (page === undefined) return { status: "unresolved", slug };
+    const clientLink = page.clientLink ?? footerLink;
+    if (clientLink === null) return { status: "shape" };
+    entries.push({ slug: page.slug, clientLink });
+  }
+  return { status: "ok", entries };
+};
+
 const parseSitemapUrlPaths = (sitemap: JsonValue): Map<string, string> | null => {
   if (!isRecord(sitemap) || !Array.isArray(sitemap.pages)) return null;
   const urlPathBySlug = new Map<string, string>();
@@ -128,12 +193,30 @@ export const resolveShutdownRoutes = async (siteRoot: string, deployLogPath: str
   if (!ACCEPTED_LINK_PLAN_SCHEMA_VERSIONS.includes(found)) {
     return unsupported("unrecognized link-plan schema version", { found });
   }
-  const planPages = parseLinkPlanPages(linkPlan);
-  if (planPages === null) {
-    return unsupported("link-plan.json does not match the accepted page shape", { found, link_plan_path: linkPlanPath });
+  const sitemapPathForContext = path.join(siteRoot, "03-ia", "sitemap.json");
+  let planPages: readonly LinkPlanPageEntry[];
+  if (found === "0.2.0") {
+    const parsed = parseLinkPlan020(linkPlan);
+    if (parsed.status === "shape") {
+      return unsupported("link-plan.json does not match the accepted page shape", { found, link_plan_path: linkPlanPath });
+    }
+    if (parsed.status === "unresolved") {
+      return unresolved("link plan resolves to a page the plan does not list", {
+        slug: parsed.slug ?? "none",
+        link_plan_path: linkPlanPath,
+        sitemap_path: sitemapPathForContext,
+      });
+    }
+    planPages = parsed.entries;
+  } else {
+    const parsed = parseLinkPlanPages(linkPlan);
+    if (parsed === null) {
+      return unsupported("link-plan.json does not match the accepted page shape", { found, link_plan_path: linkPlanPath });
+    }
+    planPages = parsed;
   }
 
-  const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
+  const sitemapPath = sitemapPathForContext;
   const urlPathBySlug = parseSitemapUrlPaths(await readJsonValue(sitemapPath));
   if (urlPathBySlug === null) {
     return unresolved("sitemap.json is missing or not valid JSON", { slug: planPages[0].slug, sitemap_path: sitemapPath });

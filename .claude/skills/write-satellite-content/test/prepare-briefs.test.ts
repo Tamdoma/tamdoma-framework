@@ -186,13 +186,14 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     }))
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
     client_url: 'https://client.example/',
+    site_placement: 'footer',
     total_pages: sitePages.length,
-    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
     pages: sitePages.map((p) => ({
       slug: p.slug,
       page_kind: p.page_kind,
@@ -1213,27 +1214,34 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('B1.1 plan client_link drops body_link_planning and carries qa_client_cta only when set', () => {
+  test('B1.1 prep maps only planned body links and drops body_link_planning', () => {
     const sitePages = pages(3);
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeSite(repo, 'site-1', sitePages);
     writePools(repo);
-    // link-allocator stamps body_link_planning on body-position client links and
-    // qa_client_cta on the page entry; prep must project client_link down to the
-    // brief keys so the planning payload never reaches a brief.
+    // 0.2.0: the homepage of a home-placement site carries the one body link;
+    // body_link_planning is planner context that never reaches a brief.
     const planPath = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
     const plan = JSON.parse(fs.readFileSync(planPath, 'utf8')) as {
+      site_placement: string;
       pages: Record<string, unknown>[];
     };
-    (plan.pages[0].client_link as Record<string, unknown>).body_link_planning = {
-      target_slug: sitePages[0].slug,
-      suggested_anchor: 'Client Home',
-      suggested_anchor_type: 'branded',
-      context_hint: 'Place in the next-steps section only.'
+    plan.site_placement = 'home';
+    plan.pages[0].client_link = {
+      url: 'https://client.example/',
+      anchor_type: 'partial_match',
+      anchor_text: 'this Tucson plumbing crew',
+      position: 'body',
+      body_link_planning: {
+        target_slug: sitePages[0].slug,
+        suggested_anchor: 'Client Home',
+        suggested_anchor_type: 'branded',
+        context_hint: 'Place in the next-steps section only.'
+      }
     };
-    plan.pages[1].qa_client_cta = true;
+    delete plan.pages[1].client_link;
     writeJson(planPath, plan);
     const r = runPrep(repo);
     expectOk(r);
@@ -1243,17 +1251,22 @@ describe('prepare-briefs', () => {
     for (const file of files) {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
         slug: string;
-        client_link: Record<string, unknown>;
+        client_link?: Record<string, unknown>;
       };
       expect(
         validateBriefSchema(brief),
         'brief ' + brief.slug + ': ' + JSON.stringify(validateBriefSchema.errors)
       ).toBe(true);
-      const expected =
-        brief.slug === sitePages[1].slug
-          ? ['anchor_text', 'anchor_type', 'position', 'qa_client_cta', 'url']
-          : ['anchor_text', 'anchor_type', 'position', 'url'];
-      expect(Object.keys(brief.client_link).sort()).toEqual(expected);
+      if (brief.slug === sitePages[0].slug) {
+        expect(Object.keys(brief.client_link ?? {}).sort()).toEqual(['anchor_text', 'anchor_type', 'position', 'url']);
+        expect(brief.client_link?.position).toBe('body');
+        expect(brief.client_link?.anchor_text).toBe('this Tucson plumbing crew');
+      } else {
+        // No body link in the plan entry means no client_link key at all: a
+        // missing entry and the renderer-owned footer placement both map to
+        // nothing.
+        expect(brief.client_link).toBeUndefined();
+      }
     }
   });
 

@@ -1,0 +1,41 @@
+{
+  "_schema_version": "1.1.0",
+  "_deploy_run_id": "run-site-1",
+  "_deployer_skill_version": "1.0.0",
+  "_wrangler_version": "4.54.0",
+  "_deploy_log_parser_version": "1.0.0",
+  "site_id": "site-1",
+  "network_id": "shutdown-proof-v2-2026-q2",
+  "dry_run": false,
+  "cf_hosting_label": "pool-a",
+  "cf_account_id": "acc-1",
+  "cf_account_id_env": "CF_TEST_ACCOUNT_ID",
+  "cf_api_token_env": "CF_TEST_API_TOKEN",
+  "hosting_platform": "cloudflare_workers",
+  "cf_pages_project_name": null,
+  "cf_worker_name": "shutdown-proof-v2-2026-q2-site-1-w1",
+  "_deployment_id": "fixture-site-1",
+  "cf_pages_preview_url": null,
+  "domain": "proof-v2-1.example.test",
+  "live_url": "https://proof-v2-1.example.test/",
+  "_deployed_dist_tree_hash": "abdadf344efe3e2341971906f73b48360779aa5286f06819d80734e2b6f61d85",
+  "_deployed_build_record_hash": null,
+  "deploy_at_planned": null,
+  "deploy_at_actual": "2026-05-09T12:00:00.000Z",
+  "quota_check": {
+    "project_count": 0,
+    "hard_limit": 0,
+    "warn_threshold_pct": 0,
+    "warning": null
+  },
+  "liveness_check": {
+    "skipped": false,
+    "attempts": 1,
+    "status_code": 200,
+    "url": "https://proof-v2-1.example.test/",
+    "title": "Home - proof-v2-1.example.test",
+    "duration_seconds": 0.25
+  },
+  "wrangler_invocations": [],
+  "iso_timestamp": "2026-05-09T12:00:00.000Z"
+}

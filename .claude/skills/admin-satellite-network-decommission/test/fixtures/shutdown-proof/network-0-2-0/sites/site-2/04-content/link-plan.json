@@ -1,0 +1,44 @@
+{
+  "schema_version": "0.2.0",
+  "site_id": "site-2",
+  "mode": "production",
+  "generated_at": "2026-05-05T00:00:00.000Z",
+  "client_url": "https://client.example/",
+  "site_placement": "home",
+  "total_pages": 3,
+  "anchor_summary": {
+    "branded": 0,
+    "partial_match": 1,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "partial_match",
+        "anchor_text": "plumbing",
+        "position": "body",
+        "body_link_planning": {
+          "target_slug": "home",
+          "suggested_anchor": "plumbing",
+          "suggested_anchor_type": "partial_match",
+          "context_hint": "Place in the homepage body only."
+        }
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "services",
+      "page_kind": "service",
+      "cross_links": []
+    },
+    {
+      "slug": "contact",
+      "page_kind": "contact",
+      "cross_links": []
+    }
+  ]
+}

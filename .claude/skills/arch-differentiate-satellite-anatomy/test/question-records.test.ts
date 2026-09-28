@@ -194,6 +194,26 @@ describe('question records', () => {
     expect(excludedError.code).toBe('PAGE_RECORD_GROUP_CAPACITY');
   });
 
+  test('a drawn question in an undrawn group swaps for an undrawn covered record', () => {
+    const sitemap = generateSitemap(mutatedQuestionsInput('uncovered-draw', (questions) => {
+      for (const question of questions.slice(30)) question.group = 'Uncovered Group';
+    }));
+    const records = readJson<{ questions: QuestionRecord[] }>(path.join(qaDir, 'qa-questions.json')).questions;
+    const bySlug = new Map(records.map((record) => [record.slug, record]));
+    const clusters = sitemap.pages.filter((page) => page.page_kind === 'topic_cluster');
+    const questionPages = sitemap.pages.filter((page) => page.page_kind === 'question_detail');
+    expect(questionPages.length).toBeGreaterThan(0);
+    for (const page of questionPages) {
+      const record = bySlug.get(page.slug);
+      expect(record).toBeDefined();
+      expect(page.question_text).toBe(record!.question);
+      const parent = clusters.find((cluster) => cluster.url_path === page.parent_url_path);
+      expect(parent).toBeDefined();
+      expect(parent!.topic_slug).toBe(slugifyGroup(record!.group));
+    }
+    expect(questionPages.some((page) => bySlug.get(page.slug)!.group === 'Uncovered Group')).toBe(false);
+  });
+
   test('partner_business sitemap bytes are unchanged', () => {
     const input = {
       site_type: 'partner_business' as const,

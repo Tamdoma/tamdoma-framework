@@ -185,13 +185,19 @@ test('page-evidence schema rejects an applied_ideas entry without idea_id', () =
   expect(validateEvidence(invalid)).toBe(false);
 });
 
-test('page-brief schema accepts optional qa_client_cta on the client-link slot', () => {
+test('page-brief schema accepts a brief without a client_link and rejects qa_client_cta', () => {
+  const noLink = structuredClone(VALID_BRIEF) as Record<string, unknown>;
+  delete noLink.client_link;
+  expect(validateBrief(noLink), JSON.stringify(validateBrief.errors)).toBe(true);
   const withFlag = structuredClone(VALID_BRIEF);
   withFlag.client_link = { ...withFlag.client_link, qa_client_cta: true };
-  expect(validateBrief(withFlag), JSON.stringify(validateBrief.errors)).toBe(true);
-  const badFlag = structuredClone(VALID_BRIEF);
-  badFlag.client_link = { ...badFlag.client_link, qa_client_cta: 'yes' };
-  expect(validateBrief(badFlag)).toBe(false);
+  expect(validateBrief(withFlag)).toBe(false);
+});
+
+test('page-evidence schema accepts the optional client_anchor_text override', () => {
+  const withAnchor = { ...VALID_EVIDENCE, client_anchor_text: 'this Tucson plumbing crew' };
+  expect(validateEvidence(withAnchor), JSON.stringify(validateEvidence.errors)).toBe(true);
+  expect(validateEvidence({ ...VALID_EVIDENCE, client_anchor_text: '' })).toBe(false);
 });
 
 const VALID_REFUSAL = {

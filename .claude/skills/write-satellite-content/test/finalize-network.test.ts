@@ -160,22 +160,17 @@ function writeSitemap(repo: RepoFixture, siteId: string, sitePages: PageSpec[]):
 
 function writeLinkPlan(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
   writeJson(path.join(repo.artifact, siteId, '04-content/link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
     client_url: 'https://client.example/',
+    site_placement: 'home',
     total_pages: sitePages.length,
-    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
     pages: sitePages.map((p) => ({
       slug: p.slug,
       page_kind: p.page_kind,
-      client_link: {
-        url: 'https://client.example/',
-        anchor_type: 'branded',
-        anchor_text: 'Client Home',
-        position: 'footer'
-      },
       cross_links: []
     }))
   });
@@ -251,12 +246,20 @@ function writeEvidence(
   });
 }
 
+const CLIENT_LINK = {
+  url: 'https://client.example/',
+  anchor_type: 'branded',
+  anchor_text: 'Client Home',
+  position: 'body'
+};
+
 function writeBrief(
   repo: RepoFixture,
   siteId: string,
   slug: string,
   kind: string,
-  update: Record<string, unknown> | null = null
+  update: Record<string, unknown> | null = null,
+  clientLink: Record<string, unknown> | null = CLIENT_LINK
 ): void {
   writeJson(path.join(repo.artifact, siteId, '04-content/briefs', slug + '.json'), {
     _schema_version: '1.0.0',
@@ -266,12 +269,7 @@ function writeBrief(
     url_path: '/' + slug,
     title: slug,
     schema_payload_path: '02-schema/schema.json',
-    client_link: {
-      url: 'https://client.example/',
-      anchor_type: 'branded',
-      anchor_text: 'Client Home',
-      position: 'footer'
-    },
+    ...(clientLink === null ? {} : { client_link: clientLink }),
     dilutors: [],
     proper_noun_allowlist: [],
     banned_tokens: [],
@@ -436,8 +434,8 @@ describe('finalize-network', () => {
       'page-01': [],
       'page-02': [{ url: 'https://d.example/guide', title: 'Permit Guide' }]
     });
-    const body = BODY + '\n<footer><a href="https://client.example/">Client Home</a></footer>\n';
-    const dilutorBody = BODY + '\nSee [the permit checklist](https://d.example/guide) before filing.\n\n<footer><a href="https://client.example/">Client Home</a></footer>\n';
+    const body = BODY + '\nSee [Client Home](https://client.example/) for service.\n';
+    const dilutorBody = BODY + '\nSee [the permit checklist](https://d.example/guide) before filing.\n\nSee [Client Home](https://client.example/) for service.\n';
     writePage(repo, 'site-1', 'page-01', 'article', body);
     writePage(repo, 'site-1', 'page-02', 'blog_post', dilutorBody);
     writeBrief(repo, 'site-1', 'page-01', 'article');
@@ -526,7 +524,7 @@ describe('finalize-network', () => {
     writeDilutors(repo, 'site-1', { 'page-01': [], 'page-02': [] });
     // page-01: assembly left the client link out and recorded the refusal.
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
-    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\n<footer><a href="https://client.example/">Client Home</a></footer>\n');
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nSee [Client Home](https://client.example/) for service.\n');
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeBrief(repo, 'site-1', 'page-02', 'article');
     writeEvidence(repo, 'site-1', 'page-01', {
@@ -555,6 +553,38 @@ describe('finalize-network', () => {
     expect(p2.links.some((l) => l.kind === 'client' && l.target_url === 'https://client.example/')).toBe(true);
     const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as { refusals: { page_slug: string }[] };
     expect(refusals.refusals.map((entry) => entry.page_slug)).toEqual(['page-01']);
+  });
+
+  test('D7 the manifest records the emitted phrased anchor text, never the planning suggestion', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    // The writer phrased the partial_match anchor: the assembled body carries
+    // the phrased text, which differs from both the page title and the brief's
+    // planned anchor_text.
+    const PHRASED = 'this Tucson plumbing crew';
+    writePage(repo, 'site-1', 'page-01', 'article', BODY + '\nSee [' + PHRASED + '](https://client.example/) for service.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article', null, { ...CLIENT_LINK, anchor_type: 'partial_match' });
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+    const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
+    const planBytesBefore = fs.readFileSync(planPath);
+
+    const r = runFinalize(repo);
+    expectOk(r);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: { kind: string; anchor_text: string; target_url: string }[] }[];
+    };
+    const p1 = manifest.pages.find((p) => p.slug === 'page-01')!;
+    const clientLinks = p1.links.filter((l) => l.kind === 'client');
+    expect(clientLinks).toEqual([
+      { kind: 'client', anchor_text: PHRASED, anchor_type: 'partial_match', target_url: 'https://client.example/', position: 'body' }
+    ]);
+    expect(fs.readFileSync(planPath)).toEqual(planBytesBefore);
   });
 
   test('AC6.2 skips a site with no page evidence and writes nothing for it', () => {
@@ -621,10 +651,14 @@ describe('finalize-network', () => {
     });
     writeContentManifest(repo, []);
 
+    const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
+    const planBytesBefore = fs.readFileSync(planPath);
     const r = runFinalize(repo);
     expectOk(r);
+    // The plan file is read-only for this stage: bytes are identical before
+    // and after finalize, swaps included.
+    expect(fs.readFileSync(planPath)).toEqual(planBytesBefore);
     const dilutorsPath = path.join(contentDir(repo, 'site-1'), 'dilutors.json');
-    const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
     const dilutors = JSON.parse(fs.readFileSync(dilutorsPath, 'utf8')) as { pages: { slug: string; dilutors: { url: string }[] }[] };
     for (const page of dilutors.pages) {
       expect(page.dilutors.map((d) => d.url)).toEqual([NEW_A]);

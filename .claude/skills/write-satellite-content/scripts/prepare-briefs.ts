@@ -119,7 +119,7 @@ interface SitemapDoc {
 interface LinkPlanPageEntry {
   slug: string;
   page_kind: string;
-  client_link: {
+  client_link?: {
     url: string;
     anchor_type: string;
     anchor_text: string;
@@ -131,14 +131,15 @@ interface LinkPlanPageEntry {
       context_hint: string;
     };
   };
-  qa_client_cta?: boolean;
 }
 
 interface LinkPlanDoc {
   client_url?: string;
-  // Recorded by one-client-link when the plan names a planned top-N page;
-  // absent means no page is planned (QK-O1 closed default).
+  // Recorded by the plan when a rank site names its planned top-N page;
+  // absent means no page is planned (QK-O1 closed default). 0.2.0 plans
+  // name the same page `rank_topn_slug`.
   planned_topn_slug?: string | null;
+  rank_topn_slug?: string;
   pages: LinkPlanPageEntry[];
 }
 
@@ -184,7 +185,6 @@ interface SiteInputs {
   allowlist: string[];
   bannedTokens: string[];
   suppliedFacts: SuppliedFacts | undefined;
-  clientName: string;
   clientUrl: string;
   plannedTopnSlug: string | null;
 }
@@ -222,9 +222,10 @@ function siteInputs(
     allowlist,
     bannedTokens,
     suppliedFacts,
-    clientName: dossier.client.name,
     clientUrl: linkPlan.client_url ?? dossier.client.website,
-    plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string' ? linkPlan.planned_topn_slug : null,
+    plannedTopnSlug: typeof linkPlan.planned_topn_slug === 'string'
+      ? linkPlan.planned_topn_slug
+      : (typeof linkPlan.rank_topn_slug === 'string' ? linkPlan.rank_topn_slug : null),
   };
 }
 
@@ -256,21 +257,22 @@ interface BriefClientLink {
   url: string;
   anchor_type: string;
   anchor_text: string;
-  position: 'footer' | 'body';
-  qa_client_cta?: boolean;
+  position: 'body';
 }
 
-function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink {
-  const entry = inputs.linkPlanBySlug.get(slug);
-  if (entry === undefined) {
-    return { url: inputs.clientUrl, anchor_type: 'branded', anchor_text: inputs.clientName, position: 'footer' };
+// Briefs carry a client link only for body placements (home homepage, rank
+// top-N page); footer-site links belong to the renderer and a missing plan
+// entry means no link.
+function clientLinkFor(inputs: SiteInputs, slug: string): BriefClientLink | null {
+  const link = inputs.linkPlanBySlug.get(slug)?.client_link;
+  if (link === undefined || link.position !== 'body') {
+    return null;
   }
   return {
-    url: entry.client_link.url,
-    anchor_type: entry.client_link.anchor_type,
-    anchor_text: entry.client_link.anchor_text,
-    position: entry.client_link.position,
-    ...(entry.qa_client_cta === undefined ? {} : { qa_client_cta: entry.qa_client_cta }),
+    url: link.url,
+    anchor_type: link.anchor_type,
+    anchor_text: link.anchor_text,
+    position: 'body',
   };
 }
 
@@ -694,6 +696,7 @@ function briefJson(
   fields: BriefFields,
   update: Record<string, unknown> | null
 ): string {
+  const clientLink = clientLinkFor(inputs, fields.slug);
   const brief: Record<string, unknown> = {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -703,14 +706,15 @@ function briefJson(
     title: fields.title,
     ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
-    client_link: clientLinkFor(inputs, fields.slug),
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
     proper_noun_allowlist: inputs.allowlist,
     banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
+    client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
     editorial_identity: inputs.persona.editorial_identity,
     ...(inputs.suppliedFacts === undefined ? {} : { supplied_facts: inputs.suppliedFacts }),
+    ...(clientLink === null ? {} : { client_link: clientLink }),
     ...(update === null ? {} : { update }),
   };
   if (!validateBriefSchema(brief)) {

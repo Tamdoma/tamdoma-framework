@@ -1,0 +1,55 @@
+{
+  "schema_version": "0.2.0",
+  "site_id": "site-1",
+  "mode": "production",
+  "generated_at": "2026-05-05T00:00:00.000Z",
+  "client_url": "https://client.example/",
+  "site_placement": "footer",
+  "total_pages": 4,
+  "anchor_summary": {
+    "branded": 1,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Example",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "services",
+      "page_kind": "service",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Example",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "contact",
+      "page_kind": "contact",
+      "client_link": {
+        "url": "https://client.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Client Example",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "new-article",
+      "page_kind": "article",
+      "cross_links": []
+    }
+  ]
+}

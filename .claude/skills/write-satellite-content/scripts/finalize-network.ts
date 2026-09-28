@@ -43,6 +43,7 @@ import {
   type DilutorSwap,
   type LinkPlanFile,
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
+
 import {
   bodyLinks,
   pageBodySha256,
@@ -192,16 +193,16 @@ function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: Li
   if (kind === undefined) fail('PAGE_KIND_MISSING: ' + siteId + '/' + slug);
   const clientLink = brief?.client_link ?? planPage?.client_link;
   const links: ManifestLink[] = [];
-  // Assembly's rule: a draft refusal whose planned_target_url is the client
-  // link means the link was deliberately left out of the body; the manifest
-  // must not list it or verify re-flags it as link_target_missing.
-  const clientRefused = (evidence.refusals ?? []).some(
-    (refusal) => clientLink !== undefined && refusal.planned_target_url === clientLink.url
-  );
-  if (clientLink !== undefined && !clientRefused) {
+  // The manifest records the anchor text actually emitted in the assembled
+  // page body, never the planning suggestion: a phrased partial link and a
+  // refused or absent link both resolve from what landed on the page.
+  const emitted = clientLink === undefined
+    ? undefined
+    : bodyLinks(doc.body).find((link) => link.target_url === clientLink.url);
+  if (clientLink !== undefined && emitted !== undefined) {
     links.push({
       kind: 'client',
-      anchor_text: clientLink.anchor_text,
+      anchor_text: emitted.anchor_text,
       anchor_type: clientLink.anchor_type,
       target_url: clientLink.url,
       position: clientLink.position,
@@ -403,8 +404,9 @@ async function main(): Promise<void> {
       if (plan === null || dilutorsDoc === null) {
         fail('PLAN_FILES_MISSING: ' + siteId + ': choice swaps need link-plan.json and dilutors.json');
       }
+      // link-plan.json is never rewritten by this stage: swap results touch
+      // dilutors.json only, so the plan file stays byte-identical.
       const swapped = applyDilutorSwaps(plan, dilutorsDoc, outcomes.swaps);
-      atomicWriteIfChanged(linkPlanPath, JSON.stringify(swapped.linkPlan, null, 2) + '\n');
       atomicWriteIfChanged(dilutorsPath, JSON.stringify(swapped.dilutors, null, 2) + '\n');
     }
 

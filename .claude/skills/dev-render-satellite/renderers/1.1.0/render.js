@@ -11094,17 +11094,11 @@ function schemeValue(scheme, reference, field) {
   const value = reference.split(".").reduce((current, segment) => asMap(current, field)[segment], scheme);
   return asString(value, `${field}.${reference}`);
 }
-function assertSupersetKeys(map, expected, field) {
-  const missing = expected.filter((key) => !(key in map));
-  if (missing.length > 0) {
-    throw new Error(`Expected ${field} keys to include ${expected.join(",")}; missing ${missing.join(",")}`);
-  }
-}
-function parseScheme(root, schemeName, strictSurfaces) {
+function parseScheme(root, schemeName) {
   const scheme = asMap(root[schemeName], `semantic.colors.${schemeName}`);
   const surfaces = asMap(scheme.surface, `semantic.colors.${schemeName}.surface`);
   const roleMap = asMap(scheme.surface_foreground, `semantic.colors.${schemeName}.surface_foreground`);
-  (strictSurfaces ? assertExactKeys : assertSupersetKeys)(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
+  assertExactKeys(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
   assertExactKeys(roleMap, surfaceRoles, `semantic.colors.${schemeName}.surface_foreground`);
   const tokens = {
     scheme: schemeName,
@@ -11125,9 +11119,6 @@ function parseScheme(root, schemeName, strictSurfaces) {
   return tokens;
 }
 function parseContrastTokens(value) {
-  return parseTokensWithSurfaceRule(value, true);
-}
-function parseTokensWithSurfaceRule(value, strictSurfaces) {
   const root = asMap(value, "tokens.yaml");
   const meta = asMap(root.meta, "meta");
   const mode = themeMode(meta.theme_mode);
@@ -11135,7 +11126,7 @@ function parseTokensWithSurfaceRule(value, strictSurfaces) {
   const requiredSchemes = mode === "both" ? ["light", "dark"] : [mode];
   return {
     themeMode: mode,
-    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme, strictSurfaces)]))
+    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme)]))
   };
 }
 function channel(value) {
@@ -11223,7 +11214,6 @@ var surfaceRoles, textRoles, SATELLITE_CONTRAST_MARGIN = 0.5, textPairRows = (su
   { state: "rest", use: "inverse", foreground: "text.inverse", background: `surface.${surface}`, min: 4.5 }
 ]), SATELLITE_COLOUR_PAIRS;
 var init_contrast_core = __esm(() => {
-  init_semantic_carrier_contract();
   init_semantic_carrier_contract();
   surfaceRoles = [...SEMANTIC_SURFACE_ROLES];
   textRoles = [...SEMANTIC_TEXT_ROLES];
@@ -17076,19 +17066,6 @@ function halt2(code, message) {
 function bodyWithoutCode(body) {
   return body.replace(FENCE_RE, "").replace(CODE_SPAN_RE, "");
 }
-function extractAuthoredFooter(body, urlPath) {
-  const match = body.match(AUTHORED_FOOTER_RE);
-  if (!match)
-    return { body, authoredLink: null };
-  const inner = match[1] ?? "";
-  const anchorMatch = inner.match(AUTHORED_ANCHOR_RE);
-  const authoredLink = anchorMatch ? { url: anchorMatch[1], text: anchorMatch[2].replace(/<[^>]+>/g, "").trim() } : null;
-  const stripped = inner.replace(AUTHORED_ANCHOR_RE, "");
-  if (/<[a-zA-Z]/.test(stripped)) {
-    halt2("RAW_HTML_IN_PAGE", "page " + urlPath + ": authored footer contains markup beyond a single <a>");
-  }
-  return { body: body.slice(0, match.index).trimEnd(), authoredLink };
-}
 function assertNoRawHtml(body, urlPath) {
   const scan = bodyWithoutCode(body);
   for (const match of scan.matchAll(RAW_TAG_RE)) {
@@ -17171,9 +17148,8 @@ function contentModule(ctx, _source, bodyHtml) {
   }
   return '<div class="layout-single">' + bodyHtml + "</div>";
 }
-function footerModule(ctx, authoredLink) {
-  const clientLink = ctx.clientLink;
-  const link = clientLink ?? authoredLink;
+function footerModule(ctx) {
+  const link = ctx.clientLink;
   const linkHtml = link ? '<p><a class="text-role-link" href="' + escAttr(link.url) + '">' + esc(link.text.length > 0 ? link.text : link.url) + "</a></p>" : "";
   const copyright = '<p class="text-role-muted">&copy; ' + esc(ctx.businessName) + "</p>";
   if (ctx.assignment.footer === "grid") {
@@ -17191,11 +17167,10 @@ function canonicalUrl(siteUrl, urlPath) {
   return siteUrl + urlPath;
 }
 function renderPage(ctx, source, titleByPath) {
-  const extracted = extractAuthoredFooter(source.bodyMarkdown, source.urlPath);
-  assertNoRawHtml(extracted.body, source.urlPath);
-  const bodyHtml = markdownBodyToHtml(extracted.body);
+  assertNoRawHtml(source.bodyMarkdown, source.urlPath);
+  const bodyHtml = markdownBodyToHtml(source.bodyMarkdown);
   const head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' + "<title>" + esc(source.title) + " | " + esc(ctx.businessName) + "</title>" + '<meta name="description" content="' + escAttr(source.metaDescription) + '">' + '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' + '<link rel="icon" type="image/svg+xml" href="' + escAttr(ctx.assets.logo) + '">' + '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' + '<meta property="og:title" content="' + escAttr(source.title) + '">' + '<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' + '<meta property="og:url" content="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' + '<meta property="og:image" content="' + escAttr(ctx.siteUrl + ctx.assets.ogCard) + '">' + jsonLdBlock(source.schemaGraph);
-  const html = '<!doctype html><html lang="en"><head>' + head + "</head>" + '<body class="bg-surface-base">' + '<a class="skip-link text-role-link" href="#main">Skip to content</a>' + headerModule(ctx) + heroModule(ctx, source) + '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + "</main>" + footerModule(ctx, extracted.authoredLink) + "</body></html>";
+  const html = '<!doctype html><html lang="en"><head>' + head + "</head>" + '<body class="bg-surface-base">' + '<a class="skip-link text-role-link" href="#main">Skip to content</a>' + headerModule(ctx) + heroModule(ctx, source) + '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + "</main>" + footerModule(ctx) + "</body></html>";
   return {
     page: {
       urlPath: source.urlPath,
@@ -17203,8 +17178,7 @@ function renderPage(ctx, source, titleByPath) {
       metaDescription: source.metaDescription,
       pageKind: source.pageKind,
       html
-    },
-    authoredLink: extracted.authoredLink
+    }
   };
 }
 function render404(ctx) {
@@ -17220,7 +17194,7 @@ function render404(ctx) {
   };
   return renderPage(ctx, source, new Map).page;
 }
-var RenderPageHalt, AUTHORED_FOOTER_RE, AUTHORED_ANCHOR_RE, FENCE_RE, CODE_SPAN_RE, RAW_TAG_RE;
+var RenderPageHalt, FENCE_RE, CODE_SPAN_RE, RAW_TAG_RE;
 var init_render_page = __esm(() => {
   init_markdown_it();
   RenderPageHalt = class RenderPageHalt extends Error {
@@ -17231,8 +17205,6 @@ var init_render_page = __esm(() => {
       this.name = "RenderPageHalt";
     }
   };
-  AUTHORED_FOOTER_RE = /<footer[^>]*>([\s\S]*?)<\/footer>\s*$/;
-  AUTHORED_ANCHOR_RE = /<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
   FENCE_RE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1/g;
   CODE_SPAN_RE = /`+[^`]*`+/g;
   RAW_TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g;
@@ -17468,14 +17440,11 @@ function loadSiteInputs(siteRoot, siteId, siteUrl, seed) {
   if (!isRecord4(schemaPages))
     halt4(siteId, "INPUT_MISSING", "schema.json has no pages map");
   let clientLink = null;
-  if (isRecord4(linkPlan) && Array.isArray(linkPlan.pages)) {
+  if (isRecord4(linkPlan) && linkPlan.site_placement === "footer" && Array.isArray(linkPlan.pages)) {
     for (const entry of linkPlan.pages) {
       const cl = isRecord4(entry) ? entry.client_link : null;
-      if (isRecord4(cl) && cl.position === "footer" && typeof cl.url === "string") {
-        clientLink = {
-          url: cl.url,
-          text: new URL(cl.url).hostname.replace(/^www\./, "")
-        };
+      if (isRecord4(cl) && cl.position === "footer" && typeof cl.url === "string" && typeof cl.anchor_text === "string") {
+        clientLink = { url: cl.url, text: cl.anchor_text };
         break;
       }
     }

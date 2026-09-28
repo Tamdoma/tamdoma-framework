@@ -30,7 +30,7 @@ Output structure:
 2. `verdict`: careful, evidence-light summary. For the client page, state `ranking.criterion`, its direction, and the client's evidence value as the reason for first place.
 3. `pros-cons`: balanced bullets without fake firsthand claims.
 4. Optional `pricing-note`: include only supplied pricing context.
-5. `comparison-summary`: compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the planned anchor fits.
+5. `comparison-summary`: compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
 6. `cta`: next-step language.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside footer-like copy.

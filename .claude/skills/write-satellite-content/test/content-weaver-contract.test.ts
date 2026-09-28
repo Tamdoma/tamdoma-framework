@@ -23,6 +23,7 @@ const {
   probeRefusalFromResponse,
   detectDrift,
   derivePageSeed,
+  effectiveClientAnchor,
   injectClientLink,
   nextFailedContentDir,
   normalizeSuppliedFacts,
@@ -224,28 +225,38 @@ assertTest("client links use sentinel-or-refuse contract", () => {
   assert.throws(() => injectClientLink(`${BODY_LINK_SENTINEL} and ${BODY_LINK_SENTINEL}`, page), /MULTIPLE_BODY_LINK_HOSTS_EMITTED/);
 });
 
-assertTest("footer client links emit explicit context-escaped anchors", () => {
-  const page = {
+assertTest("pages without a body client link emit nothing and never append a footer", () => {
+  const unlinked = injectClientLink(`Home body ${BODY_LINK_SENTINEL}.`, {
+    slug: "home",
+    page_kind: "home",
+    cross_links: []
+  });
+  assert.deepEqual(unlinked, { body: `Home body ${BODY_LINK_SENTINEL}.`, refusal: null });
+  // A footer-position link is renderer-owned (0.2.0 site_placement); the
+  // writer emits nothing for it, so no authored <footer> is ever appended.
+  const footerPlaced = injectClientLink("Home body.", {
     slug: "home",
     page_kind: "home",
     client_link: {
-      url: `https://client.example/path?amp=1&quote="double"&apostrophe='single'&angle=<tag>`,
+      url: `https://client.example/path?amp=1&quote="double"`,
       anchor_type: "branded",
-      anchor_text: `Client & <Best> "Quoted" 'Apostrophe'`,
+      anchor_text: `Client & <Best> "Quoted"`,
       position: "footer"
     },
     cross_links: []
-  };
-  const placed = injectClientLink("Home body.", page);
-  assert.equal(placed.refusal, null);
-  assert.equal(
-    placed.body,
-    `Home body.\n\n<footer><a href="https://client.example/path?amp=1&amp;quote=&quot;double&quot;&amp;apostrophe=&#39;single&#39;&amp;angle=&lt;tag&gt;">Client &amp; &lt;Best&gt; "Quoted" 'Apostrophe'</a></footer>\n`
-  );
-  assert.equal(placed.body.includes("[Client"), false);
+  });
+  assert.deepEqual(footerPlaced, { body: "Home body.", refusal: null });
 });
 
-assertTest("client-link source parity requires the exact injected form", () => {
+assertTest("effectiveClientAnchor returns phrased draft text only for partial_match", () => {
+  const partial = { url: "https://client.example", anchor_type: "partial_match", anchor_text: "planned anchor", position: "body" as const };
+  const branded = { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" as const };
+  assert.equal(effectiveClientAnchor(partial, "phrased anchor text"), "phrased anchor text");
+  assert.equal(effectiveClientAnchor(partial), "planned anchor");
+  assert.equal(effectiveClientAnchor(branded, "phrased anchor text"), "Client");
+});
+
+assertTest("client-link source parity covers body links, phrased text, and skips link-less pages", () => {
   const footerPage = {
     slug: "home",
     page_kind: "home",
@@ -258,12 +269,20 @@ assertTest("client-link source parity requires the exact injected form", () => {
     client_link: { url: "https://client.example/service", anchor_type: "partial_match", anchor_text: "Client service", position: "body" },
     cross_links: []
   };
-  const footerSource = injectClientLink("Home body.", footerPage).body;
+  const unlinkedPage = { slug: "about", page_kind: "about", cross_links: [] };
   const bodySource = injectClientLink(`Service body ${BODY_LINK_SENTINEL}.`, bodyPage).body;
-  assertClientLinkSourceParity([footerPage, bodyPage], { home: footerSource, service: bodySource }, []);
+  assertClientLinkSourceParity([footerPage, bodyPage, unlinkedPage], { home: "Home body.", service: bodySource, about: "About body." }, []);
+  // Parity compares against the phrased draft text when the evidence draft
+  // carries one for a partial_match link.
+  const phrasedSource = "Service body [phrased crew anchor](https://client.example/service).";
   assert.throws(
-    () => assertClientLinkSourceParity([footerPage], { home: "https://client.example/?a=1&b=2" }, []),
-    /CLIENT_LINK_SOURCE_MISMATCH: home/
+    () => assertClientLinkSourceParity([bodyPage], { service: phrasedSource }, []),
+    /CLIENT_LINK_SOURCE_MISMATCH: service/
+  );
+  assertClientLinkSourceParity([bodyPage], { service: phrasedSource }, [], { service: "phrased crew anchor" });
+  assert.throws(
+    () => assertClientLinkSourceParity([bodyPage], { service: "Service body without a host." }, []),
+    /CLIENT_LINK_SOURCE_MISMATCH: service/
   );
   assert.throws(
     () => assertClientLinkSourceParity([bodyPage], { service: `Service body ${BODY_LINK_SENTINEL}.` }, []),
@@ -281,32 +300,15 @@ assertTest("client-link source parity requires the exact injected form", () => {
   }]);
 });
 
-assertTest("local_qa cluster body links halt as link-plan regressions", () => {
-  assert.throws(() => injectClientLink("Topic cluster body.", {
-    slug: "airflow-basics",
-    page_kind: "topic_cluster",
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+assertTest("silently-dropped checks skip pages without a planned body link", () => {
+  const unlinkedPage = { slug: "about", page_kind: "about", cross_links: [] };
+  const footerPage = {
+    slug: "home",
+    page_kind: "home",
+    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "footer" },
     cross_links: []
-  }), /QA_BODY_LINK_PLAN_VIOLATION/);
-});
-
-assertTest("local_qa question body links require qa_client_cta marker", () => {
-  assert.throws(() => injectClientLink(`Answer body ${BODY_LINK_SENTINEL}.`, {
-    slug: "why-short-cycling",
-    page_kind: "question_detail",
-    qa_client_cta: false,
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-    cross_links: []
-  }), /QA_BODY_LINK_PLAN_VIOLATION/);
-  const placed = injectClientLink(`Answer body ${BODY_LINK_SENTINEL}.`, {
-    slug: "why-short-cycling",
-    page_kind: "question_detail",
-    qa_client_cta: true,
-    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-    cross_links: []
-  });
-  assert.equal(placed.refusal, null);
-  assert.match(placed.body, /\[Client\]\(https:\/\/client\.example\)/);
+  };
+  assertNoSilentlyDroppedClientLinks([unlinkedPage, footerPage], { about: [], home: [] }, []);
 });
 
 assertTest("10-page happy path places every planned body link with no refusals", () => {

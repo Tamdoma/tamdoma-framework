@@ -263,7 +263,7 @@ test('readSatelliteConfig keeps its existing error text', async () => {
   config.sites = [];
   writeJson(networkConfigPath(networkId), config);
   const message = await captureError(() => readSatelliteConfig(networkId));
-  expect(message.startsWith('HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: ' + networkConfigPath(networkId) + ': _schema_version=0.5.0: first failing path '), 'readSatelliteConfig error text must be unchanged, got: ' + message).toBe(true);
+  expect(message.startsWith('HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: ' + networkConfigPath(networkId) + ': _schema_version=0.6.0: first failing path '), 'readSatelliteConfig error text must be unchanged, got: ' + message).toBe(true);
 });
 
 afterAll(() => {

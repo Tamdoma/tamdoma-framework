@@ -55,6 +55,10 @@
       "type": "string",
       "minLength": 1
     },
+    "client_anchor_text": {
+      "type": "string",
+      "minLength": 1
+    },
     "refusals": {
       "type": "array",
       "items": { "$ref": "#/$defs/refusal" }

@@ -42,7 +42,7 @@ test('a config with package.size outside the enum halts naming the stamped versi
   (config.package as { size: number }).size = 7;
   const message = await haltMessage(config);
   expect(message.includes('SATELLITE_CONFIG_SCHEMA_MISMATCH'), 'halt should name the schema-mismatch code').toBe(true);
-  expect(message.includes('0.5.0'), 'halt should name the stamped schema version').toBe(true);
+  expect(message.includes('0.6.0'), 'halt should name the stamped schema version').toBe(true);
   expect(message.includes('/package/size'), 'halt should name the first failing path').toBe(true);
 });
 
@@ -90,7 +90,7 @@ test('the image-bootstrap-handoff-inputs command halts on a schema-invalid confi
   ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
   expect(result.status !== 0, 'the command should exit non-zero on a schema-invalid config').toBe(true);
   expect(result.stderr.includes('SATELLITE_CONFIG_SCHEMA_MISMATCH'), 'stderr should carry the halt text').toBe(true);
-  expect(result.stderr.includes('0.5.0'), 'stderr should name the stamped schema version').toBe(true);
+  expect(result.stderr.includes('0.6.0'), 'stderr should name the stamped schema version').toBe(true);
   expect(result.stderr.includes('/package/size'), 'stderr should name the first failing path').toBe(true);
 });
 

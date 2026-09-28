@@ -20,7 +20,7 @@ Output structure:
 2. `intro`: short context paragraph.
 3. `h2-sections`: three to five H2 sections with concrete advice.
 4. Optional `checklist`: use only when it helps the topic.
-5. `conclusion`: summarize the practical recommendation. Emit `[[BODY_LINK_HOST]]` here only when the anchor fits.
+5. `conclusion`: summarize the practical recommendation. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the anchor fits.
 6. `cta`: restrained next step.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — across separate editorial sections.

@@ -15,6 +15,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	statSync,
 	symlinkSync,
 	writeFileSync,
@@ -181,6 +182,159 @@ export function patchLocalQaAuthors(
 	}
 }
 
+interface SitemapPageEntry {
+	url_path: string;
+	slug: string;
+	page_kind: string;
+	display_title: string;
+}
+
+interface LinkPlanPageEntry {
+	slug: string;
+	client_link?: { position: string; url: string; anchor_text: string };
+}
+
+const yamlString = (value: string): string =>
+	`"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+
+/** url_path scalar out of a page's frontmatter block. */
+const fmUrlPath = (raw: string): string | undefined =>
+	raw
+		.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]
+		?.match(/^url_path:\s*(\S+)\s*$/m)?.[1];
+
+/** In-body block carrying the planned client link for home/rank placements. */
+const plannedLinkBlock = (
+	placement: string,
+	link: { url: string; anchor_text: string },
+): string =>
+	placement === "rank"
+		? `## ranked-list\n\n1. [${link.anchor_text}](${link.url})\n`
+		: `See [${link.anchor_text}](${link.url}).\n`;
+
+const isClientHost = (hostname: string, clientHost: string): boolean =>
+	hostname === clientHost || hostname.endsWith(`.${clientHost}`);
+
+/**
+ * Drop authored markup the renderer or audit rejects: trailing <footer>
+ * blocks (raw HTML halts RAW_HTML_IN_PAGE) and markdown links to the client
+ * host outside the planned route (check-link-payload counts them as
+ * extra_link). The planned body link is re-added by the caller.
+ */
+const stripAuthoredMarkup = (raw: string, clientHost: string): string => {
+	let out = raw.replace(/\s*<footer>[\s\S]*?<\/footer>\s*$/, "");
+	out = out.replace(
+		/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)[^)\n]*\)/g,
+		(match: string, text: string, href: string) =>
+			URL.canParse(href) && isClientHost(new URL(href).hostname, clientHost)
+				? text
+				: match,
+	);
+	return out.endsWith("\n") ? out : `${out}\n`;
+};
+
+/** Minimal deterministic covering body: valid weave frontmatter + link-free prose. */
+const synthesizePageBody = (
+	siteId: string,
+	page: SitemapPageEntry,
+	placement: string,
+	link: { url: string; anchor_text: string } | undefined,
+): string =>
+	[
+		"---",
+		"_schema_version: 2.0.0",
+		`_weave_run_id: fixture-weave-${siteId}`,
+		`_weaver_seed: ${sha256(`${siteId}|${page.slug}`).slice(0, 16)}`,
+		"_weaver_skill_version: 1.0.0",
+		`kind: ${page.page_kind}`,
+		`meta_description: ${yamlString(`${page.display_title}.`)}`,
+		"schema_payload_path: 02-schema/schema.json",
+		`slug: ${page.slug}`,
+		`title: ${yamlString(page.display_title)}`,
+		`url_path: ${page.url_path}`,
+		"---",
+		"",
+		`Fixture copy for ${page.display_title}.`,
+		link === undefined ? "" : `\n${plannedLinkBlock(placement, link)}`,
+		"",
+	].join("\n");
+
+/**
+ * Reconcile copied weave bodies with the fresh sitemap and link plan so the
+ * render inputs are consistent: every sitemap route gets a page, no page is
+ * orphaned (CONTENT_ORPHANED), authored footers and stray client links are
+ * stripped, and the plan's body-position client link is re-embedded on its
+ * planned route so check-link-payload finds exactly one anchor there.
+ */
+function reconcileSiteContent(ctx: RunRoot, siteIds: string[]): void {
+	for (const siteId of siteIds) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const pagesDir = join(siteRoot, "04-content", "pages");
+		mkdirSync(pagesDir, { recursive: true });
+		const sitemap = readJson<{ pages: SitemapPageEntry[] }>(
+			join(siteRoot, "03-ia", "sitemap.json"),
+		);
+		const linkPlanPath = join(siteRoot, "04-content", "link-plan.json");
+		const plan = existsSync(linkPlanPath)
+			? readJson<{
+					site_placement?: string;
+					client_url?: string;
+					pages?: LinkPlanPageEntry[];
+				}>(linkPlanPath)
+			: {};
+		const placement = plan.site_placement ?? "";
+		const clientHost =
+			typeof plan.client_url === "string" && URL.canParse(plan.client_url)
+				? new URL(plan.client_url).hostname
+				: "";
+		const plannedBody = new Map(
+			(plan.pages ?? [])
+				.filter(
+					(
+						page,
+					): page is LinkPlanPageEntry & {
+						client_link: NonNullable<LinkPlanPageEntry["client_link"]>;
+					} => page.client_link?.position === "body",
+				)
+				.map((page) => [page.slug, page.client_link] as const),
+		);
+		const covered = new Set(sitemap.pages.map((page) => page.url_path));
+		const kept = new Map<string, string>();
+		for (const name of readdirSync(pagesDir)
+			.filter((entry) => entry.endsWith(".md"))
+			.sort()) {
+			const file = join(pagesDir, name);
+			const raw = readFileSync(file, "utf8");
+			const urlPath = fmUrlPath(raw);
+			if (urlPath === undefined || !covered.has(urlPath)) {
+				rmSync(file);
+				continue;
+			}
+			kept.set(urlPath, name);
+			const stripped = stripAuthoredMarkup(raw, clientHost);
+			if (stripped !== raw) writeFileSync(file, stripped);
+		}
+		for (const page of sitemap.pages) {
+			const link = plannedBody.get(page.slug);
+			const name = kept.get(page.url_path);
+			if (name === undefined) {
+				writeFileSync(
+					join(pagesDir, `${page.slug}.md`),
+					synthesizePageBody(siteId, page, placement, link),
+				);
+				continue;
+			}
+			if (link !== undefined) {
+				const file = join(pagesDir, name);
+				writeFileSync(
+					file,
+					`${readFileSync(file, "utf8")}\n${plannedLinkBlock(placement, link)}`,
+				);
+			}
+		}
+	}
+}
+
 /** Build the fixture site inputs under ctx (init, providers, pools, plan, weave). */
 export async function buildFixtureSites(
 	ctx: RunRoot,
@@ -222,6 +376,7 @@ export async function buildFixtureSites(
 	await upstream.execPoolBuild(runCtx);
 	await upstream.execNetworkPlan(runCtx);
 	await upstream.execWeaveCopy(runCtx);
+	reconcileSiteContent(ctx, siteIds);
 	const config = readJson<Record<string, unknown>>(
 		join(ctx.controlRoot, "satellite-network-config.json"),
 	);

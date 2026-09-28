@@ -19,7 +19,7 @@ Output structure:
 1. `service-name`: H1 with service and city.
 2. `local-context`: mention supplied city/geography as context, not as a claimed office address.
 3. `service-description`: explain the service plainly.
-4. `benefits-list`: benefits tied to local needs. Emit `[[BODY_LINK_HOST]]` here only when topically natural.
+4. `benefits-list`: benefits tied to local needs. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and it is topically natural.
 5. Optional `nearby-areas`: include only provided service-area names.
 6. `cta`: modest local next step.
 

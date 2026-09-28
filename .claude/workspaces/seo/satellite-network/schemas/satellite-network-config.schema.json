@@ -11,7 +11,6 @@
     "client",
     "geography",
     "strategy",
-    "link_payload_config",
     "anchor_distribution",
     "cross_link_mode",
     "body_link_target_unsatisfied_policy",
@@ -36,7 +35,7 @@
   "properties": {
     "_schema_version": {
       "description": "Config schema version. A value other than this schema's const halts config loading; no upgrade step exists.",
-      "const": "0.5.0"
+      "const": "0.6.0"
     },
     "network_id": {
       "description": "Unique network slug: kebab-case, at least one hyphen, no double hyphen, ending in a time token such as 2026-q2 or 2026-03. Example: chicago-hvac-2026-q2.",
@@ -227,41 +226,6 @@
         }
       }
     },
-    "link_payload_config": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "body_link_rate_per_site",
-        "body_link_excluded_kinds"
-      ],
-      "properties": {
-        "body_link_rate_per_site": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "default": 0.4,
-          "description": "Share of total pages that should receive the single client link in body position; all remaining pages receive the single client link in footer position."
-        },
-        "body_link_excluded_kinds": {
-          "type": "array",
-          "default": [
-            "home",
-            "about",
-            "contact"
-          ],
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "qa_client_cta_density": {
-          "type": "number",
-          "minimum": 0.2,
-          "maximum": 0.4,
-          "description": "Share of local_qa question_detail pages that should receive the client CTA. Required when strategy.site_type_distribution.local_qa is at least 1."
-        }
-      }
-    },
     "anchor_distribution": {
       "type": "object",
       "additionalProperties": false,
@@ -277,25 +241,25 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.6
+          "default": 0.6316
         },
         "partial_match": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.25
+          "default": 0.2632
         },
         "naked": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.1
+          "default": 0.1052
         },
         "exact_match": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.05
+          "default": 0
         }
       }
     },
@@ -1189,43 +1153,6 @@
     }
   },
   "allOf": [
-    {
-      "if": {
-        "properties": {
-          "strategy": {
-            "properties": {
-              "site_type_distribution": {
-                "properties": {
-                  "local_qa": {
-                    "minimum": 1
-                  }
-                },
-                "required": [
-                  "local_qa"
-                ]
-              }
-            },
-            "required": [
-              "site_type_distribution"
-            ]
-          }
-        },
-        "required": [
-          "strategy"
-        ]
-      },
-      "then": {
-        "properties": {
-          "link_payload_config": {
-            "required": [
-              "body_link_rate_per_site",
-              "body_link_excluded_kinds",
-              "qa_client_cta_density"
-            ]
-          }
-        }
-      }
-    },
     {
       "if": {
         "properties": {

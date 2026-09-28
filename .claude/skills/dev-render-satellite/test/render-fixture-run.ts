@@ -172,7 +172,7 @@ async function writeToolEvidence(
 		"utf8",
 	);
 	const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? "light";
-	const schemes = themeMode === "both" ? ["light", "dark"] : ["light"];
+	const schemes = themeMode === "both" ? ["light", "dark"] : [themeMode];
 	const evidenceDir = join(ctx.runRoot, ".fixture-evidence", siteId);
 	mkdirSync(evidenceDir, { recursive: true });
 	writeJson(join(evidenceDir, "lighthouse.json"), {
@@ -265,7 +265,9 @@ async function runTwoVersionUpgrade(
 	const evidence = join(ctx.runRoot, ".fixture-evidence");
 	const siteRoot = siteRootOf(ctx, siteId);
 	const OLD = "0.9.0";
-	const CURRENT = "1.1.0";
+	const CURRENT = readJson<{ renderer_version: string }>(
+		join(ctx.runRoot, ".claude", "skills", "dev-render-satellite", "modules.json"),
+	).renderer_version;
 	injectRendererVersion(ctx.runRoot, CURRENT, OLD);
 	const outcome = (error: unknown): Record<string, unknown> => ({
 		ok: false,
@@ -317,7 +319,7 @@ async function runTwoVersionUpgrade(
 	const removed = await call(CURRENT);
 	writeJson(modulesPath, modules);
 	// Target version != file version without an upgrade: pin the record to
-	// 1.1.0 while the assignment still says 0.9.0; the render must halt.
+	// the current renderer while the assignment still says 0.9.0; the render must halt.
 	const recordPath = join(siteRoot, "07-build", "build-record.json");
 	const recordMut = readJson<Record<string, unknown>>(recordPath);
 	recordMut.renderer_version = CURRENT;
@@ -352,7 +354,7 @@ async function runTwoVersionUpgrade(
 	const noUpgradeOk =
 		noUpgrade.ok === false &&
 		noUpgradeMessage.includes("0.9.0") &&
-		noUpgradeMessage.includes("1.1.0");
+		noUpgradeMessage.includes(CURRENT);
 	return {
 		ok:
 			removedOk &&
@@ -403,12 +405,22 @@ async function main(): Promise<void> {
 		const assignment = Object.fromEntries(
 			pairs.split(",").map((pair) => pair.split("=") as [string, string]),
 		);
+		// The file must name the running renderer version or resolveVariantAssignment halts.
+		const currentVersion = readJson<{ renderer_version: string }>(
+			join(
+				ctx.runRoot,
+				".claude",
+				"skills",
+				"dev-render-satellite",
+				"modules.json",
+			),
+		).renderer_version;
 		writeJson(
 			join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),
 			{
 				_schema_version: "1.0.0",
 				site_id: siteId,
-				renderer_version: "1.1.0",
+				renderer_version: currentVersion,
 				source: "fixture",
 				slots: assignment,
 			},

@@ -53,14 +53,20 @@ import {
   type SitemapPage
 } from './schema-mapper';
 import {
+  ANCHOR_ORDER,
+  allocateDilutors,
   allocateSiteLinks,
   applyDilutorSwaps,
+  hashOrder,
+  largestRemainder,
   type AnchorDistribution,
   type AnchorSummary,
+  type AnchorType,
   type DilutorSwap,
   type DilutorsFile,
   type FrozenCitation,
-  type LinkPlanFile
+  type LinkPlanFile,
+  type SitePlacement
 } from './link-allocator';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
@@ -101,11 +107,6 @@ interface PlanConfigFull extends PlanConfig {
   sites: Array<PlanConfig['sites'][number] & { entity_intake?: EntityIntake }>;
   anchor_distribution: AnchorDistribution;
   dilutor_count_range: { min: number; max: number };
-  link_payload_config: {
-    body_link_rate_per_site?: number;
-    body_link_excluded_kinds?: string[];
-    qa_client_cta_density?: number;
-  };
 }
 
 const sitemapSkillData = join(
@@ -241,7 +242,7 @@ function collectSwaps(ideas: CycleIdea[]): DilutorSwap[] {
 }
 
 interface PeerPlanState {
-  drawnPageCount: number;
+  sitemap: Sitemap;
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
   identityId: string | null;
@@ -282,21 +283,10 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
   const sitemap = readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING');
   const linkPlan = readJsonFile<LinkPlanFile>(linkPlanPath, 'PLAN_PEER_INPUT_MISSING');
-  // Peer's appended pages never entered the network anchor quota; recover its
-  // drawn counts by dropping the pages its planned slugs account for.
-  const appendedSlugs = new Set(
-    effectiveIdeas(ledger, siteId)
-      .filter((entry) => entry.idea.kind === 'new_article' && entry.planned_slug !== null)
-      .map((entry) => entry.planned_slug as string)
-  );
-  const drawnAnchors: AnchorSummary = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
-  for (const page of linkPlan.pages) {
-    if (appendedSlugs.has(page.slug)) continue;
-    drawnAnchors[page.client_link.anchor_type] += 1;
-  }
+  // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
   return {
-    drawnPageCount: sitemap.pages.length - appendedSlugs.size,
-    drawnAnchors,
+    sitemap,
+    drawnAnchors: linkPlan.anchor_summary,
     personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
     identityId: persona.editorial_identity?.identity_id ?? null
   };
@@ -419,7 +409,7 @@ function checkDrift(
       // re-applied dilutor_refresh compares equal; verified_at is excluded
       // because it is a stamping field.
       const snapNormalized = applyDilutorSwaps(
-        { schema_version: '0.1.0', site_id: siteId, mode: 'production', generated_at: '', client_url: '', total_pages: 1, anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, pages: [] },
+        { schema_version: '0.2.0', site_id: siteId, site_placement: 'home', mode: 'production', generated_at: '', client_url: '', total_pages: 1, anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, pages: [] },
         snapFile,
         swaps
       ).dilutors;
@@ -448,6 +438,120 @@ async function appendPlanEntry(ledgerPath: string, entry: PhaseLogEntry): Promis
 interface PlanResult {
   deliverables: string[];
   outputHash: string;
+}
+
+export interface SitePlacementSpec {
+  site_id: string;
+  site_type: SiteType;
+  sitemap: Sitemap;
+  seed: string;
+}
+
+export interface SitePlacementResult {
+  placement: SitePlacement;
+  rankSlug?: string;
+  homeSlug?: string;
+}
+
+// anchor-allocation.md placement: review sites rank; ceil(sites/5) of the
+// non-review ids (first entries of hashOrder by the picker seed) are footer
+// sites; the rest are home. A rank site links only its picked top-N page, a
+// home site only its homepage. Deterministic: a rerun picks the same set.
+export function planSitePlacements(
+  sites: SitePlacementSpec[],
+  pickSeed: string
+): Map<string, SitePlacementResult> {
+  const nonReview = sites.filter((site) => site.site_type !== 'review_or_comparison');
+  const footerCount = Math.ceil(sites.length / 5);
+  if (nonReview.length < footerCount) {
+    halt('INSUFFICIENT_FOOTER_CANDIDATES', 'needed ' + String(footerCount) + ' non-review sites, available ' + String(nonReview.length));
+  }
+  const footerIds = new Set(hashOrder(nonReview.map((site) => site.site_id), '|footer-site', pickSeed).slice(0, footerCount));
+  const placements = new Map<string, SitePlacementResult>();
+  for (const site of sites) {
+    if (site.site_type === 'review_or_comparison') {
+      const topn = site.sitemap.pages.filter((page) => page.page_kind === 'topn_list').map((page) => page.slug);
+      if (topn.length === 0) halt('RANK_TOPN_PAGE_MISSING', site.site_id);
+      placements.set(site.site_id, { placement: 'rank', rankSlug: hashOrder(topn, '|rank-topn', site.seed)[0] });
+      continue;
+    }
+    if (footerIds.has(site.site_id)) {
+      placements.set(site.site_id, { placement: 'footer' });
+      continue;
+    }
+    const home = site.sitemap.pages.find((page) => page.page_kind === 'home');
+    if (home === undefined) halt('HOME_PAGE_MISSING', site.site_id);
+    placements.set(site.site_id, { placement: 'home', homeSlug: home.slug });
+  }
+  return placements;
+}
+
+// anchor-allocation.md anchor mix: desired counts are largest-remainder shares
+// over the site total; peers' recorded anchor_summary already spent part of the
+// deficit, charged against their placement capacity in doc order (rank needs
+// branded, partial needs home, footer needs branded|naked, home takes the
+// remainder). Affected sites then take what is left in the same order, ties by
+// hashOrder; any home site beyond the deficit cycles the placeable order like
+// the old allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
+export function assignSiteAnchors(
+  placements: Map<string, SitePlacementResult>,
+  siteIds: string[],
+  distribution: AnchorDistribution,
+  plannedTotal: number,
+  usedSoFar: AnchorSummary,
+  seed: string
+): Map<string, AnchorType> {
+  const desired = largestRemainder(
+    { branded: distribution.branded * plannedTotal, partial_match: distribution.partial_match * plannedTotal, naked: distribution.naked * plannedTotal, exact_match: distribution.exact_match * plannedTotal },
+    plannedTotal
+  );
+  const affectedCapacity = { rank: 0, footer: 0, home: 0 };
+  const peerCapacity = { rank: 0, footer: 0, home: 0 };
+  for (const [siteId, entry] of placements) {
+    (siteIds.includes(siteId) ? affectedCapacity : peerCapacity)[entry.placement] += 1;
+  }
+  const deficit = (type: AnchorType): number => Math.max(0, desired[type] - usedSoFar[type]);
+  const need = ANCHOR_ORDER.map((type) => [type, deficit(type)] as const)
+    .filter((entry): entry is [AnchorType, number] => entry[1] > 0);
+  const unplaceable = (why: string): never =>
+    halt('ANCHOR_MIX_UNPLACEABLE', JSON.stringify({ needed: Object.fromEntries(need), available: affectedCapacity, reason: why }));
+  if (desired.exact_match > 0) unplaceable('exact_match has no placement');
+  const assignments = new Map<string, AnchorType>();
+  const ranks = siteIds.filter((id) => placements.get(id)!.placement === 'rank');
+  const footers = siteIds.filter((id) => placements.get(id)!.placement === 'footer');
+  const homes = siteIds.filter((id) => placements.get(id)!.placement === 'home');
+  // Peers spent deficit in doc order: rank consumed branded first, then partial
+  // against their home sites, then branded|naked against their footers; peer
+  // homes beyond the partial share absorb the rest.
+  const poolDeficit = deficit('branded') + deficit('naked');
+  const poolLeft = Math.max(0, poolDeficit - peerCapacity.rank - peerCapacity.footer);
+  const partialLeft = Math.max(0, deficit('partial_match') - peerCapacity.home);
+  const brandedLeft = Math.min(poolLeft, Math.max(0, deficit('branded') - peerCapacity.rank));
+  const nakedLeft = Math.min(poolLeft - brandedLeft, deficit('naked'));
+  const tokens: AnchorType[] = [
+    ...Array<AnchorType>(brandedLeft).fill('branded'),
+    ...Array<AnchorType>(nakedLeft).fill('naked'),
+    ...Array<AnchorType>(partialLeft).fill('partial_match')
+  ];
+  const brandedTokens = tokens.filter((type) => type === 'branded').length;
+  if (brandedTokens < ranks.length) unplaceable('rank sites need branded');
+  for (const id of hashOrder(ranks, '|anchor-rank', seed)) assignments.set(id, 'branded');
+  const pool = tokens.filter((type) => type === 'branded' || type === 'naked').slice(ranks.length);
+  const partials = tokens.filter((type) => type === 'partial_match').length;
+  if (partials > 0 && homes.length === 0 && peerCapacity.home === 0) unplaceable('partial_match needs a home site');
+  const homeQueue = hashOrder(homes, '|anchor-home', seed);
+  const restHomes = homeQueue.slice(partials);
+  for (const id of homeQueue.slice(0, partials)) assignments.set(id, 'partial_match');
+  if (pool.length < footers.length) unplaceable('footer sites need branded or naked');
+  for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
+  const leftovers = pool.slice(footers.length);
+  // Leftover homes past the deficit cycle placeable types only: exact_match
+  // has no placement and must halt (above), never fill.
+  const placeableOrder = ANCHOR_ORDER.filter((type) => type !== 'exact_match');
+  for (const [index, id] of restHomes.entries()) {
+    assignments.set(id, index < leftovers.length ? leftovers[index] : placeableOrder[(index - leftovers.length) % placeableOrder.length]);
+  }
+  return assignments;
 }
 
 export async function runPlan(cli: PlanCli): Promise<string> {
@@ -545,11 +649,6 @@ async function planSites(
     ...(config.client.expert_title !== undefined && config.client.expert_title.length > 0
       ? { expert_title: config.client.expert_title }
       : {})
-  };
-  const linkPayloadConfig = {
-    bodyLinkRatePerSite: config.link_payload_config.body_link_rate_per_site,
-    bodyLinkExcludedKinds: config.link_payload_config.body_link_excluded_kinds,
-    qaClientCtaDensity: config.link_payload_config.qa_client_cta_density
   };
 
   // Every config site draws an editorial identity; refuse to start when the
@@ -838,12 +937,22 @@ async function planSites(
     }
   }
 
-  // planned_network_client_link_total is the drawn-page total across the whole
-  // network: freshly drawn counts for affected sites plus drawn counts recovered
-  // from peers. Appended pages ride a second allocation and never enter the quota.
-  let plannedTotal = 0;
-  for (const siteId of affected) plannedTotal += perSite.get(siteId)!.drawnSitemap.pages.length;
-  for (const peer of peers.values()) plannedTotal += peer.drawnPageCount;
+  // anchor-allocation.md: one client link per site, so the planned total is
+  // the site count (affected + peers). Peers contribute their recorded 0.2.0
+  // anchor_summary to the used-so-far tally; appended pages never enter the mix.
+  const pickSeed = config.picker_seed ?? networkId;
+  const placementInputs: SitePlacementSpec[] = config.sites.map((configSite) => {
+    const siteId = configSite.site_id;
+    if (affectedSet.has(siteId)) {
+      const state = perSite.get(siteId)!;
+      return { site_id: siteId, site_type: state.site.site_type, sitemap: state.drawnSitemap, seed: state.seed };
+    }
+    return { site_id: siteId, site_type: effectiveSite(config, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(configHash, siteId) };
+  });
+  const placements = planSitePlacements(placementInputs, pickSeed);
+  const plannedTotal = placementInputs.length;
+  const usedByPeers = [...peers.values()].reduce((sum, peer) => addSummary(sum, peer.drawnAnchors), { branded: 0, partial_match: 0, naked: 0, exact_match: 0 });
+  const anchorTypes = assignSiteAnchors(placements, affected, config.anchor_distribution, plannedTotal, usedByPeers, pickSeed);
 
   // Pass 2, phase A: schema, links, slots; stage temps; drift-check. Phase B
   // renames only after every affected site is staged and clean, so a drift
@@ -851,13 +960,9 @@ async function planSites(
   const deliverables: string[] = [];
   const outputBySite: Record<string, Record<string, string>> = {};
   const stagedBySite: Array<{ siteId: string; staged: StagedFile[] }> = [];
-  let used: AnchorSummary = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
-    if (!affectedSet.has(siteId)) {
-      used = addSummary(used, peers.get(siteId)!.drawnAnchors);
-      continue;
-    }
+    if (!affectedSet.has(siteId)) continue;
     const state = perSite.get(siteId)!;
     const { site, geography, seed } = state;
     const root = siteRoot(cli.artifactRoot, siteId);
@@ -874,6 +979,7 @@ async function planSites(
         providers: providers.geographies.find((entry) => entry.target_city === site.target_city)?.providers ?? []
       });
 
+      const placement = placements.get(siteId)!;
       const drawnLinks = allocateSiteLinks({
         sitemap: state.drawnSitemap,
         siteId: site.site_id,
@@ -881,11 +987,11 @@ async function planSites(
         clientUrl,
         clientName,
         seed,
-        anchorDistribution: config.anchor_distribution,
         dilutorRange: config.dilutor_count_range,
-        plannedNetworkClientLinkTotal: plannedTotal,
-        networkAnchorUsedSoFar: used,
-        linkPayloadConfig,
+        placement: placement.placement,
+        anchorType: anchorTypes.get(siteId)!,
+        rankSlug: placement.rankSlug,
+        homeSlug: placement.homeSlug,
         now
       });
       let linkPlan = drawnLinks.linkPlan;
@@ -893,29 +999,15 @@ async function planSites(
       const drawnPageCount = state.drawnSitemap.pages.length;
       const emittedPages = state.sitemap.pages.slice(drawnPageCount);
       if (emittedPages.length > 0) {
+        // Appended pages get dilutors only: no client link, no anchor quota.
         const usedUrls = new Set(dilutors.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
-        const remainingCitations = citations.filter((citation) => !usedUrls.has(citation.url));
-        const appendedLinks = allocateSiteLinks({
-          sitemap: { ...state.sitemap, pages: emittedPages },
-          siteId: site.site_id,
-          citations: remainingCitations,
-          clientUrl,
-          clientName,
-          seed,
-          anchorDistribution: config.anchor_distribution,
-          dilutorRange: config.dilutor_count_range,
-          plannedNetworkClientLinkTotal: plannedTotal,
-          networkAnchorUsedSoFar: addSummary(used, drawnLinks.linkPlan.anchor_summary),
-          linkPayloadConfig,
-          now
-        });
+        const appendedDilutors = allocateDilutors(emittedPages, site.site_id, citations, config.dilutor_count_range, seed, now, usedUrls);
         linkPlan = {
           ...linkPlan,
           total_pages: state.sitemap.pages.length,
-          anchor_summary: addSummary(linkPlan.anchor_summary, appendedLinks.linkPlan.anchor_summary),
-          pages: [...linkPlan.pages, ...appendedLinks.linkPlan.pages]
+          pages: [...linkPlan.pages, ...emittedPages.map((page) => ({ slug: page.slug, page_kind: page.page_kind, cross_links: [] as never[] }))]
         };
-        dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedLinks.dilutors.pages] };
+        dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors.pages] };
       }
       if (state.swaps.length > 0) {
         const swapped = applyDilutorSwaps(linkPlan, dilutors, state.swaps);
@@ -953,7 +1045,6 @@ async function planSites(
       }
 
       stagedBySite.push({ siteId, staged });
-      used = addSummary(used, drawnLinks.linkPlan.anchor_summary);
     } catch (error) {
       (error as { planSiteId?: string }).planSiteId = siteId;
       throw error;

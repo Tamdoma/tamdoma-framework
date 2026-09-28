@@ -36,16 +36,17 @@ export type RefusalReason =
   | "unknown_proper_noun"
   | "methodology_note_missing";
 
+export type ClientLink = {
+  url: string;
+  anchor_type: string;
+  anchor_text: string;
+  position: "footer" | "body";
+};
+
 export type LinkPlanPage = {
   slug: string;
   page_kind: string;
-  client_link: {
-    url: string;
-    anchor_type: string;
-    anchor_text: string;
-    position: "footer" | "body";
-  };
-  qa_client_cta?: boolean;
+  client_link?: ClientLink;
   cross_links: JsonValue[];
 };
 
@@ -140,38 +141,25 @@ export function assertNoCrossLinks(pages: LinkPlanPage[]): void {
   }
 }
 
-function escapeHtmlAttribute(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+// Footer placement is renderer-owned (0.2.0 plan site_placement), so the
+// writer's only emitted form is the markdown body link.
+function clientLinkSource(link: ClientLink): string {
+  return `[${link.anchor_text}](${link.url})`;
 }
 
-function escapeHtmlText(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function clientLinkSource(page: LinkPlanPage): string {
-  return page.client_link.position === "footer"
-    ? `<footer><a href="${escapeHtmlAttribute(page.client_link.url)}">${escapeHtmlText(page.client_link.anchor_text)}</a></footer>`
-    : `[${page.client_link.anchor_text}](${page.client_link.url})`;
+// The writer emits a client link only when the plan page carries a body link;
+// a phrased partial anchor comes through link.anchor_text already resolved by
+// effectiveClientAnchor.
+export function effectiveClientAnchor(link: ClientLink, draftText?: string): string {
+  return link.anchor_type === "partial_match" && typeof draftText === "string" && draftText.length > 0
+    ? draftText
+    : link.anchor_text;
 }
 
 export function injectClientLink(body: string, page: LinkPlanPage): { body: string; refusal: Refusal | null } {
-  if ((page.page_kind === "topic_cluster" || page.page_kind === "geo_cluster") && page.client_link.position === "body") {
-    throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
-  }
-  if (page.page_kind === "question_detail" && page.client_link.position === "body" && page.qa_client_cta !== true) {
-    throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
-  }
-
-  if (page.client_link.position === "footer") {
-    return {
-      body: `${body.trimEnd()}\n\n${clientLinkSource(page)}\n`,
-      refusal: null
-    };
+  const link = page.client_link;
+  if (link === undefined || link.position !== "body") {
+    return { body, refusal: null };
   }
 
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
@@ -183,9 +171,9 @@ export function injectClientLink(body: string, page: LinkPlanPage): { body: stri
       body,
       refusal: {
         page_slug: page.slug,
-        planned_anchor: page.client_link.anchor_text,
+        planned_anchor: link.anchor_text,
         planned_position: "body",
-        planned_target_url: page.client_link.url,
+        planned_target_url: link.url,
         reason: "no_natural_host",
         candidate_section_excerpt: "",
         probe_response: null,
@@ -195,7 +183,7 @@ export function injectClientLink(body: string, page: LinkPlanPage): { body: stri
   }
 
   return {
-    body: body.replace(BODY_LINK_SENTINEL, clientLinkSource(page)),
+    body: body.replace(BODY_LINK_SENTINEL, clientLinkSource(link)),
     refusal: null
   };
 }
@@ -215,6 +203,12 @@ export function refusalPolicyAction(policy: RefusalPolicy, refusalCount: number)
   return "halt";
 }
 
+// Only planned body links are writer-authored; pages without one (including
+// renderer-owned footer placements) are skipped.
+function plannedBodyLink(page: LinkPlanPage): ClientLink | null {
+  return page.client_link !== undefined && page.client_link.position === "body" ? page.client_link : null;
+}
+
 export function assertNoSilentlyDroppedClientLinks(
   linkPlanPages: LinkPlanPage[],
   manifestLinksBySlug: Record<string, Array<{ kind: string }>>,
@@ -222,6 +216,7 @@ export function assertNoSilentlyDroppedClientLinks(
 ): void {
   const refusedSlugs = new Set(refusals.map((refusal) => refusal.page_slug));
   const dropped = linkPlanPages
+    .filter((page) => plannedBodyLink(page) !== null)
     .filter((page) => !(manifestLinksBySlug[page.slug] ?? []).some((link) => link.kind === "client") && !refusedSlugs.has(page.slug))
     .map((page) => page.slug);
   if (dropped.length > 0) {
@@ -232,9 +227,11 @@ export function assertNoSilentlyDroppedClientLinks(
 export function assertClientLinkSourceParity(
   linkPlanPages: LinkPlanPage[],
   emittedSourceBySlug: Record<string, string>,
-  refusals: Refusal[]
+  refusals: Refusal[],
+  draftTextBySlug: Record<string, string> = {}
 ): void {
-  const sentinelSlugs = linkPlanPages
+  const planned = linkPlanPages.filter((page) => plannedBodyLink(page) !== null);
+  const sentinelSlugs = planned
     .filter((page) => emittedSourceBySlug[page.slug]?.includes(BODY_LINK_SENTINEL))
     .map((page) => page.slug);
   if (sentinelSlugs.length > 0) {
@@ -242,8 +239,12 @@ export function assertClientLinkSourceParity(
   }
 
   const refusedSlugs = new Set(refusals.map((refusal) => refusal.page_slug));
-  const mismatches = linkPlanPages
-    .filter((page) => !refusedSlugs.has(page.slug) && !emittedSourceBySlug[page.slug]?.includes(clientLinkSource(page)))
+  const mismatches = planned
+    .filter((page) => {
+      const link = plannedBodyLink(page) as ClientLink;
+      const emitted = clientLinkSource({ ...link, anchor_text: effectiveClientAnchor(link, draftTextBySlug[page.slug]) });
+      return !refusedSlugs.has(page.slug) && !emittedSourceBySlug[page.slug]?.includes(emitted);
+    })
     .map((page) => page.slug);
   if (mismatches.length > 0) {
     throw new Error(`CLIENT_LINK_SOURCE_MISMATCH: ${mismatches.join(",")}`);
@@ -304,7 +305,7 @@ export function buildDryRunReport(input: {
   plannedDilutorUrls: string[];
   ledgerUrls: string[];
 }): { site_id: string; prose_generated: false; blocking_codes: string[] } {
-  const bodyLinkNoHost = input.linkPlanPages.some((page) => page.client_link.position === "body" && input.noHostKinds.includes(page.page_kind));
+  const bodyLinkNoHost = input.linkPlanPages.some((page) => page.client_link?.position === "body" && input.noHostKinds.includes(page.page_kind));
   const hasCollision = input.plannedDilutorUrls.some((url) => input.ledgerUrls.includes(url));
   return {
     site_id: input.site_id,
@@ -371,7 +372,7 @@ export function assertRefusalsRenderingMatches(refusals: Refusal[], rendered: st
 }
 
 export function probeRefusalFromResponse(page: LinkPlanPage, candidateSectionExcerpt: string, probeResponse: string): Refusal | null {
-  if (/^\s*YES\b/i.test(probeResponse)) {
+  if (/^\s*YES\b/i.test(probeResponse) || page.client_link === undefined) {
     return null;
   }
   if (/^\s*NO\b/i.test(probeResponse)) {

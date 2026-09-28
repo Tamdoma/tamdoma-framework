@@ -14,8 +14,8 @@ Build a surgical link-removal shutdown handoff for each live or halted-with-prio
 
 ## Procedure
 
-1. Resolve the link plan at `04-content/link-plan.json` through `scripts/link-resolution.ts`. Only `schema_version` `0.1.0` (the page shape) is accepted; any other version halts `LINK_PLAN_SCHEMA_UNSUPPORTED` naming the found version.
-2. Map each link plan page slug through `03-ia/sitemap.json` to a `url_path` and to a `07-build/dist` HTML file. A slug missing from the sitemap or a resolved file missing from dist halts `LINK_TARGET_UNRESOLVED` with the slug.
+1. Resolve the link plan at `04-content/link-plan.json` through `scripts/link-resolution.ts`. `schema_version` `0.1.0` (every page carries the link) and `0.2.0` (`site_placement` scopes the target: every page on a footer site, the home page on a home site, `rank_topn_slug` on a rank site) are accepted; any other version halts `LINK_PLAN_SCHEMA_UNSUPPORTED` naming the found version.
+2. Map each resolved link plan page slug through `03-ia/sitemap.json` to a `url_path` and to a `07-build/dist` HTML file. A slug missing from the sitemap or a resolved file missing from dist halts `LINK_TARGET_UNRESOLVED` with the slug.
 3. Emit one normalized route list (`slug`, `route_path`, `dist_file`, `live_url` from the receipt `live_url`, `client_links`) shared by the deploy handoff and live verify.
 4. Build a peer handoff with `mode: link-removal-only`, `site_id`, `site_root`, `deploy_log_path` at `09-deploy/deploy_log.json`, `dry_run`, and `routes`.
 5. Invoke the deployer entrypoint through Bash with the handoff path.

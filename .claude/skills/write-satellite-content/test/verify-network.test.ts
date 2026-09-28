@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as yaml from 'js-yaml';
 import {
+  BODY_LINK_SENTINEL,
   bodyLinks,
   injectClientLink,
   parseMarkdownDocument,
@@ -26,7 +27,8 @@ const FIXTURE_CONFIG = path.join(
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
 );
 const NETWORK_ID = 'verify-test-2026-01';
-const CLIENT = { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'footer' };
+const CLIENT = { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'body' } as const;
+const CLIENT_LINK_MD = '[Client Home](https://client.example/)';
 const OLD_URL = 'https://old.example/res';
 const OLD2_URL = 'https://old.example/res-2';
 const NEW_A = 'https://new.example/a';
@@ -41,8 +43,8 @@ const IDENTITY = {
   voice: 'fixture voice'
 };
 const BODY = 'intro paragraph one.\n\nmiddle paragraph two.\n';
+const LINKED_BODY = BODY + '\n' + CLIENT_LINK_MD + '\n';
 const FOOTER = '<footer><a href="https://client.example/">Client Home</a></footer>';
-const LINKED_BODY = BODY + '\n' + FOOTER + '\n';
 
 const tmpRoots: string[] = [];
 afterEach(() => {
@@ -239,7 +241,7 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
   });
 }
 
-function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: string, suppliedFacts?: Record<string, string>): void {
+function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: string, clientLink: typeof CLIENT | null = null, suppliedFacts?: Record<string, string>): void {
   writeJson(path.join(contentDir(repo, siteId), 'briefs', slug + '.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -248,7 +250,8 @@ function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: strin
     url_path: '/' + slug,
     title: slug,
     schema_payload_path: '02-schema/schema.json',
-    client_link: CLIENT,
+    ...(clientLink === null ? {} : { client_link: clientLink }),
+    client_url: CLIENT.url,
     dilutors: [],
     proper_noun_allowlist: [],
     banned_tokens: [],
@@ -287,7 +290,7 @@ function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPa
         slug: p.slug,
         kind: p.kind,
         generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: p.bodyHash ?? h },
-        links: p.links ?? [{ kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'footer' }],
+        links: p.links ?? [],
         anchor_judgments_body_sha256: p.judgmentsHash ?? h,
         anchor_judgments: p.judgments ?? judgmentsFor(body)
       };
@@ -306,16 +309,35 @@ function writeContentManifest(repo: RepoFixture, units: Record<string, unknown>[
   return file;
 }
 
-function writeLinkPlan(repo: RepoFixture, siteId: string, slugs: string[]): void {
+// A 0.2.0 link plan: footer placements carry a footer-position link on every
+// page (renderer-owned), rank/home carry the single body link on linkedSlug.
+function writeLinkPlan(
+  repo: RepoFixture,
+  siteId: string,
+  placement: 'footer' | 'rank' | 'home',
+  pages: { slug: string; page_kind?: string }[],
+  linkedSlug?: string
+): void {
   writeJson(path.join(contentDir(repo, siteId), 'link-plan.json'), {
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
     client_url: CLIENT.url,
-    total_pages: slugs.length,
-    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
-    pages: slugs.map((slug) => ({ slug, page_kind: 'article', client_link: CLIENT, cross_links: [] }))
+    site_placement: placement,
+    ...(placement === 'rank' ? { rank_topn_slug: linkedSlug } : {}),
+    total_pages: pages.length,
+    anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
+    pages: pages.map((page) => ({
+      slug: page.slug,
+      page_kind: page.page_kind ?? 'article',
+      ...(placement === 'footer'
+        ? { client_link: { ...CLIENT, position: 'footer' } }
+        : page.slug === linkedSlug
+          ? { client_link: CLIENT }
+          : {}),
+      cross_links: []
+    }))
   });
 }
 
@@ -395,9 +417,10 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writePage(repo, 'site-1', 'page-02', 'article', LINKED_BODY + '\nthis realm matters.\n');
-    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nthis realm matters.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     writeBrief(repo, 'site-1', 'page-02', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-02');
@@ -427,10 +450,13 @@ describe('verify-network', () => {
     const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
     expect(repairBrief.slug).toBe('page-02');
     expect(repairBrief.site_id).toBe('site-1');
+    // The page repair brief of a page the plan leaves unlinked carries no
+    // client link either: verify never invents one.
+    expect('client_link' in repairBrief).toBe(false);
     expect('update' in repairBrief).toBe(false);
 
     // Fix the banned paragraph plus fresh judgments, then verify passes.
-    const cleanBody = BODY + '\nplain details paragraph.\n' + '\n' + FOOTER + '\n';
+    const cleanBody = BODY + '\nplain details paragraph.\n';
     writePage(repo, 'site-1', 'page-02', 'article', cleanBody);
     writeEvidence(repo, 'site-1', 'page-02');
     writeWeaveManifest(repo, 'site-1', [
@@ -447,6 +473,7 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeEvidence(repo, 'site-1', 'page-01');
     // Manifest lists a page whose file was never written: no repair kind covers it.
@@ -484,9 +511,9 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', ['page-01']);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writeDilutors(repo, 'site-1', { 'page-01': [] });
-    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeEvidence(repo, 'site-1', 'page-01');
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
@@ -504,7 +531,7 @@ describe('verify-network', () => {
     // Corrupt: banned token lands in the body; generation stays current but the
     // judgment hash still covers the clean body (stale anchor judgments).
     const staleHash = hash('clean-body');
-    const bannedBody = BODY + '\nthis realm matters.\n\n' + FOOTER + '\n';
+    const bannedBody = BODY + '\nthis realm matters.\n\n' + CLIENT_LINK_MD + '\n';
     writePage(repo, 'site-1', 'page-01', 'article', bannedBody);
     const cur = pageHash(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-01', { bodyHash: cur, judgmentsHash: staleHash });
@@ -528,7 +555,7 @@ describe('verify-network', () => {
     // against the repair brief under briefs/repairs/.
     const spec = repairSpecAbs(repo, entry);
     const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as { slug: string };
-    const draft = 'intro paragraph one.\n\nmiddle paragraph two.\n\ndetails on service.\n';
+    const draft = 'intro paragraph one.\n\nmiddle paragraph two.\n\ndetails on service.\n\n' + BODY_LINK_SENTINEL + '\n';
     const planPage: LinkPlanPage = { slug: 'page-01', page_kind: 'article', client_link: CLIENT, cross_links: [] };
     const injected = injectClientLink(draft, planPage).body;
     const finalBody = '\n' + injected.trimStart();
@@ -561,6 +588,7 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
     writeFile(bodyPath, BODY);
@@ -630,8 +658,9 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     const noJudgment: AnchorJudgment = {
       anchor_text: 'Client Home',
       target_url: CLIENT.url,
@@ -667,8 +696,9 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     const noJudgment: AnchorJudgment = {
       anchor_text: 'Client Home',
       target_url: CLIENT.url,
@@ -695,11 +725,12 @@ describe('verify-network', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeProviders(repo);
-    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n\n' + FOOTER + '\n';
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-02');
+    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
     writePage(repo, 'site-1', 'page-02', 'article', LINKED_BODY);
     writeBrief(repo, 'site-1', 'page-01', 'article');
-    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeBrief(repo, 'site-1', 'page-02', 'article', CLIENT);
     writeEvidence(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-02');
     writeWeaveManifest(repo, 'site-1', [
@@ -761,6 +792,8 @@ describe('verify-network', () => {
     const choiceBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, stale), 'utf8')) as {
       update: { cycle_id: string; bound_body_sha256: string | null; sources: { slug: string; body: string }[] };
     };
+    // Dilutor-choice repair briefs carry no client link (D6).
+    expect('client_link' in choiceBrief).toBe(false);
     expect(choiceBrief.update.cycle_id).toBe('cycle-1');
     expect(choiceBrief.update.bound_body_sha256).toBe(null);
     expect(choiceBrief.update.sources.map((s) => s.slug)).toEqual(['page-01']);
@@ -785,11 +818,12 @@ describe('verify-network', () => {
     const inD1 = (slug: string) => slug <= 'page-08';
     const inD2 = (slug: string) => slug >= 'page-08';
     const slugs = Array.from({ length: 15 }, (_, i) => 'page-' + String(i + 1).padStart(2, '0'));
+    writeLinkPlan(repo, 'site-1', 'footer', slugs.map((slug) => ({ slug })));
     for (const slug of slugs) {
       const links = [];
       if (inD1(slug)) links.push('see [Old Resource](' + OLD_URL + ') here.');
       if (inD2(slug)) links.push('also [Old Two](' + OLD2_URL + ') there.');
-      const body = 'intro paragraph one.\n\n' + links.join('\n\n') + '\n\n' + FOOTER + '\n';
+      const body = 'intro paragraph one.\n\n' + links.join('\n\n') + '\n';
       writePage(repo, 'site-1', slug, 'article', body);
       writeBrief(repo, 'site-1', slug, 'article');
       writeEvidence(repo, 'site-1', slug);
@@ -798,7 +832,6 @@ describe('verify-network', () => {
       slug,
       kind: 'article',
       links: [
-        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'footer' },
         ...(inD1(slug) ? [{ kind: 'dilutor', anchor_text: 'Old Resource', anchor_type: 'dilutor', target_url: OLD_URL, position: 'dilutor' }] : []),
         ...(inD2(slug) ? [{ kind: 'dilutor', anchor_text: 'Old Two', anchor_type: 'dilutor', target_url: OLD2_URL, position: 'dilutor' }] : [])
       ]
@@ -862,6 +895,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     const body = BODY + '\nRead [another guide](https://other.example/x) here.\n\n' + FOOTER + '\n';
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', body);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
@@ -877,11 +911,54 @@ describe('verify-network', () => {
     expect(repairs[0].items as string[]).toContain('outbound_link_unplanned: https://other.example/x');
   });
 
+  test('D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
+    writeProviders(repo);
+    // Home: exactly one client-domain link in the homepage body, none elsewhere.
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
+    writePage(repo, 'site-1', 'index', 'home', LINKED_BODY);
+    writePage(repo, 'site-1', 'about-us', 'article', BODY);
+    // Rank: exactly one on the planned top-N page, none elsewhere.
+    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
+    writePage(repo, 'site-2', 'top-5', 'article', LINKED_BODY);
+    writePage(repo, 'site-2', 'runner-up', 'article', BODY);
+    // Footer: no authored client link anywhere; the renderer owns it.
+    writeLinkPlan(repo, 'site-3', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
+    writePage(repo, 'site-3', 'page-01', 'article', BODY);
+    writePage(repo, 'site-3', 'page-02', 'article', BODY);
+    for (const site of ['site-1', 'site-2', 'site-3']) {
+      for (const slug of (site === 'site-1' ? ['index', 'about-us'] : site === 'site-2' ? ['top-5', 'runner-up'] : ['page-01', 'page-02'])) {
+        writeEvidence(repo, site, slug);
+      }
+    }
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'index', kind: 'home' },
+      { slug: 'about-us', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'top-5', kind: 'article' },
+      { slug: 'runner-up', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-3', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    const vlog = path.join(repo.root, '.spec/workspaces/seo/satellite-network', NETWORK_ID, 'verify/verify.log');
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout + (fs.existsSync(vlog) ? fs.readFileSync(vlog, 'utf8') : '')).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
   test('AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeEvidence(repo, 'site-1', 'page-01', {
@@ -904,12 +981,51 @@ describe('verify-network', () => {
     expect((repairs[0].items as string[]).some((item) => item.startsWith('claim_binding_unknown_fact:'))).toBe(true);
   });
 
+  test('D10.2 a rank page without a client-domain link fails even with a recorded no_natural_host refusal', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
+    writePage(repo, 'site-1', 'top-5', 'article', BODY);
+    writePage(repo, 'site-1', 'runner-up', 'article', BODY);
+    // The draft records the assembly-style refusal; verify maps the missing
+    // authored link to a failure anyway, never an explained refusal.
+    writeEvidence(repo, 'site-1', 'top-5', {
+      refusals: [{
+        page_slug: 'top-5',
+        planned_anchor: CLIENT.anchor_text,
+        planned_position: 'body',
+        planned_target_url: CLIENT.url,
+        reason: 'no_natural_host',
+        candidate_section_excerpt: 'intro paragraph one.',
+        probe_response: null,
+        weaver_recommended_action: 'Re-run link planning with this slug excluded.'
+      }]
+    });
+    writeEvidence(repo, 'site-1', 'runner-up');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'top-5', kind: 'article' },
+      { slug: 'runner-up', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/top-5');
+    expect(repairs[0].kind).toBe('links');
+    expect((repairs[0].items as string[]).some((item) => item.startsWith('client_link_missing:'))).toBe(true);
+  });
+
   test('AC3.2 a stale generation hash fails before link and binding checks', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     const body = BODY + '\nRead [another guide](https://other.example/x) here.\n\n' + FOOTER + '\n';
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', body);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     const fresh = pageHash(repo, 'site-1', 'page-01');
@@ -931,6 +1047,13 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    // 0.2.0 rank plan names the planned top-N page; briefs carry it through
+    // planned_topn_slug and verify checks the authored link per placement.
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'best-tucson-hvac', page_kind: 'topn_list' },
+      { slug: 'second-topn' },
+      { slug: 'no-brief-topn' }
+    ], 'best-tucson-hvac');
     writeProviders(repo, [{
       target_city: 'Tucson',
       providers: [
@@ -963,7 +1086,6 @@ describe('verify-network', () => {
       { slug: 'best-tucson-hvac', kind: 'topn_list' },
       { slug: 'second-topn', kind: 'topn_list' },
       { slug: 'no-brief-topn', kind: 'topn_list' }
-
     ]);
     const handoff = writeGateHandoff(repo);
 
@@ -1000,6 +1122,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     const body = 'Marta Voss writes here.\n\nservice notes follow.\n';
     writePage(repo, 'site-1', 'page-01', 'article', body);
     writeEvidence(repo, 'site-1', 'page-01');
@@ -1033,6 +1156,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
     writeEvidence(repo, 'site-1', 'page-01');
     // Stale manifest hash forces a finding without a prep brief, so the
@@ -1058,6 +1182,7 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1'], { 'site-1': facts });
     writeProviders(repo);
     writePersona(repo, 'site-1');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
     writeBrief(repo, 'site-1', 'page-01', 'article');
@@ -1095,6 +1220,8 @@ describe('verify-network', () => {
     writeProviders(repo);
     writePersona(repo, 'site-1');
     writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }, { slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'about' }, { slug: 'page-01' }]);
     const shared = 'We study how clinics answer the phone before sunrise.';
     const aboutBody = shared + '\n\nsite-1 keeps quiet notes.\n';
     const aboutBody2 = 'site-2 keeps quiet notes.\n\n' + shared + '\n';
@@ -1139,6 +1266,8 @@ describe('verify-network', () => {
     writeProviders(repo);
     writePersona(repo, 'site-1');
     writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
     const disclaimer = 'This guide is written by one person with no outside staff.';
     const body = 'intro notes.\n\n' + disclaimer + '\n';
     for (const siteId of ['site-1', 'site-2']) {
@@ -1165,6 +1294,8 @@ describe('verify-network', () => {
     writeProviders(repo);
     writePersona(repo, 'site-1');
     writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
     const body = 'intro notes.\n\nThis guide is written by one person with no outside staff.\n';
     for (const siteId of ['site-1', 'site-2']) {
       writePage(repo, siteId, 'page-01', 'article', body);
@@ -1185,6 +1316,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1', 'peer-9'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
     const shared = 'We read every spec sheet ourselves.';
     writePage(repo, 'site-1', 'about', 'about', shared + '\n');
     writeBrief(repo, 'site-1', 'about', 'about');
@@ -1214,6 +1346,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1', 'peer-gone'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
     writePage(repo, 'site-1', 'about', 'about', 'we read every spec sheet ourselves.\n');
     writeBrief(repo, 'site-1', 'about', 'about');
     writeEvidence(repo, 'site-1', 'about');
@@ -1233,6 +1366,8 @@ describe('verify-network', () => {
     writeProviders(repo);
     writePersona(repo, 'site-1');
     writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'about' }]);
     const shared = 'We study how clinics answer the phone before sunrise.';
     for (const siteId of ['site-1', 'site-2']) {
       writePage(repo, siteId, 'about', 'about', shared + '\n');
@@ -1245,7 +1380,71 @@ describe('verify-network', () => {
     const r = runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
 
+  test('D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item', () => {
+    const repo = makeRepo();
+    const sites = ['site-4', 'site-5', 'site-2', 'site-1'];
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    // Footer site carrying an extra client link in body copy.
+    writeLinkPlan(repo, 'site-4', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-4', 'page-01', 'article', LINKED_BODY);
+    // Footer site citing the client domain: bare URLs count.
+    writeLinkPlan(repo, 'site-5', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-5', 'page-01', 'article', BODY + '\nSource: [press](' + 'https' + '://' + 'client.example' + '/press), 2026-09-01\n');
+    // Rank site with a second client-domain link on another ranked item and a
+    // repeated link on the planned page; a subdomain link also counts.
+    const twoLinks = 'first [Client Home](' + 'https' + '://' + 'client.example' + '/) here.\n\n' +
+      'again [Client Home](' + 'https' + '://' + 'www.client.example' + '/x) there.\n';
+    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
+    writePage(repo, 'site-2', 'top-5', 'article', twoLinks);
+    writePage(repo, 'site-2', 'runner-up', 'article', LINKED_BODY);
+    // Home site whose homepage carries no link at all.
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
+    writePage(repo, 'site-1', 'index', 'home', BODY);
+    writePage(repo, 'site-1', 'about-us', 'article', BODY);
+    for (const entry of [
+      ['site-4', 'page-01'], ['site-5', 'page-01'],
+      ['site-2', 'top-5'], ['site-2', 'runner-up'],
+      ['site-1', 'index'], ['site-1', 'about-us']
+    ] as const) {
+      writeEvidence(repo, entry[0], entry[1]);
+    }
+    writeWeaveManifest(repo, 'site-4', [{ slug: 'page-01', kind: 'article' }]);
+    writeWeaveManifest(repo, 'site-5', [{ slug: 'page-01', kind: 'article' }]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'top-5', kind: 'article' },
+      { slug: 'runner-up', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'index', kind: 'home' },
+      { slug: 'about-us', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(5);
+    for (const unit of ['site-4/page-01', 'site-5/page-01', 'site-2/top-5', 'site-2/runner-up']) {
+      const entry = repairs.find((repair) => repair.unit_id === unit)!;
+      expect(entry.kind).toBe('links');
+      expect((entry.items as string[]).some((item) => item.startsWith('client_link_extra:')), unit + ' items: ' + JSON.stringify(entry.items)).toBe(true);
+    }
+    const home = repairs.find((repair) => repair.unit_id === 'site-1/index')!;
+    expect(home.kind).toBe('links');
+    expect((home.items as string[]).some((item) => item.startsWith('client_link_missing:'))).toBe(true);
+  });
+
+  test('D6-verify the script never invents a footer client link', () => {
+    // The literal is built without the literal so the plan-closing grep stays
+    // clean (2026-09-27 self-match lesson).
+    const source = fs.readFileSync(VERIFY, 'utf8');
+    const footerLiteral = 'position' + ': ' + "'footer' }";
+    expect(source).not.toContain('client_link: {');
+    expect(source).not.toContain(footerLiteral);
   });
 
   test('AC7.6 the content-verify route row exists with the three repair kinds', () => {

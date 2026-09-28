@@ -1,7 +1,7 @@
 /** Unit tests for page-level rendering rules. */
 
 import { describe, expect, test } from 'bun:test';
-import { assertNoRawHtml, extractAuthoredFooter, markdownBodyToHtml, render404, RenderPageHalt } from '../scripts/render-page';
+import { assertNoRawHtml, markdownBodyToHtml, render404, RenderPageHalt } from '../scripts/render-page';
 import type { PageContext } from '../templates/context';
 
 const ctxA: PageContext = {
@@ -24,22 +24,16 @@ describe('markdown body', () => {
     expect(html).toContain('class="text-role-body"');
   });
 
-  test('authored footer is stripped and link extracted', () => {
+  test('authored footer halts RAW_HTML_IN_PAGE naming the page url_path', () => {
     const body = 'Text.\n\n<footer>\n<a href="https://c.example/">Cottonwood</a>\n</footer>\n';
-    const out = extractAuthoredFooter(body, '/');
-    expect(out.body).not.toContain('<footer');
-    expect(out.authoredLink).toEqual({ url: 'https://c.example/', text: 'Cottonwood' });
-  });
-
-  test('authored footer markup halt names the page url_path', () => {
-    const body = 'Text.\n\n<footer>\n<span>x</span>\n</footer>\n';
     try {
-      extractAuthoredFooter(body, '/pricing');
+      assertNoRawHtml(body, '/pricing');
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(RenderPageHalt);
       expect((error as RenderPageHalt).code).toBe('RAW_HTML_IN_PAGE');
       expect((error as Error).message).toContain('/pricing');
+      expect((error as Error).message).toContain('footer');
     }
   });
 

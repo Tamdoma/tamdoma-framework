@@ -12,7 +12,6 @@
     "url_path",
     "title",
     "schema_payload_path",
-    "client_link",
     "dilutors",
     "proper_noun_allowlist",
     "banned_tokens",
@@ -75,9 +74,6 @@
         },
         "position": {
           "anyOf": [{ "const": "footer" }, { "const": "body" }]
-        },
-        "qa_client_cta": {
-          "type": "boolean"
         }
       }
     },
@@ -103,6 +99,10 @@
     },
     "provider_context": {
       "type": ["object", "null"]
+    },
+    "client_url": {
+      "type": "string",
+      "minLength": 1
     },
     "planned_topn_slug": {
       "type": ["string", "null"],

@@ -23,7 +23,7 @@ Output structure:
 2. `coverage-focus`: state `editorial_identity.topic_focus` as the scope of coverage.
 3. `research-method`: state `editorial_identity.research_method` as how the site researches its coverage.
 4. `values`: concise value statements consistent with `editorial_identity.voice`.
-5. `community-mention`: supplied geography/community context. Emit `[[BODY_LINK_HOST]]` in this section only when the anchor fits.
+5. `community-mention`: supplied geography/community context. Emit `[[BODY_LINK_HOST]]` in this section only when the brief carries `client_link` and the anchor fits.
 6. Optional `timeline`: include only when supplied facts support it.
 7. `cta`: calm next step.
 

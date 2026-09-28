@@ -23,7 +23,7 @@ Output structure:
 2. `intro`: clear thesis and scope.
 3. `h2-h3-structure`: multiple H2 sections with H3 detail where useful.
 4. Optional `sources-note`: mention only provided authority context; no fabricated citations.
-5. `conclusion`: practical recommendation. Emit `[[BODY_LINK_HOST]]` near the conclusion only when the planned anchor is editorially justified.
+5. `conclusion`: practical recommendation. Emit `[[BODY_LINK_HOST]]` near the conclusion only when the brief carries `client_link` and the planned anchor is editorially justified.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — spread across non-adjacent sections.
 

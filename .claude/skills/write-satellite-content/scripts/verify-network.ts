@@ -105,6 +105,8 @@ const ITEM_KIND: Record<string, string> = {
   anchor_judgment_unmatched: 'links',
   anchor_text_mismatch: 'links',
   link_target_missing: 'links',
+  client_link_missing: 'links',
+  client_link_extra: 'links',
   dilutor_choice_stale: 'links',
   dilutor_swap_pending: 'links',
   claim_bindings_missing: 'links',
@@ -143,6 +145,18 @@ interface ManifestLink {
   target_url: string;
 }
 
+// Read side of the 0.2.0 link plan: the site-level placement decides which
+// page (if any) must carry the one authored client-domain link.
+interface LinkPlanDoc {
+  site_placement?: string;
+  rank_topn_slug?: string;
+  pages: {
+    slug: string;
+    page_kind: string;
+    client_link?: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body' };
+  }[];
+}
+
 interface ManifestPage {
   slug: string;
   kind: string;
@@ -176,6 +190,7 @@ interface SiteCtx {
   editorialIdentity: EditorialIdentity | undefined;
   suppliedFacts: SuppliedFacts | undefined;
   manifest: WeaveManifest;
+  linkPlan: LinkPlanDoc;
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
 }
@@ -277,6 +292,20 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   if (!validateManifest(manifest)) {
     throw haltErr('WEAVE_MANIFEST_INVALID: ' + manifestFile + ': ' + JSON.stringify(validateManifest.errors));
   }
+  const planFile = join(contentDir, 'link-plan.json');
+  if (!existsSync(planFile)) throw haltErr('LINK_PLAN_MISSING: ' + planFile);
+  let linkPlan: unknown;
+  try {
+    linkPlan = JSON.parse(readFileSync(planFile, 'utf8'));
+  } catch (error) {
+    throw haltErr('LINK_PLAN_INVALID: ' + planFile + ': ' + (error as Error).message);
+  }
+  if (
+    typeof linkPlan !== 'object' || linkPlan === null ||
+    !Array.isArray((linkPlan as { pages?: unknown }).pages)
+  ) {
+    throw haltErr('LINK_PLAN_INVALID: ' + planFile + ': pages is not an array');
+  }
   const city = siteCity(config, siteId) ?? '';
   const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
   const suppliedFacts = normalizeSuppliedFacts((config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
@@ -295,6 +324,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     editorialIdentity: persona?.editorial_identity,
     suppliedFacts,
     manifest: manifest as WeaveManifest,
+    linkPlan: linkPlan as LinkPlanDoc,
     bodies: new Map(),
     briefsBySlug: null,
   };
@@ -490,10 +520,11 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       if (site.geography === null) {
         add(buckets, site, slug, 'provider_context_missing', entry.kind);
       } else {
+        // Review checks read only the written body plus geography, claim
+        // bindings and the client URL; the link plan no longer plays a part.
         const planPage: LinkPlanPage = {
           slug,
           page_kind: entry.kind,
-          client_link: { url: clientUrl, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
           cross_links: [],
         };
         const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
@@ -508,6 +539,70 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       } catch (error) {
         addCheck((error as Error).message);
       }
+    }
+  }
+}
+
+// ---------- authored client-link checks ----------
+
+function urlHost(url: string): string | null {
+  const match = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#\s]+)/.exec(url);
+  return match === null ? null : match[1].toLowerCase();
+}
+
+// I5: a link targets the client domain when its host equals the client host
+// or is a subdomain of it.
+function isClientDomain(url: string, clientHost: string): boolean {
+  const host = urlHost(url);
+  return host !== null && (host === clientHost || host.endsWith('.' + clientHost));
+}
+
+// Authored client-link occurrences on one page: Markdown and footer-block
+// links via bodyLinks, plus bare client-domain URLs (citations count), with
+// footer blocks masked so an authored <footer> link is counted once.
+function authoredClientLinkCount(doc: MarkdownDocument | null, clientHost: string): number {
+  if (doc === null) return 0;
+  const body = doc.body;
+  const linked = bodyLinks(body).filter((link) => isClientDomain(link.target_url, clientHost)).length;
+  const noFooters = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
+  const noMarkdownLinks = noFooters.replace(/\[[^\]]*\]\([^)]*\)/g, ' ');
+  const bare = [...noMarkdownLinks.matchAll(/https?:\/\/\S+/g)]
+    .filter((match) => isClientDomain(match[0].replace(/[.,;:!?)\]'"]+$/g, ''), clientHost))
+    .length;
+  return linked + bare;
+}
+
+// Pre-build authored checks per plan placement (D10): the client link is
+// writer-authored only where a body position is planned — the homepage of a
+// home site, the ranked top-N page of a rank site — and never authored on a
+// footer site, where the renderer owns it. Repeats and citations count, so a
+// refused rank link and a second or stray authored link are both findings.
+function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx, clientHost: string): void {
+  const plan = site.linkPlan;
+  const bodyLinkPage = plan.pages.find((page) => page.client_link?.position === 'body');
+  let expectedSlug: string | null;
+  if (plan.site_placement === 'rank') {
+    if (typeof plan.rank_topn_slug !== 'string' || plan.rank_topn_slug === '') {
+      throw haltErr('LINK_PLAN_INVALID: ' + site.siteId + ': rank placement without rank_topn_slug');
+    }
+    expectedSlug = plan.rank_topn_slug;
+  } else if (plan.site_placement === 'footer') {
+    expectedSlug = null;
+  } else {
+    // Home placement, or a plan without the placement field, plans the link on
+    // its body-linked page.
+    expectedSlug = bodyLinkPage === undefined ? null : bodyLinkPage.slug;
+  }
+  const slugs = site.manifest.pages.map((page) => page.slug);
+  if (expectedSlug !== null && !slugs.includes(expectedSlug)) slugs.push(expectedSlug);
+  for (const slug of slugs) {
+    const count = authoredClientLinkCount(siteBody(site, slug), clientHost);
+    const expected = slug === expectedSlug ? 1 : 0;
+    if (count === expected) continue;
+    if (count === 0 && expected === 1) {
+      add(buckets, site, slug, 'client_link_missing', site.siteId + '/' + slug + ' carries 0 client-domain links to ' + clientHost + ', expected 1');
+    } else {
+      add(buckets, site, slug, 'client_link_extra', site.siteId + '/' + slug + ' carries ' + count + ' client-domain links to ' + clientHost + ', expected ' + expected);
     }
   }
 }
@@ -783,7 +878,6 @@ function repairBrief(
         url_path: '/',
         title: 'Dilutor choice ' + bucket.slug,
         schema_payload_path: '02-schema/schema.json',
-        client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
         dilutors: [],
         proper_noun_allowlist: site.allowlist,
         banned_tokens: inputs.bannedTokens,
@@ -802,7 +896,6 @@ function repairBrief(
       url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
       title: typeof fm.title === 'string' ? fm.title : bucket.slug,
       schema_payload_path: '02-schema/schema.json',
-      client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
       dilutors: [],
       proper_noun_allowlist: site.allowlist,
       banned_tokens: inputs.bannedTokens,
@@ -887,6 +980,9 @@ async function main(): Promise<void> {
       for (const entry of site.manifest.pages) {
         checkPage(buckets, site, entry, inputs);
       }
+      const clientHost = urlHost(inputs.dossier.client.website);
+      if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);
+      authoredClientLinkFindings(buckets, site, clientHost);
       if (cycle !== null) {
         updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
       }

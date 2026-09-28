@@ -559,7 +559,7 @@ async function run(): Promise<CaseResult[]> {
   }));
 
   const satelliteConfig = (overrides: SatelliteNetworkConfig['per_site_overrides']): SatelliteNetworkConfig => ({
-    _schema_version: '0.5.0',
+    _schema_version: '0.6.0',
     network_id: 'net-fixture',
     client: { industry: 'roofing' },
     geography: { region: 'AZ', country: 'US' },

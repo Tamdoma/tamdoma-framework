@@ -11,6 +11,6 @@
     "assets/.claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json": "eeb0492015cd5cd2152b573cc47044c3307f1db1571cb77c89a26dd5f4ca8b91",
     "assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json": "0024b71e90240c87ef1f00e69623ccc156243f273e2119459a2943422d1a6fed",
     "modules.json": "781953018b9d072f7f6c7cadf96d46136ee3d71073b829f34dbfcce6081381c0",
-    "render.js": "284a0f9edd991c4ac26628c2389571b0a212590261e9450b789aa53ce27e2113"
+    "render.js": "dc576315755b936f793280425cb54cc25bc3e61e96e93bbdce7789933b19456f"
   }
 }

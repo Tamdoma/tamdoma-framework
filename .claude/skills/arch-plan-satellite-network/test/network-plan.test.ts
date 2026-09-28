@@ -18,7 +18,10 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { generatePersona, type BlacklistCell, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { runInit, siteSeed } from '../scripts/init';
-import { runPlan } from '../scripts/network-plan';
+import { hashOrder } from '../scripts/link-allocator';
+import { assignSiteAnchors, planSitePlacements, runPlan } from '../scripts/network-plan';
+import type { SitePlacementSpec } from '../scripts/network-plan';
+import type { Sitemap } from '../scripts/schema-mapper';
 
 const project = createTempProjectRoot('network-plan-');
 const networkId = 'network-plan-2026-q3';
@@ -72,13 +75,11 @@ function testSite(siteId: string, siteType: string, city: string): TestSite {
 
 interface FullConfig extends SatelliteNetworkConfig {
   client: SatelliteNetworkConfig['client'] & { name: string; primary_site: string; expert_name?: string; expert_title?: string };
-  link_payload_config: { qa_client_cta_density?: number; [k: string]: unknown };
 }
 
 function testConfig(sites: TestSite[]): FullConfig {
   const config = satelliteConfigFixture({ network_id: networkId, sites: sites as SatelliteNetworkConfig['sites'] }) as FullConfig;
   config.per_site_overrides = [];
-  config.link_payload_config.qa_client_cta_density = 0.3;
   return config;
 }
 
@@ -420,11 +421,26 @@ test('two-city network: every affected site gets all seven files and the ledger 
   expect(different, 'different site types should draw different routes').toBe(true);
   // B-F1: link-plan.json and dilutors.json carry the config site_id, not the
   // derived sitemap id the schema and sitemap keep.
-  const linkPlan1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/link-plan.json'), 'utf8')) as { site_id: string };
+  const linkPlan1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/link-plan.json'), 'utf8')) as { site_id: string; schema_version: string; site_placement: string; anchor_summary: Record<string, number>; pages: Array<{ slug: string; page_kind: string; client_link?: { position: string } }> };
   const dilutors1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/dilutors.json'), 'utf8')) as { site_id: string };
+  const linkPlan2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '04-content/link-plan.json'), 'utf8')) as typeof linkPlan1;
   expect(sitemap1.site_id !== 'site-1', 'the sitemap should keep its derived id').toBe(true);
   expect(linkPlan1.site_id === 'site-1', 'link-plan.json should carry the config site_id').toBe(true);
   expect(dilutors1.site_id === 'site-1', 'dilutors.json should carry the config site_id').toBe(true);
+  // 0.2.0 one-link-per-site: each site carries a placement, one anchor slot,
+  // and only the placement pages carry a client_link.
+  for (const [siteId, plan] of [['site-1', linkPlan1], ['site-2', linkPlan2]] as const) {
+    expect(plan.schema_version === '0.2.0', siteId + ' should emit the 0.2.0 plan').toBe(true);
+    expect(['footer', 'rank', 'home'].includes(plan.site_placement), siteId + ' placement, got ' + plan.site_placement).toBe(true);
+    const summary = Object.values(plan.anchor_summary).reduce((sum, count) => sum + count, 0);
+    expect(summary === 1, siteId + ' anchor_summary should sum to 1').toBe(true);
+    const linked = plan.pages.filter((page) => page.client_link !== undefined);
+    if (plan.site_placement === 'footer') {
+      expect(linked.length === plan.pages.length && linked.every((page) => page.client_link?.position === 'footer'), siteId + ' footer site should link every page').toBe(true);
+    } else {
+      expect(linked.length === 1 && linked[0].client_link?.position === 'body', siteId + ' should carry one body link, got ' + JSON.stringify(linked.map((page) => page.slug))).toBe(true);
+    }
+  }
 });
 
 test('a rerun with the same --now produces byte-identical artifacts', async () => {
@@ -1100,6 +1116,184 @@ test('the CLI entry exits 1 with the typed error on a halt', async () => {
   ], { encoding: 'utf8', env: { ...process.env } });
   expect(halted.status === 1, 'a missing ledger should exit 1, got: ' + String(halted.status)).toBe(true);
   expect(halted.stderr.includes('PLAN_LEDGER_MISSING'), 'stderr should carry the halt, got: ' + halted.stderr).toBe(true);
+});
+
+// ---- one-client-link: placement and anchor mix (plan D3/D4) ----
+
+function specSitemap(siteId: string, siteType: string, kinds: Array<[string, string]>): Sitemap {
+  return {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: siteType as Sitemap['site_type'],
+    niche: 'plumbing',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'spec-seed',
+    pages: kinds.map(([kind, slug]) => ({
+      url_path: kind === 'home' ? '/' : '/' + slug,
+      slug,
+      page_kind: kind as Sitemap['pages'][number]['page_kind'],
+      parent_url_path: kind === 'home' ? null : '/',
+      display_title: slug,
+      depth: kind === 'home' ? 0 : 1
+    }))
+  };
+}
+
+function spec(siteId: string, siteType: string, kinds: Array<[string, string]>): SitePlacementSpec {
+  return { site_id: siteId, site_type: siteType as SitePlacementSpec['site_type'], sitemap: specSitemap(siteId, siteType, kinds), seed: 'seed-' + siteId };
+}
+
+const nonReview = (siteId: string): SitePlacementSpec => spec(siteId, 'info_or_blog', [['home', 'home'], ['article', 'a-1']]);
+const review = (siteId: string): SitePlacementSpec => spec(siteId, 'review_or_comparison', [['home', 'home'], ['topn_list', 'top-a'], ['topn_list', 'top-b']]);
+
+test('placement counts: 1/5/6/10/11 all-non-review sites take 1/1/2/2/3 footer', () => {
+  for (const [count, expectedFooter] of [[1, 1], [5, 1], [6, 2], [10, 2], [11, 3]] as const) {
+    const sites = Array.from({ length: count }, (_v, i) => nonReview('site-' + String(i + 1)));
+    const placements = planSitePlacements(sites, 'pick-seed');
+    const footers = [...placements.values()].filter((entry) => entry.placement === 'footer').length;
+    const homes = [...placements.values()].filter((entry) => entry.placement === 'home').length;
+    expect(footers === expectedFooter && homes === count - expectedFooter, count + ' sites should take ' + expectedFooter + ' footer, got ' + String(footers)).toBe(true);
+  }
+});
+
+test('review sites rank; the picked page is the first hashOrder topn slug; reruns are stable', () => {
+  const sites = [review('site-r'), nonReview('site-1'), nonReview('site-2'), nonReview('site-3'), nonReview('site-4'), nonReview('site-5')];
+  const first = planSitePlacements(sites, 'pick-seed');
+  const second = planSitePlacements(sites, 'pick-seed');
+  expect(first.get('site-r')?.placement).toBe('rank');
+  const topn = ['top-a', 'top-b'].sort((a, b) => {
+    const left = sha256(a + '|seed-site-r|rank-topn');
+    const right = sha256(b + '|seed-site-r|rank-topn');
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+  expect(first.get('site-r')?.rankSlug).toBe(topn[0]);
+  expect([...first.entries()]).toEqual([...second.entries()]);
+  expect(first.get('site-r')?.homeSlug).toBeUndefined();
+});
+
+test('too few non-review sites halts INSUFFICIENT_FOOTER_CANDIDATES', () => {
+  const sites = [review('r-1'), review('r-2'), review('r-3'), review('r-4'), review('r-5'), nonReview('site-1')];
+  let message = '';
+  try {
+    planSitePlacements(sites, 'pick-seed');
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('INSUFFICIENT_FOOTER_CANDIDATES') && message.includes('needed 2') && message.includes('available 1'), 'expected the footer-candidate halt, got: ' + message).toBe(true);
+});
+
+test('a review site without a topn_list page halts RANK_TOPN_PAGE_MISSING', () => {
+  const sites = [nonReview('site-1'), nonReview('site-2'), spec('site-r', 'review_or_comparison', [['home', 'home']])];
+  let message = '';
+  try {
+    planSitePlacements(sites, 'pick-seed');
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('RANK_TOPN_PAGE_MISSING') && message.includes('site-r'), 'expected the rank halt, got: ' + message).toBe(true);
+});
+
+test('a home-placed site without a home page halts HOME_PAGE_MISSING', () => {
+  // 2 non-review sites, both missing home: the one that lands outside the
+  // footer set must halt; the pick itself cannot save it.
+  const sites = [
+    spec('site-1', 'info_or_blog', [['article', 'a-1']]),
+    spec('site-2', 'info_or_blog', [['article', 'a-1']])
+  ];
+  let message = '';
+  try {
+    planSitePlacements(sites, 'pick-seed');
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('HOME_PAGE_MISSING'), 'expected the home halt, got: ' + message).toBe(true);
+});
+
+test('anchor mix: rank takes branded, footer takes branded|naked, partial lands on home only', () => {
+  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-r', { placement: 'rank' }],
+    ['site-f', { placement: 'footer' }],
+    ['site-h1', { placement: 'home' }],
+    ['site-h2', { placement: 'home' }],
+    ['site-h3', { placement: 'home' }]
+  ]);
+  const siteIds = [...placements.keys()];
+  // desired for 5 sites: raw {3, 1.25, 0.75, 0} -> floors {3,1,0,0} + naked
+  // remainder -> {3, 1, 1, 0}; rank consumes one branded, partial goes to a
+  // home, footer draws from the branded|naked pool.
+  const anchors = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
+  expect(anchors.get('site-r')).toBe('branded');
+  expect(['branded', 'naked'].includes(anchors.get('site-f') as string)).toBe(true);
+  const homeAnchors = ['site-h1', 'site-h2', 'site-h3'].map((id) => anchors.get(id) as string);
+  expect(homeAnchors.filter((type) => type === 'partial_match').length).toBe(1);
+  const counts = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
+  for (const type of anchors.values()) counts[type] += 1;
+  expect(counts).toEqual({ branded: 3, partial_match: 1, naked: 1, exact_match: 0 });
+  const rerun = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
+  expect([...rerun.entries()]).toEqual([...anchors.entries()]);
+});
+
+test('anchor fallback beyond the deficit cycles placeable types, never exact_match', () => {
+  // review-B F1 peer skew: 8 sites, 4 spent peers (2 footer + 2 home, all
+  // branded), 4 affected home sites. The recorded used total plus the peer
+  // capacity charge empty every deficit token, so all four homes fall to the
+  // leftover cycle, which must draw only from branded/partial_match/naked.
+  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-1', { placement: 'footer' }],
+    ['site-2', { placement: 'footer' }],
+    ['site-3', { placement: 'home' }],
+    ['site-4', { placement: 'home' }],
+    ['site-5', { placement: 'home' }],
+    ['site-6', { placement: 'home' }],
+    ['site-7', { placement: 'home' }],
+    ['site-8', { placement: 'home' }]
+  ]);
+  const siteIds = ['site-5', 'site-6', 'site-7', 'site-8'];
+  const mix = { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 };
+  const used = { branded: 4, partial_match: 0, naked: 0, exact_match: 0 };
+  const anchors = assignSiteAnchors(placements, siteIds, mix, 8, used, 'pick-seed');
+  expect([...anchors.values()].includes('exact_match')).toBe(false);
+  const homeOrder = hashOrder(siteIds, '|anchor-home', 'pick-seed');
+  const fallbackTypes = ['branded', 'partial_match', 'naked'];
+  expect([...anchors.entries()]).toEqual(homeOrder.map((id, index) => [id, fallbackTypes[index % 3]]));
+});
+
+test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be placed', () => {
+  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
+    ['site-1', { placement: 'footer' }],
+    ['site-2', { placement: 'footer' }]
+  ]);
+  const used = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
+  let exactMessage = '';
+  try {
+    assignSiteAnchors(placements, ['site-1', 'site-2'], { branded: 0.5, partial_match: 0, naked: 0.3, exact_match: 0.2 }, 5, used, 'pick-seed');
+  } catch (error) {
+    exactMessage = (error as Error).message;
+  }
+  expect(exactMessage.includes('ANCHOR_MIX_UNPLACEABLE') && exactMessage.includes('exact_match'), 'exact_match should be unplaceable, got: ' + exactMessage).toBe(true);
+  let partialMessage = '';
+  try {
+    assignSiteAnchors(placements, ['site-1', 'site-2'], { branded: 0.4, partial_match: 0.4, naked: 0.2, exact_match: 0 }, 5, used, 'pick-seed');
+  } catch (error) {
+    partialMessage = (error as Error).message;
+  }
+  expect(partialMessage.includes('ANCHOR_MIX_UNPLACEABLE') && partialMessage.includes('partial_match') && partialMessage.includes('"home":0'), 'partial with no home site should halt naming counts, got: ' + partialMessage).toBe(true);
+});
+
+test('a 0.5.0 config halts with the existing config error before any planning', async () => {
+  resetRoots();
+  const config = testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]) as unknown as Record<string, unknown>;
+  config['_schema_version'] = '0.5.0';
+  const configPath = join(project.root, 'config-050.json');
+  writeJson(configPath, config);
+  let message = '';
+  try {
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('SATELLITE_CONFIG_INVALID'), 'a 0.5.0 config should halt SATELLITE_CONFIG_INVALID, got: ' + message).toBe(true);
+  rmSync(configPath, { force: true });
 });
 
 afterAll(() => {

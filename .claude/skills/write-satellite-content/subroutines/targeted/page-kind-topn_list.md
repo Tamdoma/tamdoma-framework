@@ -9,7 +9,7 @@ Inputs to splice:
 - `persona_prompt_fragment`
 - `banned_word_prompt_fragment`
 - `page_kind_anatomy.topn_list.required_sections`: `intro`, `methodology-note`, `ranked-list`, `entry-blurbs`, `verdict`
-- `body_link_host`: `entry-blurbs`
+- `body_link_host`: `ranked-list`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
@@ -33,8 +33,8 @@ Output structure:
 
 1. `intro`: explain the list scope.
 2. `methodology-note`: required; name `ranking.criterion`, the client's evidence value, and its source.
-3. `ranked-list`: numbered entries in `ranking.order`.
-4. `entry-blurbs`: one useful blurb per entry. Emit `[[BODY_LINK_HOST]]` in one relevant blurb only if natural.
+3. `ranked-list`: numbered entries in `ranking.order`; the client is `order[0]`. When the brief carries `client_link` — the planned rank placement on this page — emit `[[BODY_LINK_HOST]]` as the first numbered entry in place of the client's name; assembly replaces it with the branded link. When the brief carries none, write the client name like any other entry. The link lives in the ranked list, never in a blurb.
+4. `entry-blurbs`: one useful blurb per entry; no client link here.
 5. `verdict`: summarize fit, tradeoffs, and next step.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in intro or blurb prose, never in hidden metadata and never inside a rank-item line.
