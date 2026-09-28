@@ -41,6 +41,7 @@ import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/doma
 import {
   assertIdentityPoolFits,
   generatePersona,
+  hashIndex,
   type BlacklistCell,
   type EditorialIdentity,
   type Persona
@@ -70,7 +71,7 @@ import {
 } from './link-allocator';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
-import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export interface PlanCli {
   config: string;
@@ -246,6 +247,8 @@ interface PeerPlanState {
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
   identityId: string | null;
+  contactSlugs: string[];
+  contactPairKeys: string[];
 }
 
 // Peer personas may be schema 1.0.0, which has no editorial_identity.
@@ -284,11 +287,17 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const sitemap = readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING');
   const linkPlan = readJsonFile<LinkPlanFile>(linkPlanPath, 'PLAN_PEER_INPUT_MISSING');
   // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
+  const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
   return {
     sitemap,
     drawnAnchors: linkPlan.anchor_summary,
     personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
-    identityId: persona.editorial_identity?.identity_id ?? null
+    identityId: persona.editorial_identity?.identity_id ?? null,
+    contactSlugs: contactPages.map((page) => page.slug),
+    contactPairKeys: contactPages
+      .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
+      .filter((pair): pair is ContactPair => pair !== undefined)
+      .map((pair) => pair.field_profile + ':' + pair.layout)
   };
 }
 
@@ -334,6 +343,35 @@ function appendedPages(
       ...(idea.group === null ? {} : { group: idea.group })
     };
   });
+}
+
+// Contact slug/pair draws (D1, D2): same seeded-index mechanics as the
+// editorial identity draw — a site's pick is hashIndex over the values minus
+// the exclusions that preceded it in config order, so a replanned site
+// reproduces its pick. A first-ever pick that predates a trailing peer's
+// recorded value retries once with the full reservation set folded in.
+function drawContactSlug(pool: string[], reserved: Set<string>, excluded: Set<string>, seed: string): string {
+  const available = pool.filter((slug) => !excluded.has(slug));
+  let slug = available[hashIndex(available.length, seed, 'contact-slug')];
+  if (reserved.has(slug)) {
+    const widened = new Set([...excluded, ...reserved]);
+    const retryPool = pool.filter((slugValue) => !widened.has(slugValue));
+    slug = retryPool[hashIndex(retryPool.length, seed, 'contact-slug:retry')];
+  }
+  return slug;
+}
+
+// Pairs key as 'profile:layout'; the returned object is the vocabulary record.
+function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
+  const pairs = contactPairs();
+  const available = pairs.filter((pair) => !excluded.has(pair.field_profile + ':' + pair.layout));
+  let pair = available[hashIndex(available.length, seed, 'contact-pair')];
+  if (reserved.has(pair.field_profile + ':' + pair.layout)) {
+    const widened = new Set([...excluded, ...reserved]);
+    const retryPool = pairs.filter((entry) => !widened.has(entry.field_profile + ':' + entry.layout));
+    pair = retryPool[hashIndex(retryPool.length, seed, 'contact-pair:retry')];
+  }
+  return pair;
 }
 
 interface StagedFile {
@@ -656,16 +694,43 @@ async function planSites(
   const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
   assertIdentityPoolFits(identityPool.records.length, config.sites.length);
 
+  // D2: a network larger than the contact pair list can never allocate;
+  // refuse before any write naming both numbers.
+  const contactPairPool = contactPairs();
+  if (config.sites.length > contactPairPool.length) {
+    halt('CONTACT_PAIRS_EXHAUSTED', networkId + ': ' + config.sites.length + ' sites > ' + contactPairPool.length + ' contact pairs');
+  }
+
   // Pre-scan every read-only peer: a 1.1.0 peer reserves its
   // editorial_identity.identity_id regardless of where it sits in config order.
   // 1.0.0 peers have no editorial_identity and contribute nothing.
   const peers = new Map<string, PeerPlanState>();
   const reservedIdentityIds = new Set<string>();
+  const reservedContactSlugs = new Set<string>();
+  const reservedContactPairs = new Set<string>();
   for (const configSite of config.sites) {
     if (affectedSet.has(configSite.site_id)) continue;
     const peer = peerState(ledger, cli.artifactRoot, configSite.site_id);
     peers.set(configSite.site_id, peer);
     if (peer.identityId !== null) reservedIdentityIds.add(peer.identityId);
+    for (const slug of peer.contactSlugs) reservedContactSlugs.add(slug);
+    for (const key of peer.contactPairKeys) reservedContactPairs.add(key);
+  }
+
+  // D1: one network contact pool covers the whole network; the available
+  // count is pool slugs minus peer-reserved ones (D11 provisions the sum).
+  // Peers holding slugs outside the pool need no draw and cost nothing.
+  let contactPoolSlugs: string[] = [];
+  if (affected.length > 0) {
+    const contactPoolPath = join(cli.artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
+    if (!existsSync(contactPoolPath)) {
+      halt('CONTACT_POOL_MISSING', contactPoolPath + ': required ' + affected.length + ', available 0');
+    }
+    contactPoolSlugs = readJsonFile<{ slugs: string[] }>(contactPoolPath, 'CONTACT_POOL_MISSING').slugs;
+    const available = contactPoolSlugs.filter((slug) => !reservedContactSlugs.has(slug)).length;
+    if (available < affected.length) {
+      halt('CONTACT_POOL_TOO_SMALL', contactPoolPath + ': required ' + affected.length + ', available ' + available);
+    }
   }
 
   // A handed-off affected site halts before any write (G9).
@@ -728,12 +793,19 @@ async function planSites(
   // the blacklist state its original draw saw; reservedIdentityIds still guards
   // picks against trailing peers through the retry below.
   const identityBlacklist: string[] = [];
+  // Contact feeds follow the same config-order rule as the persona blacklist
+  // and identity list: every earlier site's recorded or drawn value excludes
+  // it from the next site's pick.
+  const contactSlugBlacklist = new Set<string>();
+  const contactPairBlacklist = new Set<string>();
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
     if (!affectedSet.has(siteId)) {
       const peer = peers.get(siteId)!;
       blacklist.push(peer.personaCell);
       if (peer.identityId !== null) identityBlacklist.push(peer.identityId);
+      for (const slug of peer.contactSlugs) contactSlugBlacklist.add(slug);
+      for (const key of peer.contactPairKeys) contactPairBlacklist.add(key);
       continue;
     }
     const site = effectiveSite(config, siteId);
@@ -776,6 +848,11 @@ async function planSites(
       blacklist.push({ brand_archetype: personaDoc.brand_archetype, temperament: personaDoc.temperament });
       identityBlacklist.push(personaDoc.editorial_identity.identity_id);
 
+      const contactSlug = drawContactSlug(contactPoolSlugs, reservedContactSlugs, contactSlugBlacklist, seed);
+      contactSlugBlacklist.add(contactSlug);
+      const contactPair = drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
+      contactPairBlacklist.add(contactPair.field_profile + ':' + contactPair.layout);
+
       const drawnSitemap = generateSitemap({
         site_type: site.site_type,
         niche: config.client.industry,
@@ -784,7 +861,9 @@ async function planSites(
         persona_path: personaTmpPath,
         providers_path: join(cli.artifactRoot, '00-network', 'providers.json'),
         pool_paths: planPoolPaths(cli.artifactRoot, geography),
-        excluded_record_ids: [...peerRecordIds, ...drawnRecordIds]
+        excluded_record_ids: [...peerRecordIds, ...drawnRecordIds],
+        contact_slug: contactSlug,
+        contact_pair: contactPair
       }) as Sitemap;
       for (const page of drawnSitemap.pages) {
         if (page.record_id !== undefined) drawnRecordIds.add(page.record_id);

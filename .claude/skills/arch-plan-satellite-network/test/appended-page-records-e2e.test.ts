@@ -159,7 +159,7 @@ function partnerSlugEntries(): ObsSlugEntry[] {
     push('service_city', archetype, 5, 'coverage-' + stem);
     push('blog_post', archetype, 6, 'notebook-' + stem);
   }
-  push('contact', 'default', 3, 'contact');
+  push('contact', 'default', 8, 'contact');
   push('about', 'default', 4, 'about');
   return entries;
 }

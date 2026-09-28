@@ -32,6 +32,7 @@
             "source_url": "https://research.example.com/reviews/0",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "Cottonwood Plumbing & Drain fixture fact",
@@ -62,6 +63,7 @@
             "source_url": "https://research.example.com/reviews/1",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "A Line Plumbing of Tucson fixture fact",
@@ -92,6 +94,7 @@
             "source_url": "https://research.example.com/reviews/2",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "B Line Plumbing of Tucson fixture fact",
@@ -122,6 +125,7 @@
             "source_url": "https://research.example.com/reviews/3",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "C Line Plumbing of Tucson fixture fact",
@@ -152,6 +156,7 @@
             "source_url": "https://research.example.com/reviews/4",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "D Line Plumbing of Tucson fixture fact",
@@ -182,6 +187,7 @@
             "source_url": "https://research.example.com/reviews/5",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "E Line Plumbing of Tucson fixture fact",
@@ -212,6 +218,7 @@
             "source_url": "https://research.example.com/reviews/6",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "F Line Plumbing of Tucson fixture fact",
@@ -242,6 +249,7 @@
             "source_url": "https://research.example.com/reviews/7",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "G Line Plumbing of Tucson fixture fact",
@@ -272,6 +280,7 @@
             "source_url": "https://research.example.com/reviews/8",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "H Line Plumbing of Tucson fixture fact",
@@ -302,6 +311,7 @@
             "source_url": "https://research.example.com/reviews/9",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "I Line Plumbing of Tucson fixture fact",
@@ -415,6 +425,7 @@
             "source_url": "https://research.example.com/reviews/0",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "Cottonwood Plumbing & Drain fixture fact",
@@ -445,6 +456,7 @@
             "source_url": "https://research.example.com/reviews/1",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "A Line Plumbing of Phoenix fixture fact",
@@ -475,6 +487,7 @@
             "source_url": "https://research.example.com/reviews/2",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "B Line Plumbing of Phoenix fixture fact",
@@ -505,6 +518,7 @@
             "source_url": "https://research.example.com/reviews/3",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "C Line Plumbing of Phoenix fixture fact",
@@ -535,6 +549,7 @@
             "source_url": "https://research.example.com/reviews/4",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "D Line Plumbing of Phoenix fixture fact",
@@ -565,6 +580,7 @@
             "source_url": "https://research.example.com/reviews/5",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "E Line Plumbing of Phoenix fixture fact",
@@ -595,6 +611,7 @@
             "source_url": "https://research.example.com/reviews/6",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "F Line Plumbing of Phoenix fixture fact",
@@ -625,6 +642,7 @@
             "source_url": "https://research.example.com/reviews/7",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "G Line Plumbing of Phoenix fixture fact",
@@ -655,6 +673,7 @@
             "source_url": "https://research.example.com/reviews/8",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "H Line Plumbing of Phoenix fixture fact",
@@ -685,6 +704,7 @@
             "source_url": "https://research.example.com/reviews/9",
             "observed_at": "2026-09-26"
           },
+          "google_business_profile": null,
           "facts": [
             {
               "claim": "I Line Plumbing of Phoenix fixture fact",
