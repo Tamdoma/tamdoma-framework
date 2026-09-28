@@ -172,7 +172,7 @@ function validateGeneratedBodyForKind(kind: string, body: string, anatomy: any):
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
   assert.equal(sentinelCount <= 1, true, `${kind}: sentinel max`);
   assert.equal(contract.body_link_host === null ? sentinelCount === 0 : sentinelCount <= 1, true, `${kind}: sentinel rule`);
-  const dilutorCount = [...body.matchAll(/\[\[DILUTOR_PLACEHOLDER_(\d+)\]\]/g)].length + [...body.matchAll(/\[[^\]]*\]\([^)]*\)/g)].length;
+  const dilutorCount = [...body.matchAll(/\[[^\]]*\]\([^)]*\)/g)].length;
   const range = contract.dilutor_placeholder_count_range ?? contract.dilutor_link_count_range;
   assert.equal(dilutorCount >= range.min, true, `${kind}: dilutor min`);
   assert.equal(dilutorCount <= range.max, true, `${kind}: dilutor max`);
