@@ -323,7 +323,7 @@ function fileSha256(filePath: string): string {
 	return existsSync(filePath) ? sha256Hex(readFileSync(filePath)) : "";
 }
 
-function bootstrapStamp(
+export function bootstrapStamp(
 	siteRoot: string,
 	tokensPath: string,
 	photosPath: string,

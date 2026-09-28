@@ -11827,12 +11827,22 @@ function tokensToStylesheet(tokens) {
   lines.push(".container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }");
   lines.push(".layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }");
   lines.push(".site-header { padding: 1rem 0; }");
-  lines.push(".site-header.brand-center { text-align: center; }");
+  lines.push(".site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }");
+  lines.push(".site-header.brand-center { padding: 1.75rem 0; }");
+  lines.push(".site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }");
+  lines.push(".site-header.nav-minimal { padding: 0.375rem 0; }");
   lines.push(".site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: wrap; }");
   lines.push(".site-header.brand-center nav ul { justify-content: center; }");
   lines.push(".site-logo { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }");
+  lines.push(".site-header.nav-minimal .site-logo { height: 1.25rem; }");
   lines.push(".hero { padding: 2rem 0; }");
-  lines.push(".hero-split { border-radius: 0.5rem; padding: 2rem 0; }");
+  lines.push(".hero-split { border-radius: 0.5rem; padding: 3rem 0; }");
+  lines.push(".hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }");
+  lines.push("@media (max-width: 48rem) { .hero-split .hero-split-grid { grid-template-columns: minmax(0, 1fr); } }");
+  lines.push(".hero-side { padding: 1rem; border-radius: 0.5rem; }");
+  lines.push(".hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }");
+  lines.push(".hero-plain { padding: 3.5rem 0 3rem; }");
+  lines.push(".hero-plain > .container { display: flex; justify-content: center; }");
   lines.push(".breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }");
   lines.push(".breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }");
   lines.push(".site-footer { margin-top: 3rem; padding: 1.5rem 0; }");
@@ -17299,7 +17309,7 @@ function headerModule(ctx) {
     return '<header class="site-header brand-center bg-surface-card"><div class="container">' + brand + navList(ctx) + "</div></header>";
   }
   if (variant === "nav-minimal") {
-    return '<header class="site-header bg-surface-card"><div class="container">' + brand + "</div></header>";
+    return '<header class="site-header nav-minimal bg-surface-card"><div class="container">' + brand + "</div></header>";
   }
   return '<header class="site-header bg-surface-card"><div class="container">' + brand + navList(ctx) + "</div></header>";
 }
@@ -17309,7 +17319,7 @@ function photoImg(photo, extraClass) {
 }
 function heroModule(ctx, source, photos) {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + "</h1>";
-  const lede = '<p class="text-role-muted">' + esc(source.metaDescription) + "</p>";
+  const lede = '<p class="lede text-role-muted">' + esc(source.metaDescription) + "</p>";
   const variant = ctx.assignment.hero;
   const background = photos.find((photo) => photo.placement === "hero-background");
   const images = photos.filter((photo) => photo.placement === "hero-image");
@@ -17317,10 +17327,12 @@ function heroModule(ctx, source, photos) {
   const backgroundAttr = background ? ` style="background-image: url('` + escAttr(background.href) + `')"` : "";
   const text = (inner) => background ? '<div class="bg-surface-card">' + inner + "</div>" : inner;
   if (variant === "hero-split") {
-    return '<section class="hero hero-split bg-surface-elevated"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + "</div></section>";
+    const sideLinks = ctx.nav.slice(0, 3).map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + "</a></li>").join("");
+    const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + "</ul></aside>";
+    return '<section class="hero hero-split bg-surface-elevated"' + backgroundAttr + '><div class="container hero-split-grid">' + '<div class="hero-text">' + text(title + lede) + imageHtml + "</div>" + side + "</div></section>";
   }
   if (variant === "hero-plain") {
-    return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + "</div></section>";
+    return '<section class="hero hero-plain"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + "</div></section>";
   }
   return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + "</div></section>";
 }

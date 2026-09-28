@@ -18,15 +18,9 @@ Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-<<<<<<< HEAD
 See [Water Conservation Series: Home, Yard, Farm & Ranch](https://moraextension.nmsu.edu/documents/waterhome.pdf) for guidance 1.
 
 See [Tankless or Demand-Type Water Heaters | Department of Energy](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) for guidance 2.
-=======
-See [WaterSense Specification for Showerheads](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-spec-showerheads.pdf) for guidance 1.
-
-See [Lead in Drinking Water | US EPA](https://www.epa.gov/lead/lead-drinking-water) for guidance 2.
->>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)
 
 See [ASPE - American Society of Plumbing Engineers](https://aspe.org/) for guidance 3.
 

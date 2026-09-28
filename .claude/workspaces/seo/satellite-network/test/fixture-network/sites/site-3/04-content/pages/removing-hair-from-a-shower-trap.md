@@ -18,7 +18,6 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-<<<<<<< HEAD
 See [DOE Proposes New Energy Efficiency Standards for Water Heaters to Save Americans More Than $11 Billion Annually on Utility Bills | Department of Energy](https://www.energy.gov/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion) for guidance 1.
 
 See [2024 UNIFORM PLUMBING CODE®](https://iapmo.org/media/2e4metna/uniform-plumbing-code.pdf) for guidance 2.
@@ -28,10 +27,3 @@ See [Codes and Standards Archives - PHCC](https://www.phccweb.org/news-topic/cod
 See [Water authority offers tips to avoid frozen pipes](https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/) for guidance 4.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
-=======
-See [Consumers](https://www.phccma.org/consumers) for guidance 1.
-
-See [Energy & Water - NMSU Extension](https://extension.nmsu.edu/areas/energywater.html) for guidance 2.
-
-<footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>
->>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)

@@ -139,6 +139,27 @@ export function injectSectionPage(
 			"",
 		].join("\n"),
 	);
+	// 0.2.0 link plans: every route carries a client_link row on footer
+	// placement, so the injected page needs one too or the audit reports
+	// planned_link_missing.
+	const linkPlanPath = join(siteRoot, "04-content", "link-plan.json");
+	const linkPlan = readJson<{
+		site_placement?: string;
+		client_url?: string;
+		pages: Array<Record<string, unknown>>;
+	}>(linkPlanPath);
+	const existing = linkPlan.pages.find((entry) => entry.client_link != null);
+	const clientLink =
+		linkPlan.site_placement === "footer" && existing !== undefined
+			? existing.client_link
+			: null;
+	linkPlan.pages.push({
+		slug,
+		page_kind: "article",
+		client_link: clientLink,
+		cross_links: [],
+	});
+	writeJson(linkPlanPath, linkPlan);
 	const schemaPath = join(siteRoot, "02-schema", "schema.json");
 	const schema = readJson<{ pages: Record<string, Record<string, unknown>> }>(schemaPath);
 	const templateSlug =

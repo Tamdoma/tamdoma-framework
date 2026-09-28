@@ -18,18 +18,6 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-<<<<<<< HEAD
 See [EPA WaterSense](https://en.wikipedia.org/wiki/EPA_WaterSense) for guidance 1.
 
 See [How to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) for guidance 2.
-=======
-See [IAPMO Codes](https://codes.iapmo.org/) for guidance 1.
-
-See [Heat Pump Water Heaters | ENERGY STAR](https://www.energystar.gov/products/heat_pump_water_heaters) for guidance 2.
-
-See [Code Development | IAPMO](https://iapmo.org/codes-standards-development/code-development) for guidance 3.
-
-See [WaterSense Specification for Showerheads](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-spec-showerheads.pdf) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Drain Specialists Ranked</a></footer>
->>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)

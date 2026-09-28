@@ -21,3 +21,5 @@ A slow drain under a bathroom sink usually traces to a simple trap clog.
 See [Building Safety Division — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division) for guidance 1.
 
 See [Tankless water heating](https://en.wikipedia.org/wiki/Tankless_water_heating) for guidance 2.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

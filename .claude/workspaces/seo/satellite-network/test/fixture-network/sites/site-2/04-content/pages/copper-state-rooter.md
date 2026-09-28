@@ -18,16 +18,6 @@ Technicians check the anode rod during every standard heater visit.
 
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 
-<<<<<<< HEAD
 See [Plumbing](https://en.wikipedia.org/wiki/Plumbing) for guidance 1.
 
 See [International Code Council](https://en.wikipedia.org/wiki/International_Code_Council) for guidance 2.
-=======
-See [Preventing & Thawing Frozen Pipes | American Red Cross](https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html) for guidance 1.
-
-See [Irrigation Systems & Backflow Prevention Requirements](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/isbf-req.pdf) for guidance 2.
-
-See [Hard Water City of Tucson](https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water) for guidance 3.
-
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
->>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)

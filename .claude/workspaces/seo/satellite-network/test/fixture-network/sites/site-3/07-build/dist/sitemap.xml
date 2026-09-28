@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://riograndepipenotes.example/</loc><lastmod>2026-05-10</lastmod></url>
-<<<<<<< HEAD
   <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://riograndepipenotes.example/emergency-leak-response-hub</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub</loc><lastmod>2026-05-10</lastmod></url>
@@ -15,22 +14,4 @@
   <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub/replacing-a-worn-anode-rod</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap</loc><lastmod>2026-05-10</lastmod></url>
   <url><loc>https://riograndepipenotes.example/approach-to-sustainability</loc><lastmod>2026-05-10</lastmod></url>
-=======
-  <url><loc>https://riograndepipenotes.example/emergency-leak-response-hub</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub/spotting-rust-on-heater-fittings</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub/clearing-a-slow-kitchen-drain</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/emergency-leak-response-hub/drying-out-a-soaked-cabinet</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub/flushing-sediment-from-a-tank</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/emergency-leak-response-hub/patching-a-pinhole-until-repair</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub/testing-the-pressure-relief-valve</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/emergency-leak-response-hub/finding-the-main-shutoff-fast</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/water-heater-upkeep-hub/setting-a-safe-heater-temperature</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/emergency-leak-response-hub/documenting-damage-for-insurance</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/drain-and-sewer-care-hub/reading-a-main-cleanout-cap</loc><lastmod>2026-05-10</lastmod></url>
-  <url><loc>https://riograndepipenotes.example/why-we-started</loc><lastmod>2026-05-10</lastmod></url>
->>>>>>> 2b007a082 (operator-photos merge fix-forward: re-record fixture-network model artifacts against post-page-records sitemap, refresh renderer expectations, retarget photo tests to our-service-plumbers, bump gate phase indices)
 </urlset>
