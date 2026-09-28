@@ -34,6 +34,10 @@
     {
       "site_id": "site-8",
       "domain": "site-8.example"
+    },
+    {
+      "site_id": "site-9",
+      "domain": "site-9.example"
     }
   ]
 }

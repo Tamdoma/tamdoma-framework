@@ -17,7 +17,7 @@ const requiredSubroutines = [
   "prep/load-network-config",
   "prep/load-ledger",
   "prep/load-persona-state",
-  "prep/load-page-inventory",
+  "prep/load-site-pages",
   "prep/load-drip-history",
   "prep/load-approved-pools",
   "mapping/suggest-new-article",

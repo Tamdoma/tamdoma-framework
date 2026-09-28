@@ -1,0 +1,46 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-6",
+  "placed_dilutor_urls": [],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-6",
+        "tool_use_id": "toolu-fixture-site-6-home",
+        "body_sha256": "0cd5eadcd36ee5bfc99914e539b1636f5eb2e36e44dcb16d2bc789a2239505db"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "0cd5eadcd36ee5bfc99914e539b1636f5eb2e36e44dcb16d2bc789a2239505db",
+      "anchor_judgments": []
+    },
+    {
+      "slug": "maintenance",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-6",
+        "tool_use_id": "toolu-fixture-site-6-maintenance",
+        "body_sha256": "708e7fb1dd3c3039b1e9ba72a89b8db5e977c36b9c88a906b2f43670a6643dd2"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "708e7fb1dd3c3039b1e9ba72a89b8db5e977c36b9c88a906b2f43670a6643dd2",
+      "anchor_judgments": []
+    },
+    {
+      "slug": "repair",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-6",
+        "tool_use_id": "toolu-fixture-site-6-repair",
+        "body_sha256": "d50730c2296ac5eb6da824cdceaf587e8ed2c226caa95016545003ea82598019"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "d50730c2296ac5eb6da824cdceaf587e8ed2c226caa95016545003ea82598019",
+      "anchor_judgments": []
+    }
+  ]
+}

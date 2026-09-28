@@ -120,7 +120,7 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `08-domain/` | 12 | Domain purchase logs, dry-run availability logs, and operator-supplied domain candidates. |
 | `08-audit/` | 9 | Quality audit reports, remediation notes, approval evidence. |
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
-| `09-maintenance/` | 15, 16 | Drip cadence page inventories, `drip-suggestions.json`, and maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
+| `09-maintenance/` | 15, 16 | `drip-suggestions.json` and maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
 
 `05-design-system/` is the sole satellite token home. A `design-scratch/` or layout folder is not a valid phase result and is not a downstream token source.
 
@@ -142,14 +142,14 @@ Downstream leaves reference these stable `intent_id` strings. They do not embed 
 
 ## Drip Cadence Contract
 
-Leaf 15 reads `drip_cadence` from the network config. The block declares cadence caps, approved-pool paths, the banned-domain path, the per-network site-domain list path, and the per-site page-inventory path pattern. Page inventories validate against `schemas/page-inventory.schema.json`, include `last_synced_at`, and are written under each site's `09-maintenance/` folder. The sibling-domain exclusion list validates against `schemas/site-domains.schema.json`.
+Leaf 15 reads `drip_cadence` from the network config. The block declares cadence caps, approved-pool paths, the banned-domain path, and the per-network site-domain list path. Each site's page set derives from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, and page bodies hash from `04-content/pages/<slug>.md`. The sibling-domain exclusion list validates against `schemas/site-domains.schema.json`.
 
 Every ledger site carries:
 
 - `drip_state`: `pending | active | paused | archived`
 - `drip_last_run_ts`: ISO timestamp or `null`
 
-The drip cadence engine is read-only against the ledger. Its wrapper is the only path that applies `drip_state` or `drip_last_run_ts` updates, and only after explicit operator apply.
+The drip cadence engine writes to the ledger under `--apply`: on a 0.4.0 ledger it commits one update cycle plus the drip patch, and on a 0.3.0 ledger it applies the drip patch only. No other path sets `drip_state` or `drip_last_run_ts`, and writes happen only after explicit operator apply.
 
 ## Blueprint Generation
 

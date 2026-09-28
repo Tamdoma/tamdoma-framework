@@ -47,9 +47,4 @@ Per-key sections list only the additional sources beyond the core case studies.
 - Google crawlable links guidance: https://developers.google.com/search/docs/crawling-indexing/links-crawlable
 - Google spam policies: https://developers.google.com/search/docs/essentials/spam-policies
 
-## page_inventory_freshness_threshold_days
-
-- Google sitemap guidance: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
-- Google crawlable links guidance: https://developers.google.com/search/docs/crawling-indexing/links-crawlable
-
-The defaults remain intentionally conservative: quarterly bundles, hard caps, six-month internal-link recency, curated outbound authority candidates, and a 30-day page-inventory freshness gate.
+The defaults remain intentionally conservative: quarterly bundles, hard caps, six-month internal-link recency, and curated outbound authority candidates.

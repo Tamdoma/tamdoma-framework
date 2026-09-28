@@ -78,15 +78,5 @@
       "https://developers.google.com/search/docs/essentials/spam-policies"
     ],
     "calibration_rationale": "Quarterly review keeps swaps deliberate and operator-approved."
-  },
-  "page_inventory_freshness_threshold_days": {
-    "value": 30,
-    "source_notes": "Stale page inventories can produce invalid URLs and bad internal-link ideas.",
-    "source_urls": [
-      "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap",
-      "https://developers.google.com/search/docs/crawling-indexing/links-crawlable",
-      "https://developers.google.com/search/docs/fundamentals/seo-starter-guide"
-    ],
-    "calibration_rationale": "Thirty days is strict enough to catch site drift before quarterly ideation."
   }
 }
