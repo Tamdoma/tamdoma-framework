@@ -50,10 +50,10 @@ function fixtureSite(siteId: string, currentState: string): FixtureSite {
   };
 }
 
-function writeFixture(sites: FixtureSite[]): void {
+function writeFixture(sites: FixtureSite[], schemaVersion: '0.3.0' | '0.4.0' = '0.4.0'): void {
   rmSync(controlRoot, { recursive: true, force: true });
   writeJson(ledgerPath, {
-    _schema_version: '0.3.0',
+    _schema_version: schemaVersion,
     network_id: networkId,
     config_hash: 'hash',
     current_state: 'live',
@@ -64,7 +64,8 @@ function writeFixture(sites: FixtureSite[]): void {
     drip_history: [],
     teardown: null,
     indexing: [],
-    operator_intents: []
+    operator_intents: [],
+    ...(schemaVersion === '0.4.0' ? { update_cycles: [] } : {})
   });
 }
 
@@ -126,6 +127,30 @@ test('republishSite refuses non-live sites and leaves the ledger unchanged', asy
     expect(ledger.phase_log.length === 0, `${state} refusal should not append phase_log events`).toBe(true);
   }
 });
+
+test('republishSite refuses a frozen 0.3.0 ledger and leaves it unchanged', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], '0.3.0');
+  await expectReject('0.3.0 refusal', () => republishSite(networkId, 'site-1'), 'SATELLITE_REPUBLISH_REFUSED');
+  const ledger = readLedger();
+  expect(ledger.sites[0].current_state === 'live', '0.3.0 refusal should keep current_state').toBe(true);
+  expect(ledger.phase_log.length === 0, '0.3.0 refusal should not append phase_log events').toBe(true);
+});
+
+test('republish CLI refuses a frozen 0.3.0 ledger', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], '0.3.0');
+  const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
+  expect(result.code !== 0, 'CLI on a 0.3.0 ledger should exit nonzero').toBe(true);
+  expect(result.stderr.includes('SATELLITE_REPUBLISH_REFUSED'), 'CLI should report SATELLITE_REPUBLISH_REFUSED').toBe(true);
+  expect(readLedger().sites[0].current_state === 'live', 'refused CLI should leave the ledger unchanged').toBe(true);
+}, { timeout: 30000 });
+
+test('republish CLI moves a live 0.4.0 site to built', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], '0.4.0');
+  const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
+  expect(result.code === 0, 'CLI on a live 0.4.0 site should exit zero: ' + result.stderr).toBe(true);
+  expect(result.stdout.includes('republished site-1 -> built'), 'CLI should print the republished line').toBe(true);
+  expect(readLedger().sites[0].current_state === 'built', 'CLI should set current_state to built').toBe(true);
+}, { timeout: 30000 });
 
 test('republishSite throws on an unknown site', async () => {
   writeFixture([fixtureSite('site-1', 'live')]);

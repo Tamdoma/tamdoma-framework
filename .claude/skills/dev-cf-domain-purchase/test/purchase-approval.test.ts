@@ -1,10 +1,12 @@
 // brief-3 criterion 7: renderer-contract (0.4.0) purchase through registrar
 // fetch fixtures only, plus the frozen 0.3.0 matrix surface.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
-import { ledgerBuildContract } from '../../_shared/libraries/build-record';
+import { approveSatelliteGate } from '../../admin-satellite-approve/scripts/resolve-gate';
+import { networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import type { AvailabilityResult, PurchaseSelection } from '../src/generated/domain-purchase-types';
 import type { FetchLike, FetchLikeResponse } from '../libraries/domain-purchase-core';
 import {
@@ -344,10 +346,22 @@ test('checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when a site mode drift
   expect(!result.ok && result.error.code === 'PURCHASE_APPROVAL_STALE').toBe(true);
 });
 
-test('0.3.0 ledgers keep the legacy contract and matrix math byte-identical', () => {
-  const legacy = ledgerFixture([siteRow('site-1', 'new', 'audited')]);
-  legacy._schema_version = '0.3.0';
-  expect(ledgerBuildContract(legacy as NetworkLedger & { _schema_version: '0.3.0' })).toBe('legacy-anonymizer');
+test('approve refuses a frozen 0.3.0 ledger; matrix math stays byte-identical', async () => {
+  const frozen = ledgerFixture([siteRow('site-1', 'new', 'audited')]);
+  frozen._schema_version = '0.3.0';
+  const specRoot = mkdtempSync(join(tmpdir(), 'purchase-frozen-'));
+  const previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  try {
+    process.env.TAMDOMA_TEST_SPEC_ROOT = specRoot;
+    const ledgerPath = networkLedgerPath(NETWORK_ID);
+    mkdirSync(dirname(ledgerPath), { recursive: true });
+    writeFileSync(ledgerPath, JSON.stringify(frozen) + '\n');
+    await expect(approveSatelliteGate(NETWORK_ID)).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  } finally {
+    if (previousSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    else process.env.TAMDOMA_TEST_SPEC_ROOT = previousSpecRoot;
+    rmSync(specRoot, { recursive: true, force: true });
+  }
   const selections: PurchaseSelection[] = [
     { site_id: 'site-1', account_id: 'acct-a', domain: 'one.example', registration_cost: 12, currency: 'USD' },
     { site_id: 'site-2', account_id: 'acct-b', domain: 'two.example', registration_cost: 13, currency: 'USD' }

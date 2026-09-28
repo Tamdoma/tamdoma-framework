@@ -733,6 +733,10 @@ const main = async (): Promise<void> => {
   const ledgerPath = resolve(networkRoot, "ledger.json");
   const ledger = readRequiredJson<Ledger>(ledgerPath, "ledger");
   const isCycleLedger = ledger._schema_version === "0.4.0";
+  // Frozen 0.3.0 ledgers accept no mutation; the read path (--dry-run) is unchanged.
+  if (args.apply && !isCycleLedger) {
+    throw new DripCadenceError("DRIP_APPLY_FROZEN_LEDGER", `ledger_version=${ledger._schema_version} --apply writes nothing on a frozen ledger`);
+  }
   if (isCycleLedger) {
     const openCycle = openCycleId(ledger);
     if (openCycle !== null) {
@@ -916,18 +920,6 @@ const main = async (): Promise<void> => {
       }
     }
     appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
-    // 0.3.0 --apply keeps the drip patch only; an all-zero 0.4.0 run commits
-    // nothing (D10).
-    if (args.apply && !isCycleLedger) {
-      await updateNetworkLedger(ledgerPath, (current) => ({
-        ...current,
-        updated_at: startedAt,
-        sites: current.sites.map((site) => {
-          const patch = proposedLedgerPatch.find((candidate) => candidate.site_id === site.site_id);
-          return patch === undefined ? site : { ...site, drip_state: "active", drip_last_run_ts: startedAt };
-        })
-      }));
-    }
   }
 
   console.log(`network_id=${config.network_id} trigger_reason=${trigger} sites_processed=${processed.length} sites_skipped=${skipped.length} ledger_patches=${proposedLedgerPatch.length} cycle_id=${cycleId ?? "null"}`);

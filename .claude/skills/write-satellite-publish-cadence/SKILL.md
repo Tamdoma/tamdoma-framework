@@ -62,7 +62,7 @@ Read handoff JSON from `$ARGUMENTS` first. Validate `$schema: handoff-v1`, resol
 
 ## Contract
 
-The engine writes only per-site `09-maintenance/drip-suggestions.json` files and one per-network `drip-cadence.log.jsonl` audit log; every other update path goes through the ledger. On a 0.4.0 ledger, `--apply` commits one update cycle and the drip patch atomically under the ledger lock before any bundle bytes land. On a 0.3.0 ledger, `--apply` applies only the drip patch.
+The engine writes only per-site `09-maintenance/drip-suggestions.json` files and one per-network `drip-cadence.log.jsonl` audit log; every other update path goes through the ledger. On a 0.4.0 ledger, `--apply` commits one update cycle and the drip patch atomically under the ledger lock before any bundle bytes land. On a frozen 0.3.0 ledger, `--apply` refuses with `DRIP_APPLY_FROZEN_LEDGER` and writes nothing; `--dry-run` still reads and reports.
 
 Satellite-network sites are never linked to each other. Internal linking means within a single site's own pages. Outbound authority linking uses only the approved external authority pool and excludes sibling-network domains.
 

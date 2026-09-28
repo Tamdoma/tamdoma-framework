@@ -296,17 +296,17 @@ async function writeRendererReviews(overrides: { omitCoverageRegion?: string } =
   });
 }
 
-test('approve clears gate and advances to domain purchase', async () => {
+test('approve refuses a frozen 0.3.0 ledger and keeps the gate pending', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
     phaseIndex: 15,
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
-  expect(getCheckpointGate() === null, 'checkpoint gate should be cleared').toBe(true);
-  const stateMd = readFileSync(stateMdPath, 'utf8');
-  expect(stateMd.includes('phase: per-site-domain-purchase'), 'state should advance to domain purchase').toBe(true);
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  expect(getCheckpointGate() !== null, 'checkpoint gate should stay pending on a refused ledger').toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { current_state: string };
+  expect(ledger.current_state === 'awaiting_approval', 'refused approval must not change current_state').toBe(true);
 });
 
 test('pending gate blocks domain purchase spawn', () => {
@@ -440,18 +440,18 @@ test('renderer approval with every affected domain ready approves without caps a
   expect(after.current_state === 'approved').toBe(true);
 });
 
-test('legacy approval ignores caps and never writes purchase_approval', async () => {
+test('frozen 0.3.0 approval refuses before caps handling and never writes purchase_approval', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
     phaseIndex: 15,
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
-  expect(getCheckpointGate() === null).toBe(true);
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 })).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  expect(getCheckpointGate() !== null).toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
-  expect(ledger.purchase_approval === undefined, 'legacy contract writes no purchase_approval').toBe(true);
-  expect(ledger.current_state === 'approved').toBe(true);
+  expect(ledger.purchase_approval === undefined, 'refused approval writes no purchase_approval').toBe(true);
+  expect(ledger.current_state === 'awaiting_approval').toBe(true);
 });
 
 test('renderer approval refuses when a dist byte changed after the envelope', async () => {

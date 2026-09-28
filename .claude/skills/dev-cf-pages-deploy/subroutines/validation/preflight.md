@@ -83,6 +83,6 @@ inputs:
 
 Validate before mutation: required env vars, pinned Wrangler version, `wrangler whoami --json` account fingerprint, project-count forecast, current ledger state, build hash freshness against the ledger `phase_log` baseline, and Leaf 12 `08-domain/purchase_log.json` readiness.
 
-Build freshness branches on the ledger's build contract: legacy (0.3.0) compares the anonymizer report's dist hash to the completed `per-site-dom-anonymize` output hash; renderer (0.4.0) requires `07-build/build-record.json` and compares dist to the completed `site-render` receipt plus every recorded input hash, refusing changed inputs (including a moved ledger domain) by name.
+Build freshness branches on the ledger's build contract: a frozen (0.3.0) ledger compares the build report's dist hash to the completed build-phase output hash recorded in `phase_log`; renderer (0.4.0) requires `07-build/build-record.json` and compares dist to the completed `site-render` receipt plus every recorded input hash, refusing changed inputs (including a moved ledger domain) by name.
 
 The shutdown branch resolves the account from the deploy receipt (`cf_hosting_label`, `cf_account_id`, `cf_account_id_env`, `cf_api_token_env`) instead of network config, checks the pinned Wrangler version and `wrangler whoami`, and skips both checks entirely when `dry_run` is set. It runs no quota, ledger, or build-freshness checks because shutdown reuses an existing project.

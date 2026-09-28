@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -159,7 +160,7 @@ describe("dev-render-satellite e2e", () => {
 			// Production never writes the summary; the fixture harness stages one for the audit-input view and deletes it before exit.
 			expect(
 				existsSync(
-					join(siteDir(root, siteId), "07-build", "anonymizer-summary.json"),
+					join(siteDir(root, siteId), BUILD_SUMMARY_PATH),
 				),
 			).toBe(false);
 			const html = readFileSync(join(dist, "index.html"), "utf8");
