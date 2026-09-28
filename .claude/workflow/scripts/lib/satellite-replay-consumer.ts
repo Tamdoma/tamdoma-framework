@@ -72,19 +72,6 @@ function sha256File(absPath: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
 }
 
-function copyTree(src: string, dst: string): void {
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const from = path.join(src, entry.name);
-    const to = path.join(dst, entry.name);
-    if (entry.isDirectory()) {
-      copyTree(from, to);
-    } else if (entry.isFile()) {
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.copyFileSync(from, to);
-    }
-  }
-}
-
 // Copied SKILL.md injectors embed the source-tree toplevel via git rev-parse;
 // rewrite them to the consumer path so inject lines resolve inside the
 // consumer (same rewrite as run-batch-lane-trace.ts).
@@ -204,9 +191,14 @@ export async function seedFixtureNetwork(
     fs.writeFileSync(configPath, JSON.stringify(seed, null, 2) + '\n');
   }
 
-  const inputDir = path.join(fixtureRoot, '00-network');
-  if (fs.existsSync(inputDir)) {
-    copyTree(inputDir, path.join(consumer.root, 'seo', 'satellite-network', networkId, '00-network'));
+  // The live research session owns 00-network: it starts empty so the skill's
+  // preflight reports EMPTY and the session runs fresh WebSearch plus the
+  // build scripts. Seeding recorded outputs there would halt the run as a
+  // half-frozen set. Only the operator-supplied ranking override is seeded,
+  // on the input side next to the config.
+  const recordedRanking = path.join(fixtureRoot, '00-network', 'operator-ranking.json');
+  if (fs.existsSync(recordedRanking)) {
+    fs.copyFileSync(recordedRanking, path.join(controlRoot, 'operator-ranking.json'));
   }
   return { network_id: networkId, config_path: configPath };
 }

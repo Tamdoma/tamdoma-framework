@@ -88,6 +88,7 @@ const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const E2E_SCRIPT_NAME = 'test:e2e:satellite-live-replay';
 const RESEARCH_SKILL = 'arch-discover-providers';
 const RESEARCH_SCRIPTS = '.claude/skills/arch-discover-providers/scripts';
+const RECORDED_00_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network';
 const WRITE_BATCH_SKILL = 'write-satellite-batch';
 const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const CONTENT_GATE_SKILL = 'write-satellite-content';
@@ -668,26 +669,25 @@ function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
 }
 
 // ---------------------------------------------------------------------------
-// Deterministic chain shared by --print-plan and the live run: init plus the
-// two research finalizers the research session would run against the seeded
-// recorded observations (build-pools --check exits 3 EMPTY without frozen
-// pools), then network-plan. None of these open a session or leave the
-// loopback-free bun subprocess; the trap preload still guards any fetch to
-// api.anthropic.com.
+// Print-plan support: none of these open a session or touch the network;
+// the trap preload still guards any fetch to api.anthropic.com.
 // ---------------------------------------------------------------------------
 
+// Print-plan-only deterministic chain: build the frozen research set from the
+// RECORDED fixture observations (read-only) so plan printing needs no
+// session. The live run never calls this: its research session owns an empty
+// 00-network and runs fresh WebSearch plus these same scripts.
 function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
+  const recorded = path.join(consumer.root, RECORDED_00_REL);
   const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
   if (poolsCheck.code !== 0) {
-    // EMPTY or FROZEN_POOLS_INVALID (partial fixture seed): the producer run
-    // is the resolution the research session would take.
-    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(outDir, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
+    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
   }
   const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');
   fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
-  fs.copyFileSync(path.join(outDir, 'operator-ranking.json'), rankingScratch);
-  runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(outDir, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
+  fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
+  runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
 }
 
 function runInit(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: string, fixedNow?: string): void {
@@ -807,7 +807,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
     inputs: {
       network_config_path: repoRel(consumer.root, paths.configPath),
       output_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
-      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.artifactRoot, '00-network', 'operator-ranking.json'), 'utf8')) as unknown,
+      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
     },
     verified_inputs: ['network_config_path', 'output_path'],
     outputs: {
