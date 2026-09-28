@@ -111,14 +111,13 @@ function reset(siteCount = 10): void {
 
 function writeConfig(siteCount: number): void {
   writeJson(join(networkRoot, 'network-config.json'), {
-    _schema_version: '0.5.0',
+    _schema_version: '0.6.0',
     network_id: networkId,
     package: { size: siteCount <= 5 ? 5 : siteCount <= 10 ? 10 : 15, tier: 'standard' },
     client: { name: 'Fixture Client', industry: 'roofing', source: 'manual', primary_site: 'https://client.example/', target_offer: 'roof repair' },
     geography: { country: 'US', region: 'CA', city: 'Fresno', service_area: ['Fresno'] },
     strategy: { network_theme: 'local roofing', site_type_distribution: { partner_business: siteCount, info_or_blog: 0, review_or_comparison: 0, local_qa: 0 }, authority_linking: 'client_only', approval_mode: 'network' },
-    link_payload_config: { body_link_rate_per_site: 0.4, body_link_excluded_kinds: ['home'] },
-    anchor_distribution: { branded: 0.6, partial_match: 0.25, naked: 0.1, exact_match: 0.05 },
+    anchor_distribution: { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 },
     cross_link_mode: 'mesh',
     body_link_target_unsatisfied_policy: 'halt',
     dilutor_count_range: { min: 2, max: 4 },
