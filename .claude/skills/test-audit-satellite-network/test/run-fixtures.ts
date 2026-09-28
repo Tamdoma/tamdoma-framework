@@ -440,6 +440,17 @@ function schemeYaml(scheme: Scheme, options: SiteOptions): string {
 
 // Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site;
 // designSystemSlug forces a shared file so two sites collide on the slug.
+function chromeJsonFixture(siteId: string): Record<string, unknown> {
+  return {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: { '/services': `Services for ${siteId}` },
+    menu_label: `Menu ${siteId}`,
+    not_found: { heading: `Not found ${siteId}`, body: `Missing page copy for ${siteId}.`, return_link: `Return ${siteId}` },
+    footer_line: `Footer line for ${siteId}.`
+  };
+}
+
 function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOptions): void {
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
@@ -490,6 +501,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     placed_dilutor_urls: [],
     pages: pages.map((page) => ({ slug: page.slug, kind: page.page_kind, links: [] }))
   });
+  writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(siteId));
   writeContrastTokens(siteRoot, siteId, options);
   writeRendererArtifacts(siteRoot, siteId, options);
   return siteRoot;
@@ -1458,6 +1470,7 @@ const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<str
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
+  writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(siteId));
   writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: ' + JSON.stringify('1.0.0') + ' site ' + siteId + String.fromCharCode(10));
   writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
   writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
@@ -1717,6 +1730,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
     writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
     writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
+    writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(site.siteId));
     writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
     writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
     writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
