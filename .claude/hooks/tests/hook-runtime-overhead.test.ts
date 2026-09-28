@@ -62,15 +62,23 @@ test('deliverable verification rename is wired through runtime', () => {
 
 test('skill-completion wraps commitStepOutputs in a fail-open boundary', () => {
   const source = readRepoFile('.claude/hooks/posttool/skill-completion.ts').replace(/\r\n/g, '\n');
-  const callIndex = source.indexOf('commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt)');
-  const tryIndex = source.lastIndexOf('try {', callIndex);
-  const catchIndex = source.indexOf('} catch (error) {', callIndex);
-  const helperIndex = source.indexOf('commitStepOutputs({', callIndex);
-
-  expect(callIndex >= 0, 'skill-completion should call the step-commit helper').toBe(true);
-  expect(tryIndex >= 0, 'step-commit call should sit inside a try block').toBe(true);
-  expect(catchIndex > callIndex, 'step-commit failures should be caught').toBe(true);
-  expect(helperIndex > callIndex, 'commitStepOutputs should run inside the wrapped helper').toBe(true);
+  const helperIndex = source.indexOf('function commitVerifiedStepOutputs(');
+  expect(helperIndex >= 0, 'skill-completion should define the step-commit helper').toBe(true);
+  expect(source.indexOf('commitStepOutputs({', helperIndex) > helperIndex, 'commitStepOutputs should run inside the helper').toBe(true);
+  const calls: number[] = [];
+  let from = 0;
+  for (;;) {
+    const callIndex = source.indexOf('commitVerifiedStepOutputs(', from);
+    if (callIndex < 0) break;
+    if (!source.slice(Math.max(0, callIndex - 9), callIndex).endsWith('function ')) calls.push(callIndex);
+    from = callIndex + 1;
+  }
+  expect(calls.length, 'both completion paths should call the step-commit helper').toBe(2);
+  for (const callIndex of calls) {
+    const tryIndex = source.lastIndexOf('try {', callIndex);
+    expect(tryIndex >= 0 && !source.slice(tryIndex, callIndex).includes('} catch'), 'step-commit call should sit inside an open try block').toBe(true);
+    expect(source.indexOf('} catch (error) {', callIndex) > callIndex, 'step-commit failures should be caught').toBe(true);
+  }
 });
 
 test('settings remove no-op grep hook and extra git executor hooks', () => {

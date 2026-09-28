@@ -72,7 +72,7 @@ The Bash PreToolUse adapter applies the same path decisions to literal redirecti
 
 This boundary is static: a command or framework-owned connector that assembles its destination without a literal `.spec/` string cannot receive Write-equivalent classification from PreToolUse. The reachability scan covers declared Write/log contracts; it does not claim caller identity or observe filesystem writes performed inside a connector process.
 
-Enforcement-bearing Write/Edit, Skill, and Bash adapters use the required stdin reader and block malformed protocol JSON or their own resolution/classification failures with the original error. Observational PostToolUse remains intentionally fail-open: `posttool-skill.ts` logs processing errors without retroactively failing completed work; `posttool-read.ts` leaves pending-log observation unchanged on parse/runtime errors; `posttool-git-executor.ts` reports queue-execution warnings and allows because Git follow-up is observational after the triggering tool completed.
+Enforcement-bearing Write/Edit, Skill, and Bash adapters use the required stdin reader and block malformed protocol JSON or their own resolution/classification failures with the original error. Observational PostToolUse remains intentionally fail-open: `posttool-skill.ts` logs processing errors without retroactively failing completed work; `posttool-read.ts` leaves pending-log observation unchanged on parse/runtime errors. Step commits are synchronous and fail-open: a commit failure prints the git command, exit code, and stderr without failing the completed work.
 
 ## Post-Skill Verification
 

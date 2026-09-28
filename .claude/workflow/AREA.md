@@ -3,7 +3,6 @@
 ## Commands
 
 - `bun run contracts:verify` checks workflow contracts.
-- `bun run hooks:git-drain` drains the git executor queue.
 
 ## Key files
 
