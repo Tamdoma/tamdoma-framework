@@ -93,6 +93,16 @@ assertTest("shared schemas and satellite-network config example validate", () =>
   const invalidDistribution = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.local-qa.example.json");
   invalidDistribution.strategy.site_type_distribution.local_qa = 0;
   assert.equal(satelliteNetworkSchemaValidate(invalidDistribution), false, "local_qa distribution must be at least the local_qa sites[] count");
+
+  const withSuppliedFacts = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  withSuppliedFacts.sites[1].supplied_facts = { author_name: "Dana Ruiz" };
+  assert.equal(satelliteNetworkSchemaValidate(withSuppliedFacts), true, `site supplied_facts: ${JSON.stringify(satelliteNetworkSchemaValidate.errors)}`);
+  const unknownSubKey = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  unknownSubKey.sites[1].supplied_facts = { author_name: "Dana Ruiz", credentials: "RN" };
+  assert.equal(satelliteNetworkSchemaValidate(unknownSubKey), false, "supplied_facts must reject unknown sub-keys");
+  const emptyValue = readJson(".claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json");
+  emptyValue.sites[1].supplied_facts = { background: "" };
+  assert.equal(satelliteNetworkSchemaValidate(emptyValue), false, "supplied_facts must reject empty-string values");
 });
 
 assertTest("canonical page kinds stay lockstep with sitemap enum and contact has no host", () => {

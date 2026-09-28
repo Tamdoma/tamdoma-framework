@@ -996,6 +996,29 @@
         "entity_intake": {
           "$ref": "#/$defs/entity_intake",
           "description": "Operator-supplied business identity for partner_business sites. Required when site_type is partner_business. Never invented by the framework."
+        },
+        "supplied_facts": {
+          "$ref": "#/$defs/supplied_facts",
+          "description": "Operator-supplied real editorial facts for the site. Missing or empty fields infer nothing; never invented by the framework."
+        }
+      }
+    },
+    "supplied_facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Operator-supplied real editorial facts bound into persona and brief contracts.",
+      "properties": {
+        "author_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "narrator_headcount": {
+          "type": "string",
+          "minLength": 1
+        },
+        "background": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
