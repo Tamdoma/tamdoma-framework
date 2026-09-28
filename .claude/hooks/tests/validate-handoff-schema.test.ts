@@ -1686,7 +1686,6 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:phase_handoff_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:chosen_variant_path',
     '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:composition_maps_path',
-    '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:composition_maps_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:dist_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:output_path',
     '.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/handoff.ts:project_path',

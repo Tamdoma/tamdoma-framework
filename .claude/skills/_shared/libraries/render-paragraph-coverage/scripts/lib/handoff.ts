@@ -42,10 +42,6 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     log_path: resolveRepoPathField(logPath),
     project_path: projectPath,
     dist_path: distPath,
-    composition_maps_path: firstExistingPath([
-      stringField(testVerifyHandoff.inputs, 'composition_maps_path'),
-      stringField(producerHandoff.inputs, 'composition_maps_path'),
-    ]),
   };
 }
 
