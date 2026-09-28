@@ -17,3 +17,5 @@ A framework Skill dispatch on a current Claude Code host passes the effort guard
 - Skill pins, slot pools and the satellite generator: other opus-effort-tiers leaves.
 - Session-lease and phase-advance code: untouched by these reports.
 - The local framework checkout's drift and uncommitted operator changes.
+
+Handed off 2026-09-28
