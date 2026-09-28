@@ -170,9 +170,10 @@ const captureCurrent = (siteRoot: string, review: SiteReview): boolean =>
   review.capture_manifest_hash;
 
 // Merge (D13): all assignment findings for a site give one repair entry with
-// every finding in items; a module defect halts, a page_content or photo
-// finding blocks with no file, conflicting slot proposals halt
-// ASSIGNMENT_CONFLICT. Photo findings never produce repair entries.
+// every finding in items; all chrome findings give one chrome.json entry; a
+// module defect halts, a page_content or photo finding blocks with no file,
+// conflicting slot proposals halt ASSIGNMENT_CONFLICT. Photo findings never
+// produce repair entries.
 export function mergeReviewFindings(
   networkId: string,
   siteIds: string[],
@@ -215,7 +216,11 @@ export function mergeReviewFindings(
       (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
         finding.kind === "assignment",
     );
-    if (assignments.length === 0) {
+    const chrome = entry.review.findings.filter(
+      (finding): finding is Extract<ReviewFinding, { kind: "chrome" }> =>
+        finding.kind === "chrome",
+    );
+    if (assignments.length === 0 && chrome.length === 0) {
       throw new GateHalt(
         "REVIEW_FINDINGS_MISSING",
         `site=${siteId}: failed review carries no findings`,
@@ -237,13 +242,26 @@ export function mergeReviewFindings(
         );
       }
     }
-    repairs.push({
-      unit_id: siteId,
-      path: `${siteId}/08-review/site-review.json`,
-      kind: "assignment",
-      items: assignments,
-      spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/capture/manifest.json`,
-    });
+    if (assignments.length > 0) {
+      repairs.push({
+        unit_id: siteId,
+        path: `${siteId}/08-review/site-review.json`,
+        kind: "assignment",
+        items: assignments,
+        spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/capture/manifest.json`,
+      });
+    }
+    if (chrome.length > 0) {
+      // Distinct unit id: a mixed assignment+chrome envelope must stay
+      // dispatchable, and batch-lane rejects one unit_id in two batches.
+      repairs.push({
+        unit_id: siteId + "/chrome",
+        path: `${siteId}/04-content/chrome.json`,
+        kind: "chrome",
+        items: chrome,
+        spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/site-review.json`,
+      });
+    }
   }
   return repairs;
 }

@@ -76,7 +76,8 @@ export type ReviewFinding =
       photos_path: string;
       entry_index: number;
       failure: string;
-    };
+    }
+  | { kind: "chrome"; field: string; failure: string };
 
 export interface SiteReview {
   _schema_version: typeof REVIEW_RECORD_SCHEMA_VERSION;
@@ -108,8 +109,8 @@ export interface RenderedReviewEnvelope {
   repairs: {
     unit_id: string;
     path: string;
-    kind: "assignment";
-    items: Extract<ReviewFinding, { kind: "assignment" }>[];
+    kind: "assignment" | "chrome";
+    items: Extract<ReviewFinding, { kind: "assignment" | "chrome" }>[];
     spec_path: string;
   }[];
   review_results: ReviewResult[]; // one entry per site, peers included
@@ -440,6 +441,13 @@ const parseFinding = (entry: unknown, index: number): ReviewFinding => {
       kind: "photo",
       photos_path: requireString(entry, "photos_path", `${field}.photos_path`),
       entry_index: entryIndex,
+      failure: requireString(entry, "failure", `${field}.failure`),
+    };
+  }
+  if (kind === "chrome") {
+    return {
+      kind: "chrome",
+      field: requireString(entry, "field", `${field}.field`),
       failure: requireString(entry, "failure", `${field}.failure`),
     };
   }

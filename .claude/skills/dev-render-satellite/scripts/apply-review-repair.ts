@@ -140,7 +140,9 @@ export async function applyReviewRepair(
   const networkRoot = networkArtifactRoot(networkId);
   const siteRoot = siteArtifactRoot(networkId, siteId);
   const envelope = await parseReviewEnvelope(networkRoot);
-  const entry = envelope.repairs.find((repair) => repair.unit_id === siteId);
+  const entry = envelope.repairs.find(
+    (repair) => repair.unit_id === siteId && repair.kind === "assignment",
+  );
   if (entry === undefined) {
     throw new RepairHalt(
       "REPAIR_ENTRY_MISSING",
