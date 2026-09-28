@@ -8,7 +8,7 @@
 
 import * as fs from 'fs';
 import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
-import { emitGitCommitSignal, enqueueGitSignal } from './git-signals';
+import { commitStepOutputs, resolveStepOutputs } from './step-commit';
 import { parseHandoffFile } from './handoff';
 import {
   computePhaseSlots,
@@ -243,12 +243,16 @@ function approveCheckpoint(): CheckpointResolutionResult {
     resolution: CheckpointResolutionResult;
     clearedGate: CheckpointGateState | null;
     blueprint: string | null;
+    commitOutputs: string[];
+    commitKey: string | null;
+    commitIndex: number;
+    commitTotal: number;
   }
   const outcome = withLeaseLock(null, () => withProgression<ApprovalOutcome>((state, snapshot, content): ProgressionOutcome<ApprovalOutcome> => {
     const liveGate = state.checkpoint_gate;
     if (!liveGate) {
       return {
-        result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null },
+        result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
         write: null
       };
     }
@@ -257,12 +261,12 @@ function approveCheckpoint(): CheckpointResolutionResult {
       liveGate.status = 'approved';
       liveGate.resolvedAt = Date.now();
       delete state.checkpoint_gate;
-      return { resolution: { status: 'resolved', gate: liveGate, advancement: null }, clearedGate: liveGate, blueprint: null };
+      return { resolution: { status: 'resolved', gate: liveGate, advancement: null }, clearedGate: liveGate, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
     };
 
     const phaseResolution = parseEffectivePhases(snapshot);
     if (phaseResolution.status === 'invalid-selection') {
-      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null }, write: null };
+      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
     }
     if (phaseResolution.status === 'unavailable') {
       return {
@@ -283,7 +287,11 @@ function approveCheckpoint(): CheckpointResolutionResult {
             message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
           },
           clearedGate: null,
-          blueprint: null
+          blueprint: null,
+          commitOutputs: [],
+          commitKey: null,
+          commitIndex: 0,
+          commitTotal: 0
         },
         write: null
       };
@@ -295,10 +303,16 @@ function approveCheckpoint(): CheckpointResolutionResult {
         ? advancement.message
         : 'Checkpoint phase could not advance from the current effective sequence';
       return {
-        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null },
+        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null, commitOutputs: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
         write: null
       };
     }
+
+    // Step-commit context, captured before the phase's dispatch records are
+    // deleted: outputs come from the latest completed record's handoff.
+    const commitHandoff = latestCompletedPhaseHandoff(state, phaseResolution.blueprint, liveGate.phase);
+    const commitOutputs = commitHandoff === null ? [] : resolveStepOutputs(commitHandoff);
+    const commitKey = `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
 
     deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, liveGate.phase);
     liveGate.status = 'approved';
@@ -316,7 +330,11 @@ function approveCheckpoint(): CheckpointResolutionResult {
           advancement: { status: 'advanced', from: advancement.from, to: advancement.to }
         },
         clearedGate: liveGate,
-        blueprint: phaseResolution.blueprint
+        blueprint: phaseResolution.blueprint,
+        commitOutputs,
+        commitKey,
+        commitIndex: liveGate.phaseIndex + 1,
+        commitTotal: phaseResolution.phases.length
       },
       write: (c: string) => {
         const next = advancement.write!(c);
@@ -331,13 +349,22 @@ function approveCheckpoint(): CheckpointResolutionResult {
   if (outcome.clearedGate && outcome.blueprint &&
       outcome.resolution.status === 'resolved' &&
       outcome.resolution.advancement?.status === 'advanced') {
-    try {
-      emitGitCommitSignal({ phase: outcome.clearedGate.phase, skill: outcome.clearedGate.skill, blueprint: outcome.blueprint });
-      if (outcome.resolution.advancement.to === 'completed') {
-        enqueueGitSignal({ action: 'merge', blueprint: outcome.blueprint });
+    if (outcome.commitKey === null || outcome.commitOutputs.length === 0) {
+      console.log(`[hook-state] checkpoint approve: no completed dispatch outputs for ${outcome.blueprint}:${outcome.clearedGate.phase}; skipping step commit`);
+    } else {
+      try {
+        commitStepOutputs({
+          blueprint: outcome.blueprint,
+          skill: outcome.clearedGate.skill,
+          step: outcome.clearedGate.phase,
+          index: outcome.commitIndex,
+          total: outcome.commitTotal,
+          outputPaths: outcome.commitOutputs,
+          commitKey: outcome.commitKey
+        });
+      } catch (commitE) {
+        console.log(`[hook-state] step commit warning: ${(commitE as Error).message}`);
       }
-    } catch (gitE) {
-      console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
     }
   }
   return outcome.resolution;
@@ -440,8 +467,8 @@ export function resumeCheckpoint(): { resumed: boolean } | null {
  *
  * It never calls setCheckpointGate, initCohortTracker,
  * recordCohortPhaseCompletion, or any nested mutateHookStateStrict helper.
- * Git-signal emission stays outside: callers emit after a validated
- * transition returns.
+ * Post-transition side effects (step commits) stay outside: callers act
+ * after a validated transition returns.
  */
 export function withProgression<Result>(
   fn: (state: HookStateData, snapshot: WorkspaceStateSnapshot, content: string) => ProgressionOutcome<Result>
@@ -507,6 +534,27 @@ function upsertProgressionField(frontmatter: string, key: string, renderedValue:
     out.push(renderProgressionField(key, renderedValue));
   }
   return out.join('\n');
+}
+
+// Latest completed dispatch record's handoff for a blueprint phase, or
+// null when no completed record exists.
+function latestCompletedPhaseHandoff(
+  state: HookStateData,
+  blueprint: string,
+  phase: string
+): ParsedHandoff | null {
+  let latest: { handoff: ParsedHandoff; openedAt: number } | null = null;
+  for (const record of Object.values(state.skill_dispatches ?? {})) {
+    if (record.completed_at === undefined) {
+      continue;
+    }
+    const handoff = blueprintHandoffForRecord(record);
+    if (handoff && handoff.blueprint === blueprint && handoff.phase === phase &&
+        (latest === null || record.opened_at > latest.openedAt)) {
+      latest = { handoff, openedAt: record.opened_at };
+    }
+  }
+  return latest === null ? null : latest.handoff;
 }
 
 function blueprintHandoffForRecord(record: SkillDispatch): ParsedHandoff | null {

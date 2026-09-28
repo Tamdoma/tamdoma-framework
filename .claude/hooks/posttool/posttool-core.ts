@@ -9,7 +9,6 @@ import {
   withProgression
 } from '../infrastructure/hook-state';
 import type { HookStateData, ProgressionOutcome } from '../infrastructure/hook-state';
-import { emitGitCommitSignal, enqueueGitSignal, getGitState } from '../infrastructure/git-signals';
 import { leaseNow, withLeaseOwner } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
@@ -114,49 +113,6 @@ function getBlueprintQaDisposition(
   const matchedPhase = getMatchedBlueprintPhase(blueprintPhases ?? null, phaseName);
 
   return { phaseResolution, blueprintPhases, matchedPhase };
-}
-
-interface BlueprintGitSignalParams {
-  blueprintName: string;
-  matchedPhase: ParsedPhase;
-  matchedIdx: number;
-  totalPhases: number;
-  skillName: string;
-  logPath: string | null;
-}
-
-function emitBlueprintGitSignals(params: BlueprintGitSignalParams): void {
-  const { blueprintName, matchedPhase, matchedIdx, totalPhases, skillName, logPath } = params;
-  try {
-    const gitState = getGitState();
-    if (!gitState || !gitState.active_branch) {
-      enqueueGitSignal({ action: 'branch', skill: skillName, blueprint: blueprintName });
-    }
-    emitGitCommitSignal({
-      phase: matchedPhase.name,
-      skill: skillName,
-      blueprint: blueprintName,
-      logPath: logPath || undefined
-    });
-    if (matchedIdx + 1 >= totalPhases) {
-      enqueueGitSignal({ action: 'merge', blueprint: blueprintName });
-    }
-  } catch (gitError) {
-    console.log(`[posttool-core] Git signal warning: ${(gitError as Error).message}`);
-  }
-}
-
-function emitDirectGitSignals(skillName: string, logPath: string | null): void {
-  try {
-    const gitState = getGitState();
-    if (!gitState || !gitState.active_branch) {
-      enqueueGitSignal({ action: 'branch', skill: skillName });
-    }
-    emitGitCommitSignal({ skill: skillName, logPath: logPath || undefined });
-    enqueueGitSignal({ action: 'merge', skill: skillName });
-  } catch (gitError) {
-    console.log(`[posttool-core] Git signal warning: ${(gitError as Error).message}`);
-  }
 }
 
 function getMatchedPhaseIndex(ctx: ProgressionContext, phases: ParsedPhase[]): number {
@@ -359,8 +315,8 @@ type CheckedProgression =
  * The one blueprint-progression callback. Runs entirely inside
  * withProgression: the slot-plus-time check first, then the category
  * branches with inline state writes (never a nested locking helper), then
- * the checked advance as a deferred state.md transform. Emits and Git
- * signals happen after the callback returns, never inside it.
+ * the checked advance as a deferred state.md transform. Emits happen after
+ * the callback returns, never inside it.
  */
 function checkedProgression(
   ctx: ProgressionContext,
@@ -515,14 +471,6 @@ function emitCheckedProgression(ctx: ProgressionContext, progression: ResolvedBl
       return;
     case 'advanced':
       emit('INFO', 'phase-auto-advanced', 'Phase ' + outcome.from + ' completed, advanced to ' + outcome.to);
-      emitBlueprintGitSignals({
-        blueprintName: progression.blueprintName,
-        matchedPhase,
-        matchedIdx: progression.matchedIdx,
-        totalPhases: progression.phases.length,
-        skillName: ctx.skillName,
-        logPath: ctx.logPath
-      });
       return;
     case 'noop':
       return;
@@ -558,7 +506,5 @@ export function processProgression(ctx: ProgressionContext, leaseScope?: Progres
   }
   if (ctx.mode === 'blueprint') {
     processBlueprintProgression(ctx, leaseScope);
-    return;
   }
-  emitDirectGitSignals(ctx.skillName, ctx.logPath);
 }

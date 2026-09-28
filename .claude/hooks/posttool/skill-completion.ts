@@ -21,7 +21,7 @@ import { spawnSync } from 'child_process';
 import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
-import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
+import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
 import {
   claimDispatch,
   clearEffortFailure,
@@ -60,6 +60,7 @@ import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionLeaseScope } from './posttool-core';
 import { logHasResidueCoverage } from '../infrastructure/log-coverage';
+import { commitStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import type { ParsedHandoff } from '../types';
 
 export interface CompleteDispatchContext {
@@ -149,6 +150,11 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   if (logPath && failureEvidence === null) {
     if (effortEligible) {
+      try {
+        commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt);
+      } catch (error) {
+        console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+      }
       const leaseScope: ProgressionLeaseScope | undefined = dispatch
         ? { sessionId: dispatch.session_id, leaseScoped: isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
         : undefined;
@@ -159,6 +165,61 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
   finalizeDispatchRecord(dispatch, logPath, skillName);
+}
+
+/**
+ * Scoped step commit for a verified completion (fail-open at the call site).
+ * Blueprint mode commits by 1-based phase position captured before
+ * progression; direct mode commits with blueprint null and the skill as
+ * step. Manual/internal skills and user/system-acted phases never commit.
+ */
+function commitVerifiedStepOutputs(
+  dispatch: SkillDispatch | null,
+  skillName: string,
+  argsPath: string,
+  handoff: ParsedHandoff | null,
+  openedAt: number | null
+): void {
+  const normalizedSkill = skillName.toLowerCase();
+  if (normalizedSkill === 'manual' || normalizedSkill === 'internal') {
+    return;
+  }
+
+  let blueprint: string | null = null;
+  let step = skillName;
+  let index = 1;
+  let total = 1;
+  if (handoff?.mode === 'blueprint') {
+    const phaseRead = readEffectivePhaseSnapshot();
+    if (phaseRead.kind !== 'snapshot' || phaseRead.resolution.status !== 'resolved') {
+      return;
+    }
+    const matchedIdx = phaseRead.resolution.phases.findIndex((phase) => phase.name === handoff.phase);
+    if (matchedIdx < 0) {
+      return;
+    }
+    const matchedPhase = phaseRead.resolution.phases[matchedIdx];
+    const actor = resolvePhaseActor(matchedPhase);
+    if (actor === 'user' || actor === 'system') {
+      return;
+    }
+    blueprint = phaseRead.resolution.blueprint;
+    step = matchedPhase.name;
+    index = matchedIdx + 1;
+    total = phaseRead.resolution.phases.length;
+  }
+
+  commitStepOutputs({
+    blueprint,
+    skill: skillName,
+    step,
+    index,
+    total,
+    outputPaths: resolveStepOutputs(handoff),
+    commitKey: dispatch
+      ? `dispatch:${dispatch.window_key}:${dispatch.opened_at}`
+      : `inline:${argsPath}:${openedAt ?? 'none'}`
+  });
 }
 
 function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: string | null): void {
