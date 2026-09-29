@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Live-run wrangler kill shim (plan D8): resolves the real wrangler on PATH
+# after its own directory, forwards identical arguments, and kills its parent
+# only when the subcommand is "versions deploy" and it exits 0.
+set -u
+
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+REAL=""
+IFS=':' read -ra DIRS <<< "$PATH"
+for dir in "${DIRS[@]}"; do
+  [ -n "$dir" ] || continue
+  if [ "$dir" != "$SELF_DIR" ] && [ -x "$dir/wrangler" ]; then
+    REAL="$dir/wrangler"
+    break
+  fi
+done
+if [ -z "$REAL" ]; then
+  echo "wrangler-kill-shim: real wrangler not found on PATH" >&2
+  exit 127
+fi
+
+"$REAL" "$@"
+status=$?
+if [ "$status" -eq 0 ] && [ "${1:-}" = "versions" ] && [ "${2:-}" = "deploy" ]; then
+  kill -9 "$PPID"
+fi
+exit "$status"

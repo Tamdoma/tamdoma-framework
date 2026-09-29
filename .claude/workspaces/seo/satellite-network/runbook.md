@@ -72,6 +72,18 @@ Run the fixture suite with:
 bun run test:satellite-network-blueprint
 ```
 
+## Update-Loop Replay
+
+The update-loop proof builds a fixture network in a disposable consumer, runs two quarterly cadence cycles, a reject and a re-entered approve, then redeploys. Run it with:
+
+```bash
+bun run replay:satellite-update
+```
+
+Evidence lands under `.temp/satellite-update-replay/<revision>/` (consumer tree, checkpoints, receipt, e2e traces).
+
+One optional live step publishes and redeploys a single site on a real, already-owned hostname and saves a Playwright trace of the changed page. It takes `--hosting-config <path>` and `--hosting-label <label>` naming an existing `cf_hosting_pool[]` entry, and `--hostname <zone>` for an active zone in that account with delegated name servers. The credentials resolve through that entry's `account_id_env` and `api_token_env` names; the values live in the consumer's gitignored `.env` and the hostname itself is not a secret.
+
 ## Satellite Network v2 Route
 
 `.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `review-prep` for an existing network.

@@ -1,0 +1,428 @@
+/**
+ * Checkpoint-compare tests: the cadence member/non-member split passes, and a
+ * peer's byte change, maintenance change, or ledger-entry change each fail.
+ * Fixtures construct CheckpointRun records directly; no consumer or ledger
+ * files are touched.
+ */
+
+import { describe, expect, test } from 'bun:test';
+import {
+  compareCheckpoints,
+  type CheckpointRun,
+  type CheckpointSite,
+} from './run-satellite-update-replay';
+import type { CycleSite } from '../../workspaces/seo/satellite-network/lib/update-cycle';
+import type { SiteLedger } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+
+const cycleEntry = (siteId: string): CycleSite => ({
+  site_id: siteId,
+  suggestions_sha256: 'a'.repeat(64),
+  baseline_revision: 'rev1',
+  baseline_dist_tree_hash: 'b'.repeat(64),
+  ideas: [],
+  state: 'open',
+});
+
+const siteEntry = (siteId: string, overrides: Partial<CheckpointSite> = {}): CheckpointSite => ({
+  site_id: siteId,
+  tree_hash: 't-' + siteId,
+  maintenance: { 'page-inventory.json': 'm-' + siteId },
+  ledger_entry_sha256: 'l-' + siteId,
+  cycle_entry: null,
+  ...overrides,
+});
+
+const ledgerEntry = (siteId: string): SiteLedger => ({
+  site_id: siteId,
+  current_state: 'live',
+  domain: { mode: 'existing', name: siteId + '.example', status: 'configured' },
+  drip_state: 'idle',
+  drip_last_run_ts: null,
+});
+
+// Two sites: site-1 processed/intended, site-2 the peer.
+const before: CheckpointRun = {
+  checkpoint: {
+    label: 'before-cycle-1-cadence',
+    intended_sites: ['site-1'],
+    sites: [siteEntry('site-1'), siteEntry('site-2')],
+  },
+  detail: new Map([
+    ['site-1', { ledger_entry: ledgerEntry('site-1'), cycle_id: null }],
+    ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
+  ]),
+  cycle_ids: [],
+  cycle_sites: {},
+};
+
+const cadenceAfter = (): CheckpointRun => ({
+  checkpoint: {
+    label: 'after-cycle-1-cadence',
+    intended_sites: ['site-1'],
+    sites: [
+      siteEntry('site-1', {
+        maintenance: {
+          'page-inventory.json': 'm-site-1',
+          'drip-suggestions.json': 'new-suggestions',
+          'drip-history.json': 'new-history',
+        },
+        ledger_entry_sha256: 'l-site-1-drip',
+        cycle_entry: cycleEntry('site-1'),
+      }),
+      siteEntry('site-2'),
+    ],
+  },
+  detail: new Map([
+    ['site-1', {
+      ledger_entry: { ...ledgerEntry('site-1'), drip_state: 'suggested', drip_last_run_ts: '2026-05-10T00:00:00Z' } as SiteLedger,
+      cycle_id: 'cycle-1',
+    }],
+    ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
+  ]),
+  cycle_ids: ['cycle-1'],
+  cycle_sites: { 'cycle-1': ['site-1'] },
+});
+
+// Cycle-2 pair: a member may hold a prior deployed entry and still gain a
+// fresh entry in the appended cycle.
+const cycle2Pair = (): { before2: CheckpointRun; after: CheckpointRun } => {
+  const before2: CheckpointRun = {
+    checkpoint: {
+      label: 'before-cycle-2-cadence',
+      intended_sites: ['site-1'],
+      sites: [siteEntry('site-1', { cycle_entry: cycleEntry('site-1') }), siteEntry('site-2')],
+    },
+    detail: new Map([
+      ['site-1', { ledger_entry: ledgerEntry('site-1'), cycle_id: 'cycle-1' }],
+      ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
+    ]),
+    cycle_ids: ['cycle-1'],
+    cycle_sites: { 'cycle-1': ['site-1'] },
+  };
+  const after = cadenceAfter();
+  after.cycle_ids = ['cycle-1', 'cycle-2'];
+  after.cycle_sites = { 'cycle-1': ['site-1'], 'cycle-2': ['site-1'] };
+  after.detail.set('site-1', {
+    ledger_entry: { ...ledgerEntry('site-1'), drip_state: 'active', drip_last_run_ts: '2026-08-10T00:00:00Z' } as SiteLedger,
+    cycle_id: 'cycle-2',
+  });
+  return { before2, after };
+};
+
+describe('compareCheckpoints cadence', () => {
+  test('allows the cadence-only diff for processed sites', () => {
+    expect(compareCheckpoints(before, cadenceAfter(), 'cadence')).toEqual([]);
+  });
+
+  test('member keeps a prior deployed entry on cycle 2', () => {
+    const pair = cycle2Pair();
+    expect(compareCheckpoints(pair.before2, pair.after, 'cadence')).toEqual([]);
+  });
+
+  test('processed non-member keeps its entry bytes and passes', () => {
+    const beforeRun = cycle2BeforeWithSite2();
+    const after: CheckpointRun = {
+      checkpoint: {
+        label: 'after-cycle-2-cadence',
+        intended_sites: ['site-1', 'site-2'],
+        sites: [
+          siteEntry('site-1', {
+            maintenance: { 'page-inventory.json': 'm-site-1', 'drip-suggestions.json': 's', 'drip-history.json': 'h' },
+            ledger_entry_sha256: 'l-site-1-drip',
+            cycle_entry: cycleEntry('site-1'),
+          }),
+          siteEntry('site-2', {
+            maintenance: { 'page-inventory.json': 'm-site-2', 'drip-suggestions.json': 's2', 'drip-history.json': 'h2' },
+            ledger_entry_sha256: 'l-site-2-drip',
+            cycle_entry: cycleEntry('site-2'),
+          }),
+        ],
+      },
+      detail: new Map([
+        ['site-1', { ledger_entry: { ...ledgerEntry('site-1'), drip_state: 'active' } as SiteLedger, cycle_id: 'cycle-2' }],
+        ['site-2', { ledger_entry: { ...ledgerEntry('site-2'), drip_state: 'active' } as SiteLedger, cycle_id: 'cycle-1' }],
+      ]),
+      cycle_ids: ['cycle-1', 'cycle-2'],
+      cycle_sites: { 'cycle-1': ['site-2'], 'cycle-2': ['site-1'] },
+    };
+    expect(compareCheckpoints(beforeRun, after, 'cadence')).toEqual([]);
+  });
+
+  test('non-member cycle entry change fails', () => {
+    const beforeRun = cycle2BeforeWithSite2();
+    const after = cadenceAfter();
+    after.checkpoint.intended_sites = ['site-1', 'site-2'];
+    after.cycle_ids = ['cycle-1', 'cycle-2'];
+    after.cycle_sites = { 'cycle-1': ['site-2'], 'cycle-2': ['site-1'] };
+    after.checkpoint.sites[1] = siteEntry('site-2', { cycle_entry: { ...cycleEntry('site-2'), state: 'deployed' } });
+    const violations = compareCheckpoints(beforeRun, after, 'cadence');
+    expect(violations.some((v) => v.includes('site-2') && v.includes('non-member cycle entry'))).toBe(true);
+  });
+
+  test('member with no cycle entry fails', () => {
+    const after = cadenceAfter();
+    after.checkpoint.sites[0] = siteEntry('site-1', {
+      maintenance: { 'page-inventory.json': 'm-site-1', 'drip-suggestions.json': 's', 'drip-history.json': 'h' },
+      ledger_entry_sha256: 'l-site-1-drip',
+      cycle_entry: null,
+    });
+    const violations = compareCheckpoints(before, after, 'cadence');
+    expect(violations.some((v) => v.includes('site-1') && v.includes('holds no cycle entry'))).toBe(true);
+  });
+
+  test('fails when a processed site changes a non-drip ledger field', () => {
+    const after = cadenceAfter();
+    after.detail.set('site-1', {
+      ledger_entry: { ...ledgerEntry('site-1'), drip_state: 'suggested', current_state: 'halted' } as SiteLedger,
+      cycle_id: 'cycle-1',
+    });
+    const violations = compareCheckpoints(before, after, 'cadence');
+    expect(violations.some((v) => v.includes('site-1') && v.includes('non-drip ledger field'))).toBe(true);
+  });
+
+  test('fails when no update_cycles entry was appended', () => {
+    const after = cadenceAfter();
+    after.cycle_ids = [];
+    expect(compareCheckpoints(before, after, 'cadence').length).toBeGreaterThan(0);
+  });
+
+  test('fails when cadence touches a peer maintenance file', () => {
+    const after = cadenceAfter();
+    after.checkpoint.sites[1].maintenance['page-inventory.json'] = 'changed';
+    const violations = compareCheckpoints(before, after, 'cadence');
+    expect(violations.some((v) => v.includes('site-2') && v.includes('maintenance'))).toBe(true);
+  });
+});
+
+// Before a cycle-2 cadence run: site-2 is a processed non-member (deployed
+// cycle-1 entry, handed_off peer byte set stays untouched by the engine).
+const cycle2BeforeWithSite2 = (): CheckpointRun => ({
+  checkpoint: {
+    label: 'before-cycle-2-cadence',
+    intended_sites: ['site-1', 'site-2'],
+    sites: [siteEntry('site-1'), siteEntry('site-2', { cycle_entry: cycleEntry('site-2') })],
+  },
+  detail: new Map([
+    ['site-1', { ledger_entry: ledgerEntry('site-1'), cycle_id: null }],
+    ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: 'cycle-1' }],
+  ]),
+  cycle_ids: ['cycle-1'],
+  cycle_sites: { 'cycle-1': ['site-2'] },
+});
+
+describe('compareCheckpoints operation', () => {
+  const opAfter = (mutate: (site: CheckpointSite) => void): CheckpointRun => {
+    const after: CheckpointRun = {
+      checkpoint: {
+        label: 'after',
+        intended_sites: ['site-1'],
+        sites: [siteEntry('site-1'), siteEntry('site-2')],
+      },
+      detail: new Map([
+        ['site-1', { ledger_entry: ledgerEntry('site-1'), cycle_id: null }],
+        ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
+      ]),
+      cycle_ids: [],
+      cycle_sites: {},
+    };
+    mutate(after.checkpoint.sites[1]);
+    return after;
+  };
+
+  test('out-of-set byte change fails (tree_hash)', () => {
+    const after = opAfter((site) => { site.tree_hash = 'different'; });
+    const violations = compareCheckpoints(before, after, 'operation');
+    expect(violations.some((v) => v.includes('site-2') && v.includes('tree_hash'))).toBe(true);
+  });
+
+  test('out-of-set maintenance change fails', () => {
+    const after = opAfter((site) => { site.maintenance['notes.txt'] = 'x'; });
+    const violations = compareCheckpoints(before, after, 'operation');
+    expect(violations.some((v) => v.includes('site-2') && v.includes('maintenance'))).toBe(true);
+  });
+
+  test('out-of-set ledger-entry change fails', () => {
+    const after = opAfter((site) => { site.ledger_entry_sha256 = 'different'; });
+    const violations = compareCheckpoints(before, after, 'operation');
+    expect(violations.some((v) => v.includes('site-2') && v.includes('ledger_entry'))).toBe(true);
+  });
+
+  test('identical peers pass', () => {
+    const after = opAfter(() => {});
+    expect(compareCheckpoints(before, after, 'operation')).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Live step (AC9) and final receipt (AC10): pure helpers only; no wrangler,
+// no Cloudflare, no consumer.
+// ---------------------------------------------------------------------------
+
+import * as path from 'path';
+import {
+  CRITERION_EVIDENCE,
+  FINAL_CRITERIA,
+  ReplayFailure,
+  cadenceNowFor,
+  finalReceiptRows,
+  liveHosting,
+  liveNetworkConfig,
+  liveSpawnEnv,
+  pathWithFirst,
+  refreshedPageContract,
+  selectHostingEntry,
+  type ReplayReceipt,
+} from './run-satellite-update-replay';
+import type { ReplayConsumer } from './lib/satellite-replay-consumer';
+import type { OfflineCloudflare } from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
+import type { SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+
+const seam: OfflineCloudflare = {
+  bin_dir: '/seam/bin',
+  preload_path: '/seam/preload.ts',
+  calls_path: '/seam/calls.jsonl',
+  state_path: '/seam/state.json',
+  controls_path: '/seam/controls.json',
+};
+
+const consumer = { trap_preload_flag: '--preload=/consumer/trap.ts' } as ReplayConsumer;
+
+const criterionOf = (run: () => unknown): string => {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof ReplayFailure) return error.criterion;
+    throw error;
+  }
+  return 'none';
+};
+
+describe('live env', () => {
+  test('drops the seam bin_dir and seam preload, keeps the trap preload', () => {
+    const env = liveSpawnEnv({
+      PATH: ['/seam/bin', '/usr/bin', '/seam/bin/'].join(path.delimiter),
+      BUN_OPTIONS: '--preload=/consumer/trap.ts --preload=/seam/preload.ts',
+      SATELLITE_REPLAY_SEAM_PRELOAD: '/seam/preload.ts',
+      SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID: 'offline',
+      SATELLITE_REPLAY_OFFLINE_API_TOKEN: 'offline-token',
+      HOME: '/home/op',
+    }, consumer, seam);
+    expect(env.PATH).toBe('/usr/bin');
+    expect(env.BUN_OPTIONS).toBe('--preload=/consumer/trap.ts');
+    expect(env.BUN_OPTIONS.includes(seam.preload_path)).toBe(false);
+    expect(env.SATELLITE_REPLAY_SEAM_PRELOAD).toBeUndefined();
+    expect(env.SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID).toBeUndefined();
+    expect(env.SATELLITE_REPLAY_OFFLINE_API_TOKEN).toBeUndefined();
+    expect(env.HOME).toBe('/home/op');
+  });
+
+  test('kill shim dir goes first on PATH', () => {
+    expect(pathWithFirst('/shim', '/usr/bin').split(path.delimiter)[0]).toBe('/shim');
+  });
+});
+
+describe('live hosting flags', () => {
+  test('no flags skips the live step', () => {
+    expect(liveHosting({ config: null, label: null, hostname: null })).toEqual({ kind: 'skip' });
+  });
+
+  test('all flags run it', () => {
+    expect(liveHosting({ config: 'h.json', label: 'a', hostname: 'z.example' }).kind).toBe('live');
+  });
+
+  test('a partial set fails AC9', () => {
+    expect(criterionOf(() => liveHosting({ config: 'h.json', label: null, hostname: 'z.example' }))).toBe('AC9');
+  });
+});
+
+const baseConfig = (): SatelliteNetworkConfig => ({
+  network_id: 'fixture-net',
+  infrastructure: { cf_hosting_pool: [] },
+  page_inventory_path_pattern: 'seo/satellite-network/fixture-net/<site_id>/09-maintenance/page-inventory.json',
+  sites: [
+    { site_id: 'site-1', domain: { mode: 'existing', preferred_name: 'one.example' } },
+    { site_id: 'site-2', domain: { mode: 'existing', preferred_name: 'two.example' } },
+  ],
+} as unknown as SatelliteNetworkConfig);
+
+const entry = { cf_hosting_label: 'cf-a', account_id: 'acct', account_id_env: 'CF_A_ACCOUNT_ID', api_token_env: 'CF_A_API_TOKEN' };
+
+describe('live network config', () => {
+  test('selects the labelled hosting entry and fails AC9 on an unknown label', () => {
+    const hosting = { ...baseConfig(), infrastructure: { cf_hosting_pool: [entry] } } as unknown as SatelliteNetworkConfig;
+    expect(selectHostingEntry(hosting, 'cf-a')).toEqual(entry);
+    expect(criterionOf(() => selectHostingEntry(hosting, 'cf-b'))).toBe('AC9');
+  });
+
+  test('one site on the hostname, mode existing, copied entry, renamed network', () => {
+    const live = liveNetworkConfig(baseConfig(), entry, 'live.example.com');
+    expect(live.network_id).toBe('fixture-net-live');
+    expect(live.sites.map((site) => site.site_id)).toEqual(['site-1']);
+    expect(live.sites[0].domain).toEqual({ mode: 'existing', preferred_name: 'live.example.com' });
+    expect(live.infrastructure?.cf_hosting_pool).toEqual([entry]);
+    expect(String(live.page_inventory_path_pattern)).toContain('/fixture-net-live/');
+    expect(live.network_comparison_min_sites).toBe(1);
+  });
+});
+
+describe('refreshed page contract', () => {
+  const old = '<html><body><h1>Drain repair in Tucson</h1><p>Old paragraph about water heaters here.</p></body></html>';
+  test('picks the changed route and its longest new text run', () => {
+    const contract = refreshedPageContract('live.example.com',
+      [{ route: '/', html: '<p>Home page stays exactly the same.</p>' }, { route: '/drains', html: old }],
+      [
+        { route: '/', html: '<p>Home page stays exactly the same.</p>' },
+        { route: '/drains', html: old.replace('Old paragraph about water heaters here.', 'Refreshed guidance on clearing a slow kitchen drain.') },
+      ]);
+    expect(contract).toEqual({ live_url: 'https://live.example.com/drains', expected_text: 'Refreshed guidance on clearing a slow kitchen drain.' });
+  });
+
+  test('skips entity and multi-line runs, and fails AC9 when nothing changed', () => {
+    const pages = [{ route: '/', html: '<p>Same text on every build of the page.</p>' }];
+    expect(criterionOf(() => refreshedPageContract('h.example', pages, pages))).toBe('AC9');
+    const onlyEntity = [{ route: '/', html: '<p>Pipes &amp; drains were refreshed today.</p>' }];
+    expect(criterionOf(() => refreshedPageContract('h.example', pages, onlyEntity))).toBe('AC9');
+  });
+});
+
+describe('cadence clock', () => {
+  test('advances one quarter per cycle tag', () => {
+    expect(cadenceNowFor('cycle-1')).toBe('2026-01-15T00:00:00.000Z');
+    expect(cadenceNowFor('live')).toBe('2026-01-15T00:00:00.000Z');
+    expect(cadenceNowFor('cycle-2')).toBe('2026-04-16T00:00:00.000Z');
+    expect(cadenceNowFor('cycle-3')).toBe('2026-07-16T00:00:00.000Z');
+  });
+});
+
+describe('final receipt', () => {
+  const receiptWith = (rows: { criterion: string; evidence: string }[]): ReplayReceipt => ({
+    gate_authorization: { kind: 'operator_launched_test_run', started_at: '2026-09-29T00:00:00Z', revision: 'rev' },
+    criteria: rows,
+  });
+  const allRows = FINAL_CRITERIA.map((criterion) => ({ criterion, evidence: 'ok' }));
+
+  test('lists AC1-AC11 with evidence when every check and file is present', () => {
+    const result = finalReceiptRows(receiptWith(allRows), () => true);
+    expect(result.failure).toBeNull();
+    expect(result.rows.map((row) => row.criterion)).toEqual(['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'AC6', 'AC7', 'AC8', 'AC9', 'AC10', 'AC11']);
+    expect(result.rows.every((row) => row.evidence.length > 0)).toBe(true);
+  });
+
+  test('a missing evidence file fails naming its criterion', () => {
+    const missing = CRITERION_EVIDENCE.AC6[0];
+    const result = finalReceiptRows(receiptWith(allRows), (rel) => rel !== missing);
+    expect(result.failure?.criterion).toBe('AC6');
+  });
+
+  test('a criterion with only a FAILED row fails naming it', () => {
+    const rows = allRows.map((row) => (row.criterion === 'AC4' ? { criterion: 'AC4', evidence: 'FAILED stage=x: y' } : row));
+    expect(finalReceiptRows(receiptWith(rows), () => true).failure?.criterion).toBe('AC4');
+  });
+
+  test('a skipped live step is recorded as skipped with the skip file', () => {
+    const rows = allRows.map((row) => (row.criterion === 'AC9' ? { criterion: 'AC9', evidence: 'SKIPPED: no flags' } : row));
+    const result = finalReceiptRows(receiptWith(rows), (rel) => !rel.startsWith('live/live-run'));
+    expect(result.failure).toBeNull();
+    expect(result.rows.find((row) => row.criterion === 'AC9')).toEqual({ criterion: 'AC9', status: 'skipped', evidence: ['live/skip.json'] });
+  });
+});
