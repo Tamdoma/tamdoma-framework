@@ -16,6 +16,7 @@ const {
   assertRefusalsRenderingMatches,
   bannedWordSystemPrompt,
   bodyLinks,
+  buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
   canonicalJson,
   DRIFT_HALT_CODES,
@@ -970,4 +971,18 @@ assertTest("page subject entities add city and geo_scope verbatim and skip blank
 assertTest("page subject entities dedupe and sort longest-first", () => {
   assert.deepEqual(extractPageSubjectEntities("Rita Ranch", { city: "Rita Ranch" }), ["Rita Ranch"]);
   assert.deepEqual(extractPageSubjectEntities("Best Plumbers in Rita Ranch", { geo_scope: "Rita Ranch" }), ["Best Plumbers", "Rita Ranch"]);
+});
+
+assertTest("page proper-noun allowlist merges site entries with title and geo entities", () => {
+  assert.deepEqual(buildPageProperNounAllowlist(["Google"], "Best Plumbers in Rita Ranch", { geo_scope: "Arizona" }), ["Best Plumbers", "Rita Ranch", "Arizona", "Google"]);
+  assert.deepEqual(buildPageProperNounAllowlist(["Yelp", "Alpha Services"], "", {}), ["Alpha Services", "Yelp"]);
+});
+
+assertTest("page proper-noun allowlist dedupes and skips blank geo fields", () => {
+  assert.deepEqual(buildPageProperNounAllowlist(["Rita Ranch"], "Rita Ranch", { city: "Rita Ranch" }), ["Rita Ranch"]);
+  assert.deepEqual(buildPageProperNounAllowlist(["Google"], "Rita Ranch", { city: "  ", geo_scope: " \t" }), ["Rita Ranch", "Google"]);
+});
+
+assertTest("page proper-noun allowlist sorts merged entries longest-first", () => {
+  assert.deepEqual(buildPageProperNounAllowlist(["Acme", "Westside Heating and Cooling"], "Tucson Summers", {}), ["Westside Heating and Cooling", "Tucson Summers", "Acme"]);
 });

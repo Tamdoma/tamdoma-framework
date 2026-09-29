@@ -1013,6 +1013,10 @@ export function extractPageSubjectEntities(title: string, page: { city?: string;
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
+export function buildPageProperNounAllowlist(siteAllowlist: string[], title: string, page: { city?: string; geo_scope?: string }): string[] {
+  return [...new Set([...siteAllowlist, ...extractPageSubjectEntities(title, page)])].sort((left, right) => right.length - left.length);
+}
+
 export function assertKnownProperNouns(content: string, allowlist: string[]): void {
   let body = stripMarkdownLinks(parseMarkdownDocument(content).body);
   for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {
