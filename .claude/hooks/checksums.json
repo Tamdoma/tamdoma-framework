@@ -35,7 +35,7 @@
     "infrastructure/frontmatter-utils.ts": "5fdc091cf33812d3500cb29f21137e9b42fc9316dda8a11114595962357c3591",
     "infrastructure/gates.ts": "a785dde5c1924fc60e8df4adac0ae2bfb809800f0623b183610130eb09ff5fb7",
     "infrastructure/handoff-resolver.ts": "55fe2487952a263257a57b3b0f296e8d949968af8fb40431536808bfac2fe168",
-    "infrastructure/handoff-route.ts": "5cffb3c39904030051d4247b95268035e3e491a247eee0e37c248d615d9518e4",
+    "infrastructure/handoff-route.ts": "78df3f05cec98c28b405977ae26bb5331050dce3efb77fef7f27636d779b9c64",
     "infrastructure/handoff.ts": "9ffe415ea54a099d509d9d7b78049ffdb38c890d0976d403c66a6a6aeb4e1b0b",
     "infrastructure/hash-canonical.ts": "129ab297c4bd4771f01aca4be3cc5f2bc97b953464703ca380162e43b204be91",
     "infrastructure/hook-logger.ts": "dc5aa8de5cff39052a2959fb0cc8bba38513051c56269a02eb4614777b295629",
@@ -48,7 +48,7 @@
     "infrastructure/pack-registry.ts": "648e7c70058544fd246103105f1aa2f8dc19fc09d6f40e86cda30454ef2539b6",
     "infrastructure/path-security.ts": "d199c23b3aea3dff6ebbdfa6cffa2bd31806d0172db1f9cbf4e0b0cdb0b91d7b",
     "infrastructure/paths.ts": "52311d1e484e75eaee61f456aaba8e123bdb6e33bded20aa5c025b333401d079",
-    "infrastructure/phase-actor.ts": "554756e7bfce4dff4391fe4b413bf9b779678fa9214d3df1b209ea866733ae0c",
+    "infrastructure/phase-actor.ts": "b63468eba2c90acf6d8caae988bbe73f5927d73a8a2c82a3f7116450892d6c02",
     "infrastructure/phase-contracts-coverage.ts": "6f28129f4d36e45ac57809b3870f8b78c3c7de772c7bcfcb52ef5264cc0c38f0",
     "infrastructure/phase-precondition.ts": "0bcdf412c7904668c65f356aa3186075519190c8bb7a31171b6e726bba551f9f",
     "infrastructure/recipe-validator.ts": "de85f592e9850231f9b27fe5fbd9f37d27f00914e7b9c3eee94359d99cba3dce",
@@ -133,7 +133,7 @@
     "tests/harness/temp-project-root.ts": "69b130843a1df74a796fb9c0eeb171c94b6eb4901616a78b5159ab52b1473405",
     "tests/hash-canonical.test.ts": "7fe10dab6114d0438f9ea5ef67e885fba09fbb73ea463488906a839585eea743",
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
-    "tests/inject-context.test.ts": "4a1121518323dd76ef4dddd0816f6c7fd9078bfee7cfb155922d5da90f14ad02",
+    "tests/inject-context.test.ts": "8da3fd878d0a44fb9c8093f4f9b4691ecd5c17a41f1955c71626f38ccaa8b2b5",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/network-paths.test.ts": "ee9a38522f0584bc11f736411505401aa75d22fe2a6275269a7b2bdb3895ae08",
@@ -245,6 +245,7 @@
     "validation/validate-state-transition.ts": "71e32a327c50c777e9e7e5b02233754525cc495366ca23d080eea0d781c20234",
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
-    "validation/validate-yaml-frontmatter.ts": "c02d7195b03072ffd8e5038111c9c250908dda8f0dd4f585c7562e1ca7af5707"
+    "validation/validate-yaml-frontmatter.ts": "c02d7195b03072ffd8e5038111c9c250908dda8f0dd4f585c7562e1ca7af5707",
+    "tests/handoff-route.test.ts": "b46e69627fe13b2a9a3bdc08686ef82b6964fb4cf29cd27747b339eeea5d27be"
   }
 }
