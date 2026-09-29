@@ -55,6 +55,7 @@ import { buildBannedWordFragment } from './banned-word-fragment';
 import {
   assertClaimBindings,
   bodyLinks,
+  buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
   isReviewPageKind,
   loadProvidersDossier,
@@ -202,6 +203,7 @@ interface SiteCtx {
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
   chromeRoots: { route: string; kind: string; display_title: string }[] | null;
+  pagesBySlug: Map<string, { city?: string; geo_scope?: string }>;
 }
 
 function haltErr(detail: string): Error {
@@ -325,19 +327,26 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
     : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   // Sitemap supplies the chrome gate's section roots and their display
-  // titles. A missing or unreadable sitemap leaves chromeRoots null: root
-  // label checks are skipped and a chrome repair brief carries no roots.
+  // titles plus the per-page geography the allowlist builder reads. A missing
+  // or unreadable sitemap leaves chromeRoots null and pagesBySlug empty: root
+  // label checks are skipped, a chrome repair brief carries no roots, and
+  // per-page allowlists fall back to the site allowlist.
   let chromeRoots: SiteCtx['chromeRoots'] = null;
+  const pagesBySlug: SiteCtx['pagesBySlug'] = new Map();
   try {
     const sitemap = JSON.parse(readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')) as {
       site_type: SiteType;
-      pages: { url_path: string; page_kind: string; parent_url_path: string | null; noindex?: boolean; display_title?: string }[];
+      pages: { url_path: string; slug: string; page_kind: string; parent_url_path: string | null; noindex?: boolean; display_title?: string; city?: string; geo_scope?: string }[];
     };
     const titles = new Map(sitemap.pages.map((page) => [page.url_path, page.display_title]));
     chromeRoots = sectionRoots(sitemap.pages, sitemap.site_type)
       .map((root) => ({ ...root, display_title: titles.get(root.route) ?? root.route }));
+    for (const page of sitemap.pages) {
+      pagesBySlug.set(page.slug, { city: page.city, geo_scope: page.geo_scope });
+    }
   } catch {
     chromeRoots = null;
+    pagesBySlug.clear();
   }
   return {
     siteId,
@@ -352,6 +361,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     bodies: new Map(),
     briefsBySlug: null,
     chromeRoots,
+    pagesBySlug,
   };
 }
 
@@ -436,6 +446,13 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   site.bodies.set(slug, doc);
   const bodyHash = sha256(doc.body);
 
+  // The same per-page allowlist prep wrote into the brief: the site list plus
+  // entities from the brief title and the sitemap page's geography.
+  const prepTitle = briefsOf(site).get(slug)?.title;
+  const fmTitle = doc.frontmatter.title;
+  const briefTitle = typeof prepTitle === 'string' ? prepTitle : typeof fmTitle === 'string' ? fmTitle : slug;
+  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {});
+
   const evidenceFile = join(site.contentDir, 'evidence', slug + '.json');
   let evidence: EvidenceDoc | null = null;
   if (existsSync(evidenceFile)) {
@@ -514,7 +531,7 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
         add(buckets, site, slug, 'banned_token', 'paragraph-' + (index + 1) + ': ' + token);
       }
     }
-    const noun = unknownProperNoun(para, site.allowlist);
+    const noun = unknownProperNoun(para, pageAllowlist);
     if (noun !== null) {
       add(buckets, site, slug, 'unknown_proper_noun', 'paragraph-' + (index + 1) + ': ' + noun);
     }
@@ -553,7 +570,7 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
           cross_links: [],
         };
         const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
-        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl, page_slug: slug, planned_topn_slug: plannedTopnSlug })) {
+        for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: pageAllowlist, claim_bindings: bindings, dilutor_urls: dilutorUrls, client_url: clientUrl, page_slug: slug, planned_topn_slug: plannedTopnSlug })) {
           if (failure.reason === 'unknown_proper_noun') continue;
           addCheck(failure.message);
         }
@@ -965,16 +982,17 @@ function repairBrief(
     const prep = briefsOf(site).get(bucket.slug);
     if (prep !== undefined) return { ...prep };
     if (!bucket.page_unit) {
+      const title = 'Dilutor choice ' + bucket.slug;
       return {
         _schema_version: '1.0.0',
         site_id: siteId,
         slug: bucket.slug,
         page_kind: 'dilutor_choice',
         url_path: '/',
-        title: 'Dilutor choice ' + bucket.slug,
+        title,
         schema_payload_path: '02-schema/schema.json',
         dilutors: [],
-        proper_noun_allowlist: site.allowlist,
+        proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
         banned_tokens: inputs.bannedTokens,
         provider_context: site.geography,
         editorial_identity: site.editorialIdentity,
@@ -983,16 +1001,17 @@ function repairBrief(
     }
     const doc = siteBody(site, bucket.slug);
     const fm = doc?.frontmatter ?? {};
+    const title = typeof fm.title === 'string' ? fm.title : bucket.slug;
     return {
       _schema_version: '1.0.0',
       site_id: siteId,
       slug: bucket.slug,
       page_kind: typeof fm.kind === 'string' ? fm.kind : 'article',
       url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
-      title: typeof fm.title === 'string' ? fm.title : bucket.slug,
+      title,
       schema_payload_path: '02-schema/schema.json',
       dilutors: [],
-      proper_noun_allowlist: site.allowlist,
+      proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
       banned_tokens: inputs.bannedTokens,
       provider_context: site.geography,
       editorial_identity: site.editorialIdentity,
