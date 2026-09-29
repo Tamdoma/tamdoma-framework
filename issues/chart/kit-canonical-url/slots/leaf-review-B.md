@@ -1,0 +1,21 @@
+## inline-effort-unpin
+
+no disagreement
+
+## effort-failure-heal
+
+no disagreement
+
+## write-destination-inputs
+
+- **R1 — The fresh-workspace test is impossible as worded.** Brief criterion 2 requires all five handoffs to pass while all six destination files remain absent. Later phases require earlier outputs as ordinary inputs: `.claude/skills/dev-build-redirects/subroutines/phases/emit-map.md:8–13` requires the approved map, and `.claude/skills/test-verify/subroutines/verify/redirect-continuity.md:8–22` requires the inventory, approved map and public redirects. Those must still undergo existence checks. **Correction:** Start the test fresh, then supply predecessor artifacts before each downstream handoff, leaving that phase's own destinations absent. Alternatively use separate phase fixtures with ordinary inputs present. Apply this clarification to both validator and real-hook tests. This preserves the binding fresh-project proof without exempting consumer inputs.
+- **R2 — Forward-path validation does not enforce workspace containment.** Brief criterion 3 promises rejection of a path escaping the workspace. `.claude/hooks/validation/validate-handoff-schema.ts:789–795` delegates to `validatePathSecurity`; `.claude/hooks/infrastructure/path-security.ts:80–95` accepts general repo-relative paths, not only paths under the active workspace. **Correction:** Test the existing security boundary, for example rejected `..` traversal, rather than promise rejection of every outside-workspace path. Do not silently expand the binding security-only mechanism into a new containment policy.
+
+## kit-canonical-helper
+
+- **R3 — The prescribed helper signature lacks information required by its contract.** Design line 30 fixes `pageUrl(pathname: string, site: URL)`, but the Taken rule requires stripping only a build-added suffix and distinguishing a base root from a nested index route (`issues/chart/kit-canonical-url/forks/canonical-derivation.md:24`). Astro constructs `/docs/index.html` both for the root with base `/docs` and for route `/docs/index` with base `/` (`node_modules/astro/dist/core/build/generate.js:483–501`). With the same site origin, those helper arguments are identical but their required outputs differ. A real dev route ending in `.html` also must not lose its suffix. **Correction:** Permit explicit base and render/build context, or equivalent unambiguous route evidence, in the shared helper interface. Add paired frozen cases for these collisions. Keep the chosen URL behavior, not the insufficient two-argument signature.
+
+## canonical-gates
+
+- **R4 — The source of the resolved build site/base is missing from the implementation contract.** Brief criterion 2 requires independent expected URLs from the build's site/base. Today's verifier receives only a project path and reads dist/sitemaps (`.claude/skills/dev-build-astro/scripts/verify-sitemap.js:62–92`). The kit resolves site using process environment and `loadEnv`, with base a separate config field (`kit/pattern-astro-config-template.mjs:35–45`, under the same skill). The fixture supplies `SITE` only to its build/check child processes, not its gate invocations (`test/mpa-navigation/run.js:81–87,125–127`). **Correction:** Specify and own the mechanism that passes or records the actual resolved build site/base for the verifier, including fixture wiring. Re-reading ambient configuration later or trusting the sitemap host is not equivalent. Assign any necessary shared build/config surface explicitly so this leaf can meet its criterion.
+- **R5 — A failing fixture runner would not prove the new gate caught the regression.** Brief criterion 6 accepts runner failure after reverting the layout to `Astro.url.href`. The prerequisite helper leaf already adds independent head assertions to that runner (its brief criterion 5), so those assertions can fail even if the new gate incorrectly accepts the page. The runner also aggregates unrelated check, browser and gate failures (`.claude/skills/dev-build-astro/test/mpa-navigation/run.js:90,105,125–140`). **Correction:** Build a scratch mutated fixture and assert the sitemap verifier itself returns the expected canonical finding and nonzero exit. Keep the positive full-runner test separately, and explicitly allow the downstream leaf to own the negative-test harness.

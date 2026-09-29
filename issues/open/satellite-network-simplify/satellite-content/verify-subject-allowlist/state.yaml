@@ -1,0 +1,32 @@
+slug: verify-subject-allowlist
+phase: merged
+created: 2026-09-29
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t7C
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/verify-subject-allowlist
+pane: 
+  A: wA:pED
+  B: wA:pEE
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

@@ -1,6 +1,13 @@
-# Implementation report: live-replay (slot B, implement passes 1-5)
+# Implementation report: live-replay (slot B, implement passes 1-7)
 
-## Outcome: ready for the labelled run — #10 merged
+## Outcome: BLOCKED — #11 found; parallel-batches feature queued
+
+Update 2026-09-29: labelled run 18 drove research → photo-gate → prep
+(N18 session) → all batches → finalize clean, then content-verify
+gate-1 named 25 repairs: the fault + 24 title findings (blocker #11
+below). Per instruction the run stopped there. Per watcher instruction
+the rerun waits on: (a) #11's fix, (b) driver parallel batches (cap 4)
+implemented + tested first (brief-5, this pass).
 
 Update 2026-09-29: #10 fixed on main (subject-allowlist); branch merged
 main. Rehearsal R6 on run-16's tree (stand-ins #10 brief+builder) drove
@@ -115,33 +122,36 @@ reopens"), this pass ends via the blocker protocol.
 - Committed head: `00e5b3cfedaafe014900a6719b4610ba07c39f61` (main merge with #9 fix + chrome-copy; N17 evidence-schemes fix committed during rehearsal)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #10 (fix merged as subject-allowlist)
+## Blocker #11 (current): verify rebuilds allowlist without page subjects (exact)
 
-Labelled run 16, advance after content-writing:
-
-```text
-advance-phase: refused: manifest coverage incomplete for phase
-content-writing: missing unit outputs: site-1/rita-ranch
-```
+Labelled run 18, content-verify gate-1 named 25 repairs: the planted
+fault plus 24× `unknown_proper_noun: paragraph-1: <Title Case Heading>`
+(e.g. `Custom Shower Systems And Body Sprays`, `Can I`).
 
 Chain, all verified:
 
-1. Page `site-1/rita-ranch` is titled "Rita Ranch" (a Tucson
-   neighborhood) and must name it; the body does.
-2. The brief's `proper_noun_allowlist` (built by
-   `buildReviewProperNounAllowlist`, content-weaver-contract.ts:981)
-   includes Google, target city, author, provider names/cities, and
-   persona credentials — but never the page's own subject entities
-   (slugs/titles/geo names from the sitemap).
-3. Assembly flags `unknown_proper_noun`; the worker correctly left
-   PARTIAL residue (`brief proper_noun_allowlist lacks "Rita Ranch",
-   ... no refusal reason covers it` — a downstream refusal cannot fix
-   a prep-side gap, the repair worker would hit the same wall).
-4. Advance refuses coverage with the unit unassembled.
+1. The #10 fix (`extractPageSubjectEntities`) is wired ONLY into
+   `prepare-briefs.ts:715` (brief allowlist, used by assembly).
+2. `verify-network.ts:326` rebuilds the allowlist via bare
+   `buildReviewProperNounAllowlist(geography, persona, suppliedFacts)`
+   — no subjects — and flags every multi-capital title word.
+3. Assembly passes (brief allows subjects); the gate fails the same
+   pages. Prep and verify disagree by construction.
 
-Owner: content-batch (include page-subject entities in the prep
-allowlist, or exempt title/slug entities in assembly). Out of
-live-replay scope; the driver cannot rewrite brief semantics.
+Owner: content-batch (wire subjects into verify's allowlist build,
+completing subject-allowlist). Out of live-replay scope; locked
+criterion 3 requires exactly-one and the driver must not absorb
+incidental findings.
+
+## Exact operator action (blocker #11)
+
+1. Chart the fix against content-batch: verify must build the same
+   subject-aware allowlist prep writes.
+2. After its merge, merge main here and resume: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD (with parallel
+   batches), then the checker, then complete C2/C3/C8/C9.
+
+## Blocker #10 (fix merged as subject-allowlist, incomplete — see #11)
 
 ## Exact operator action (blocker #10, done)
 
@@ -556,7 +566,9 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | R4 | rehearsal cont. | #7 stand-in (phase to gate): trap audit ZERO hits; E2E 5/5 green (4 sites + STATUS) with 5 retained traces. No blocker #8 — route exhausted. |
 | 14 | 952855c | LABELLED run: research→plan→prep→13 batches→finalize clean; gate-1 names fault + 2 incidental URL-fragment repeats (BLOCKER #8, since fixed) |
 | 15 | be5fed5 | LABELLED run: C3 isolation HOLDS live (fault-only envelope, rerun `[]`); network-build audit fails rank-placement h2 match (BLOCKER #9, since fixed) |
-| 16 | 00e5b3c | LABELLED run: all batches clean; advance refuses — `site-1/rita-ranch` unassembled, brief allowlist lacks page subject (BLOCKER #10) |
+| 16 | 00e5b3c | LABELLED run: all batches clean; advance refuses — `site-1/rita-ranch` unassembled, brief allowlist lacks page subject (BLOCKER #10, fix merged but incomplete — see #11) |
+| 17 | 73ded8f | LABELLED run: prep session blocked (log path `content/` not a known agent lane; N18b one-word fix, committed) |
+| 18 | ea2ee94 | LABELLED run: N18 prep + all batches + finalize clean; gate-1 names fault + 24 title findings (prep/verify allowlist split — BLOCKER #11) |
 | R5 | rehearsal on run-15 tree | #9 REAL fix synced (stand-in dropped): network-build PASSES; review-prep + review session green; gate needs chrome.json absent from pre-chrome-copy content = harness skew, rehearsal ends; N17 evidence-schemes fix committed |
 | R6 | rehearsal on run-16 tree | #10 stand-ins (brief + builder): prep SESSION green incl. chrome.json × 4 (N18, committed); repair round → gate-2 `[]`. No #11+. |
 

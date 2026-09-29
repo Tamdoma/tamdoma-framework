@@ -1,0 +1,9 @@
+slug: canonical-gates
+phase: plan.synthesis
+created: '2026-09-29'
+repo: framework
+debate: 'no'
+blocked-by: 
+  - kit-canonical-helper
+sources:
+  - Tamdoma/tamdoma-framework#70
