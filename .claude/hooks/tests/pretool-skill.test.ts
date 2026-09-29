@@ -1083,6 +1083,8 @@ describe('pretool-skill-write-destination', () => {
     if (name === 'review' || name === 'emit' || name === 'verify') {
       writeFile(DECISIONS_PATH, JSON.stringify({ decisions: [] }) + '\n');
       writeFile(PROPOSED_PATH, JSON.stringify({ entries: [] }) + '\n');
+    }
+    if (name === 'emit' || name === 'verify') {
       writeFile(APPROVED_PATH, JSON.stringify({ entries: [] }) + '\n');
     }
     if (name === 'verify') {
@@ -1126,8 +1128,18 @@ describe('pretool-skill-write-destination', () => {
     const writers: Array<() => string> = [inventoryHandoff, () => proposeHandoff(), reviewHandoff, emitHandoff, verifyHandoff];
     const names = ['inventory', 'propose', 'review', 'emit', 'verify'];
     const skills = ['test-audit-technical-seo', 'dev-build-redirects', 'dev-build-redirects', 'dev-build-redirects', 'test-verify'];
+    const destinations: Record<string, string[]> = {
+      inventory: [INVENTORY_PATH],
+      propose: [DECISIONS_PATH, PROPOSED_PATH],
+      review: [APPROVED_PATH],
+      emit: [PUBLIC_REDIRECTS_PATH],
+      verify: [COVERAGE_PATH]
+    };
     for (let i = 0; i < names.length; i++) {
       createPredecessors(names[i]);
+      for (const dest of destinations[names[i]]) {
+        expect(fs.existsSync(path.join(tempRoot, dest)), names[i] + ': destination must stay absent before dispatch: ' + dest).toBe(false);
+      }
       const rel = writers[i]();
       HANDOFFS.push({ name: names[i], skill: skills[i], rel });
       const record = dispatch(names[i], skills[i], rel);

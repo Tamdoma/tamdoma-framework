@@ -153,7 +153,7 @@
     "tests/phase-decomposition-rules.test.ts": "d07bf503c7b6f80f4018bb6ec43595b5f82bd258469033a15a399d8aac88554d",
     "tests/phase-precondition.test.ts": "fbb109d430425e11b340bcce4de6dc846a81d1a75768f52dcaee86ce5950def9",
     "tests/posttool-read.test.ts": "aeba0c6eeeee737bffde2dc73604ad9d5629d50579f82719e8088b3adb1aa92f",
-    "tests/pretool-skill.test.ts": "f0e41a1e780e3c70a8bbe587f391b3607c18dd34dc55a85f796b0f0576da9277",
+    "tests/pretool-skill.test.ts": "4fb46aa845d4a98d9a32306bed6b259059d029655c538625169ba96578ee906a",
     "tests/pretool-web-surface.test.ts": "1c55f173d7e2973a41e742bdc208e9e704d03380a6003870fbbb31c39551f2d5",
     "tests/producer-consumer-bindings.test.ts": "bfadf6a8adc482be9a2ac5cc046611fdd948e37b1426f70a8a70e50a4934d276",
     "tests/recipe-validator.test.ts": "7ccec629d448a0a781cf24c77beaf335250a1b6fc0ff4179ef42bbbcbd2de9ca",
