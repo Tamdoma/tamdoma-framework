@@ -1673,4 +1673,73 @@ describe('verify-network', () => {
     ]);
     expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
   });
+
+  test('D6b a page naming its own title subject verifies clean', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'notes on Custom Shower Systems And Body Sprays for the site.\n\nplain upkeep notes follow.\n');
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', { title: 'Custom Shower Systems And Body Sprays' });
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('D6b a foreign name absent from the page allowlist still fails', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article',
+      'notes on Custom Shower Systems And Body Sprays for the site.\n\na crew copied Copper Canyon Fixtures notes here.\n');
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', { title: 'Custom Shower Systems And Body Sprays' });
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/page-01');
+    const items = repairs[0].items as string[];
+    expect(items).toEqual(['unknown_proper_noun: paragraph-2: Copper Canyon Fixtures']);
+  });
+
+  test('D6b sibling isolation: a title subject passes on its own page and fails on another', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-a' }, { slug: 'page-b' }]);
+    writePage(repo, 'site-1', 'page-a', 'article',
+      'notes on Alpha Plumbing Services for the site.\n\nplain upkeep notes follow.\n');
+    writePage(repo, 'site-1', 'page-b', 'article',
+      'a crew copied Alpha Plumbing Services notes here.\n\nplain closing notes follow.\n');
+    writeBriefWith(repo, 'site-1', 'page-a', 'article', { title: 'Alpha Plumbing Services' });
+    writeBriefWith(repo, 'site-1', 'page-b', 'article', { title: 'everyday drain upkeep guide' });
+    writeEvidence(repo, 'site-1', 'page-a');
+    writeEvidence(repo, 'site-1', 'page-b');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-a', kind: 'article' },
+      { slug: 'page-b', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/page-b');
+    const items = repairs[0].items as string[];
+    expect(items.some((item) => item.startsWith('unknown_proper_noun:') && item.includes('Alpha Plumbing Services'))).toBe(true);
+  });
 });
