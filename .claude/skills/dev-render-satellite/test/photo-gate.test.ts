@@ -106,11 +106,11 @@ function injectIneligiblePages(id: string): void {
 	sitemap.pages.push(
 		{
 			depth: 0,
-			display_title: "Thank You",
+			display_title: "Thank You Extra",
 			page_kind: "thank_you",
 			parent_url_path: null,
-			slug: "thank-you",
-			url_path: "/thank-you",
+			slug: "thank-you-extra",
+			url_path: "/thank-you-extra",
 		},
 		{
 			depth: 0,
@@ -125,13 +125,13 @@ function injectIneligiblePages(id: string): void {
 	const schemaPath = join(root, "02-schema", "schema.json");
 	const schema = readJson<{ pages: Record<string, { payload: unknown[] } & Record<string, unknown>> }>(schemaPath);
 	const template = schema.pages[Object.keys(schema.pages)[0] as string];
-	for (const slug of ["thank-you", "missing-page"]) {
+	for (const slug of ["thank-you-extra", "missing-page"]) {
 		writeFileSync(
 			join(root, "04-content", "pages", slug + ".md"),
 			[
 				"---",
 				"_schema_version: 2.0.0",
-				"kind: contact",
+				"kind: article",
 				'meta_description: "Stub page ' + slug + '."',
 				"schema_payload_path: 02-schema/schema.json",
 				"slug: " + slug,
@@ -247,7 +247,7 @@ describe("photo gate folders and request", () => {
 				expect(request).toContain(join(siteRoot(id), "06-images", "pages", slug));
 			}
 		}
-		expect(request).not.toContain("thank-you");
+				expect(request).not.toContain("thank-you-extra");
 		expect(request).not.toContain("missing-page");
 		expect(request).toMatch(/layouts look better and more varied/i);
 		expect(proc.stdout).toContain("layouts look better and more varied");
@@ -356,10 +356,10 @@ describe("photo gate placements", () => {
 	test("valid canned placements write photos.json entries with _content_hashes after prepare", async () => {
 		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
 		restrictAffected(["site-1", "site-2"]);
-		const catalog = listPhotoTargets(siteRoot("site-2"), "awards-and-recognition");
+		const catalog = listPhotoTargets(siteRoot("site-2"), "mission-vision-and-values");
 		expect(catalog.hero).toBe(true);
 		expect(catalog.blocks.length).toBeGreaterThan(0);
-		const teamDir = join(siteRoot("site-2"), "06-images", "pages", "awards-and-recognition");
+		const teamDir = join(siteRoot("site-2"), "06-images", "pages", "mission-vision-and-values");
 		mkdirSync(teamDir, { recursive: true });
 		writeFileSync(join(teamDir, "team.webp"), webpVp8Bytes(800, 600));
 		writeFileSync(join(teamDir, "crew.jpg"), jpegBytes(1024, 768));
@@ -372,7 +372,7 @@ describe("photo gate placements", () => {
 					entries: [
 						{
 							file: "team.webp",
-							page: "awards-and-recognition",
+							page: "mission-vision-and-values",
 							placement: "hero-image",
 							target: "hero",
 							decorative: false,
@@ -380,7 +380,7 @@ describe("photo gate placements", () => {
 						},
 						{
 							file: "crew.jpg",
-							page: "awards-and-recognition",
+							page: "mission-vision-and-values",
 							placement: "inline",
 							target: "0:after",
 							decorative: true,
@@ -394,14 +394,14 @@ describe("photo gate placements", () => {
 		expect(doc.entries).toHaveLength(2);
 		expect(doc.entries[0]).toMatchObject({
 			file: "team.webp",
-			page: "awards-and-recognition",
+			page: "mission-vision-and-values",
 			placement: "hero-image",
 			target: "hero",
 			decorative: false,
 			alt: "The founding crew in front of the first shop.",
 		});
-		expect(doc._content_hashes["awards-and-recognition"]).toBe(
-			bodyHash("site-2", "awards-and-recognition"),
+		expect(doc._content_hashes["mission-vision-and-values"]).toBe(
+			bodyHash("site-2", "mission-vision-and-values"),
 		);
 		expect(photosDoc("site-1").entries).toEqual([]);
 		expectPrepared("site-2");
@@ -417,7 +417,7 @@ describe("photo gate placements", () => {
 			name: "unresolved target",
 			entry: {
 				file: "x.jpg",
-				page: "awards-and-recognition",
+				page: "mission-vision-and-values",
 				placement: "section-background",
 				target: "no-such-section",
 				decorative: false,
@@ -430,7 +430,7 @@ describe("photo gate placements", () => {
 			name: "missing file",
 			entry: {
 				file: "absent.jpg",
-				page: "awards-and-recognition",
+				page: "mission-vision-and-values",
 				placement: "hero-image",
 				target: "hero",
 				decorative: false,
@@ -443,7 +443,7 @@ describe("photo gate placements", () => {
 			name: "bad entry (unsupported format)",
 			entry: {
 				file: "x.png",
-				page: "awards-and-recognition",
+				page: "mission-vision-and-values",
 				placement: "hero-image",
 				target: "hero",
 				decorative: false,
@@ -459,7 +459,7 @@ describe("photo gate placements", () => {
 			restrictAffected(["site-1", "site-2"]);
 			const file = invalid.entry.file as string;
 			if (invalid.dropFile) {
-				const dropDir = join(siteRoot("site-2"), "06-images", "pages", "awards-and-recognition");
+				const dropDir = join(siteRoot("site-2"), "06-images", "pages", "mission-vision-and-values");
 				mkdirSync(dropDir, { recursive: true });
 				writeFileSync(join(dropDir, file), jpegBytes(800, 600));
 			}
@@ -472,7 +472,7 @@ describe("photo gate placements", () => {
 			);
 			expect(halt.code).toBe(invalid.code);
 			expect(halt.message).toContain("site-2");
-			expect(halt.message).toContain("/awards-and-recognition");
+			expect(halt.message).toContain("/mission-vision-and-values");
 			expect(halt.message).toContain(file);
 			// prepare ran before the placement input was consumed (criterion 5)
 			expect(existsSync(join(imagesDir("site-2"), "preview", "home.html"))).toBe(

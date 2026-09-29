@@ -1,0 +1,27 @@
+# Chrome copy instruction
+
+This file is the single source of the chrome writing rule. The prep step and the chrome repair subroutine point here; never restate the rule elsewhere.
+
+Chrome copy is the site's navigation and structural text: nav labels, the menu label, the 404 page copy, the footer line, and an optional strapline. Write it from the persona's `editorial_identity` fields and the sitemap's section-root `display_title` values.
+
+- One `nav_labels` entry per section root, keyed by route. Section roots come from `sectionRoots` in `.claude/skills/_shared/libraries/chrome-copy.ts`: sitemap pages whose `kind` is in the site-type set and whose `parent_url_path` is `/`, in sitemap order, with the `about` page last. `home`, `contact`, `noindex`, and child pages are never roots; never give them a label.
+- Every label is 1-3 words and at most 22 characters, and keeps the destination's meaning: the label of a route must still describe what that page is.
+- `strapline` is absent unless the editorial identity supports one; when the key is present it is never blank.
+- Invent nothing about the publisher: no headcount, background, location, or credential that the persona and `supplied_facts` do not state.
+- Functional strings (Skip to content, Close) are renderer constants and never appear in the file.
+
+File shape (`04-content/chrome.json`):
+
+```json
+{
+  "_schema_version": "1.0.0",
+  "site_id": "<site id>",
+  "nav_labels": { "<route>": "<label>" },
+  "menu_label": "<label>",
+  "not_found": { "heading": "...", "body": "...", "return_link": "..." },
+  "footer_line": "...",
+  "strapline": "..."
+}
+```
+
+The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. Verify emits `chrome_copy_invalid` for a nav root with no label, a label for a non-root, a label over 22 characters, or a blank required field (a present-but-blank `strapline` counts).

@@ -15,11 +15,17 @@ brief criterion 7).
    (bundle, modules, assets, closure, runtimes) and the matching
    `test/fixtures/renderer-expectations/<v>.json`.
 3. Released versions and their expectation files are byte-untouched.
-4. `bun run test:renderer-expectations` passes.
+4. `bun run test:renderer-expectations` records and verifies green
+   for the NEW version; old-version failures are accepted as
+   pre-existing with stash-comparison evidence pasted (the
+   fixture-network sitemap/markdown mismatch from f92040ce9 is live
+   at AKROGON_BASE, unowned; full re-record is out of scope).
 5. `fixture-ctx.ts buildFixtureSites` cans a minimal valid
    `04-content/chrome.json` per fixture site (labels derived from the
-   site's sitemap section roots via the U1 `sectionRoots`), so the
-   freeze recording and every `renderSiteDist` consumer render green.
+   site's sitemap section roots via the U1 `sectionRoots`) AND
+   mechanically reconciles pages with the fresh sitemap (minimal
+   valid page per missing route, orphaned markdown pruned),
+   always-on: all three consumers render and are red at base.
 
 ## 3. Read-first list
 
@@ -38,8 +44,9 @@ canning helper). Owned paths:
 `dev-render-satellite/scripts/render-sites.ts` (version const line
 only), new `dev-render-satellite/renderers/<v>/` tree, new
 `dev-render-satellite/test/fixtures/renderer-expectations/<v>.json`,
-plus `dev-render-satellite/test/fixture-ctx.ts` (chrome canning
-only).
+plus `dev-render-satellite/test/fixture-ctx.ts` (chrome canning +
+page reconciliation) and `dev-render-satellite/modules.json`
+(renderer_version bump, precedent 2de8a2125).
 Shared resource: none. If freeze halts `RENDERER_VERSION_FROZEN`
 (the directory already exists), bump one more minor and report it.
 

@@ -163,7 +163,11 @@ function writeSizedPools(config: FullConfig): void {
     };
     const needs = requiredPoolCounts(input, refs.get(site.site_id)! as never);
     for (const need of needs) {
-      if (need.pool === 'slug') {
+      if (need.pool === 'slug' && need.page_kind === 'contact') {
+        // the planner draws one contact slug per site without replacement, so
+        // the shared pool sizes to the site count like build-pools does.
+        slugNeeds.set('contact/default', (slugNeeds.get('contact/default') ?? 0) + need.count);
+      } else if (need.pool === 'slug') {
         const key = need.page_kind + '/' + need.route_key;
         slugNeeds.set(key, Math.max(slugNeeds.get(key) ?? 0, need.count));
       } else if (need.pool === 'neighborhoods') {

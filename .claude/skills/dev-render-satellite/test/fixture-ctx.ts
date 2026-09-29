@@ -22,6 +22,11 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
+import {
+	MAX_LABEL_LENGTH,
+	sectionRoots,
+} from "../../_shared/libraries/chrome-copy";
+import type { SiteType } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 
 export const NETWORK_ID = "fixture-network-2026-q1";
 export const FROZEN = "2026-05-10T12:00:00.000Z";
@@ -224,6 +229,24 @@ const isClientHost = (hostname: string, clientHost: string): boolean =>
  */
 const stripAuthoredMarkup = (raw: string, clientHost: string): string => {
 	let out = raw.replace(/\s*<footer>[\s\S]*?<\/footer>\s*$/, "");
+	// Whole client-link lines produced by a prior reconcile pass go away
+	// entirely: `## ranked-list` heading + li (the whole block), `See`
+	// lines. Unlinking would leave a duplicate bare entry beside the
+	// re-appended block.
+	out = out.replace(
+		/\n?## ranked-list\n\n\d+\. \[[^\]\n]*\]\((https?:\/\/[^)\s]+)[^)\n]*\)\n?/g,
+		(match: string, href: string) =>
+			URL.canParse(href) && isClientHost(new URL(href).hostname, clientHost)
+				? "\n"
+				: match,
+	);
+	out = out.replace(
+		/^\s*See \[[^\]\n]*\]\((https?:\/\/[^)\s]+)[^)\n]*\)\.?\s*$/gm,
+		(match: string, href: string) =>
+			URL.canParse(href) && isClientHost(new URL(href).hostname, clientHost)
+				? ""
+				: match,
+	);
 	out = out.replace(
 		/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)[^)\n]*\)/g,
 		(match: string, text: string, href: string) =>
@@ -383,6 +406,71 @@ export async function buildFixtureSites(
 		join(ctx.controlRoot, "satellite-network-config.json"),
 	);
 	patchLocalQaAuthors(ctx, siteIds, config);
+	canChrome(ctx, siteIds);
+}
+
+/**
+ * Can a minimal valid 04-content/chrome.json per fixture site so the renderer
+ * and its freeze recording run green. nav_labels keys are the sitemap's U1
+ * sectionRoots; labels are the root segment title-cased, fit to the 22-char
+ * cap. Every string embeds the site id so the canned chromes never trip the
+ * audit's cross-site CHROME_COPY_REPEAT check.
+ */
+export function canChrome(
+	ctx: { artifactRoot: string },
+	siteIds: string[],
+): void {
+	for (const siteId of siteIds) {
+		const siteRoot = join(ctx.artifactRoot, siteId);
+		const sitemap = readJson<{
+			site_type: SiteType;
+			pages: {
+				url_path: string;
+				page_kind: string;
+				parent_url_path: string | null;
+				noindex?: boolean;
+			}[];
+		}>(join(siteRoot, "03-ia", "sitemap.json"));
+		const nav_labels = Object.fromEntries(
+			sectionRoots(sitemap.pages, sitemap.site_type).map((root) => [
+				root.route,
+				labelOf(root.route, siteId),
+			]),
+		);
+		writeJson(join(siteRoot, "04-content", "chrome.json"), {
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			nav_labels,
+			menu_label: "Menu " + siteId,
+			not_found: {
+				heading: "Not found " + siteId,
+				body: "Missing page copy for " + siteId + ".",
+				return_link: "Return " + siteId,
+			},
+			footer_line: "Footer line for " + siteId + ".",
+		});
+	}
+}
+
+/**
+ * Nav label for a section-root route: the last segment title-cased, capped at
+ * two words plus the site-id suffix so a fixture chrome never repeats a
+ * sibling's label and stays under the 22-char parse cap.
+ */
+export function labelOf(route: string, siteId: string): string {
+	const segment = route.split("/").filter(Boolean).pop() ?? route;
+	const words = segment
+		.split("-")
+		.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
+	const budget = MAX_LABEL_LENGTH - (siteId.length + 1);
+	let label = "";
+	for (const word of words) {
+		const next = label === "" ? word : label + " " + word;
+		if (next.length > budget || label.split(" ").length >= 2) break;
+		label = next;
+	}
+	if (label === "") label = words.join(" ").slice(0, Math.max(budget, 0));
+	return label === "" ? siteId.slice(0, MAX_LABEL_LENGTH) : label + " " + siteId;
 }
 
 /** Deterministic site_url for expectation renders (no ledger lookup needed). */

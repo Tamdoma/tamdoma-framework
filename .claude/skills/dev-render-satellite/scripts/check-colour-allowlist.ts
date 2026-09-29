@@ -760,6 +760,17 @@ function sampleHtml(): string {
 		businessName: "Colour Probe",
 		clientLink: null,
 		nav: [{ urlPath: "/", title: "Home", depth: 0 }],
+		chrome: {
+			menuLabel: "Menu",
+			footerLine: "Probe footer line.",
+			strapline: null,
+			notFound: {
+				heading: "Not found",
+				body: "Missing page.",
+				returnLink: "Home",
+			},
+		},
+		contactUrlPath: "/contact",
 		assignment: {
 			header_nav: "brand-left",
 			hero: "hero-lede",
@@ -783,10 +794,13 @@ function sampleHtml(): string {
 		pageKind: "home",
 		depth: 0,
 		parentUrlPath: null,
+		noindex: false,
+		contactForm: null,
 		bodyMarkdown: ["Body [link](/).", "> quote", fence, "code", fence].join(
 			"\n",
 		),
 		schemaGraph: [],
+		noindex: false,
 	};
 	const page = renderPage(ctx, source, new Map());
 	const nf = render404(ctx);

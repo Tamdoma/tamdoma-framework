@@ -10,7 +10,8 @@ import type { PoolNeed, PoolPaths, QuestionPool, QuestionRecord } from '../../..
 import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { RESERVED_SLUGS } from '../../../workspaces/seo/satellite-network/lib/page-records';
-import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import type { ContactPair, PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 type Route = 'default' | 'by_archetype';
 
@@ -31,6 +32,8 @@ export interface GenerateInput {
   providers_path: string;
   pool_paths: PoolPaths;
   excluded_record_ids?: string[];
+  contact_slug?: string;
+  contact_pair?: ContactPair;
 }
 
 interface Handoff {
@@ -154,6 +157,8 @@ interface SitemapPage {
   record_id?: string;
   subject?: string;
   group?: string;
+  noindex?: boolean;
+  contact_pair?: ContactPair;
 }
 
 interface Sitemap {
@@ -185,10 +190,10 @@ const validateSitemapSchema = ajv.compile(sitemapSchema);
 const providersSchema = readJson<Record<string, unknown>>(path.join(skillRoot, 'data', 'providers.schema.json'));
 const validateProvidersSchema = ajv.compile(providersSchema);
 const siteTypePageKinds: Record<SiteType, Set<PageKind>> = {
-  partner_business: new Set(['home', 'service', 'service_city', 'about', 'contact', 'blog_post']),
-  review_or_comparison: new Set(['home', 'topn_list', 'provider_review', 'comparison', 'about']),
-  info_or_blog: new Set(['home', 'article', 'topic_hub', 'about']),
-  local_qa: new Set(['home', 'question_detail', 'topic_cluster', 'geo_cluster', 'about'])
+  partner_business: new Set(['home', 'service', 'service_city', 'about', 'contact', 'blog_post', 'thank_you']),
+  review_or_comparison: new Set(['home', 'topn_list', 'provider_review', 'comparison', 'about', 'contact', 'thank_you']),
+  info_or_blog: new Set(['home', 'article', 'topic_hub', 'about', 'contact', 'thank_you']),
+  local_qa: new Set(['home', 'question_detail', 'topic_cluster', 'geo_cluster', 'about', 'contact', 'thank_you'])
 };
 
 function readJson<T>(filePath: string): T {
@@ -569,7 +574,7 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
     if (jointPair !== undefined) ensureRecordJoint(jointPair.section, jointPair.child);
     const joint = jointPair === undefined ? undefined : recordJoints.get(jointPair.section)!;
     if (entry.page_kind === 'topic_cluster' || entry.page_kind === 'question_detail') ensureQaJoint();
-    const slugs = entry.page_kind === 'provider_review' || RECORD_KINDS.has(entry.page_kind) || entry.page_kind === 'question_detail' || entry.page_kind === 'topic_cluster'
+    const slugs = entry.page_kind === 'provider_review' || RECORD_KINDS.has(entry.page_kind) || entry.page_kind === 'question_detail' || entry.page_kind === 'topic_cluster' || (entry.page_kind === 'contact' && input.contact_slug !== undefined)
       ? []
       : (() => {
           const attemptedPath = poolPath(input, entry.page_kind, entry.route, persona);
@@ -614,7 +619,9 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
                 ? slugify(geoScopes[index])
                 : entry.page_kind === 'question_detail'
                   ? questionRecord!.slug
-                  : slugs[index];
+                  : entry.page_kind === 'contact' && input.contact_slug !== undefined
+                    ? input.contact_slug
+                    : slugs[index];
       if (RESERVED_SLUGS.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
       const parentUrlPath = childPick !== undefined
         ? pages.find((page) => page.page_kind === jointPair!.section && page.slug === childPick.section?.slug)!.url_path
@@ -635,6 +642,7 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         ...(entry.page_kind === 'question_detail' ? { question_text: questionRecord!.question } : {}),
         ...(entry.page_kind === 'topic_cluster' ? { topic_slug: slugify(topicName), group: topicName } : {}),
         ...(entry.page_kind === 'geo_cluster' ? { geo_scope: geoScopes[index] } : {}),
+        ...(entry.page_kind === 'contact' ? { contact_pair: input.contact_pair ?? contactPairs()[0] } : {}),
         ...(pickedRecord !== undefined ? { record_id: pickedRecord.record_id, subject: pickedRecord.subject, group: pickedRecord.group } : {})
       });
     }
@@ -655,6 +663,18 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
     if (actual !== expected) {
       throw new SitemapGenerationError('INTERNAL_POOL_COUNT_MISMATCH', { page_kind: pageKind, expected, actual });
     }
+  }
+  const contactPage = pages.find((page) => page.page_kind === 'contact');
+  if (contactPage !== undefined) {
+    pages.push({
+      url_path: `${contactPage.url_path}/thank-you`,
+      slug: 'thank-you',
+      page_kind: 'thank_you',
+      parent_url_path: contactPage.url_path,
+      display_title: titleize('thank-you'),
+      depth: contactPage.depth + 1,
+      noindex: true
+    });
   }
   return pages;
 }

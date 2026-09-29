@@ -125,6 +125,11 @@
       "value": "Answers",
       "source_url": "https://www.rooterplus.com/blog/got-plumbing-questions-weve-got-answers",
       "observed_at": "2026-09-28"
+    },
+    {
+      "value": "Ledger",
+      "source_url": "https://hookagency.com/blog/plumbing-company-names/",
+      "observed_at": "2026-09-28"
     }
   ],
   "qa_topics": [
@@ -10559,6 +10564,66 @@
       "route_key": "local_expert",
       "source_url": "https://www.thehonestreviewers.com/best-heat-pump-water-heater/",
       "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "tank water heater sizing roundup",
+      "title": "Tank Water Heater Sizing Guide",
+      "slug": "tank-water-heater-sizing",
+      "group": "Water Heater Sizing",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://www.energy.gov/energysaver/selecting-new-water-heater",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "capacity matchup",
+      "title": "40 vs 50 Gallon Tank Heaters",
+      "slug": "40-vs-50-gallon-tank-heaters",
+      "group": "Water Heater Sizing",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.fixr.com/comparisons/gas-vs-electric-water-heater",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "recovery matchup",
+      "title": "Tall vs Short Tank Recovery",
+      "slug": "tall-vs-short-tank-recovery",
+      "group": "Water Heater Sizing",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://www.familyhandyman.com/article/water-heater-repair/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "thermostat calibration note",
+      "title": "Calibrating a Heater Thermostat",
+      "slug": "calibrating-a-heater-thermostat",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://www.energy.gov/energysaver/water-heating",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "dip tube wear note",
+      "title": "Reading a Worn Dip Tube",
+      "slug": "reading-a-worn-dip-tube",
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "route_key": "local_expert",
+      "source_url": "https://www.familyhandyman.com/project/water-heater-installation/",
+      "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "water heater selection hub",
+      "title": "Water Heater Hub 0",
+      "slug": "water-heaters-hub-extra-0",
+      "group": "Water Heaters",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.bobvila.com/category/plumbing/",
+      "observed_at": "2026-09-28"
     }
   ],
   "citations": [
@@ -11344,14 +11409,14 @@
     },
     {
       "url": "https://iapmo.org/media/2e4metna/uniform-plumbing-code.pdf",
-      "title": "2024 UNIFORM PLUMBING CODE®",
+      "title": "2024 UNIFORM PLUMBING CODE\u00ae",
       "publisher": "IAPMO",
       "source_url": "https://iapmo.org/media/2e4metna/uniform-plumbing-code.pdf",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://iapmo.org/media/2e4metna/uniform-plumbing-code.pdf",
-        "fetched_title": "2024 UNIFORM PLUMBING CODE®",
+        "fetched_title": "2024 UNIFORM PLUMBING CODE\u00ae",
         "probed_at": "2026-09-28"
       }
     },
@@ -11487,14 +11552,14 @@
     },
     {
       "url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
-      "title": "NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF",
+      "title": "NSF/ANSI 61: Drinking Water System Components \u2013 Health Effects | NSF",
       "publisher": "NSF",
       "source_url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
-        "fetched_title": "NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF",
+        "fetched_title": "NSF/ANSI 61: Drinking Water System Components \u2013 Health Effects | NSF",
         "probed_at": "2026-09-28"
       }
     },
@@ -12059,105 +12124,105 @@
     },
     {
       "url": "https://www.cabq.gov/planning/building-safety-division/permits",
-      "title": "Permits — City of Albuquerque",
+      "title": "Permits \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/building-safety-division/permits",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/building-safety-division/permits",
-        "fetched_title": "Permits — City of Albuquerque",
+        "fetched_title": "Permits \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://www.cabq.gov/planning/building-safety-division",
-      "title": "Building Safety Division — City of Albuquerque",
+      "title": "Building Safety Division \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/building-safety-division",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/building-safety-division",
-        "fetched_title": "Building Safety Division — City of Albuquerque",
+        "fetched_title": "Building Safety Division \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
-      "title": "Building Safety Resource Page — City of Albuquerque",
+      "title": "Building Safety Resource Page \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
-        "fetched_title": "Building Safety Resource Page — City of Albuquerque",
+        "fetched_title": "Building Safety Resource Page \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://www.cabq.gov/planning/building-safety-division/inspections",
-      "title": "Inspections — City of Albuquerque",
+      "title": "Inspections \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/building-safety-division/inspections",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/building-safety-division/inspections",
-        "fetched_title": "Inspections — City of Albuquerque",
+        "fetched_title": "Inspections \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
-      "title": "Online Planning Services, Permitting & Applications — City of Albuquerque",
+      "title": "Online Planning Services, Permitting & Applications \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
-        "fetched_title": "Online Planning Services, Permitting & Applications — City of Albuquerque",
+        "fetched_title": "Online Planning Services, Permitting & Applications \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
-      "title": "Building Safety & Permits FAQs — City of Albuquerque",
+      "title": "Building Safety & Permits FAQs \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
-        "fetched_title": "Building Safety & Permits FAQs — City of Albuquerque",
+        "fetched_title": "Building Safety & Permits FAQs \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
-      "title": "Inspections - Commercial — City of Albuquerque",
+      "title": "Inspections - Commercial \u2014 City of Albuquerque",
       "publisher": "City of Albuquerque",
       "source_url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
-        "fetched_title": "Inspections - Commercial — City of Albuquerque",
+        "fetched_title": "Inspections - Commercial \u2014 City of Albuquerque",
         "probed_at": "2026-09-28"
       }
     },
     {
       "url": "https://documents.cabq.gov/planning/BuildingSafety/HOBfinal%209-5-18.pdf",
-      "title": "Home Owner’s Building Permit Guide CITY OF ALBUQUERUQE",
+      "title": "Home Owner\u2019s Building Permit Guide CITY OF ALBUQUERUQE",
       "publisher": "City of Albuquerque",
       "source_url": "https://documents.cabq.gov/planning/BuildingSafety/HOBfinal%209-5-18.pdf",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://documents.cabq.gov/planning/BuildingSafety/HOBfinal%209-5-18.pdf",
-        "fetched_title": "Home Owner’s Building Permit Guide CITY OF ALBUQUERUQE",
+        "fetched_title": "Home Owner\u2019s Building Permit Guide CITY OF ALBUQUERUQE",
         "probed_at": "2026-09-28"
       }
     },
@@ -12371,14 +12436,14 @@
     },
     {
       "url": "https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/",
-      "title": "Less Grass Mow Money! Tucson’s New Commercial & Multifamily Customer Incentives - Water Use It Wisely",
+      "title": "Less Grass Mow Money! Tucson\u2019s New Commercial & Multifamily Customer Incentives - Water Use It Wisely",
       "publisher": "Water - Use It Wisely",
       "source_url": "https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/",
-        "fetched_title": "Less Grass Mow Money! Tucson’s New Commercial & Multifamily Customer Incentives - Water Use It Wisely",
+        "fetched_title": "Less Grass Mow Money! Tucson\u2019s New Commercial & Multifamily Customer Incentives - Water Use It Wisely",
         "probed_at": "2026-09-28"
       }
     },
@@ -12501,14 +12566,14 @@
     },
     {
       "url": "https://www.consumerreports.org/appliances/water-heaters/",
-      "title": "Best Water Heater Reviews – Consumer Reports",
+      "title": "Best Water Heater Reviews \u2013 Consumer Reports",
       "publisher": "Consumer Reports",
       "source_url": "https://www.consumerreports.org/appliances/water-heaters/",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.consumerreports.org/appliances/water-heaters/",
-        "fetched_title": "Best Water Heater Reviews – Consumer Reports",
+        "fetched_title": "Best Water Heater Reviews \u2013 Consumer Reports",
         "probed_at": "2026-09-28"
       }
     },
@@ -12709,14 +12774,14 @@
     },
     {
       "url": "https://www.familyhandyman.com/list/how-to-unclog-anything/",
-      "title": "How to Unclog Anything — The Family Handyman",
+      "title": "How to Unclog Anything \u2014 The Family Handyman",
       "publisher": "Family Handyman",
       "source_url": "https://www.familyhandyman.com/list/how-to-unclog-anything/",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.familyhandyman.com/list/how-to-unclog-anything/",
-        "fetched_title": "How to Unclog Anything — The Family Handyman",
+        "fetched_title": "How to Unclog Anything \u2014 The Family Handyman",
         "probed_at": "2026-09-28"
       }
     },
@@ -12826,14 +12891,14 @@
     },
     {
       "url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
-      "title": "Contracting in Arizona? Here’s What You Need to Know! | Arizona Registrar of Contractors",
+      "title": "Contracting in Arizona? Here\u2019s What You Need to Know! | Arizona Registrar of Contractors",
       "publisher": "Arizona Registrar of Contractors",
       "source_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
-        "fetched_title": "Contracting in Arizona? Here’s What You Need to Know! | Arizona Registrar of Contractors",
+        "fetched_title": "Contracting in Arizona? Here\u2019s What You Need to Know! | Arizona Registrar of Contractors",
         "probed_at": "2026-09-28"
       }
     },
@@ -12865,14 +12930,14 @@
     },
     {
       "url": "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
-      "title": "Energy Star® New Homes. Technical Bulletin: Demand Water Heaters",
+      "title": "Energy Star\u00ae New Homes. Technical Bulletin: Demand Water Heaters",
       "publisher": "ENERGY STAR",
       "source_url": "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
-        "fetched_title": "Energy Star® New Homes. Technical Bulletin: Demand Water Heaters",
+        "fetched_title": "Energy Star\u00ae New Homes. Technical Bulletin: Demand Water Heaters",
         "probed_at": "2026-09-28"
       }
     },
@@ -13281,14 +13346,14 @@
     },
     {
       "url": "https://azdeq.gov/wqd-permit-osww-type-402-423-gp",
-      "title": "WQD | Permit | OSWW Type 4.02 – 4.23 GP | ADEQ",
+      "title": "WQD | Permit | OSWW Type 4.02 \u2013 4.23 GP | ADEQ",
       "publisher": "Arizona Department of Environmental Quality",
       "source_url": "https://azdeq.gov/wqd-permit-osww-type-402-423-gp",
       "observed_at": "2026-09-28",
       "probe": {
         "http_status": 200,
         "final_url": "https://azdeq.gov/wqd-permit-osww-type-402-423-gp",
-        "fetched_title": "WQD | Permit | OSWW Type 4.02 – 4.23 GP | ADEQ",
+        "fetched_title": "WQD | Permit | OSWW Type 4.02 \u2013 4.23 GP | ADEQ",
         "probed_at": "2026-09-28"
       }
     },

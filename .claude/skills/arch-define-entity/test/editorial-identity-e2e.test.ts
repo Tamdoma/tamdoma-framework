@@ -38,6 +38,7 @@ import {
   sessionBody,
   treeBytes,
   VERIFY,
+  writeChrome,
   writeEvidence,
   writeFile,
   writeJson,
@@ -161,6 +162,7 @@ describe('editorial identity end-to-end', () => {
           sessionHashForDisclaimer: page.slug === disclaimerAt ? sha256(session) : undefined
         });
       }
+      writeChrome(net, siteId);
       writeManifest(net, siteId, sitemapPages(net, siteId).map((page) => ({
         slug: page.slug,
         kind: page.page_kind,
@@ -219,8 +221,14 @@ describe('editorial identity end-to-end', () => {
     expect([...ids.values()].includes(peerModernIdentity), 'no affected site may draw the reserved peer id ' + peerModernIdentity).toBe(false);
     for (const [siteId, before] of affectedBeforeUpdate) {
       const after = treeBytes(join(net.artifactRoot, siteId));
-      expect(after.size, siteId + ' file set should be stable under the update plan').toBe(before.size);
-      for (const [rel, bytes] of before) {
+      // 0.2.0 link plans are re-derived under the update: deployed peers'
+      // recorded anchor spend shifts the deficit, so link-plan.json may
+      // legitimately differ while every other byte is stable.
+      after.delete('04-content/link-plan.json');
+      const beforeSansPlan = new Map(before);
+      beforeSansPlan.delete('04-content/link-plan.json');
+      expect(after.size, siteId + ' file set should be stable under the update plan').toBe(beforeSansPlan.size);
+      for (const [rel, bytes] of beforeSansPlan) {
         expect(after.get(rel)?.equals(bytes) === true, siteId + '/' + rel + ' should be byte-identical under the update plan').toBe(true);
       }
     }

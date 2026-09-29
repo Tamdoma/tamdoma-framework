@@ -9,6 +9,13 @@ export interface NavEntry {
   depth: number;
 }
 
+export interface ChromeCopy {
+  menuLabel: string; // validated here, rendered by site-nav
+  footerLine: string;
+  strapline: string | null;
+  notFound: { heading: string; body: string; returnLink: string };
+}
+
 export interface SiteAssets {
   stylesheet: string; // dist-relative href, e.g. /assets/site.<hash>.css
   logo: string;
@@ -33,7 +40,9 @@ export interface PageContext {
   siteUrl: string; // origin, e.g. https://www.example.com (no trailing slash)
   businessName: string;
   clientLink: { url: string; text: string } | null;
-  nav: NavEntry[]; // depth-0 sitemap routes
+  nav: NavEntry[]; // section-root routes with chrome.json labels
+  chrome: ChromeCopy;
+  contactUrlPath: string; // url_path of the sitemap contact entry
   assignment: Record<VariantSlot, string>; // resolved slot -> module id map
   assets: SiteAssets;
   rendererVersion: string;

@@ -44,6 +44,7 @@ import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
+import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
 import { verifyRenderedReview } from '../scripts/verify-rendered-review';
@@ -213,7 +214,10 @@ function walkFiles(root: string): string[] {
 }
 
 function isClosedSetSurface(path: string, source: string): boolean {
-  if (path.includes('/test/') || path.includes('/examples/') || path.includes('/fixtures/')) return false;
+  // Frozen renderer assets are byte-copies of registered live surfaces
+  // (pinned by closure.json), not independent surfaces. Without this,
+  // every freeze re-breaks discovery coverage on the copied files.
+  if (path.includes('/test/') || path.includes('/examples/') || path.includes('/fixtures/') || path.includes('/renderers/')) return false;
   return ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'].every((siteType) => source.includes(siteType));
 }
 
@@ -440,6 +444,17 @@ function schemeYaml(scheme: Scheme, options: SiteOptions): string {
 
 // Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site;
 // designSystemSlug forces a shared file so two sites collide on the slug.
+function chromeJsonFixture(siteId: string): Record<string, unknown> {
+  return {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: { '/services': `Services for ${siteId}` },
+    menu_label: `Menu ${siteId}`,
+    not_found: { heading: `Not found ${siteId}`, body: `Missing page copy for ${siteId}.`, return_link: `Return ${siteId}` },
+    footer_line: `Footer line for ${siteId}.`
+  };
+}
+
 function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOptions): void {
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
@@ -490,6 +505,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     placed_dilutor_urls: [],
     pages: pages.map((page) => ({ slug: page.slug, kind: page.page_kind, links: [] }))
   });
+  writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(siteId));
   writeContrastTokens(siteRoot, siteId, options);
   writeRendererArtifacts(siteRoot, siteId, options);
   return siteRoot;
@@ -760,29 +776,32 @@ const expectedHomeViolations: Record<Exclude<HomeLinkScenario, 'clean'>, ClientL
   ]
 };
 
+// Renderer-produced section content wrapped in the page <main> carrier.
+function mainFromMarkdown(markdown: string): string {
+  return `<main>${markdownBodyToHtml(markdown)}</main>`;
+}
+
 // Rank-placement site: one client link in the first item of the numbered
 // ranked-list on the planned top-N route, none elsewhere.
 type RankLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
 
 function makeRankLinkSite(scenario: RankLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
-  const anchor = '<a class="text-role-link" href="https://client.example/">Client Co</a>';
-  const wrongText = '<a class="text-role-link" href="https://client.example/">Client Other</a>';
+  const clientLink = '[Client Co](https://client.example/)';
+  const nestedParagraph = 'Nested fixture paragraph with several words. Short tail.';
   writeLinkPlan(siteRoot, 'site-1', [
     { slug: 'home', page_kind: 'home', cross_links: [] },
     { slug: 'page-2', page_kind: 'topn_list', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Co', position: 'body' }, cross_links: [] }
   ], 'rank', 'page-2');
   const homeBody = '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>';
-  const rankedList = (firstItem: string, extra: string): string =>
-    `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">${firstItem}</li><li class="text-role-body">Vendor B</li><li class="text-role-body">Vendor C</li></ol>${extra}</main>`;
   const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
-    'clean': { home: homeBody, nested: rankedList(anchor, '') },
-    'link-missing': { home: homeBody, nested: rankedList('Client Co', '') },
-    'extra-route-link': { home: `<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${anchor}</main>`, nested: rankedList(anchor, '') },
-    'second-item': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">Vendor B</li><li class="text-role-body">${anchor}</li><li class="text-role-body">Vendor C</li></ol></main>` },
-    'unranked-list': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><ul><li class="text-role-body">${anchor}</li></ul></main>` },
-    'text-mismatch': { home: homeBody, nested: rankedList(wrongText, '') },
-    'extra-item-link': { home: homeBody, nested: rankedList(anchor, `<ol><li class="text-role-body">${anchor}</li></ol>`) }
+    'clean': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
+    'link-missing': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Client Co\n2. Vendor B\n3. Vendor C\n`) },
+    'extra-route-link': { home: mainFromMarkdown(`Home fixture paragraph with several words. Short tail. ${clientLink}`), nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
+    'second-item': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    'unranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n- ${clientLink}\n`) },
+    'text-mismatch': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## ranked-list\n\n1. [Client Other](https://client.example/)\n2. Vendor B\n3. Vendor C\n`) },
+    'extra-item-link': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n\n1) ${clientLink}\n`) }
   };
   const selected = rendered[scenario];
   writeText(
@@ -1458,6 +1477,7 @@ const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<str
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
+  writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(siteId));
   writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: ' + JSON.stringify('1.0.0') + ' site ' + siteId + String.fromCharCode(10));
   writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
   writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
@@ -1717,6 +1737,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
     writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
     writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
+    writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(site.siteId));
     writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
     writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
     writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {

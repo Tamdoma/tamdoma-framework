@@ -136,7 +136,7 @@ function oldSlugify(value) {
 const pageKinds = [
   'home', 'service', 'service_city', 'about', 'contact', 'blog_post', 'topn_list',
   'provider_review', 'comparison', 'article', 'topic_hub', 'question_detail',
-  'topic_cluster', 'geo_cluster'
+  'topic_cluster', 'geo_cluster', 'thank_you'
 ];
 
 function persona() {

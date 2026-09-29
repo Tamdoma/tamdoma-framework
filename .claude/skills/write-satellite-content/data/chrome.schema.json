@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/write-satellite-content/chrome.schema.json",
+  "title": "Satellite Chrome Copy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "site_id",
+    "nav_labels",
+    "menu_label",
+    "not_found",
+    "footer_line"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "site_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nav_labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 22
+      }
+    },
+    "menu_label": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 22
+    },
+    "not_found": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heading",
+        "body",
+        "return_link"
+      ],
+      "properties": {
+        "heading": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "body": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "return_link": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "footer_line": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "strapline": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

@@ -18,7 +18,8 @@ export const CANONICAL_PAGE_KINDS = [
   "topic_hub",
   "question_detail",
   "topic_cluster",
-  "geo_cluster"
+  "geo_cluster",
+  "thank_you"
 ] as const;
 
 export type CanonicalPageKind = typeof CANONICAL_PAGE_KINDS[number];

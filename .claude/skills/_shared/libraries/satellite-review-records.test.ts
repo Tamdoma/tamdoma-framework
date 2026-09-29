@@ -187,6 +187,44 @@ test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with an empty
   expect(failure?.field).toBe("findings[0].photos_path");
 });
 
+test("writeSiteReview and parseSiteReview roundtrip a chrome finding", async () => {
+  const siteRoot = makeSite();
+  const withChrome: SiteReview = {
+    ...review,
+    result: "fail",
+    p1: [
+      {
+        url_path: "/",
+        width: 360,
+        result: "fail",
+        evidence: [
+          { capture_path: "home-360.png", selector: null, note: "overflow" },
+        ],
+      },
+    ],
+    findings: [
+      {
+        kind: "chrome",
+        field: "nav_labels:/services",
+        failure: "site-2, home, chrome, home-1440.png: identical nav labels",
+      },
+    ],
+  };
+  await writeSiteReview(siteRoot, withChrome);
+  expect(await parseSiteReview(siteRoot)).toEqual(withChrome);
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a chrome finding missing field", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    findings: [{ kind: "chrome", failure: "x" }],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("findings[0].field");
+});
+
 test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown finding kind", async () => {
   const siteRoot = makeSite();
   writeJson(siteReviewPath(siteRoot), {

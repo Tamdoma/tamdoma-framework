@@ -98,7 +98,8 @@
               "topic_hub",
               "question_detail",
               "topic_cluster",
-              "geo_cluster"
+              "geo_cluster",
+              "thank_you"
             ]
           },
           "parent_url_path": {
@@ -120,6 +121,9 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3
+          },
+          "noindex": {
+            "type": "boolean"
           },
           "provider_name": {
             "type": "string",
@@ -160,6 +164,27 @@
           "group": {
             "type": "string",
             "minLength": 1
+          },
+          "noindex": {
+            "type": "boolean"
+          },
+          "contact_pair": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field_profile",
+              "layout"
+            ],
+            "properties": {
+              "field_profile": {
+                "type": "string",
+                "minLength": 1
+              },
+              "layout": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         },
         "allOf": [
@@ -369,7 +394,8 @@
                     "service_city",
                     "about",
                     "contact",
-                    "blog_post"
+                    "blog_post",
+                    "thank_you"
                   ]
                 }
               }
@@ -400,7 +426,9 @@
                     "topn_list",
                     "provider_review",
                     "comparison",
-                    "about"
+                    "about",
+                    "contact",
+                    "thank_you"
                   ]
                 }
               }
@@ -430,7 +458,9 @@
                     "home",
                     "article",
                     "topic_hub",
-                    "about"
+                    "about",
+                    "contact",
+                    "thank_you"
                   ]
                 }
               }
@@ -461,7 +491,9 @@
                     "question_detail",
                     "topic_cluster",
                     "geo_cluster",
-                    "about"
+                    "about",
+                    "contact",
+                    "thank_you"
                   ]
                 }
               }

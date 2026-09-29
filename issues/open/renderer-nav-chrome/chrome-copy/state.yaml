@@ -1,5 +1,5 @@
 slug: chrome-copy
-phase: implement
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#79"
 busy_since: 
-  B: 2026-09-28T21:39:05.131Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -16,7 +16,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t77
@@ -25,8 +25,8 @@ pane:
   A: wA:pE3
   B: wA:pE4
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-chrome-copy--/2026-09-28T21-19-11-553Z_01a0e9e2-d2c1-7241-9f70-147ab72474f7.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-28T21:39:05.131Z
+  {}
 delivery_error: 
   {}

@@ -1,6 +1,30 @@
 # Implementation report: live-replay (slot B, implement passes 1-5)
 
-## Outcome: BLOCKED — #4b + #5 + #6 + #7 in flight; rehearsal exhausted the route
+## Outcome: BLOCKED — #9 found on the labelled run
+
+Update 2026-09-29: #8 fixed on main (about-sentence-urls); branch merged
+main at `be5fed546`. Labelled run 15 drove research → photo-gate →
+content → C3 repair round clean (gate-1 named ONLY the fault,
+`site-1/dunbar-spring`; rerun `[]` — #8 proven fixed live), then
+network-build audit failed on site-2 with blocker #9 below. Per
+instruction the run stopped there; no rerun started.
+
+Update 2026-09-29: #8 (sentence splitter) has no fix on main yet. Main
+meanwhile gained a 15th v2 phase (`network-photo-gate`, operator-photos).
+This pass merged main and absorbed it (N16): driver runs photo-gate with
+deterministic `--reply skip` between content-verify and build; checker
+prefix + tests now 12 phases. Validated end-to-end against run-14's
+consumer state (exit 0, 65 folders, empty photos.json × 4). Resume still
+waits on #8.
+
+Update 2026-09-28 night-5: #4b (renderer 1.0.1), #5 (body-link-host),
+#6 (plan-expert-fields), #7 (variant-geometry 1.1.1) all merged; branch
+merged main at `952855ccc`. Labelled run 14 drove research → plan →
+prep → all content batches → finalize clean, then content-verify gate-1
+named 3 repairs: the planted fault plus 2 incidental findings that are
+a gate false positive (blocker #8 below). Per instruction the run
+stopped there (design requires exactly-one and the driver correctly
+refused); no rerun started.
 
 Update 2026-09-28 night-4: #7 charted as variant-geometry. Rehearsal
 continued with a #7 stand-in (phase set to network-human-gate): trap
@@ -65,10 +89,85 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `7ac3f1f948dddfa3e5ff59d5f8e63a4d95d21503` (N15 relative handoff paths + version pins through review gate; rehearsal stand-ins uncommitted in .temp only)
+- Committed head: `be5fed546a89d0e9292f19265e584da45d45d64c` (main merge with #8 fix; photo-gate absorption from N16)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #7 (charted as variant-geometry, running)
+## Blocker #9 (current): rank-placement check needs literal 'ranked-list' h2 (exact)
+
+Labelled run 15, network-build audit on site-2:
+
+```text
+HALT NETWORK_BUILD_FAILED site=site-2: site site-2 audit:
+CLIENT_LINK_PAYLOAD_MISSING {planned 13, present 12,
+ missing: [{slug drain-specialists, route /drain-specialists,
+ reason position_mismatch}]}
+```
+
+Chain, all verified:
+
+1. The 0.2.0 link plan sets `site_placement: rank`; the client anchor
+   IS correctly placed in the first `<li>` of the ranked `<ol>`
+   (verified in dist bytes).
+2. `firstRankedListItem` (audit-core.ts:824) finds the ranked section
+   via `h2.text === 'ranked-list'` — the literal section KEY.
+3. Real renders emit human headings (`Ranked list`, plus Intro,
+   Methodology note, Entry blurbs, Verdict — the required_sections
+   humanized). The literal never matches, the item resolves null,
+   every rank-placement page fails.
+4. The audit's own fixtures hand-write `<h2>ranked-list</h2>`, so the
+   check passes only on synthetic HTML, never on renderer output.
+
+Owner: the one-client-link surface (audit-core payload check; likely
+content-batch or its charting leaf). The check must locate the ranked
+section the way the renderer marks it (or normalize heading text).
+Out of live-replay scope; no driver knob affects audit internals.
+
+## Exact operator action (blocker #9)
+
+1. Chart the fix: `firstRankedListItem` must match real renderer
+   output, not the literal section key.
+2. After its merge, merge main here and resume: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the
+   checker, then complete C2/C3/C8/C9.
+
+## Blocker #8 (fix merged, PROVEN live by run 15)
+
+Labelled run 14, content-verify gate-1:
+
+```text
+fault gate expected one repair for site-1/dunbar-spring,
+got ["site-1/dunbar-spring", "site-1/unique-selling-points",
+"site-3/approach-to-sustainability"]
+```
+
+The 2 incidental findings are both
+`cross_site_sentence_repeat: "cabq" also on <other site>`. Chain:
+
+1. `aboutSentences` (verify-network.ts:710) splits bodies on `[.!?…]+`
+   WITHOUT stripping markdown links/URLs. The URL
+   `https://www.cabq.gov/...` splits into fragments, and `"cabq"`
+   becomes a "sentence".
+2. site-1 (Tucson) and site-3 (Albuquerque) both cite cabq.gov URLs
+   (site-3 legitimately local; site-1 as a comparative permit-guide
+   example with two distinct surrounding sentences).
+3. The identical fragment on both sites' about pages trips the
+   cross-site repeat rule — a false positive by construction: shared
+   URL substrings are not repeated sentences.
+
+Owner: content-batch (strip links/URLs before splitting in
+`aboutSentences`, or compare normalized real sentences). Out of
+live-replay scope; locked criterion 3 requires exactly-one and the
+driver must not absorb incidental findings.
+
+## Exact operator action (blocker #8, done)
+
+1. Chart the fix against content-batch: `aboutSentences` must not
+   treat URL fragments as sentences.
+2. After its merge, merge main here and resume: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the
+   checker, then complete C2/C3/C8/C9.
+
+## Blocker #7 (fix merged as variant-geometry 1.1.1, unverified live)
 
 Rehearsal, network-review-verify gate after a green review session:
 
@@ -103,7 +202,7 @@ owning chart, not this pass.
    (exercises committed N15 + pins fixes), then the checker, then
    complete C2/C3/C8/C9.
 
-## Blocker #6 (charted as plan-expert-fields, running)
+## Blocker #6 (fix merged: plan-expert-fields)
 
 Rehearsal, network-comparison after the #5 stand-in (all per-site audits pass):
 
@@ -138,7 +237,7 @@ invokes network-plan with the fixture config.
    resume: rerun `run-satellite-live-replay.ts` once at the new HEAD,
    then the checker, then complete C2/C3/C8/C9.
 
-## Blocker #5 (charted as body-link-host, running)
+## Blocker #5 (fix merged: body-link-host)
 
 Run-13 rehearsal, network-build audit on site-2:
 
@@ -177,7 +276,7 @@ worker instruction or the audit/refusal contract.
    rerun `run-satellite-live-replay.ts` once at the new HEAD, then the
    checker, then complete C2/C3/C8/C9.
 
-## Blocker #4b (release in flight: renderer-release-1-0-1)
+## Blocker #4b (released in renderer 1.0.1, merged)
 
 `renderers/1.0.0/render.js` still emits `<p class="text-role-body">`
 without the `hidden` guard (source `render-page.ts:81` has the fix).
@@ -396,6 +495,8 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | R2 | rehearsal cont. | #5 stand-in (planned body link inserted): all 4 per-site audits PASS; network-comparison fails QA author shape (BLOCKER #6, since charted) |
 | R3 | rehearsal cont. | #6 stand-in (Person authors): full network-build PASSES; review-prep + review session green (N15 relative handoff paths + version pins through gate, both committed); review gate finds P2 repairs on all 4 sites (BLOCKER #7, since charted) |
 | R4 | rehearsal cont. | #7 stand-in (phase to gate): trap audit ZERO hits; E2E 5/5 green (4 sites + STATUS) with 5 retained traces. No blocker #8 — route exhausted. |
+| 14 | 952855c | LABELLED run: research→plan→prep→13 batches→finalize clean; gate-1 names fault + 2 incidental URL-fragment repeats (BLOCKER #8, since fixed) |
+| 15 | be5fed5 | LABELLED run: C3 isolation HOLDS live (fault-only envelope, rerun `[]`); network-build audit fails rank-placement h2 match (BLOCKER #9) |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the

@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -128,11 +128,35 @@ describe("frozen 1.1.0 tight list", () => {
 	test("dist HTML emits no <p> inside <li> and stays balanced", async () => {
 		rmSync(RUN_ROOT, { recursive: true, force: true });
 		mkdirSync(RUN_ROOT, { recursive: true });
+		let personaOriginal: string | null = null;
 		try {
 			const ctx = makeRunRoot(RUN_ROOT);
 			linkOrSandboxClaude(ctx, REPO, null);
 			await buildFixtureSites(ctx, REPO, ["site-1"]);
 			const siteRoot = siteRootOf(ctx, "site-1");
+			// The frozen 1.0.1 persona schema predates editorial_identity; shape the
+			// generated persona down to what the bundle validates, then restore.
+			const frozenPersonaSchema = readJson<{
+				properties: Record<string, unknown>;
+			}>(
+				join(
+					VERSION_DIR,
+					"assets",
+					".claude/skills/arch-define-entity/data/persona.schema.json",
+				),
+			);
+			const personaPath = join(siteRoot, "01-persona", "persona.json");
+			personaOriginal = readFileSync(personaPath, "utf8");
+			const personaDoc = readJson<Record<string, unknown>>(personaPath);
+			const shaped = Object.fromEntries(
+				Object.entries(personaDoc).filter(
+					([key]) => key in frozenPersonaSchema.properties,
+				),
+			);
+			shaped._schema_version = (
+				frozenPersonaSchema.properties._schema_version as { const: string }
+			).const;
+			writeJson(personaPath, shaped);
 			extendSite(siteRoot);
 			stagePersonaFor(VERSION_DIR, siteRoot);
 			const version = renderWithVersion(VERSION_DIR, siteRoot, "site-1");
@@ -150,6 +174,12 @@ describe("frozen 1.1.0 tight list", () => {
 			const closes = (html.match(/<\/p>/g) ?? []).length;
 			expect(opens).toBe(closes);
 		} finally {
+			const personaPath = join(
+				siteRootOf(makeRunRoot(RUN_ROOT), "site-1"),
+				"01-persona",
+				"persona.json",
+			);
+			if (personaOriginal !== null && existsSync(personaPath)) writeFileSync(personaPath, personaOriginal);
 			process.chdir(REPO);
 			rmSync(RUN_ROOT, { recursive: true, force: true });
 		}

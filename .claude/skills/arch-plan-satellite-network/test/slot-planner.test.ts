@@ -133,7 +133,7 @@ describe('planImageSlots', () => {
     const plan = planImageSlots({ persona, pageSchema: pageSchemaFor(['home', 'thank_you', 'not_found']), geography: 'Phoenix, AZ' });
     const byKind = new Map(plan.pages.map((page) => [page.kind, page]));
     expect(byKind.get('home')?.slots.map((slot) => slot.slot_id)).toEqual(['hero', 'inline_1', 'og_card']);
-    expect(byKind.get('thank_you')?.slots).toEqual([]);
+    expect(byKind.get('thank_you')?.slots.map((slot) => slot.slot_id)).toEqual(['og_card']);
     expect(byKind.get('not_found')?.slots).toEqual([]);
   });
 });

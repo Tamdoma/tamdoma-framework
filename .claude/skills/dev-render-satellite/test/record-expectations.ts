@@ -413,7 +413,7 @@ async function scenarioOldPin(runRoot: string): Promise<void> {
 		"design-create-design-system",
 	]);
 	await buildFixtureSites(ctx, REPO, SITE_IDS);
-	const oldDir = injectVersion(runRoot, "1.1.0", "0.9.0");
+	const oldDir = injectVersion(runRoot, "1.2.0", "0.9.0");
 	const site1 = siteRootOf(ctx, "site-1");
 	const site2 = siteRootOf(ctx, "site-2");
 	// baseline renders under the pinned old version
@@ -516,7 +516,7 @@ async function scenarioRemovedModule(runRoot: string): Promise<void> {
 	const ctx = makeRunRoot(runRoot);
 	linkOrSandboxClaude(ctx, REPO, ["dev-render-satellite"]);
 	await buildFixtureSites(ctx, REPO, SITE_IDS);
-	const oldDir = injectVersion(runRoot, "1.1.0", "0.9.0");
+	const oldDir = injectVersion(runRoot, "1.2.0", "0.9.0");
 	// remove 'hero-split' from the sandboxed current modules.json
 	const currentModules = join(
 		runRoot,

@@ -48,6 +48,7 @@ export interface BuildInputHashes {
   tokens: string;
   images: string;
   variant_assignment: string;
+  chrome: string;
 }
 
 export interface BuildRecord {
@@ -64,13 +65,15 @@ export function buildRecordPath(siteRoot: string): string {
   return path.join(siteRoot, "07-build", "build-record.json");
 }
 
-const hashFileBytes = async (filePath: string): Promise<string> => {
-  const bytes = existsSync(filePath) ? await readFile(filePath) : Buffer.from("");
-  return createHash("sha256").update(bytes).digest("hex");
-};
+const EMPTY_SHA256 = createHash("sha256").update("").digest("hex");
+
+const hashFileBytes = async (filePath: string): Promise<string> =>
+  existsSync(filePath)
+    ? createHash("sha256").update(await readFile(filePath)).digest("hex")
+    : EMPTY_SHA256;
 
 const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
-  existsSync(dirPath) ? treeHash(dirPath, []) : createHash("sha256").update("").digest("hex");
+  existsSync(dirPath) ? treeHash(dirPath, []) : EMPTY_SHA256;
 
 export async function currentBuildInputHashes(siteRoot: string): Promise<BuildInputHashes> {
   return {
@@ -84,6 +87,7 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     tokens: await hashFileBytes(path.join(siteRoot, "05-design-system", "tokens.yaml")),
     images: await treeHashOrEmpty(path.join(siteRoot, "06-images")),
     variant_assignment: await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
+    chrome: await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
   };
 }
 
@@ -104,6 +108,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const INPUT_HASH_KEYS: readonly (keyof BuildInputHashes)[] = [
   "persona", "sitemap", "page_schema", "link_plan", "dilutors",
   "content", "weave_manifest", "tokens", "images", "variant_assignment",
+  "chrome",
 ];
 
 const requireString = (value: Record<string, unknown>, field: string): string => {
@@ -138,6 +143,8 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
   if (!isRecord(inputHashes)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "input_hashes", "missing");
   record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.map((key) => {
     const entry = inputHashes[key];
+    // records predate the key: entries written before U5 carry no chrome hash.
+    if (key === "chrome" && entry === undefined) return [key, EMPTY_SHA256];
     if (typeof entry !== "string") {
       throw new BuildRecordHalt("BUILD_RECORD_INVALID", `input_hashes.${key}`, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
     }

@@ -107,6 +107,34 @@
       "observed_at": "2026-09-26"
     },
     {
+      "value": "cedar-contact",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "mesa-contact",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "rio-contact",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "sonora-contact",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
       "value": "amber-post",
       "page_kind": "blog_post",
       "route_key": "family_owned",
@@ -427,6 +455,13 @@
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
+    },
+    {
+      "value": "sable-detail",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
     }
   ],
   "qa_questions": [
@@ -658,6 +693,13 @@
       "question": "Hollow repairs: how much do they cost?",
       "slug": "hollow-question",
       "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Sable repairs: how much do they cost?",
+      "slug": "sable-question",
+      "group": "cost",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     }
