@@ -417,12 +417,19 @@ const captureSitePages = async (
         const measuredJson = `${stem}.json`;
         const pngPath = path.join(captureDir, png);
         const url = `${server.origin}${urlPath}`;
-        const serverFailed = server.requests
-          .filter(
-            (request) => request.status >= 400 && request.path !== urlPath,
-          )
-          .map((request) => request.path)
-          .sort();
+        // server.requests accumulates across the run: this job's failures are
+        // the delta between the pre-capture length and now. Snapshotting the
+        // whole log would attach earlier jobs' failures here, and the last
+        // job's would never land anywhere.
+        const requestsBefore = server.requests.length;
+        const serverFailed = (): string[] =>
+          server.requests
+            .slice(requestsBefore)
+            .filter(
+              (request) => request.status >= 400 && request.path !== urlPath,
+            )
+            .map((request) => request.path)
+            .sort();
         let merged: Record<string, unknown>;
         if (job.state === "default") {
           const measured = await capturePage(browser, url, job.width, pngPath);
@@ -431,7 +438,7 @@ const captureSitePages = async (
             url_path: urlPath,
             width: job.width,
             failed_requests: [
-              ...new Set([...measured.failed_requests, ...serverFailed]),
+              ...new Set([...measured.failed_requests, ...serverFailed()]),
             ].sort(),
           };
         } else {
@@ -449,7 +456,7 @@ const captureSitePages = async (
             height: job.height,
             state: job.state,
             [STATE_FIELD[job.state]]: measured,
-            failed_requests: serverFailed,
+            failed_requests: serverFailed(),
           };
         }
         await writeFile(

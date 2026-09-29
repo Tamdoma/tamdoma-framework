@@ -61,6 +61,16 @@ describe('parseChromePlan', () => {
       }
     }
   });
+  test('rejects a site_id that mismatches the expected site id', () => {
+    try {
+      parseChromePlan({ ...good, site_id: 'other-site' }, 's1');
+      expect.unreachable('expected halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ChromePlanHalt);
+      expect((error as ChromePlanHalt).code).toBe('CHROME_PLAN_INVALID');
+      expect((error as ChromePlanHalt).siteId).toBe('s1');
+    }
+  });
 });
 
 describe('planChrome quotas', () => {

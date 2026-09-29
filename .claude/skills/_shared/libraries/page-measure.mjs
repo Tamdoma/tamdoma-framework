@@ -131,7 +131,6 @@ const EXPR_ROOT_ABS = `JSON.stringify((() => {
 const JS_PINNED_COVER = `const pinned = document.querySelector('header[data-behaviour="pinned"], .site-topbar');
   const covered = (el) => {
     if (!pinned) return false;
-    const p = pinned.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const cx = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
     const cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);

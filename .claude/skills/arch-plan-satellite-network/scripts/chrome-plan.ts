@@ -54,6 +54,13 @@ export function parseChromePlan(value: unknown, siteId: string): ChromePlan {
   if (typeof site_id !== "string" || site_id.trim().length === 0) {
     throw new ChromePlanHalt("CHROME_PLAN_INVALID", siteId, "site_id: expected non-empty string");
   }
+  // Peer files reserve seats under the directory's site id: a copied or
+  // corrupted file naming another site must halt, not silently charge quotas
+  // (mirrors the renderer-side site-dist.ts check).
+  if (site_id !== siteId) {
+    throw new ChromePlanHalt("CHROME_PLAN_INVALID", siteId,
+      "site_id: " + JSON.stringify(site_id) + " does not match " + siteId);
+  }
   const header_behaviour = value.header_behaviour;
   if (!HEADER_BEHAVIOURS.includes(header_behaviour as HeaderBehaviour)) {
     throw new ChromePlanHalt("CHROME_PLAN_INVALID", siteId,

@@ -91,14 +91,14 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   // panel stays hidden until open. Above it the summary is hidden and the
   // panel is forced visible as the one-row desktop nav (::details-content
   // carries the UA hiding on closed details).
-  lines.push('@media (max-width: 70rem) {');
+  lines.push('@media (width < 70rem) {');
   lines.push('  .site-topbar + .site-header { display: none; }');
   lines.push('  .site-menu > nav { position: fixed; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }');
   lines.push('  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }');
   lines.push('  .site-menu.menu-overlay > nav { inset: 0; }');
   lines.push('  .site-menu.menu-sheet > nav { top: 0; left: 0; right: 0; }');
   lines.push('}');
-  lines.push('@media (min-width: 70rem) {');
+  lines.push('@media (width >= 70rem) {');
   lines.push('  .site-topbar .site-menu { display: none; }');
   lines.push('  .site-menu > summary { display: none; }');
   lines.push('  .site-menu::details-content { content-visibility: visible; }');

@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as pageMeasure from "./page-measure.mjs";
 import { captureSite } from "./satellite-site-capture";
 
 const sha256 = (bytes: Buffer | string): string =>
@@ -178,3 +179,76 @@ test("stub capture is byte-deterministic across reruns", async () => {
     rmSync(siteRoot, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// F1 regression: server-observed failed requests are attributed to the job
+// that ran them, not leaked into the next job's entry. The longest page /b
+// loads a missing subresource, so only /b's scrolled and anchor entries may
+// carry it; home and /a stay clean.
+// ---------------------------------------------------------------------------
+
+const CHROME =
+  process.env.CHROME_PATH ??
+  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
+
+const DIST_PAGE = (body: string): string =>
+  [
+    "<!doctype html><html><head><style>",
+    "header.site-header { padding: 1rem 0; }",
+    ".site-menu > summary { cursor: pointer; }",
+    "</style></head><body>",
+    '<header class="site-header"><div class="container">',
+    '<details class="site-menu menu-sheet"><summary>Menu</summary>',
+    '<nav aria-label="Site"><ul><li><a href="/a">A</a></li></ul></nav>',
+    "</details></div></header>",
+    "<main>" + body + "</main></body></html>",
+  ].join("\n");
+
+if (CHROME !== undefined) {
+  process.env.CHROME_PATH = CHROME;
+  test(
+    "failed subresource requests land in their own job's entry only",
+    async () => {
+      const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-failed-"));
+      const browser = await pageMeasure.launchIsolatedBrowser();
+      try {
+        await writeFixtureSite(siteRoot);
+        const dist = join(siteRoot, "07-build", "dist");
+        await writeFile(join(dist, "index.html"), DIST_PAGE("<h1>home</h1>"));
+        await writeFile(join(dist, "a", "index.html"), DIST_PAGE("<h1>a</h1>"));
+        await writeFile(
+          join(dist, "b", "index.html"),
+          DIST_PAGE(
+            '<h1>b</h1><img src="/missing-b.png"><h2 id="sec-1">S1</h2>',
+          ),
+        );
+        await captureSite(siteRoot, browser);
+
+        const captureDir = join(siteRoot, "08-review", "capture");
+        const { pages } = await readManifest(siteRoot);
+        for (const page of pages) {
+          for (const capture of page.captures) {
+            const measured = JSON.parse(
+              (await readFile(
+                join(captureDir, capture.measured_json),
+              )).toString("utf8"),
+            ) as { failed_requests: string[] };
+            // /b is the longest page: scrolled + anchor ran there and are the
+            // only entries allowed to see /missing-b.png.
+            if (page.url_path === "/b") {
+              expect(measured.failed_requests).toEqual(["/missing-b.png"]);
+            } else {
+              expect(measured.failed_requests).toEqual([]);
+            }
+          }
+        }
+      } finally {
+        await pageMeasure.closeBrowser(browser);
+        rmSync(siteRoot, { recursive: true, force: true });
+      }
+    },
+    240000,
+  );
+} else {
+  test.skip("failed subresource requests land in their own job's entry only", () => {});
+}

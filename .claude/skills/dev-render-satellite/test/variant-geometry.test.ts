@@ -92,6 +92,16 @@ function htmlFor(overrides: Partial<PageContext['assignment']>): string {
   );
 }
 
+// The 70rem breakpoint must be exclusive: max-width/min-width at the same
+// value both match at exactly 1120px, which hid every nav surface on
+// pinned-bar pages and force-showed the fixed menu panel on pinned/static.
+test('menu media queries are exclusive at 70rem', () => {
+  expect(STYLESHEET).toContain('@media (width < 70rem)');
+  expect(STYLESHEET).toContain('@media (width >= 70rem)');
+  expect(STYLESHEET).not.toContain('max-width: 70rem');
+  expect(STYLESHEET).not.toContain('min-width: 70rem');
+});
+
 interface Rect { x: number; y: number; width: number; height: number }
 
 interface Metrics {
