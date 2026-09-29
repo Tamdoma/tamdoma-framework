@@ -1592,13 +1592,13 @@ function sitemapSlugs(siteRoot: string): string[] {
 // verbatimSite, remapped page ids for each remapSite, empty envelopes for
 // every remaining site in emptyFor (live but not a member this cycle).
 // Handed-off sites get no file: they fall back to local drafts (B2).
-function seedCannedCycle(ctx: ReplayCtx, input: { verbatimSite: string; remapSites: string[]; emptyFor: string[] }): void {
+function seedCannedCycle(ctx: ReplayCtx, criterion: string, input: { verbatimSite: string; remapSites: string[]; emptyFor: string[] }): void {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   const dir = cannedDir(paths);
   fs.rmSync(dir, { recursive: true, force: true });
   const slugs = sitemapSlugs(path.join(paths.artifactRoot, input.verbatimSite));
   if (!slugs.includes(UPDATE_PAGE_ID) || !slugs.includes(SHARED_PAGE_ID)) {
-    fail('AC4', input.verbatimSite + ' built sitemap lacks required pages ' + UPDATE_PAGE_ID + '/' + SHARED_PAGE_ID + ': slugs=' + slugs.join(','));
+    fail(criterion, input.verbatimSite + ' built sitemap lacks required pages ' + UPDATE_PAGE_ID + '/' + SHARED_PAGE_ID + ': slugs=' + slugs.join(','));
   }
   for (const template of CANNED_TEMPLATES) {
     const hash = cannedTemplateHash(ctx.consumer.root, template);
@@ -1683,7 +1683,7 @@ async function runCadence(
       fail(criterion, 'cadence input absent: ' + key + '=' + String(rel));
     }
   }
-  seedCannedCycle(ctx, canned);
+  seedCannedCycle(ctx, criterion, canned);
   const intended = processedSiteIds(ctx);
   const before = await checkpoint(ctx, 'before-' + tag + '-cadence', intended);
   await launchSkill(ctx, CADENCE_SKILL, '');
@@ -1833,7 +1833,7 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
 
 // Post-gate drive: approve (already resolved by the caller's gate script),
 // then per-site-domain-purchase + network-deploy sessions.
-async function updateRunAfterApprove(ctx: ReplayCtx, tag: string): Promise<void> {
+async function purchaseExistingDomains(ctx: ReplayCtx, tag: string): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   await runSessionPhase(ctx, paths, {
     phaseName: 'per-site-domain-purchase',
@@ -1850,6 +1850,11 @@ async function updateRunAfterApprove(ctx: ReplayCtx, tag: string): Promise<void>
     },
     nextPhase: 'network-deploy',
   });
+}
+
+async function updateRunAfterApprove(ctx: ReplayCtx, tag: string): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  await purchaseExistingDomains(ctx, tag);
   const deployHandoff = networkDeployHandoff(ctx, tag);
   await runSessionPhase(ctx, paths, {
     phaseName: 'network-deploy',
@@ -2572,7 +2577,6 @@ const KILL_SHIM_REL = '.claude/workflow/scripts/fixtures/satellite-update-replay
 const LIVE_WRANGLER_CLI = '.claude/workflow/scripts/lib/satellite-live-wrangler.ts';
 const WRANGLER_VERSION_REL = '.claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt';
 const DEPLOY_PENDING_REL = path.join('09-deploy', 'deploy_pending.json');
-const PUBLISH_CADENCE_SKILL = 'admin-satellite-publish-cadence';
 const E2E_SCRIPT = 'test:e2e:satellite-update-replay';
 const RUN_SCRIPT = 'replay:satellite-update';
 const RUNBOOK_REL = '.claude/workspaces/seo/satellite-network/runbook.md';
@@ -2637,6 +2641,10 @@ export function liveNetworkConfig(base: SatelliteNetworkConfig, entry: HostingEn
   if (site === undefined) fail('AC9', 'fixture config has no ' + LIVE_SITE_ID);
   return {
     ...renamed,
+    // R3: the live proof network has one site; pairwise comparison is vacuous
+    // at that scale, so the minimum is calibrated to 1 (per-payload QA still
+    // runs; without this the audit reports skipped and approve refuses it).
+    network_comparison_min_sites: 1,
     sites: [{ ...site, domain: { ...site.domain, mode: 'existing', preferred_name: hostname } }],
     infrastructure: { ...(renamed.infrastructure ?? {}), cf_hosting_pool: [{ ...entry }] },
   };
@@ -2732,119 +2740,12 @@ async function runLiveCycle(
   livePath: string,
 ): Promise<{ before_kill: DeployHistory; after_kill: DeployHistory; after_rerun: DeployHistory }> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  const cyclesBefore = ((readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? []).length;
-  await launchSkill(ctx, PUBLISH_CADENCE_SKILL, '');
-  releaseLease(ctx);
-  const cycles = (readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
-  const opened = cycles.length > cyclesBefore ? cycles[cycles.length - 1] : null;
-  if (opened === null || !opened.sites.some((site) => site.state === 'open')) {
-    fail('AC9', 'publish cadence opened no cycle with an open site on ' + ctx.networkId);
-  }
-  enterBlueprint(ctx);
-  runInit(ctx, paths);
-  advanceOrdinary(ctx, 'foundation-init', 'network-research');
-  await runSessionPhase(ctx, paths, {
-    phaseName: 'network-research',
-    skill: RESEARCH_SKILL,
-    handoffId: 'replay-live-network-research',
-    objective: 'Replay the recorded search outputs already in output_path through the finalize subroutines for network ' + ctx.networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs and write the execution log. Do not run WebSearch.',
-    inputs: {
-      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
-      output_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
-      min_providers: 8,
-      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
-    },
-    verifiedInputs: ['network_config_path', 'output_path'],
-    outputs: {
-      deliverable_dir: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
-      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-replay-live-network-research.md')),
-    },
-    nextPhase: 'network-plan',
-  });
-  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
-  advanceOrdinary(ctx, 'network-plan', 'content-prep');
-  await runSessionPhase(ctx, paths, {
-    phaseName: 'content-prep',
-    skill: PREP_SKILL,
-    handoffId: 'replay-live-content-prep',
-    objective: 'Run the prep route for network ' + ctx.networkId + ': prepare-briefs.ts, then one chrome.json per affected site.',
-    inputs: {
-      mode: 'prep',
-      network_id: ctx.networkId,
-      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
-      network_root: paths.networkOut,
-      providers_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
-      banned_token_path: '/' + BANNED_TOKEN_REL,
-      universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
-    },
-    verifiedInputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
-    outputs: {
-      deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
-      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-replay-live-content-prep.md')),
-    },
-    nextPhase: 'content-writing',
-  });
-  await runBatchPhase(ctx, paths, 'content-writing', path.join(paths.controlRoot, 'content-handoffs', 'round-1'), paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
-  runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
-  advanceOrdinary(ctx, 'content-finalize', 'content-verify');
-  const reviewDir = path.join(paths.controlRoot, 'content-verify');
-  const contentGate = runGatePhase(ctx, paths, {
-    networkId: ctx.networkId,
-    phaseName: 'content-verify',
-    gateSkill: CONTENT_GATE_SKILL,
-    gateScript: VERIFY_SCRIPT,
-    gateId: 'content-verify-gate-live',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
-    scriptLogRel: null,
-    receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-live.json'),
-    receiptLogRel: repoRel(ctx.consumer.root, path.join(reviewDir, 'content-verify-gate-live.log.json')),
-  });
-  if (contentGate.repairUnitIds.length !== 0) fail('AC9', 'live content-verify returned repairs: ' + JSON.stringify(contentGate.repairUnitIds));
-  ctx.gates.push(gateReceipt(contentGate, true));
-  clearPendingLogReads(paths.hookStateFile);
-  advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
-  runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
-  advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
-  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
-  const auditEvidenceDir = await writeAuditEvidence(ctx, paths);
-  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
-  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
-  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--audit-evidence-dir', auditEvidenceDir], 'network-build');
-  advanceOrdinary(ctx, 'network-build', 'review-prep');
-  runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
-  advanceOrdinary(ctx, 'review-prep', 'network-rendered-review');
-  await runBatchPhase(ctx, paths, 'network-rendered-review', path.join(paths.artifactRoot, '08-review', 'handoffs'), paths.networkOut + '/' + REVIEW_MANIFEST, 'network-review-verify');
-  const reviewGate = runGatePhase(ctx, paths, {
-    networkId: ctx.networkId,
-    phaseName: 'network-review-verify',
-    gateSkill: REVIEW_GATE_SKILL,
-    gateScript: REVIEW_VERIFY_SCRIPT,
-    gateId: 'network-review-verify-gate-live',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
-    scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-live.log.json')),
-    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-live.json'),
-    receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-live.log.json')),
-  });
-  if (reviewGate.repairUnitIds.length !== 0) fail('AC9', 'live network-review-verify returned repairs: ' + JSON.stringify(reviewGate.repairUnitIds));
-  ctx.gates.push(gateReceipt(reviewGate, true));
-  clearPendingLogReads(paths.hookStateFile);
-  advanceChecked(ctx, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, 'network-human-gate');
-  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
-  delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+  await runCadence(ctx, 'live', 'AC9',
+    { verbatimSite: 'site-1', remapSites: [], emptyFor: [] },
+    ['site-1']);
+  await updateRunToGate(ctx, 'live');
   runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
-  await runSessionPhase(ctx, paths, {
-    phaseName: 'per-site-domain-purchase',
-    skill: PURCHASE_SKILL,
-    handoffId: 'replay-live-domain-purchase',
-    objective: 'Run the per-network route for network ' + ctx.networkId + ': the site carries an existing-mode domain, so adopt it through prep/adopt-existing-zone (no registration POST, no spend).',
-    inputs: {
-      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
-      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
-    },
-    verifiedInputs: ['network_config_path', 'ledger_path'],
-    outputs: { log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase-live.log.json')) },
-    nextPhase: 'network-deploy',
-  });
+  await purchaseExistingDomains(ctx, 'live');
 
   const deployPhase = (attempt: string): Parameters<typeof runSessionPhase>[2] => ({
     phaseName: 'network-deploy',
@@ -2985,11 +2886,11 @@ export const CRITERION_EVIDENCE: Record<string, string[]> = {
   AC1: ['seeded-config.json', 'checkpoints/before-first-build.json', 'checkpoints/after-first-build.json'],
   AC2: [RECEIPT_FILE],
   AC3: ['checkpoints/before-mark-handoff.json', 'checkpoints/after-mark-handoff.json'],
-  AC4: ['checkpoints/before-cycle-1-cadence.json', 'checkpoints/after-cycle-1-cadence.json'],
-  AC5: ['checkpoints/before-cycle-2-cadence.json', 'checkpoints/after-cycle-2-cadence.json'],
-  AC6: ['renderer-stability.json'],
-  AC7: ['checkpoints/before-reject.json', 'checkpoints/after-reject.json'],
-  AC8: ['reconcile/offline-deploy-history.json'],
+  AC4: ['checkpoints/before-cycle-1-cadence.json', 'checkpoints/after-cycle-1-cadence.json', 'checkpoints/before-cycle-1-run.json', 'checkpoints/after-cycle-1-run.json', 'checkpoints/before-cycle-1-deploy.json', 'checkpoints/after-cycle-1-deploy.json'],
+  AC5: ['checkpoints/before-cycle-2-cadence.json', 'checkpoints/after-cycle-2-cadence.json', 'checkpoints/before-cycle-2-run.json', 'checkpoints/after-cycle-2-run.json'],
+  AC6: ['checkpoints/before-renderer-stability.json', 'checkpoints/after-renderer-stability.json'],
+  AC7: ['checkpoints/before-reject-cycle-2.json', 'checkpoints/after-reject-cycle-2.json', 'checkpoints/before-reentered-run.json', 'checkpoints/after-reentered-run.json', 'checkpoints/before-cycle-2-deploy.json', 'checkpoints/after-cycle-2-deploy.json'],
+  AC8: ['checkpoints/before-cycle-3-cadence.json', 'checkpoints/after-cycle-3-cadence.json', 'checkpoints/before-cycle-3-run.json', 'checkpoints/after-cycle-3-run.json', 'checkpoints/after-cycle-3-deploy.json'],
   AC9: [LIVE_DIR + '/' + LIVE_RUN_FILE, LIVE_DIR + '/page.json', LIVE_DIR + '/wrangler-delete.json'],
   AC10: ['revision.json', RECEIPT_FILE],
   AC11: ['ac11-typecheck.log', 'ac11-verify.log'],

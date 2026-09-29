@@ -360,6 +360,7 @@ describe('live network config', () => {
     expect(live.sites[0].domain).toEqual({ mode: 'existing', preferred_name: 'live.example.com' });
     expect(live.infrastructure?.cf_hosting_pool).toEqual([entry]);
     expect(String(live.page_inventory_path_pattern)).toContain('/fixture-net-live/');
+    expect(live.network_comparison_min_sites).toBe(1);
   });
 });
 
