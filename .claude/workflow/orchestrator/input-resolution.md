@@ -164,7 +164,7 @@ This auto-resolution runs during Step 1 of spawning (input validation) before sp
 **Integration with input resolution:**
 
 1. **Resolve** the expected path (using manifest, `skill-dependencies.yaml`, or project conventions)
-2. **Verify** ordinary paths exist via Glob. For `path_class: workspace-artifact-root`, verify path security and require equality with or descent from the active named workspace's `<workspace>/`; the target may not exist yet.
+2. **Verify** ordinary paths exist via Glob. For `path_class: workspace-artifact-root`, verify path security and require equality with or descent from the active named workspace's `<workspace>/`; the target may not exist yet. For `path_class: write-destination`, verify path security only; the destination may not exist yet and carries no workspace placement requirement. Classed destinations stay listed in `verified_inputs`.
 3. **Confirm structure** via targeted Read for complex inputs (see [kit/input-verification-prompts.md](./kit/input-verification-prompts.md))
 4. **Use verified path** in the handoff JSON -- verbatim, not modified
 

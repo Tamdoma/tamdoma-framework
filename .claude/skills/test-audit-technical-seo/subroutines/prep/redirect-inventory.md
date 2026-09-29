@@ -10,6 +10,7 @@ inputs:
       description: "Authoritative still-live old-site origin to crawl before inventory projection."
     - key: existing_url_inventory_path
       type: path
+      path_class: write-destination
       description: "Destination for existing-url-inventory.json."
 outputs:
   - key: existing-url-inventory

@@ -922,3 +922,253 @@ output-type: log
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 });
+
+describe('pretool-skill-write-destination', () => {
+  const sourceRoot = path.resolve(__dirname, '..', '..', '..');
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pretool-skill-write-destination-'));
+  const pretoolSkillPath = path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
+  const resultsPath = path.join(tempRoot, 'write-destination-pretool-results.json');
+
+  const FIXTURE_ROOT = '.spec/_test-write-destination';
+  const INVENTORY_PATH = FIXTURE_ROOT + '/existing-url-inventory.json';
+  const DECISIONS_PATH = FIXTURE_ROOT + '/mapping-decisions.json';
+  const DECISIONS_AUTHORING_PATH = FIXTURE_ROOT + '/mapping-decisions.yaml';
+  const PROPOSED_PATH = FIXTURE_ROOT + '/proposed-redirect-map.json';
+  const APPROVED_PATH = FIXTURE_ROOT + '/approved-redirect-map.json';
+  const PAGES_ROOT = FIXTURE_ROOT + '/pages';
+  const PUBLIC_REDIRECTS_PATH = FIXTURE_ROOT + '/public-redirects.txt';
+  const DIST_ROOT = FIXTURE_ROOT + '/dist';
+  const COVERAGE_PATH = FIXTURE_ROOT + '/coverage-report.json';
+  const WRANGLER_PATH = FIXTURE_ROOT + '/wrangler.jsonc';
+
+  interface HandoffResult {
+    handoff: string;
+    exit: number | null;
+    stdout: string;
+    stderr: string;
+  }
+  const results: HandoffResult[] = [];
+
+  function writeFile(relativePath: string, content: string): void {
+    const fullPath = path.join(tempRoot, relativePath);
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    fs.writeFileSync(fullPath, content, 'utf8');
+  }
+
+  function writeDir(relativePath: string): void {
+    fs.mkdirSync(path.join(tempRoot, relativePath), { recursive: true });
+  }
+
+  function addFixtureRoutes(skillName: string, routes: Record<string, string[]>): void {
+    const skillPath = path.join(tempRoot, '.claude', 'skills', skillName, 'SKILL.md');
+    const content = fs.readFileSync(skillPath, 'utf8');
+    const match = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+    expect(match !== null, 'fixture route target has frontmatter: ' + skillName).toBe(true);
+    const frontmatter = yaml.load(match![1]) as Record<string, unknown>;
+    frontmatter.routes = { ...(frontmatter.routes as Record<string, unknown>), ...routes };
+    fs.writeFileSync(skillPath, '---\n' + yaml.dump(frontmatter, { lineWidth: -1 }) + '---\n' + match![2], 'utf8');
+  }
+
+  for (const subtree of ['skills', 'schemas', 'workflow']) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', subtree),
+      path.join(tempRoot, '.claude', subtree),
+      { recursive: true }
+    );
+  }
+  addFixtureRoutes('dev-build-redirects', {
+    'propose-only': ['phases/propose-map'],
+    'review-only': ['phases/review-and-freeze'],
+    'emit-only': ['phases/emit-map']
+  });
+  addFixtureRoutes('test-audit-technical-seo', {
+    'inventory-only': ['prep/redirect-inventory']
+  });
+
+  function writeHandoff(
+    name: string,
+    skill: string,
+    route: string,
+    inputs: Record<string, unknown>,
+    verifiedInputs: string[],
+    outputType: 'artifact' | 'log'
+  ): string {
+    const rel = '.spec/_test-write-destination/handoffs/' + name + '.json';
+    const outputs: Record<string, unknown> = {
+      log_path: '.spec/_test-write-destination/logs/' + name + '.md'
+    };
+    if (outputType === 'artifact') {
+      outputs.deliverable_dir = '.spec/_test-write-destination/deliverables/' + name;
+    }
+    writeFile(rel, JSON.stringify({
+      $schema: 'handoff-v1',
+      id: 'write-destination-' + name,
+      mode: 'direct',
+      skill,
+      route,
+      inputs,
+      outputs,
+      verified_inputs: verifiedInputs,
+      user_confirmation: { proceed: true }
+    }, null, 2) + '\n');
+    return rel;
+  }
+
+  const HANDOFFS: Array<{ name: string; skill: string; rel: string }> = [];
+
+  function inventoryHandoff(): string {
+    return writeHandoff('inventory', 'test-audit-technical-seo', 'inventory-only', {
+      scope: 'crawl',
+      target_url: 'https://old.example.com',
+      existing_url_inventory_path: INVENTORY_PATH
+    }, ['existing_url_inventory_path'], 'artifact');
+  }
+
+  function proposeHandoff(omitKey?: string): string {
+    const inputs: Record<string, unknown> = {
+      existing_url_inventory_path: INVENTORY_PATH,
+      mapping_decisions_path: DECISIONS_PATH,
+      mapping_decisions_authoring_path: DECISIONS_AUTHORING_PATH,
+      pages_root: PAGES_ROOT,
+      proposed_redirect_map_path: PROPOSED_PATH
+    };
+    if (omitKey !== undefined) {
+      delete inputs[omitKey];
+    }
+    const pathKeys = ['existing_url_inventory_path', 'mapping_decisions_path',
+      'mapping_decisions_authoring_path', 'pages_root', 'proposed_redirect_map_path'];
+    return writeHandoff('propose', 'dev-build-redirects', 'propose-only', inputs,
+      pathKeys.filter((key) => key !== omitKey), 'artifact');
+  }
+
+  function reviewHandoff(): string {
+    return writeHandoff('review', 'dev-build-redirects', 'review-only', {
+      existing_url_inventory_path: INVENTORY_PATH,
+      mapping_decisions_path: DECISIONS_PATH,
+      mapping_decisions_authoring_path: DECISIONS_AUTHORING_PATH,
+      pages_root: PAGES_ROOT,
+      proposed_redirect_map_path: PROPOSED_PATH,
+      approved_redirect_map_path: APPROVED_PATH
+    }, ['existing_url_inventory_path', 'mapping_decisions_path', 'mapping_decisions_authoring_path',
+      'pages_root', 'proposed_redirect_map_path', 'approved_redirect_map_path'], 'artifact');
+  }
+
+  function emitHandoff(): string {
+    return writeHandoff('emit', 'dev-build-redirects', 'emit-only', {
+      approved_redirect_map_path: APPROVED_PATH,
+      public_redirects_path: PUBLIC_REDIRECTS_PATH
+    }, ['approved_redirect_map_path', 'public_redirects_path'], 'artifact');
+  }
+
+  function verifyHandoff(): string {
+    return writeHandoff('verify', 'test-verify', 'redirect-continuity', {
+      existing_url_inventory_path: INVENTORY_PATH,
+      approved_redirect_map_path: APPROVED_PATH,
+      public_redirects_path: PUBLIC_REDIRECTS_PATH,
+      dist_root: DIST_ROOT,
+      redirect_coverage_report_path: COVERAGE_PATH,
+      wrangler_config_path: WRANGLER_PATH
+    }, ['existing_url_inventory_path', 'approved_redirect_map_path', 'public_redirects_path',
+      'dist_root', 'redirect_coverage_report_path', 'wrangler_config_path'], 'log');
+  }
+
+  // Predecessor outputs created in extension order; each handoff sees only the
+  // earlier phases' outputs it reads as ordinary inputs. Destinations stay absent.
+  function createPredecessors(name: string): void {
+    if (name === 'propose' || name === 'review' || name === 'emit' || name === 'verify') {
+      writeFile(INVENTORY_PATH, JSON.stringify({ urls: ['https://old.example.com/a'] }) + '\n');
+      writeFile(DECISIONS_AUTHORING_PATH, 'decisions: []\n');
+      writeDir(PAGES_ROOT);
+    }
+    if (name === 'review' || name === 'emit' || name === 'verify') {
+      writeFile(DECISIONS_PATH, JSON.stringify({ decisions: [] }) + '\n');
+      writeFile(PROPOSED_PATH, JSON.stringify({ entries: [] }) + '\n');
+    }
+    if (name === 'emit' || name === 'verify') {
+      writeFile(APPROVED_PATH, JSON.stringify({ entries: [] }) + '\n');
+    }
+    if (name === 'verify') {
+      writeFile(PUBLIC_REDIRECTS_PATH, '/a /b 301\n');
+      writeDir(DIST_ROOT);
+      writeFile(WRANGLER_PATH, '{ "name": "test" }\n');
+    }
+  }
+
+  function runSkill(skill: string, handoffPath: string): SpawnSyncReturns<string> {
+    return spawnSync('bun', [pretoolSkillPath], {
+      cwd: tempRoot,
+      input: JSON.stringify({
+        tool_name: 'Skill',
+        tool_input: { skill, args: handoffPath }
+      }),
+      encoding: 'utf8',
+      timeout: 15000,
+      env: {
+        ...process.env,
+        CLAUDE_PROJECT_DIR: tempRoot,
+        TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
+        TAMDOMA_TEST_MODE: 'true'
+      }
+    });
+  }
+
+  function dispatch(name: string, skill: string, handoffRel: string): HandoffResult {
+    const spawned = runSkill(skill, handoffRel);
+    const record: HandoffResult = {
+      handoff: handoffRel,
+      exit: spawned.status,
+      stdout: spawned.stdout,
+      stderr: spawned.stderr
+    };
+    results.push(record);
+    return record;
+  }
+
+  runTest('dispatches all 5 redirect-continuity handoffs through real pretool-skill', () => {
+    const writers: Array<() => string> = [inventoryHandoff, () => proposeHandoff(), reviewHandoff, emitHandoff, verifyHandoff];
+    const names = ['inventory', 'propose', 'review', 'emit', 'verify'];
+    const skills = ['test-audit-technical-seo', 'dev-build-redirects', 'dev-build-redirects', 'dev-build-redirects', 'test-verify'];
+    const destinations: Record<string, string[]> = {
+      inventory: [INVENTORY_PATH],
+      propose: [DECISIONS_PATH, PROPOSED_PATH],
+      review: [APPROVED_PATH],
+      emit: [PUBLIC_REDIRECTS_PATH],
+      verify: [COVERAGE_PATH]
+    };
+    for (let i = 0; i < names.length; i++) {
+      createPredecessors(names[i]);
+      for (const dest of destinations[names[i]]) {
+        expect(fs.existsSync(path.join(tempRoot, dest)), names[i] + ': destination must stay absent before dispatch: ' + dest).toBe(false);
+      }
+      const rel = writers[i]();
+      HANDOFFS.push({ name: names[i], skill: skills[i], rel });
+      const record = dispatch(names[i], skills[i], rel);
+      expect(record.exit, names[i] + ' expected exit 0, got ' + record.exit + ' stderr=' + record.stderr).toBe(0);
+      expect(record.stderr).not.toContain('[tamdoma][BLOCK]');
+    }
+  }, { timeout: 120000 });
+
+  runTest('refuses a propose handoff missing ordinary required input pages_root', () => {
+    const rel = proposeHandoff('pages_root');
+    const record = dispatch('propose-missing-pages_root', 'dev-build-redirects', rel);
+    expect(record.exit !== 0, 'expected nonzero exit, got ' + record.exit + ' stderr=' + record.stderr).toBe(true);
+    expect(record.stderr).toContain('[tamdoma][BLOCK]');
+    expect(record.stderr).toContain('pages_root');
+  }, { timeout: 120000 });
+
+  runTest('writes per-handoff results JSON artifact that survives the suite', () => {
+    fs.writeFileSync(resultsPath, JSON.stringify(results, null, 2) + '\n', 'utf8');
+    expect(fs.existsSync(resultsPath), 'results artifact written: ' + resultsPath).toBe(true);
+    const parsed = JSON.parse(fs.readFileSync(resultsPath, 'utf8')) as HandoffResult[];
+    expect(parsed.length).toBe(results.length);
+    for (const entry of parsed) {
+      expect(typeof entry.handoff).toBe('string');
+      expect(typeof entry.exit).toBe('number');
+      expect(typeof entry.stdout).toBe('string');
+      expect(typeof entry.stderr).toBe('string');
+    }
+    console.log('write-destination pretool results artifact: ' + resultsPath);
+  }, { timeout: 120000 });
+  // No afterAll: the results artifact and its temp root must survive for the report.
+});
+

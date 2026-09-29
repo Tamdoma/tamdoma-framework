@@ -53,7 +53,7 @@ inputs:
   required:                             # Inputs the skill cannot proceed without
     - key: <handoff_input_key>          # The handoff.inputs.* key name
       type: <type>                      # string|path|boolean|number|integer|array|enum|object
-      path_class: workspace-artifact-root # Optional; legal only for type: path
+      path_class: <path_class>          # Optional; legal only for type: path; workspace-artifact-root|write-destination
       description: "<description>"      # Human-readable description
 
   optional:                             # Inputs with defaults or graceful fallbacks
@@ -90,9 +90,11 @@ inputs:
 
 ### Path Classes
 
-`path_class` is an optional closed qualifier for `type: path`. The only supported value is `workspace-artifact-root`. Any other value, or any use on a non-path entry, is a manifest-structure error.
+`path_class` is an optional closed qualifier for `type: path`. Supported values are `workspace-artifact-root` and `write-destination`. Any other value, or any use on a non-path entry, is a manifest-structure error.
 
 A workspace artifact root names a real project artifact location. Its normalized path must equal the active workspace named by `/.spec/orchestrator/state.md` or descend from that workspace folder. Validation fails closed when the sentinel names no workspace or names `global`, which has no physical artifact root. This predicate is shared with output validation: `deliverable_path` and `deliverable_dir` may use the active named root without a caller-authored class field, while `log_path` remains restricted to `/.spec/` or `/.temp/`. Global artifact-root output authority remains unavailable under `FU-GLOBAL-ARTIFACT-ROOT`.
+
+A write destination names a path the skill will write. It enforces path security only: no filesystem existence check and no workspace placement requirement, so the target may be a not-yet-existing location.
 
 ### Array Item Typing
 
@@ -120,7 +122,7 @@ For `type: path` inputs (and all output paths), hooks enforce:
 | No UNC paths | `\\server\share`, `//server/share` |
 | No sensitive paths | `.git/`, `.env*`, `credentials`, `secrets/` |
 
-Unclassed path inputs retain their existing on-disk existence validation. A path with `path_class: workspace-artifact-root` instead enforces path security plus exact-or-descendant placement under the active workspace folder. The target may be a not-yet-existing scaffold location, so this class does not perform a filesystem existence check. Classed paths remain listed in `verified_inputs`.
+Unclassed path inputs retain their existing on-disk existence validation. A path with `path_class: workspace-artifact-root` instead enforces path security plus exact-or-descendant placement under the active workspace folder. The target may be a not-yet-existing scaffold location, so this class does not perform a filesystem existence check. A path with `path_class: write-destination` names a target the skill will write and enforces path security only: no existence check, no workspace placement. Classed paths remain listed in `verified_inputs`.
 
 **Allowed paths:**
 - `/.spec/...` or `.spec/...`
@@ -272,7 +274,7 @@ When a handoff is created, the `validate-handoff-schema.ts` hook:
 1. Retrieves the skill's effective parent or subroutine manifest
 2. Validates manifest entry structure, including the closed path-only `path_class` qualifier
 3. Validates all required inputs are present
-4. Validates type constraints, including path security, workspace artifact-root placement, and enum values
+4. Validates type constraints, including path security, `path_class` semantics, and enum values
 5. Validates variant-specific requirements based on input values
 6. Validates one_of constraints
 

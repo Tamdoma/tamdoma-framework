@@ -878,6 +878,7 @@ function validateManifestInput(
   if (input.type !== 'path') return MANIFEST_VALUE_VALIDATORS[input.type](value, input);
   const forwardPath = inPhaseInputKeys.has(input.key)
     || absentByDecision.has(input.key)
+    || input.path_class === 'write-destination'
     || (deliverableDir !== null
       && typeof value === 'string'
       && normalizeRepoRelativePath(value) === normalizeRepoRelativePath(deliverableDir));
