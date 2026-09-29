@@ -1,9 +1,32 @@
 slug: canonical-gates
-phase: plan.synthesis
-created: '2026-09-29'
+phase: implement
+created: 2026-09-29
 repo: framework
-debate: 'no'
+debate: "no"
 blocked-by: 
   - kit-canonical-helper
-sources:
-  - Tamdoma/tamdoma-framework#70
+sources: 
+  - "Tamdoma/tamdoma-framework#70"
+busy_since: 
+  B: 2026-09-29T11:10:00.822Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t7K
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/canonical-gates
+pane: 
+  A: wA:pEV
+  B: wA:pEW
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-canonical-gates--/2026-09-29T11-03-43-575Z_01a0ecd5-b4d6-71df-a8ae-1f340e9a1664.jsonl
+prompted_at: 
+  B: 2026-09-29T11:10:00.822Z
+delivery_error: 
+  {}

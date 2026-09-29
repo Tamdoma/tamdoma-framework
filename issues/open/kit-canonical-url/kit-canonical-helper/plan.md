@@ -93,3 +93,12 @@ None. No execution ordering. Sibling `canonical-gates` owns the verifiers and is
 ## Credentials
 
 None. Brief names no credentials and design names no variables. No `.env` check applies.
+
+## Implementation notes (2026-09-29)
+
+- N1 refines D8/Interfaces: the helper import specifier in `.astro` frontmatter is extensionless (`../scripts/page-url`), not the `.js`-suffixed example in Interfaces. Reason: the one live consumer-TS-import precedent (`subroutines/phases/page-assembly.md:273`) is extensionless (`../../utils/section-content`), and no `.astro` file in the repo imports `.ts` with an extension. The kit template and fixture layout both sit at `src/layouts/` with the helper at `src/scripts/`, so `../scripts/page-url` holds for both; the SEO example (`src/components/SEO.astro`) shares the same depth. U2 verifies with fixture `astro check`; a resolution failure returns as mismatch with evidence, not a unilateral switch.
+
+## Repair notes (check.fix round 1, 2026-09-29)
+
+- R1 (Fix F1 from review-B): `subroutines/finalize/page-assembly-finalize.md` lines 122, 185, 300 repeat the pre-leaf suppression claim (canonical plus `og:url` only). The diff made them stale; update all three to name all three suppressed tags, mirroring the `seo-structured-data.md:256` wording. Extends the D12 doc list with this fifth agent doc. Verified by repo-wide grep for the suppression claim.
+- Nits disposition, no repair: review-B N1 (font-delivery merge awareness, merge-time note only), review-B N2 (info-level `useTemplate`, exit 0, optional), review-A N1 (input trims, harmless tolerance, kept), review-A N2 (trace path; the report path is the lane-relative path from B's own green lane run and exists in the lane worktree, not the removed `-u4` worktree).
