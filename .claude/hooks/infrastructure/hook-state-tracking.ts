@@ -7,7 +7,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
-import { normalizePath, normalizeRepoRelative, resolveRepoPathField } from './paths';
+import { normalizePath, normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
 import { parseHandoffFile } from './handoff';
 import {
@@ -178,6 +178,17 @@ function pruneSlotDispatches(state: HookStateData, now: number): void {
   }
 }
 
+// Session claim ceiling from the slot pool; 5 when the pool is unreadable.
+function sessionMaxClaims(): number {
+  try {
+    const raw = fs.readFileSync(resolveInRepo('.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8');
+    const cap = (JSON.parse(raw) as { session_max_claims?: unknown }).session_max_claims;
+    return typeof cap === 'number' && Number.isFinite(cap) ? cap : 5;
+  } catch {
+    return 5;
+  }
+}
+
 export function claimSlotDispatch(input: { session_id: string; slot: string; worker: string; handoff_path: string; tool_use_id?: string }, now: number = Date.now()): void {
   mutateHookStateStrict((state) => {
     pruneSlotDispatches(state, now);
@@ -185,6 +196,11 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; wor
     const key = input.session_id + ':' + input.slot;
     if (state.slot_dispatches[key]) {
       throw new Error('slot ' + input.slot + ' occupied');
+    }
+    const cap = sessionMaxClaims();
+    const live = Object.values(state.slot_dispatches).filter((d) => d.session_id === input.session_id).length;
+    if (live >= cap) {
+      throw new Error('session ' + input.session_id + ' reached the slot claim cap of ' + cap);
     }
     const record: SlotDispatch = {
       session_id: input.session_id,

@@ -94,3 +94,7 @@ None. The brief names no credentials and the design names no variables, so no en
 
 - D2 refined, decision intent unchanged: the record is read immediately after the existing dist validation (`MISSING_DIST`/`EMPTY_DIST` passthrough preserved), before any sitemap or head check. Reason: keeps the existing `missing` and `empty` self-test cases green; the record still precedes anything that could trust built output.
 - Every pre-existing `scripts/fixtures/sitemap/` case except `missing` (which has no `dist/`) gains a valid hand-written record so its original finding still surfaces. Extra `HEAD_*` findings in old negative fixtures are acceptable because the self-test asserts exit code plus finding prefix only.
+
+## Repair notes (check.fix round 1, 2026-09-29)
+
+- Review B F1: U4's doc sweep missed the `sitemap-shape` report-checklist row at `whole-skill-default.md:1484`, which still described the pre-change gate. Repaired directly by B (one line, mirroring the `verification-gates.md:359` row) with no worker wave: doc-only, no test impact. Review A returned nits only (N1 nested-index latent ceiling, N2 unvalidated base naming, N3 baseline lint), none requiring repair.

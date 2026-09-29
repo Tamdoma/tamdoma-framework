@@ -334,28 +334,42 @@ function collectSkillFrontmatterFindings(root: string): string[] {
 
 export type Effort = 'low' | 'medium' | 'high';
 
+export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5';
+
 export type AssignmentBasis =
   | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
+  | { kind: 'operator-2026-09-29'; decision: 'S1-A/E1' | 'X2-A/E1' }
   | { kind: 'paired_check'; record: string };
 
-export type ExpectedAssignment = { effort: Effort; basis: AssignmentBasis };
+export type ExpectedAssignment = { model: ExpectedModel; effort: Effort; basis: AssignmentBasis };
 
-export const EXPECTED_MODEL = 'claude-opus-5-5';
+export const EXPECTED_MODEL: ExpectedModel = 'claude-opus-5-5';
 export const DEFAULT_EFFORT: Effort = 'medium';
 
 export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
-  'admin-design-mini-blueprint': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'arch-create-ia': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'arch-create-wireframe': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'test-audit-journey-strategy': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'test-audit-technical-seo': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'write-draft-landing-copy': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'admin-satellite-help': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'arch-define-entity': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'test-content-quality': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'write-satellite-content': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
-  'arch-differentiate-satellite-anatomy': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
-  'write-satellite-publish-cadence': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } }
+  'admin-design-mini-blueprint': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'arch-create-ia': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'arch-create-wireframe': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'test-audit-journey-strategy': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'test-audit-technical-seo': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'write-content': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-draft-landing-copy': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-draft-pitch-copy': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-network-link-plan': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-6': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'admin-satellite-help': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'test-content-quality': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } }
 };
 
 export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
@@ -364,23 +378,68 @@ export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
   'arch-create-wireframe': 'high',
   'test-audit-journey-strategy': 'high',
   'test-audit-technical-seo': 'high',
-  'write-draft-landing-copy': 'high',
   'admin-satellite-help': 'low',
   'arch-define-entity': 'low',
   'test-content-quality': 'low',
-  'write-satellite-content': 'low',
-  'arch-differentiate-satellite-anatomy': 'low',
-  'write-satellite-publish-cadence': 'low'
+  'arch-differentiate-satellite-anatomy': 'low'
+};
+
+export const OPERATOR_2026_09_29: Readonly<Record<string, { model: ExpectedModel; effort: Effort }>> = {
+  'write-content': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-draft-landing-copy': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-draft-pitch-copy': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-network-link-plan': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-6': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high' }
 };
 
 export function isSlotSkillName(name: string): boolean {
   return /^meta-batch-slot-\d+$/.test(name);
 }
 
+interface SlotPoolGroup {
+  name: string;
+  model: unknown;
+  effort: unknown;
+  members: string[];
+}
+
+function readSlotPoolGroups(root: string): SlotPoolGroup[] | null {
+  try {
+    const raw = fs.readFileSync(path.join(root, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { groups?: unknown }).groups)) {
+      return null;
+    }
+    const groups: SlotPoolGroup[] = [];
+    for (const group of (parsed as { groups: unknown[] }).groups) {
+      if (!group || typeof group !== 'object') return null;
+      const g = group as { name?: unknown; model?: unknown; effort?: unknown; members?: unknown };
+      if (typeof g.name !== 'string' || !Array.isArray(g.members) || !g.members.every((m) => typeof m === 'string')) {
+        return null;
+      }
+      groups.push({ name: g.name, model: g.model, effort: g.effort, members: g.members });
+    }
+    return groups.length > 0 ? groups : null;
+  } catch {
+    // Missing or unreadable pool file: treat all slots as one group below.
+    return null;
+  }
+}
+
 export function collectEffortOracleFindings(
   root: string,
   oracle: Record<string, ExpectedAssignment> = EFFORT_ORACLE,
-  operatorList: Record<string, Effort> = OPERATOR_2026_09_23
+  operatorList: Record<string, Effort> = OPERATOR_2026_09_23,
+  operator29List: Record<string, { model: ExpectedModel; effort: Effort }> = OPERATOR_2026_09_29
 ): string[] {
   const findings: string[] = [];
   const skillsDir = path.join(root, '.claude', 'skills');
@@ -406,9 +465,10 @@ export function collectEffortOracleFindings(
 
   for (const skill of skills) {
     const rel = `.claude/skills/${skill.name}/SKILL.md`;
+    const expectedModel = oracle[skill.name]?.model ?? EXPECTED_MODEL;
     if (skill.model === undefined) {
       findings.push(`${rel}: missing-model`);
-    } else if (skill.model !== EXPECTED_MODEL) {
+    } else if (skill.model !== expectedModel) {
       findings.push(`${rel}: model-mismatch`);
     }
     const expected = oracle[skill.name]?.effort ?? DEFAULT_EFFORT;
@@ -427,9 +487,33 @@ export function collectEffortOracleFindings(
   }
 
   const slots = skills.filter((skill) => skill.slot);
-  for (const worker of skills.filter((skill) => skill.worker)) {
-    if (slots.some((slot) => worker.model !== slot.model || worker.effort !== slot.effort)) {
-      findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+  const workers = skills.filter((skill) => skill.worker);
+  const poolGroups = readSlotPoolGroups(root);
+  if (poolGroups === null) {
+    for (const worker of workers) {
+      if (slots.some((slot) => worker.model !== slot.model || worker.effort !== slot.effort)) {
+        findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+      }
+    }
+  } else {
+    const groups = poolGroups.map((group) => ({
+      name: group.name,
+      model: group.model,
+      effort: group.effort,
+      slots: slots.filter((slot) => group.members.includes(slot.name))
+    }));
+    for (const group of groups) {
+      if (group.slots.some((slot) => slot.model !== group.model || slot.effort !== group.effort)) {
+        findings.push(`slot-group-pin-divergent:${group.name}`);
+      }
+    }
+    for (const worker of workers) {
+      const own = groups.filter((group) => group.model === worker.model && group.effort === worker.effort);
+      if (own.length === 0) {
+        findings.push(`worker-pin-matches-no-group:${worker.name}`);
+      } else if (own.some((group) => group.slots.some((slot) => slot.model !== worker.model || slot.effort !== worker.effort))) {
+        findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+      }
     }
   }
 
@@ -454,6 +538,11 @@ export function collectEffortOracleFindings(
     }
     if (assignment.basis.kind === 'operator-2026-09-23') {
       if (operatorList[name] !== assignment.effort) {
+        findings.push(`${rel}: unknown-operator-basis`);
+      }
+    } else if (assignment.basis.kind === 'operator-2026-09-29') {
+      const frozen = operator29List[name];
+      if (frozen === undefined || frozen.model !== assignment.model || frozen.effort !== assignment.effort) {
         findings.push(`${rel}: unknown-operator-basis`);
       }
     } else {
@@ -776,14 +865,14 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
 
 export function verifyContracts(
   repoRoot: string = defaultRoot(),
-  overrides?: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort> }
+  overrides?: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }> }
 ): ContractsReport {
   const root = path.resolve(repoRoot);
   const depsPath = path.join(root, '.claude', 'workflow', 'skill-dependencies.yaml');
   const coverageFindings = runBlueprintCoverageChecks(root);
   const skillFrontmatter = [
     ...collectSkillFrontmatterFindings(root),
-    ...collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList)
+    ...collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList, overrides?.operator29List)
   ];
 
   if (!fs.existsSync(depsPath)) {

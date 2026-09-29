@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as yaml from 'js-yaml';
 import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/validation/validate-spec-path';
+import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
 import { logHasResidueCoverage } from '../../../hooks/infrastructure/log-coverage';
 import { validateBatchReads } from './check-batch-reads';
@@ -207,9 +208,22 @@ const emitHandoffs = (opts: EmitOpts): void => {
   }
 };
 
-const poolSize = (): number => {
+// parallel_max bound for emitted handoffs: the worker's group capacity, found
+// by matching the worker SKILL.md model/effort pin to a pool group.
+const workerPoolCapacity = (skill: string): number => {
+  const skillMd = join(REPO, '.claude', 'skills', skill, 'SKILL.md');
+  const fm = existsSync(skillMd) ? extractFrontmatter(readFileSync(skillMd, 'utf8')) : null;
+  if (!fm || isFrontmatterError(fm) || typeof fm.model !== 'string' || fm.model === '' ||
+    typeof fm.effort !== 'string' || fm.effort === '') {
+    fail('unknown-batch-worker:' + skill);
+  }
   const pool = JSON.parse(readFileSync(join(REPO, '.claude/skills/_shared/constants/batch-slot-pool.json'), 'utf8')) as Unit;
-  return pool.size as number;
+  const groups: Unit[] = Array.isArray(pool.groups) ? pool.groups.filter(isRecord) : [];
+  const group = groups.find((g) => g.model === fm.model && g.effort === fm.effort);
+  if (!group || typeof group.capacity !== 'number') {
+    fail('worker-pin-matches-no-group:' + String(fm.model) + '/' + String(fm.effort));
+  }
+  return group.capacity;
 };
 
 const blueprintOf = (envelope: Unit, who: string): string => {
@@ -282,7 +296,7 @@ const create = (args: string[]): void => {
     manifestRel: relPath(mAbs),
     assignmentsRel: relPath(aAbs),
     outdirRel,
-    pool: poolSize(),
+    pool: workerPoolCapacity(skill),
   });
 };
 
@@ -378,7 +392,7 @@ const repair = (args: string[]): void => {
     manifestRel: relPath(rAbs),
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
-    pool: poolSize(),
+    pool: workerPoolCapacity(skill),
     afterStage: () => {
       const lines = ['batches:', ...batches.map((b) => '- batch_id: ' + jqRender(b.batch_id))];
       writeFileSync(batchesAbs, lines.join('\n') + '\n');

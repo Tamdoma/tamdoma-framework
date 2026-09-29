@@ -3,8 +3,8 @@ name: write-content
 version: "4.0.0"
 _schema_version: "3.0.1"
 description: Writes website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
-model: claude-opus-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 # CC2.x Skill Tool Configuration
@@ -180,7 +180,7 @@ unit_execution:
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: pages
-parallel_max: 5  # concurrency only, equals the slot pool size in batch-slot-pool.json
+parallel_max: 5  # concurrency only, equals the worker's slot-group capacity in batch-slot-pool.json
 output_structure: per-page
 output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[content-type]-pages/[slug].md"
 shared_inputs:

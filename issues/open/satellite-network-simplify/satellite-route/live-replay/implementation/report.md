@@ -1,6 +1,12 @@
 # Implementation report: live-replay (slot B, implement passes 1-9)
 
-## Outcome: fixing #12–#16 in-branch per operator override
+## Outcome: BLOCKED — rehearsal R9 found #17 (+ #16 confirmed unsatisfiable)
+
+Update 2026-09-29: rehearsal R9 on run-18's tree (synced #11/#12/#14
+fixes + 1.6.1 renderer, fresh spread assignments): build PASSES,
+review-prep + review session green, gate finds 8 findings in two
+classes below. Per instructions recorded and stopping; no small
+stand-in for either (both need owner judgment + re-review to verify).
 
 Update 2026-09-29: operator overrode 'owning leaf reopens' for speed:
 fix #12–#16 in this branch with tests each. #11's fix merged (main
@@ -24,6 +30,18 @@ includes verify-subject-allowlist); branch merged main. Briefs 6–9
   or implement `hero-lede`) and give every site pair a distinct
   `(hero, columns)` combination; if the pool cannot cover the site
   count, fail at plan with a clear error.
+- #16-calibration: tolerate single-slot sharing. P2 (assignment
+  distinctness) fails a site pair only when it shares BOTH hero and
+  columns, which the in-branch spread already prevents. Change P2
+  where it is defined (rubric or checker, wherever the review-verify
+  gate gets it) and add a test with a pair sharing one slot (pass)
+  and one sharing both (fail). Do not expand module pools.
+- #17: fix pinned offsets in the renderer so anchor targets clear
+  the sticky header for every variant: derive each variant's
+  --pinned-offset from its real rendered header height plus margin
+  (measure it, don't guess), add a test that fails when any
+  variant's offset is below its header height, and ship it as the
+  next frozen renderer release via freeze-renderer.ts.
 
 Update 2026-09-29: labelled run 18 (ea2ee94) died at gate-1 on #11.
 Rehearsal R7 on run-18's tree (#11 stand-in) drove repair → finalize →
@@ -154,7 +172,26 @@ reopens"), this pass ends via the blocker protocol.
 - Committed head: `cebe07cd6de3e9e8a7e465e005026ca9d4372b41` (brief-5 parallel batches; #11 fix still awaited for the rerun)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #16 (current): P2 fails shared hero+columns pairs; pool too small (exact)
+## Blocker #17 (current): pinned header covers anchor targets (exact)
+
+Rehearsal R9, rendered review on run-18's tree: 3× page_content
+`anchor.covered_by_pinned` / `scrolled.anchor_covered` (sites 2–4):
+anchor navigation lands under the sticky header. The mechanism exists
+(`h1,h2,h3,[id] { scroll-margin-top: var(--pinned-offset, 6rem) }`,
+per-variant `--pinned-offset` values) but the offsets under-measure
+the rendered header heights. Real a11y defect. Owner:
+satellite-build (measure + correct per-variant pinned offsets).
+Out of live-replay scope.
+
+## Exact operator action (blockers #16–#17)
+
+1. Chart #17 against satellite-build (pinned-header anchor offsets)
+   and resolve #16's pool-vs-calibration question (below).
+2. After all open fixes merge, merge main here and resume: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the
+   checker, then complete C2/C3/C8/C9.
+
+## Blocker #16 (confirmed unsatisfiable as calibrated; needs owner decision)
 
 Rehearsal R8, review-verify gate on run-18's tree: 2× assignment P2
 findings, e.g. site-1 vs site-2 on home/about/contact/thank_you:
@@ -173,7 +210,15 @@ spread, or P2 tolerance for shared slots). No small stand-in:
 reassigning modules by hand is plan-script's job and needs a full
 re-review to verify. Out of live-replay scope.
 
-## Exact operator action (blockers #12–#16)
+R9 confirmation: with the in-branch spread fix (all pairs distinct in
+(hero,columns), verified in fresh assignments) and renderer 1.6.1,
+P2 STILL fails pairs sharing a single slot (site-1 vs site-3 share
+two-col; site-2 vs site-3 share hero-split). Single-slot sharing is
+unavoidable with 2-hero/2-column pools across 4 sites, so P2 as
+calibrated cannot pass this network. Needs owner decision: expand
+pools, tolerate single-slot sharing, or narrow P2 scope.
+
+## Exact operator action (blockers #12–#16, historical — see #16–#17 above)
 
 1. Chart #12 (ranked-list-heading follow-up: match `the-ranked-list`
 et al., e.g. via section id), #13 (dark-mode button contrast),
@@ -674,6 +719,7 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | R6 | rehearsal on run-16 tree | #10 stand-ins (brief + builder): prep SESSION green incl. chrome.json × 4 (N18, committed); repair round → gate-2 `[]`. No #11+. |
 | R7 | rehearsal on run-18 tree | #11 stand-ins (synced fix files): C3 loop closes; build needs #12 (h2) + #13 (button) + #14 (chrome) stand-ins to pass |
 | R8 | rehearsal cont. | review-prep + review session green; gate finds 26× two-col overflow (BLOCKER #15) + 2× P2 hero-pool collision (BLOCKER #16, possible #7-followup); no small stand-in — rehearsal ends |
+| R9 | rehearsal on run-18 tree | synced #11/#12/#14 + 1.6.0→1.6.1 fixes; build PASSES; fresh spread verified pairwise-distinct; review green; gate finds 3× pinned-anchor coverage (BLOCKER #17) + 5× P2 single-slot sharing (#16 confirmed unsatisfiable); no stand-in — rehearsal ends |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the

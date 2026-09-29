@@ -6,25 +6,40 @@ import { afterAll, expect, test } from 'bun:test';
 
 type Effort = 'high' | 'low' | 'medium';
 
+const SONNET_HIGH: ReadonlySet<string> = new Set([
+  'test-meta-tag-batch',
+  'write-batch',
+  'write-content',
+  'write-draft-landing-copy',
+  'write-draft-pitch-copy',
+  'write-network-link-plan',
+  'write-satellite-batch',
+  'write-satellite-content',
+  'write-satellite-publish-cadence',
+  'meta-batch-slot-6',
+  'meta-batch-slot-7',
+  'meta-batch-slot-8',
+  'meta-batch-slot-9',
+  'meta-batch-slot-10'
+]);
+
 const EXPECTED_HIGH: ReadonlySet<string> = new Set([
   'admin-design-mini-blueprint',
   'arch-create-ia',
   'arch-create-wireframe',
   'test-audit-journey-strategy',
-  'test-audit-technical-seo',
-  'write-draft-landing-copy'
+  'test-audit-technical-seo'
 ]);
 
 const EXPECTED_LOW: ReadonlySet<string> = new Set([
   'admin-satellite-help',
   'arch-define-entity',
   'test-content-quality',
-  'write-satellite-content',
-  'arch-differentiate-satellite-anatomy',
-  'write-satellite-publish-cadence'
+  'arch-differentiate-satellite-anatomy'
 ]);
 
 const EXPECTED_MODEL = 'claude-opus-5-5';
+const EXPECTED_SONNET_MODEL = 'claude-sonnet-5-5';
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 
 const cleanupPaths: string[] = [];
@@ -41,8 +56,12 @@ interface SkillPin {
   effort: string | null;
 }
 
+function expectedModel(name: string): string {
+  return SONNET_HIGH.has(name) ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL;
+}
+
 function expectedEffort(name: string): Effort {
-  if (EXPECTED_HIGH.has(name)) return 'high';
+  if (SONNET_HIGH.has(name) || EXPECTED_HIGH.has(name)) return 'high';
   if (EXPECTED_LOW.has(name)) return 'low';
   return 'medium';
 }
@@ -71,8 +90,9 @@ function scanSkillPins(root: string): SkillPin[] {
 function assertSkillPins(root: string): SkillPin[] {
   const pins = scanSkillPins(root);
   for (const pin of pins) {
-    if (pin.model !== EXPECTED_MODEL) {
-      throw new Error(pin.name + ': model ' + pin.model + ', expected ' + EXPECTED_MODEL);
+    const model = expectedModel(pin.name);
+    if (pin.model !== model) {
+      throw new Error(pin.name + ': model ' + pin.model + ', expected ' + model);
     }
     if (pin.effort !== null) {
       const expected = expectedEffort(pin.name);
@@ -92,22 +112,69 @@ test('assertion rejects a wrong pin in a fixture tree', () => {
   fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
     '---',
     'name: write-satellite-content',
+    'model: claude-sonnet-5-5',
+    'effort: medium',
+    '---',
+    ''
+  ].join('\n'));
+  expect(() => assertSkillPins(fixture)).toThrow('write-satellite-content: effort medium, expected high');
+});
+
+test('assertion rejects a wrong model pin in a fixture tree', () => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-effort-pins-fixture-'));
+  cleanupPaths.push(fixture);
+  const skillDir = path.join(fixture, '.claude', 'skills', 'write-satellite-content');
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
+    '---',
+    'name: write-satellite-content',
     'model: claude-opus-5-5',
     'effort: high',
     '---',
     ''
   ].join('\n'));
-  expect(() => assertSkillPins(fixture)).toThrow('write-satellite-content: effort high, expected low');
+  expect(() => assertSkillPins(fixture)).toThrow('write-satellite-content: model claude-opus-5-5, expected claude-sonnet-5-5');
 });
 
 test('live pins match the design table', () => {
   const pins = assertSkillPins(REPO_ROOT);
-  expect(pins.length).toBe(86);
+  expect(pins.length).toBe(91);
   const counts: Record<Effort, number> = { high: 0, low: 0, medium: 0 };
   for (const pin of pins) {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 6, low: 6, medium: 66 });
+  expect(counts).toEqual({ high: 19, low: 4, medium: 60 });
+  const sonnetHigh = pins
+    .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
+    .map((pin) => pin.name)
+    .sort();
+  expect(sonnetHigh).toEqual([...SONNET_HIGH].sort());
+  for (const name of [...SONNET_HIGH]) {
+    const pin = pins.find((entry) => entry.name === name);
+    expect(pin?.effort).toBe('high');
+  }
+  for (const name of [
+    'meta-batch-slot-6',
+    'meta-batch-slot-7',
+    'meta-batch-slot-8',
+    'meta-batch-slot-9',
+    'meta-batch-slot-10'
+  ]) {
+    const pin = pins.find((entry) => entry.name === name);
+    expect(pin?.model).toBe(EXPECTED_SONNET_MODEL);
+    expect(pin?.effort).toBe('high');
+  }
+  for (const name of [
+    'meta-batch-slot-1',
+    'meta-batch-slot-2',
+    'meta-batch-slot-3',
+    'meta-batch-slot-4',
+    'meta-batch-slot-5'
+  ]) {
+    const pin = pins.find((entry) => entry.name === name);
+    expect(pin?.model).toBe(EXPECTED_MODEL);
+    expect(pin?.effort).toBe('medium');
+  }
   const unpinned = pins.filter((pin) => pin.effort === null).map((pin) => pin.name).sort();
   expect(unpinned).toEqual([
     'admin-apply-framework-update',
@@ -145,7 +212,7 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
   }
   fs.chmodSync(path.join(temp, scriptRel), 0o755);
 
-  const slotNames = Array.from({ length: 5 }, (_, i) => 'meta-batch-slot-' + (i + 1));
+  const slotNames = Array.from({ length: 10 }, (_, i) => 'meta-batch-slot-' + (i + 1));
   for (const name of slotNames) {
     const dir = path.join(temp, '.claude', 'skills', name);
     fs.mkdirSync(dir, { recursive: true });
@@ -159,8 +226,9 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
     const regenerated = fs.readFileSync(path.join(temp, rel));
     const committed = fs.readFileSync(path.join(REPO_ROOT, rel));
     const content = regenerated.toString('utf8');
-    expect(pinField(content, 'model')).toBe(EXPECTED_MODEL);
-    expect(pinField(content, 'effort')).toBe('medium');
+    const sonnetGroup = SONNET_HIGH.has(name);
+    expect(pinField(content, 'model')).toBe(sonnetGroup ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL);
+    expect(pinField(content, 'effort')).toBe(sonnetGroup ? 'high' : 'medium');
     expect(regenerated.equals(committed)).toBe(true);
   }
 });

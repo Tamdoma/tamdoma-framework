@@ -4,8 +4,11 @@
  * Covers the skill-lane injector contract:
  * - direct-mode handoff resolves the `default` route and prints
  *   Principles/Quick reference/Library/Subroutine sections in order
- * - blueprint handoff resolves the phase's declared subroutine list via `default`
+ * - blueprint handoff resolves the phase's declared subroutine list via the
+ *   shared effective-phase lookup over a per-test spec root
+ * - an extension-inserted phase resolves its own declared route
  * - unknown route, unknown phase, and missing listed files exit non-zero
+ * - blueprint resolution uses the script root, not cwd or CLAUDE_PROJECT_DIR
  * - dev-build-astro `default` prints only `always` + route-mapped libraries,
  *   never the `targets.full` set
  */
@@ -19,17 +22,55 @@ const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
 const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'inject-context-spec-'));
 
-function writeHandoff(body: Record<string, unknown>): string {
-  const file = path.join(specRoot, `handoff-${Math.random().toString(36).slice(2)}.json`);
+function writeHandoff(body: Record<string, unknown>, rootDir: string = specRoot): string {
+  const file = path.join(rootDir, `handoff-${Math.random().toString(36).slice(2)}.json`);
   fs.writeFileSync(file, JSON.stringify({ $schema: 'handoff-v1', mode: 'direct', inputs: {}, outputs: {}, ...body }));
   return file;
 }
 
+function mkSpecRoot(prefix: string): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), `inject-context-${prefix}-`));
+}
+
+function writeState(rootDir: string, frontmatter: string, ...segments: string[]): void {
+  const dir = path.join(rootDir, ...segments, 'orchestrator');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'state.md'), `---\n${frontmatter}\n---\n`);
+}
+
+function writeBlueprintState(rootDir: string, blueprint: string, selectedExtensionIds?: string[], ...segments: string[]): void {
+  const selection = selectedExtensionIds
+    ? `selected_extension_ids: [${selectedExtensionIds.join(', ')}]\n`
+    : '';
+  writeState(rootDir, `mode: blueprint\nblueprint: ${blueprint}\n${selection}`, ...segments);
+}
+
+function writeBlueprintHandoff(
+  rootDir: string,
+  body: { blueprint: string; phase: string; skill: string; route?: string }
+): string {
+  return writeHandoff(
+    {
+      mode: 'blueprint',
+      blueprint: body.blueprint,
+      phase: body.phase,
+      skill: body.skill,
+      ...(body.route ? { route: body.route } : {}),
+      objective: 'test',
+    },
+    rootDir
+  );
+}
+
 interface RunResult { code: number; stdout: string; stderr: string }
 
-function run(args: string[]): RunResult {
+function run(
+  args: string[],
+  opts: { specRoot?: string; cwd?: string; env?: Record<string, string> } = {}
+): RunResult {
   const proc = Bun.spawnSync(['bun', script, ...args], {
-    env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot },
+    cwd: opts.cwd ?? repoRoot,
+    env: { ...process.env, ...opts.env, TAMDOMA_TEST_SPEC_ROOT: opts.specRoot ?? specRoot },
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -88,17 +129,177 @@ test('dev-build-astro default route prints exactly always + route-mapped librari
 });
 
 test('blueprint handoff resolves phase to its declared list via default', () => {
-  const handoff = writeHandoff({
-    mode: 'blueprint',
-    blueprint: 'local-business-website',
+  const root = mkSpecRoot('ia');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'website/local-business-website',
     phase: 'information-architecture',
-    objective: 'test',
+    skill: 'arch-create-ia',
   });
-  const r = run(['arch-create-ia', handoff]);
+  const r = run(['arch-create-ia', handoff], { specRoot: root });
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
   expect(subs.includes('## Subroutine: detection/business-type'), `missing local-business IA subroutine: ${subs.join(', ')}`).toBeTruthy();
   expect(!subs.includes('## Subroutine: detection/ecommerce-model'), 'ecommerce subroutine leaked into local-business default').toBeTruthy();
+});
+
+test('inserted extension phase resolves its declared route', () => {
+  const root = mkSpecRoot('fixture');
+  writeBlueprintState(root, 'global/fixture-extension-proof', ['fixture-extension-proof']);
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'global/fixture-extension-proof',
+    phase: 'fixture-evidence-capture',
+    skill: 'test-verify',
+  });
+  const r = run(['test-verify', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  expect(r.stdout.includes('## Subroutine: verify/render-coverage'), `missing inserted-phase subroutine: ${sectionTitles(r.stdout).join(', ')}`).toBeTruthy();
+  expect(!r.stdout.includes('verify/image-coverage'), 'default-route subroutine leaked into the fixture-final route').toBeTruthy();
+});
+
+test('blueprint phase resolves its declared route over effective phases', () => {
+  const root = mkSpecRoot('seo');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    skill: 'test-audit-technical-seo',
+  });
+  const r = run(['test-audit-technical-seo', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
+  expect(subs.includes('## Subroutine: planning/meta-tag-generation'), `missing planning-local subroutine: ${subs.join(', ')}`).toBeTruthy();
+  expect(subs.includes('## Subroutine: planning/schema-recommendation'), `missing planning-local subroutine: ${subs.join(', ')}`).toBeTruthy();
+});
+
+test('handoff route overrides the phase-declared route', () => {
+  const root = mkSpecRoot('seo-override');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    skill: 'test-audit-technical-seo',
+    route: 'crawl',
+  });
+  const r = run(['test-audit-technical-seo', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
+  expect(subs.includes('## Subroutine: phases/whole-skill-crawl'), `missing crawl subroutine: ${subs.join(', ')}`).toBeTruthy();
+  expect(!subs.some((t) => t.includes('planning/')), `planning entries leaked into crawl route: ${subs.join(', ')}`).toBeTruthy();
+});
+
+test('blueprint resolution without state exits non-zero naming the missing state', () => {
+  const root = mkSpecRoot('empty');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'local-business-website',
+    phase: 'seo-planning',
+    skill: 'test-audit-technical-seo',
+  });
+  const r = run(['test-audit-technical-seo', handoff], { specRoot: root });
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('missing-state'), `stderr should name the reason: ${r.stderr}`).toBeTruthy();
+});
+
+test('handoff blueprint that disagrees with state exits non-zero naming both', () => {
+  const root = mkSpecRoot('mismatch');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'global/fixture-extension-proof',
+    phase: 'fixture-final-check',
+    skill: 'test-verify',
+  });
+  const r = run(['test-verify', handoff], { specRoot: root });
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('global/fixture-extension-proof'), `stderr should name the handoff blueprint: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('local-business-website'), `stderr should name the state blueprint: ${r.stderr}`).toBeTruthy();
+});
+
+test('direct-mode handoff carrying blueprint and phase exits non-zero naming the mode', () => {
+  const root = mkSpecRoot('direct-carry');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeHandoff(
+    { blueprint: 'website/local-business-website', phase: 'seo-planning', skill: 'test-audit-technical-seo', objective: 'test' },
+    root
+  );
+  const r = run(['test-audit-technical-seo', handoff], { specRoot: root });
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('"direct"'), `stderr should name the mode: ${r.stderr}`).toBeTruthy();
+});
+
+test('blueprint resolution uses the script root over cwd and CLAUDE_PROJECT_DIR', () => {
+  const root = mkSpecRoot('script-root');
+  writeState(root, 'workspace: global');
+  writeBlueprintState(root, 'global/fixture-extension-proof', ['fixture-extension-proof'], 'workspaces', 'global');
+  const decoy = mkSpecRoot('decoy');
+  // check-batch-reads resolves its root via `git rev-parse` at module load;
+  // a temp decoy project root must sit inside a git repo for the run to reach it.
+  Bun.spawnSync(['git', '-C', decoy, 'init', '-q', '--initial-branch=main']);
+  const decoyGlobal = path.join(decoy, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(path.join(decoyGlobal, 'blueprints'), { recursive: true });
+  fs.writeFileSync(
+    path.join(decoyGlobal, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_artifact_root: null\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+  fs.writeFileSync(
+    path.join(decoyGlobal, 'blueprints', 'fixture-extension-proof.md'),
+    [
+      '---',
+      'name: fixture-extension-proof',
+      'version: "1.0.0"',
+      'type: blueprint',
+      'workspace_package: global',
+      'workspace_scope: global',
+      'artifact_root: fixture-extension-proof/',
+      'planning_root: .spec/workspaces/global/',
+      'phases:',
+      '  - name: fixture-setup',
+      '    skill: manual',
+      '    checkpoint: false',
+      '  - name: fixture-final-check',
+      '    skill: test-verify',
+      '    checkpoint: false',
+      '    route: fixture-final',
+      'extension_points:',
+      '  - after_phase: fixture-setup',
+      '    extension_ids:',
+      '      - fixture-extension-proof',
+      '---',
+      '',
+      '# Decoy blueprint without the inserted phases',
+      '',
+    ].join('\n')
+  );
+  const decoyExtension = path.join(decoy, '.claude', 'extensions', 'fixture-extension-proof');
+  fs.mkdirSync(decoyExtension, { recursive: true });
+  fs.writeFileSync(path.join(decoyExtension, 'extension.md'), '# Decoy extension\n');
+  fs.writeFileSync(
+    path.join(decoyExtension, 'extension.yaml'),
+    [
+      'id: fixture-extension-proof',
+      'version: "1.0.0"',
+      'description: Decoy extension lacking the inserted phase.',
+      'activation_mode: insert-or-skip',
+      'nesting: forbidden',
+      'phases:',
+      '  - name: decoy-phase',
+      '    skill: test-verify',
+      '    checkpoint: false',
+      'contributions: []',
+      '',
+    ].join('\n')
+  );
+  fs.mkdirSync(path.join(decoy, '.claude', 'workflow'), { recursive: true });
+  fs.writeFileSync(path.join(decoy, '.claude', 'workflow', 'orchestrator.md'), '# decoy\n');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'global/fixture-extension-proof',
+    phase: 'fixture-evidence-capture',
+    skill: 'test-verify',
+  });
+  // specRoot binds TAMDOMA_TEST_SPEC_ROOT for the child; CLAUDE_PROJECT_DIR/cwd are the decoy.
+  const r = run(['test-verify', handoff], { specRoot: root, cwd: decoy, env: { CLAUDE_PROJECT_DIR: decoy } });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  expect(r.stdout.includes('## Subroutine: verify/render-coverage'), `missing inserted-phase subroutine: ${sectionTitles(r.stdout).join(', ')}`).toBeTruthy();
+  expect(!r.stdout.includes('verify/image-coverage'), 'default-route subroutine leaked into the fixture-final route').toBeTruthy();
 });
 
 test('explicit route arg overrides blueprint resolution', () => {
@@ -115,16 +316,18 @@ test('unknown route exits non-zero naming the route', () => {
   expect(r.stderr.includes('bogus-route'), `stderr should name the route: ${r.stderr}`).toBeTruthy();
 });
 
-test('unknown blueprint phase exits non-zero naming the phase', () => {
-  const handoff = writeHandoff({
-    mode: 'blueprint',
-    blueprint: 'local-business-website',
+test('unknown blueprint phase exits non-zero naming the phase and blueprint', () => {
+  const root = mkSpecRoot('unknown-phase');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'website/local-business-website',
     phase: 'nonexistent-phase',
-    objective: 'test',
+    skill: 'arch-create-ia',
   });
-  const r = run(['arch-create-ia', handoff]);
+  const r = run(['arch-create-ia', handoff], { specRoot: root });
   expect(r.code !== 0, 'expected non-zero exit').toBeTruthy();
   expect(r.stderr.includes('nonexistent-phase'), `stderr should name the phase: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('local-business-website'), `stderr should name the blueprint: ${r.stderr}`).toBeTruthy();
 });
 
 test('missing handoff file exits non-zero with the path', () => {

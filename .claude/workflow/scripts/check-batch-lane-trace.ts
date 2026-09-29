@@ -1,22 +1,27 @@
 #!/usr/bin/env bun
 /**
  * CHECK BATCH LANE TRACE - verifies a batch-lane trace receipt against the D7
- * condition set: live HEAD match, receipt shape, five-slot overlap, manifest
+ * condition set: live HEAD match, receipt shape, recorded slot overlap, manifest
  * coverage across initial handoffs, write-batch worker skill, gate verdicts
  * (clean accepted, mutation-scoped failure, rerun accepted), repairs-envelope
- * evidence freshness, repair handoff scope, pinned-tier child transcripts, and
- * recorded artifact hashes. First failure wins; the failure name is stable
- * kebab-case. Prints {"pass":bool,"failure":name|null}; exit 0 only when all
- * conditions hold. No artifact file: stdout is the contract.
+ * evidence freshness, repair handoff scope, slot-group membership (each slot
+ * dispatch names a member of its worker's declared-pin group), per-dispatch
+ * declared-pin child transcripts (slot dispatches map to the handoff's worker
+ * pin, direct dispatches to their own skill pin), and recorded artifact
+ * hashes. First failure wins; the failure name is stable kebab-case. Prints
+ * {"pass":bool,"failure":name|null}; exit 0 only when all conditions hold.
+ * No artifact file: stdout is the contract.
  *
  * Usage: bun .claude/workflow/scripts/check-batch-lane-trace.ts --receipt <path>
  */
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as path from 'path';
 import * as yaml from 'js-yaml';
 import {
   checkChildTier,
+  type SkillDispatchRecord,
   type TierCheck,
   type TraceReceipt,
   type TranscriptEntry,
@@ -31,7 +36,7 @@ export interface BatchLaneTraceExtension {
   batches: { batch_id: string; handoff_path: string; unit_ids: string[]; slot: string }[];
   slot_events: { slot: string; session_id: string; agent_id: string; dispatched_at: string; stopped_at: string }[];
   overlap: { overlap_start: string; overlap_end: string };
-  pinned_tier: { model: string; effort: string; source: string };
+  declared_pins: Record<string, { model: string; effort: string; source: string }>;
   mutation: { unit_id: string; path: string; description: string; before_sha256: string; after_sha256: string };
   repair_handoff_path: string;
   artifact_sha256: Record<string, string>;
@@ -48,6 +53,8 @@ interface HandoffWorkItem { unit_id?: unknown }
 interface Handoff { skill?: unknown; work?: { items?: HandoffWorkItem[] } }
 interface GateEnvelope { gate_handoff_id?: unknown; repairs?: { unit_id?: unknown }[] }
 interface Manifest { units?: { unit_id?: unknown }[] }
+interface SlotPoolGroup { model?: unknown; effort?: unknown; members?: unknown }
+interface SlotPool { groups?: SlotPoolGroup[] }
 
 const PASS: CheckResult = { pass: true, failure: null };
 
@@ -99,15 +106,29 @@ function checkShape(receipt: Receipt): CheckResult | null {
   return null;
 }
 
+// The committed pool in this checkout defines slot group membership; the
+// trace's consumer copy is hash-bound in artifact_sha256.
+function slotPool(): SlotPool {
+  const file = path.join(defaultRoot(), '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json');
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as SlotPool;
+}
+
+function groupMembersForPin(pool: SlotPool, pin: { model: string; effort: string }): string[] | null {
+  const group = (pool.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
+  if (group === undefined || !Array.isArray(group.members)) return null;
+  return group.members.filter((m): m is string => typeof m === 'string');
+}
+
 function checkSlotOverlap(receipt: Receipt): CheckResult | null {
   const events = receipt.extension.slot_events;
   const maxDispatch = Math.max(...events.map((event) => Date.parse(event.dispatched_at)));
   const minStop = Math.min(...events.map((event) => Date.parse(event.stopped_at)));
   const recorded = receipt.extension.overlap;
+  // Sequential slot sessions may leave an empty overlap interval; recorded
+  // must still equal measured. Overlap itself is no longer required.
   if (Date.parse(recorded.overlap_start) !== maxDispatch || Date.parse(recorded.overlap_end) !== minStop) {
     return fail('overlap-mismatch');
   }
-  if (!(maxDispatch < minStop)) return fail('no-slot-overlap');
   return null;
 }
 
@@ -152,10 +173,55 @@ function checkRepairScope(receipt: Receipt): CheckResult | null {
   return units.length === 1 && units[0] === receipt.extension.mutation.unit_id ? null : fail('repair-scope');
 }
 
-function checkTier(receipt: Receipt): CheckResult | null {
-  const expected = { model: receipt.extension.pinned_tier.model, effort: receipt.extension.pinned_tier.effort };
+// Same mapping as buildGuardContext in pretool-skill.ts: a slot dispatch
+// (meta-batch-slot-N) checks against the handoff's worker skill pin; a direct
+// dispatch checks against its own skill pin. The dispatch's repo-relative
+// handoff_path resolves to the receipt's absolute batch/repair handoff path.
+const SLOT_SKILL_PATTERN = /^meta-batch-slot-\d+$/;
+
+function dispatchWorkerSkill(receipt: Receipt, dispatch: SkillDispatchRecord): string | null {
+  if (dispatch.handoff_path === '') return null;
+  const candidates = [
+    ...receipt.extension.batches.map((batch) => batch.handoff_path),
+    receipt.extension.repair_handoff_path,
+  ];
+  const handoffPath = candidates.find((candidate) => candidate.endsWith(dispatch.handoff_path));
+  if (handoffPath === undefined) return null;
+  const skill = readHandoff(handoffPath).skill;
+  return typeof skill === 'string' ? skill : null;
+}
+
+// Every slot dispatch must name a member of its worker's pool group: the
+// handoff's worker skill resolves to a declared pin, the pin resolves to a
+// group, and the dispatch skill must be one of that group's members.
+function checkSlotGroup(receipt: Receipt, pool: SlotPool): CheckResult | null {
   for (const session of receipt.sessions) {
     for (const dispatch of session.dispatches) {
+      if (!SLOT_SKILL_PATTERN.test(dispatch.skill)) continue;
+      const workerSkill = dispatchWorkerSkill(receipt, dispatch);
+      if (workerSkill === null) return fail('shape-invalid');
+      const pin = receipt.extension.declared_pins[workerSkill];
+      if (pin === undefined) return fail('shape-invalid');
+      const members = groupMembersForPin(pool, pin);
+      if (members === null || !members.includes(dispatch.skill)) return fail('slot-group-mismatch');
+    }
+  }
+  return null;
+}
+
+function expectedPin(receipt: Receipt, dispatch: SkillDispatchRecord): { model: string; effort: string } | null {
+  const skill = SLOT_SKILL_PATTERN.test(dispatch.skill)
+    ? dispatchWorkerSkill(receipt, dispatch)
+    : dispatch.skill;
+  const pin = skill !== null ? receipt.extension.declared_pins[skill] : undefined;
+  return pin !== undefined ? { model: pin.model, effort: pin.effort } : null;
+}
+
+function checkTier(receipt: Receipt): CheckResult | null {
+  for (const session of receipt.sessions) {
+    for (const dispatch of session.dispatches) {
+      const expected = expectedPin(receipt, dispatch);
+      if (expected === null) return fail('shape-invalid');
       const tier: TierCheck = checkChildTier(
         dispatch,
         { path: dispatch.child_transcript_path, entries: parseJsonl(dispatch.child_transcript_path) },
@@ -188,6 +254,9 @@ export function checkBatchLaneTrace(receipt: Receipt): CheckResult {
   if (coverage) return coverage;
 
   if (handoffs.some((handoff) => handoff.skill !== 'write-batch')) return fail('slot-worker-mismatch');
+
+  const slotGroup = checkSlotGroup(receipt, slotPool());
+  if (slotGroup) return slotGroup;
 
   const gates = checkGates(receipt);
   if (gates) return gates;

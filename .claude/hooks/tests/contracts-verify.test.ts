@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind, type Effort, type ExpectedAssignment } from '../../workflow/scripts/contracts-verify';
+import { toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind, type Effort, type ExpectedAssignment, type ExpectedModel } from '../../workflow/scripts/contracts-verify';
 import { afterAll, expect, test } from 'bun:test';
 
 interface FixtureTree {
@@ -379,14 +379,29 @@ function skillFile(name: string, model?: string, effort?: string, extraLines: st
 }
 
 function operatorEntry(effort: Effort, decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice'): ExpectedAssignment {
-  return { effort, basis: { kind: 'operator-2026-09-23', decision } };
+  return { model: 'claude-opus-5-5', effort, basis: { kind: 'operator-2026-09-23', decision } };
 }
+
+function operator29Entry(model: ExpectedModel, effort: Effort, decision: 'S1-A/E1' | 'X2-A/E1' = 'S1-A/E1'): ExpectedAssignment {
+  return { model, effort, basis: { kind: 'operator-2026-09-29', decision } };
+}
+
+const SLOT_POOL_FILE: FixtureTree = {
+  '.claude/skills/_shared/constants/batch-slot-pool.json': JSON.stringify({
+    session_max_claims: 5,
+    groups: [
+      { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1', 'meta-batch-slot-2'], capacity: 2 },
+      { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6', 'meta-batch-slot-7'], capacity: 2 }
+    ]
+  })
+};
 
 function effortFixture(
   skills: Record<string, string>,
   oracle: Record<string, ExpectedAssignment>,
   operatorList: Record<string, Effort>,
-  extra: FixtureTree = {}
+  extra: FixtureTree = {},
+  operator29List?: Record<string, { model: ExpectedModel; effort: Effort }>
 ): ContractsReport {
   const tree: FixtureTree = { ...baseTree(contracts([validBlocking])) };
   for (const [name, content] of Object.entries(skills)) {
@@ -394,7 +409,11 @@ function effortFixture(
   }
   Object.assign(tree, extra);
   const { root } = setupFixture(tree);
-  return verifyContracts(root, { effortOracle: oracle, operatorList });
+  const overrides: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }> } = { effortOracle: oracle, operatorList };
+  if (operator29List !== undefined) {
+    overrides.operator29List = operator29List;
+  }
+  return verifyContracts(root, overrides);
 }
 
 function expectSkillFinding(report: ContractsReport, named: string): void {
@@ -564,5 +583,107 @@ test('T46 inline skill with model and no effort exits 0', () => {
   expect(toExitCode(report) === 0, `Expected exit 0, got ${JSON.stringify(report.skillFrontmatter)}`).toBe(true);
   expect(report.skillFrontmatter, `Expected no skillFrontmatter findings, got ${JSON.stringify(report.skillFrontmatter)}`).toEqual([]);
 });
+
+test('T47 moved skill pinned Opus fires model-mismatch', () => {
+  const report = effortFixture(
+    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-5', 'high') },
+    { 'write-satellite-content': operator29Entry('claude-sonnet-5-5', 'high') },
+    {}
+  );
+  expectSkillFinding(report, 'model-mismatch');
+});
+
+test('T48 unmoved skill pinned Sonnet fires model-mismatch', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-sonnet-5-5', 'medium') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'model-mismatch');
+});
+
+test('T49 moved skill pinned medium fires effort-mismatch', () => {
+  const report = effortFixture(
+    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-sonnet-5-5', 'medium') },
+    { 'write-satellite-content': operator29Entry('claude-sonnet-5-5', 'high') },
+    {}
+  );
+  expectSkillFinding(report, 'effort-mismatch');
+});
+
+test('T50 tree without the moved-skill oracle entry fails', () => {
+  const report = effortFixture(
+    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-5', 'low') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'effort-mismatch');
+  expectSkillFinding(report, 'non-medium-without-basis');
+});
+test('T51 worker pin differing from a slot of its own group fires slot-worker-pin-mismatch', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-5', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-sonnet-5-5', 'high', ['batch:', '  parent: fix-parent'])
+    },
+    { 'fix-batch': operator29Entry('claude-sonnet-5-5', 'high') },
+    {},
+    SLOT_POOL_FILE,
+    { 'fix-batch': { model: 'claude-sonnet-5-5', effort: 'high' } }
+  );
+  expectSkillFinding(report, 'slot-worker-pin-mismatch');
+});
+
+test('T52 divergent slot pin inside a group fires slot-group-pin-divergent:<group>', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-5', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'medium', ['batch:', '  parent: fix-parent'])
+    },
+    {},
+    {},
+    SLOT_POOL_FILE
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for slot-group-pin-divergent').toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding === 'slot-group-pin-divergent:sonnet'),
+    'Expected slot-group-pin-divergent:sonnet, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding.endsWith(': slot-worker-pin-mismatch')),
+    'Expected no slot-worker-pin-mismatch, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(false);
+});
+
+test('T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-sonnet-5-5', 'high'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'low', ['batch:', '  parent: fix-parent'])
+    },
+    { 'fix-batch': operatorEntry('low', 'W2-A') },
+    { 'fix-batch': 'low' },
+    SLOT_POOL_FILE
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for worker-pin-matches-no-group').toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding === 'worker-pin-matches-no-group:fix-batch'),
+    'Expected worker-pin-matches-no-group:fix-batch, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding.endsWith(': slot-worker-pin-mismatch')),
+    'Expected no slot-worker-pin-mismatch, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(false);
+});
+
 
 
