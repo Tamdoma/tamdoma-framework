@@ -183,7 +183,7 @@ function siteMenu(ctx: PageContext): string {
   return (
     '<details class="site-menu menu-' +
     escAttr(ctx.chromePlan.mobileMenu) +
-    '"><summary>' +
+    '"><summary class="text-role-link">' +
     esc(ctx.chrome.menuLabel) +
     '</summary>' +
     navList(ctx) +

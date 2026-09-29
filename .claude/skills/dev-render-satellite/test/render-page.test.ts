@@ -131,7 +131,7 @@ describe('chrome copy', () => {
   test('menu label renders inside the details summary', () => {
     const ctx = { ...ctxA, chrome: { ...ctxA.chrome, menuLabel: 'OpenThePanel' } };
     const { page } = renderPage(ctx, sourceFor({}), new Map());
-    expect(page.html).toContain('<summary>OpenThePanel</summary>');
+    expect(page.html).toContain('<summary class="text-role-link">OpenThePanel</summary>');
   });
 });
 
@@ -153,7 +153,7 @@ describe('site nav and menu', () => {
       const details = page.html.match(/<details class="site-menu menu-drawer">[\s\S]*?<\/details>/);
       expect(details, headerNav).not.toBeNull();
       const block = details?.[0] ?? '';
-      expect(block).toContain('<summary>Menu</summary>');
+      expect(block).toContain('<summary class="text-role-link">Menu</summary>');
       expect(block).toContain('<nav class="bg-surface-card" aria-label="Site">');
       expect(block.indexOf('Services')).toBeLessThan(block.indexOf('Repairs'));
       expect(block.indexOf('Repairs')).toBeLessThan(block.indexOf('About us'));
