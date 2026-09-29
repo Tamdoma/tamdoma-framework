@@ -6,7 +6,7 @@ tags: [render, satellite, quickref]
 ---
 
 - Render root: `07-build/dist` per site; assets under `dist/assets/<name>.<sha16>.<ext>`.
-- Variants: header_nav, hero, hierarchy, columns, footer; header_nav+hero spread across the network (distinct pairs, seeded by network_id+version), other slots seeded from site_id+seed+slot; recorded file wins if valid.
+- Variants: header_nav, hero, hierarchy, columns, footer; hero+columns and header_nav+footer spread across the network (distinct pairs per site, seeded by network_id+version, halts VARIANT_SPREAD_EXHAUSTED when a pool is too small), other slots seeded from site_id+seed+slot; recorded file wins if valid.
 - Carrier contract: `.bg-surface-{base,card,elevated}` on body/carriers; `.text-role-{body,heading,muted,link,inverse}` on text elements; AA asserted at build.
 - Chrome plan: `03-ia/chrome-plan.json` per site pins header_behaviour (pinned|pinned-bar|static) + mobile_menu (drawer|overlay|sheet); absent halts CHROME_PLAN_MISSING, unparseable/shape-wrong/site_id-mismatch halts CHROME_PLAN_INVALID; never read from variant-assignment.json.
 - Halts: RAW_HTML_IN_PAGE, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, SEMANTIC_CONTRAST, RENDERER_VERSION_UNAVAILABLE, INPUT_MISSING, NETWORK_BUILD_FAILED.

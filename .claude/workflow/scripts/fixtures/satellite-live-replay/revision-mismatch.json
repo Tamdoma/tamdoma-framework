@@ -1,0 +1,8 @@
+{
+  "expect": "revision-mismatch",
+  "note": "c6: receipt revision differs from recorded HEAD",
+  "mutate": {
+    "kind": "revision",
+    "value": "0000000000000000000000000000000000000000"
+  }
+}

@@ -1,6 +1,6 @@
 # Browser Core — Tests
 
-Two separate test lanes. Keep them separate so a failure in one does not mask a failure in the other.
+Three separate test lanes. Keep them separate so a failure in one does not mask a failure in another.
 
 ## `unit/`
 
@@ -33,6 +33,16 @@ Run:
 
 ```bash
 npm run test:integration
+```
+
+## `e2e/`
+
+Playwright specs that drive real Chromium against shipped output. `satellite-live-replay.spec.mjs` is the reader side of the satellite live-replay env contract: it serves each site `dist/` and the network `STATUS.html` over loopback and asserts status codes, internal links, the 404 page, no console errors, no `_astro` marker, and one review block per site with a resolving evidence link. It reads `SATELLITE_REPLAY_EVIDENCE_DIR` and `SATELLITE_REPLAY_SITES_JSON`, both written by `run-satellite-live-replay.ts`; traces are retained under `<evidence>/e2e`.
+
+Runner: `@playwright/test` (pinned 1.63.0), root package script only:
+
+```bash
+npm run test:e2e:satellite-live-replay
 ```
 
 ## Phase status

@@ -543,9 +543,9 @@ for (const siteId of ALL_SITES) {
   check("cap.header_1440:" + siteId, fit1440.rows === 1 && fit1440.overflow_px === 0, JSON.stringify(fit1440));
   const fit1024 = readMeasured(siteId, "header", 1024).header_fit as { rows: number; overflow_px: number };
   check("cap.header_1024:" + siteId, fit1024.rows === 0, JSON.stringify(fit1024));
-  const scrolled = readMeasured(siteId, "scrolled", 1440).scrolled as { pinned_visible: boolean; anchor_covered: boolean };
+  const scrolled = readMeasured(siteId, "scrolled", 1440).scrolled as { pinned_visible: boolean };
   const pinnedExpected = planEntry.header_behaviour !== "static";
-  check("cap.scrolled:" + siteId, scrolled.pinned_visible === pinnedExpected && scrolled.anchor_covered === false,
+  check("cap.scrolled:" + siteId, scrolled.pinned_visible === pinnedExpected && !("anchor_covered" in scrolled),
     planEntry.header_behaviour + " " + JSON.stringify(scrolled));
   const anchor = readMeasured(siteId, "anchor", 1440).anchor as { target_visible: boolean; covered_by_pinned: boolean };
   check("cap.anchor:" + siteId, anchor.target_visible === true && anchor.covered_by_pinned === false,

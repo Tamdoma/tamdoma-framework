@@ -81,3 +81,11 @@ Networks already live on a recorded 0.3.0 ledger are frozen: they take only the 
 In the v2 route, after `content-verify` and before `network-build`, the `network-photo-gate` phase (skill `dev-render-satellite`, route `photo-gate`) collects operator photos. For every affected site it creates one drop folder per sitemap slug at `<site-root>/06-images/pages/<slug>/` (no folders for `thank_you`, `not_found`, or `/404`, and none on read-only sites outside the affected set). The gate sends one message listing every folder with a warning that layouts look better and more varied when photos are supplied. Drop JPEG or WebP photos into the folders, then reply `done` while the phase waits; reply `skip` instead to proceed without photos. Skipping, or leaving folders empty, is a valid answer: the build proceeds with no placeholder imagery and no failure.
 
 In the v2 route the pre-gate STATUS (written by `network-review-verify`) shows each site's planned domain name and its assigned account. The operator approves those names and accounts together with the purchase spend caps at the human gate: `/satellite-approve` takes `--max-network-spend` and `--max-account-spend`, and the approval prints the sites and caps before recording them. `per-site-domain-purchase` buys exactly the approved names or halts, and nothing is rebuilt after the gate. Final STATUS is written by `network-deploy`.
+
+Live replay of this route (fixture network, halt at pending `network-human-gate`):
+
+```bash
+bun .claude/workflow/scripts/run-satellite-live-replay.ts
+```
+
+Evidence lands under `.temp/satellite-live-replay/<revision>/` (consumer tree, receipt.json, trap.log, sites.json, e2e traces). The run's E2E leg invokes `test:e2e:satellite-live-replay`, which serves each site dist plus STATUS.html headless and retains Playwright traces under `<evidence>/e2e`.

@@ -18,6 +18,7 @@
     "test:integrations": "bun test ./integrations/tests/",
     "browser-core:test": "cd .claude/browser-core && npm test",
     "browser-core:test-render": "cd .claude/browser-core && npm run test:integration",
+    "test:e2e:satellite-live-replay": "playwright test .claude/browser-core/tests/e2e/satellite-live-replay.spec.mjs --trace=on --output=\"${SATELLITE_REPLAY_EVIDENCE_DIR:?SATELLITE_REPLAY_EVIDENCE_DIR is required}/e2e\"",
     "test:audit-design-impeccable": "bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts",
     "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test",
     "test:audit-satellite-network": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts",

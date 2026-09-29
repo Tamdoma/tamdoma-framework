@@ -284,6 +284,47 @@ describe('hierarchy/columns/footer structural matrix', () => {
   }, TEST_TIMEOUT_MS);
 });
 
+describe('pinned offsets clear sticky headers plus margin', () => {
+  test('every pinned behaviour x header variant x strapline offset covers measured height + 16px', async () => {
+    const ownBrowser = await chromium.launch();
+    try {
+      const ownContext = await ownBrowser.newContext({ viewport: { width: 1440, height: 900 } });
+      const ownPage = await ownContext.newPage();
+      const cases: { behaviour: 'pinned' | 'pinned-bar'; variant: string; strapline: string | null; sticky: string }[] = [];
+      for (const variant of HEADERS) {
+        for (const strapline of [null, 'Serving Tucson homes since 1998'] as const) {
+          cases.push({ behaviour: 'pinned', variant, strapline, sticky: 'header.site-header' });
+          cases.push({ behaviour: 'pinned-bar', variant, strapline, sticky: '.site-topbar' });
+        }
+      }
+      for (const c of cases) {
+        const ctx = fixtureCtx({ header_nav: c.variant });
+        ctx.chromePlan = { headerBehaviour: c.behaviour, mobileMenu: 'drawer' };
+        ctx.chrome = { ...ctx.chrome, strapline: c.strapline };
+        const { page } = renderPage(ctx, SOURCE, TITLE_BY_PATH);
+        const html = page.html.replace(
+          '<link rel="stylesheet" href="/assets/site.css">',
+          '<style>' + STYLESHEET + '</style>'
+        );
+        await ownPage.setContent(html);
+        const box = await ownPage.locator(c.sticky).first().boundingBox();
+        expect(box, c.behaviour + '/' + c.variant + ' sticky element missing').not.toBeNull();
+        const offsetPx = await ownPage.evaluate(() => {
+          const raw = getComputedStyle(document.body).getPropertyValue('--pinned-offset').trim();
+          const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+          return raw.endsWith('rem') ? parseFloat(raw) * rootPx : parseFloat(raw);
+        });
+        const label = `${c.behaviour}/${c.variant}/strapline=${c.strapline !== null}`;
+        expect(offsetPx, label + ' offset resolves to a number').not.toBeNaN();
+        expect(offsetPx, label + ` offset ${offsetPx}px must clear ${(box as Rect).height}px + 16px margin`).toBeGreaterThanOrEqual((box as Rect).height + 16);
+      }
+      await ownContext.close();
+    } finally {
+      await ownBrowser.close();
+    }
+  }, TEST_TIMEOUT_MS);
+});
+
 test('retains trace and closes browser', async () => {
   await ready.catch(() => {});
   if (context) {

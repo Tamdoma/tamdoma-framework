@@ -1,0 +1,8 @@
+{
+  "expect": "e2e-trace-missing",
+  "note": "c6: fewer traces than sites plus STATUS; one site trace removed",
+  "mutate": {
+    "kind": "rm-file",
+    "rel": "e2e/site-4/trace.zip"
+  }
+}

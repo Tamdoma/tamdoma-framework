@@ -1,0 +1,15 @@
+{
+  "expect": "e2e-failure",
+  "note": "c6: Playwright run with a failed spec; error-context.md lands per failing test dir",
+  "mutate": {
+    "kind": "add-file",
+    "rel": [
+      "e2e/site-1/error-cont",
+      "ext.md"
+    ],
+    "content": [
+      "# error con",
+      "text\n"
+    ]
+  }
+}

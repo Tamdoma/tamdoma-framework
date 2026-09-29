@@ -1,0 +1,231 @@
+/**
+ * satellite-replay-consumer — live-replay consumer builder (plan D1/D2/D3).
+ *
+ * createReplayConsumer refuses a dirty tree, materializes the committed HEAD
+ * into <evidenceDir>/consumer via git archive, rewrites .claude SKILL.md
+ * injectors to the consumer path (same rewrite as run-batch-lane-trace),
+ * copies the fetch-trap preload in, and runs 'bun install --frozen-lockfile'.
+ * The returned env carries no ANTHROPIC_API_KEY and no launcher-affecting
+ * vars. BUN_OPTIONS is deliberately NOT part of env: the claude CLI is a
+ * bun-compiled binary, so inheriting the trap preload would trap the CLI's
+ * own subscription API calls and every session would fail. The flag travels
+ * on trap_preload_flag instead, and scriptEnv() applies it only to
+ * driver-spawned bun script subprocesses. The run script applies
+ * consumer.env onto process.env before any launchSkillSession call
+ * (session-trace spawns inherit process.env).
+ * Trust for the fresh consumer dir is pre-accepted in the claude trust store
+ * (default ~/.claude.json), the resolution the claude trust error prescribes.
+ */
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { execFileSync } from 'child_process';
+import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+
+export interface ReplayConsumer {
+  root: string;
+  revision: string;
+  env: Record<string, string>;
+  trap_log_path: string;
+  trap_preload_flag: string;               // '--preload=<consumer trap>'; script spawns only, never session env
+  tracked_bytes: { path: 'package.json' | 'bun.lock'; sha256: string }[];
+}
+
+// Env for driver-spawned bun script subprocesses: consumer env plus the trap
+// preload. Never applied to session (claude CLI) spawns; see above.
+export function scriptEnv(consumer: ReplayConsumer): Record<string, string> {
+  return { ...consumer.env, BUN_OPTIONS: consumer.trap_preload_flag };
+}
+
+export interface ReplayConsumerOptions {
+  root?: string;                         // source repo; default: this framework worktree
+  env?: Record<string, string | undefined>; // base env; default: process.env
+  claudeJsonPath?: string;               // trust store; default: ~/.claude.json
+}
+
+export interface FixtureSeedOptions {
+  fixtureRoot?: string;                  // fixture tree root; default: fixture-network/
+}
+
+const LIB_DIR = __dirname;
+const FRAMEWORK_ROOT = path.resolve(LIB_DIR, '..', '..', '..', '..');
+const TRAP_REL = path.join('.claude', 'workflow', 'scripts', 'lib', 'satellite-replay-fetch-trap.ts');
+const TRAP_SOURCE = path.join(LIB_DIR, 'satellite-replay-fetch-trap.ts');
+const FIXTURE_REL = path.join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
+const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
+const TRACKED_FILES: ReadonlyArray<'package.json' | 'bun.lock'> = ['package.json', 'bun.lock'];
+
+export class DirtyWorktreeError extends Error {
+  constructor(status: string) {
+    super('dirty-worktree: refusing to build a replay consumer from an uncommitted tree:\n' + status);
+    this.name = 'dirty-worktree';
+  }
+}
+
+function runGit(args: string[], cwd: string): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+}
+
+function sha256File(absPath: string): string {
+  return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+}
+
+// Copied SKILL.md injectors embed the source-tree toplevel via git rev-parse;
+// rewrite them to the consumer path so inject lines resolve inside the
+// consumer (same rewrite as run-batch-lane-trace.ts).
+function rewriteInjectors(consumer: string): void {
+  const skillsDir = path.join(consumer, '.claude', 'skills');
+  const needle = '$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts';
+  const replacement = consumer + '/.claude/skills/_shared/scripts/inject-context.ts';
+  if (!fs.existsSync(skillsDir)) return;
+  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const skillMd = path.join(skillsDir, entry.name, 'SKILL.md');
+    if (!fs.existsSync(skillMd)) continue;
+    const content = fs.readFileSync(skillMd, 'utf8');
+    if (!content.includes(needle)) continue;
+    fs.writeFileSync(skillMd, content.split(needle).join(replacement), 'utf8');
+  }
+}
+
+// claude -p refuses an untrusted workspace cwd (trust dialog can only be
+// accepted by a person, and there is no CLI bypass). The consumer dir is
+// fresh per run, so pre-accept trust for it: the resolution the claude
+// error message itself prescribes. Scoped to one projects[] key; every
+// other entry is preserved byte-wise.
+export function acceptConsumerTrust(consumerRoot: string, claudeJsonPath?: string): void {
+  const store = claudeJsonPath ?? path.join(os.homedir(), '.claude.json');
+  let data: Record<string, unknown> = {};
+  if (fs.existsSync(store)) {
+    try {
+      data = JSON.parse(fs.readFileSync(store, 'utf8')) as Record<string, unknown>;
+    } catch {
+      throw new Error('satellite-replay-consumer: cannot parse ' + store + '; trust ' + consumerRoot + ' manually and rerun');
+    }
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('satellite-replay-consumer: ' + store + ' holds no JSON object; trust ' + consumerRoot + ' manually and rerun');
+    }
+  }
+  const projects = (data.projects ?? {}) as Record<string, unknown>;
+  const entry = (projects[consumerRoot] ?? {}) as Record<string, unknown>;
+  entry.hasTrustDialogAccepted = true;
+  projects[consumerRoot] = entry;
+  data.projects = projects;
+  fs.mkdirSync(path.dirname(store), { recursive: true });
+  fs.writeFileSync(store, JSON.stringify(data, null, 2) + '\n', 'utf8');
+}
+
+export async function createReplayConsumer(
+  evidenceDir: string,
+  options: ReplayConsumerOptions = {},
+): Promise<ReplayConsumer> {
+  const sourceRoot = options.root ?? FRAMEWORK_ROOT;
+  const status = runGit(['status', '--porcelain'], sourceRoot);
+  if (status !== '') throw new DirtyWorktreeError(status);
+  const revision = runGit(['rev-parse', 'HEAD'], sourceRoot);
+
+  const consumerRoot = path.join(evidenceDir, 'consumer');
+  fs.mkdirSync(consumerRoot, { recursive: true });
+  const archivePath = path.join(evidenceDir, 'head.tar');
+  runGit(['archive', '-o', archivePath, 'HEAD'], sourceRoot);
+  execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
+  fs.rmSync(archivePath);
+  runGit(['init', '-q'], consumerRoot);
+  rewriteInjectors(consumerRoot);
+
+  const trapDest = path.join(consumerRoot, TRAP_REL);
+  if (!fs.existsSync(TRAP_SOURCE)) throw new Error('satellite-replay-consumer: missing trap preload ' + TRAP_SOURCE);
+  fs.mkdirSync(path.dirname(trapDest), { recursive: true });
+  fs.copyFileSync(TRAP_SOURCE, trapDest);
+
+  const trapLogPath = path.join(evidenceDir, 'trap.log');
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(options.env ?? process.env)) {
+    if (value !== undefined) env[key] = value;
+  }
+  for (const key of STRIPPED_ENV_VARS) delete env[key];
+  const trapPreloadFlag = '--preload=' + trapDest;
+  env.SATELLITE_REPLAY_TRAP_LOG = trapLogPath;
+
+  const install = Bun.spawnSync(['bun', 'install', '--frozen-lockfile'], {
+    cwd: consumerRoot,
+    env,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (install.exitCode !== 0) {
+    throw new Error('satellite-replay-consumer: bun install --frozen-lockfile failed (exit ' + install.exitCode + '): ' + install.stderr.toString());
+  }
+  acceptConsumerTrust(consumerRoot, options.claudeJsonPath);
+
+  return {
+    root: consumerRoot,
+    revision,
+    env,
+    trap_log_path: trapLogPath,
+    trap_preload_flag: trapPreloadFlag,
+    tracked_bytes: TRACKED_FILES.map((rel) => ({
+      path: rel,
+      sha256: sha256File(path.join(consumerRoot, rel)),
+    })),
+  };
+}
+
+export async function seedFixtureNetwork(
+  consumer: ReplayConsumer,
+  config?: SatelliteNetworkConfig,
+  options: FixtureSeedOptions = {},
+): Promise<{ network_id: string; config_path: string }> {
+  const fixtureRoot = options.fixtureRoot ?? path.join(FRAMEWORK_ROOT, FIXTURE_REL);
+  const defaultConfigPath = path.join(fixtureRoot, 'control', 'satellite-network-config.json');
+  const seed = config ?? (JSON.parse(fs.readFileSync(defaultConfigPath, 'utf8')) as SatelliteNetworkConfig);
+  const networkId = seed.network_id;
+  const controlRoot = path.join(consumer.root, '.spec', 'workspaces', 'seo', 'satellite-network', networkId);
+  const configPath = path.join(controlRoot, 'satellite-network-config.json');
+  fs.mkdirSync(controlRoot, { recursive: true });
+  if (config === undefined) {
+    fs.copyFileSync(defaultConfigPath, configPath);
+  } else {
+    fs.writeFileSync(configPath, JSON.stringify(seed, null, 2) + '\n');
+  }
+
+  // Research input seeding (fixture-network replay pattern): the recorded
+  // search outputs are replayed as inputs to the real build steps. A fully
+  // live WebSearch cannot rank the fixture's fictional client (fresh
+  // providers match neither the recorded ranking override nor organic
+  // client-first ranking, proven by live-replay run 4), so the research
+  // session runs the finalize subroutines over these recorded observations.
+  // Only observations are seeded: no pools/ and no citations.json, so the
+  // build-pools preflight reports EMPTY rather than half-frozen.
+  const recorded00 = path.join(fixtureRoot, '00-network');
+  const consumer00 = path.join(consumer.root, 'seo', 'satellite-network', networkId, '00-network');
+  for (const rel of ['provider-observations.json', 'pool-observations.json']) {
+    const src = path.join(recorded00, rel);
+    if (fs.existsSync(src)) {
+      fs.mkdirSync(consumer00, { recursive: true });
+      fs.copyFileSync(src, path.join(consumer00, rel));
+    }
+  }
+  // The operator-supplied ranking override is seeded on the input side.
+  const recordedRanking = path.join(recorded00, 'operator-ranking.json');
+  if (fs.existsSync(recordedRanking)) {
+    fs.copyFileSync(recordedRanking, path.join(controlRoot, 'operator-ranking.json'));
+  }
+  return { network_id: networkId, config_path: configPath };
+}
+
+export async function readTrapHits(consumer: ReplayConsumer): Promise<{ url: string; at: string }[]> {
+  if (!fs.existsSync(consumer.trap_log_path)) return [];
+  return fs.readFileSync(consumer.trap_log_path, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const hit = JSON.parse(line) as { url?: unknown; at?: unknown };
+      if (typeof hit.url !== 'string' || typeof hit.at !== 'string') {
+        throw new Error('satellite-replay-consumer: malformed trap log line: ' + line);
+      }
+      return { url: hit.url, at: hit.at };
+    });
+}

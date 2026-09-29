@@ -1,0 +1,8 @@
+{
+  "expect": "api-key-in-env",
+  "note": "c6: an API key in the session env material; receipt argv carries ANTHROPIC_API_KEY",
+  "mutate": {
+    "kind": "argv-push",
+    "value": "ANTHROPIC_API_KEY=sk-ant-api03-AAAA"
+  }
+}

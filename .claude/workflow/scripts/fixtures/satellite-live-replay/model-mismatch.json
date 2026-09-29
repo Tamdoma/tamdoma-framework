@@ -1,0 +1,9 @@
+{
+  "expect": "model-mismatch",
+  "note": "c6: worker off its pinned model (checkChildTier names model-mismatch verbatim)",
+  "mutate": {
+    "kind": "transcript-model",
+    "index": 0,
+    "model": "claude-sonnet-9-9"
+  }
+}

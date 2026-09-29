@@ -73,7 +73,7 @@ Each manifest `pages[]` entry holds one `captures[]` entry per width (`width` on
 State captures carry their own measured fields and fail their P1 entry on:
 
 - `menu-open` (home at 390x844, measured `menu_open`): `open` false, `controls` 0, or `last_link_visible` false. The open menu must present its controls and the last link must stay reachable.
-- `scrolled` (the longest page at 1440, measured `scrolled`): `anchor_covered` true, or `pinned_visible` false on a pinned/pinned-bar site (static sites have no pinned surface, so they expect `pinned_visible` false).
+- `scrolled` (the longest page at 1440, measured `scrolled`): `pinned_visible` false on a pinned/pinned-bar site (static sites have no pinned surface, so they expect `pinned_visible` false).
 - `anchor` (the anchor arrival at 1440, measured `anchor`): `target_visible` false or `covered_by_pinned` true.
 - `header` (home at 1024 and 1440, measured `header_fit`): `rows` over 1 or `overflow_px` over 0.
 
@@ -83,7 +83,13 @@ The 404 capture (`page_kind: not_found`) is judged for P1 like every other page;
 
 ### Step 3: Judge P2 (distinctness across peers)
 
-For every `page_kind` this site's manifest shares with at least one peer manifest (excluding `not_found`), compare the captured page at 1440 (PNG plus measured JSON, and the 360 PNG when layout shape is unclear) against every peer's capture of that kind, separately for the `chrome` region (header, nav, footer) and the `main` region (everything else). Fail the kind-region pair only when the overlap is concrete enough to name: identical section order, identical header/nav/footer layout and styling, identical grid or column structure in main, or near-identical visual composition. A fail without named capture evidence is never emitted: no named evidence means no P2 fail.
+For every `page_kind` this site's manifest shares with at least one peer manifest (excluding `not_found`), compare the captured page at 1440 (PNG plus measured JSON, and the 360 PNG when layout shape is unclear) against every peer's capture of that kind, separately for the `chrome` region (header, nav, footer) and the `main` region (everything else). Fail the kind-region pair only when the overlap is concrete enough to name.
+
+For `main` the concrete overlap is the slot pair: a site pair fails only when it shares both hero and columns with the same peer, visible in the captures as the same hero composition (split card, plain banner, lede section) and the same main column structure (single column or two-column) on the compared kind. A pair sharing exactly one of hero and columns passes `main`, and section order or styling overlap on its own never fails `main`. The in-branch assignment spread already prevents in-branch both-shared pairs; a `main` fail means the spread's guarantee broke or a hand-written assignment bypassed it.
+
+For `chrome` the concrete overlap is the slot pair: a site pair fails only when it shares both header_nav and footer modules with the same peer, visible in the captures as the same header/nav composition (brand-left, brand-center or nav-minimal, including the menu-open presentation) and the same footer layout (single-line or grid) on the compared kind. A pair sharing exactly one of header_nav and footer passes `chrome`, and styling or copy overlap on its own never fails `chrome`. The in-branch assignment spread already prevents in-branch both-shared pairs; a `chrome` fail means the spread's guarantee broke or a hand-written assignment bypassed it.
+
+A fail without named capture evidence is never emitted: no named evidence means no P2 fail.
 
 Photos: when this site and a peer both hold a non-empty `06-images/photos.json`, compare the site-level placement mix (the set of `entries[].placement` values). An identical mix repeated across sites is concrete overlap: fail the kind-region pair the photo lands in (every placement is `main` content on its page's kind) and emit a `photo` finding naming the peer and the repeated mix.
 

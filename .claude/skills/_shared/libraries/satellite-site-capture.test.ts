@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as pageMeasure from "./page-measure.mjs";
+import { serveStatic } from "./static-http.mjs";
 import { captureSite } from "./satellite-site-capture";
 
 const sha256 = (bytes: Buffer | string): string =>
@@ -154,7 +155,6 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
     expect(scrolledJson.scrolled).toEqual({
       scroll_y: 0,
       pinned_visible: true,
-      anchor_covered: false,
     });
   } finally {
     rmSync(siteRoot, { recursive: true, force: true });
@@ -206,6 +206,45 @@ const DIST_PAGE = (body: string): string =>
 
 if (CHROME !== undefined) {
   process.env.CHROME_PATH = CHROME;
+  test(
+    "anchor capture navigates at final viewport: reflow cannot strand the target under the header",
+    async () => {
+      // One spacer, tall only below 1000px: the browser default viewport
+      // is ~780 wide, so navigating there first and resizing to 1440
+      // collapses 1300px of content under a settled scroll position and
+      // strands the target under the sticky header. Viewport-first
+      // navigation measures clear. Recorded live as covered_by_pinned
+      // on renderer output that measures clear in isolation (#18).
+      const dir = mkdtempSync(join(tmpdir(), "anchor-order-"));
+      const html = [
+        "<!doctype html><html><head><style>",
+        "header[data-behaviour=pinned] { position: sticky; top: 0; height: 60px; }",
+        "h2 { scroll-margin-top: 120px; }",
+        ".spacer { height: 100px; }",
+        ".tail { height: 3000px; }",
+        "@media (max-width: 1000px) { .spacer { height: 1400px; } }",
+        "</style></head>",
+        '<body><header data-behaviour="pinned">brand</header><main>',
+        '<div class="spacer"></div>',
+        '<h2 id="target">Section target</h2><p>body copy under the target heading.</p>',
+        '<div class="tail"></div>',
+        "</main></body></html>",
+      ].join("\n");
+      await writeFile(join(dir, "index.html"), html);
+      const server = await serveStatic(dir, null);
+      const browser = await pageMeasure.launchIsolatedBrowser();
+      try {
+        const measured = await pageMeasure.captureAnchor(browser, server.origin, "target", 1440, 800, null);
+        expect(measured.target_visible).toBe(true);
+        expect(measured.covered_by_pinned).toBe(false);
+      } finally {
+        await pageMeasure.closeBrowser(browser);
+        await server.close();
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    240000,
+  );
   test(
     "failed subresource requests land in their own job's entry only",
     async () => {

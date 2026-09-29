@@ -26,14 +26,27 @@ export interface ChromeRepeatHit {
   value: string;
 }
 
+// Brief-8 gate: cross-site uniqueness applies only to strings of
+// MIN_REPEAT_WORDS or more; short conventional labels ("Menu", "Page not
+// found") are exempt. Words are counted on the normalized string so the count
+// mirrors normalizeChromeString (lowercase, punctuation to space, collapsed).
+const MIN_REPEAT_WORDS = 4;
+
+const isRepeatable = (value: string): boolean =>
+  normalizeChromeString(value).split(" ").length >= MIN_REPEAT_WORDS;
+
 // Pure compare over flattened chromeStrings multisets; a hit names both field
 // paths (they may differ) and the raw offending string.
 export function compareChromeStrings(
   left: { field: string; value: string }[],
   right: { field: string; value: string }[]
 ): ChromeRepeatHit | null {
-  const rightByNormalized = new Map(right.map((entry) => [normalizeChromeString(entry.value), entry]));
+  const rightByNormalized = new Map(
+    right.filter((entry) => isRepeatable(entry.value))
+      .map((entry) => [normalizeChromeString(entry.value), entry])
+  );
   for (const entry of left) {
+    if (!isRepeatable(entry.value)) continue;
     const match = rightByNormalized.get(normalizeChromeString(entry.value));
     if (match !== undefined) return { leftField: entry.field, rightField: match.field, value: entry.value };
   }

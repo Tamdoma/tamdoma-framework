@@ -66,14 +66,23 @@ afterAll(() => {
 });
 
 test("compareChromeStrings is a pure compare over normalized strings", () => {
-  const left = [{ field: "menu_label", value: "Alpha Menu" }];
-  const right = [{ field: "footer_line", value: "alpha menu" }];
+  const left = [{ field: "footer_line", value: "Alpha visits every town daily" }];
+  const right = [{ field: "menu_label", value: "alpha visits! every TOWN daily" }];
   expect(compareChromeStrings(left, right)).toEqual({
-    leftField: "menu_label",
-    rightField: "footer_line",
-    value: "Alpha Menu"
+    leftField: "footer_line",
+    rightField: "menu_label",
+    value: "Alpha visits every town daily"
   });
-  expect(compareChromeStrings(left, [{ field: "footer_line", value: "different" }])).toBeNull();
+  expect(compareChromeStrings(left, [{ field: "footer_line", value: "a different footer line entirely" }])).toBeNull();
+});
+
+test("compareChromeStrings ignores shared strings under four words", () => {
+  const left = [{ field: "menu_label", value: "Menu" }];
+  const right = [{ field: "menu_label", value: "MENU!" }];
+  expect(compareChromeStrings(left, right)).toBeNull();
+  const left3 = [{ field: "not_found.heading", value: "Page not found" }];
+  const right3 = [{ field: "footer_line", value: "page not found" }];
+  expect(compareChromeStrings(left3, right3)).toBeNull();
 });
 
 test("checkChromeRepeat passes silently when all chrome strings differ", () => {
@@ -86,8 +95,8 @@ test("checkChromeRepeat passes silently when all chrome strings differ", () => {
 });
 
 test("checkChromeRepeat halts CHROME_COPY_REPEAT on same normalized string different field", () => {
-  const site1 = makeSite("site-1", chrome("site-1", { menu_label: "Same Menu" }));
-  const site2 = makeSite("site-2", chrome("site-2", { footer_line: "same  menu!" }));
+  const site1 = makeSite("site-1", chrome("site-1", { menu_label: "Same shared menu line" }));
+  const site2 = makeSite("site-2", chrome("site-2", { not_found: { heading: "Missing here", body: "same  SHARED menu line!", return_link: "Back home" } }));
   const result = haltCode(() => checkChromeRepeat(
     [payloadPath(site1), payloadPath(site2)],
     [payload("site-1"), payload("site-2")]
@@ -95,8 +104,54 @@ test("checkChromeRepeat halts CHROME_COPY_REPEAT on same normalized string diffe
   expect(result).not.toBeNull();
   expect(result).toContain("CHROME_COPY_REPEAT");
   expect(result).toContain("site-1:menu_label");
-  expect(result).toContain("site-2:footer_line");
-  expect(result).toContain("Same Menu");
+  expect(result).toContain("site-2:not_found.body");
+  expect(result).toContain("Same shared menu line");
+});
+
+test("checkChromeRepeat passes when two sites share short conventional labels", () => {
+  const shared = {
+    menu_label: "Menu",
+    not_found: { heading: "Page not found", body: "Missing page copy.", return_link: "Home" }
+  };
+  const site1 = makeSite("site-1", chrome("site-1", shared));
+  const site2 = makeSite("site-2", chrome("site-2", shared));
+  expect(() => checkChromeRepeat(
+    [payloadPath(site1), payloadPath(site2)],
+    [payload("site-1"), payload("site-2")]
+  )).not.toThrow();
+});
+
+test("checkChromeRepeat halts CHROME_COPY_REPEAT on a shared four-plus word string", () => {
+  const site1 = makeSite("site-1", chrome("site-1", { footer_line: "Curated notes for every reader." }));
+  const site2 = makeSite("site-2", chrome("site-2", { strapline: "curated notes   for every reader" }));
+  const result = haltCode(() => checkChromeRepeat(
+    [payloadPath(site1), payloadPath(site2)],
+    [payload("site-1"), payload("site-2")]
+  ));
+  expect(result).not.toBeNull();
+  expect(result).toContain("CHROME_COPY_REPEAT");
+  expect(result).toContain("site-1:footer_line");
+  expect(result).toContain("site-2:strapline");
+});
+
+test("checkChromeRepeat names the long repeat when a short label also matches", () => {
+  const site1 = makeSite("site-1", chrome("site-1", {
+    menu_label: "Menu",
+    footer_line: "Curated notes for every reader."
+  }));
+  const site2 = makeSite("site-2", chrome("site-2", {
+    menu_label: "Menu",
+    strapline: "curated notes for every reader"
+  }));
+  const result = haltCode(() => checkChromeRepeat(
+    [payloadPath(site1), payloadPath(site2)],
+    [payload("site-1"), payload("site-2")]
+  ));
+  expect(result).not.toBeNull();
+  expect(result).toContain("CHROME_COPY_REPEAT");
+  expect(result).toContain("footer_line");
+  expect(result).toContain("strapline");
+  expect(result).not.toContain("menu_label");
 });
 
 test("checkChromeRepeat halts CHROME_COPY_UNREADABLE naming the site on missing chrome.json", () => {

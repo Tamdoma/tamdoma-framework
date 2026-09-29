@@ -1,0 +1,13 @@
+{
+  "expect": "trap-hit",
+  "note": "c6: a trap hit; one api.anthropic.com request recorded in trap.log",
+  "mutate": {
+    "kind": "trap-log",
+    "hits": [
+      {
+        "url": "https://api.anthropic.com/v1/messages",
+        "at": "2026-09-28T10:30:00Z"
+      }
+    ]
+  }
+}

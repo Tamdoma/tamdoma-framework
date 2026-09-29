@@ -101,13 +101,21 @@ function parseSessionId(stdout: string, exitCode: number, stderr: string): strin
   return result.session_id;
 }
 
-export async function launchSkillSession(launch: SkillLaunch): Promise<SessionRecord> {
+export interface SkillLaunchHandle { done: Promise<SessionRecord> }
+
+// Spawn-first split of launchSkillSession: the claude process starts inside
+// runSession before this resolves; done carries the unchanged run+collect
+// tail. Callers that need the lease freed mid-session (the chunked batch
+// lane) watch captures themselves while done keeps running.
+export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<SkillLaunchHandle> {
   const argv = [
     'claude', '-p', '--output-format', 'json',
     '--model', launch.model, '--effort', launch.effort,
     launch.prompt, '--dangerously-skip-permissions',
   ];
-  const { stdout, stderr, exitCode, timedOut } = await runSession(argv, launch.consumer);
+  const running = runSession(argv, launch.consumer);
+  const done = (async (): Promise<SessionRecord> => {
+  const { stdout, stderr, exitCode, timedOut } = await running;
   if (timedOut) {
     throw new Error('session-trace: claude session timed out after ' + SESSION_TIMEOUT_MS + 'ms');
   }
@@ -169,6 +177,12 @@ export async function launchSkillSession(launch: SkillLaunch): Promise<SessionRe
   }
   dispatches.sort((a, b) => a.tool_use_id.localeCompare(b.tool_use_id));
   return { argv, cwd: launch.consumer, session_id: sessionId, dispatches };
+  })();
+  return { done };
+}
+
+export async function launchSkillSession(launch: SkillLaunch): Promise<SessionRecord> {
+  return await (await launchSkillSessionAsync(launch)).done;
 }
 
 export function checkChildTier(

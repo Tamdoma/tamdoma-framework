@@ -137,7 +137,8 @@ if (CHROME !== undefined) {
       );
       expect(scrolled.scroll_y).toBeGreaterThan(800);
       expect(scrolled.pinned_visible).toBe(true);
-      expect(scrolled.anchor_covered).toBe(false);
+      // The scrolled verdict carries no anchor verdict (live-replay #19).
+      expect("anchor_covered" in scrolled).toBe(false);
       expect(existsSync(png("scrolled.png"))).toBe(true);
 
       const anchor = await pageMeasure.captureAnchor(
@@ -201,7 +202,49 @@ if (CHROME !== undefined) {
       rmSync(root, { recursive: true, force: true });
     }
   }, 120000);
+
+  test("a fragment arrival under the pinned header still reports covered", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-covered-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      // No scroll-margin: the sticky header lands over the fragment target.
+      writeFileSync(
+        join(root, "index.html"),
+        FIXTURE_HTML.replace("h1, h2, h3, [id] { scroll-margin-top: 6rem; }", ""),
+      );
+      const url = server.origin + "/";
+      const png = (name: string): string => join(root, name);
+
+      const scrolled = await pageMeasure.captureScrolled(
+        browser,
+        url,
+        1440,
+        800,
+        png("scrolled.png"),
+      );
+      // Even where an element sits under the pinned header, scrolled no
+      // longer emits an anchor verdict.
+      expect("anchor_covered" in scrolled).toBe(false);
+
+      const anchor = await pageMeasure.captureAnchor(
+        browser,
+        url,
+        "sec-2",
+        1440,
+        800,
+        png("anchor.png"),
+      );
+      expect(anchor.target_visible).toBe(true);
+      expect(anchor.covered_by_pinned).toBe(true);
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120000);
 } else {
   test.skip("nav-chrome ops measure a synthetic fixture page", () => {});
+  test.skip("a fragment arrival under the pinned header still reports covered", () => {});
 }
 

@@ -783,7 +783,8 @@ function mainFromMarkdown(markdown: string): string {
 
 // Rank-placement site: one client link in the first item of the numbered
 // ranked-list on the planned top-N route, none elsewhere.
-type RankLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
+type RankLinkScenario = 'clean' | 'the-ranked-list' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
+type RankLinkPassScenario = 'clean' | 'the-ranked-list';
 
 function makeRankLinkSite(scenario: RankLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
@@ -796,6 +797,7 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
   const homeBody = '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>';
   const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
     'clean': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
+    'the-ranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## The ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
     'link-missing': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Client Co\n2. Vendor B\n3. Vendor C\n`) },
     'extra-route-link': { home: mainFromMarkdown(`Home fixture paragraph with several words. Short tail. ${clientLink}`), nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
     'second-item': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
@@ -815,7 +817,7 @@ function makeRankLinkSite(scenario: RankLinkScenario): string {
   return siteRoot;
 }
 
-const expectedRankViolations: Record<Exclude<RankLinkScenario, 'clean'>, ClientLinkViolationRow[]> = {
+const expectedRankViolations: Record<Exclude<RankLinkScenario, RankLinkPassScenario>, ClientLinkViolationRow[]> = {
   'link-missing': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
   'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
   'second-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
@@ -836,17 +838,18 @@ function sameViolations(actual: ClientLinkViolationRow[], expected: ClientLinkVi
   return JSON.stringify(actual) === JSON.stringify(sorted);
 }
 
-async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank' }): Promise<CaseResult> {
+async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank'; scenario?: RankLinkPassScenario }): Promise<CaseResult> {
   reset();
+  const rankScenario = typeof scenario === 'object' && scenario.placement === 'rank' ? scenario.scenario ?? 'clean' : 'clean';
   const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
-    : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite('clean');
+    : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite(rankScenario);
   const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
     checks: Array<{ id: string; status: string; details: string }>;
     overall_status: string;
   };
   const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
   const details = JSON.parse(check?.details || '{}') as { site_id?: string; routes_checked?: number; violations?: object[] };
-  const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} clean`;
+  const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} ${rankScenario}`;
   return {
     name,
     status: readiness.overall_status === 'pass'
@@ -877,7 +880,7 @@ async function clientLinkFailureCase(placement: 'footer' | 'home' | 'rank', scen
     const check = readiness.checks[0];
     const expected = placement === 'footer' ? expectedFooterViolations[scenario as ClientLinkFailureScenario]
       : placement === 'home' ? expectedHomeViolations[scenario as Exclude<HomeLinkScenario, 'clean'>]
-        : expectedRankViolations[scenario as Exclude<RankLinkScenario, 'clean'>];
+        : expectedRankViolations[scenario as Exclude<RankLinkScenario, RankLinkPassScenario>];
     const details = JSON.parse(check.details) as { site_id?: string };
     const matches = [
       readiness.overall_status === 'fail',
@@ -2395,6 +2398,7 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkPassCase('subdomain'));
   results.push(await clientLinkPassCase({ placement: 'home' }));
   results.push(await clientLinkPassCase({ placement: 'rank' }));
+  results.push(await clientLinkPassCase({ placement: 'rank', scenario: 'the-ranked-list' }));
   results.push(await clientLinkFailureCase('footer', 'missing-anchor'));
   results.push(await clientLinkFailureCase('footer', 'extra-route-link'));
   results.push(await clientLinkFailureCase('footer', 'duplicate-footer'));
@@ -3015,6 +3019,24 @@ async function run(): Promise<CaseResult[]> {
         cleanupReviewNets();
       }
     })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  // P2 distinctness lives only in the worker rubric (no executable check
+  // consumes it), so the closest executable assertion is rubric content.
+  results.push({
+    name: 'P2 rubric tolerates single-slot sharing (hero+columns, header_nav+footer) and scrolled carries no anchor verdict',
+    status: (() => {
+      const subroutine = readFileSync(resolve(repoRoot(), '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md'), 'utf8');
+      const pins = [
+        'fails only when it shares both hero and columns',
+        'sharing exactly one of hero and columns passes',
+        'fails only when it shares both header_nav and footer',
+        'sharing exactly one of header_nav and footer passes'
+      ];
+      return pins.every((pin) => subroutine.includes(pin))
+        && !subroutine.includes('`anchor_covered` true')
+        ? 'pass' as const : 'fail' as const;
+    })()
   });
 
   // ---------- rendered-review gate and repair (brief-3, recovered) ----------

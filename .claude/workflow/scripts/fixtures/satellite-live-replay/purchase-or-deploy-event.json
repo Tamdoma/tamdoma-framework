@@ -1,0 +1,13 @@
+{
+  "expect": "purchase-or-deploy-event",
+  "note": "c6: a purchase or deploy event in the receipt",
+  "mutate": {
+    "kind": "events-append",
+    "events": [
+      {
+        "phase": "per-site-domain-purchase",
+        "event": "dispatched"
+      }
+    ]
+  }
+}

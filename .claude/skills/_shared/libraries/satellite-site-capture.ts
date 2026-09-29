@@ -261,7 +261,7 @@ const STATE_FIELD: Record<StateCaptureState, string> = {
 // Stub values keep pass-shaped, deterministic bytes for every state.
 const STUB_STATE_MEASURE: Record<StateCaptureState, Record<string, unknown>> = {
   "menu-open": { open: true, controls: 1, last_link_visible: true },
-  scrolled: { scroll_y: 0, pinned_visible: true, anchor_covered: false },
+  scrolled: { scroll_y: 0, pinned_visible: true },
   anchor: { target_visible: true, covered_by_pinned: false },
   header: { rows: 1, overflow_px: 0 },
 };

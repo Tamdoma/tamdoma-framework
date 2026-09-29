@@ -1,0 +1,10 @@
+{
+  "expect": "review-hash-mismatch",
+  "note": "c6: site-review build hash differs from the envelope entry",
+  "mutate": {
+    "kind": "json-set",
+    "rel": "consumer/seo/satellite-network/fixture-network-2026-q1/site-1/08-review/site-review.json",
+    "dot": "build_record_hash",
+    "value": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

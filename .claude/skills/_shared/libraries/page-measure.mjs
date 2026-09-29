@@ -124,7 +124,8 @@ const EXPR_ROOT_ABS = `JSON.stringify((() => {
   return out;
 })())`;
 
-// Pinned-surface cover check shared by the scrolled and anchor evals: an
+// Pinned-surface cover check shared by the scrolled and anchor evals (the
+// scrolled eval uses only the pinned lookup): an
 // element counts as covered when its in-viewport centre is hit-tested to the
 // pinned surface itself (rect intersection alone flags transit under a sticky
 // header, which the no-cover rule does not forbid).
@@ -168,13 +169,9 @@ const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
 const EXPR_SCROLLED_STATE = `JSON.stringify((() => {
   ${JS_PINNED_COVER}
   const pr = pinned ? pinned.getBoundingClientRect() : null;
-  const targets = [...document.querySelectorAll('h2[id], h3[id]')];
-  const focused = document.activeElement && document.activeElement !== document.body
-    ? [document.activeElement] : [];
   return {
     scroll_y: window.scrollY,
     pinned_visible: !!pr && pr.bottom > 0 && pr.top < window.innerHeight && pr.width > 0,
-    anchor_covered: targets.concat(focused).some(covered),
   };
 })())`;
 
@@ -345,12 +342,23 @@ async function activateTab(port, targetPrefix) {
   } catch {}
 }
 
-/** Open a tab on url and bring it to the front. Returns the target id. */
-export async function openPage(browser, url) {
+/** Open a blank tab and bring it to the front. Returns the target id. */
+export async function openBlankTab(browser) {
   const opened = await bcOk(browser.runtimeDir, ['open_tab', 'about:blank']);
   const target = opened.match(/Opened new tab: (\S+)/)[1];
   await activateTab(browser.port, target);
+  return target;
+}
+
+/** Navigate an open tab. Split from openPage so callers can set viewport first. */
+export async function navigateTab(browser, target, url) {
   await bcOk(browser.runtimeDir, ['navigate', target, url]);
+}
+
+/** Open a tab on url and bring it to the front. Returns the target id. */
+export async function openPage(browser, url) {
+  const target = await openBlankTab(browser);
+  await navigateTab(browser, target, url);
   return target;
 }
 
@@ -478,8 +486,8 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
 }
 
 /**
- * Scroll 1.5 viewports down at width and check the pinned surface still shows
- * and covers no anchor target or focused control. Returns scrolled fields.
+ * Scroll 1.5 viewports down at width and check the pinned surface still
+ * shows. Returns scrolled fields.
  */
 export async function captureScrolled(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);
@@ -499,11 +507,14 @@ export async function captureScrolled(browser, url, width, height, pngPath) {
  * arrival, not scrollIntoView). Returns anchor fields.
  */
 export async function captureAnchor(browser, url, anchorId, width, height, pngPath) {
-  // Initial navigation carries the fragment: a real anchor arrival
-  // (scroll-margin-top applies), not a synthetic scrollIntoView.
-  const target = await openPage(browser, url + '#' + anchorId);
+  // Viewport BEFORE fragment navigation: the anchor scroll (and its
+  // scroll-margin) must resolve at final layout. Navigating first and
+  // resizing after reflows content under a settled scroll position and
+  // misplaces the target under the sticky header (live-replay #18).
+  const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, width, height);
+    await navigateTab(browser, target, url + '#' + anchorId);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
