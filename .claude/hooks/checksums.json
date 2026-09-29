@@ -208,7 +208,7 @@
     "tests/git-ops.test.ts": "e70461384e8b889ccb10901e658547ad0e026626a3a109829ae34b5d9e34f650",
     "tests/dispatch-outcome.test.ts": "36f7603e693510490f6ce38559490b5b8e03b768e525d7ecbb28a07d7a1a0657",
     "tests/effort-evidence-reconcile.test.ts": "69b5637545165ada69f98956781c82697e608a0413fdccf11ae3d15e71cc5cbe",
-    "tests/effort-failures.test.ts": "a1c2488fed0e55fc1a2c32e5e7f43441b093918637b66de778ab283e930c3450",
+    "tests/effort-failures.test.ts": "575a8e38579e54953aae4690a9fab0829cc86155f68d1f9da92da96e70921f36",
     "tests/hook-state.test.ts": "c79e810933444980832c2aa73f10fea7052bc30756abb8afc42be10c6b6f8b63",
     "tests/hook-syntax.test.ts": "d51f0a98d8c55319b354f5f916ac935e4ac0afd97811fb77bbdf885e72a4d125",
     "tests/posttool-progression.test.ts": "071abc77f1ccb8fd75b57e24dd18df89171999fc87d74f77731e819d35ee567c",
