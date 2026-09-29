@@ -345,12 +345,23 @@ async function activateTab(port, targetPrefix) {
   } catch {}
 }
 
-/** Open a tab on url and bring it to the front. Returns the target id. */
-export async function openPage(browser, url) {
+/** Open a blank tab and bring it to the front. Returns the target id. */
+export async function openBlankTab(browser) {
   const opened = await bcOk(browser.runtimeDir, ['open_tab', 'about:blank']);
   const target = opened.match(/Opened new tab: (\S+)/)[1];
   await activateTab(browser.port, target);
+  return target;
+}
+
+/** Navigate an open tab. Split from openPage so callers can set viewport first. */
+export async function navigateTab(browser, target, url) {
   await bcOk(browser.runtimeDir, ['navigate', target, url]);
+}
+
+/** Open a tab on url and bring it to the front. Returns the target id. */
+export async function openPage(browser, url) {
+  const target = await openBlankTab(browser);
+  await navigateTab(browser, target, url);
   return target;
 }
 
@@ -499,11 +510,14 @@ export async function captureScrolled(browser, url, width, height, pngPath) {
  * arrival, not scrollIntoView). Returns anchor fields.
  */
 export async function captureAnchor(browser, url, anchorId, width, height, pngPath) {
-  // Initial navigation carries the fragment: a real anchor arrival
-  // (scroll-margin-top applies), not a synthetic scrollIntoView.
-  const target = await openPage(browser, url + '#' + anchorId);
+  // Viewport BEFORE fragment navigation: the anchor scroll (and its
+  // scroll-margin) must resolve at final layout. Navigating first and
+  // resizing after reflows content under a settled scroll position and
+  // misplaces the target under the sticky header (live-replay #18).
+  const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, width, height);
+    await navigateTab(browser, target, url + '#' + anchorId);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
