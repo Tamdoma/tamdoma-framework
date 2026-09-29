@@ -706,10 +706,18 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
 // ---------- cross-site sentence repeats ----------
 
 // Sentences are split on runs of . ! ? and …; the injected footer is stripped
-// like checkPage does so boilerplate link chrome never counts as prose.
+// like checkPage does so boilerplate link chrome never counts as prose. Links
+// and URLs go before the split: a URL contains the split punctuation, so it
+// fragments into fake sentences ("cabq") that match across sites. Inline
+// links and images keep their text; reference targets and bare URLs drop.
 export function aboutSentences(body: string): string[] {
   return body
     .replace(/<footer>[\s\S]*?<\/footer>/g, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
+    .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, ' ')
+    .replace(/<https?:\/\/[^>]*>/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
     .split(/[.!?…]+/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
