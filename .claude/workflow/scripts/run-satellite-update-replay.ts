@@ -76,6 +76,7 @@ export interface ReplayReceipt {
   criteria: CriterionRow[];
   status?: 'complete' | 'failed';
   failure?: { criterion: string; stage: string; detail: string };
+  final?: FinalRow[];
 }
 
 // Design "Checkpoints": the JSON file's exact shape. tree_hash /
@@ -132,6 +133,7 @@ export interface ReplayCtx {
   hosting: { config: string | null; label: string | null; hostname: string | null };
   sessions: SessionRecord[];
   gates: GateRecord[];
+  scriptEnv: 'offline' | 'live';
 }
 
 interface Stage { name: string; run(ctx: ReplayCtx): Promise<void> }
@@ -288,7 +290,7 @@ function spawnBun(ctx: ReplayCtx, argv: string[]): SpawnResult {
     cwd: ctx.consumer.root,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: scriptSpawnEnv(ctx.consumer, ctx.seam),
+    env: ctx.scriptEnv === 'live' ? liveSpawnEnv(process.env, ctx.consumer, ctx.seam) : scriptSpawnEnv(ctx.consumer, ctx.seam),
   });
   return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
@@ -2399,6 +2401,8 @@ const STAGES: Stage[] = [
   { name: 'reject-cycle-2', run: stageRejectCycle2 },
   { name: 'reconcile-deploys', run: stageReconcileDeploys },
   { name: 'final-checks', run: stageFinalChecks },
+  { name: 'live', run: stageLive },
+  { name: 'final-receipt', run: stageFinalReceipt },
 ];
 
 const STAGE_CRITERIA: Record<string, string> = {
@@ -2412,6 +2416,8 @@ const STAGE_CRITERIA: Record<string, string> = {
   'reject-cycle-2': 'AC7',
   'reconcile-deploys': 'AC8',
   'final-checks': 'AC1',
+  live: 'AC9',
+  'final-receipt': 'AC10',
 };
 
 // ---------------------------------------------------------------------------
@@ -2514,6 +2520,7 @@ async function main(): Promise<void> {
     hosting: state.hosting,
     sessions: [],
     gates: [],
+    scriptEnv: 'offline',
   };
 
   const startIndex = fromStage === null ? 0 : STAGES.findIndex((stage) => stage.name === fromStage);
@@ -2548,6 +2555,511 @@ async function main(): Promise<void> {
   console.log('evidence: ' + evidenceDir);
   console.log('receipt: ' + path.join(evidenceDir, 'receipt.json'));
   console.log('sessions: ' + ctx.sessions.length + ' gates: ' + ctx.gates.length);
+}
+
+// ---------------------------------------------------------------------------
+// Live step (AC9): a second one-site network on the operator's hostname,
+// real wrangler, no offline preload. Runs once per revision; skipped with a
+// recorded row when the hosting flags are absent.
+// ---------------------------------------------------------------------------
+
+const LIVE_DIR = 'live';
+const LIVE_NETWORK_SUFFIX = '-live';
+const LIVE_SITE_ID = 'site-1';
+const LIVE_RUN_FILE = 'live-run.json';
+const LIVE_SKIP_FILE = 'skip.json';
+const KILL_SHIM_REL = '.claude/workflow/scripts/fixtures/satellite-update-replay/wrangler-kill-shim';
+const LIVE_WRANGLER_CLI = '.claude/workflow/scripts/lib/satellite-live-wrangler.ts';
+const WRANGLER_VERSION_REL = '.claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt';
+const DEPLOY_PENDING_REL = path.join('09-deploy', 'deploy_pending.json');
+const PUBLISH_CADENCE_SKILL = 'admin-satellite-publish-cadence';
+const E2E_SCRIPT = 'test:e2e:satellite-update-replay';
+const RUN_SCRIPT = 'replay:satellite-update';
+const RUNBOOK_REL = '.claude/workspaces/seo/satellite-network/runbook.md';
+const EVIDENCE_ROOT_REL = '.temp/satellite-update-replay/';
+const MIN_EXPECTED_TEXT = 20;
+
+export type LiveHosting =
+  | { kind: 'skip' }
+  | { kind: 'live'; config: string; label: string; hostname: string };
+
+// All three flags run the live step, none skips it, a partial set fails AC9.
+export function liveHosting(flags: { config: string | null; label: string | null; hostname: string | null }): LiveHosting {
+  const given = [flags.config, flags.label, flags.hostname].filter((value) => value !== null).length;
+  if (given === 0) return { kind: 'skip' };
+  if (flags.config === null || flags.label === null || flags.hostname === null) {
+    fail('AC9', 'live step needs all of --hosting-config, --hosting-label and --hostname');
+  }
+  return { kind: 'live', config: flags.config, label: flags.label, hostname: flags.hostname };
+}
+
+export function pathWithout(pathValue: string, dir: string): string {
+  return pathValue.split(path.delimiter).filter((entry) => entry !== '' && path.resolve(entry) !== path.resolve(dir)).join(path.delimiter);
+}
+
+export function pathWithFirst(dir: string, pathValue: string): string {
+  return dir + path.delimiter + pathValue;
+}
+
+// Live script-spawn env: the seam bin_dir (wrangler + bun shims) leaves PATH
+// and BUN_OPTIONS keeps only the trap preload, so real wrangler and real
+// Cloudflare answer. Account values are never set here: deploy's readSecret
+// reads the hosting entry's names from the consumer .env that bun loads.
+export function liveSpawnEnv(base: Record<string, string | undefined>, consumer: ReplayConsumer, seam: OfflineCloudflare): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(base)) {
+    if (value !== undefined) env[key] = value;
+  }
+  for (const key of [OFFLINE_ACCOUNT_ENV, OFFLINE_TOKEN_ENV, 'SATELLITE_REPLAY_SEAM_PRELOAD']) delete env[key];
+  env.PATH = pathWithout(base.PATH ?? '', seam.bin_dir);
+  env.BUN_OPTIONS = consumer.trap_preload_flag;
+  return env;
+}
+
+type HostingEntry = NonNullable<NonNullable<SatelliteNetworkConfig['infrastructure']>['cf_hosting_pool']>[number];
+
+export function selectHostingEntry(config: SatelliteNetworkConfig, label: string): HostingEntry {
+  const entry = (config.infrastructure?.cf_hosting_pool ?? []).find((candidate) => candidate.cf_hosting_label === label);
+  if (entry === undefined) fail('AC9', 'no cf_hosting_pool entry labelled ' + label + ' in --hosting-config');
+  if (entry.account_id_env === '' || entry.api_token_env === '') {
+    fail('AC9', 'hosting entry ' + label + ' lacks account_id_env/api_token_env names');
+  }
+  return entry;
+}
+
+// The live network: the offline transform (every domain existing) renamed
+// to <fixture id>-live, cut to one site on the operator's hostname, with the
+// copied hosting entry as its only pool member.
+export function liveNetworkConfig(base: SatelliteNetworkConfig, entry: HostingEntry, hostname: string): SatelliteNetworkConfig {
+  const liveId = base.network_id + LIVE_NETWORK_SUFFIX;
+  const renamed = JSON.parse(JSON.stringify(base).replaceAll(base.network_id, liveId)) as SatelliteNetworkConfig;
+  const site = renamed.sites.find((candidate) => candidate.site_id === LIVE_SITE_ID);
+  if (site === undefined) fail('AC9', 'fixture config has no ' + LIVE_SITE_ID);
+  return {
+    ...renamed,
+    sites: [{ ...site, domain: { ...site.domain, mode: 'existing', preferred_name: hostname } }],
+    infrastructure: { ...(renamed.infrastructure ?? {}), cf_hosting_pool: [{ ...entry }] },
+  };
+}
+
+export interface PageHtml { route: string; html: string }
+
+// Raw text runs between tags, outside script/style, that the browser's
+// textContent reproduces verbatim (no entity, no whitespace run).
+function textRuns(html: string): string[] {
+  const body = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+  return [...body.matchAll(/>([^<]+)</g)]
+    .map((match) => match[1].trim())
+    .filter((run) => run.length >= MIN_EXPECTED_TEXT && !run.includes('&') && !/\s{2,}|[\n\t]/.test(run));
+}
+
+// The refreshed page for the E2E contract: the first changed route whose
+// new text includes a run absent from the pre-cycle page; the longest such
+// run is the expected text.
+export function refreshedPageContract(hostname: string, before: PageHtml[], after: PageHtml[]): { live_url: string; expected_text: string } {
+  const beforeByRoute = new Map(before.map((page) => [page.route, page.html]));
+  for (const page of [...after].sort((a, b) => a.route.localeCompare(b.route))) {
+    const old = beforeByRoute.get(page.route);
+    if (old === page.html) continue;
+    const fresh = textRuns(page.html).filter((run) => old === undefined || !old.includes(run));
+    if (fresh.length === 0) continue;
+    const expected = fresh.reduce((longest, run) => (run.length > longest.length ? run : longest));
+    return { live_url: 'https://' + hostname + page.route, expected_text: expected };
+  }
+  fail('AC9', 'the live cycle changed no page text on ' + hostname);
+}
+
+async function readDistPages(siteRoot: string): Promise<PageHtml[]> {
+  const dist = path.join(siteRoot, '07-build', 'dist');
+  const files = (await listFiles(dist, [])).filter((file) => file.endsWith('.html'));
+  return files.map((file) => ({ route: distRoute(dist, file), html: fs.readFileSync(file, 'utf8') }));
+}
+
+// Session env is process.env (launchSkillSession inherits it): the given
+// PATH applies for the scoped call and the previous PATH returns after.
+async function withSessionPath<T>(pathValue: string, run: () => Promise<T>): Promise<T> {
+  const saved = process.env.PATH;
+  process.env.PATH = pathValue;
+  try {
+    return await run();
+  } finally {
+    process.env.PATH = saved;
+  }
+}
+
+// A live-network failure from reused drive code names AC9, not the
+// offline criterion it was written for.
+async function asLive(run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof ReplayFailure) fail('AC9', error.message);
+    throw error;
+  }
+}
+
+interface LiveWrangler { args: string[]; code: number; stdout: string; stderr: string }
+
+// Real wrangler through deploy's account path (see satellite-live-wrangler.ts);
+// ctx.scriptEnv is 'live', so no seam preload or seam PATH applies.
+function liveWrangler(ctx: ReplayCtx, label: string, args: string[]): LiveWrangler {
+  const result = spawnBun(ctx, [LIVE_WRANGLER_CLI, ctx.configPath, label, ...args]);
+  return { args, code: result.code, stdout: result.stdout, stderr: result.stderr };
+}
+
+interface DeployHistory { versions: unknown; deployments: unknown }
+
+function deployHistory(ctx: ReplayCtx, label: string, worker: string): DeployHistory {
+  const versions = liveWrangler(ctx, label, ['versions', 'list', '--name', worker, '--json']);
+  const deployments = liveWrangler(ctx, label, ['deployments', 'list', '--name', worker, '--json']);
+  for (const run of [versions, deployments]) {
+    if (run.code !== 0) fail('AC9', 'wrangler ' + run.args.join(' ') + ' exited ' + run.code + ': ' + run.stderr.slice(0, 800));
+  }
+  return { versions: JSON.parse(versions.stdout) as unknown, deployments: JSON.parse(deployments.stdout) as unknown };
+}
+
+function sameJson(left: unknown, right: unknown): boolean {
+  return stableJsonForHash(left as never) === stableJsonForHash(right as never);
+}
+
+// One cycle on the live network through the operator entry points: the
+// cadence command, then satellite-network-v2 entered exactly as its receipt
+// prints, driven to the human gate, approved by the real script, adopted,
+// then deployed twice: once with the kill shim first on PATH, once plain.
+async function runLiveCycle(
+  ctx: ReplayCtx,
+  hosting: { label: string; worker: string },
+  livePath: string,
+): Promise<{ before_kill: DeployHistory; after_kill: DeployHistory; after_rerun: DeployHistory }> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const cyclesBefore = ((readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? []).length;
+  await launchSkill(ctx, PUBLISH_CADENCE_SKILL, '');
+  releaseLease(ctx);
+  const cycles = (readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const opened = cycles.length > cyclesBefore ? cycles[cycles.length - 1] : null;
+  if (opened === null || !opened.sites.some((site) => site.state === 'open')) {
+    fail('AC9', 'publish cadence opened no cycle with an open site on ' + ctx.networkId);
+  }
+  enterBlueprint(ctx);
+  runInit(ctx, paths);
+  advanceOrdinary(ctx, 'foundation-init', 'network-research');
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'network-research',
+    skill: RESEARCH_SKILL,
+    handoffId: 'replay-live-network-research',
+    objective: 'Replay the recorded search outputs already in output_path through the finalize subroutines for network ' + ctx.networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs and write the execution log. Do not run WebSearch.',
+    inputs: {
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      output_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
+      min_providers: 8,
+      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
+    },
+    verifiedInputs: ['network_config_path', 'output_path'],
+    outputs: {
+      deliverable_dir: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
+      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-replay-live-network-research.md')),
+    },
+    nextPhase: 'network-plan',
+  });
+  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+  advanceOrdinary(ctx, 'network-plan', 'content-prep');
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'content-prep',
+    skill: PREP_SKILL,
+    handoffId: 'replay-live-content-prep',
+    objective: 'Run the prep route for network ' + ctx.networkId + ': prepare-briefs.ts, then one chrome.json per affected site.',
+    inputs: {
+      mode: 'prep',
+      network_id: ctx.networkId,
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      network_root: paths.networkOut,
+      providers_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
+      banned_token_path: '/' + BANNED_TOKEN_REL,
+      universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
+    },
+    verifiedInputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
+    outputs: {
+      deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
+      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-replay-live-content-prep.md')),
+    },
+    nextPhase: 'content-writing',
+  });
+  await runBatchPhase(ctx, paths, 'content-writing', path.join(paths.controlRoot, 'content-handoffs', 'round-1'), paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
+  runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
+  advanceOrdinary(ctx, 'content-finalize', 'content-verify');
+  const reviewDir = path.join(paths.controlRoot, 'content-verify');
+  const contentGate = runGatePhase(ctx, paths, {
+    networkId: ctx.networkId,
+    phaseName: 'content-verify',
+    gateSkill: CONTENT_GATE_SKILL,
+    gateScript: VERIFY_SCRIPT,
+    gateId: 'content-verify-gate-live',
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: null,
+    receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-live.json'),
+    receiptLogRel: repoRel(ctx.consumer.root, path.join(reviewDir, 'content-verify-gate-live.log.json')),
+  });
+  if (contentGate.repairUnitIds.length !== 0) fail('AC9', 'live content-verify returned repairs: ' + JSON.stringify(contentGate.repairUnitIds));
+  ctx.gates.push(gateReceipt(contentGate, true));
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
+  runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
+  advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
+  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
+  const auditEvidenceDir = await writeAuditEvidence(ctx, paths);
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
+  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--audit-evidence-dir', auditEvidenceDir], 'network-build');
+  advanceOrdinary(ctx, 'network-build', 'review-prep');
+  runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
+  advanceOrdinary(ctx, 'review-prep', 'network-rendered-review');
+  await runBatchPhase(ctx, paths, 'network-rendered-review', path.join(paths.artifactRoot, '08-review', 'handoffs'), paths.networkOut + '/' + REVIEW_MANIFEST, 'network-review-verify');
+  const reviewGate = runGatePhase(ctx, paths, {
+    networkId: ctx.networkId,
+    phaseName: 'network-review-verify',
+    gateSkill: REVIEW_GATE_SKILL,
+    gateScript: REVIEW_VERIFY_SCRIPT,
+    gateId: 'network-review-verify-gate-live',
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-live.log.json')),
+    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-live.json'),
+    receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-live.log.json')),
+  });
+  if (reviewGate.repairUnitIds.length !== 0) fail('AC9', 'live network-review-verify returned repairs: ' + JSON.stringify(reviewGate.repairUnitIds));
+  ctx.gates.push(gateReceipt(reviewGate, true));
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(ctx, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, 'network-human-gate');
+  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+  runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'per-site-domain-purchase',
+    skill: PURCHASE_SKILL,
+    handoffId: 'replay-live-domain-purchase',
+    objective: 'Run the per-network route for network ' + ctx.networkId + ': the site carries an existing-mode domain, so adopt it through prep/adopt-existing-zone (no registration POST, no spend).',
+    inputs: {
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+    },
+    verifiedInputs: ['network_config_path', 'ledger_path'],
+    outputs: { log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase-live.log.json')) },
+    nextPhase: 'network-deploy',
+  });
+
+  const deployPhase = (attempt: string): Parameters<typeof runSessionPhase>[2] => ({
+    phaseName: 'network-deploy',
+    skill: DEPLOY_SKILL,
+    handoffId: 'replay-live-network-deploy-' + attempt,
+    objective: 'Run deploy_mode satellite-network for network ' + ctx.networkId + ': scripts/run-network.ts reconciles pending attempts, then deploys each domain-ready affected site and renders the final STATUS. Run it once; do not retry a failed run.',
+    inputs: {
+      deploy_mode: 'satellite-network',
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+      network_root: paths.networkOut,
+    },
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
+    outputs: { log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'network-deploy-live-' + attempt + '.log.json')) },
+    nextPhase: null,
+  });
+  const pendingPath = path.join(paths.artifactRoot, LIVE_SITE_ID, DEPLOY_PENDING_REL);
+  const beforeKill = deployHistory(ctx, hosting.label, hosting.worker);
+
+  // Forced failure after activation: U1's kill shim is the PATH-first
+  // wrangler for this one session and kills run-network once the real
+  // `versions deploy` returns 0. chmod 0755 after copy: PATH-spawned shims
+  // fail EACCES without it.
+  const shimDir = path.join(ctx.evidenceDir, 'kill-shim-bin');
+  fs.mkdirSync(shimDir, { recursive: true });
+  fs.copyFileSync(path.join(ctx.consumer.root, KILL_SHIM_REL), path.join(shimDir, 'wrangler'));
+  fs.chmodSync(path.join(shimDir, 'wrangler'), 0o755);
+  await withSessionPath(pathWithFirst(shimDir, livePath), () => runSessionPhase(ctx, paths, deployPhase('killed')));
+  if (!fs.existsSync(pendingPath)) fail('AC9', 'kill-shim run left no ' + DEPLOY_PENDING_REL + ' (failure did not land after activation)');
+  const afterKill = deployHistory(ctx, hosting.label, hosting.worker);
+  if (sameJson(beforeKill.deployments, afterKill.deployments)) fail('AC9', 'kill-shim run activated no deployment on ' + hosting.worker);
+
+  await runSessionPhase(ctx, paths, deployPhase('rerun'));
+  if (fs.existsSync(pendingPath)) fail('AC9', 'rerun left ' + DEPLOY_PENDING_REL + ' unreconciled');
+  const afterRerun = deployHistory(ctx, hosting.label, hosting.worker);
+  if (!sameJson(afterKill.versions, afterRerun.versions)) fail('AC9', 'rerun uploaded a second version to ' + hosting.worker);
+  if (!sameJson(afterKill.deployments, afterRerun.deployments)) fail('AC9', 'rerun created a second deployment on ' + hosting.worker);
+  const entry = ledgerSiteEntry(readLedger(paths), LIVE_SITE_ID);
+  if (entry?.current_state !== 'live') fail('AC9', LIVE_SITE_ID + ' is not live after the rerun (state ' + String(entry?.current_state) + ')');
+  return { before_kill: beforeKill, after_kill: afterKill, after_rerun: afterRerun };
+}
+
+async function stageLive(ctx: ReplayCtx): Promise<void> {
+  const liveDir = path.join(ctx.evidenceDir, LIVE_DIR);
+  const hosting = liveHosting(ctx.hosting);
+  if (hosting.kind === 'skip') {
+    writeJson(path.join(liveDir, LIVE_SKIP_FILE), { skipped: true, reason: 'no --hosting-config/--hosting-label/--hostname', revision: ctx.consumer.revision });
+    addCriterion(ctx.receipt, 'AC9', 'SKIPPED: live step needs --hosting-config/--hosting-label/--hostname; ' + LIVE_DIR + '/' + LIVE_SKIP_FILE);
+    return;
+  }
+  const runFile = path.join(liveDir, LIVE_RUN_FILE);
+  if (fs.existsSync(runFile)) {
+    const prior = JSON.parse(fs.readFileSync(runFile, 'utf8')) as { revision: string; status: string };
+    if (prior.revision === ctx.consumer.revision && prior.status === 'complete') {
+      addCriterion(ctx.receipt, 'AC9', 'live step already complete for this revision; ' + LIVE_DIR + '/' + LIVE_RUN_FILE);
+      return;
+    }
+  }
+
+  const livePath = pathWithout(process.env.PATH ?? '', ctx.seam.bin_dir);
+  const hostingConfig = JSON.parse(fs.readFileSync(path.resolve(hosting.config), 'utf8')) as SatelliteNetworkConfig;
+  const liveConfig = liveNetworkConfig(transformedFixtureConfig(), selectHostingEntry(hostingConfig, hosting.label), hosting.hostname);
+  const worker = offlineWorld(liveConfig).workers[0].name;
+
+  const required = fs.readFileSync(path.join(ctx.consumer.root, WRANGLER_VERSION_REL), 'utf8').trim();
+  const version = Bun.spawnSync(['wrangler', '--version'], { env: { PATH: livePath }, stdout: 'pipe', stderr: 'pipe' });
+  const reported = version.stdout.toString();
+  if (version.exitCode !== 0 || !reported.includes(required)) {
+    fail('AC9', 'real wrangler ' + required + ' not on the live PATH (exit ' + String(version.exitCode) + ': ' + reported.trim().slice(0, 200) + ')');
+  }
+
+  const seeded = await seedFixtureNetwork(ctx.consumer, liveConfig);
+  writeJson(path.join(liveDir, 'seeded-config.json'), liveConfig);
+  const live: ReplayCtx = {
+    ...ctx,
+    evidenceDir: liveDir,
+    receipt: { gate_authorization: ctx.receipt.gate_authorization, criteria: [] },
+    networkId: seeded.network_id,
+    configPath: seeded.config_path,
+    scriptEnv: 'live',
+  };
+  const record: Record<string, unknown> = {
+    revision: ctx.consumer.revision,
+    network_id: seeded.network_id,
+    hostname: hosting.hostname,
+    worker,
+    wrangler_version: required,
+    status: 'running',
+  };
+  const siteRoot = path.join(consumerPaths(ctx.consumer.root, seeded.network_id).artifactRoot, LIVE_SITE_ID);
+  let body: 'complete' | 'failed' = 'failed';
+  try {
+    await withSessionPath(livePath, () => asLive(async () => {
+      await stageFirstBuild(live);
+      const before = await readDistPages(siteRoot);
+      record.history = await runLiveCycle(live, { label: hosting.label, worker }, livePath);
+      const contract = refreshedPageContract(hosting.hostname, before, await readDistPages(siteRoot));
+      const pageJson = path.join(liveDir, 'page.json');
+      writeJson(pageJson, contract);
+      record.page = contract;
+      const e2e = runNpm(live, ['run', E2E_SCRIPT], {
+        SATELLITE_UPDATE_REPLAY_EVIDENCE_DIR: liveDir,
+        SATELLITE_UPDATE_REPLAY_PAGE_JSON: pageJson,
+      });
+      writeText(path.join(liveDir, 'e2e.log'), e2e.stdout + '\n' + e2e.stderr);
+      record.e2e_exit = e2e.code;
+      if (e2e.code !== 0) fail('AC9', E2E_SCRIPT + ' exited ' + e2e.code + '; see ' + LIVE_DIR + '/e2e.log');
+      const traceRoot = path.join(liveDir, 'e2e');
+      const traces = fs.existsSync(traceRoot)
+        ? (await listFiles(traceRoot, [])).filter((file) => path.basename(file) === 'trace.zip')
+        : [];
+      if (traces.length === 0) fail('AC9', 'no Playwright trace.zip under ' + LIVE_DIR + '/e2e');
+      record.traces = traces.map((file) => path.relative(ctx.evidenceDir, file));
+    }));
+    body = 'complete';
+  } finally {
+    // Cleanup runs whether or not the body passed; the zone stays the operator's.
+    const cleanup = liveWrangler(live, hosting.label, ['delete', '--name', worker]);
+    writeJson(path.join(liveDir, 'wrangler-delete.json'), cleanup);
+    record.cleanup_exit = cleanup.code;
+    record.status = body === 'complete' && cleanup.code === 0 ? 'complete' : 'failed';
+    writeJson(runFile, record);
+    if (cleanup.code !== 0) fail('AC9', 'wrangler delete --name ' + worker + ' exited ' + cleanup.code + '; see ' + LIVE_DIR + '/wrangler-delete.json');
+  }
+  addCriterion(ctx.receipt, 'AC9', 'live step on ' + hosting.hostname + ' (worker ' + worker + '): publish, cycle, kill-shim rerun with no second upload/deploy, E2E passed with trace, Worker deleted; ' + LIVE_DIR + '/' + LIVE_RUN_FILE);
+}
+
+// ---------------------------------------------------------------------------
+// Final receipt (AC10): every criterion AC1-AC11 with its evidence files.
+// AC4-AC8 name the files the cycle/reject/reconcile stages write.
+// ---------------------------------------------------------------------------
+
+export const FINAL_CRITERIA = ['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'AC6', 'AC7', 'AC8', 'AC9', 'AC10', 'AC11'];
+
+const RECEIPT_FILE = 'receipt.json';
+
+export const CRITERION_EVIDENCE: Record<string, string[]> = {
+  AC1: ['seeded-config.json', 'checkpoints/before-first-build.json', 'checkpoints/after-first-build.json'],
+  AC2: [RECEIPT_FILE],
+  AC3: ['checkpoints/before-mark-handoff.json', 'checkpoints/after-mark-handoff.json'],
+  AC4: ['checkpoints/before-cycle-1-cadence.json', 'checkpoints/after-cycle-1-cadence.json'],
+  AC5: ['checkpoints/before-cycle-2-cadence.json', 'checkpoints/after-cycle-2-cadence.json'],
+  AC6: ['renderer-stability.json'],
+  AC7: ['checkpoints/before-reject.json', 'checkpoints/after-reject.json'],
+  AC8: ['reconcile/offline-deploy-history.json'],
+  AC9: [LIVE_DIR + '/' + LIVE_RUN_FILE, LIVE_DIR + '/page.json', LIVE_DIR + '/wrangler-delete.json'],
+  AC10: ['revision.json', RECEIPT_FILE],
+  AC11: ['ac11-typecheck.log', 'ac11-verify.log'],
+};
+
+export interface FinalRow { criterion: string; status: 'pass' | 'skipped'; evidence: string[] }
+
+// Each criterion needs a passing stage row and every evidence file present
+// (receipt.json is the file being written). The first gap is returned so
+// the run exits naming that criterion.
+export function finalReceiptRows(
+  receipt: ReplayReceipt,
+  exists: (rel: string) => boolean,
+): { rows: FinalRow[]; failure: { criterion: string; detail: string } | null } {
+  const rows: FinalRow[] = [];
+  for (const criterion of FINAL_CRITERIA) {
+    const stageRows = receipt.criteria.filter((row) => row.criterion === criterion && !row.evidence.startsWith('FAILED'));
+    if (stageRows.length === 0) return { rows, failure: { criterion, detail: 'no stage recorded a passing check' } };
+    const skipped = stageRows.every((row) => row.evidence.startsWith('SKIPPED'));
+    const evidence = skipped ? [LIVE_DIR + '/' + LIVE_SKIP_FILE] : CRITERION_EVIDENCE[criterion];
+    const missing = evidence.filter((rel) => rel !== RECEIPT_FILE && !exists(rel));
+    if (missing.length > 0) return { rows, failure: { criterion, detail: 'evidence missing: ' + missing.join(', ') } };
+    rows.push({ criterion, status: skipped ? 'skipped' : 'pass', evidence });
+  }
+  return { rows, failure: null };
+}
+
+// AC10: the run's revision is the committed HEAD the consumer was built
+// from, tracked source is still clean, and the run command plus evidence
+// location were committed at that revision.
+function assertRevision(ctx: ReplayCtx): void {
+  const head = runGit(['rev-parse', 'HEAD'], ROOT);
+  if (head !== ctx.consumer.revision || head !== ctx.receipt.gate_authorization.revision) {
+    fail('AC10', 'HEAD ' + head + ' differs from the built revision ' + ctx.consumer.revision);
+  }
+  const dirty = runGit(['status', '--porcelain', '--untracked-files=no'], ROOT);
+  if (dirty !== '') fail('AC10', 'tracked source changed after the run was built: ' + dirty.split('\n').join('; '));
+  const pkg = runGit(['show', head + ':package.json'], ROOT);
+  const runbook = runGit(['show', head + ':' + RUNBOOK_REL], ROOT);
+  const missing = [
+    pkg.includes('"' + RUN_SCRIPT + '"') ? null : 'package.json ' + RUN_SCRIPT,
+    pkg.includes('"' + E2E_SCRIPT + '"') ? null : 'package.json ' + E2E_SCRIPT,
+    runbook.includes(RUN_SCRIPT) ? null : 'runbook run command',
+    runbook.includes(EVIDENCE_ROOT_REL) ? null : 'runbook evidence location',
+  ].filter((item): item is string => item !== null);
+  if (missing.length > 0) fail('AC10', 'not committed at ' + head + ': ' + missing.join(', '));
+  writeJson(path.join(ctx.evidenceDir, 'revision.json'), { revision: head, clean: true, run_script: RUN_SCRIPT, e2e_script: E2E_SCRIPT, runbook: RUNBOOK_REL });
+}
+
+function runAc11(ctx: ReplayCtx, script: string, logName: string): void {
+  const result = Bun.spawnSync(['bun', 'run', script], {
+    cwd: ROOT,
+    env: { ...process.env, PATH: pathWithout(process.env.PATH ?? '', ctx.seam.bin_dir) },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  writeText(path.join(ctx.evidenceDir, logName), result.stdout.toString() + '\n' + result.stderr.toString());
+  if (result.exitCode !== 0) fail('AC11', 'bun run ' + script + ' exited ' + String(result.exitCode) + '; see ' + logName);
+}
+
+async function stageFinalReceipt(ctx: ReplayCtx): Promise<void> {
+  assertRevision(ctx);
+  addCriterion(ctx.receipt, 'AC10', 'revision.json: HEAD equals the built revision; run command and evidence location committed');
+  runAc11(ctx, 'hooks:typecheck', 'ac11-typecheck.log');
+  runAc11(ctx, 'hooks:verify', 'ac11-verify.log');
+  addCriterion(ctx.receipt, 'AC11', 'hooks:typecheck and hooks:verify exit 0; ac11-typecheck.log, ac11-verify.log');
+  const final = finalReceiptRows(ctx.receipt, (rel) => fs.existsSync(path.join(ctx.evidenceDir, rel)));
+  ctx.receipt.final = final.rows;
+  if (final.failure !== null) fail(final.failure.criterion, 'final receipt: ' + final.failure.detail);
+  ctx.receipt.status = 'complete';
 }
 
 if (import.meta.main) {

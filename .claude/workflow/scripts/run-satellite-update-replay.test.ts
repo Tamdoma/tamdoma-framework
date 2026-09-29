@@ -252,3 +252,166 @@ describe('compareCheckpoints operation', () => {
     expect(compareCheckpoints(before, after, 'operation')).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Live step (AC9) and final receipt (AC10): pure helpers only; no wrangler,
+// no Cloudflare, no consumer.
+// ---------------------------------------------------------------------------
+
+import * as path from 'path';
+import {
+  CRITERION_EVIDENCE,
+  FINAL_CRITERIA,
+  ReplayFailure,
+  finalReceiptRows,
+  liveHosting,
+  liveNetworkConfig,
+  liveSpawnEnv,
+  pathWithFirst,
+  refreshedPageContract,
+  selectHostingEntry,
+  type ReplayReceipt,
+} from './run-satellite-update-replay';
+import type { ReplayConsumer } from './lib/satellite-replay-consumer';
+import type { OfflineCloudflare } from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
+import type { SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+
+const seam: OfflineCloudflare = {
+  bin_dir: '/seam/bin',
+  preload_path: '/seam/preload.ts',
+  calls_path: '/seam/calls.jsonl',
+  state_path: '/seam/state.json',
+  controls_path: '/seam/controls.json',
+};
+
+const consumer = { trap_preload_flag: '--preload=/consumer/trap.ts' } as ReplayConsumer;
+
+const criterionOf = (run: () => unknown): string => {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof ReplayFailure) return error.criterion;
+    throw error;
+  }
+  return 'none';
+};
+
+describe('live env', () => {
+  test('drops the seam bin_dir and seam preload, keeps the trap preload', () => {
+    const env = liveSpawnEnv({
+      PATH: ['/seam/bin', '/usr/bin', '/seam/bin/'].join(path.delimiter),
+      BUN_OPTIONS: '--preload=/consumer/trap.ts --preload=/seam/preload.ts',
+      SATELLITE_REPLAY_SEAM_PRELOAD: '/seam/preload.ts',
+      SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID: 'offline',
+      SATELLITE_REPLAY_OFFLINE_API_TOKEN: 'offline-token',
+      HOME: '/home/op',
+    }, consumer, seam);
+    expect(env.PATH).toBe('/usr/bin');
+    expect(env.BUN_OPTIONS).toBe('--preload=/consumer/trap.ts');
+    expect(env.BUN_OPTIONS.includes(seam.preload_path)).toBe(false);
+    expect(env.SATELLITE_REPLAY_SEAM_PRELOAD).toBeUndefined();
+    expect(env.SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID).toBeUndefined();
+    expect(env.SATELLITE_REPLAY_OFFLINE_API_TOKEN).toBeUndefined();
+    expect(env.HOME).toBe('/home/op');
+  });
+
+  test('kill shim dir goes first on PATH', () => {
+    expect(pathWithFirst('/shim', '/usr/bin').split(path.delimiter)[0]).toBe('/shim');
+  });
+});
+
+describe('live hosting flags', () => {
+  test('no flags skips the live step', () => {
+    expect(liveHosting({ config: null, label: null, hostname: null })).toEqual({ kind: 'skip' });
+  });
+
+  test('all flags run it', () => {
+    expect(liveHosting({ config: 'h.json', label: 'a', hostname: 'z.example' }).kind).toBe('live');
+  });
+
+  test('a partial set fails AC9', () => {
+    expect(criterionOf(() => liveHosting({ config: 'h.json', label: null, hostname: 'z.example' }))).toBe('AC9');
+  });
+});
+
+const baseConfig = (): SatelliteNetworkConfig => ({
+  network_id: 'fixture-net',
+  infrastructure: { cf_hosting_pool: [] },
+  page_inventory_path_pattern: 'seo/satellite-network/fixture-net/<site_id>/09-maintenance/page-inventory.json',
+  sites: [
+    { site_id: 'site-1', domain: { mode: 'existing', preferred_name: 'one.example' } },
+    { site_id: 'site-2', domain: { mode: 'existing', preferred_name: 'two.example' } },
+  ],
+} as unknown as SatelliteNetworkConfig);
+
+const entry = { cf_hosting_label: 'cf-a', account_id: 'acct', account_id_env: 'CF_A_ACCOUNT_ID', api_token_env: 'CF_A_API_TOKEN' };
+
+describe('live network config', () => {
+  test('selects the labelled hosting entry and fails AC9 on an unknown label', () => {
+    const hosting = { ...baseConfig(), infrastructure: { cf_hosting_pool: [entry] } } as unknown as SatelliteNetworkConfig;
+    expect(selectHostingEntry(hosting, 'cf-a')).toEqual(entry);
+    expect(criterionOf(() => selectHostingEntry(hosting, 'cf-b'))).toBe('AC9');
+  });
+
+  test('one site on the hostname, mode existing, copied entry, renamed network', () => {
+    const live = liveNetworkConfig(baseConfig(), entry, 'live.example.com');
+    expect(live.network_id).toBe('fixture-net-live');
+    expect(live.sites.map((site) => site.site_id)).toEqual(['site-1']);
+    expect(live.sites[0].domain).toEqual({ mode: 'existing', preferred_name: 'live.example.com' });
+    expect(live.infrastructure?.cf_hosting_pool).toEqual([entry]);
+    expect(String(live.page_inventory_path_pattern)).toContain('/fixture-net-live/');
+  });
+});
+
+describe('refreshed page contract', () => {
+  const old = '<html><body><h1>Drain repair in Tucson</h1><p>Old paragraph about water heaters here.</p></body></html>';
+  test('picks the changed route and its longest new text run', () => {
+    const contract = refreshedPageContract('live.example.com',
+      [{ route: '/', html: '<p>Home page stays exactly the same.</p>' }, { route: '/drains', html: old }],
+      [
+        { route: '/', html: '<p>Home page stays exactly the same.</p>' },
+        { route: '/drains', html: old.replace('Old paragraph about water heaters here.', 'Refreshed guidance on clearing a slow kitchen drain.') },
+      ]);
+    expect(contract).toEqual({ live_url: 'https://live.example.com/drains', expected_text: 'Refreshed guidance on clearing a slow kitchen drain.' });
+  });
+
+  test('skips entity and multi-line runs, and fails AC9 when nothing changed', () => {
+    const pages = [{ route: '/', html: '<p>Same text on every build of the page.</p>' }];
+    expect(criterionOf(() => refreshedPageContract('h.example', pages, pages))).toBe('AC9');
+    const onlyEntity = [{ route: '/', html: '<p>Pipes &amp; drains were refreshed today.</p>' }];
+    expect(criterionOf(() => refreshedPageContract('h.example', pages, onlyEntity))).toBe('AC9');
+  });
+});
+
+describe('final receipt', () => {
+  const receiptWith = (rows: { criterion: string; evidence: string }[]): ReplayReceipt => ({
+    gate_authorization: { kind: 'operator_launched_test_run', started_at: '2026-09-29T00:00:00Z', revision: 'rev' },
+    criteria: rows,
+  });
+  const allRows = FINAL_CRITERIA.map((criterion) => ({ criterion, evidence: 'ok' }));
+
+  test('lists AC1-AC11 with evidence when every check and file is present', () => {
+    const result = finalReceiptRows(receiptWith(allRows), () => true);
+    expect(result.failure).toBeNull();
+    expect(result.rows.map((row) => row.criterion)).toEqual(['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'AC6', 'AC7', 'AC8', 'AC9', 'AC10', 'AC11']);
+    expect(result.rows.every((row) => row.evidence.length > 0)).toBe(true);
+  });
+
+  test('a missing evidence file fails naming its criterion', () => {
+    const missing = CRITERION_EVIDENCE.AC6[0];
+    const result = finalReceiptRows(receiptWith(allRows), (rel) => rel !== missing);
+    expect(result.failure?.criterion).toBe('AC6');
+  });
+
+  test('a criterion with only a FAILED row fails naming it', () => {
+    const rows = allRows.map((row) => (row.criterion === 'AC4' ? { criterion: 'AC4', evidence: 'FAILED stage=x: y' } : row));
+    expect(finalReceiptRows(receiptWith(rows), () => true).failure?.criterion).toBe('AC4');
+  });
+
+  test('a skipped live step is recorded as skipped with the skip file', () => {
+    const rows = allRows.map((row) => (row.criterion === 'AC9' ? { criterion: 'AC9', evidence: 'SKIPPED: no flags' } : row));
+    const result = finalReceiptRows(receiptWith(rows), (rel) => !rel.startsWith('live/live-run'));
+    expect(result.failure).toBeNull();
+    expect(result.rows.find((row) => row.criterion === 'AC9')).toEqual({ criterion: 'AC9', status: 'skipped', evidence: ['live/skip.json'] });
+  });
+});
