@@ -2,7 +2,7 @@
  * site-nav end-to-end (plan D11, brief criterion 8): six affected sites
  * covering all three header variants and both pinned behaviours, plus one
  * read-only peer (recorded static + sheet chrome-plan). The child runner uses
- * the real U1 planner, the real frozen 1.4.0 bundle, the real U4 capture on
+ * the real U1 planner, the real frozen CURRENT_RENDERER bundle, the real U4 capture on
  * headless Chromium, Playwright interaction asserts, and the real U5
  * rendered-review gate; both named negatives close the run.
  *

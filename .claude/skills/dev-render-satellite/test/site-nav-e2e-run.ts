@@ -4,7 +4,7 @@
  * seven-site fixture network (six affected + one read-only peer) through the
  * real upstream producers, runs the real U1 planner twice (all-affected, then
  * six-affected with the peer's recorded static+sheet plan reserving seats),
- * renders through the real frozen 1.4.0 bundle, captures through the real U4
+ * renders through the real frozen CURRENT_RENDERER bundle, captures through the real U4
  * capture on headless Chromium (browser-core), drives Playwright Chromium for
  * the interaction asserts (headless, trace on, video off), then runs the real
  * U5 rendered-review gate. Both named negatives close the run. Writes
@@ -42,6 +42,12 @@ const FIXTURE_DIR = join(HERE, "fixtures", "site-nav");
 const AFFECTED = ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6"];
 const PEER = "site-7";
 const ALL_SITES = [...AFFECTED, PEER];
+/** Running renderer version from modules.json (bump-proof). */
+const CURRENT_RENDERER = (
+  JSON.parse(
+    readFileSync(join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"), "utf8"),
+  ) as { renderer_version: string }
+).renderer_version;
 
 const runRoot = resolve(process.argv[2] ?? mkdtempSync(join(tmpdir(), "site-nav-e2e-")));
 
@@ -77,7 +83,7 @@ linkOrSandboxClaude(ctx, REPO, null);
 const config = readJson<Record<string, unknown>>(join(REPO, FIXTURE_REL, "control", "satellite-network-config.json"));
 const extraSites = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "extra-sites.json"));
 (config.sites as Array<Record<string, unknown>>).push(...extraSites);
-// Honest-header sizing (lane 1.4.0): nav labels sit at the 22-char cap and
+// Honest-header sizing (CURRENT_RENDERER): nav labels sit at the 22-char cap and
 // items are nowrap + no-shrink, so a site whose section-root count exceeds its
 // header row overflows for real. This key has no code path of its own; it only
 // feeds configHash and thereby reseeds the seeded persona and sitemap draws.
@@ -335,7 +341,7 @@ ALL_SITES.forEach((siteId, index) => {
   writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
-    renderer_version: "1.4.0",
+    renderer_version: CURRENT_RENDERER,
     source: "fixture",
     slots: {
       header_nav: HEADER_VARIANTS[index % HEADER_VARIANTS.length],
