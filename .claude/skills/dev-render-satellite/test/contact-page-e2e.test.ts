@@ -15,6 +15,7 @@ import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan'
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { treeHash } from '../../_shared/libraries/tree-hash';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import {
   AFFECTED,
   ASSEMBLE,
@@ -58,6 +59,7 @@ function ensureRunRoot(): string {
     for (const name of ['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'AUDIT_SATELLITE_LIGHTHOUSE_VERSION', 'AUDIT_SATELLITE_EXIFTOOL_VERSION']) savedEnv[name] = process.env[name];
     process.env.CLAUDE_PROJECT_DIR = runRoot;
     process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
+    resetRepoRootCache();
     process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
     process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
   }
