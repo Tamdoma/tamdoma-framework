@@ -1,0 +1,32 @@
+slug: effort-failure-heal
+phase: implement
+created: 2026-09-29
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#104"
+busy_since: 
+  B: 2026-09-29T10:23:44.949Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t7E
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/effort-failure-heal
+pane: 
+  A: wA:pEH
+  B: wA:pEJ
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-effort-failure-heal--/2026-09-29T10-19-33-098Z_01a0ecad-436a-7041-9ebb-6b632794d3c2.jsonl
+prompted_at: 
+  B: 2026-09-29T10:23:44.949Z
+delivery_error: 
+  {}

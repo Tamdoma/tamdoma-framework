@@ -11,6 +11,7 @@ import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from 
 import { getPendingVerificationGate, listEffortFailures } from '../../hook-state';
 import type { EffortFailure } from '../../hook-state';
 import { normalizeRepoRelative } from '../../paths';
+import { getSkillEffortPin } from '../../skill-registry';
 
 const rule: Rule = {
   id: 'verification-gate-failure',
@@ -49,7 +50,9 @@ const rule: Rule = {
     // Only mismatch blocks later spawns; unverified holds only its own
     // dispatch. Legacy unverified entries are ignored in place.
     const failures = listEffortFailures();
-    const entries = Object.entries(failures).filter(([, failure]) => failure.status === 'mismatch');
+    const entries = Object.entries(failures)
+      .filter(([, failure]) => failure.status === 'mismatch')
+      .filter(([, failure]) => getSkillEffortPin(failure.skill.toLowerCase()) !== null);
     if (entries.length === 0) {
       return result;
     }

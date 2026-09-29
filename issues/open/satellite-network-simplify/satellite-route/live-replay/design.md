@@ -38,6 +38,7 @@ Operator 2026-09-26: "18a". Taken: three signals; every repairs_with gate writes
 - 2026-09-25: "The machinery has to stay the way it is for the entire framework, so optimize around that. We're not moving over to api pricing."
 - 2026-09-25 Q6: "6a - but if the bugs are a result of bad design, fix the core bad design. Discuss with consultants"
 - 2026-09-25: subscription only, no API pricing. No phase may call the paid Anthropic API.
+- 2026-09-29, speed override: "fix it and make it run faster, so we can finish on time", "yes, do it". Small cross-leaf defects the run finds are fixed in this branch with a test, recorded in implementation/report.md, and reviewed with this leaf. While debugging, the run resumes from the failed stage instead of restarting. Content batches run in parallel, cap 4. The final proof is one full labelled run from scratch at HEAD. Only defects needing a design change stop the run. This amends the exclusion "Fixing any defect the run finds" below.
 
 ## Excluded here
 - (F) A second orchestrating session, a stale-completion replay, an orchestrator kill at a barrier, a distinct-scratch assertion, a 10-site config and a five-slot overlap assertion. Their proofs are session-lease, phase-advance, dispatch-scratch and batch-lane-trace, and criterion 8 reuses them.

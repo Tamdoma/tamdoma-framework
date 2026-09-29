@@ -19,6 +19,7 @@ inputs:
       description: Freshly rebuilt Astro dist directory.
     - key: redirect_coverage_report_path
       type: path
+      path_class: write-destination
       description: Destination for coverage-report.json.
   optional:
     - key: wrangler_config_path

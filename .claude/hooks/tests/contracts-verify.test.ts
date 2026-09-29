@@ -368,10 +368,12 @@ test('T29 non-test-verify logical artifact gate lock fires', () => {
   ]), 'unresolved-consumer-artifact');
 });
 
-function skillFile(name: string, model?: string, effort?: string, extraLines: string[] = []): string {
+function skillFile(name: string, model?: string, effort?: string, extraLines: string[] = [], ...contextArg: [context?: string]): string {
+  const context = contextArg.length > 0 ? contextArg[0] : 'fork';
   const lines = ['---', `name: ${name}`];
   if (model !== undefined) lines.push(`model: ${model}`);
   if (effort !== undefined) lines.push(`effort: ${effort}`);
+  if (context !== undefined) lines.push(`context: ${context}`);
   lines.push(...extraLines, '---', '', `# ${name}`);
   return lines.join('\n');
 }
@@ -542,6 +544,25 @@ test('T44 paired_check entry with a non-empty record exits 0', () => {
     { '.spec/paired/fix-skill.md': 'Paired check record: fix-skill low effort accepted.\n' }
   );
   expect(toExitCode(report) === 0, `Expected exit 0, got ${JSON.stringify(report.skillFrontmatter)}`).toBe(true);
+});
+
+test('T45 inline skill pinned effort fires effort pinned without context: fork', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'medium', [], undefined) },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'effort pinned without context: fork');
+});
+
+test('T46 inline skill with model and no effort exits 0', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', undefined, [], undefined) },
+    {},
+    {}
+  );
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${JSON.stringify(report.skillFrontmatter)}`).toBe(true);
+  expect(report.skillFrontmatter, `Expected no skillFrontmatter findings, got ${JSON.stringify(report.skillFrontmatter)}`).toEqual([]);
 });
 
 

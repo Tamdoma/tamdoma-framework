@@ -1,0 +1,5 @@
+# Merged: existing-sites
+1a (recommended) (A,B): leaves ship the helper, emitters and gates only. Existing client sites keep their generated `src/layouts/*.astro` (kit/README.md:86-93, whole-skill-default.md:1035-1039); rebuilds do not automatically regenerate layouts (B rebuttal) (environment-check.md:114-123); framework update replaces framework-owned files only (run-factory-update.ts:266-283); `migrate-to-baseline.js:1080-1089` has no canonical step (B). On a site's next workflow build after updating to a release with the fix, the new gates block stale output; the operator (or an authorized consumer repair) moves the site's URL tags onto the helper without replacing the whole layout, rebuilds, passes gates, deploys.
+1b (B): add a canonical migration step to `migrate-to-baseline.js`. Not recommended without an inventory of common layout shapes (A,B).
+Off route (A,B): rollout timing for live sites is an operator decision outside the leaves (B's Q2).
+Pitfalls (B): rebuild is not regenerate; do not re-copy the whole template; a bare `npm run build` gains no enforcement; repair every emitter, including page-level head tags.

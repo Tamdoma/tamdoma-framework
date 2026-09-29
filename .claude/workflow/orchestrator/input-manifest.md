@@ -22,7 +22,7 @@ inputs:
   required:                             # Inputs the skill cannot proceed without
     - key: <handoff_input_key>          # The handoff.inputs.* key name
       type: <type>                      # string|path|boolean|number|integer|array|enum|object
-      path_class: <path_class>          # Optional for type:path; workspace-artifact-root
+      path_class: <path_class>          # Optional for type:path; workspace-artifact-root|write-destination
       description: "<description>"      # Human-readable description
   optional:                             # Inputs with defaults or graceful fallbacks
     - key: <handoff_input_key>
@@ -55,7 +55,7 @@ inputs:
 | `enum` | One of allowed values | Define `values: [...]` in manifest |
 | `object` | Structured object | Existence check only (typeof === 'object') |
 
-`path_class: workspace-artifact-root` marks a `type: path` input as the root of real artifacts owned by the active named workspace. No other `path_class` value is valid, and `path_class` is invalid on non-path entries. The same active-named-root predicate also governs `outputs.deliverable_path` and `outputs.deliverable_dir`; output fields do not carry a caller-authored `path_class`, and `outputs.log_path` does not gain artifact-root authority.
+`path_class: workspace-artifact-root` marks a `type: path` input as the root of real artifacts owned by the active named workspace. `path_class: write-destination` marks a `type: path` input as a destination the skill will write, verified with path security only (no existence check, no workspace placement). Valid values are `workspace-artifact-root` and `write-destination`, and `path_class` is invalid on non-path entries. The same active-named-root predicate also governs `outputs.deliverable_path` and `outputs.deliverable_dir`; output fields do not carry a caller-authored `path_class`, and `outputs.log_path` does not gain artifact-root authority.
 
 ### Array item typing (optional)
 
@@ -80,7 +80,7 @@ For `type: path` inputs (and all output paths), hooks enforce:
 4. **No sensitive paths**: Rejects `.git/`, `.env*`, `credentials`, `secrets/`
 5. **Repo-relative only**: Must start with `/.spec/`, `.spec/`, `/.claude/`, `.claude/`, or be relative (alphanumeric start)
 
-For `path_class: workspace-artifact-root`, hooks additionally require the normalized path to equal or descend from the `<workspace>/` named by the root `/.spec/orchestrator/state.md` activation sentinel. Validation fails when the sentinel has no active workspace or names `global`, which has no physical artifact root. This class permits a not-yet-created target, so it does not perform the ordinary on-disk existence check.
+For `path_class: workspace-artifact-root`, hooks additionally require the normalized path to equal or descend from the `<workspace>/` named by the root `/.spec/orchestrator/state.md` activation sentinel. Validation fails when the sentinel has no active workspace or names `global`, which has no physical artifact root. This class permits a not-yet-created target, so it does not perform the ordinary on-disk existence check. For `path_class: write-destination`, hooks enforce path security alone: no existence check and no workspace placement requirement.
 
 ## Examples
 

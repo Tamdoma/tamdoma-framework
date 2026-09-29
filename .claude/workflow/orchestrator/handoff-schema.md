@@ -193,9 +193,10 @@ Canonical marker-rooted handoff paths use a leading slash with `.spec`, `.claude
 **Rules:**
 - Ordinary `type: path` inputs must be confirmed via Glob before inclusion, unless a strictly earlier selected subroutine declares the exact file-shaped output path
 - `path_class: workspace-artifact-root` inputs must pass path security and equal or descend from the active named workspace's `<workspace>/` artifact root. They may name a not-yet-created target, but are invalid when the root activation sentinel has no workspace or names `global`.
+- `path_class: write-destination` inputs name targets the skill will write; they are verified with path security only, with no existence check and no workspace placement requirement.
 - Deliverable-backed inputs (formerly inline objects like `content`, `navigation`) are now `type: path`; pass the verified path and let the skill read the file directly
 - If an ordinary path does not exist at the expected location and no strictly earlier selected subroutine declares that exact file-shaped output, HALT and ask the user; do not guess alternatives
-- Include every verified path key in `verified_inputs`, including workspace artifact roots and exact earlier in-phase outputs
+- Include every verified path key in `verified_inputs`, including workspace artifact roots, write destinations, and exact earlier in-phase outputs
 
 See [invoke-contract.md](./invoke-contract.md) Step 3 for the full verification protocol.
 

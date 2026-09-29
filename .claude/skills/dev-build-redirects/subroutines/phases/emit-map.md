@@ -10,6 +10,7 @@ inputs:
       description: Destination or input path for the frozen map.
     - key: public_redirects_path
       type: path
+      path_class: write-destination
       description: Destination public/_redirects path.
 outputs:
   - key: public-redirects

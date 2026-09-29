@@ -22,6 +22,7 @@ inputs:
       description: Destination or input path for the proposal.
     - key: approved_redirect_map_path
       type: path
+      path_class: write-destination
       description: Destination or input path for the frozen map.
 outputs:
   - key: mapping-decisions

@@ -1,7 +1,6 @@
 ---
 name: digital-pr-angles
 model: claude-opus-4-8
-effort: low
 version: 1.0.0
 description: |
   Research-backed reference library for data-led digital PR angle work: what

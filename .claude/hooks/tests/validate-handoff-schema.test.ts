@@ -2269,7 +2269,7 @@ describe('input-manifest-vocabulary', () => {
     const unknown = validateManifestStructure({
       required: [{ key: 'output_path', type: 'path', path_class: 'workspace-root' as 'workspace-artifact-root' }]
     }, 'fixture-skill');
-    expect(unknown.some(error => error.includes("'path_class' must be one of [workspace-artifact-root]")), 'Unknown path_class should fail closed').toBeTruthy();
+    expect(unknown.some(error => error.includes("'path_class' must be one of [workspace-artifact-root, write-destination]")), 'Unknown path_class should fail closed').toBeTruthy();
 
     const wrongType = validateManifestStructure({
       required: [{ key: 'output_path', type: 'string', path_class: 'workspace-artifact-root' }]
@@ -6377,5 +6377,291 @@ last_updated: null
   afterAll(() => {
     restoreFile(writeContentSkillHandle);
     invalidateSkillRegistryCache();
+  });
+});
+
+
+describe('handoff-schema-write-destination', () => {
+  /**
+   * Fresh-workspace coverage for the 5 redirect-continuity phase handoffs
+   * whose destination inputs carry path_class: write-destination.
+   *
+   * Fixture routes isolate one subroutine each so the effective manifest is
+   * the labeled subroutine manifest only: dev-build-redirects gains
+   * propose-only/review-only/emit-only, test-audit-technical-seo gains
+   * inventory-only, and test-verify reuses its live redirect-continuity
+   * route. Temp subroutine files stay byte-identical to live.
+   */
+  const yaml = require('js-yaml') as {
+    load: (content: string) => unknown;
+    dump: (value: unknown, options?: { lineWidth?: number }) => string;
+  };
+  const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as
+    typeof import('../../skills/_shared/libraries/repo-paths');
+
+  const wdSourceRoot = path.resolve(__dirname, '../../..');
+  const WD_SPEC_DIR = '.spec/_test-write-destination';
+  const WD_REL = (name: string): string => `${WD_SPEC_DIR}/${name}`;
+
+  const WD_SUBROUTINE_FILES: string[] = [
+    '.claude/skills/test-audit-technical-seo/subroutines/prep/redirect-inventory.md',
+    '.claude/skills/dev-build-redirects/subroutines/phases/propose-map.md',
+    '.claude/skills/dev-build-redirects/subroutines/phases/review-and-freeze.md',
+    '.claude/skills/dev-build-redirects/subroutines/phases/emit-map.md',
+    '.claude/skills/test-verify/subroutines/verify/redirect-continuity.md'
+  ];
+  const WD_FIXTURE_ROUTES: Record<string, Record<string, string[]>> = {
+    'dev-build-redirects': {
+      'propose-only': ['phases/propose-map'],
+      'review-only': ['phases/review-and-freeze'],
+      'emit-only': ['phases/emit-map']
+    },
+    'test-audit-technical-seo': {
+      'inventory-only': ['prep/redirect-inventory']
+    }
+  };
+
+  interface WdStep {
+    name: string;
+    skill: string;
+    route: string;
+    fixtureInputs: Record<string, string>;
+    ordinaryInputs: string[];
+    destinationKeys: string[];
+    creates: string[];
+  }
+
+  const WD_STEPS: WdStep[] = [
+    {
+      name: 'inventory',
+      skill: 'test-audit-technical-seo',
+      route: 'inventory-only',
+      fixtureInputs: { target_url: 'https://old.example.com' },
+      ordinaryInputs: [],
+      destinationKeys: ['existing_url_inventory_path'],
+      creates: []
+    },
+    {
+      name: 'propose',
+      skill: 'dev-build-redirects',
+      route: 'propose-only',
+      fixtureInputs: {
+        mapping_decisions_authoring_path: WD_REL('mapping-decisions.yaml'),
+        pages_root: WD_REL('pages-root/')
+      },
+      ordinaryInputs: ['existing_url_inventory_path', 'mapping_decisions_authoring_path', 'pages_root'],
+      destinationKeys: ['mapping_decisions_path', 'proposed_redirect_map_path'],
+      creates: ['existing-url-inventory.json', 'mapping-decisions.yaml', 'pages-root/']
+    },
+    {
+      name: 'review',
+      skill: 'dev-build-redirects',
+      route: 'review-only',
+      fixtureInputs: {
+        mapping_decisions_authoring_path: WD_REL('mapping-decisions.yaml'),
+        pages_root: WD_REL('pages-root/')
+      },
+      ordinaryInputs: [
+        'existing_url_inventory_path',
+        'mapping_decisions_authoring_path',
+        'mapping_decisions_path',
+        'pages_root',
+        'proposed_redirect_map_path'
+      ],
+      destinationKeys: ['approved_redirect_map_path'],
+      creates: ['mapping-decisions.json', 'proposed-redirect-map.json']
+    },
+    {
+      name: 'emit',
+      skill: 'dev-build-redirects',
+      route: 'emit-only',
+      fixtureInputs: {},
+      ordinaryInputs: ['approved_redirect_map_path'],
+      destinationKeys: ['public_redirects_path'],
+      creates: ['approved-redirect-map.json']
+    },
+    {
+      name: 'verify',
+      skill: 'test-verify',
+      route: 'redirect-continuity',
+      fixtureInputs: { dist_root: WD_REL('dist-root/') },
+      ordinaryInputs: [
+        'existing_url_inventory_path',
+        'approved_redirect_map_path',
+        'public_redirects_path',
+        'dist_root'
+      ],
+      destinationKeys: ['redirect_coverage_report_path'],
+      creates: ['public-redirects.txt', 'dist-root/']
+    }
+  ];
+
+  const WD_DESTINATION_NAMES: Record<string, string> = {
+    existing_url_inventory_path: 'existing-url-inventory.json',
+    mapping_decisions_path: 'mapping-decisions.json',
+    proposed_redirect_map_path: 'proposed-redirect-map.json',
+    approved_redirect_map_path: 'approved-redirect-map.json',
+    public_redirects_path: 'public-redirects.txt',
+    redirect_coverage_report_path: 'coverage-report.json'
+  };
+
+  let wdProject: TempProjectRoot;
+  let wdTempRoot: string;
+
+  function wdAddFixtureRoutes(skillName: string, routes: Record<string, string[]>): void {
+    const skillPath = path.join(wdTempRoot, '.claude', 'skills', skillName, 'SKILL.md');
+    const content = fs.readFileSync(skillPath, 'utf8');
+    if (!content.startsWith('---\n')) {
+      throw new Error(`SKILL.md missing frontmatter: ${skillPath}`);
+    }
+    const end = content.indexOf('\n---\n', 4);
+    if (end === -1) {
+      throw new Error(`SKILL.md frontmatter not closed: ${skillPath}`);
+    }
+    const frontmatter = yaml.load(content.slice(4, end)) as Record<string, unknown>;
+    frontmatter.routes = { ...(frontmatter.routes as Record<string, unknown>), ...routes };
+    fs.writeFileSync(skillPath, `---\n${yaml.dump(frontmatter, { lineWidth: -1 })}---\n${content.slice(end + 5)}`, 'utf8');
+  }
+
+  function wdSpecAbs(relPath: string): string {
+    return path.join(wdTempRoot, relPath.replace(/^\/+/, ''));
+  }
+
+  function wdExists(relPath: string): boolean {
+    return fs.existsSync(wdSpecAbs(relPath));
+  }
+
+  function wdCreatePath(relPath: string): void {
+    const abs = wdSpecAbs(relPath);
+    if (relPath.endsWith('/')) {
+      fs.mkdirSync(abs, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, `# ${relPath}\n`, 'utf8');
+    }
+  }
+
+  function wdResetFixture(): void {
+    fs.rmSync(wdSpecAbs(WD_SPEC_DIR), { recursive: true, force: true });
+    fs.mkdirSync(wdSpecAbs(WD_SPEC_DIR), { recursive: true });
+  }
+
+  function wdHandoff(step: WdStep, inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+    const inputs: Record<string, unknown> = { ...step.fixtureInputs };
+    for (const key of [...step.ordinaryInputs, ...step.destinationKeys]) {
+      if (inputs[key] === undefined) {
+        inputs[key] = WD_REL(WD_DESTINATION_NAMES[key]);
+      }
+    }
+    return {
+      $schema: 'handoff-v1',
+      id: `write-destination-${step.name}`,
+      skill: step.skill,
+      mode: 'direct',
+      route: step.route,
+      objective: `Redirect continuity ${step.name} phase on a fresh workspace.`,
+      inputs: { ...inputs, ...inputOverrides },
+      outputs: {
+        log_path: `.spec/_test-write-destination/logs/${step.name}.md`,
+        ...(step.skill === 'test-verify' ? {} : { deliverable_dir: '.spec/_test-write-destination/deliverables/' })
+      },
+      verified_inputs: [...step.ordinaryInputs, ...step.destinationKeys],
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  beforeAll(() => {
+    wdProject = createTempProjectRoot('handoff-schema-write-destination-');
+    wdTempRoot = wdProject.root;
+    for (const subtree of ['skills', 'schemas', 'workflow']) {
+      fs.cpSync(
+        path.join(wdSourceRoot, '.claude', subtree),
+        path.join(wdTempRoot, '.claude', subtree),
+        { recursive: true }
+      );
+    }
+    for (const [skillName, routes] of Object.entries(WD_FIXTURE_ROUTES)) {
+      wdAddFixtureRoutes(skillName, routes);
+    }
+    resetRepoRootCache();
+    resetWorkspaceCache();
+    invalidateSkillRegistryCache();
+  });
+
+  afterAll(() => {
+    wdProject.cleanup();
+    resetRepoRootCache();
+    resetWorkspaceCache();
+    invalidateSkillRegistryCache();
+  });
+
+  test('temp subroutine copies stay byte-identical to live', () => {
+    for (const rel of WD_SUBROUTINE_FILES) {
+      const live = fs.readFileSync(path.join(wdSourceRoot, rel), 'utf8');
+      const copy = fs.readFileSync(path.join(wdTempRoot, rel), 'utf8');
+      expect(copy === live, `Temp subroutine copy diverged from live: ${rel}`).toBe(true);
+    }
+  });
+
+  test('5 redirect-continuity handoffs validate in order on a fresh workspace', () => {
+    wdResetFixture();
+    for (const step of WD_STEPS) {
+      for (const name of step.creates) {
+        wdCreatePath(WD_REL(name));
+      }
+      const handoff = wdHandoff(step);
+      const handoffInputs = handoff.inputs as Record<string, unknown>;
+      for (const key of step.ordinaryInputs) {
+        expect(wdExists(handoffInputs[key] as string), `${step.name}: ordinary input ${key} must exist before dispatch`).toBe(true);
+      }
+      for (const key of step.destinationKeys) {
+        expect(wdExists(handoffInputs[key] as string), `${step.name}: destination ${key} must stay absent before dispatch`).toBe(false);
+      }
+      const result = validateHandoffSchema(handoff, step.skill);
+      expect(result.valid, `${step.name} handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+    }
+  });
+
+  test('rerun with all destinations present still validates', () => {
+    wdResetFixture();
+    for (const name of Object.values(WD_DESTINATION_NAMES)) {
+      wdCreatePath(WD_REL(name));
+    }
+    for (const name of ['mapping-decisions.yaml', 'pages-root/', 'dist-root/']) {
+      wdCreatePath(WD_REL(name));
+    }
+    for (const step of WD_STEPS) {
+      const result = validateHandoffSchema(wdHandoff(step), step.skill);
+      expect(result.valid, `${step.name} rerun should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+    }
+  });
+
+  test('absent ordinary required input is invalid and names the key', () => {
+    wdResetFixture();
+    wdCreatePath(WD_REL('existing-url-inventory.json'));
+    wdCreatePath(WD_REL('mapping-decisions.yaml'));
+    const step = WD_STEPS[1];
+    const handoff = wdHandoff(step, { pages_root: WD_REL('missing-pages-root/') });
+    const result = validateHandoffSchema(handoff, step.skill);
+    expect(result.valid, 'Absent ordinary required input should fail validation').toBe(false);
+    expect(
+      result.errors.some((error: string) => error.includes('Input path "pages_root" references non-existent file')),
+      `Expected non-existent-file error naming pages_root, got: ${result.errors.join('; ')}`
+    ).toBe(true);
+  });
+
+  test('.. traversal destination is invalid via path security', () => {
+    wdResetFixture();
+    for (const name of ['existing-url-inventory.json', 'mapping-decisions.yaml', 'pages-root/']) {
+      wdCreatePath(WD_REL(name));
+    }
+    const step = WD_STEPS[1];
+    const handoff = wdHandoff(step, { mapping_decisions_path: '.spec/../escape.json' });
+    const result = validateHandoffSchema(handoff, step.skill);
+    expect(result.valid, 'Traversal destination should fail validation').toBe(false);
+    expect(
+      result.errors.some((error: string) => error.includes('path traversal (..) not allowed')),
+      `Expected the path security traversal error, got: ${result.errors.join('; ')}`
+    ).toBe(true);
   });
 });
