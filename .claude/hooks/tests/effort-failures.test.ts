@@ -3,7 +3,8 @@
  *
  * Covers the effort-dispatch guard completion plus enforcement unit:
  * - verification-gate-failure rule: concurrent failures listed, re-run of the
- *   same skill/phase/handoff allowed, unrelated spawns blocked
+ *   same skill/phase/handoff allowed, unrelated spawns blocked only for
+ *   failures on skills carrying a model+effort pin in frontmatter
  * - completeDispatch: evidence persisted after claim (including the
  *   killed-worker branch), only mismatch writes effort_failures,
  *   unverified defers progression, verified/no-model-request progress,
@@ -28,6 +29,7 @@ import {
   setPendingVerificationGate,
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
+import { invalidateCache as invalidateSkillRegistryCache } from '../infrastructure/skill-registry';
 import { completeDispatch } from '../posttool/skill-completion';
 import rule from '../infrastructure/enforcement/rules/verification-gate-failure';
 import type { NormalizedInvocation, ParsedHandoff } from '../types';
@@ -37,6 +39,7 @@ const SESSION = 'sess-effort';
 const AGENT = 'agent-effort-1';
 const SKILL = 'test-effort-worker';
 const EXPECTED = { model: 'claude-opus-5-5', effort: 'medium' };
+const PINNED_SKILLS = ['dev-a', 'dev-b', 'dev-c'];
 
 let project: TempProjectRoot;
 const cleanupPaths: string[] = [];
@@ -50,6 +53,17 @@ beforeAll(() => {
     path.join(skillDir, 'SKILL.md'),
     '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill for effort failure tests"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
   );
+  // Pinned fixtures: model + effort frontmatter makes getSkillEffortPin non-null,
+  // so recorded mismatches for these names block unrelated spawns.
+  for (const pinned of PINNED_SKILLS) {
+    const dir = path.join(project.root, '.claude', 'skills', pinned);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'SKILL.md'),
+      '---\nname: ' + pinned + '\nversion: "1.0.0"\ndescription: "Pinned fixture skill for effort failure tests"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + pinned + '\n'
+    );
+  }
+  invalidateSkillRegistryCache();
 });
 
 afterAll(() => {
@@ -294,6 +308,56 @@ describe('verification-gate-failure effort failures', () => {
   test('no failures and no gate allows the spawn', () => {
     const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
     expect(result.blocks.length).toBe(0);
+  });
+
+  test('mismatch on an unpinned skill allows an unrelated spawn and leaves state and evidence untouched', () => {
+    setEffortFailure('sess-1:t1', { skill: SKILL, phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+    const evidencePath = specPath('orchestrator', 'effort-evidence.jsonl');
+    fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
+    const sentinel = '{"record_id":"sentinel","status":"mismatch"}\n';
+    fs.writeFileSync(evidencePath, sentinel);
+    const failuresBefore = listEffortFailures();
+    const bytesBefore = fs.readFileSync(evidencePath, 'utf8');
+
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+
+    expect(result.blocks.length).toBe(0);
+    expect(listEffortFailures()).toEqual(failuresBefore);
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
+    expect(fs.readFileSync(evidencePath, 'utf8')).toBe(bytesBefore);
+    expect(fs.readFileSync(evidencePath, 'utf8')).toBe(sentinel);
+  });
+
+  test('mismatch on a registry-absent skill allows an unrelated spawn', () => {
+    setEffortFailure('sess-1:t1', { skill: 'test-deleted-skill', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
+  });
+
+  test('mismatch on a pinned skill blocks unrelated spawns and a same skill/phase/handoff re-run is allowed', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const blocked = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(blocked.blocks.length).toBe(1);
+    expect(blocked.blocks[0].message).toContain('Effort failure for dev-a (sess-1:t1): mismatch');
+
+    const rerun = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    expect(rerun.blocks.length).toBe(0);
+  });
+
+  test('mixed pinned and unpinned failures block listing only the pinned skill', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+    setEffortFailure('sess-1:t2', { skill: SKILL, phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r2' });
+
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+    const message = result.blocks[0].message;
+    expect(message).toContain('sess-1:t1');
+    expect(message).toContain('dev-a');
+    expect(message).not.toContain('sess-1:t2');
+    expect(message).not.toContain(SKILL);
   });
 });
 
