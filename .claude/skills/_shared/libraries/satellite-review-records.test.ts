@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { buildRecordPath } from "./build-record";
 import {
   parseReviewEnvelope,
+  type P1Result,
   parseSiteReview,
   type ReviewFinding,
   type ReviewRecordHalt,
@@ -56,7 +57,15 @@ const review: SiteReview = {
   dist_tree_hash: "b".repeat(64),
   capture_manifest_hash: "c".repeat(64),
   review_session_id: "session-1",
-  p1: [{ url_path: "/", width: 360, result: "pass", evidence: [] }],
+  p1: [
+    {
+      url_path: "/",
+      width: 360,
+      state: "default",
+      result: "pass",
+      evidence: [],
+    },
+  ],
   p2: [
     {
       page_kind: "home",
@@ -196,6 +205,7 @@ test("writeSiteReview and parseSiteReview roundtrip a chrome finding", async () 
       {
         url_path: "/",
         width: 360,
+        state: "default",
         result: "fail",
         evidence: [
           { capture_path: "home-360.png", selector: null, note: "overflow" },
@@ -252,7 +262,9 @@ test("parseSiteReview rejects a fail with no evidence", async () => {
   writeJson(siteReviewPath(siteRoot), {
     ...review,
     result: "fail",
-    p1: [{ url_path: "/", width: 360, result: "fail", evidence: [] }],
+    p1: [
+      { url_path: "/", width: 360, state: "default", result: "fail", evidence: [] },
+    ],
   });
   const failure = await halt(parseSiteReview(siteRoot));
   expect(failure?.code).toBe("SITE_REVIEW_INVALID");
@@ -287,6 +299,7 @@ test("reviewFreshness is failed on a fail result", async () => {
       {
         url_path: "/",
         width: 360,
+        state: "default",
         result: "fail",
         evidence: [
           { capture_path: "home-360.png", selector: null, note: "overflow" },
@@ -316,6 +329,84 @@ test("reviewFreshness is stale when the dist bytes change", async () => {
     "<!-- changed -->",
   );
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+});
+
+test("parseSiteReview defaults a missing p1 state to default", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    p1: [{ url_path: "/", width: 360, result: "pass", evidence: [] }],
+  });
+  const parsed = await parseSiteReview(siteRoot);
+  expect(parsed.p1[0].state).toBe("default");
+});
+
+test("writeSiteReview and parseSiteReview roundtrip p1 state captures at 390 and 1024", async () => {
+  const siteRoot = makeSite();
+  const p1: P1Result[] = [
+    { url_path: "/", width: 390, state: "menu-open", result: "pass", evidence: [] },
+    { url_path: "/", width: 1024, state: "header", result: "pass", evidence: [] },
+    { url_path: "/guide", width: 1440, state: "scrolled", result: "pass", evidence: [] },
+    { url_path: "/guide", width: 1440, state: "anchor", result: "pass", evidence: [] },
+  ];
+  await writeSiteReview(siteRoot, { ...review, p1 });
+  const parsed = await parseSiteReview(siteRoot);
+  expect(parsed.p1.map((entry) => entry.width + ":" + entry.state)).toEqual([
+    "390:menu-open",
+    "1024:header",
+    "1440:scrolled",
+    "1440:anchor",
+  ]);
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown p1 state", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    p1: [
+      {
+        url_path: "/",
+        width: 360,
+        state: "closed",
+        result: "pass",
+        evidence: [],
+      },
+    ],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("p1[0].state");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a width outside the captured set", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    p1: [{ url_path: "/", width: 768, result: "pass", evidence: [] }],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("p1[0].width");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a menu-open fail with no evidence", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    result: "fail",
+    p1: [
+      {
+        url_path: "/",
+        width: 390,
+        state: "menu-open",
+        result: "fail",
+        evidence: [],
+      },
+    ],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("p1[0].evidence");
 });
 
 const envelope = {

@@ -38,7 +38,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { repoRoot } from '../../../hooks/infrastructure/paths';
 import { parseReviewEnvelopeValue, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
-import { captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
+import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -1582,7 +1582,10 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
       dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
       capture_manifest_hash: reviewSha256File(join(roots[siteId], '08-review', 'capture', 'manifest.json')),
       review_session_id: 'gap-' + siteId,
-      p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
+      p1: [
+        { url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] },
+        { url_path: '/', width: 390, state: 'menu-open', result: 'pass', evidence: [] }
+      ],
       p2,
       result: (findingsBySite[siteId]?.length ?? 0) > 0 ? 'fail' : 'pass',
       findings: (findingsBySite[siteId] ?? []) as never[]
@@ -1769,7 +1772,7 @@ function withCaptureStub<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 interface ReviewManifest { blueprint: string; output_dir: string; units_per_batch: number; units: Array<Record<string, unknown>> }
-interface CaptureManifest { _schema_version: string; site_id: string; build_record_hash: string; dist_tree_hash: string; pages: Array<{ url_path: string; page_kind: string; captures: Array<{ width: number; png: string; measured_json: string; png_sha256: string }> }> }
+interface CaptureManifest { _schema_version: string; site_id: string; build_record_hash: string; dist_tree_hash: string; pages: Array<{ url_path: string; page_kind: string; captures: Array<{ width: number; state: CaptureState; png: string; measured_json: string; png_sha256: string }> }> }
 
 const reviewManifest = (networkRoot: string): ReviewManifest =>
   loadYaml(readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'), 'utf8')) as ReviewManifest;
@@ -1808,7 +1811,8 @@ async function writeFreshSiteReview(networkId: string, siteId: string, peers: st
   const peerManifestHash = (peerId: string): string => reviewSha256File(join(networkRoot, peerId, '08-review', 'capture', 'manifest.json'));
   const p1 = manifest.pages.flatMap((page) => page.captures.map((capture) => ({
     url_path: page.url_path,
-    width: capture.width as 360 | 1440,
+    width: capture.width as 360 | 390 | 1024 | 1440,
+    state: capture.state,
     result: 'pass' as const,
     evidence: [{ capture_path: '08-review/capture/' + capture.png, selector: null, note: 'capture evidence' }]
   })));
@@ -3128,6 +3132,42 @@ async function run(): Promise<CaseResult[]> {
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
     { 'site-1': { result: 'fail', findings: [] } },
     ['REVIEW_FINDINGS_MISSING', 'site-1']));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_MENU_EVIDENCE_MISSING when an affected review lacks a menu-open P1 entry', 'gate-menu-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_MENU_EVIDENCE_MISSING', 'site-1'], {},
+    (root) => {
+      const reviewPath = join(root, 'site-1', '08-review', 'site-review.json');
+      const review = readJsonFile<SiteReview>(reviewPath);
+      review.p1 = review.p1.filter((entry) => entry.state !== 'menu-open');
+      writeJson(reviewPath, review);
+    }));
+
+  results.push({
+    name: 'gate exempts a peer review with no menu-open P1 entry',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-menu-peer-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot,
+          [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+          {},
+          { updateCycles: [{
+            cycle_id: 'cycle-1',
+            opened_at: '2026-05-10T00:00:00.000Z',
+            sites: [{ site_id: 'site-1', suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' }],
+            gate_intent: null
+          }] });
+        const peerReviewPath = join(networkRoot, 'site-2', '08-review', 'site-review.json');
+        const peerReview = readJsonFile<SiteReview>(peerReviewPath);
+        peerReview.p1 = peerReview.p1.filter((entry) => entry.state !== 'menu-open');
+        writeJson(peerReviewPath, peerReview);
+        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        return envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : 'fail';
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
 
   // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
 

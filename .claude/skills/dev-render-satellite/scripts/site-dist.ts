@@ -29,7 +29,12 @@ import {
 import { runBootstrap } from "../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs";
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
-import type { PageContext, PlacedPhoto, RenderedPage } from "../templates/context";
+import type {
+	ChromePlan,
+	PageContext,
+	PlacedPhoto,
+	RenderedPage,
+} from "../templates/context";
 import { tokensToStylesheet } from "../templates/styles";
 import {
 	PhotoHalt,
@@ -91,6 +96,7 @@ interface SiteInputs {
 	siteType: SiteType;
 	chrome: ChromeJson;
 	contactUrlPath: string;
+	chromePlan: ChromePlan;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -113,6 +119,55 @@ function readJsonFile(filePath: string, siteId: string, code: string): unknown {
 			`unparseable JSON at ${filePath}: ${(error as Error).message}`,
 		);
 	}
+}
+
+const HEADER_BEHAVIOURS = ["pinned", "pinned-bar", "static"] as const;
+const MOBILE_MENUS = ["drawer", "overlay", "sheet"] as const;
+
+/**
+ * 03-ia/chrome-plan.json (plan D1/D3): the only renderer source for header
+ * behaviour and mobile menu. Never read from variant-assignment.json.
+ */
+function parseChromePlan(value: unknown, siteId: string): ChromePlan {
+	const invalid = (detail: string): never =>
+		halt(siteId, "CHROME_PLAN_INVALID", siteId + ": " + detail);
+	if (!isRecord(value))
+		halt(siteId, "CHROME_PLAN_INVALID", siteId + ": chrome-plan.json is not an object");
+	if (value._schema_version !== "1.0.0")
+		invalid(
+			"chrome-plan.json _schema_version expected 1.0.0, got " +
+				JSON.stringify(value._schema_version),
+		);
+	if (value.site_id !== siteId)
+		invalid(
+			"chrome-plan.json site_id " +
+				JSON.stringify(value.site_id) +
+				" does not match " + siteId,
+		);
+	const headerBehaviour = value.header_behaviour;
+	if (
+		typeof headerBehaviour !== "string" ||
+		!(HEADER_BEHAVIOURS as readonly string[]).includes(headerBehaviour)
+	)
+		invalid(
+			"chrome-plan.json header_behaviour " +
+				JSON.stringify(headerBehaviour) +
+				" is not one of " + HEADER_BEHAVIOURS.join("|"),
+		);
+	const mobileMenu = value.mobile_menu;
+	if (
+		typeof mobileMenu !== "string" ||
+		!(MOBILE_MENUS as readonly string[]).includes(mobileMenu)
+	)
+		invalid(
+			"chrome-plan.json mobile_menu " +
+				JSON.stringify(mobileMenu) +
+				" is not one of " + MOBILE_MENUS.join("|"),
+		);
+	return {
+		headerBehaviour: headerBehaviour as ChromePlan["headerBehaviour"],
+		mobileMenu: mobileMenu as ChromePlan["mobileMenu"],
+	};
 }
 
 const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
@@ -200,6 +255,13 @@ function loadSiteInputs(
 			"CHROME_COPY_MISSING",
 			siteId + ": required input missing: " + chromePath,
 		);
+	const chromePlanPath = path.join(siteRoot, "03-ia", "chrome-plan.json");
+	if (!existsSync(chromePlanPath))
+		halt(
+			siteId,
+			"CHROME_PLAN_MISSING",
+			siteId + ": required input missing: " + chromePlanPath,
+		);
 	const schemaPages = schema.pages;
 	if (!isRecord(schemaPages))
 		halt(siteId, "INPUT_MISSING", "schema.json has no pages map");
@@ -266,6 +328,10 @@ function loadSiteInputs(
 			"THANK_YOU_ROUTE_MISSING",
 			"sitemap.json has no thank_you route under " + contactEntry.url_path,
 		);
+	const chromePlan = parseChromePlan(
+		readJsonFile(chromePlanPath, siteId, "CHROME_PLAN_INVALID"),
+		siteId,
+	);
 	return {
 		siteRoot,
 		distDir: path.join(siteRoot, "07-build", "dist"),
@@ -281,6 +347,7 @@ function loadSiteInputs(
 		siteType: siteType as SiteType,
 		chrome,
 		contactUrlPath: contactEntry.url_path,
+		chromePlan,
 	};
 }
 
@@ -701,6 +768,7 @@ async function runPipeline(input: {
 				depth: 0,
 			}),
 		),
+		chromePlan: loaded.chromePlan,
 		chrome: {
 			menuLabel: loaded.chrome.menu_label,
 			footerLine: loaded.chrome.footer_line,

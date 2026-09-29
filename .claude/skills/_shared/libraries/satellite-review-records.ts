@@ -16,6 +16,7 @@ import {
   type VariantSlot,
 } from "../../dev-render-satellite/scripts/variant-assignment";
 import { writeJsonAtomic } from "./atomic-write";
+import type { CaptureState } from "./satellite-site-capture";
 import { buildRecordPath } from "./build-record";
 import siteReviewSchema from "./site-review.schema.json";
 import { treeHash, treeHashSync } from "./tree-hash";
@@ -30,7 +31,8 @@ export interface Evidence {
 
 export interface P1Result {
   url_path: string;
-  width: 360 | 1440;
+  width: 360 | 390 | 1024 | 1440;
+  state: CaptureState; // records predating site-nav parse as "default"
   result: "pass" | "fail";
   evidence: Evidence[]; // a fail has one or more entries
 }
@@ -276,17 +278,36 @@ const parseP1 = (value: unknown): P1Result[] => {
         "missing",
       );
     }
-    if (entry.width !== 360 && entry.width !== 1440) {
+    if (
+      entry.width !== 360 &&
+      entry.width !== 390 &&
+      entry.width !== 1024 &&
+      entry.width !== 1440
+    ) {
       throw new ReviewRecordHalt(
         "SITE_REVIEW_INVALID",
         `${field}.width`,
-        `expected 360|1440, got ${JSON.stringify(entry.width)}`,
+        `expected 360|390|1024|1440, got ${JSON.stringify(entry.width)}`,
+      );
+    }
+    const state = entry.state === undefined ? "default" : entry.state;
+    if (
+      state !== "default" &&
+      state !== "menu-open" &&
+      state !== "scrolled" &&
+      state !== "anchor" &&
+      state !== "header"
+    ) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.state`,
+        `expected default|menu-open|scrolled|anchor|header, got ${JSON.stringify(state)}`,
       );
     }
     const result = requireResult(entry, "result", `${field}.result`);
     const evidence = parseEvidence(entry.evidence, `${field}.evidence`);
     requireEvidenceOnFail(result, evidence, `${field}.evidence`);
-    return { url_path: urlPath, width: entry.width, result, evidence };
+    return { url_path: urlPath, width: entry.width, state, result, evidence };
   });
 };
 

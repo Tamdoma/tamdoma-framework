@@ -7,13 +7,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
-import { bootstrapStamp, renderSiteDist } from "../scripts/site-dist";
+import { bootstrapStamp, renderSiteDist, SiteRenderHalt } from "../scripts/site-dist";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -131,6 +131,30 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 		].join("\n"),
 	);
 	put(
+		"03-ia/chrome-plan.json",
+		JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			header_behaviour: "static",
+			mobile_menu: "drawer",
+		}),
+	);
+	put(
+		"04-content/chrome.json",
+		JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			nav_labels: {},
+			menu_label: "Menu",
+			not_found: {
+				heading: "Not found",
+				body: "Missing page.",
+				return_link: "Home",
+			},
+			footer_line: "Probe footer line.",
+		}),
+	);
+	put(
 		"04-content/pages/home.md",
 		[
 			"---",
@@ -236,5 +260,61 @@ describe("planned client link in dist", () => {
 		const out = await render("site-home", { sitePlacement: "home", linkPosition: "body" });
 		const html = readFileSync(join(out.distDir, "index.html"), "utf8");
 		expect(html).not.toContain(CLIENT_URL);
+	});
+});
+
+describe("chrome-plan.json input", () => {
+	const renderWithPlan = async (
+		siteId: string,
+		mutate: (planPath: string) => void,
+	): Promise<{ code: string | null; message: string }> => {
+		const siteRoot = makeSiteRoot(siteId, {
+			sitePlacement: "footer",
+			linkPosition: "footer",
+		});
+		mutate(join(siteRoot, "03-ia", "chrome-plan.json"));
+		try {
+			await renderSiteDist({
+				siteId,
+				siteRoot,
+				siteUrl: "https://" + siteId + ".test",
+				seed: siteId + "-seed",
+			});
+			return { code: null, message: "" };
+		} catch (error) {
+			expect(error).toBeInstanceOf(SiteRenderHalt);
+			return {
+				code: (error as SiteRenderHalt).code,
+				message: (error as Error).message,
+			};
+		}
+	};
+
+	test("absent chrome-plan halts CHROME_PLAN_MISSING naming the site", async () => {
+		const { code, message } = await renderWithPlan("site-noplan", (planPath) => {
+			rmSync(planPath, { force: true });
+		});
+		expect(code).toBe("CHROME_PLAN_MISSING");
+		expect(message).toContain("site-noplan");
+	});
+
+	test("unparseable chrome-plan halts CHROME_PLAN_INVALID", async () => {
+		const { code } = await renderWithPlan("site-badplan", (planPath) => {
+			writeFileSync(planPath, "{not json");
+		});
+		expect(code).toBe("CHROME_PLAN_INVALID");
+	});
+
+	test("shape-wrong and site_id mismatch halt CHROME_PLAN_INVALID naming the site", async () => {
+		for (const [siteId, plan] of [
+			["site-shape", { _schema_version: "1.0.0", site_id: "site-shape", header_behaviour: "floating", mobile_menu: "drawer" }],
+			["site-mismatch", { _schema_version: "1.0.0", site_id: "other-site", header_behaviour: "pinned", mobile_menu: "drawer" }],
+		] as const) {
+			const { code, message } = await renderWithPlan(siteId, (planPath) => {
+				writeFileSync(planPath, JSON.stringify(plan));
+			});
+			expect(code).toBe("CHROME_PLAN_INVALID");
+			expect(message).toContain(siteId);
+		}
 	});
 });

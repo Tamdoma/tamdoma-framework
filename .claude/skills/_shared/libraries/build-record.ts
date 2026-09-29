@@ -49,6 +49,7 @@ export interface BuildInputHashes {
   images: string;
   variant_assignment: string;
   chrome: string;
+  chrome_plan: string;
 }
 
 export interface BuildRecord {
@@ -88,6 +89,7 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     images: await treeHashOrEmpty(path.join(siteRoot, "06-images")),
     variant_assignment: await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
     chrome: await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
+    chrome_plan: await hashFileBytes(path.join(siteRoot, "03-ia", "chrome-plan.json")),
   };
 }
 
@@ -108,7 +110,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const INPUT_HASH_KEYS: readonly (keyof BuildInputHashes)[] = [
   "persona", "sitemap", "page_schema", "link_plan", "dilutors",
   "content", "weave_manifest", "tokens", "images", "variant_assignment",
-  "chrome",
+  "chrome", "chrome_plan",
 ];
 
 const requireString = (value: Record<string, unknown>, field: string): string => {
@@ -144,7 +146,7 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
   record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.map((key) => {
     const entry = inputHashes[key];
     // records predate the key: entries written before U5 carry no chrome hash.
-    if (key === "chrome" && entry === undefined) return [key, EMPTY_SHA256];
+    if ((key === "chrome" || key === "chrome_plan") && entry === undefined) return [key, EMPTY_SHA256];
     if (typeof entry !== "string") {
       throw new BuildRecordHalt("BUILD_RECORD_INVALID", `input_hashes.${key}`, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
     }

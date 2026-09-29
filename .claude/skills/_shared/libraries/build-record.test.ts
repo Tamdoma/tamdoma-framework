@@ -34,7 +34,7 @@ const record: BuildRecord = {
   input_hashes: {
     persona: "1", sitemap: "2", page_schema: "3", link_plan: "4", dilutors: "5",
     content: "6", weave_manifest: "7", tokens: "8", images: "9", variant_assignment: "10",
-    chrome: "11",
+    chrome: "11", chrome_plan: "12",
   },
   built_at: "2026-09-27T00:00:00.000Z",
 };
@@ -85,12 +85,13 @@ test("parseBuildRecord halts on an unknown schema version", async () => {
   expect((failure as BuildRecordHalt).field).toBe("_schema_version");
 });
 
-test("currentBuildInputHashes returns all eleven keys", async () => {
+test("currentBuildInputHashes returns all twelve keys", async () => {
   const siteRoot = makeSite();
   const hashes: BuildInputHashes = await currentBuildInputHashes(siteRoot);
   expect(Object.keys(hashes).sort()).toEqual([
-    "chrome", "content", "dilutors", "images", "link_plan", "page_schema",
-    "persona", "sitemap", "tokens", "variant_assignment", "weave_manifest",
+    "chrome", "chrome_plan", "content", "dilutors", "images", "link_plan",
+    "page_schema", "persona", "sitemap", "tokens", "variant_assignment",
+    "weave_manifest",
   ]);
 });
 
@@ -101,6 +102,43 @@ test("parseBuildRecord defaults chrome to the empty sha256 for records written b
   writeRecord(siteRoot, oldRecord);
   const parsed = await parseBuildRecord(siteRoot);
   expect(parsed.input_hashes.chrome).toBe(createHash("sha256").update("").digest("hex"));
+});
+
+test("parseBuildRecord validates a record written before chrome_plan existed", async () => {
+  const siteRoot = makeSite();
+  const oldRecord = JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
+  delete (oldRecord.input_hashes as Record<string, unknown>).chrome_plan;
+  writeRecord(siteRoot, oldRecord);
+  const parsed = await parseBuildRecord(siteRoot);
+  expect(parsed.input_hashes.chrome_plan).toBe(createHash("sha256").update("").digest("hex"));
+});
+
+test("parseBuildRecord rejects a non-string chrome_plan", async () => {
+  const siteRoot = makeSite();
+  const bad = JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
+  (bad.input_hashes as Record<string, unknown>).chrome_plan = 7;
+  writeRecord(siteRoot, bad);
+  const failure = await parseBuildRecord(siteRoot).then(() => null, (error: unknown) => error);
+  expect(failure).toBeInstanceOf(BuildRecordHalt);
+  expect((failure as BuildRecordHalt).code).toBe("BUILD_RECORD_INVALID");
+  expect((failure as BuildRecordHalt).field).toBe("input_hashes.chrome_plan");
+});
+
+test("staleBuildInputs reports chrome_plan once for a pre-chrome_plan record, then nothing", async () => {
+  const siteRoot = makeSite();
+  const before = await currentBuildInputHashes(siteRoot);
+  const oldRecord = JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
+  oldRecord.input_hashes = { ...before } as Record<string, unknown>;
+  delete (oldRecord.input_hashes as Record<string, unknown>).chrome_plan;
+  writeRecord(siteRoot, oldRecord);
+  const parsed = await parseBuildRecord(siteRoot);
+  mkdirSync(join(siteRoot, "03-ia"), { recursive: true });
+  writeFileSync(join(siteRoot, "03-ia", "chrome-plan.json"), '{"nav":[]}' + "\n");
+  const stale = await staleBuildInputs(siteRoot, parsed, record.site_url);
+  expect(stale).toEqual(["chrome_plan"]);
+  const rebuilt = await currentBuildInputHashes(siteRoot);
+  const after = await staleBuildInputs(siteRoot, { ...record, input_hashes: rebuilt }, record.site_url);
+  expect(after).toEqual([]);
 });
 
 test("staleBuildInputs reports chrome after a chrome.json-only change", async () => {

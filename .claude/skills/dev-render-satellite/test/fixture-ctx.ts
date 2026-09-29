@@ -406,7 +406,17 @@ export async function buildFixtureSites(
 		join(ctx.controlRoot, "satellite-network-config.json"),
 	);
 	patchLocalQaAuthors(ctx, siteIds, config);
-	canChrome(ctx, siteIds);
+	// Chrome inputs are per-site renderer requirements, so cover every built
+	// site (affected or not): prepare/render halt without them.
+	const builtSites = readdirSync(ctx.artifactRoot)
+		.filter(
+			(name) =>
+				name !== "00-network" &&
+				existsSync(join(ctx.artifactRoot, name, "03-ia", "sitemap.json")),
+		)
+		.sort();
+	canChrome(ctx, builtSites);
+	canChromePlan(ctx, builtSites);
 }
 
 /**
@@ -450,6 +460,28 @@ export function canChrome(
 			footer_line: "Footer line for " + siteId + ".",
 		});
 	}
+}
+
+/**
+ * Can a deterministic 03-ia/chrome-plan.json per fixture site: behaviours and
+ * menus cycle pinned/pinned-bar/static and drawer/overlay/sheet by config
+ * order so a fixture network exercises every combination. Affected or not,
+ * every site gets one because the renderer reads it unconditionally.
+ */
+export function canChromePlan(
+	ctx: { artifactRoot: string },
+	siteIds: string[],
+): void {
+	const behaviours = ["pinned", "pinned-bar", "static"] as const;
+	const menus = ["drawer", "overlay", "sheet"] as const;
+	siteIds.forEach((siteId, index) => {
+		writeJson(join(ctx.artifactRoot, siteId, "03-ia", "chrome-plan.json"), {
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			header_behaviour: behaviours[index % behaviours.length],
+			mobile_menu: menus[index % menus.length],
+		});
+	});
 }
 
 /**

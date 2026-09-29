@@ -169,6 +169,19 @@ const captureCurrent = (siteRoot: string, review: SiteReview): boolean =>
   hashFile(path.join(siteRoot, "08-review", "capture", "manifest.json")) ===
   review.capture_manifest_hash;
 
+// Site-nav D9: an affected site's review must hold at least one menu-open P1
+// entry; peers are comparison inputs and never face this check. A menu-open
+// fail entry still satisfies the requirement; its evidence is enforced by the
+// review parser's fail-evidence rule.
+export function requireMenuOpenEvidence(siteId: string, review: SiteReview): void {
+  if (!review.p1.some((entry) => entry.state === "menu-open")) {
+    throw new GateHalt(
+      "REVIEW_MENU_EVIDENCE_MISSING",
+      `site=${siteId}: no menu-open P1 entry`,
+    );
+  }
+}
+
 // Merge (D13): all assignment findings for a site give one repair entry with
 // every finding in items; all chrome findings give one chrome.json entry; a
 // module defect halts, a page_content or photo finding blocks with no file,
@@ -340,6 +353,10 @@ export async function verifyRenderedReview(
         freshness === "missing" ? "SITE_REVIEW_MISSING" : "SITE_REVIEW_STALE",
         `site=${siteId}: review ${freshness}`,
       );
+    } else {
+      // fresh or failed-but-current: the affected review needs menu-open
+      // evidence (D9). Peers are exempt.
+      requireMenuOpenEvidence(siteId, review);
     }
     reviews.set(siteId, { siteRoot, review });
   }
