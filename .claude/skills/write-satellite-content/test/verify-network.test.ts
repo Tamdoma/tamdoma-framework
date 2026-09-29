@@ -1115,6 +1115,25 @@ describe('verify-network', () => {
     expect(normalizeSentence('  ')).toBe('');
   });
 
+  test('sentence helpers drop link targets and keep anchor text', () => {
+    // Inline link: anchor text stays, the URL never reaches the splitter.
+    expect(aboutSentences('See the [permit guide](https://www.cabq.gov/planning/permits) here.')).toEqual([
+      'See the permit guide here'
+    ]);
+    // Bare URL disappears entirely, leaving only prose.
+    const bare = aboutSentences('Notes at https://www.cabq.gov/water/ help.');
+    expect(bare.length).toBe(1);
+    expect(bare[0]).toContain('help');
+    expect(bare.join(' ')).not.toContain('http');
+    // Autolink form likewise drops.
+    const auto = aboutSentences('Details <https://example.org/a> follow.');
+    expect(auto.join(' ')).not.toContain('http');
+    // Reference-style links keep the text; the definition line is removed.
+    expect(aboutSentences('Read [the guide][g1] today.\n\n[g1]: https://cabq.gov/g')).toEqual(['Read the guide today']);
+    // Images keep their alt text and lose the target.
+    expect(aboutSentences('See ![network diagram](https://x.example/d.png) here.')).toEqual(['See network diagram here']);
+  });
+
   test('supplied author_name passes verification and repair fallback carries identity plus facts', () => {
     const repo = makeRepo();
     const facts = { author_name: 'Marta Voss', background: 'a field editor of twelve years' };
@@ -1380,6 +1399,80 @@ describe('verify-network', () => {
     const r = runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('cross-site repeat: about bodies sharing only link URLs do not flag', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-3'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-3');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
+    writeLinkPlan(repo, 'site-3', 'footer', [{ slug: 'about' }]);
+    // Run-14 shape: both bodies carry cabq.gov links whose URL fragments
+    // used to split into the shared normalized sentence "cabq".
+    writePage(repo, 'site-1', 'about', 'about',
+      'We file Albuquerque permit paperwork weekly.\n\nSee the [permit guide](https://www.cabq.gov/planning/building-safety-division/permits) for steps 1.\n');
+    writePage(repo, 'site-3', 'about', 'about',
+      'Our crew maps desert water tables.\n\nSee [Water Information](https://www.cabq.gov/water/) for guidance 3.\n');
+    for (const siteId of ['site-1', 'site-3']) {
+      writeBrief(repo, siteId, 'about', 'about');
+      writeEvidence(repo, siteId, 'about');
+    }
+    // Each outbound link is a planned dilutor so the only live check is the
+    // sentence repeat.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://www.cabq.gov/planning/building-safety-division/permits', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
+    ]);
+    writeWeaveManifest(repo, 'site-3', [
+      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://www.cabq.gov/water/', anchor_text: 'Water Information', anchor_type: 'dilutor', position: 'dilutor' }] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('cross-site repeat: a shared sentence containing different links still flags', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'about' }]);
+    // Same prose, same anchor text, different targets: compared on anchor
+    // text, so this still counts as one shared sentence.
+    writePage(repo, 'site-1', 'about', 'about',
+      'We read the [permit guide](https://one.example/permits) before filing.\n\nsite-1 keeps quiet notes.\n');
+    writePage(repo, 'site-2', 'about', 'about',
+      'We read the [permit guide](https://two.example/forms) before filing.\n\nsite-2 keeps quiet notes.\n');
+    for (const siteId of ['site-1', 'site-2']) {
+      writeBrief(repo, siteId, 'about', 'about');
+      writeEvidence(repo, siteId, 'about');
+    }
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://one.example/permits', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://two.example/forms', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const one = repairs.find((e) => e.unit_id === 'site-1/about')!;
+    const two = repairs.find((e) => e.unit_id === 'site-2/about')!;
+    expect((one.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('We read the permit guide before filing') && item.includes('site-2')
+    )).toBe(true);
+    expect((two.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('site-1')
+    )).toBe(true);
   });
 
   test('D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item', () => {
