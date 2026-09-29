@@ -8,6 +8,7 @@ phases:
     skill: test-verify
     checkpoint: false
     scope: fixture-evidence
+    route: fixture-final
     inputs:
       fixture_source_path: fixture-extension-proof/source.md
     subroutines:
