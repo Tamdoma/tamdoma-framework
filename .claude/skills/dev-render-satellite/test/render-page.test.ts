@@ -17,6 +17,7 @@ const ctxA: PageContext = {
     notFound: { heading: 'Nothing at this address', body: 'The page you asked for is not published here.', returnLink: 'Back to the homepage' }
   },
   contactUrlPath: '/contact',
+  chromePlan: { headerBehaviour: 'pinned', mobileMenu: 'drawer' },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.1'
@@ -127,10 +128,88 @@ describe('chrome copy', () => {
     expect(linkIdx).toBeGreaterThan(lineIdx);
   });
 
-  test('menu label is carried in context but not rendered', () => {
+  test('menu label renders inside the details summary', () => {
     const ctx = { ...ctxA, chrome: { ...ctxA.chrome, menuLabel: 'OpenThePanel' } };
     const { page } = renderPage(ctx, sourceFor({}), new Map());
-    expect(page.html).not.toContain('OpenThePanel');
+    expect(page.html).toContain('<summary>OpenThePanel</summary>');
+  });
+});
+
+describe('site nav and menu', () => {
+  const ctxFor = (headerNav: string, headerBehaviour: PageContext['chromePlan']['headerBehaviour'], mobileMenu: PageContext['chromePlan']['mobileMenu'] = 'drawer'): PageContext => ({
+    ...ctxA,
+    chromePlan: { headerBehaviour, mobileMenu },
+    assignment: { ...ctxA.assignment, header_nav: headerNav }
+  });
+
+  test('every header variant renders the full section-root nav inside details', () => {
+    const nav = [
+      { urlPath: '/services', title: 'Services', depth: 0 },
+      { urlPath: '/repairs', title: 'Repairs', depth: 0 },
+      { urlPath: '/about', title: 'About us', depth: 0 }
+    ];
+    for (const headerNav of ['brand-left', 'brand-center', 'nav-minimal']) {
+      const { page } = renderPage({ ...ctxFor(headerNav, 'static'), nav }, sourceFor({}), new Map());
+      const details = page.html.match(/<details class="site-menu menu-drawer">[\s\S]*?<\/details>/);
+      expect(details, headerNav).not.toBeNull();
+      const block = details?.[0] ?? '';
+      expect(block).toContain('<summary>Menu</summary>');
+      expect(block).toContain('<nav class="bg-surface-card" aria-label="Site">');
+      expect(block.indexOf('Services')).toBeLessThan(block.indexOf('Repairs'));
+      expect(block.indexOf('Repairs')).toBeLessThan(block.indexOf('About us'));
+      expect(page.html).not.toContain('role="menu"');
+    }
+  });
+
+  test('menu class follows chromePlan.mobileMenu', () => {
+    for (const menu of ['drawer', 'overlay', 'sheet'] as const) {
+      const { page } = renderPage(ctxFor('brand-left', 'static', menu), sourceFor({}), new Map());
+      expect(page.html).toContain('<details class="site-menu menu-' + menu + '">');
+    }
+  });
+
+  test('pinned renders a sticky header; static renders none', () => {
+    const pinned = renderPage(ctxFor('brand-left', 'pinned'), sourceFor({}), new Map()).page.html;
+    expect(pinned).toContain('<header class="site-header bg-surface-card" data-behaviour="pinned">');
+    const stat = renderPage(ctxFor('brand-left', 'static'), sourceFor({}), new Map()).page.html;
+    expect(stat).toContain('<header class="site-header bg-surface-card">');
+    expect(stat).not.toContain('data-behaviour="pinned"');
+  });
+
+  test('pinned-bar renders a body-level sticky topbar plus a static header nav', () => {
+    const html = renderPage(ctxFor('brand-left', 'pinned-bar'), sourceFor({}), new Map()).page.html;
+    const topbar = html.indexOf('<div class="site-topbar bg-surface-card">');
+    const header = html.indexOf('<header class="site-header bg-surface-card">');
+    expect(topbar).toBeGreaterThan(-1);
+    expect(header).toBeGreaterThan(topbar);
+    const topbarBlock = html.slice(topbar, header);
+    expect(topbarBlock).toContain('<details class="site-menu menu-drawer">');
+    expect(topbarBlock).toContain('Alpha Plumbing');
+    expect(topbarBlock).toContain('Fixed right the first time');
+    expect(html.slice(header)).toContain('<nav class="bg-surface-card" aria-label="Site">');
+    expect(html).not.toContain('data-behaviour="pinned"');
+  });
+
+  test('h2/h3 headings get deduped id slugs per page', () => {
+    const body = '## Repairs\n\nText.\n\n### Repairs\n\nMore.\n\n## Repairs\n\nEnd.\n';
+    const { page } = renderPage(ctxA, sourceFor({ bodyMarkdown: body }), new Map());
+    expect(page.html).toContain('<h2 class="text-role-heading" id="repairs">Repairs</h2>');
+    expect(page.html).toContain('<h3 class="text-role-heading" id="repairs-2">Repairs</h3>');
+    expect(page.html).toContain('<h2 class="text-role-heading" id="repairs-3">Repairs</h2>');
+    const ids = [...page.html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test('one inline script closes the menu on Escape and refocuses the summary', () => {
+    const { page } = renderPage(ctxA, sourceFor({}), new Map());
+    const scripts = page.html.match(/<script>/g) ?? [];
+    expect(scripts.length).toBe(1);
+    const script = page.html.slice(page.html.indexOf('<script>') + 8, page.html.indexOf('</script>'));
+    expect(script).toContain('Escape');
+    expect(script).toContain('menu.open = false');
+    expect(script).toContain('focus()');
+    expect(script.split('\n').filter((line) => line.length > 0).length).toBeLessThanOrEqual(15);
+    expect(page.html).not.toContain('scroll');
   });
 });
 

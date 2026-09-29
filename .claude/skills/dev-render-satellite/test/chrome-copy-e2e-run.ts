@@ -289,6 +289,19 @@ for (const siteId of SITES) {
   writeJson(join(siteRoot(siteId), "04-content", "chrome.json"), chromeFor(siteId));
 }
 
+// 03-ia/chrome-plan.json per site (D1): the renderer halts without it once a
+// chrome-plan-aware bundle ships; behaviours and menus rotate deterministically.
+const CHROME_BEHAVIOURS = ["pinned", "pinned-bar", "static"] as const;
+const CHROME_MENUS = ["drawer", "overlay", "sheet"] as const;
+SITES.forEach((siteId, index) => {
+  writeJson(join(siteRoot(siteId), "03-ia", "chrome-plan.json"), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    header_behaviour: index === SITES.length - 1 ? "static" : CHROME_BEHAVIOURS[index % 2],
+    mobile_menu: CHROME_MENUS[index % CHROME_MENUS.length],
+  });
+});
+
 // ---------- stage 3: variant fixtures, tokens, evidence, cycle ----------
 
 for (const siteId of SITES) {

@@ -70,6 +70,7 @@ function fixtureCtx(overrides: Partial<PageContext['assignment']>): PageContext 
       strapline: null,
       notFound: { heading: 'Not found', body: 'Missing page.', returnLink: 'Home' }
     },
+    chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
     assignment: {
       header_nav: 'brand-left',
       hero: 'hero-lede',

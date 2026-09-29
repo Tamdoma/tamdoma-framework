@@ -16,6 +16,11 @@ export interface ChromeCopy {
   notFound: { heading: string; body: string; returnLink: string };
 }
 
+export interface ChromePlan {
+  headerBehaviour: 'pinned' | 'pinned-bar' | 'static';
+  mobileMenu: 'drawer' | 'overlay' | 'sheet';
+}
+
 export interface SiteAssets {
   stylesheet: string; // dist-relative href, e.g. /assets/site.<hash>.css
   logo: string;
@@ -43,6 +48,7 @@ export interface PageContext {
   nav: NavEntry[]; // section-root routes with chrome.json labels
   chrome: ChromeCopy;
   contactUrlPath: string; // url_path of the sitemap contact entry
+  chromePlan: ChromePlan; // 03-ia/chrome-plan.json: sticky behaviour + menu kind
   assignment: Record<VariantSlot, string>; // resolved slot -> module id map
   assets: SiteAssets;
   rendererVersion: string;

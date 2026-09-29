@@ -62,7 +62,20 @@ function createMarkdown(): MarkdownItInstance {
   const md = new MarkdownIt({ html: false, linkify: false });
   md.renderer.rules.paragraph_open = (tokens, idx) => (tokens[idx].hidden ? '' : '<p class="text-role-body">');
   const tagAt = (tokens: Parameters<typeof md.renderer.renderToken>[0], idx: number): string => (tokens[idx] as { tag: string }).tag;
-  md.renderer.rules.heading_open = (tokens, idx) => '<' + tagAt(tokens, idx) + ' class="text-role-heading">';
+  md.renderer.rules.heading_open = (tokens, idx, _options, env) => {
+    const tag = tagAt(tokens, idx);
+    let idAttr = '';
+    if (tag === 'h2' || tag === 'h3') {
+      const headingEnv = env as { headingIds?: Map<string, number> };
+      const ids = headingEnv.headingIds ?? new Map<string, number>();
+      headingEnv.headingIds = ids;
+      const base = headingSlug((tokens[idx + 1] as Token | undefined)?.content ?? '');
+      const seen = ids.get(base) ?? 0;
+      ids.set(base, seen + 1);
+      idAttr = ' id="' + (seen === 0 ? base : base + '-' + String(seen + 1)) + '"';
+    }
+    return '<' + tag + ' class="text-role-heading"' + idAttr + '>';
+  };
   md.renderer.rules.list_item_open = () => '<li class="text-role-body">';
   md.renderer.rules.blockquote_open = () => '<blockquote class="accent-block text-role-body">';
   md.renderer.rules.table_open = () => '<table class="text-role-body">';
@@ -90,6 +103,11 @@ export function markdownBodyToHtml(body: string): string {
   return createMarkdown().render(body);
 }
 
+/** Heading slug scheme shared with parseBodyBlocks section ids: lowercase alnum runs joined by '-'. */
+function headingSlug(text: string): string {
+  return text.toLowerCase().match(/[a-z0-9]+/g)?.join('-') || 'section';
+}
+
 export interface BodyBlock {
   index: number; // position among the page's top-level markdown blocks
   sectionId: string | null; // data-section id this block belongs to (h2-led sections)
@@ -106,8 +124,7 @@ export interface BodyBlock {
  */
 export function parseBodyBlocks(body: string): BodyBlock[] {
   const md = createMarkdown();
-  const env = {};
-  const tokens = md.parse(body, env);
+  const tokens = md.parse(body, {});
   const lines = body.split('\n');
   const groups: Token[][] = [];
   let index = 0;
@@ -123,16 +140,18 @@ export function parseBodyBlocks(body: string): BodyBlock[] {
     }
     groups.push(group);
   }
-  const sectionIds = new Map<string, number>();
+  const env: { headingIds?: Map<string, number> } = { headingIds: new Map<string, number>() };
+  const sectionIds = env.headingIds as Map<string, number>;
   let currentSection: string | null = null;
   return groups.map((group, blockIndex) => {
     const first = group[0] as Token;
     const headingText =
       first.type === 'heading_open' && first.tag === 'h2' ? ((group[1] as Token).content ?? '') : null;
     if (headingText !== null) {
-      const base = headingText.toLowerCase().match(/[a-z0-9]+/g)?.join('-') || 'section';
+      // The render below consumes this slot via env.headingIds, so an h2's id
+      // always equals its data-section id; h3s share the same dedup space.
+      const base = headingSlug(headingText);
       const seen = sectionIds.get(base) ?? 0;
-      sectionIds.set(base, seen + 1);
       currentSection = seen === 0 ? base : base + '-' + String(seen + 1);
     }
     const mapped = group.filter((token) => token.map !== null);
@@ -152,7 +171,33 @@ function navList(ctx: PageContext): string {
   const items = ctx.nav
     .map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>')
     .join('');
-  return '<nav aria-label="Site"><ul>' + items + '</ul></nav>';
+  return '<nav class="bg-surface-card" aria-label="Site"><ul>' + items + '</ul></nav>';
+}
+
+/**
+ * The one labelled site menu: a native <details> so opening needs no JS, with
+ * the single sanctioned inline script: Escape closes the open menu and
+ * refocuses its summary. No scroll listener and no menu role anywhere.
+ */
+function siteMenu(ctx: PageContext): string {
+  return (
+    '<details class="site-menu menu-' +
+    escAttr(ctx.chromePlan.mobileMenu) +
+    '"><summary>' +
+    esc(ctx.chrome.menuLabel) +
+    '</summary>' +
+    navList(ctx) +
+    '</details><script>(function () {' +
+    'var menu = document.querySelector("details.site-menu");' +
+    'if (!menu) return;' +
+    'document.addEventListener("keydown", function (event) {' +
+    'if (event.key !== "Escape" || !menu.open) return;' +
+    'menu.open = false;' +
+    'var button = menu.querySelector("summary");' +
+    'if (button) button.focus();' +
+    '});' +
+    '})();</script>'
+  );
 }
 
 function headerModule(ctx: PageContext): string {
@@ -163,13 +208,28 @@ function headerModule(ctx: PageContext): string {
     ? ''
     : '<p class="brand-strapline text-role-muted">' + esc(ctx.chrome.strapline) + '</p>';
   const variant = ctx.assignment.header_nav;
-  if (variant === 'brand-center') {
-    return '<header class="site-header brand-center bg-surface-card"><div class="container">' + brand + strapline + navList(ctx) + '</div></header>';
+  const headerClass =
+    'site-header' +
+    (variant === 'brand-center' || variant === 'nav-minimal' ? ' ' + variant : '') +
+    ' bg-surface-card';
+  // pinned-bar: the sticky element must sit under <body> (a sticky child in a
+  // short static header cannot stay pinned), so brand, strapline and the menu
+  // details live in the topbar while the static header repeats the nav list
+  // for the desktop row. CSS shows exactly one nav per viewport mode.
+  if (ctx.chromePlan.headerBehaviour === 'pinned-bar') {
+    return (
+      '<div class="site-topbar' +
+      (variant === 'brand-center' || variant === 'nav-minimal' ? ' ' + variant : '') +
+      ' bg-surface-card"><div class="container">' + brand + strapline + siteMenu(ctx) + '</div></div>' +
+      '<header class="' + headerClass + '"><div class="container">' + navList(ctx) + '</div></header>'
+    );
   }
-  if (variant === 'nav-minimal') {
-    return '<header class="site-header nav-minimal bg-surface-card"><div class="container">' + brand + strapline + '</div></header>';
-  }
-  return '<header class="site-header bg-surface-card"><div class="container">' + brand + strapline + navList(ctx) + '</div></header>';
+  const behaviour =
+    ctx.chromePlan.headerBehaviour === 'pinned' ? ' data-behaviour="pinned"' : '';
+  return (
+    '<header class="' + headerClass + '"' + behaviour + '><div class="container">' +
+    brand + strapline + siteMenu(ctx) + '</div></header>'
+  );
 }
 
 function photoImg(photo: PlacedPhoto, extraClass: string): string {
@@ -420,7 +480,7 @@ export function renderPage(
     jsonLdBlock(source.schemaGraph);
   const html =
     '<!doctype html><html lang="en"><head>' + head + '</head>' +
-    '<body class="bg-surface-base">' +
+    '<body class="bg-surface-base" data-behaviour="' + escAttr(ctx.chromePlan.headerBehaviour) + '">' +
     '<a class="skip-link text-role-link" href="#main">Skip to content</a>' +
     headerModule(ctx) +
     heroModule(ctx, source, photos) +

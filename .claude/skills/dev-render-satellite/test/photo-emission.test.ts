@@ -33,11 +33,12 @@ const ctx: PageContext = {
   nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
   chrome: {
     menuLabel: 'Menu',
-    footerLine: 'Footer line for fixture.',
+    footerLine: 'Photo fixture footer.',
     strapline: null,
     notFound: { heading: 'Not found', body: 'Missing page.', returnLink: 'Return home' }
   },
   contactUrlPath: '/contact',
+  chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.0'
@@ -426,7 +427,7 @@ describe('photo emission', () => {
     expect(after.indexOf('Intro paragraph about services.')).toBeLessThan(afterIdx);
     expect(after).toContain('loading="lazy"');
     expect(after).toContain('alt="Intro photo."');
-    const beforeNext = after.indexOf('<h2 class="text-role-heading">Repairs</h2>');
+    const beforeNext = after.indexOf('<h2 class="text-role-heading" id="repairs">Repairs</h2>');
     expect(afterIdx).toBeLessThan(beforeNext);
 
     const before = renderPage(
@@ -435,7 +436,7 @@ describe('photo emission', () => {
       new Map()
     ).page.html;
     const figureIdx = before.indexOf('<figure');
-    const headingIdx = before.indexOf('<h2 class="text-role-heading">Installations</h2>');
+    const headingIdx = before.indexOf('<h2 class="text-role-heading" id="installations">Installations</h2>');
     expect(figureIdx).toBeGreaterThan(-1);
     expect(figureIdx).toBeLessThan(headingIdx);
   });

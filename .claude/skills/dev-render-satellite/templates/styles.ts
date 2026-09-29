@@ -69,10 +69,37 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header.brand-center { padding: 1.75rem 0; }');
   lines.push('.site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }');
   lines.push('.site-header.nav-minimal { padding: 0.375rem 0; }');
-  lines.push('.site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: wrap; }');
+  lines.push('.site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
   lines.push('.site-logo { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
-  lines.push('.site-header.nav-minimal .site-logo { height: 1.25rem; }');
+  lines.push('.site-header.nav-minimal .site-logo, .site-topbar.nav-minimal .site-logo { height: 1.25rem; }');
+  lines.push('.site-menu { position: relative; }');
+  lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
+  lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
+  lines.push('.site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }');
+  lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
+  lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
+  lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
+  lines.push('h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }');
+  // Below 70rem the menu presentation shows: the summary is the button and the
+  // panel stays hidden until open. Above it the summary is hidden and the
+  // panel is forced visible as the one-row desktop nav (::details-content
+  // carries the UA hiding on closed details).
+  lines.push('@media (max-width: 70rem) {');
+  lines.push('  .site-topbar + .site-header { display: none; }');
+  lines.push('  .site-menu > nav { position: fixed; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }');
+  lines.push('  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }');
+  lines.push('  .site-menu.menu-overlay > nav { inset: 0; }');
+  lines.push('  .site-menu.menu-sheet > nav { top: 0; left: 0; right: 0; }');
+  lines.push('}');
+  lines.push('@media (min-width: 70rem) {');
+  lines.push('  .site-topbar .site-menu { display: none; }');
+  lines.push('  .site-menu > summary { display: none; }');
+  lines.push('  .site-menu::details-content { content-visibility: visible; }');
+  lines.push('  .site-menu:not([open]) > nav { display: block; }');
+  lines.push('  .site-header .site-menu nav ul { display: flex; }');
+  lines.push('}');
+  lines.push('@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }');
   lines.push('.hero { padding: 2rem 0; }');
   lines.push('.hero-split { border-radius: 0.5rem; padding: 3rem 0; }');
   lines.push('.hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }');
@@ -86,5 +113,6 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-footer { margin-top: 3rem; padding: 1.5rem 0; }');
   lines.push('.site-footer.grid .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }');
   lines.push('.skip-link { position: absolute; left: -9999px; }');
+  lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
   return lines.join('\n') + '\n';
 }
