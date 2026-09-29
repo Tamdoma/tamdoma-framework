@@ -7,7 +7,6 @@ argument-kind: positional
 lane: script
 user-invocable: true
 model: claude-opus-5-5
-effort: low
 ---
 
 # admin-apply-framework-update (superseded)

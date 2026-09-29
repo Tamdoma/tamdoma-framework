@@ -320,7 +320,10 @@ function collectSkillFrontmatterFindings(root: string): string[] {
         findings.push(`${rel}: libraries.required present without context_loading.mode: conditional`);
       }
     }
-    if (fm['model'] !== undefined && fm['effort'] === undefined) {
+    if (fm['effort'] !== undefined && fm['context'] !== 'fork') {
+      findings.push(`${rel}: effort pinned without context: fork`);
+    }
+    if (fm['context'] === 'fork' && fm['model'] !== undefined && fm['effort'] === undefined) {
       findings.push(`${rel}: model pinned without effort`);
     }
   }
@@ -348,15 +351,11 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'test-audit-technical-seo': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
   'write-draft-landing-copy': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
   'admin-satellite-help': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'admin-project-status': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'admin-factory-update': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-define-entity': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'test-content-quality': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'write-satellite-content': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
   'arch-differentiate-satellite-anatomy': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
-  'write-satellite-publish-cadence': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
-  'admin-apply-framework-update': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W1-A retired notice' } },
-  'admin-schema-sync': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W1-A retired notice' } }
+  'write-satellite-publish-cadence': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } }
 };
 
 export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
@@ -367,15 +366,11 @@ export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
   'test-audit-technical-seo': 'high',
   'write-draft-landing-copy': 'high',
   'admin-satellite-help': 'low',
-  'admin-project-status': 'low',
-  'admin-factory-update': 'low',
   'arch-define-entity': 'low',
   'test-content-quality': 'low',
   'write-satellite-content': 'low',
   'arch-differentiate-satellite-anatomy': 'low',
-  'write-satellite-publish-cadence': 'low',
-  'admin-apply-framework-update': 'low',
-  'admin-schema-sync': 'low'
+  'write-satellite-publish-cadence': 'low'
 };
 
 export function isSlotSkillName(name: string): boolean {
@@ -389,7 +384,7 @@ export function collectEffortOracleFindings(
 ): string[] {
   const findings: string[] = [];
   const skillsDir = path.join(root, '.claude', 'skills');
-  const skills: { name: string; model: unknown; effort: unknown; worker: boolean; slot: boolean }[] = [];
+  const skills: { name: string; model: unknown; effort: unknown; worker: boolean; slot: boolean; forked: boolean }[] = [];
 
   if (fs.existsSync(skillsDir)) {
     for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
@@ -403,7 +398,8 @@ export function collectEffortOracleFindings(
         model: fm['model'],
         effort: fm['effort'],
         worker: fm['batch'] !== undefined,
-        slot: isSlotSkillName(entry.name)
+        slot: isSlotSkillName(entry.name),
+        forked: fm['context'] === 'fork'
       });
     }
   }
@@ -416,14 +412,16 @@ export function collectEffortOracleFindings(
       findings.push(`${rel}: model-mismatch`);
     }
     const expected = oracle[skill.name]?.effort ?? DEFAULT_EFFORT;
-    if (skill.effort === undefined) {
-      findings.push(`${rel}: missing-effort`);
-    } else {
-      if (skill.effort !== expected) {
-        findings.push(`${rel}: effort-mismatch`);
-      }
-      if (oracle[skill.name] === undefined && skill.effort !== DEFAULT_EFFORT) {
-        findings.push(`${rel}: non-medium-without-basis`);
+    if (skill.forked) {
+      if (skill.effort === undefined) {
+        findings.push(`${rel}: missing-effort`);
+      } else {
+        if (skill.effort !== expected) {
+          findings.push(`${rel}: effort-mismatch`);
+        }
+        if (oracle[skill.name] === undefined && skill.effort !== DEFAULT_EFFORT) {
+          findings.push(`${rel}: non-medium-without-basis`);
+        }
       }
     }
   }
