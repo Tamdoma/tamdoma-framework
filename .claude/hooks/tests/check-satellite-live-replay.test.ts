@@ -227,7 +227,7 @@ function buildEvidence(): Evidence {
     { argv, cwd: consumer, session_id: 'sess-review', dispatches: [dispatch('sess-review', 'a-review', 'meta-batch-slot-1', reviewHandoff, 'tu-rv-1')] },
   ];
 
-  // phase events: completed sequence equals the 11-phase executed prefix;
+  // phase events: completed sequence equals the 12-phase executed prefix;
   // content-verify carries the failed gate, repair, finalize, accepted gate
   const at = (n: number) => '2026-09-28T10:' + String(n).padStart(2, '0') + ':00Z';
   const events = [
@@ -250,14 +250,16 @@ function buildEvidence(): Evidence {
     ev('content-verify', 'dispatched', 'script:content-finalize:run2', at(15)),
     ev('content-verify', 'dispatched', 'tu-content-verify-gate-2', at(16)),
     ev('content-verify', 'completed', 'tu-content-verify-gate-2', at(17)),
-    ev('network-build', 'dispatched', 'script:network-build:run1', at(18)),
-    ev('network-build', 'completed', 'script:network-build:run1', at(19)),
-    ev('review-prep', 'dispatched', 'script:review-prep:run1', at(20)),
-    ev('review-prep', 'completed', 'script:review-prep:run1', at(21)),
-    ev('network-rendered-review', 'dispatched', 'tu-rv-1', at(22)),
-    ev('network-rendered-review', 'completed', 'tu-rv-1', at(23)),
-    ev('network-review-verify', 'dispatched', 'tu-network-review-verify-gate-1', at(24)),
-    ev('network-review-verify', 'completed', 'tu-network-review-verify-gate-1', at(25)),
+    ev('network-photo-gate', 'dispatched', 'script:network-photo-gate:run1', at(18)),
+    ev('network-photo-gate', 'completed', 'script:network-photo-gate:run1', at(19)),
+    ev('network-build', 'dispatched', 'script:network-build:run1', at(20)),
+    ev('network-build', 'completed', 'script:network-build:run1', at(21)),
+    ev('review-prep', 'dispatched', 'script:review-prep:run1', at(22)),
+    ev('review-prep', 'completed', 'script:review-prep:run1', at(23)),
+    ev('network-rendered-review', 'dispatched', 'tu-rv-1', at(24)),
+    ev('network-rendered-review', 'completed', 'tu-rv-1', at(25)),
+    ev('network-review-verify', 'dispatched', 'tu-network-review-verify-gate-1', at(26)),
+    ev('network-review-verify', 'completed', 'tu-network-review-verify-gate-1', at(27)),
   ];
 
   // e2e evidence: one trace per site + one STATUS trace

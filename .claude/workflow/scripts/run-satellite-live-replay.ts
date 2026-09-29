@@ -81,6 +81,7 @@ const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts'
 const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
 const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
+const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
 const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
 const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
@@ -129,6 +130,7 @@ const PHASES: RoutedPhase[] = [
   { name: 'content-writing', kind: 'batch', skill: WRITE_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
   { name: 'content-finalize', kind: 'script', skill: 'write-satellite-content', describe: FINALIZE_SCRIPT + ' <network_id>' },
   { name: 'content-verify', kind: 'gate', skill: CONTENT_GATE_SKILL, describe: VERIFY_SCRIPT + ' <network_id> <gate_handoff>; fault + repair round' },
+  { name: 'network-photo-gate', kind: 'script', skill: 'dev-render-satellite', describe: PHOTO_GATE_SCRIPT + ' --network <network_id> --reply skip' },
   { name: 'network-build', kind: 'script', skill: 'dev-render-satellite', describe: BUILD_SCRIPT + ' --network <network_id>' },
   { name: 'review-prep', kind: 'script', skill: 'test-audit-satellite-network', describe: REVIEW_PREP_SCRIPT + ' <network_id>' },
   { name: 'network-rendered-review', kind: 'batch', skill: REVIEW_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
@@ -1082,11 +1084,15 @@ async function runReplay(evidenceDir: string): Promise<void> {
     emit('content-verify', 'completed', acceptedGate.toolUseId);
     gates.push(gateReceipt(acceptedGate, true));
     clearPendingLogReads(paths.hookStateFile);
-    advanceChecked(consumer.root, 'content-verify', '--gate-handoff', acceptedGate.handoffRel, 'network-build');
+    advanceChecked(consumer.root, 'content-verify', '--gate-handoff', acceptedGate.handoffRel, 'network-photo-gate');
   } catch (error) {
     markFailed('content-verify', 'phase:content-verify');
     throw error;
   }
+
+  // Photo gate: deterministic --reply skip (fixture ships no operator
+  // photos); prepares tokens, variant assignments and drop folders for build.
+  scriptPhase(PHASES[7], [PHOTO_GATE_SCRIPT, '--network', networkId, '--reply', 'skip'], 'network-build', 'run1');
 
   // Two-pass build: page sampling needs rendered dists, but the evidence
   // must exist before the audited run. Pass 1 renders via --dev-source
@@ -1103,8 +1109,8 @@ async function runReplay(evidenceDir: string): Promise<void> {
   // version strings, safe for session inheritance; deleted before E2E.
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
-  scriptPhase(PHASES[7], [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
-  scriptPhase(PHASES[8], [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
+  scriptPhase(PHASES[8], [BUILD_SCRIPT, '--network', networkId, '--audit-evidence-dir', auditEvidenceDir], 'review-prep', 'run1');
+  scriptPhase(PHASES[9], [REVIEW_PREP_SCRIPT, networkId], 'network-rendered-review', 'run1');
 
   try {
     await runBatchPhase(
