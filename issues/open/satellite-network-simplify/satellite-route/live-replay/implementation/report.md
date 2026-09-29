@@ -1,6 +1,18 @@
 # Implementation report: live-replay (slot B, implement passes 1-5)
 
-## Outcome: BLOCKED — #9 merged; rehearsal ended on harness skew, run recommended
+## Outcome: ready for the labelled run — #10 merged
+
+Update 2026-09-29: #10 fixed on main (subject-allowlist); branch merged
+main. Rehearsal R6 on run-16's tree (stand-ins #10 brief+builder) drove
+prep session → repair round → gate-2 `[]`, proving the C3 loop with the
+new prep session; no #11+ surfaced. Starting the full labelled run.
+
+Update 2026-09-29: #9 fixed on main; branch merged main at `00e5b3c`.
+Labelled run 16 drove research → photo-gate → prep → all 13 batches
+clean, then advance refused coverage: one unit (`site-1/rita-ranch`)
+unassembled because the brief allowlist omits the page's own subject
+entity (blocker #10 below). Per standing instruction the run stopped
+there; no rerun started.
 
 Update 2026-09-29: #9 fixed on main (ranked-list-heading 2c2e1360f);
 branch merged main. Rehearsal R5 on run-15's tree with the REAL fix
@@ -103,7 +115,43 @@ reopens"), this pass ends via the blocker protocol.
 - Committed head: `00e5b3cfedaafe014900a6719b4610ba07c39f61` (main merge with #9 fix + chrome-copy; N17 evidence-schemes fix committed during rehearsal)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #9 (fix merged as ranked-list-heading, rehearsal-verified at build)
+## Blocker #10 (fix merged as subject-allowlist)
+
+Labelled run 16, advance after content-writing:
+
+```text
+advance-phase: refused: manifest coverage incomplete for phase
+content-writing: missing unit outputs: site-1/rita-ranch
+```
+
+Chain, all verified:
+
+1. Page `site-1/rita-ranch` is titled "Rita Ranch" (a Tucson
+   neighborhood) and must name it; the body does.
+2. The brief's `proper_noun_allowlist` (built by
+   `buildReviewProperNounAllowlist`, content-weaver-contract.ts:981)
+   includes Google, target city, author, provider names/cities, and
+   persona credentials — but never the page's own subject entities
+   (slugs/titles/geo names from the sitemap).
+3. Assembly flags `unknown_proper_noun`; the worker correctly left
+   PARTIAL residue (`brief proper_noun_allowlist lacks "Rita Ranch",
+   ... no refusal reason covers it` — a downstream refusal cannot fix
+   a prep-side gap, the repair worker would hit the same wall).
+4. Advance refuses coverage with the unit unassembled.
+
+Owner: content-batch (include page-subject entities in the prep
+allowlist, or exempt title/slug entities in assembly). Out of
+live-replay scope; the driver cannot rewrite brief semantics.
+
+## Exact operator action (blocker #10, done)
+
+1. Chart the fix against content-batch: prep allowlist must cover
+   page-subject entities (or assembly must exempt them).
+2. After its merge, merge main here and resume: rerun
+   `run-satellite-live-replay.ts` once at the new HEAD, then the
+   checker, then complete C2/C3/C8/C9.
+
+## Blocker #9 (fix merged as ranked-list-heading, unverified live)
 
 Labelled run 15, network-build audit on site-2:
 
@@ -508,7 +556,9 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | R4 | rehearsal cont. | #7 stand-in (phase to gate): trap audit ZERO hits; E2E 5/5 green (4 sites + STATUS) with 5 retained traces. No blocker #8 — route exhausted. |
 | 14 | 952855c | LABELLED run: research→plan→prep→13 batches→finalize clean; gate-1 names fault + 2 incidental URL-fragment repeats (BLOCKER #8, since fixed) |
 | 15 | be5fed5 | LABELLED run: C3 isolation HOLDS live (fault-only envelope, rerun `[]`); network-build audit fails rank-placement h2 match (BLOCKER #9, since fixed) |
+| 16 | 00e5b3c | LABELLED run: all batches clean; advance refuses — `site-1/rita-ranch` unassembled, brief allowlist lacks page subject (BLOCKER #10) |
 | R5 | rehearsal on run-15 tree | #9 REAL fix synced (stand-in dropped): network-build PASSES; review-prep + review session green; gate needs chrome.json absent from pre-chrome-copy content = harness skew, rehearsal ends; N17 evidence-schemes fix committed |
+| R6 | rehearsal on run-16 tree | #10 stand-ins (brief + builder): prep SESSION green incl. chrome.json × 4 (N18, committed); repair round → gate-2 `[]`. No #11+. |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the
