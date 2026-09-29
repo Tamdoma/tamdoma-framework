@@ -50,6 +50,66 @@ function createServer() {
   });
 }
 
+const HEAD_SCAN_LIMIT_BYTES = 256 * 1024;
+const HEAD_TAG_SPECS = [
+  ['canonical', /<link\b[^>]*>/gi, 'rel', 'canonical', 'href'],
+  ['og:url', /<meta\b[^>]*>/gi, 'property', 'og:url', 'content'],
+  ['twitter:url', /<meta\b[^>]*>/gi, 'name', 'twitter:url', 'content'],
+];
+const HEAD_TAG_EXPECTED = {
+  'index.html': 'http://localhost/',
+  'about.html': 'http://localhost/about',
+};
+
+function readHeadPrefix(filePath) {
+  const descriptor = fs.openSync(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(HEAD_SCAN_LIMIT_BYTES);
+    const bytesRead = fs.readSync(descriptor, buffer, 0, buffer.length, 0);
+    const prefix = buffer.toString('utf8', 0, bytesRead);
+    const headStart = prefix.search(/<head\b[^>]*>/i);
+    if (headStart < 0) return '';
+    const headEndMatch = /<\/head\s*>/i.exec(prefix.slice(headStart));
+    return headEndMatch === null
+      ? prefix.slice(headStart)
+      : prefix.slice(headStart, headStart + headEndMatch.index + headEndMatch[0].length);
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+function tagAttribute(tag, attributeName) {
+  const attributePattern = new RegExp('(?:^|\\s)' + attributeName + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'=<>]+))', 'i');
+  const match = attributePattern.exec(tag);
+  return match === null ? '' : (match[1] ?? match[2] ?? match[3] ?? '');
+}
+
+function headTagValues(head, spec) {
+  const values = [];
+  for (const match of head.matchAll(spec[1])) {
+    if (tagAttribute(match[0], spec[2]) === spec[3]) values.push(tagAttribute(match[0], spec[4]));
+  }
+  return values;
+}
+
+function checkHeadTags() {
+  const problems = [];
+  for (const [file, expected] of Object.entries(HEAD_TAG_EXPECTED)) {
+    const head = readHeadPrefix(path.join(distDir, file));
+    for (const spec of HEAD_TAG_SPECS) {
+      const values = headTagValues(head, spec);
+      if (values.length !== 1) problems.push(file + ':' + spec[0] + ' count=' + values.length);
+      else if (values[0] !== expected) problems.push(file + ':' + spec[0] + '=' + values[0]);
+    }
+  }
+  const absentHead = readHeadPrefix(path.join(distDir, '404.html'));
+  for (const spec of HEAD_TAG_SPECS) {
+    const values = headTagValues(absentHead, spec);
+    if (values.length !== 0) problems.push('404.html:' + spec[0] + ' count=' + values.length);
+  }
+  return problems;
+}
+
 function findTraces(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -88,6 +148,12 @@ async function main() {
   process.stdout.write(check.stdout);
   process.stderr.write(check.stderr);
   if (check.code !== 0) { console.error('mpa-navigation: astro check failed'); failed = true; }
+
+  console.log('mpa-navigation: head-tag check...');
+  for (const problem of checkHeadTags()) {
+    console.error('HEAD_TAGS_MISMATCH:' + problem);
+    failed = true;
+  }
 
   const server = createServer();
   await new Promise((resolve, reject) => {
