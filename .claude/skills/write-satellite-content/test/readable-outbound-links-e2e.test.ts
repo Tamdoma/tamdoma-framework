@@ -70,6 +70,20 @@ function writeFile(file: string, content: string): void {
 }
 const writeJson = (file: string, value: unknown): void => writeFile(file, JSON.stringify(value, null, 2) + '\n');
 
+// Shape-valid chrome.json for the verify chrome gate; this suite writes no
+// sitemap so nav_labels is empty (chromeRoots null skips root checks). Every
+// string embeds the site id like run-fixtures' chromeJsonFixture.
+function chromeJsonFor(siteId: string): Record<string, unknown> {
+  return {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: {},
+    menu_label: 'Menu ' + siteId,
+    not_found: { heading: 'Not found ' + siteId, body: 'Missing page copy for ' + siteId + '.', return_link: 'Return ' + siteId },
+    footer_line: 'Footer line for ' + siteId + '.'
+  };
+}
+
 // The final body exactly as assembly produces it: session body through the
 // client-link injector, serialized and re-parsed so the leading newline lands
 // like the page file.
@@ -272,6 +286,7 @@ describe('readable-outbound-links e2e', () => {
     // the body), then the real verify-network gate reruns the checks.
     for (const [siteId, slug, kind, clientPosition] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body']] as const) {
       const dir = contentDir(repo.root, siteId);
+      writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId));
       const doc = parseMarkdownDocument(fs.readFileSync(path.join(dir, 'pages', slug + '.md'), 'utf8'));
       const bodyHash = sha256(doc.body);
       const draft = readEvidence(slug);

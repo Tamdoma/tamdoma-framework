@@ -15,6 +15,7 @@ import {
   serializeMarkdownDocument,
   type AnchorJudgment,
 } from '../../write-satellite-content/scripts/content-weaver-contract';
+import { canChrome } from '../../dev-render-satellite/test/fixture-ctx';
 
 export const NETWORK_ID = 'editorial-identity-e2e-2026-q1';
 export const NETWORK_ID_POOL = 'editorial-identity-e2e-pool-2026-q1';
@@ -200,6 +201,12 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
 
 export function contentDir(net: RunNet, siteId: string): string {
   return join(net.artifactRoot, siteId, '04-content');
+}
+
+// Valid 04-content/chrome.json matching the site sitemap's sectionRoots, so
+// the verify chrome gate runs green. Call after runInit wrote 03-ia.
+export function writeChrome(net: RunNet, siteId: string): void {
+  canChrome({ artifactRoot: net.artifactRoot }, [siteId]);
 }
 
 // ---------- session body + assembled-consistent artifacts ----------

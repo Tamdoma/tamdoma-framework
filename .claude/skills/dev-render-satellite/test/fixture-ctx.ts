@@ -395,24 +395,15 @@ export async function buildFixtureSites(
  * Can a minimal valid 04-content/chrome.json per fixture site so the renderer
  * and its freeze recording run green. nav_labels keys are the sitemap's U1
  * sectionRoots; labels are the root segment title-cased, fit to the 22-char
- * cap.
+ * cap. Every string embeds the site id so the canned chromes never trip the
+ * audit's cross-site CHROME_COPY_REPEAT check.
  */
-function canChrome(ctx: RunRoot, siteIds: string[]): void {
-	const labelOf = (route: string): string => {
-		const segment = route.split("/").filter(Boolean).pop() ?? route;
-		const words = segment
-			.split("-")
-			.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
-		let label = "";
-		for (const word of words) {
-			const next = label === "" ? word : label + " " + word;
-			if (next.length > MAX_LABEL_LENGTH) break;
-			label = next;
-		}
-		return label === "" ? words.join(" ").slice(0, MAX_LABEL_LENGTH) : label;
-	};
+export function canChrome(
+	ctx: { artifactRoot: string },
+	siteIds: string[],
+): void {
 	for (const siteId of siteIds) {
-		const siteRoot = siteRootOf(ctx, siteId);
+		const siteRoot = join(ctx.artifactRoot, siteId);
 		const sitemap = readJson<{
 			site_type: SiteType;
 			pages: {
@@ -425,22 +416,43 @@ function canChrome(ctx: RunRoot, siteIds: string[]): void {
 		const nav_labels = Object.fromEntries(
 			sectionRoots(sitemap.pages, sitemap.site_type).map((root) => [
 				root.route,
-				labelOf(root.route),
+				labelOf(root.route, siteId),
 			]),
 		);
 		writeJson(join(siteRoot, "04-content", "chrome.json"), {
 			_schema_version: "1.0.0",
 			site_id: siteId,
 			nav_labels,
-			menu_label: "Menu",
+			menu_label: "Menu " + siteId,
 			not_found: {
-				heading: "Page not found",
-				body: "That page does not exist.",
-				return_link: "Return to the front page",
+				heading: "Not found " + siteId,
+				body: "Missing page copy for " + siteId + ".",
+				return_link: "Return " + siteId,
 			},
-			footer_line: "Independent " + siteId + " fixture copy.",
+			footer_line: "Footer line for " + siteId + ".",
 		});
 	}
+}
+
+/**
+ * Nav label for a section-root route: the last segment title-cased, capped at
+ * two words plus the site-id suffix so a fixture chrome never repeats a
+ * sibling's label and stays under the 22-char parse cap.
+ */
+export function labelOf(route: string, siteId: string): string {
+	const segment = route.split("/").filter(Boolean).pop() ?? route;
+	const words = segment
+		.split("-")
+		.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
+	const budget = MAX_LABEL_LENGTH - (siteId.length + 1);
+	let label = "";
+	for (const word of words) {
+		const next = label === "" ? word : label + " " + word;
+		if (next.length > budget || label.split(" ").length >= 2) break;
+		label = next;
+	}
+	if (label === "") label = words.join(" ").slice(0, Math.max(budget, 0));
+	return label === "" ? siteId.slice(0, MAX_LABEL_LENGTH) : label + " " + siteId;
 }
 
 /** Deterministic site_url for expectation renders (no ledger lookup needed). */

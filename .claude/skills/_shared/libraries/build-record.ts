@@ -143,7 +143,7 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
   if (!isRecord(inputHashes)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "input_hashes", "missing");
   record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.map((key) => {
     const entry = inputHashes[key];
-    // chrome predates the key: records written before U5 carry no chrome hash.
+    // records predate the key: entries written before U5 carry no chrome hash.
     if (key === "chrome" && entry === undefined) return [key, EMPTY_SHA256];
     if (typeof entry !== "string") {
       throw new BuildRecordHalt("BUILD_RECORD_INVALID", `input_hashes.${key}`, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);

@@ -38,6 +38,7 @@ import {
   sessionBody,
   treeBytes,
   VERIFY,
+  writeChrome,
   writeEvidence,
   writeFile,
   writeJson,
@@ -161,6 +162,7 @@ describe('editorial identity end-to-end', () => {
           sessionHashForDisclaimer: page.slug === disclaimerAt ? sha256(session) : undefined
         });
       }
+      writeChrome(net, siteId);
       writeManifest(net, siteId, sitemapPages(net, siteId).map((page) => ({
         slug: page.slug,
         kind: page.page_kind,
