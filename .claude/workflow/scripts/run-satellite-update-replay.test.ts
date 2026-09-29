@@ -1,5 +1,5 @@
 /**
- * Checkpoint-compare tests (brief C8): the cadence allowlist passes, and a
+ * Checkpoint-compare tests: the cadence member/non-member split passes, and a
  * peer's byte change, maintenance change, or ledger-entry change each fail.
  * Fixtures construct CheckpointRun records directly; no consumer or ledger
  * files are touched.
@@ -52,6 +52,7 @@ const before: CheckpointRun = {
     ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
   ]),
   cycle_ids: [],
+  cycle_sites: {},
 };
 
 const cadenceAfter = (): CheckpointRun => ({
@@ -79,11 +80,94 @@ const cadenceAfter = (): CheckpointRun => ({
     ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
   ]),
   cycle_ids: ['cycle-1'],
+  cycle_sites: { 'cycle-1': ['site-1'] },
 });
+
+// Cycle-2 pair: a member may hold a prior deployed entry and still gain a
+// fresh entry in the appended cycle.
+const cycle2Pair = (): { before2: CheckpointRun; after: CheckpointRun } => {
+  const before2: CheckpointRun = {
+    checkpoint: {
+      label: 'before-cycle-2-cadence',
+      intended_sites: ['site-1'],
+      sites: [siteEntry('site-1', { cycle_entry: cycleEntry('site-1') }), siteEntry('site-2')],
+    },
+    detail: new Map([
+      ['site-1', { ledger_entry: ledgerEntry('site-1'), cycle_id: 'cycle-1' }],
+      ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
+    ]),
+    cycle_ids: ['cycle-1'],
+    cycle_sites: { 'cycle-1': ['site-1'] },
+  };
+  const after = cadenceAfter();
+  after.cycle_ids = ['cycle-1', 'cycle-2'];
+  after.cycle_sites = { 'cycle-1': ['site-1'], 'cycle-2': ['site-1'] };
+  after.detail.set('site-1', {
+    ledger_entry: { ...ledgerEntry('site-1'), drip_state: 'active', drip_last_run_ts: '2026-08-10T00:00:00Z' } as SiteLedger,
+    cycle_id: 'cycle-2',
+  });
+  return { before2, after };
+};
 
 describe('compareCheckpoints cadence', () => {
   test('allows the cadence-only diff for processed sites', () => {
     expect(compareCheckpoints(before, cadenceAfter(), 'cadence')).toEqual([]);
+  });
+
+  test('member keeps a prior deployed entry on cycle 2', () => {
+    const pair = cycle2Pair();
+    expect(compareCheckpoints(pair.before2, pair.after, 'cadence')).toEqual([]);
+  });
+
+  test('processed non-member keeps its entry bytes and passes', () => {
+    const beforeRun = cycle2BeforeWithSite2();
+    const after: CheckpointRun = {
+      checkpoint: {
+        label: 'after-cycle-2-cadence',
+        intended_sites: ['site-1', 'site-2'],
+        sites: [
+          siteEntry('site-1', {
+            maintenance: { 'page-inventory.json': 'm-site-1', 'drip-suggestions.json': 's', 'drip-history.json': 'h' },
+            ledger_entry_sha256: 'l-site-1-drip',
+            cycle_entry: cycleEntry('site-1'),
+          }),
+          siteEntry('site-2', {
+            maintenance: { 'page-inventory.json': 'm-site-2', 'drip-suggestions.json': 's2', 'drip-history.json': 'h2' },
+            ledger_entry_sha256: 'l-site-2-drip',
+            cycle_entry: cycleEntry('site-2'),
+          }),
+        ],
+      },
+      detail: new Map([
+        ['site-1', { ledger_entry: { ...ledgerEntry('site-1'), drip_state: 'active' } as SiteLedger, cycle_id: 'cycle-2' }],
+        ['site-2', { ledger_entry: { ...ledgerEntry('site-2'), drip_state: 'active' } as SiteLedger, cycle_id: 'cycle-1' }],
+      ]),
+      cycle_ids: ['cycle-1', 'cycle-2'],
+      cycle_sites: { 'cycle-1': ['site-2'], 'cycle-2': ['site-1'] },
+    };
+    expect(compareCheckpoints(beforeRun, after, 'cadence')).toEqual([]);
+  });
+
+  test('non-member cycle entry change fails', () => {
+    const beforeRun = cycle2BeforeWithSite2();
+    const after = cadenceAfter();
+    after.checkpoint.intended_sites = ['site-1', 'site-2'];
+    after.cycle_ids = ['cycle-1', 'cycle-2'];
+    after.cycle_sites = { 'cycle-1': ['site-2'], 'cycle-2': ['site-1'] };
+    after.checkpoint.sites[1] = siteEntry('site-2', { cycle_entry: { ...cycleEntry('site-2'), state: 'deployed' } });
+    const violations = compareCheckpoints(beforeRun, after, 'cadence');
+    expect(violations.some((v) => v.includes('site-2') && v.includes('non-member cycle entry'))).toBe(true);
+  });
+
+  test('member with no cycle entry fails', () => {
+    const after = cadenceAfter();
+    after.checkpoint.sites[0] = siteEntry('site-1', {
+      maintenance: { 'page-inventory.json': 'm-site-1', 'drip-suggestions.json': 's', 'drip-history.json': 'h' },
+      ledger_entry_sha256: 'l-site-1-drip',
+      cycle_entry: null,
+    });
+    const violations = compareCheckpoints(before, after, 'cadence');
+    expect(violations.some((v) => v.includes('site-1') && v.includes('holds no cycle entry'))).toBe(true);
   });
 
   test('fails when a processed site changes a non-drip ledger field', () => {
@@ -110,6 +194,22 @@ describe('compareCheckpoints cadence', () => {
   });
 });
 
+// Before a cycle-2 cadence run: site-2 is a processed non-member (deployed
+// cycle-1 entry, handed_off peer byte set stays untouched by the engine).
+const cycle2BeforeWithSite2 = (): CheckpointRun => ({
+  checkpoint: {
+    label: 'before-cycle-2-cadence',
+    intended_sites: ['site-1', 'site-2'],
+    sites: [siteEntry('site-1'), siteEntry('site-2', { cycle_entry: cycleEntry('site-2') })],
+  },
+  detail: new Map([
+    ['site-1', { ledger_entry: ledgerEntry('site-1'), cycle_id: null }],
+    ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: 'cycle-1' }],
+  ]),
+  cycle_ids: ['cycle-1'],
+  cycle_sites: { 'cycle-1': ['site-2'] },
+});
+
 describe('compareCheckpoints operation', () => {
   const opAfter = (mutate: (site: CheckpointSite) => void): CheckpointRun => {
     const after: CheckpointRun = {
@@ -123,6 +223,7 @@ describe('compareCheckpoints operation', () => {
         ['site-2', { ledger_entry: ledgerEntry('site-2'), cycle_id: null }],
       ]),
       cycle_ids: [],
+      cycle_sites: {},
     };
     mutate(after.checkpoint.sites[1]);
     return after;

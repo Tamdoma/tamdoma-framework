@@ -50,8 +50,11 @@ import {
 import {
   installOfflineCloudflare,
   readOfflineCalls,
+  readOfflineWorkers,
+  setOfflineControls,
   type OfflineCloudflare,
   type OfflineControls,
+  type OfflineWorkerRead,
   type OfflineWorld,
 } from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
 import { treeHash, listFiles } from '../../skills/_shared/libraries/tree-hash';
@@ -99,11 +102,14 @@ export interface SiteDetail {
 
 // checkpoint() returns this richer record for comparison; only the
 // checkpoint member is written to disk (the replay never writes producer
-// artifacts; evidence-dir JSON is the replay's own output).
+// artifacts; evidence-dir JSON is the replay's own output). cycle_sites maps
+// cycle_id -> member site ids; the cadence compare derives membership from
+// the newest appended cycle (B1: processed non-members exist).
 export interface CheckpointRun {
   checkpoint: Checkpoint;
   detail: Map<string, SiteDetail>;
   cycle_ids: string[];
+  cycle_sites: Record<string, string[]>;
 }
 
 export type CompareKind = 'operation' | 'cadence';
@@ -521,8 +527,12 @@ function seedGateDispatchRecord(paths: ConsumerPaths, consumerRoot: string, seed
   });
 }
 
-function enterBlueprint(ctx: ReplayCtx): void {
-  runScript(ctx, ENTER_BLUEPRINT, [BLUEPRINT, '--bind', 'network_id=' + ctx.networkId], 'enter-blueprint');
+// The receipt's parent-entry command verbatim: bind network_id=<id>,
+// plus --at only when a reject receipt names an entry phase (reenter).
+function enterBlueprint(ctx: ReplayCtx, atPhase?: string): void {
+  const args = [BLUEPRINT, '--bind', 'network_id=' + ctx.networkId];
+  if (atPhase !== undefined) args.push('--at', atPhase);
+  runScript(ctx, ENTER_BLUEPRINT, args, 'enter-blueprint' + (atPhase === undefined ? '' : ' --at ' + atPhase));
 }
 
 // Ordinary phases close on their completion via the same advancePhase() the
@@ -940,11 +950,13 @@ export async function checkpoint(ctx: ReplayCtx, label: string, intendedSites: s
     detail.set(site.site_id, snap.detail);
   }
   const ledger = readLedger(paths);
-  const cycleIds = ((ledger?.update_cycles as UpdateCycle[] | null | undefined) ?? []).map((c) => c.cycle_id);
+  const ledgerCycles = (ledger?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const cycleIds = ledgerCycles.map((c) => c.cycle_id);
   const run: CheckpointRun = {
     checkpoint: { label, intended_sites: [...intendedSites], sites },
     detail,
     cycle_ids: cycleIds,
+    cycle_sites: Object.fromEntries(ledgerCycles.map((c) => [c.cycle_id, c.sites.map((s) => s.site_id)])),
   };
   const checkpointDir = path.join(ctx.evidenceDir, 'checkpoints');
   writeJson(path.join(checkpointDir, label + '.json'), run.checkpoint);
@@ -953,6 +965,7 @@ export async function checkpoint(ctx: ReplayCtx, label: string, intendedSites: s
   // a compare still works after a --from-stage resume in a new process.
   writeJson(path.join(checkpointDir, label + '.detail.json'), {
     cycle_ids: run.cycle_ids,
+    cycle_sites: run.cycle_sites,
     sites: Object.fromEntries([...run.detail.entries()].map(([id, d]) => [id, d])),
   });
   return run;
@@ -965,9 +978,10 @@ export function loadCheckpointRun(evidenceDir: string, label: string): Checkpoin
   const checkpoint = JSON.parse(fs.readFileSync(path.join(dir, label + '.json'), 'utf8')) as Checkpoint;
   const sidecar = JSON.parse(fs.readFileSync(path.join(dir, label + '.detail.json'), 'utf8')) as {
     cycle_ids: string[];
+    cycle_sites?: Record<string, string[]>;
     sites: Record<string, SiteDetail>;
   };
-  return { checkpoint, detail: new Map(Object.entries(sidecar.sites)), cycle_ids: sidecar.cycle_ids };
+  return { checkpoint, detail: new Map(Object.entries(sidecar.sites)), cycle_ids: sidecar.cycle_ids, cycle_sites: sidecar.cycle_sites ?? {} };
 }
 
 function siteDiffs(left: CheckpointSite, right: CheckpointSite): string[] {
@@ -1012,8 +1026,10 @@ export function compareCheckpoints(before: CheckpointRun, after: CheckpointRun, 
       continue;
     }
     if (kind === 'operation') continue; // intended sites are the operation's targets
-    // cadence: a processed site may move only its drip ledger fields, its
-    // drip suggestions/history files, and gain the one new cycle entry.
+    // cadence: a processed site may move only its drip ledger fields and its
+    // drip suggestions/history files. Members additionally hold a fresh entry
+    // in the one appended cycle (a prior deployed entry is legal on cycle 2+);
+    // processed non-members (handed_off, zero-idea) keep their entry bytes.
     if (left.tree_hash !== right.tree_hash) {
       violations.push(siteId + ': cadence changed the site tree outside ' + MAINTENANCE_DIR + '/');
     }
@@ -1029,13 +1045,16 @@ export function compareCheckpoints(before: CheckpointRun, after: CheckpointRun, 
     if (stableJsonForHash(leftStripped as never) !== stableJsonForHash(rightStripped as never)) {
       violations.push(siteId + ': cadence changed a non-drip ledger field');
     }
-    if (left.cycle_entry !== null) {
-      violations.push(siteId + ': cadence ran on a site that already had a cycle entry');
-    }
-    if (right.cycle_entry === null) {
-      violations.push(siteId + ': processed site gained no cycle entry');
-    } else if (after.detail.get(siteId)?.cycle_id !== after.cycle_ids[after.cycle_ids.length - 1]) {
-      violations.push(siteId + ': processed site entry is not in the newest cycle');
+    const newestCycle = after.cycle_ids.length === 0 ? null : after.cycle_ids[after.cycle_ids.length - 1];
+    const member = newestCycle !== null && (after.cycle_sites[newestCycle] ?? []).includes(siteId);
+    if (member) {
+      if (right.cycle_entry === null) {
+        violations.push(siteId + ': cycle member holds no cycle entry');
+      } else if (after.detail.get(siteId)?.cycle_id !== newestCycle) {
+        violations.push(siteId + ': member entry is not in the newest cycle');
+      }
+    } else if (stableJsonForHash(left.cycle_entry as never) !== stableJsonForHash(right.cycle_entry as never)) {
+      violations.push(siteId + ': non-member cycle entry changed during cadence');
     }
   }
   if (kind === 'cadence') {
@@ -1056,6 +1075,11 @@ function transformedFixtureConfig(): SatelliteNetworkConfig {
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, FIXTURE_CONFIG_REL), 'utf8')) as SatelliteNetworkConfig;
   for (const site of config.sites) {
     site.domain = { ...site.domain, mode: 'existing' };
+  }
+  // B2b: quarter_length_days is the eligibility clock only; zeroing it keeps
+  // cycle 2+ eligible after cycle 1 stamps drip_last_run_ts (speed override).
+  if (config.drip_cadence !== undefined) {
+    (config.drip_cadence as { quarter_length_days?: number }).quarter_length_days = 0;
   }
   config.infrastructure = {
     ...(config.infrastructure ?? {}),
@@ -1481,6 +1505,871 @@ async function stageMarkHandoff(ctx: ReplayCtx): Promise<void> {
   addCriterion(ctx.receipt, 'AC3', 'checkpoints before/after-mark-handoff.json; ' + target + ' handed_off, no cycle entry, tree unchanged');
 }
 
+
+// ---------------------------------------------------------------------------
+// Update-cycle stages (brief-4 C1-C5): cadence seeding, v2 cycle drive,
+// renderer stability, reject/re-enter, offline reconciliation.
+// ---------------------------------------------------------------------------
+
+const CADENCE_SKILL = 'admin-satellite-publish-cadence';
+const REJECT_GATE = '.claude/skills/admin-satellite-reject/scripts/resolve-gate.ts';
+const DEPLOY_NETWORK_SCRIPT = '.claude/skills/dev-cf-pages-deploy/scripts/run-network.ts';
+const CANNED_FIXTURE_DIR = path.join(ROOT, '.claude', 'workflow', 'scripts', 'fixtures', 'satellite-update-replay', 'canned-llm-output');
+const CANNED_TEMPLATES = ['new-article', 'refresh-without-rewrite', 'internal-linking', 'outbound-authority-linking', 'dilutor-refresh'] as const;
+const UPDATE_PAGE_ID = 'products-we-use';
+const SHARED_PAGE_ID = 'home';
+const CHOICE_REPLACE_URL = 'https://cottonwood-plumbing.example/';
+const CHOICE_BODIES: Record<string, string> = {
+  'site-1': 'home',
+  'site-2': 'leak-detection-services',
+  'site-4': 'home',
+};
+
+type CannedTemplate = (typeof CANNED_TEMPLATES)[number];
+
+// The engine resolves canned files at <networkRoot>/../canned-llm-output and,
+// with B's per-site seam, prefers <promptHash>.<site_id>.json. The prompt hash
+// is sha256 of the consumer's template bytes.
+function cannedDir(paths: ConsumerPaths): string {
+  return path.join(path.dirname(paths.controlRoot), 'canned-llm-output');
+}
+
+function cannedTemplateHash(consumerRoot: string, template: CannedTemplate): string {
+  const file = path.join(consumerRoot, '.claude', 'skills', 'write-satellite-publish-cadence', 'kit', 'prompt-templates', template + '.md');
+  return sha256File(file);
+}
+
+interface CannedEnvelope {
+  _schema_version: '1.0.0';
+  prompt_template: string;
+  prompt_hash: string;
+  model_used: string;
+  suggestions: Record<string, unknown>[];
+}
+
+function loadCanned(template: CannedTemplate, hash: string): CannedEnvelope {
+  const file = path.join(CANNED_FIXTURE_DIR, hash + '.json');
+  if (!fs.existsSync(file)) throw new Error('canned fixture missing for ' + template + ': ' + file);
+  const canned = JSON.parse(fs.readFileSync(file, 'utf8')) as CannedEnvelope;
+  if (canned.prompt_template !== template || canned.prompt_hash !== hash) {
+    throw new Error('canned fixture ' + file + ' is ' + canned.prompt_template + '/' + canned.prompt_hash + ', expected ' + template + '/' + hash);
+  }
+  return canned;
+}
+
+function writeCanned(dir: string, hash: string, siteId: string, envelope: CannedEnvelope): void {
+  writeJson(path.join(dir, hash + '.' + siteId + '.json'), envelope);
+}
+
+function emptyCanned(template: CannedTemplate, hash: string): CannedEnvelope {
+  return { _schema_version: '1.0.0', prompt_template: template, prompt_hash: hash, model_used: 'fixture-replay', suggestions: [] };
+}
+
+// Page-id fields the canned set binds; other sites get the same idea ids and
+// shape with page ids remapped onto their own sitemap order (same positional
+// ids under the new cycle, per the U1 record).
+function remapCannedForSite(envelope: CannedEnvelope, slugs: string[]): CannedEnvelope {
+  const pick = (offset: number): string => slugs[Math.min(offset, slugs.length - 1)];
+  const suggestions = envelope.suggestions.map((suggestion) => {
+    const next = { ...suggestion };
+    if (typeof next.page_id === 'string') next.page_id = pick(1);
+    if (typeof next.source_page_id === 'string') next.source_page_id = pick(0);
+    if (typeof next.target_page_id === 'string') next.target_page_id = pick(1);
+    return next;
+  });
+  return { ...envelope, suggestions };
+}
+
+function sitemapSlugs(siteRoot: string): string[] {
+  const file = path.join(siteRoot, '03-ia', 'sitemap.json');
+  const sitemap = JSON.parse(fs.readFileSync(file, 'utf8')) as { pages?: { slug?: unknown }[] };
+  return (sitemap.pages ?? []).map((page) => String(page.slug));
+}
+
+// Seed the canned directory for one cadence run: verbatim set for
+// verbatimSite, remapped page ids for each remapSite, empty envelopes for
+// every remaining site in emptyFor (live but not a member this cycle).
+// Handed-off sites get no file: they fall back to local drafts (B2).
+function seedCannedCycle(ctx: ReplayCtx, input: { verbatimSite: string; remapSites: string[]; emptyFor: string[] }): void {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const dir = cannedDir(paths);
+  fs.rmSync(dir, { recursive: true, force: true });
+  const slugs = sitemapSlugs(path.join(paths.artifactRoot, input.verbatimSite));
+  if (!slugs.includes(UPDATE_PAGE_ID) || !slugs.includes(SHARED_PAGE_ID)) {
+    fail('AC4', input.verbatimSite + ' built sitemap lacks required pages ' + UPDATE_PAGE_ID + '/' + SHARED_PAGE_ID + ': slugs=' + slugs.join(','));
+  }
+  for (const template of CANNED_TEMPLATES) {
+    const hash = cannedTemplateHash(ctx.consumer.root, template);
+    const source = loadCanned(template, hash);
+    writeCanned(dir, hash, input.verbatimSite, source);
+    for (const siteId of input.remapSites) {
+      const siteSlugs = sitemapSlugs(path.join(paths.artifactRoot, siteId));
+      writeCanned(dir, hash, siteId, remapCannedForSite(source, siteSlugs));
+    }
+    for (const siteId of input.emptyFor) {
+      writeCanned(dir, hash, siteId, emptyCanned(template, hash));
+    }
+    // Unscoped fallback: sites without a scoped file (handed-off, or an
+    // engine build predating the per-site preference) resolve to empty rather
+    // than inheriting the verbatim set. The cycle-member assert below is the
+    // loud check if the scoped seam is absent.
+    writeJson(path.join(dir, hash + '.json'), emptyCanned(template, hash));
+  }
+}
+
+// N6: the engine reads <controlRoot>/network-config.json; seed the alias once
+// as a byte copy of the seeded config (a consumer input, not an artifact).
+function seedNetworkConfigAlias(paths: ConsumerPaths): void {
+  const alias = path.join(paths.controlRoot, 'network-config.json');
+  if (!fs.existsSync(alias)) fs.copyFileSync(paths.configPath, alias);
+}
+
+// Sites the cadence engine will classify 'full' and mark eligible right now:
+// live or handed_off, drip pending or active (run-drip-cadence classifySite +
+// resolveFullRunEligibility; quarter_length_days is 0 so every 'full' site is
+// eligible every run).
+function processedSiteIds(ctx: ReplayCtx): string[] {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const ledger = readLedger(paths);
+  if (ledger === null) return [];
+  return ledger.sites
+    .filter((site) => (site.current_state === 'live' || site.current_state === 'handed_off')
+      && (site.drip_state === 'pending' || site.drip_state === 'active'))
+    .map((site) => site.site_id);
+}
+
+function newestCycle(ctx: ReplayCtx, criterion: string): UpdateCycle {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const cycles = (readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+  if (last === null) fail(criterion, 'no update_cycles entry after cadence');
+  return last as UpdateCycle;
+}
+
+function cycleSiteEntry(ctx: ReplayCtx, cycleId: string, siteId: string, criterion: string): CycleSite {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const cycles = (readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const entry = cycles.find((cycle) => cycle.cycle_id === cycleId)?.sites.find((site) => site.site_id === siteId);
+  if (entry === undefined) fail(criterion, 'no cycle entry for ' + siteId + ' in ' + cycleId);
+  return entry as CycleSite;
+}
+
+function ideaOutcome(entry: CycleSite, ideaId: string): { status: string; reason?: string } {
+  const idea = entry.ideas.find((candidate) => candidate.idea.idea_id === ideaId);
+  if (idea === undefined) return { status: 'absent' };
+  const outcome = idea.outcome;
+  return outcome.status === 'rejected' ? { status: 'rejected', reason: outcome.reason } : { status: outcome.status };
+}
+
+// One cadence run: seed canned files, checkpoint, launch the real
+// /admin-satellite-publish-cadence session, assert the engine receipt via the
+// ledger, checkpoint after with the cadence compare, then run the receipt's
+// parent-entry command. Returns the opened cycle_id.
+async function runCadence(
+  ctx: ReplayCtx,
+  tag: string,
+  criterion: string,
+  canned: { verbatimSite: string; remapSites: string[]; emptyFor: string[] },
+  expectedMembers: string[],
+): Promise<string> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  seedNetworkConfigAlias(paths);
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
+  for (const key of ['approved_authority_pool_path', 'approved_dilutor_pool_path', 'banned_outbound_domains_path', 'site_domain_list_path']) {
+    const rel = (config.drip_cadence as unknown as Record<string, unknown>)[key];
+    if (typeof rel !== 'string' || !fs.existsSync(path.join(ctx.consumer.root, rel))) {
+      fail(criterion, 'cadence input absent: ' + key + '=' + String(rel));
+    }
+  }
+  seedCannedCycle(ctx, canned);
+  const intended = processedSiteIds(ctx);
+  const before = await checkpoint(ctx, 'before-' + tag + '-cadence', intended);
+  await launchSkill(ctx, CADENCE_SKILL, '');
+  releaseLease(ctx);
+  const after = await checkpoint(ctx, 'after-' + tag + '-cadence', intended);
+  const violations = compareCheckpoints(before, after, 'cadence');
+  if (violations.length > 0) fail(criterion, 'cadence checkpoint violations: ' + violations.join('; '));
+  const cycle = newestCycle(ctx, criterion);
+  const members = cycle.sites.map((site) => site.site_id).sort();
+  if (stableJsonForHash(members as never) !== stableJsonForHash([...expectedMembers].sort() as never)) {
+    fail(criterion, 'cycle members ' + members.join(',') + ' != expected ' + expectedMembers.join(','));
+  }
+  enterBlueprint(ctx);
+  return cycle.cycle_id;
+}
+
+// Update-run drive: the same v2 phase drive as the first build, stopping at
+// network-human-gate. Cycle-aware producer phases internally restrict work to
+// the cycle's open sites; the driver's job is unchanged session/script calls.
+async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: string } = {}): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  if (opts.atPhase === undefined) {
+    runInit(ctx, paths);
+    advanceOrdinary(ctx, 'foundation-init', 'network-research');
+    await runSessionPhase(ctx, paths, {
+      phaseName: 'network-research',
+      skill: RESEARCH_SKILL,
+      handoffId: 'replay-network-research-' + tag,
+      objective: 'Replay the recorded search outputs already in output_path through the finalize subroutines for network ' + ctx.networkId + ' (update cycle ' + tag + '): run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the recorded outputs are the replay inputs.',
+      inputs: {
+        network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+        output_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
+        min_providers: 8,
+        operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
+      },
+      verifiedInputs: ['network_config_path', 'output_path'],
+      outputs: {
+        deliverable_dir: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
+        log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-replay-network-research-' + tag + '.md')),
+      },
+      nextPhase: 'network-plan',
+    });
+    runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+    advanceOrdinary(ctx, 'network-plan', 'content-prep');
+    await runSessionPhase(ctx, paths, {
+      phaseName: 'content-prep',
+      skill: PREP_SKILL,
+      handoffId: 'replay-content-prep-' + tag,
+      objective: 'Run the prep route for network ' + ctx.networkId + ' (update cycle ' + tag + '): prepare-briefs.ts resolves the open cycle ideas into update units and choice units, then chrome.json per site.',
+      inputs: {
+        mode: 'prep',
+        network_id: ctx.networkId,
+        network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+        network_root: paths.networkOut,
+        providers_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
+        banned_token_path: '/' + BANNED_TOKEN_REL,
+        universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
+      },
+      verifiedInputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
+      outputs: {
+        deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
+        log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-replay-content-prep-' + tag + '.md')),
+      },
+      nextPhase: 'content-writing',
+    });
+    // prepare-briefs writes handoffs under content-handoffs/round-N; the
+    // newest round is this cycle's batch (cycle 2+ is never round-1).
+    const handoffRoot = path.join(paths.controlRoot, 'content-handoffs');
+    const rounds = fs.existsSync(handoffRoot) ? fs.readdirSync(handoffRoot).filter((dir) => /^round-\d+$/.test(dir)).sort() : [];
+    const newest = rounds.length === 0 ? null : rounds[rounds.length - 1];
+    if (newest === null) fail('AC4', 'no content-handoffs/round-N after content-prep');
+    await runBatchPhase(
+      ctx, paths, 'content-writing',
+      path.join(handoffRoot, newest as string),
+      paths.networkOut + '/' + CONTENT_MANIFEST,
+      'content-finalize',
+    );
+    runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
+    advanceOrdinary(ctx, 'content-finalize', 'content-verify');
+    const install = runNpm(ctx, ['exec', '--', 'playwright', 'install', 'chromium'], {});
+    if (install.code !== 0) {
+      throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));
+    }
+    const reviewDir = path.join(paths.controlRoot, 'content-verify');
+    const contentGate = runGatePhase(ctx, paths, {
+      networkId: ctx.networkId,
+      phaseName: 'content-verify',
+      gateSkill: CONTENT_GATE_SKILL,
+      gateScript: VERIFY_SCRIPT,
+      gateId: 'content-verify-gate-' + tag,
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: null,
+      receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-' + tag + '.json'),
+      receiptLogRel: repoRel(ctx.consumer.root, path.join(reviewDir, 'content-verify-gate-' + tag + '.log.json')),
+    });
+    if (contentGate.repairUnitIds.length !== 0) {
+      throw new Error('content-verify did not accept on the first pass: ' + JSON.stringify(contentGate.repairUnitIds));
+    }
+    ctx.gates.push(gateReceipt(contentGate, true));
+    clearPendingLogReads(paths.hookStateFile);
+    advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
+    runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
+    advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
+  }
+  if (opts.atPhase === undefined) {
+    runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
+    const auditEvidenceDir = await writeAuditEvidence(ctx, paths);
+    process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
+    process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
+    runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--audit-evidence-dir', auditEvidenceDir], 'network-build');
+    delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+    delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+    advanceOrdinary(ctx, 'network-build', 'review-prep');
+  }
+  // Re-entry lands here: review-prep already ran before the reject only for
+  // the discarded site's slices; the surviving sites need a fresh prep.
+  runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
+  advanceOrdinary(ctx, 'review-prep', 'network-rendered-review');
+  await runBatchPhase(
+    ctx, paths, 'network-rendered-review',
+    path.join(paths.artifactRoot, '08-review', 'handoffs'),
+    paths.networkOut + '/' + REVIEW_MANIFEST,
+    'network-review-verify',
+  );
+  const reviewGate = runGatePhase(ctx, paths, {
+    networkId: ctx.networkId,
+    phaseName: 'network-review-verify',
+    gateSkill: REVIEW_GATE_SKILL,
+    gateScript: REVIEW_VERIFY_SCRIPT,
+    gateId: 'network-review-verify-gate-' + tag,
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-' + tag + '.log.json')),
+    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-' + tag + '.json'),
+    receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-' + tag + '.log.json')),
+  });
+  if (reviewGate.repairUnitIds.length !== 0) {
+    throw new Error('network-review-verify did not accept: ' + JSON.stringify(reviewGate.repairUnitIds));
+  }
+  ctx.gates.push(gateReceipt(reviewGate, true));
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(ctx, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, 'network-human-gate');
+  const atGate = readWorkspacePhase(paths);
+  if (atGate.phase !== 'network-human-gate') {
+    throw new Error('expected pending network-human-gate; state says ' + atGate.phase);
+  }
+}
+
+// Post-gate drive: approve (already resolved by the caller's gate script),
+// then per-site-domain-purchase + network-deploy sessions.
+async function updateRunAfterApprove(ctx: ReplayCtx, tag: string): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'per-site-domain-purchase',
+    skill: PURCHASE_SKILL,
+    handoffId: 'replay-domain-purchase-' + tag,
+    objective: 'Run the per-network route for network ' + ctx.networkId + ' (update cycle ' + tag + '): adopt each planned existing-mode domain (no registration POST, no spend).',
+    inputs: {
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+    },
+    verifiedInputs: ['network_config_path', 'ledger_path'],
+    outputs: {
+      log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase-' + tag + '.log.json')),
+    },
+    nextPhase: 'network-deploy',
+  });
+  const deployHandoff = networkDeployHandoff(ctx, tag);
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'network-deploy',
+    skill: DEPLOY_SKILL,
+    handoffId: 'replay-network-deploy-' + tag,
+    objective: 'Run deploy_mode satellite-network for network ' + ctx.networkId + ' (update cycle ' + tag + '): scripts/run-network.ts reconciles pending attempts, then deploys each domain-ready affected site and renders the final STATUS.',
+    inputs: deployHandoff.inputs,
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
+    outputs: deployHandoff.outputs,
+    nextPhase: null,
+  });
+}
+
+function networkDeployHandoff(ctx: ReplayCtx, tag: string): { inputs: Record<string, unknown>; outputs: { log_path: string } } {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  return {
+    inputs: {
+      deploy_mode: 'satellite-network',
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+      network_root: paths.networkOut,
+    },
+    outputs: {
+      log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'network-deploy-' + tag + '.log.json')),
+    },
+  };
+}
+
+// The deploy phase on the seam (AC8): the same run-network.ts invocation the
+// network-deploy session performs, driven from the script so kill_parent_after
+// terminates a driver-spawned child, never a session. Returns the exit code.
+function runNetworkDeployScript(ctx: ReplayCtx, tag: string): SpawnResult {
+  const handoff = networkDeployHandoff(ctx, tag);
+  const handoffAbs = path.join(ctx.evidenceDir, 'deploy-handoffs', tag + '.json');
+  writeJson(handoffAbs, { $schema: 'handoff-v1', ...handoff });
+  return spawnBun(ctx, [DEPLOY_NETWORK_SCRIPT, handoffAbs]);
+}
+
+function deployLog(ctx: ReplayCtx, siteId: string): Record<string, unknown> | null {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const file = path.join(paths.artifactRoot, siteId, '09-deploy', 'deploy_log.json');
+  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
+}
+
+function deployPending(ctx: ReplayCtx, siteId: string): Record<string, unknown> | null {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const file = path.join(paths.artifactRoot, siteId, '09-deploy', 'deploy_pending.json');
+  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
+}
+
+function ledgerSite(ctx: ReplayCtx, siteId: string): SiteLedger {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const entry = ledgerSiteEntry(readLedger(paths), siteId);
+  if (entry === null) fail('AC4', 'no ledger row for ' + siteId);
+  return entry;
+}
+
+function offlineWorker(siteId: string, workers: OfflineWorkerRead[], networkId: string): OfflineWorkerRead {
+  const name = [networkId, siteId].join('-').toLowerCase();
+  const worker = workers.find((entry) => entry.name === name);
+  if (worker === undefined) fail('AC8', 'no offline worker ' + name + ': ' + workers.map((w) => w.name).join(','));
+  return worker;
+}
+
+// ---------------------------------------------------------------------------
+// C1 (AC4): cycle-1 cadence + update run entry-to-live.
+// ---------------------------------------------------------------------------
+
+async function stageCycle1(ctx: ReplayCtx): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const cycleId = await runCadence(ctx, 'cycle-1', 'AC4',
+    { verbatimSite: 'site-1', remapSites: [], emptyFor: ['site-2', 'site-3'] },
+    ['site-1']);
+
+  // Cycle-entry shape: six ideas, site-1 only, opened under the new cycle id.
+  const entry = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC4');
+  if (entry.state !== 'open') fail('AC4', 'site-1 cycle entry state ' + entry.state + ', expected open');
+  const expectedIdeas = ['site-1-new-1', 'site-1-refresh-1', 'site-1-internal-1', 'site-1-authority-1', 'site-1-dilutor-1', 'site-1-dilutor-2'];
+  const ideaIds = entry.ideas.map((idea) => idea.idea.idea_id).sort();
+  if (stableJsonForHash(ideaIds as never) !== stableJsonForHash([...expectedIdeas].sort() as never)) {
+    fail('AC4', 'cycle-1 ideas ' + ideaIds.join(',') + ' != ' + expectedIdeas.join(','));
+  }
+  for (const body of Object.entries(CHOICE_BODIES)) {
+    const file = path.join(paths.artifactRoot, body[0], '04-content', 'pages', body[1] + '.md');
+    if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes(CHOICE_REPLACE_URL)) {
+      fail('AC4', 'choice URL missing from ' + body[0] + '/04-content/pages/' + body[1] + '.md');
+    }
+  }
+
+  const intended = affectedIds(ctx);
+  const before = await checkpoint(ctx, 'before-cycle-1-run', intended);
+  await updateRunToGate(ctx, 'c1');
+  const after = await checkpoint(ctx, 'after-cycle-1-run', intended);
+  const peerViolations = compareCheckpoints(before, after, 'operation');
+  if (peerViolations.length > 0) fail('AC3', 'cycle-1 run touched out-of-set sites: ' + peerViolations.join('; '));
+
+  const entryAfterPrep = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC4');
+  const outcomes = Object.fromEntries(expectedIdeas.map((id) => [id, ideaOutcome(entryAfterPrep, id)]));
+  if (outcomes['site-1-dilutor-2'].status !== 'rejected' || outcomes['site-1-dilutor-2'].reason !== 'SOURCE_MISSING') {
+    fail('AC4', 'site-1-dilutor-2 outcome ' + JSON.stringify(outcomes['site-1-dilutor-2']) + ', expected rejected SOURCE_MISSING');
+  }
+  const newSlug = 'monsoon-season-plumbing-prep';
+  const sitemap = JSON.parse(fs.readFileSync(path.join(paths.artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as { pages: { slug: string }[] };
+  const tail = sitemap.pages[sitemap.pages.length - 1];
+  if (tail === undefined || tail.slug !== newSlug) {
+    fail('AC4', 'new page not at sitemap tail: last=' + JSON.stringify(tail ?? null));
+  }
+  const manifest = fs.readFileSync(path.join(paths.artifactRoot, CONTENT_MANIFEST), 'utf8');
+  const homeUnits = manifest.split('\n').filter((line) => /unit_id:\s*site-1\/home\b/.test(line));
+  if (homeUnits.length !== 1) fail('AC4', 'shared page units for site-1/home: ' + homeUnits.length + ', expected 1');
+  const homeBrief = JSON.parse(fs.readFileSync(path.join(paths.artifactRoot, 'site-1', '04-content', 'briefs', 'home.json'), 'utf8')) as { update?: { ideas?: { idea: { idea_id: string } }[] } };
+  const homeIdeaIds = (homeBrief.update?.ideas ?? []).map((entry) => entry.idea.idea_id).sort();
+  if (!homeIdeaIds.includes('site-1-internal-1') || !homeIdeaIds.includes('site-1-authority-1')) {
+    fail('AC4', 'shared page unit lacks internal+authority ideas: ' + homeIdeaIds.join(','));
+  }
+  const choiceBrief = fs.readdirSync(path.join(paths.artifactRoot, 'site-1', '04-content', 'briefs')).find((file) => file.startsWith('dilutor-choice-'));
+  if (choiceBrief === undefined) fail('AC4', 'no dilutor-choice brief for site-1');
+  const choiceContent = fs.readFileSync(path.join(paths.artifactRoot, 'site-1', '04-content', 'briefs', choiceBrief as string), 'utf8');
+  if (!choiceContent.includes(CHOICE_REPLACE_URL)) fail('AC4', 'choice unit brief lacks replace_url');
+  for (const rel of ['04-content/link-plan.json', '04-content/dilutors.json']) {
+    const file = path.join(paths.artifactRoot, 'site-1', rel);
+    if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes(CHOICE_REPLACE_URL)) {
+      fail('AC4', 'choice URL missing from site-1/' + rel);
+    }
+  }
+
+  runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
+  const afterGate = readWorkspacePhase(paths);
+  if (afterGate.phase !== 'per-site-domain-purchase') {
+    fail('AC4', 'approve did not advance to per-site-domain-purchase (state says ' + afterGate.phase + ')');
+  }
+  // The intended set is pinned before deploy: once the entry closes,
+  // affectedSites has no open sites and the compare would read site-1's own
+  // deploy writes as out-of-set.
+  const deploySites = affectedIds(ctx);
+  const beforeDeploy = await checkpoint(ctx, 'before-cycle-1-deploy', deploySites);
+  await updateRunAfterApprove(ctx, 'c1');
+  const afterDeploy = await checkpoint(ctx, 'after-cycle-1-deploy', deploySites);
+  const deployViolations = compareCheckpoints(beforeDeploy, afterDeploy, 'operation');
+  if (deployViolations.length > 0) fail('AC3', 'cycle-1 deploy touched out-of-set sites: ' + deployViolations.join('; '));
+
+  const site1 = ledgerSite(ctx, 'site-1');
+  if (site1.current_state !== 'live') fail('AC4', 'site-1 state ' + site1.current_state + ', expected live after redeploy');
+  if (deployPending(ctx, 'site-1') !== null) fail('AC4', 'site-1 deploy_pending.json left behind');
+  const log = deployLog(ctx, 'site-1');
+  if (log === null) fail('AC4', 'site-1 deploy log missing');
+  const invocations = JSON.stringify((log as Record<string, unknown>).wrangler_invocations ?? []);
+  if (!invocations.includes('"versions","upload"') && !invocations.includes('"versions", "upload"')) {
+    fail('AC4', 'redeploy did not run versions upload: ' + invocations.slice(0, 400));
+  }
+  if (!invocations.includes('"versions","deploy"') && !invocations.includes('"versions", "deploy"')) {
+    fail('AC4', 'redeploy did not run versions deploy: ' + invocations.slice(0, 400));
+  }
+  const entryClosed = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC4');
+  if (entryClosed.state !== 'deployed') fail('AC4', 'site-1 cycle entry ' + entryClosed.state + ', expected deployed');
+  addCriterion(ctx.receipt, 'AC4', 'cycle-1 ' + cycleId + ': 6 ideas on site-1; new page ' + newSlug + ' at sitemap tail; one site-1/home unit (internal+authority); dilutor-choice unit ' + choiceBrief + ' with ' + CHOICE_REPLACE_URL + ' in 3 bodies + link-plan.json + dilutors.json; site-1-dilutor-2 rejected SOURCE_MISSING; approve accepted; live->deploying->live via versions upload+deploy; entry deployed. Checkpoints before/after-cycle-1-{cadence,run,deploy}.json');
+}
+
+// ---------------------------------------------------------------------------
+// C2 (AC5): cycle-2 with the pre-prep body edit -> SOURCE_CHANGED.
+// ---------------------------------------------------------------------------
+
+async function stageCycle2(ctx: ReplayCtx): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const cycleId = await runCadence(ctx, 'cycle-2', 'AC5',
+    { verbatimSite: 'site-1', remapSites: ['site-2'], emptyFor: ['site-3'] },
+    ['site-1', 'site-2']);
+
+  const refreshEntry = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC5').ideas.find((idea) => idea.idea.idea_id === 'site-1-refresh-1');
+  if (refreshEntry === undefined || refreshEntry.idea.kind !== 'refresh') fail('AC5', 'site-1-refresh-1 missing from cycle-2');
+  const boundHash = refreshEntry.idea.source_body_sha256;
+  const pageFile = path.join(paths.artifactRoot, 'site-1', '04-content', 'pages', UPDATE_PAGE_ID + '.md');
+  const bodyBefore = fs.readFileSync(pageFile, 'utf8');
+  fs.writeFileSync(pageFile, bodyBefore + '\nReplay-authored maintenance note ' + cycleId + '.\n');
+  const manifestBefore = fs.readFileSync(path.join(paths.artifactRoot, 'site-1', '04-content', 'weave-manifest.json'), 'utf8');
+  if (!manifestBefore.includes(UPDATE_PAGE_ID)) fail('AC5', UPDATE_PAGE_ID + ' missing from site-1 weave-manifest');
+
+  const intended = affectedIds(ctx);
+  const before = await checkpoint(ctx, 'before-cycle-2-run', intended);
+  await updateRunToGate(ctx, 'c2');
+  const after = await checkpoint(ctx, 'after-cycle-2-run', intended);
+  const peerViolations = compareCheckpoints(before, after, 'operation');
+  if (peerViolations.length > 0) fail('AC3', 'cycle-2 run touched out-of-set sites: ' + peerViolations.join('; '));
+
+  const entry = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC5');
+  const edited = ideaOutcome(entry, 'site-1-refresh-1');
+  if (edited.status !== 'rejected' || edited.reason !== 'SOURCE_CHANGED') {
+    fail('AC5', 'site-1-refresh-1 outcome ' + JSON.stringify(edited) + ', expected rejected SOURCE_CHANGED (bound ' + boundHash.slice(0, 12) + ')');
+  }
+  // Non-edited ideas: applied or pending per the brief; a SOURCE_MISSING
+  // reject is also legal for the dilutor pair because cycle-1's swap already
+  // removed the cottonwood URL from site-1 bodies.
+  const site1Outcomes: Record<string, { status: string; reason?: string }> = {};
+  for (const id of ['site-1-new-1', 'site-1-internal-1', 'site-1-authority-1', 'site-1-dilutor-1', 'site-1-dilutor-2']) {
+    site1Outcomes[id] = ideaOutcome(entry, id);
+    const allowed = ['applied', 'pending'].includes(site1Outcomes[id].status)
+      || (site1Outcomes[id].status === 'rejected' && site1Outcomes[id].reason === 'SOURCE_MISSING');
+    if (!allowed) fail('AC5', id + ' outcome ' + JSON.stringify(site1Outcomes[id]));
+  }
+  for (const id of ['site-1-internal-1', 'site-1-authority-1']) {
+    if (site1Outcomes[id].status === 'rejected') fail('AC5', id + ' rejected ' + String(site1Outcomes[id].reason) + ', expected applied or pending');
+  }
+  const site2 = cycleSiteEntry(ctx, cycleId, 'site-2', 'AC5');
+  if (site2.state !== 'open') fail('AC5', 'site-2 entry state ' + site2.state + ', expected open');
+  const site2Outcomes: Record<string, string> = {};
+  for (const idea of site2.ideas) {
+    const outcome = idea.outcome;
+    site2Outcomes[idea.idea.idea_id] = outcome.status === 'rejected' ? 'rejected:' + outcome.reason : outcome.status;
+    const allowed = outcome.status === 'applied' || outcome.status === 'pending'
+      || (outcome.status === 'rejected' && outcome.reason === 'SOURCE_MISSING');
+    if (!allowed) fail('AC5', 'site-2 idea ' + idea.idea.idea_id + ' outcome ' + JSON.stringify(outcome));
+  }
+  if (site2.ideas.filter((idea) => idea.outcome.status === 'applied').length === 0) {
+    fail('AC5', 'site-2 has no applied ideas');
+  }
+  addCriterion(ctx.receipt, 'AC5', 'cycle-2 ' + cycleId + ': members site-1+site-2, same positional idea ids; pre-prep body edit on site-1/' + UPDATE_PAGE_ID + ' rejected ' + JSON.stringify(edited) + '; site-1 outcomes ' + JSON.stringify(site1Outcomes) + '; site-2 outcomes ' + JSON.stringify(site2Outcomes) + '. Checkpoints before/after-cycle-2-{cadence,run}.json');
+}
+
+// ---------------------------------------------------------------------------
+// C3 (AC6): frozen renderer bytes survive current-code change.
+// ---------------------------------------------------------------------------
+
+function consumerFiles(ctx: ReplayCtx, rel: string, extension: string): string[] {
+  const dir = path.join(ctx.consumer.root, rel);
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...consumerFiles(ctx, path.join(rel, entry.name), extension));
+    else if (entry.name.endsWith(extension)) out.push(abs);
+  }
+  return out;
+}
+
+function bumpFile(file: string, marker: string): void {
+  fs.appendFileSync(file, '\n' + marker + '\n');
+}
+
+async function renderFrozenDist(ctx: ReplayCtx, version: string, tempSiteRoot: string, siteId: string, siteUrl: string, seed: string): Promise<string> {
+  const bundle = path.join(ctx.consumer.root, '.claude', 'skills', 'dev-render-satellite', 'renderers', version, 'render.js');
+  if (!fs.existsSync(bundle)) fail('AC6', 'frozen renderer missing: renderers/' + version + '/render.js');
+  const requestPath = path.join(tempSiteRoot, '07-build', '.render-request.json');
+  writeJson(requestPath, { site_root: tempSiteRoot, site_id: siteId, site_url: siteUrl, seed });
+  try {
+    const result = spawnBun(ctx, [bundle, requestPath]);
+    if (result.code !== 0) {
+      fail('AC6', 'render.js ' + version + ' exited ' + result.code + ': ' + result.stderr.slice(0, 800));
+    }
+    const last = result.stdout.trim().split('\n').pop() ?? '';
+    const parsed = JSON.parse(last) as { renderer_version?: unknown };
+    if (parsed.renderer_version !== version) {
+      fail('AC6', 'render.js reported renderer_version ' + String(parsed.renderer_version) + ', expected ' + version);
+    }
+    return await treeHash(path.join(tempSiteRoot, '07-build', 'dist'), []);
+  } finally {
+    fs.rmSync(requestPath, { force: true });
+  }
+}
+
+async function stageRendererStability(ctx: ReplayCtx): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const recordPath = path.join(paths.artifactRoot, 'site-2', '07-build', 'build-record.json');
+  const record = JSON.parse(fs.readFileSync(recordPath, 'utf8')) as { renderer_version?: unknown };
+  const version = typeof record.renderer_version === 'string' ? record.renderer_version : '';
+  if (version === '') fail('AC6', 'site-2 build record has no renderer_version');
+
+  // Temp input copy: site-2's inputs plus one appended page and one image
+  // slot (D7: mkdtemp only; never the consumer's site roots).
+  const tempRoot = fs.mkdtempSync(path.join(ctx.evidenceDir, 'render-temp-'));
+  const tempSiteRoot = path.join(tempRoot, 'site-2');
+  fs.cpSync(path.join(paths.artifactRoot, 'site-2'), tempSiteRoot, { recursive: true });
+  const sitemapPath = path.join(tempSiteRoot, '03-ia', 'sitemap.json');
+  const sitemap = JSON.parse(fs.readFileSync(sitemapPath, 'utf8')) as { pages: Record<string, unknown>[] };
+  sitemap.pages.push({
+    url_path: '/replay-appended',
+    slug: 'replay-appended',
+    page_kind: 'article',
+    display_title: 'Replay appended page',
+    subject: 'renderer stability probe',
+  });
+  writeJson(sitemapPath, sitemap);
+  const slotPath = path.join(tempSiteRoot, '06-images', 'slot-plan.json');
+  if (fs.existsSync(slotPath)) {
+    const slots = JSON.parse(fs.readFileSync(slotPath, 'utf8')) as { slots?: unknown[] };
+    slots.slots = [...(slots.slots ?? []), { slot_id: 'replay-appended-hero', page_slug: 'replay-appended', kind: 'hero' }];
+    writeJson(slotPath, slots);
+  }
+  const seed = (JSON.parse(fs.readFileSync(sitemapPath, 'utf8')) as { seed?: string }).seed ?? 'site-2';
+  const site2Domain = ledgerSite(ctx, 'site-2').domain;
+  if (site2Domain === null) fail('AC6', 'site-2 ledger domain missing');
+  const siteUrl = 'https://' + site2Domain.name.replace(/^https?:\/\//, '');
+
+  const before = await checkpoint(ctx, 'before-renderer-stability', []);
+  const hashA = await renderFrozenDist(ctx, version, tempSiteRoot, 'site-2', siteUrl, seed);
+
+  // Current-code mutation, consumer checkout only: one template, the token
+  // generator and the image bootstrap each get a byte-level bump.
+  const templates = consumerFiles(ctx, '.claude/skills/dev-render-satellite/templates', '.ts')
+    .concat(consumerFiles(ctx, '.claude/skills/dev-render-satellite/templates', '.js'));
+  if (templates.length === 0) fail('AC6', 'no current renderer templates to mutate under consumer');
+  bumpFile(templates[0], '/* u4-renderer-stability */');
+  const tokenFiles = consumerFiles(ctx, '.claude/skills/design-create-design-system/scripts', '.ts')
+    .filter((file) => /token/i.test(file));
+  if (tokenFiles.length === 0) fail('AC6', 'no token generator found to mutate under consumer');
+  bumpFile(tokenFiles[0], '// u4-renderer-stability');
+  const imageFiles = consumerFiles(ctx, '.claude/skills/design-bootstrap-image-slots/scripts', '.mjs')
+    .concat(consumerFiles(ctx, '.claude/skills/design-bootstrap-image-slots/scripts', '.ts'));
+  if (imageFiles.length === 0) fail('AC6', 'no image bootstrap found to mutate under consumer');
+  bumpFile(imageFiles[0], '// u4-renderer-stability');
+
+  const hashB = await renderFrozenDist(ctx, version, tempSiteRoot, 'site-2', siteUrl, seed);
+  if (hashA !== hashB) {
+    fail('AC6', 'frozen renderers/' + version + ' dist hash changed after current-code edits: ' + hashA + ' -> ' + hashB);
+  }
+  const after = await checkpoint(ctx, 'after-renderer-stability', []);
+  const peerViolations = compareCheckpoints(before, after, 'operation');
+  if (peerViolations.length > 0) fail('AC3', 'renderer-stability touched site state: ' + peerViolations.join('; '));
+
+  for (const siteId of ['site-1', 'site-2']) {
+    const siteRecord = JSON.parse(fs.readFileSync(path.join(paths.artifactRoot, siteId, '07-build', 'build-record.json'), 'utf8')) as { renderer_version?: unknown };
+    if (siteRecord.renderer_version !== version) {
+      fail('AC6', siteId + ' cycle-2 build record renderer_version ' + String(siteRecord.renderer_version) + ', expected recorded ' + version);
+    }
+  }
+  addCriterion(ctx.receipt, 'AC6', 'renderers/' + version + '/render.js on temp copy: dist ' + hashA + ' before == after current template/token/image-bootstrap edits; site-1+site-2 cycle-2 build records keep renderer_version ' + version + '; checkpoints before/after-renderer-stability.json');
+}
+
+// ---------------------------------------------------------------------------
+// C4 (AC7): reject site-2 at the cycle-2 gate, restore, re-enter review-prep,
+// approve from recorded intent, site-1 deploys and closes.
+// ---------------------------------------------------------------------------
+
+async function stageRejectCycle2(ctx: ReplayCtx): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const phase = readWorkspacePhase(paths);
+  if (phase.phase !== 'network-human-gate') {
+    fail('AC7', 'cycle-2 run did not stop at network-human-gate (state says ' + phase.phase + ')');
+  }
+  const intended = affectedIds(ctx);
+  const before = await checkpoint(ctx, 'before-reject-cycle-2', intended);
+  const beforeSite2 = before.checkpoint.sites.find((site) => site.site_id === 'site-2');
+  const baselineTree = (await loadCheckpointRun(ctx.evidenceDir, 'after-cycle-1-deploy')).checkpoint.sites.find((site) => site.site_id === 'site-2')?.tree_hash
+    ?? (await loadCheckpointRun(ctx.evidenceDir, 'before-cycle-2-cadence')).checkpoint.sites.find((site) => site.site_id === 'site-2')?.tree_hash
+    ?? null;
+
+  const reject = spawnBun(ctx, [REJECT_GATE, ctx.networkId, 'operator reject: scope to site-1', 'site-2']);
+  if (reject.code !== 0) fail('AC7', 'reject resolve-gate exited ' + reject.code + ': ' + reject.stderr.slice(0, 800));
+  const receiptLine = reject.stdout.trim().split('\n').pop() ?? '';
+  const receipt = JSON.parse(receiptLine) as { discarded?: string[]; halted?: string[]; reenter?: string | null };
+  if (stableJsonForHash((receipt.discarded ?? []) as never) !== stableJsonForHash(['site-2'] as never)) {
+    fail('AC7', 'reject discarded ' + JSON.stringify(receipt.discarded) + ', expected ["site-2"]');
+  }
+  if (receipt.reenter !== 'review-prep') fail('AC7', 'reject reenter ' + JSON.stringify(receipt.reenter) + ', expected "review-prep"');
+
+  const after = await checkpoint(ctx, 'after-reject-cycle-2', intended);
+  const peerViolations = compareCheckpoints(before, after, 'operation');
+  if (peerViolations.length > 0) fail('AC3', 'reject touched out-of-set sites: ' + peerViolations.join('; '));
+  const site2After = after.checkpoint.sites.find((site) => site.site_id === 'site-2');
+  if (baselineTree !== null && site2After?.tree_hash !== baselineTree) {
+    fail('AC7', 'site-2 restored tree ' + String(site2After?.tree_hash) + ' != cycle-1 snapshot ' + baselineTree);
+  }
+  if (stableJsonForHash(site2After?.maintenance as never) !== stableJsonForHash(beforeSite2?.maintenance as never)) {
+    fail('AC7', 'site-2 maintenance changed across reject');
+  }
+  const site2Ledger = ledgerSite(ctx, 'site-2');
+  if (site2Ledger.current_state !== 'live') fail('AC7', 'site-2 ledger state ' + site2Ledger.current_state + ', expected live');
+  const cycles = (readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const cycle2 = cycles[cycles.length - 1];
+  if (cycle2 === undefined) fail('AC7', 'no update_cycles entries after reject');
+  const site2Entry = cycle2.sites.find((site) => site.site_id === 'site-2');
+  if (site2Entry?.state !== 'discarded') fail('AC7', 'site-2 cycle entry ' + String(site2Entry?.state) + ', expected discarded');
+  const restoredCapture = sha256File(path.join(paths.artifactRoot, 'site-2', '08-review', 'capture', 'manifest.json'));
+
+  // Re-enter as the receipt says, then drive review-prep -> gate.
+  enterBlueprint(ctx, 'review-prep');
+  const beforeReentry = await checkpoint(ctx, 'before-reentered-run', affectedIds(ctx));
+  await updateRunToGate(ctx, 'c2re', { atPhase: 'review-prep' });
+  const afterReentry = await checkpoint(ctx, 'after-reentered-run', affectedIds(ctx));
+  const reentryViolations = compareCheckpoints(beforeReentry, afterReentry, 'operation');
+  if (reentryViolations.length > 0) fail('AC3', 're-entered run touched out-of-set sites: ' + reentryViolations.join('; '));
+
+  const envelope = JSON.parse(fs.readFileSync(path.join(paths.artifactRoot, '08-review', 'repairs.json'), 'utf8')) as {
+    p2_coverage?: { sites: string[]; covered_by: string }[];
+    review_results?: { site_id: string; capture_manifest_hash: string }[];
+  };
+  const coversSite2 = (envelope.p2_coverage ?? []).some((pair) => pair.sites.includes('site-2'));
+  const result2 = (envelope.review_results ?? []).find((result) => result.site_id === 'site-2');
+  if (!coversSite2) fail('AC7', 're-entered envelope p2_coverage never names site-2');
+  if (result2 === undefined || result2.capture_manifest_hash !== restoredCapture) {
+    fail('AC7', 'site-2 review_result capture_manifest_hash ' + String(result2?.capture_manifest_hash) + ' != restored ' + restoredCapture);
+  }
+
+  runScript(ctx, APPROVE_GATE, ['--from-recorded-intent', ctx.networkId], 'admin-satellite-approve --from-recorded-intent');
+  const afterGate = readWorkspacePhase(paths);
+  if (afterGate.phase !== 'per-site-domain-purchase') {
+    fail('AC7', 'intent approve did not advance to per-site-domain-purchase (state says ' + afterGate.phase + ')');
+  }
+  const deploySites = affectedIds(ctx);
+  const beforeDeploy = await checkpoint(ctx, 'before-cycle-2-deploy', deploySites);
+  await updateRunAfterApprove(ctx, 'c2');
+  const afterDeploy = await checkpoint(ctx, 'after-cycle-2-deploy', deploySites);
+  const deployViolations = compareCheckpoints(beforeDeploy, afterDeploy, 'operation');
+  if (deployViolations.length > 0) fail('AC3', 'cycle-2 deploy touched out-of-set sites: ' + deployViolations.join('; '));
+
+  const site1 = ledgerSite(ctx, 'site-1');
+  if (site1.current_state !== 'live') fail('AC7', 'site-1 state ' + site1.current_state + ', expected live');
+  const site1Entry = cycle2?.sites.find((site) => site.site_id === 'site-1');
+  const site1Now = cycleSiteEntry(ctx, cycle2.cycle_id, 'site-1', 'AC7');
+  if (site1Now.state !== 'deployed') fail('AC7', 'site-1 cycle entry ' + (site1Entry?.state ?? 'missing') + ', expected deployed');
+  const cycleNow = ((readLedger(paths)?.update_cycles as UpdateCycle[] | null | undefined) ?? [])
+    .find((cycle) => cycle.cycle_id === cycle2.cycle_id);
+  if ((cycleNow?.gate_intent ?? null) !== null) fail('AC7', 'gate_intent not consumed after --from-recorded-intent deploy');
+  addCriterion(ctx.receipt, 'AC7', 'reject discarded site-2 (tree restored to ' + String(baselineTree).slice(0, 12) + ', maintenance equal, ledger live, cycle entry discarded); reenter review-prep; re-entered envelope p2_coverage covers site-2 with restored capture ' + restoredCapture.slice(0, 12) + '; --from-recorded-intent approved; site-1 deployed. Checkpoints before/after-{reject-cycle-2,reentered-run,cycle-2-deploy}.json');
+}
+
+// ---------------------------------------------------------------------------
+// C5 (AC8): offline reconciliation through setOfflineControls only.
+// ---------------------------------------------------------------------------
+
+async function stageReconcileDeploys(ctx: ReplayCtx): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const cycleId = await runCadence(ctx, 'cycle-3', 'AC8',
+    { verbatimSite: 'site-1', remapSites: ['site-2'], emptyFor: ['site-3'] },
+    ['site-1', 'site-2']);
+  const intended = affectedIds(ctx);
+  const before = await checkpoint(ctx, 'before-cycle-3-run', intended);
+  await updateRunToGate(ctx, 'c3');
+  const after = await checkpoint(ctx, 'after-cycle-3-run', intended);
+  const peerViolations = compareCheckpoints(before, after, 'operation');
+  if (peerViolations.length > 0) fail('AC3', 'cycle-3 run touched out-of-set sites: ' + peerViolations.join('; '));
+
+  runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
+  const afterGate = readWorkspacePhase(paths);
+  if (afterGate.phase !== 'per-site-domain-purchase') {
+    fail('AC8', 'approve did not advance to per-site-domain-purchase (state says ' + afterGate.phase + ')');
+  }
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'per-site-domain-purchase',
+    skill: PURCHASE_SKILL,
+    handoffId: 'replay-domain-purchase-c3',
+    objective: 'Run the per-network route for network ' + ctx.networkId + ' (update cycle c3): adopt each planned existing-mode domain (no registration POST, no spend).',
+    inputs: {
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+    },
+    verifiedInputs: ['network_config_path', 'ledger_path'],
+    outputs: {
+      log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase-c3.log.json')),
+    },
+    nextPhase: 'network-deploy',
+  });
+
+  // Attempt 1: kill after site-1's versions deploy; the wrangler stub kills
+  // its parent (this driver-spawned run-network.ts), leaving deploying+pending.
+  const baseControls = offlineControls(config);
+  await setOfflineControls(ctx.seam, { ...baseControls, kill_parent_after: 'versions deploy' });
+  const killed = runNetworkDeployScript(ctx, 'c3-killed');
+  if (killed.code === 0) fail('AC8', 'killed deploy run exited 0; expected kill_parent_after to terminate it');
+  const pending1 = deployPending(ctx, 'site-1');
+  if (pending1 === null) fail('AC8', 'site-1 deploy_pending.json missing after kill');
+  if (ledgerSite(ctx, 'site-1').current_state !== 'deploying') {
+    fail('AC8', 'site-1 state ' + ledgerSite(ctx, 'site-1').current_state + ', expected deploying after kill');
+  }
+  const workersBefore = await readOfflineWorkers(ctx.seam);
+  const worker1Before = offlineWorker('site-1', workersBefore, ctx.networkId);
+
+  // Attempt 2: normal controls for site-1's reconcile; site-2's first liveness
+  // read after activation answers 503, leaving site-2 deploying+pending too.
+  const liveness503 = { ...baseControls.liveness };
+  const site2Ledger = ledgerSite(ctx, 'site-2');
+  if (site2Ledger.domain === null) fail('AC8', 'site-2 ledger domain missing');
+  liveness503[site2Ledger.domain.name] = { status: 503, html: '<html><body>unavailable</body></html>' };
+  await setOfflineControls(ctx.seam, { liveness: liveness503, kill_parent_after: null });
+  const failed503 = runNetworkDeployScript(ctx, 'c3-liveness503');
+  if (failed503.code === 0) fail('AC8', '503 deploy run exited 0; expected NETWORK_INCOMPLETE');
+  if (deployPending(ctx, 'site-2') === null) fail('AC8', 'site-2 deploy_pending.json missing after 503');
+  if (deployPending(ctx, 'site-1') !== null) fail('AC8', 'site-1 deploy_pending.json still present after reconcile');
+  if (ledgerSite(ctx, 'site-1').current_state !== 'live') {
+    fail('AC8', 'site-1 state ' + ledgerSite(ctx, 'site-1').current_state + ', expected live after reconcile');
+  }
+  const workersAfter = await readOfflineWorkers(ctx.seam);
+  const worker1After = offlineWorker('site-1', workersAfter, ctx.networkId);
+  if (stableJsonForHash(worker1After.versions as never) !== stableJsonForHash(worker1Before.versions as never)
+    || stableJsonForHash(worker1After.deployments as never) !== stableJsonForHash(worker1Before.deployments as never)) {
+    fail('AC8', 'site-1 worker versions/deployments changed across reconcile rerun: ' + JSON.stringify(worker1After));
+  }
+  const tagged = worker1After.versions.filter((version) => version.tag === (pending1 as { attempt_id?: unknown }).attempt_id);
+  if (tagged.length !== 1) fail('AC8', 'site-1 tagged attempt version ' + tagged.length + ', expected 1');
+  const active = worker1After.deployments[worker1After.deployments.length - 1];
+  if (active?.version_id !== tagged[0].id) fail('AC8', 'site-1 active deployment ' + String(active?.version_id) + ' != tagged attempt ' + tagged[0].id);
+
+  // Attempt 3: 200 liveness completes site-2's reconcile; cycle closes.
+  await setOfflineControls(ctx.seam, baseControls);
+  const completed = runNetworkDeployScript(ctx, 'c3-complete');
+  if (completed.code !== 0) fail('AC8', 'final reconcile run exited ' + completed.code + ': ' + completed.stderr.slice(0, 800));
+  // The deploy phase itself still sits open in workspace state; the same
+  // session drive the other cycles used closes it (U3's flow, not a new one).
+  const deployHandoff = networkDeployHandoff(ctx, 'c3');
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'network-deploy',
+    skill: DEPLOY_SKILL,
+    handoffId: 'replay-network-deploy-c3',
+    objective: 'Run deploy_mode satellite-network for network ' + ctx.networkId + ' (update cycle c3): scripts/run-network.ts reconciles pending attempts, then deploys each domain-ready affected site and renders the final STATUS.',
+    inputs: deployHandoff.inputs,
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
+    outputs: deployHandoff.outputs,
+    nextPhase: null,
+  });
+  const afterReconcile = await checkpoint(ctx, 'after-cycle-3-deploy', intended);
+  const reconcileViolations = compareCheckpoints(before, afterReconcile, 'operation');
+  if (reconcileViolations.length > 0) fail('AC3', 'cycle-3 deploy touched out-of-set sites: ' + reconcileViolations.join('; '));
+  if (deployPending(ctx, 'site-2') !== null) fail('AC8', 'site-2 deploy_pending.json left behind');
+  if (ledgerSite(ctx, 'site-2').current_state !== 'live') fail('AC8', 'site-2 state ' + ledgerSite(ctx, 'site-2').current_state + ', expected live');
+  const site1Closed = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC8');
+  const site2Closed = cycleSiteEntry(ctx, cycleId, 'site-2', 'AC8');
+  if (site1Closed.state !== 'deployed' || site2Closed.state !== 'deployed') {
+    fail('AC8', 'cycle-3 entries ' + site1Closed.state + '/' + site2Closed.state + ', expected deployed');
+  }
+  addCriterion(ctx.receipt, 'AC8', 'kill_parent_after versions deploy left site-1 deploying+deploy_pending.json; rerun found tagged version ' + tagged[0].id + ' active and completed with no second upload/deploy (versions+deployments identical before/after); site-2 503 liveness after activation left pending and rerun with 200 completed; cycle ' + cycleId + ' closed deployed. Checkpoints before/after-cycle-3-run.json, after-cycle-3-deploy.json');
+}
+
 // End-of-run assertions (rerun after every later stage lands): the trap
 // must be empty and every offline call must have matched.
 async function stageFinalChecks(ctx: ReplayCtx): Promise<void> {
@@ -1504,6 +2393,11 @@ const STAGES: Stage[] = [
   { name: 'seed', run: stageSeed },
   { name: 'first-build', run: stageFirstBuild },
   { name: 'mark-handoff', run: stageMarkHandoff },
+  { name: 'cycle-1', run: stageCycle1 },
+  { name: 'cycle-2', run: stageCycle2 },
+  { name: 'renderer-stability', run: stageRendererStability },
+  { name: 'reject-cycle-2', run: stageRejectCycle2 },
+  { name: 'reconcile-deploys', run: stageReconcileDeploys },
   { name: 'final-checks', run: stageFinalChecks },
 ];
 
@@ -1512,6 +2406,11 @@ const STAGE_CRITERIA: Record<string, string> = {
   seed: 'AC1',
   'first-build': 'AC1',
   'mark-handoff': 'AC3',
+  'cycle-1': 'AC4',
+  'cycle-2': 'AC5',
+  'renderer-stability': 'AC6',
+  'reject-cycle-2': 'AC7',
+  'reconcile-deploys': 'AC8',
   'final-checks': 'AC1',
 };
 
