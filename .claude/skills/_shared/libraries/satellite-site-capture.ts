@@ -8,11 +8,18 @@
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { writeJsonAtomic } from "./atomic-write";
 import { buildRecordPath } from "./build-record";
-import { capturePage, type IsolatedBrowser } from "./page-measure.mjs";
+import {
+  captureAnchor,
+  captureMenuOpen,
+  capturePage,
+  captureScrolled,
+  measureHeaderFit,
+  type IsolatedBrowser,
+} from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
 import { treeHash } from "./tree-hash";
 
@@ -40,8 +47,17 @@ export interface CapturePageSpec {
   page_kind: string;
 }
 
+export type CaptureState =
+  | "default"
+  | "menu-open"
+  | "scrolled"
+  | "anchor"
+  | "header";
+
 export interface CaptureEntry {
   width: number;
+  height: number;
+  state: CaptureState;
   png: string;
   measured_json: string;
   png_sha256: string;
@@ -61,8 +77,18 @@ const sha256File = async (filePath: string): Promise<string> =>
     existsSync(filePath) ? await readFile(filePath) : Buffer.from(""),
   );
 
-const distFile = (urlPath: string): string =>
-  urlPath === "/" ? "index.html" : `${urlPath.slice(1)}/index.html`;
+// /404 ships as dist/404.html; every other route is <path>/index.html.
+const pageDistFile = (urlPath: string): string =>
+  urlPath === "/404"
+    ? "404.html"
+    : urlPath === "/"
+      ? "index.html"
+      : `${urlPath.slice(1)}/index.html`;
+
+// Non-default captures land under <slug>-<width>-<state>; default filenames
+// keep <slug>-<width> so existing consumers see identical bytes (site-nav D7).
+const captureStem = (slug: string, width: number, state: CaptureState): string =>
+  state === "default" ? `${slug}-${width}` : `${slug}-${width}-${state}`;
 
 // Home (the `/` entry when present, else the first `home`-kind page) plus one
 // page per emitted kind; the first depth>=2 page and /404 (when dist emits
@@ -137,6 +163,52 @@ export const readSitemap = async (
   });
 };
 
+// Longest page = most post-frontmatter markdown bytes among sitemap pages
+// (site-nav D7). Reads 04-content/pages like site-dist.collectSources; a
+// sitemap route without a page file cannot happen on a built site, so a
+// missing directory just means no longest page and the extra captures skip.
+const FM_SPLIT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
+
+const longestSitemapPage = async (
+  siteRoot: string,
+  sitemap: SitemapPage[],
+): Promise<SitemapPage | null> => {
+  let names: string[];
+  try {
+    names = (await readdir(path.join(siteRoot, "04-content", "pages"))).filter(
+      (name) => name.endsWith(".md"),
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return null;
+  }
+  const inSitemap = new Set(sitemap.map((page) => page.url_path));
+  let best: SitemapPage | null = null;
+  let bestBytes = -1;
+  for (const name of names.sort()) {
+    const match = (await readFile(
+      path.join(siteRoot, "04-content", "pages", name),
+      "utf8",
+    )).match(FM_SPLIT);
+    if (!match) continue;
+    const urlPath = /^url_path:\s*["']?([^"'\s]+)["']?\s*$/m.exec(
+      match[1],
+    )?.[1];
+    if (urlPath === undefined || !inSitemap.has(urlPath)) continue;
+    const bytes = Buffer.byteLength(match[2]);
+    if (bytes > bestBytes) {
+      best = sitemap.find((page) => page.url_path === urlPath) ?? null;
+      bestBytes = bytes;
+    }
+  }
+  return best;
+};
+
+// Anchor target = the page's first <h2 id="..."> in emitted dist HTML (U2
+// guarantees h2/h3 ids). No h2 id means no anchor capture for the site.
+const firstHeadingId = async (file: string): Promise<string | null> =>
+  /<h2[^>]*\sid="([^"]+)"/.exec(await readFile(file, "utf8"))?.[1] ?? null;
+
 const stubMeasuredJson = (
   urlPath: string,
   width: number,
@@ -164,53 +236,169 @@ const STUB_PNG = Buffer.from(
   "base64",
 );
 
+// One capture job: a page-set default entry or a site-nav D7 state capture
+// (anchor_id only for state "anchor"). Jobs group by url_path so extras land
+// on the longest page's ManifestPage even when it is outside the default set.
+interface CaptureJob {
+  url_path: string;
+  page_kind: string;
+  width: number;
+  height: number;
+  state: CaptureState;
+  anchor_id: string | null;
+}
+
+type StateCaptureState = Exclude<CaptureState, "default">;
+
+// measured_json key per state (site-nav D8 shapes).
+const STATE_FIELD: Record<StateCaptureState, string> = {
+  "menu-open": "menu_open",
+  scrolled: "scrolled",
+  anchor: "anchor",
+  header: "header_fit",
+};
+
+// Stub values keep pass-shaped, deterministic bytes for every state.
+const STUB_STATE_MEASURE: Record<StateCaptureState, Record<string, unknown>> = {
+  "menu-open": { open: true, controls: 1, last_link_visible: true },
+  scrolled: { scroll_y: 0, pinned_visible: true, anchor_covered: false },
+  anchor: { target_visible: true, covered_by_pinned: false },
+  header: { rows: 1, overflow_px: 0 },
+};
+
+const stubStateJson = (job: CaptureJob): Record<string, unknown> => ({
+  url_path: job.url_path,
+  width: job.width,
+  height: job.height,
+  state: job.state,
+  [STATE_FIELD[job.state as StateCaptureState]]: STUB_STATE_MEASURE[job.state as StateCaptureState],
+  failed_requests: [],
+  stub: true,
+});
+
+// Extras on top of the default page set (site-nav plan D7): home menu-open at
+// 390x844, the longest page scrolled and anchor-arrival at 1440, home
+// header-fit at 1024 and 1440. Home is the page-set's first entry ("/" or the
+// first home-kind page); a longest page without an h2 id skips its anchor job.
+const stateCaptureJobs = async (
+  siteRoot: string,
+  sitemap: SitemapPage[],
+  pages: CapturePageSpec[],
+): Promise<CaptureJob[]> => {
+  const kindOf = (urlPath: string): string =>
+    sitemap.find((page) => page.url_path === urlPath)?.page_kind ??
+    pages.find((page) => page.url_path === urlPath)?.page_kind ??
+    "";
+  const homePath = pages[0]?.url_path ?? "/";
+  const longest = await longestSitemapPage(siteRoot, sitemap);
+  const jobs: CaptureJob[] = [];
+  const push = (
+    urlPath: string,
+    job: Omit<CaptureJob, "url_path" | "page_kind">,
+  ): void => {
+    jobs.push({ url_path: urlPath, page_kind: kindOf(urlPath), ...job });
+  };
+  push(homePath, { width: 390, height: 844, state: "menu-open", anchor_id: null });
+  if (longest !== null) {
+    push(longest.url_path, { width: 1440, height: 800, state: "scrolled", anchor_id: null });
+    // Missing dist files halt SITEMAP_PAGE_MISSING in captureSitePages; do not
+    // read them here.
+    const longestFile = path.join(
+      siteRoot,
+      "07-build",
+      "dist",
+      pageDistFile(longest.url_path),
+    );
+    const anchorId = existsSync(longestFile)
+      ? await firstHeadingId(longestFile)
+      : null;
+    if (anchorId !== null) {
+      push(longest.url_path, { width: 1440, height: 800, state: "anchor", anchor_id: anchorId });
+    }
+  }
+  for (const width of [1024, 1440] as const) {
+    push(homePath, { width, height: 800, state: "header", anchor_id: null });
+  }
+  return jobs;
+};
+
 const captureSitePages = async (
   browser: IsolatedBrowser | null,
   siteRoot: string,
   siteId: string,
   pages: CapturePageSpec[],
+  sitemap: SitemapPage[],
 ): Promise<ManifestPage[]> => {
   const dist = path.join(siteRoot, "07-build", "dist");
   const captureDir = path.join(siteRoot, "08-review", "capture");
   await mkdir(captureDir, { recursive: true });
 
+  const jobs: CaptureJob[] = [];
   for (const page of pages) {
-    const file =
-      page.url_path === "/404"
-        ? path.join(dist, "404.html")
-        : path.join(dist, distFile(page.url_path));
+    for (const width of CAPTURE_WIDTHS) {
+      jobs.push({
+        url_path: page.url_path,
+        page_kind: page.page_kind,
+        width,
+        height: 800,
+        state: "default",
+        anchor_id: null,
+      });
+    }
+  }
+  jobs.push(...(await stateCaptureJobs(siteRoot, sitemap, pages)));
+
+  // Dist files for the default set plus every extra target must exist.
+  for (const urlPath of new Set(jobs.map((job) => job.url_path))) {
+    const file = path.join(dist, pageDistFile(urlPath));
     if (!existsSync(file)) {
       throw new SiteCaptureHalt(
         "SITEMAP_PAGE_MISSING",
-        `site=${siteId} url_path=${page.url_path} file=${file}`,
+        `site=${siteId} url_path=${urlPath} file=${file}`,
       );
     }
+  }
+
+  // Pages in default-set order, extras-only pages appended on first
+  // appearance; each page's captures stay in job order.
+  const pageJobs = new Map<string, CaptureJob[]>();
+  for (const job of jobs) {
+    const list = pageJobs.get(job.url_path) ?? [];
+    list.push(job);
+    pageJobs.set(job.url_path, list);
   }
 
   if (browser === null) {
     // SATELLITE_REVIEW_CAPTURE_STUB: deterministic captures, no browser.
     const results: ManifestPage[] = [];
-    for (const page of pages) {
-      const slug = captureSlug(page.url_path);
+    for (const [urlPath, ownJobs] of pageJobs) {
+      const slug = captureSlug(urlPath);
       const captures: CaptureEntry[] = [];
-      for (const width of CAPTURE_WIDTHS) {
-        const png = `${slug}-${width}.png`;
-        const measuredJson = `${slug}-${width}.json`;
+      for (const job of ownJobs) {
+        const stem = captureStem(slug, job.width, job.state);
+        const png = `${stem}.png`;
+        const measuredJson = `${stem}.json`;
+        const measured =
+          job.state === "default"
+            ? stubMeasuredJson(urlPath, job.width)
+            : stubStateJson(job);
         await writeFile(path.join(captureDir, png), STUB_PNG);
         await writeFile(
           path.join(captureDir, measuredJson),
-          `${JSON.stringify(stubMeasuredJson(page.url_path, width), null, 2)}\n`,
+          `${JSON.stringify(measured, null, 2)}\n`,
         );
         captures.push({
-          width,
+          width: job.width,
+          height: job.height,
+          state: job.state,
           png,
           measured_json: measuredJson,
           png_sha256: sha256Bytes(STUB_PNG),
         });
       }
       results.push({
-        url_path: page.url_path,
-        page_kind: page.page_kind,
+        url_path: urlPath,
+        page_kind: ownJobs[0]?.page_kind ?? "",
         captures,
       });
     }
@@ -220,47 +408,66 @@ const captureSitePages = async (
   const server = await serveStatic(dist, null);
   try {
     const results: ManifestPage[] = [];
-    for (const page of pages) {
-      const slug = captureSlug(page.url_path);
+    for (const [urlPath, ownJobs] of pageJobs) {
+      const slug = captureSlug(urlPath);
       const captures: CaptureEntry[] = [];
-      for (const width of CAPTURE_WIDTHS) {
-        const png = `${slug}-${width}.png`;
-        const measuredJson = `${slug}-${width}.json`;
+      for (const job of ownJobs) {
+        const stem = captureStem(slug, job.width, job.state);
+        const png = `${stem}.png`;
+        const measuredJson = `${stem}.json`;
         const pngPath = path.join(captureDir, png);
-        const measured = await capturePage(
-          browser,
-          `${server.origin}${page.url_path}`,
-          width,
-          pngPath,
-        );
+        const url = `${server.origin}${urlPath}`;
         const serverFailed = server.requests
           .filter(
-            (request) =>
-              request.status >= 400 && request.path !== page.url_path,
+            (request) => request.status >= 400 && request.path !== urlPath,
           )
-          .map((request) => request.path);
-        const merged = {
-          ...measured,
-          url_path: page.url_path,
-          width,
-          failed_requests: [
-            ...new Set([...measured.failed_requests, ...serverFailed]),
-          ].sort(),
-        };
+          .map((request) => request.path)
+          .sort();
+        let merged: Record<string, unknown>;
+        if (job.state === "default") {
+          const measured = await capturePage(browser, url, job.width, pngPath);
+          merged = {
+            ...measured,
+            url_path: urlPath,
+            width: job.width,
+            failed_requests: [
+              ...new Set([...measured.failed_requests, ...serverFailed]),
+            ].sort(),
+          };
+        } else {
+          const measured =
+            job.state === "menu-open"
+              ? await captureMenuOpen(browser, url, job.width, job.height, pngPath)
+              : job.state === "scrolled"
+                ? await captureScrolled(browser, url, job.width, job.height, pngPath)
+                : job.state === "anchor"
+                  ? await captureAnchor(browser, url, job.anchor_id ?? "", job.width, job.height, pngPath)
+                  : await measureHeaderFit(browser, url, job.width, job.height, pngPath);
+          merged = {
+            url_path: urlPath,
+            width: job.width,
+            height: job.height,
+            state: job.state,
+            [STATE_FIELD[job.state]]: measured,
+            failed_requests: serverFailed,
+          };
+        }
         await writeFile(
           path.join(captureDir, measuredJson),
           `${JSON.stringify(merged, null, 2)}\n`,
         );
         captures.push({
-          width,
+          width: job.width,
+          height: job.height,
+          state: job.state,
           png,
           measured_json: measuredJson,
           png_sha256: sha256Bytes(await readFile(pngPath)),
         });
       }
       results.push({
-        url_path: page.url_path,
-        page_kind: page.page_kind,
+        url_path: urlPath,
+        page_kind: ownJobs[0]?.page_kind ?? "",
         captures,
       });
     }
@@ -281,8 +488,9 @@ export const captureSite = async (
   browser: IsolatedBrowser | null,
 ): Promise<string> => {
   const siteId = path.basename(siteRoot);
+  const sitemap = await readSitemap(siteRoot, siteId);
   const pages = capturePageSet(
-    await readSitemap(siteRoot, siteId),
+    sitemap,
     existsSync(path.join(siteRoot, "07-build", "dist", "404.html")),
   );
   const manifestPages = await captureSitePages(
@@ -290,6 +498,7 @@ export const captureSite = async (
     siteRoot,
     siteId,
     pages,
+    sitemap,
   );
   const manifest = {
     _schema_version: CAPTURE_SCHEMA_VERSION,

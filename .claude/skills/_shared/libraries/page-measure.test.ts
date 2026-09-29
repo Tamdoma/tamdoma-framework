@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pageMeasure from "./page-measure.mjs";
+import { serveStatic } from "./static-http.mjs";
 
 const LIB_DIR = dirname(fileURLToPath(import.meta.url));
 const REVIEW_VARIANTS = resolve(
@@ -53,3 +56,129 @@ test("launchIsolatedBrowser halts BROWSER_UNAVAILABLE with an empty PATH probe",
   expect(run.status).not.toBe(0);
   expect(run.stderr).toContain("BROWSER_UNAVAILABLE");
 });
+
+// ---------------------------------------------------------------------------
+// Nav-chrome capture ops (site-nav plan D8) against a synthetic fixture page
+// with real Chromium (CHROME_PATH honoured; falls back to /usr/bin/chromium).
+// ---------------------------------------------------------------------------
+
+const CHROME =
+  process.env.CHROME_PATH ??
+  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
+
+const FIXTURE_HTML = [
+  "<!doctype html><html><head><style>",
+  "body { margin: 0; font-family: sans-serif; }",
+  ".site-header { padding: 1rem 0; background: #fff; }",
+  ".site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }",
+  ".site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }",
+  ".site-menu { position: relative; }",
+  ".site-menu > summary { list-style: none; cursor: pointer; }",
+  ".site-menu > summary::-webkit-details-marker { display: none; }",
+  ".site-menu > nav ul { display: block; }",
+  'header.site-header[data-behaviour="pinned"] { position: sticky; top: 0; z-index: 50; }',
+  "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
+  "@media (min-width: 70rem) {",
+  "  .site-menu > summary { display: none; }",
+  "  .site-menu::details-content { content-visibility: visible; }",
+  "  .site-menu:not([open]) > nav { display: block; }",
+  "  .site-header .site-menu nav ul { display: flex; }",
+  "}",
+  "@media (max-width: 70rem) {",
+  "  .site-menu > nav { position: fixed; top: 0; left: 0; right: 0; max-height: 100dvh; overflow: auto; padding: 1rem; background: #fff; }",
+  "}",
+  ".tall { height: 1400px; }",
+  "</style></head><body>",
+  '<header class="site-header" data-behaviour="pinned"><div class="container">',
+  '<a href="/">Brand</a>',
+  '<details class="site-menu menu-sheet"><summary>Menu</summary>',
+  '<nav aria-label="Site"><ul><li><a href="/a">A</a></li><li><a href="/b">B</a></li><li><a href="/c">C</a></li></ul></nav>',
+  "</details>",
+  "</div></header>",
+  "<main>",
+  '<div class="tall"></div>',
+  '<h2 id="sec-1">Section 1</h2>',
+  '<div class="tall"></div>',
+  '<h2 id="sec-2">Section 2</h2>',
+  '<div class="tall"></div>',
+  "</main></body></html>",
+].join("\n");
+
+if (CHROME !== undefined) {
+  process.env.CHROME_PATH = CHROME;
+  test("nav-chrome ops measure a synthetic fixture page", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-fixture-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      writeFileSync(join(root, "index.html"), FIXTURE_HTML);
+      const url = server.origin + "/";
+      const png = (name: string): string => join(root, name);
+
+      const menu = await pageMeasure.captureMenuOpen(
+        browser,
+        url,
+        390,
+        844,
+        png("menu.png"),
+      );
+      expect(menu.open).toBe(true);
+      expect(menu.controls).toBe(4);
+      // The Tab-walk from the summary reached the last nav link.
+      expect(menu.last_link_visible).toBe(true);
+      expect(existsSync(png("menu.png"))).toBe(true);
+
+      const scrolled = await pageMeasure.captureScrolled(
+        browser,
+        url,
+        1440,
+        800,
+        png("scrolled.png"),
+      );
+      expect(scrolled.scroll_y).toBeGreaterThan(800);
+      expect(scrolled.pinned_visible).toBe(true);
+      expect(scrolled.anchor_covered).toBe(false);
+      expect(existsSync(png("scrolled.png"))).toBe(true);
+
+      const anchor = await pageMeasure.captureAnchor(
+        browser,
+        url,
+        "sec-2",
+        1440,
+        800,
+        png("anchor.png"),
+      );
+      expect(anchor.target_visible).toBe(true);
+      expect(anchor.covered_by_pinned).toBe(false);
+      expect(existsSync(png("anchor.png"))).toBe(true);
+
+      const fit1440 = await pageMeasure.measureHeaderFit(
+        browser,
+        url,
+        1440,
+        800,
+        png("header-1440.png"),
+      );
+      expect(fit1440.rows).toBe(1);
+      expect(fit1440.overflow_px).toBe(0);
+
+      const fit1024 = await pageMeasure.measureHeaderFit(
+        browser,
+        url,
+        1024,
+        800,
+        png("header-1024.png"),
+      );
+      // Menu mode at 1024: no desktop nav row rendered.
+      expect(fit1024.rows).toBe(0);
+      expect(fit1024.overflow_px).toBe(0);
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120000);
+} else {
+  test.skip("nav-chrome ops measure a synthetic fixture page", () => {});
+}
+

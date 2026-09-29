@@ -34,4 +34,15 @@ export function setViewport(browser: IsolatedBrowser, target: string, width: num
 export function evalOnPage(browser: IsolatedBrowser, target: string, expr: string): Promise<unknown>;
 export function measurePage(browser: IsolatedBrowser, url: string, width: number): Promise<MeasuredPage>;
 export function capturePage(browser: IsolatedBrowser, url: string, width: number, pngPath: string): Promise<MeasuredPage>;
+
+// Nav-chrome capture ops (site-nav plan D8); pngPath null skips the PNG.
+export interface MenuOpenMeasure { open: boolean; controls: number; last_link_visible: boolean }
+export interface ScrolledMeasure { scroll_y: number; pinned_visible: boolean; anchor_covered: boolean }
+export interface AnchorMeasure { target_visible: boolean; covered_by_pinned: boolean }
+export interface HeaderFitMeasure { rows: number; overflow_px: number }
+export function captureMenuOpen(browser: IsolatedBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<MenuOpenMeasure>;
+export function captureScrolled(browser: IsolatedBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<ScrolledMeasure>;
+export function captureAnchor(browser: IsolatedBrowser, url: string, anchorId: string, width: number, height: number, pngPath: string | null): Promise<AnchorMeasure>;
+export function measureHeaderFit(browser: IsolatedBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<HeaderFitMeasure>;
+
 export function probeTransform(html: string): string;
