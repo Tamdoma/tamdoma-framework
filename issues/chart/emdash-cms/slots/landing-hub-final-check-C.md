@@ -1,0 +1,5 @@
+One blocking defect: the attach point is one phase too early.
+
+The add-offer extension attaches after `pre-deploy-validation` and itself merges and deploys through Builds. The blueprint then still runs `deployment-prep` (checkpoint, operator pushes the repo and confirms, advertising-landing-page.md:146-153,811-818) and `deployment-bringup` (:154-158,829). Composition is insert-or-skip only and contributions merge inputs only (extension-composition.md:9, Contribution Merge steps 5-6), so those phases cannot be skipped or reordered. Result: the offer goes live before the operator push gate, and join-mode prep and bringup redeploy the same code afterwards.
+
+Fix: attach after `deployment-bringup`. Prep keeps the push checkpoint, bringup in join mode deploys the merged offer on the existing Worker (deploy-runtime 1a), then the extension creates schema and the draft entry, compares the signed preview, and publishes. `analytics-apply-preflight` and `go-live` follow with the offer already live, so B's order gap stays closed. Contributions to prep, bringup, analytics and go-live are unchanged.

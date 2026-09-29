@@ -1,0 +1,12 @@
+# Fork round: attach point revisit (slot B, blind)
+
+Chart: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/CHART.md. Taken: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/forks/runtime-shape.md (3a attach after deployment-bringup, 4a OAuth first admin on preview), /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/forks/content-model.md. Open deploy round with operator answers pending: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/slots/deploy-runtime-merged.md. Field reports: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/emdash-*-pitfalls.md.
+
+Operator, verbatim (2026-09-29): "1 - what's the name of the current deploy skill? | 2a | 3a | Question: The initial review process will be before the site goes live, so everything will be done on static content. Am I correct? This is how we set it up.  Emdash goes only after everything is done and after production, if I'm not wrong."
+Then: "talk to both consultants about this. I don't know if my model is better."
+
+A's proposal to the operator: move the extension to the very end (after url-indexing in the three website blueprints, after deployment-go-live in advertising-landing-page). Claimed gains: client review, Lens, go-live and SEO audit/fix stay static and unchanged; no throwaway deploy; admin set up with a passkey directly on the real domain (no OAuth first admin); all framework edits happen in src/data before import. Claimed costs: a live static-to-EmDash switch on production, a setup takeover window on the live domain, SEO checks ran on the static version.
+
+Challenge A's proposal, independently. Verify: whether an extension can attach after the last phase (phase-actor.ts composeEffectivePhases, extension-verify-gates.test.ts, extension.schema.yaml), what seo-audit-offer/call, seo-fix-call and url-indexing need or produce, how go-live evidence and deploy-core static proofs behave if a later phase switches runtime, whether the client ever sees or approves the EmDash admin before handover, how the setup window can be closed (EmDash 1.0.1 clone: setup routes, any setup token or env guard), rollback. Compare with current 3a, and a middle option if one exists (e.g. after site-client-review, before go-live). Research tiers, file:line, plain language, recommend one.
+
+Write /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/slots/attach-point-B.md, under 900 words, no provider writes, no other files. Then print "fork-attach-point-B finished".

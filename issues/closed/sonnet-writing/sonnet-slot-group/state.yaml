@@ -1,0 +1,32 @@
+slug: sonnet-slot-group
+phase: merged
+created: 2026-09-29
+repo: framework
+debate: "no"
+blocked-by: 
+  - sonnet-writer-pins
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t7P
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/sonnet-slot-group
+pane: 
+  A: wA:pF1
+  B: wA:pF2
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

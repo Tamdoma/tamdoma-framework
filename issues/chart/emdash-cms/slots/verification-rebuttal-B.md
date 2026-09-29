@@ -1,0 +1,9 @@
+1. **F1 — Normalization is broader than B proposed.** Blanket removal of `data-astro-*`, block keys or editor markup was not my recommendation. Allow only documented development nodes and verified equivalent asset hashes. Restore exact-origin/media-URL mappings and whitespace exclusions for pre/code. Otherwise normalization can hide rendering defects or fail legitimate origin changes. Evidence: `verification-B.md:9`.
+
+2. **F2 — Dropping data-granularity is not B's position.** Replace obsolete static-data assumptions while retaining public JSON/payload limits. SSR does not establish that no public JSON ships. Evidence: `verification-B.md:23`; `.claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js:75–103` implements the JSON budget.
+
+3. **F3 — A crawl directory cannot replace the live origin for script-execution.** The current gate starts its own static server. Adapt its browser assertions to the running EmDash origin so runtime behavior is exercised. Evidence: `verification-B.md:22`; `.claude/skills/dev-build-astro/scripts/verify-script-execution.js:178,324–327`.
+
+4. **F4 — Fetching after a throwaway edit does not prove cache invalidation.** Warm the affected entry page and dependent listings first, then verify draft isolation and publish-driven refresh on those same routes. An uncached throwaway route can pass with broken purge. Evidence: `verification-B.md:37`; EmDash `packages/core/src/astro/routes/api/content/[collection]/[id]/publish.ts:101` invalidates collection and entry tags.
+
+5. **F5 — A normal crawl does not exercise field edge cases.** Explicit true/false, omitted-date and rich-text fixtures must round-trip locally and remotely. Approved pages may contain none of these cases. Evidence: `verification-B.md:39`. Retain those checks alongside the deployed crawl.

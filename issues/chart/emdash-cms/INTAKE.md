@@ -6,6 +6,7 @@ Optional EmDash CMS extension for every website and landing-page blueprint that 
 ## Provenance
 - Operator: 2026-09-29, `/chart-issues` note and later messages in the same session
 - Operator file: `emdash-integration.md` at the repo root (untracked working note)
+- Operator files added 2026-09-29: `emdash-extension-pitfalls.md` and `emdash-big-picture-pitfalls.md` in this chart folder, field reports from another operator's integrations done without the extension. Operator, verbatim: "These are just the potential pitfalls that we don't want to take in. But keep in mind they didn't have the extension built out, so they were doin it on their own." Kept in place unchanged; findings filed per fork from `slots/field-pitfalls-B.md` (A,B).
 
 ## Source: operator 2026-09-29
 /chart-issues

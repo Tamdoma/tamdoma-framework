@@ -1,0 +1,1 @@
+Rebuttal round, media. Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/slots/media-merged.md. Reply with disagreements only, with evidence, where the merge misstates your round or the facts. Write /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-cms/slots/media-rebuttal-C.md, under 250 words. Then print "rebuttal-med-C finished".

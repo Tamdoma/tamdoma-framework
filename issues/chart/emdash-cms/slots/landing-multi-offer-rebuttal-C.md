@@ -1,0 +1,3 @@
+none
+
+Checked and agreed: blueprint re-entry refuses unfinished dispatches and resets `selected_extension_ids` and `extension_selection_log` to empty (hooks/infrastructure/hook-state-checkpoint.ts:702-716,744-745), `[project]` falls back to scope or blueprint name (handoff-resolver.ts:242), bringup reuses a recorded repo connection and trigger (deploy-core.ts:1535-1542), forms merge is keyed by action and source and never drops other pages (forms-declaration.md:55-56), analytics apply is create-or-skip by exact name (execute-api-sequence.md:25-32). My "overwrites walk state" claim is corrected by B's re-entry finding.
