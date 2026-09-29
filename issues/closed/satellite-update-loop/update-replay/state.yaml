@@ -1,5 +1,5 @@
 slug: update-replay
-phase: implement
+phase: merged
 created: 2026-09-26
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-09-29T19:47:33.583Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -26,8 +26,8 @@ pane:
   A: wA:pF3
   B: wA:pF4
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-update-replay--/2026-09-29T18-04-07-219Z_01a0ee56-96b3-75dc-99d8-61b86198f060.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-29T19:47:33.583Z
+  {}
 delivery_error: 
   {}

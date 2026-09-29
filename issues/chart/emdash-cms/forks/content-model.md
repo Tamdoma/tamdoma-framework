@@ -24,3 +24,9 @@ Operator 2026-09-29, verbatim: "1a - hero and footer are fixed, everything else 
 - 3a: repeater item text is Markdown in a plain text field, rendered by the existing Markdown parsing. Foreclosed: 3b per-item blocks, 3c always per-item blocks.
 
 Revision, operator 2026-09-29 (media 1a): logo and favicon stay site files rendered by the kit, because EmDash serves SVG from media only as a download (media/image-endpoint.ts:59-70). Native settings keep site name, tagline, social and default SEO. The Logo and Favicon settings stay empty.
+
+## Probes
+- S3 admin manifest (2026-09-29, deployed version `3a59decf` and local dev, EmDash 1.0.1). After import, the admin sidebar showed only `offer_a`, and opening `/_emdash/admin/content/pages` showed "Collection "pages" not found". The DB had all 3 collections. The local manifest (`GET /_emdash/api/manifest`) listed only `offer_a` and `offer_b`, so it reproduces locally.
+  - Cause: `buildManifestCollections` (`core/src/api/handlers/manifest.ts:138-191`) wraps the whole collection loop in one `try/catch` that only `console.debug`s. `dbFieldDescriptor` calls `value.charAt(0)` on every `validation.options` entry (`:365`). The seed's `pages.day_pair` stored options as `{label, value}` objects, the call threw a TypeError, and `pages` plus every collection after it in the loop (`site`) disappeared from the admin with no visible error. The seed validator and seed apply both accepted that shape.
+  - Rule for L6 and L7 (hardens the S1 readable-values rule): select and multiSelect options in any seed or schema write are a plain string array. The kit's seed check fails on any non-string option before seed apply, and the conversion's verification reads `GET /_emdash/api/manifest` as admin and requires every collection slug from the seed to be present.
+  - Probe repair: the `day_pair` validation was rewritten in D1 to `{"options":["mon","tue"]}`.
