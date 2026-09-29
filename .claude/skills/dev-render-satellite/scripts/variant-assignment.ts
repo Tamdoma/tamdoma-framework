@@ -233,55 +233,63 @@ export async function resolveVariantAssignment(input: {
 }
 
 /**
- * Network spread: assign each site one of the headerIds x heroIds pairs.
- * Preferred index is the site's position in the sorted full-config list
- * rotated by sha256(networkSeed) (callers pass networkSeed as
- * '<networkId>|<rendererVersion>' per version group). Pairs the recorded
- * occupancy set already holds are skipped by probing forward; once every pair
- * is taken, the least-used pair from the preferred index is reused.
+ * Network spread: assign each site one of the heroIds x columnIds pairs; no
+ * two sites share a (hero, columns) combo. Preferred index is the site's
+ * position in the caller-sorted site list rotated by sha256(networkSeed)
+ * (callers pass networkSeed as '<networkId>|<rendererVersion>' per version
+ * group). Pairs the recorded occupancy set already holds are skipped by
+ * probing forward; when the pool cannot give every site a distinct pair the
+ * assignment halts VARIANT_SPREAD_EXHAUSTED naming pool size and site count —
+ * reusing a pair renders two sites near-identically, so the failure is loud
+ * at plan time instead of surfacing in the network comparison.
  */
 export function assignNetworkPairs(
   sortedSiteIds: string[],
   networkSeed: string,
-  headerIds: readonly string[],
   heroIds: readonly string[],
+  columnIds: readonly string[],
   occupied: ReadonlySet<string>
-): Map<string, { header_nav: string; hero: string }> {
-  const pairs = headerIds.flatMap((header) =>
-    heroIds.map((hero) => ({ key: header + '|' + hero, header_nav: header, hero }))
+): Map<string, { hero: string; columns: string }> {
+  const pairs = heroIds.flatMap((hero) =>
+    columnIds.map((columns) => ({ key: hero + '|' + columns, hero, columns }))
   );
+  if (sortedSiteIds.length > pairs.length) {
+    halt(
+      'VARIANT_SPREAD_EXHAUSTED',
+      'variant pool ' + String(pairs.length) + ' (hero x columns) pairs cannot cover ' + String(sortedSiteIds.length) + ' sites'
+    );
+  }
   const rotation = Number.parseInt(sha256Hex(networkSeed).slice(0, 8), 16) % pairs.length;
   const usage = new Map<string, number>();
   for (const key of occupied) usage.set(key, (usage.get(key) ?? 0) + 1);
-  const assigned = new Map<string, { header_nav: string; hero: string }>();
+  const assigned = new Map<string, { hero: string; columns: string }>();
   for (const [position, siteId] of sortedSiteIds.entries()) {
     const preferred = (position + rotation) % pairs.length;
-    let chosen = pairs[preferred] as { key: string; header_nav: string; hero: string };
+    let chosen = pairs[preferred] as { key: string; hero: string; columns: string };
     if ((usage.get(chosen.key) ?? 0) > 0) {
-      let free: { key: string; header_nav: string; hero: string } | undefined;
-      let least: { key: string; header_nav: string; hero: string } | undefined;
-      let leastCount = Infinity;
+      let free: { key: string; hero: string; columns: string } | undefined;
       for (let step = 0; step < pairs.length; step += 1) {
-        const candidate = pairs[(preferred + step) % pairs.length] as { key: string; header_nav: string; hero: string };
-        const count = usage.get(candidate.key) ?? 0;
-        if (count === 0) {
+        const candidate = pairs[(preferred + step) % pairs.length] as { key: string; hero: string; columns: string };
+        if ((usage.get(candidate.key) ?? 0) === 0) {
           free = candidate;
           break;
         }
-        if (count < leastCount) {
-          least = candidate;
-          leastCount = count;
-        }
       }
-      chosen = free ?? (least as { key: string; header_nav: string; hero: string });
+      if (free === undefined) {
+        halt(
+          'VARIANT_SPREAD_EXHAUSTED',
+          'variant pool ' + String(pairs.length) + ' (hero x columns) pairs cannot cover ' + String(sortedSiteIds.length) + ' sites'
+        );
+      }
+      chosen = free;
     }
     usage.set(chosen.key, (usage.get(chosen.key) ?? 0) + 1);
-    assigned.set(siteId, { header_nav: chosen.header_nav, hero: chosen.hero });
+    assigned.set(siteId, { hero: chosen.hero, columns: chosen.columns });
   }
   return assigned;
 }
 
-/** Occupancy read: pair key 'header|hero' of the file's own version, else null. */
+/** Occupancy read: pair key 'hero|columns' of the file's own version, else null. */
 function recordedPairKey(siteRoot: string, rendererVersion: string): string | null {
   const filePath = variantAssignmentPath(siteRoot);
   if (!existsSync(filePath)) return null;
@@ -294,20 +302,22 @@ function recordedPairKey(siteRoot: string, rendererVersion: string): string | nu
   if (!isRecord(raw)) return null;
   if (raw.renderer_version !== rendererVersion) return null;
   const slots = raw.slots as Record<string, unknown> | undefined;
-  if (typeof slots?.header_nav !== 'string' || typeof slots?.hero !== 'string') return null;
-  return slots.header_nav + '|' + slots.hero;
+  if (typeof slots?.hero !== 'string' || typeof slots?.columns !== 'string') return null;
+  return slots.hero + '|' + slots.columns;
 }
 
 /**
  * Network-wide pre-pass run by renderSites before the per-site loop. Targets
  * missing 07-build/variant-assignment.json are grouped by renderer version;
- * each group's occupancy is every config site's recorded pair on that same
- * version (missing or unparseable files count as unoccupied, never fatal).
- * Only missing files are written: seededAssignment base with the pair slots
- * overridden by assignNetworkPairs, source 'seed'. Recorded files are never
- * touched, so reruns write nothing. Non-target config site roots resolve via
- * siteRootFor (render-sites binds it to siteArtifactRoot) so this
- * frozen-bundled module imports no workspace code. Returns the site ids written.
+ * each group's occupancy is every config site's recorded (hero, columns) pair
+ * on that same version (missing or unparseable files count as unoccupied,
+ * never fatal), and only config sites still missing a recorded pair draw from
+ * what the pool leaves free. Only missing files are written: seededAssignment
+ * base with hero and columns overridden by assignNetworkPairs, source 'seed'.
+ * Recorded files are never touched, so reruns write nothing. Non-target
+ * config site roots resolve via siteRootFor (render-sites binds it to
+ * siteArtifactRoot) so this frozen-bundled module imports no workspace code.
+ * Returns the site ids written.
  */
 export async function ensureNetworkAssignments(input: {
   networkId: string;
@@ -323,16 +333,29 @@ export async function ensureNetworkAssignments(input: {
   const scannedSiteIds = [...new Set([...input.configSiteIds, ...input.targets.map((target) => target.siteId)])];
   for (const version of [...new Set(missing.map((target) => target.rendererVersion))]) {
     const occupied = new Set<string>();
+    const uncovered: string[] = [];
     for (const siteId of scannedSiteIds) {
       const pair = recordedPairKey(rootBySiteId.get(siteId) ?? input.siteRootFor(siteId), version);
-      if (pair !== null) occupied.add(pair);
+      if (pair !== null) {
+        occupied.add(pair);
+      } else if (input.configSiteIds.includes(siteId)) {
+        uncovered.push(siteId);
+      }
     }
     const table = loadVariantModuleTable(version);
+    const pairCount = table.hero.length * table.columns.length;
+    if (uncovered.length > pairCount - occupied.size) {
+      halt(
+        'VARIANT_SPREAD_EXHAUSTED',
+        'variant pool ' + String(pairCount) + ' (hero x columns) pairs cannot cover ' +
+          String(uncovered.length) + ' sites on renderer ' + version + ' (' + String(occupied.size) + ' pair(s) already recorded)'
+      );
+    }
     const pairs = assignNetworkPairs(
-      [...input.configSiteIds],
+      uncovered.sort(),
       input.networkId + '|' + version,
-      table.header_nav,
       table.hero,
+      table.columns,
       occupied
     );
     for (const target of missing) {
@@ -344,7 +367,7 @@ export async function ensureNetworkAssignments(input: {
       const seeded = seededAssignment(target.siteId, readSiteSeed(target.siteRoot, target.siteId), version);
       const file: VariantAssignment = {
         ...seeded,
-        slots: { ...seeded.slots, header_nav: pair.header_nav, hero: pair.hero }
+        slots: { ...seeded.slots, hero: pair.hero, columns: pair.columns }
       };
       const filePath = variantAssignmentPath(target.siteRoot);
       mkdirSync(path.dirname(filePath), { recursive: true });

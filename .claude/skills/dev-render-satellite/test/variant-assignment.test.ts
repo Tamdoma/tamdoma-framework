@@ -20,6 +20,7 @@ import {
 	variantAssignmentPath,
 	type VariantModuleTable,
 } from "../scripts/variant-assignment";
+import { RENDERED_MODULES } from "../scripts/render-page";
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -175,6 +176,15 @@ describe("variant assignment", () => {
 		await expect(parseVariantAssignment(root)).rejects.toBeInstanceOf(VariantAssignmentHalt);
 	});
 
+	test("every drawable module has a render case in render-page", () => {
+		const table = loadVariantModuleTable(CURRENT_VERSION);
+		for (const slot of VARIANT_SLOTS) {
+			for (const id of table[slot]) {
+				expect(RENDERED_MODULES[slot] as readonly string[], slot + ":" + id).toContain(id);
+			}
+		}
+	});
+
 	test("a file for a version with no frozen table halts RENDERER_VERSION_UNAVAILABLE", async () => {
 		const root = siteRoot("site-9");
 		writeAssignment(root, {
@@ -201,51 +211,65 @@ function writeSitemapSeed(root: string, seed: string): void {
 	writeFileSync(join(root, "03-ia", "sitemap.json"), JSON.stringify({ seed }));
 }
 
-const pairKey = (pair: { header_nav: string; hero: string }) => pair.header_nav + "|" + pair.hero;
+const pairKey = (pair: { hero: string; columns: string }) => pair.hero + "|" + pair.columns;
 
 describe("assignNetworkPairs", () => {
-	const HEADERS = TABLE.header_nav;
 	const HEROS = TABLE.hero;
-	const PAIR_COUNT = HEADERS.length * HEROS.length;
+	const COLS = TABLE.columns;
+	const PAIR_COUNT = HEROS.length * COLS.length;
 
 	const ids = (n: number): string[] =>
 		Array.from({ length: n }, (_, index) => "s-" + String(index + 1).padStart(2, "0"));
 
-	test("N<=9 sites get distinct (header_nav, hero) pairs", () => {
-		for (const n of [1, 3, 9]) {
-			const pairs = assignNetworkPairs(ids(n), "net|1.0.1", HEADERS, HEROS, new Set());
+	test("N<=6 sites get distinct (hero, columns) pairs", () => {
+		for (const n of [1, 3, 6]) {
+			const pairs = assignNetworkPairs(ids(n), "net|1.0.1", HEROS, COLS, new Set());
 			expect(pairs.size).toBe(n);
 			const keys = [...pairs.values()].map(pairKey);
 			expect(new Set(keys).size).toBe(n);
 			for (const pair of pairs.values()) {
-				expect(HEADERS).toContain(pair.header_nav);
 				expect(HEROS).toContain(pair.hero);
+				expect(COLS).toContain(pair.columns);
 			}
 		}
 	});
 
-	test("N in 10..18 covers every pair before reuse", () => {
-		for (const n of [10, 13, 18]) {
-			const pairs = assignNetworkPairs(ids(n), "net|1.0.1", HEADERS, HEROS, new Set());
-			const counts = new Map<string, number>();
-			for (const pair of pairs.values()) counts.set(pairKey(pair), (counts.get(pairKey(pair)) ?? 0) + 1);
-			expect(counts.size).toBe(PAIR_COUNT);
-			expect(Math.max(...counts.values())).toBe(2);
+	test("more sites than the hero x columns pool halts VARIANT_SPREAD_EXHAUSTED naming pool size and site count", () => {
+		try {
+			assignNetworkPairs(ids(7), "net|1.0.1", HEROS, COLS, new Set());
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_SPREAD_EXHAUSTED");
+			expect((error as Error).message).toContain(String(PAIR_COUNT));
+			expect((error as Error).message).toContain("7");
+		}
+	});
+
+	test("every pair already occupied halts VARIANT_SPREAD_EXHAUSTED instead of reusing one", () => {
+		const occupied = new Set<string>();
+		for (const hero of HEROS) for (const columns of COLS) occupied.add(hero + "|" + columns);
+		try {
+			assignNetworkPairs(ids(1), "net|1.0.1", HEROS, COLS, occupied);
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_SPREAD_EXHAUSTED");
 		}
 	});
 
 	test("same inputs produce the same map (rerun identity); different seeds may rotate", () => {
-		const a = assignNetworkPairs(ids(5), "net|1.0.1", HEADERS, HEROS, new Set());
-		const b = assignNetworkPairs(ids(5), "net|1.0.1", HEADERS, HEROS, new Set());
+		const a = assignNetworkPairs(ids(5), "net|1.0.1", HEROS, COLS, new Set());
+		const b = assignNetworkPairs(ids(5), "net|1.0.1", HEROS, COLS, new Set());
 		expect([...a.entries()]).toEqual([...b.entries()]);
-		const c = assignNetworkPairs(ids(5), "net|9.9.9", HEADERS, HEROS, new Set());
+		const c = assignNetworkPairs(ids(5), "net|9.9.9", HEROS, COLS, new Set());
 		expect(c.size).toBe(5);
 	});
 
 	test("occupied pairs are probed around", () => {
 		const occupied = new Set<string>();
-		for (const h of HEADERS) for (const e of HEROS.slice(0, 1)) occupied.add(h + "|" + e);
-		const pairs = assignNetworkPairs(ids(4), "net|1.0.1", HEADERS, HEROS, occupied);
+		for (const hero of HEROS.slice(0, 1)) for (const columns of COLS) occupied.add(hero + "|" + columns);
+		const pairs = assignNetworkPairs(ids(4), "net|1.0.1", HEROS, COLS, occupied);
 		for (const pair of pairs.values()) expect(occupied.has(pairKey(pair))).toBe(false);
 		expect(new Set([...pairs.values()].map(pairKey)).size).toBe(4);
 	});
@@ -260,7 +284,7 @@ describe("ensureNetworkAssignments", () => {
 		return { siteId, siteRoot: root, rendererVersion: "1.0.1" };
 	}
 
-	test("writes only missing files, source seed, distinct pairs; rerun writes nothing", async () => {
+	test("writes only missing files, source seed, distinct (hero, columns) pairs; rerun writes nothing", async () => {
 		const targets = ids4.map(seedTarget);
 		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
 		const siteRootFor = (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site");
@@ -277,10 +301,10 @@ describe("ensureNetworkAssignments", () => {
 			expect(parsed.source).toBe("seed");
 			expect(parsed.renderer_version).toBe("1.0.1");
 			const seeded = seededAssignment(target.siteId, "sitemap-seed", "1.0.1");
+			expect(parsed.slots.header_nav).toBe(seeded.slots.header_nav);
 			expect(parsed.slots.hierarchy).toBe(seeded.slots.hierarchy);
-			expect(parsed.slots.columns).toBe(seeded.slots.columns);
 			expect(parsed.slots.footer).toBe(seeded.slots.footer);
-			pairs.push(parsed.slots.header_nav + "|" + parsed.slots.hero);
+			pairs.push(parsed.slots.hero + "|" + parsed.slots.columns);
 		}
 		expect(new Set(pairs).size).toBe(4);
 		const again = await ensureNetworkAssignments({
@@ -312,11 +336,72 @@ describe("ensureNetworkAssignments", () => {
 		});
 		expect(written.sort()).toEqual(["s-1", "s-3", "s-4"]);
 		expect(readFileSync(variantAssignmentPath(targets[1]!.siteRoot), "utf8")).toBe(before);
-		const takenPair = validSlots.header_nav + "|" + validSlots.hero;
+		const takenPair = validSlots.hero + "|" + validSlots.columns;
 		for (const target of [targets[0]!, targets[2]!, targets[3]!]) {
 			const parsed = await parseVariantAssignment(target.siteRoot);
-			expect(parsed.slots.header_nav + "|" + parsed.slots.hero).not.toBe(takenPair);
+			expect(parsed.slots.hero + "|" + parsed.slots.columns).not.toBe(takenPair);
 		}
+	});
+
+	test("a recorded (hero, columns) pair is skipped for fresh sites on the same version", async () => {
+		const targets = ids4.map(seedTarget);
+		writeAssignment(targets[0]!.siteRoot, {
+			_schema_version: "1.0.0",
+			site_id: "s-1",
+			renderer_version: "1.0.1",
+			source: "review",
+			slots: { ...validSlots, hero: "hero-plain", columns: "two-col" },
+		});
+		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
+		await ensureNetworkAssignments({
+			networkId: "net-u2-d",
+			configSiteIds: ids4,
+			targets,
+			siteRootFor: (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
+		});
+		for (const target of targets.slice(1)) {
+			const parsed = await parseVariantAssignment(target.siteRoot);
+			expect(parsed.slots.hero + "|" + parsed.slots.columns).not.toBe("hero-plain|two-col");
+		}
+	});
+
+	test("pool exhausted by recorded pairs halts VARIANT_SPREAD_EXHAUSTED at plan and writes nothing", async () => {
+		const table = loadVariantModuleTable("1.0.1");
+		const pairs = table.hero.flatMap((hero) => table.columns.map((columns) => hero + "|" + columns));
+		const holderIds = pairs.map((_, index) => "h-" + index);
+		const targets = [
+			...pairs.map((pair, index) => {
+				const [hero, columns] = pair.split("|") as [string, string];
+				const target = seedTarget(holderIds[index] as string);
+				writeAssignment(target.siteRoot, {
+					_schema_version: "1.0.0",
+					site_id: holderIds[index],
+					renderer_version: "1.0.1",
+					source: "review",
+					slots: { ...validSlots, hero, columns },
+				});
+				return target;
+			}),
+			seedTarget("m-1"),
+			seedTarget("m-2"),
+		];
+		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
+		try {
+			await ensureNetworkAssignments({
+				networkId: "net-u2-e",
+				configSiteIds: [...holderIds, "m-1", "m-2"],
+				targets,
+				siteRootFor: (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
+			});
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_SPREAD_EXHAUSTED");
+			expect((error as Error).message).toContain(String(pairs.length));
+			expect((error as Error).message).toContain("2");
+		}
+		expect(existsSync(variantAssignmentPath(targets[pairs.length]!.siteRoot))).toBe(false);
+		expect(existsSync(variantAssignmentPath(targets[pairs.length + 1]!.siteRoot))).toBe(false);
 	});
 
 	test("files on another renderer version and unparseable files do not occupy and are left alone", async () => {

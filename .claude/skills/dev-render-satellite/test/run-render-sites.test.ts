@@ -450,7 +450,7 @@ describe("dev-render-satellite e2e", () => {
 			}
 		}
 	}, 300_000);
-	test("network spread: four fixture sites render with distinct (header_nav, hero) pairs", () => {
+	test("network spread: four fixture sites render with distinct (hero, columns) pairs", () => {
 		const { root, result } = runChild("network-spread");
 		expect(result.first.ok).toBe(true);
 		expect(result.first.sites?.length).toBe(4);
@@ -472,7 +472,7 @@ describe("dev-render-satellite e2e", () => {
 			};
 			expect(file.source).toBe("seed");
 			expect(file.renderer_version).toBe(RENDERER_VERSION);
-			pairs.add(`${file.slots.header_nav}|${file.slots.hero}`);
+			pairs.add(`${file.slots.hero}|${file.slots.columns}`);
 			const html = readFileSync(
 				join(siteDir(root, siteId), "07-build", "dist", "index.html"),
 				"utf8",

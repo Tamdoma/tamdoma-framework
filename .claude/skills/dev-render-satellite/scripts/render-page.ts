@@ -10,6 +10,22 @@ import type { ContactFieldDef, ContactPair } from '../../../workspaces/seo/satel
 import { CONTACT_FIELD_PROFILES, CONTACT_LAYOUTS } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { PageContext, PlacedPhoto, RenderedPage } from '../templates/context';
 import { esc, escAttr } from '../templates/context';
+import type { VariantSlot } from './variant-assignment';
+
+/**
+ * The slot module ids this renderer implements. Variants like brand-center or
+ * two-col emit their own markup; the base look for each slot is a deliberate
+ * default branch (brand-left header, hero-lede's section, standard hierarchy,
+ * single columns, single-line footer). The drawable pool in modules.json must
+ * be a subset of this table; assignment tests enforce it.
+ */
+export const RENDERED_MODULES: Record<VariantSlot, readonly string[]> = {
+  header_nav: ['brand-left', 'brand-center', 'nav-minimal'],
+  hero: ['hero-lede', 'hero-split', 'hero-plain'],
+  hierarchy: ['standard', 'deep-nav'],
+  columns: ['single', 'two-col'],
+  footer: ['single-line', 'grid'],
+};
 
 export class RenderPageHalt extends Error {
   constructor(
@@ -281,7 +297,10 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
   if (variant === 'hero-plain') {
     return '<section class="hero hero-plain"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + '</div></section>';
   }
-  return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + '</div></section>';
+  if (variant === 'hero-lede') {
+    return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + '</div></section>';
+  }
+  halt('VARIANT_MODULE_UNRENDERED', 'hero module ' + variant + ' has no render case');
 }
 
 function breadcrumbs(ctx: PageContext, source: PageSource, titleByPath: Map<string, string>): string {
