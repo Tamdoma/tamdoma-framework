@@ -1084,7 +1084,10 @@ function transformedFixtureConfig(): SatelliteNetworkConfig {
   config.infrastructure = {
     ...(config.infrastructure ?? {}),
     cf_hosting_pool: [{
-      cf_hosting_label: 'cf-replay-offline',
+      // Plan page-mix draws derive from the config hash; this label draws a
+      // feasible mix (the base name max-rolled 12 articles against 11). The
+      // label is cosmetic offline; verified by direct plan probe (run fix 2).
+      cf_hosting_label: 'cf-replay-offline-2',
       account_id: OFFLINE_ACCOUNT_ID,
       account_id_env: OFFLINE_ACCOUNT_ENV,
       api_token_env: OFFLINE_TOKEN_ENV,
