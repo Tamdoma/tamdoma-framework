@@ -237,7 +237,8 @@ Runs before the skill reports completion.
 3. **Content Safety:**
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
-   - `sitemap-shape` uses the finalizer's shared built-route reader to prove local output shape and indexable-route parity, with no duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries; it does not prove remote build authority
+   - `default-404` verifies `dist/404.html` exists, is no meta-refresh redirect stub, carries the `noindex` robots token in `<head>`, and has zero canonical, `og:url`, or `twitter:url` head tags
+   - `sitemap-shape` uses the finalizer's shared built-route reader and the `{"site", "base"}` record in `dist/.build-origin.json` to prove local output shape and indexable-route parity, with no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries (a `<loc>` must equal the URL derived from the record); it also requires each indexable route's `<head>` to carry exactly one canonical, `og:url`, and `twitter:url` tag equal to the record-derived URL, and `noindex` routes to carry none; it does not prove remote build authority
    - `page-map` verifies `.page-map.json` exists with the entry shape, every dist route has an entry, every entry has a dist route, and declared top-level data `route` fields equal their entry route. Findings: `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, `PAGE_MAP_DATA_ROUTE_MISMATCH`
    - `archetype-intent` verifies every route in `.indexability-intent.json` was built and carries robots `noindex`
    - `nav-closure` verifies every indexable built route is navigation-resident or declared in `.navigation-closure-intent.json`, and every internal navigation href resolves to a built route
@@ -290,7 +291,10 @@ bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-pa
 # Expect: exit 0 - exactly one non-empty H1 in each built HTML route
 
 bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>
-# Expect: exit 0 - below-limit builds expose one flat sitemap.xml with indexable-route parity, or legitimate multi-file sitemap output
+# Expect: exit 0 - dist/.build-origin.json parses with {"site", "base"}, below-limit builds expose one flat sitemap.xml whose <loc> entries equal the record-derived URLs with indexable-route parity (or legitimate multi-file output), and every indexable route's canonical/og:url/twitter:url head tag matches that URL
+
+bun .claude/skills/dev-build-astro/scripts/verify-404.js <project-path>
+# Expect: exit 0 - dist/404.html is a real page with the noindex robots token and no canonical, og:url, or twitter:url head tags
 
 bun .claude/skills/dev-build-astro/scripts/verify-page-map.js <project-path>
 # Expect: exit 0 - .page-map.json covers every dist route with the entry shape and no PAGE_MAP_* findings
@@ -351,7 +355,8 @@ Data Granularity Checks:
 Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
-- [ ] `sitemap-shape` found a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries: [PASS/FAIL]
+- [ ] `default-404` found `dist/404.html` with the `noindex` robots token and zero canonical, `og:url`, or `twitter:url` head tags: [PASS/FAIL]
+- [ ] `sitemap-shape` found a parseable `dist/.build-origin.json`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL: [PASS/FAIL]
 - [ ] `page-map` found `.page-map.json` covering every dist route and entry with no `PAGE_MAP_*` findings: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
@@ -398,7 +403,7 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, Check 26's byte-exact sitemap finalizer/config-pair proof, and Check 27's byte-exact site-url config/helper pair are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `default-404`, `sitemap-shape`, `page-map`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
 - **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, dangling internal nav hrefs, and stale `.navigation-closure-intent.json` rows block.
 - **Mockup prefix fixtures**: `mockup-prefix` runs only the hermetic `--self-test` corpus in the registered development gate. `phases/build-mockup` invokes the same verifier against the real transformed mockup dist and runs the separate temporary-prefix HTTP check.
 
@@ -440,7 +445,10 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | Missing or unnecessarily split sitemap | Verify the Check 26 config/finalizer pair, then rerun the canonical Astro build closure; below-limit builds must leave only `dist/sitemap.xml` |
 | Post-build | `SITEMAP_NOINDEX_LISTED` | Repair the Check 26 config/finalizer pair and rerun the canonical Astro build closure. Do not hand-edit `sitemap({ filter })`; if the page should be indexed, remove the page-level robots `noindex` source instead. |
 | Post-build | `SITE_URL_PAIR_STALE` or `SITE_URL_MISSING` | Repair the Check 27 config/helper pair through the Step 3C migration in `environment-check.md`, then rerun the canonical Astro build closure; the build supplies `SITE` through `.env` from the handoff `site_url` |
-| Post-build | Relative, duplicate, mixed-host, malformed, or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route |
+| Post-build | Relative, duplicate, mixed-host, malformed, dirty (`SITEMAP_DIRTY_LOC`), or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route equal to the `dist/.build-origin.json`-derived URL |
+| Post-build | `SITEMAP_ORIGIN_MISSING` or `SITEMAP_ORIGIN_MALFORMED` | Follow the `Existing-site canonical repair` section in `kit/README.md`: install the `build-origin` integration beside `astro.config.mjs`, then rerun the canonical Astro build closure so the build writes `dist/.build-origin.json` |
+| Post-build | `HEAD_TAG_MISSING`, `HEAD_TAG_DUPLICATE`, `HEAD_TAG_MISMATCH`, or `HEAD_NOINDEX_TAGGED` | Route the route's canonical, `og:url`, and `twitter:url` head tags through the shared `pageUrl` helper so each emits once on indexable routes and not at all on `noindex` routes, then rerun the canonical Astro build closure |
+| Post-build | `FOUR_OH_FOUR_NOINDEX_MISSING` or `FOUR_OH_FOUR_TAGGED:<tag>` | Rebuild `src/pages/404.astro` so it emits a `noindex` robots meta and no canonical, `og:url`, or `twitter:url` head tags, then rerun the canonical Astro build closure |
 | Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |
 | Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
 

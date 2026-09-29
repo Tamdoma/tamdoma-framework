@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -195,6 +196,49 @@ async function main() {
     process.stderr.write(g.stderr);
     gateOutputs.push({ name, code: g.code });
     if (g.code !== 0) { console.error('mpa-navigation: gate failed: ' + name); failed = true; }
+  }
+
+  // Negative phase: rebuild a temp copy with the canonical default reverted to
+  // Astro.url.href; the sitemap gate must fail it with HEAD_TAG_MISMATCH.
+  if (!failed) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mpa-negative-'));
+    try {
+      const excluded = new Set(['node_modules', 'dist', '.astro', 'test-results'].map((name) => path.join(here, name)));
+      fs.cpSync(here, tmp, { recursive: true, filter: (src) => !excluded.has(src) });
+      fs.symlinkSync(path.join(here, 'node_modules'), path.join(tmp, 'node_modules'));
+
+      const layoutPath = path.join(tmp, 'src', 'layouts', 'BaseLayout.astro');
+      const canonicalDefault = 'pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD)';
+      const layout = fs.readFileSync(layoutPath, 'utf8');
+      if (!layout.includes(canonicalDefault)) {
+        console.error('mpa-navigation: negative phase: canonical default not found in BaseLayout.astro');
+        failed = true;
+      } else {
+        fs.writeFileSync(layoutPath, layout.replace(canonicalDefault, 'Astro.url.href'));
+
+        console.log('mpa-navigation: negative build (reverted canonical default)...');
+        const negBuild = await run('bunx', ['astro', 'build'], { cwd: tmp, env: { ...process.env, SITE: 'http://localhost' } });
+        process.stdout.write(negBuild.stdout);
+        process.stderr.write(negBuild.stderr);
+        if (negBuild.code !== 0) { console.error('mpa-navigation: negative build failed'); failed = true; }
+        else {
+          const neg = await run('node', [path.join(scriptsDir, 'verify-sitemap.js'), tmp], { cwd: here });
+          process.stdout.write(neg.stdout);
+          process.stderr.write(neg.stderr);
+          const combined = neg.stdout + neg.stderr;
+          if (neg.code !== 0 && combined.includes('HEAD_TAG_MISMATCH')) {
+            console.log('mpa-navigation: negative sitemap gate: expected HEAD_TAG_MISMATCH');
+          } else {
+            console.error('mpa-navigation: negative sitemap gate: expected nonzero + HEAD_TAG_MISMATCH, got code ' + neg.code);
+            failed = true;
+          }
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  } else {
+    console.log('mpa-navigation: skipping negative phase (main gates failed)');
   }
 
   const traces = findTraces(path.join(here, 'test-results'));

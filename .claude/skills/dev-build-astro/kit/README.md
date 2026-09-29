@@ -319,3 +319,12 @@ After writing files from templates:
 1. Verify no `[PLACEHOLDER]` text remains
 2. Check TypeScript/JSX syntax with build
 3. Validate imports resolve correctly
+
+## Existing-site canonical repair
+
+`verify-sitemap.js` finds `SITEMAP_ORIGIN_MISSING` or `SITEMAP_ORIGIN_MALFORMED` on projects built before the canonical URL contract landed: no `dist/.build-origin.json` record was written, so the gate cannot derive the canonical URL each page and `<loc>` must carry. To repair an existing site:
+
+1. Copy `pattern-page-url.ts` byte-unchanged to `./src/scripts/page-url.ts`
+2. Move the canonical, `og:url`, and `twitter:url` head tags onto it: the layout derives each tag once through `pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD)` and emits them only for indexable routes, matching `pattern-layout-template.astro`
+3. Install the `build-origin` integration: copy `pattern-build-origin.cjs` byte-unchanged to `./build-origin.cjs` beside `astro.config.mjs`, then add `import buildOrigin from './build-origin.cjs'` and list `buildOrigin` in `integrations`, matching `pattern-astro-config-template.mjs`
+4. Rebuild and rerun `bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>`; the integration writes `dist/.build-origin.json` as `{"site", "base"}`
