@@ -103,7 +103,7 @@ describe("C2 AC4 six-idea mix", () => {
     for (const key of ["subject", "title", "slug", "page_kind", "topic_tags", "rationale"]) {
       expect(suggestion[key]).not.toBeUndefined();
     }
-    expect(["blog_post", "article"]).toContain(suggestion.page_kind);
+    expect(["blog_post", "article"]).toContain(suggestion.page_kind as string);
     if (suggestion.page_kind === "article") {
       expect(typeof suggestion.group).toBe("string");
     } else {
@@ -201,7 +201,7 @@ describe("C3 wrangler-kill-shim", () => {
   const run = (env: NodeJS.ProcessEnv, args: readonly string[]): { status: number | null; signal: NodeJS.Signals | null; argv: string[] } => {
     const proc = Bun.spawnSync(["wrangler", ...args], { env, stdout: "pipe", stderr: "pipe" });
     const argv = readFileSync(env.FAKE_WRANGLER_LOG as string, "utf8").split("\n").filter((line) => line.length > 0);
-    return { status: proc.exitCode, signal: proc.signalCode, argv };
+    return { status: proc.exitCode, signal: (proc.signalCode ?? null) as NodeJS.Signals | null, argv };
   };
 
   test("passes identical arguments to the real wrangler and exits with its code", () => {
