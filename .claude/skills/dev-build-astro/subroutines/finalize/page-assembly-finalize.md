@@ -119,7 +119,7 @@ const description = 'The requested page could not be found.';
 Required properties:
 
 - Import and use `BaseLayout`.
-- Declare indexability with `noIndex={true}` on `BaseLayout`. The layout emits the bare `noindex` robots meta and suppresses the canonical link and `og:url`. Never emit robots meta through `slot="head"`.
+- Declare indexability with `noIndex={true}` on `BaseLayout`. The layout emits the bare `noindex` robots meta and suppresses the canonical link, `og:url` meta, and `twitter:url` meta. Never emit robots meta through `slot="head"`.
 - Render one visible H1 with `Page Not Found` or equivalent friendly wording.
 - Always include a homepage link as the universal floor.
 - Keep the page self-contained and do not require new handoff inputs.
@@ -182,7 +182,7 @@ For each built page under `src/pages/` whose terminal route segment matches the
 constant, declare indexability by setting `noIndex={true}` on the page's
 `BaseLayout` invocation. Always use `noIndex={true}`; never emit robots meta
 through `slot="head"`. The layout emits the bare `noindex` robots meta and
-suppresses the canonical link and `og:url`, which is the indexability contract
+suppresses the canonical link, `og:url` meta, and `twitter:url` meta, which is the indexability contract
 path. If a project-authored page already carries an explicit robots/indexability
 declaration, leave it unchanged and treat that project override as authoritative.
 
@@ -297,7 +297,7 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` and
 - [ ] No page-batch subroutine writes or coordinates the default 404 page.
 - [ ] `form_entries` are collected before the manifest write, emitted in the execution log as a fenced `form_entries:` block, and `forms.yaml` is never written here.
 - [ ] Nonindexable archetype routes are matched by exact terminal segment equality.
-- [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical and `og:url`.
+- [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical, `og:url`, and `twitter:url`.
 - [ ] Project-authored indexability overrides are left unchanged.
 - [ ] Shared `thank-you.astro` / `form-error.astro` and per-form `thank_you_path` pages are emitted only when form entries were collected; project-authored overrides are left unchanged.
 - [ ] Per-form pages substitute `BAKED_FORM_KEY` with the slugified entry name; the shared thank-you copy stays byte-identical.
