@@ -390,6 +390,13 @@ function buildConsumer(runDir: string, seeds: TraceSeeds): string {
   execFileSync('cp', ['-a', '.claude', consumer + '/.claude'], { cwd: ROOT });
   rewriteInjectors(consumer);
   execFileSync('cp', ['-a', 'integrations', consumer + '/integrations'], { cwd: ROOT });
+  // Gate scripts import third-party deps (js-yaml default import); install
+  // them in the consumer so consumer-side bun runs resolve like the worktree.
+  for (const file of ['package.json', 'bun.lock']) {
+    fs.copyFileSync(path.join(ROOT, file), path.join(consumer, file));
+  }
+  const install = Bun.spawnSync(['bun', 'install', '--silent'], { cwd: consumer, stdout: 'pipe', stderr: 'pipe' });
+  if (install.exitCode !== 0) fail('consumer bun install failed: ' + install.stderr.toString().slice(0, 2000));
   for (const [rel, content] of Object.entries(seeds.files)) {
     writeText(path.join(consumer, rel), content);
   }
