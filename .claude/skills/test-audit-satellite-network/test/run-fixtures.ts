@@ -3021,6 +3021,20 @@ async function run(): Promise<CaseResult[]> {
     })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
+  // P2 distinctness lives only in the worker rubric (no executable check
+  // consumes it), so the closest executable assertion is rubric content.
+  results.push({
+    name: 'P2 rubric tolerates single-slot sharing and fails only shared hero+columns',
+    status: (() => {
+      const subroutine = readFileSync(resolve(repoRoot(), '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md'), 'utf8');
+      const pins = [
+        'fails only when it shares both hero and columns',
+        'sharing exactly one of hero and columns passes'
+      ];
+      return pins.every((pin) => subroutine.includes(pin)) ? 'pass' as const : 'fail' as const;
+    })()
+  });
+
   // ---------- rendered-review gate and repair (brief-3, recovered) ----------
 
   results.push(await expectRepairHalt('apply-review-repair halts without a repair entry', 'repair-missing-2026-q2', [], 'REPAIR_ENTRY_MISSING'));

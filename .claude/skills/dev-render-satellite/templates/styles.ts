@@ -89,10 +89,15 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
   lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
   lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
-  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 4rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 3.5rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 5.5rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 9rem; }');
+  // Pinned offsets cover the tallest measured sticky chrome per variant plus
+  // a 16px margin (measured headless 1440px, strapline on/off maxima:
+  // nav-minimal 69.59px, brand-left 89.59px, brand-center 195.19px,
+  // pinned-bar 73.59px). The pinned-offset test re-measures and fails
+  // below height + margin.
+  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 6rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 5.5rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 7rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 13.5rem; }');
   lines.push('h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }');
   // Below 70rem the menu presentation shows: the summary is the button and the
   // panel stays hidden until open. Above it the summary is hidden and the
