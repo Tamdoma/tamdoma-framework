@@ -29,7 +29,7 @@
     "infrastructure/enforcement/rules/phase-sequence.ts": "b573bdfafc3738ff5658c09bf978b6e7d5f20e87275f1417bbca7eea06faa0eb",
     "infrastructure/enforcement/rules/user-phase-gate.ts": "23bffd0480fcd1298c76ca33f48e23528e9cac8213b5876db448853055471e47",
     "infrastructure/enforcement/rules/variant-builder-no-browser.ts": "7ba65ab5ddc3c816e94a31d516bd5f97b793577fd0d027eaebac66aada28759a",
-    "infrastructure/enforcement/rules/verification-gate-failure.ts": "c8656fe7944eadc97a01068e4de45f0366ba67dd6ef1d2f4bffd3cf4fbf072ad",
+    "infrastructure/enforcement/rules/verification-gate-failure.ts": "e2319dc50f8e782d3b25d24c737161852dfb78964a9e54642aff41d906f466c8",
     "infrastructure/ensure-spec-exists.ts": "9175be4f243c29ac201c86ebab7e73c9e27d90f04d3d0011f51ec4fe1c6760d4",
     "infrastructure/extension-registry.ts": "92a7edafd065ee63d49fefb9857a7e1b4260bcc8501c5ba420f347c1eb8b4c0c",
     "infrastructure/frontmatter-utils.ts": "5fdc091cf33812d3500cb29f21137e9b42fc9316dda8a11114595962357c3591",
