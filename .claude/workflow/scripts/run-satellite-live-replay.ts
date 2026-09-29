@@ -988,7 +988,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
   // verify halts on when absent. A script-only prep can never satisfy it.
   const prepPin = readPinnedTier(consumer.root, PREP_SKILL);
   const prepHandoffAbs = path.join(paths.handoffDir, 'live-content-prep-1.json');
-  const prepLogRel = repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'content', PREP_SKILL, today() + '-live-content-prep.md'));
+  const prepLogRel = repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-live-content-prep.md'));
   const prepProvidersRel = repoRel(consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
   for (const rel of [prepProvidersRel, '/' + BANNED_TOKEN_REL, '/' + UNIVERSAL_BANS_REL]) {
     if (!fs.existsSync(path.join(consumer.root, rel.slice(1)))) {
