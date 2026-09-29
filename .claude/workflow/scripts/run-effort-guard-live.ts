@@ -78,6 +78,8 @@ function workerSkillMd(name: string, effort: string): string {
     'output-type: log',
     'batch:',
     '  parent: ' + name,
+    '  units:',
+    '    live-smoke: live-smoke',
     '---',
     '',
     '# ' + name,
@@ -112,7 +114,11 @@ function handoffJson(run: RunSpec): Record<string, unknown> {
     mode: 'direct',
     inputs: {},
     outputs: {
-      log_path: '/.spec/testing/logs/' + run.worker + '/2026-09-23-' + run.run + '.md'
+      log_path: '/.spec/testing/logs/' + run.worker + '/2026-09-23-' + run.run + '.md',
+      deliverable_dir: '/.spec/testing/deliverables/' + run.worker + '/'
+    },
+    work: {
+      items: [{ unit_id: 'live-smoke-1', unit_type: 'live-smoke' }]
     },
     user_confirmation: { proceed: true }
   };
@@ -127,6 +133,8 @@ function buildScratch(root: string, scratch: string, run: RunSpec): void {
 
   const workerDir = path.join(scratch, '.claude', 'skills', run.worker);
   fs.mkdirSync(workerDir, { recursive: true });
+  fs.mkdirSync(path.join(workerDir, 'subroutines'), { recursive: true });
+  fs.writeFileSync(path.join(workerDir, 'subroutines', 'live-smoke.md'), '# Live smoke unit\n\nWrite the declared log and stop.\n', 'utf8');
   fs.writeFileSync(
     path.join(workerDir, 'SKILL.md'),
     workerSkillMd(run.worker, WORKER_EFFORT[run.worker]).replaceAll('__SCRATCH__', scratch),
