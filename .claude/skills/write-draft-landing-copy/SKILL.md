@@ -6,7 +6,7 @@ description: |
   Writes conversion-focused landing page copy using Joanna Wiebe's Copyhackers methodology.
   Applies Voice of Customer (VOC) research, the Rule of One, PAS formula, and the 7 Sweeps
   editing process to create copy that converts ad traffic into leads.
-model: claude-opus-5-5
+model: claude-sonnet-5-5
 effort: high
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

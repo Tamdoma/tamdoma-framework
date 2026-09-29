@@ -5,8 +5,8 @@ aliases:
 version: "0.1.0"
 _schema_version: "3.0.1"
 description: Satellite content weaver covering the network-wide prep, finalize and verify phases of the batch content lane. Session-written bodies are assembled, link-injected and evidence-checked by scripts; refusals and audit manifests are recorded. Never invents business identity.
-model: claude-opus-5-5
-effort: low
+model: claude-sonnet-5-5
+effort: high
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: writing
