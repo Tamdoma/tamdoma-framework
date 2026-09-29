@@ -18,6 +18,7 @@ import type {
   ReviewRegion,
   SiteReview,
 } from "../../../../../skills/_shared/libraries/satellite-review-records";
+import type { CaptureState } from "../../../../../skills/_shared/libraries/satellite-site-capture";
 import type { AuditHandoff } from "../../../../../skills/test-audit-satellite-network/scripts/audit-core";
 import type { AdvisoryResult } from "../../../../../skills/test-audit-satellite-network/scripts/network-near-similarity";
 import type { PageKind } from "../../../lib/satellite-vocabulary";
@@ -260,7 +261,7 @@ const writePairConfig = (ctx: Ctx, siteIds: string[]): void => {
 interface CaptureManifestPage {
   url_path: string;
   page_kind: string;
-  captures: Array<{ width: number; png: string }>;
+  captures: Array<{ width: number; state: CaptureState; png: string }>;
 }
 
 const sha256FileBytes = (filePath: string): string =>
@@ -310,7 +311,8 @@ const writePairReview = async (
   const p1: SiteReview["p1"] = manifest.pages.flatMap((page) =>
     page.captures.map((capture) => ({
       url_path: page.url_path,
-      width: capture.width as 360 | 1440,
+      width: capture.width as 360 | 390 | 1024 | 1440,
+      state: capture.state,
       result: "pass" as const,
       evidence: [
         {

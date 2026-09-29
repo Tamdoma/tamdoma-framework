@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
-import type { ReviewFinding, SiteReview } from "../../_shared/libraries/satellite-review-records";
-import { mergeReviewFindings } from "../scripts/verify-rendered-review";
+import type {
+  P1Result,
+  ReviewFinding,
+  SiteReview,
+} from "../../_shared/libraries/satellite-review-records";
+import {
+  mergeReviewFindings,
+  requireMenuOpenEvidence,
+} from "../scripts/verify-rendered-review";
 
 const review = (result: "pass" | "fail", findings: ReviewFinding[]): SiteReview => ({
   _schema_version: "1.0.0",
@@ -54,6 +61,37 @@ test("mergeReviewFindings ignores photo findings on a passing review", () => {
     "pass",
   );
   expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
+});
+
+test("requireMenuOpenEvidence halts REVIEW_MENU_EVIDENCE_MISSING naming the site", () => {
+  let thrown: unknown;
+  try {
+    requireMenuOpenEvidence("site-9", review("pass", []));
+  } catch (error) {
+    thrown = error;
+  }
+  expect((thrown as { code?: string })?.code).toBe(
+    "REVIEW_MENU_EVIDENCE_MISSING",
+  );
+  expect((thrown as Error).message).toBe(
+    "HALT: REVIEW_MENU_EVIDENCE_MISSING: site=site-9: no menu-open P1 entry",
+  );
+});
+
+test("requireMenuOpenEvidence accepts a menu-open P1 entry, fail included", () => {
+  const menuOpen: P1Result[] = [
+    {
+      url_path: "/",
+      width: 390,
+      state: "menu-open",
+      result: "fail",
+      evidence: [
+        { capture_path: "home-390-menu-open.png", selector: null, note: "last link covered" },
+      ],
+    },
+  ];
+  const reviewed = { ...review("fail", []), p1: menuOpen };
+  expect(() => requireMenuOpenEvidence("site-9", reviewed)).not.toThrow();
 });
 
 test("mergeReviewFindings still merges assignment findings into one repair entry", () => {
