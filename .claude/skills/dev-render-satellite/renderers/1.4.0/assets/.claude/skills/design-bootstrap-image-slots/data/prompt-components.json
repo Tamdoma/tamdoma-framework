@@ -1,0 +1,38 @@
+{
+  "_schema_version": "1.0.0",
+  "archetype_descriptors": {
+    "default": ["trustworthy local", "practical neighborhood", "credible independent"],
+    "high_tech": ["precise diagnostic", "modern expert", "data-informed"],
+    "family_owned": ["warm family-owned", "neighborly", "heritage service"],
+    "premium": ["refined premium", "polished", "concierge-level"],
+    "industrial": ["durable industrial", "tool-ready", "field-tested"]
+  },
+  "page_kind_subjects": {
+    "home": ["brand overview", "service introduction", "local homepage image"],
+    "service": ["service detail", "technician work scene", "solution-focused service image"],
+    "service_city": ["city service scene", "local neighborhood service", "geo-specific service image"],
+    "topn_list": ["ranked provider roundup", "comparison overview", "best-options editorial image"],
+    "provider_review": ["provider review scene", "evaluation detail", "local provider profile"],
+    "article": ["educational article image", "topic explainer", "practical guide visual"],
+    "about": ["team and values image", "company story", "local trust visual"],
+    "comparison": ["side-by-side comparison", "decision support image", "category comparison visual"],
+    "topic_hub": ["topic hub overview", "resource center image", "cluster landing visual"],
+    "blog_post": ["blog article visual", "helpful advice image", "seasonal topic image"],
+    "contact": ["contact and location image", "service area touchpoint", "operator-ready contact visual"],
+    "thank_you": ["confirmation page image", "calm follow-up visual", "friendly thank-you graphic"],
+    "question_detail": ["expert answer visual", "specific question explainer", "practical answer image"],
+    "topic_cluster": ["related-question topic hub", "question cluster overview", "topic navigation visual"],
+    "geo_cluster": ["regional question hub", "local answer collection", "geographic topic visual"]
+  },
+  "geo_descriptors": {
+    "default": ["in a recognizable local setting", "with regional context", "for a nearby audience"],
+    "phoenix-az": ["with dry desert light", "in a Phoenix neighborhood context", "with Southwest regional cues"]
+  },
+  "design_system_descriptors": {
+    "default": ["matching the chosen brand colors", "with clean editorial lighting", "using restrained commercial composition"],
+    "high-tech-blue": ["with crisp cool-toned lighting", "using precise geometric framing"],
+    "heritage-green": ["with natural warm lighting", "using grounded organic composition"],
+    "premium-charcoal": ["with high-contrast studio lighting", "using refined minimal composition"]
+  },
+  "lighting_descriptors": ["natural daylight", "soft overcast light", "clean studio-like light", "warm late-afternoon light"]
+}

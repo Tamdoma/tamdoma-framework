@@ -413,7 +413,7 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-leak-detection-services",
-        "body_sha256": "40805a05d564fa1cb138ccdef1845d06455cc72dfd544073b4f0f2d04b315186"
+        "body_sha256": "57960022b4ee11f21c138bf8c0694bde2585cb34d38fb49585902095541250a6"
       },
       "links": [
         {
@@ -438,7 +438,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "40805a05d564fa1cb138ccdef1845d06455cc72dfd544073b4f0f2d04b315186",
+      "anchor_judgments_body_sha256": "57960022b4ee11f21c138bf8c0694bde2585cb34d38fb49585902095541250a6",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",

@@ -2,7 +2,7 @@
   "slug": "our-service-areas",
   "page_kind": "contact",
   "contact_pair": {
-    "field_profile": "detailed",
-    "layout": "two-column"
+    "field_profile": "minimal",
+    "layout": "stacked"
   }
 }

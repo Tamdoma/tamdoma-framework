@@ -2,7 +2,7 @@
   "slug": "service-hours",
   "page_kind": "contact",
   "contact_pair": {
-    "field_profile": "detailed",
+    "field_profile": "minimal",
     "layout": "stacked"
   }
 }

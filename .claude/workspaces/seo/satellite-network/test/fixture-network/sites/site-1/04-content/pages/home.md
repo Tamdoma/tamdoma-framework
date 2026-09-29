@@ -13,5 +13,6 @@ url_path: /
 
 Fixture copy for Home.
 
-See [plumbing](https://cottonwood-plumbing.example/).
+See plumbing.
 
+See [plumbing](https://cottonwood-plumbing.example/).

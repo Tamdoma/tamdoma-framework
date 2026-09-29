@@ -42,6 +42,7 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 		"03-ia/sitemap.json",
 		JSON.stringify({
 			seed: siteId + "-seed",
+			site_type: "partner_business",
 			pages: [
 				{
 					url_path: "/",
@@ -68,6 +69,21 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 					depth: 1,
 				},
 			],
+		}),
+	);
+	put(
+		"04-content/chrome.json",
+		JSON.stringify({
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			nav_labels: {},
+			menu_label: "Menu " + siteId,
+			not_found: {
+				heading: "Not found " + siteId,
+				body: "Missing page copy for " + siteId + ".",
+				return_link: "Return " + siteId,
+			},
+			footer_line: "Footer line for " + siteId + ".",
 		}),
 	);
 	put(

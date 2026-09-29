@@ -1,20 +1,21 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-2",
-  "renderer_version": "1.3.0",
+  "renderer_version": "1.4.0",
   "site_url": "https://tucsonplumbingscout.example",
-  "dist_tree_hash": "7f9dc3d07ca61575657e805e0f4a18a8d23f9d3fc51956040207e63b6abedc91",
+  "dist_tree_hash": "8ce88ff2a1209ac380f5ab9318e55131d021601461314a14d018e312e4dbe8e7",
   "input_hashes": {
     "persona": "7e24f8fb2d4fa3f822466d6f990675760012e4f54abb24cb0b24b15f22ccd242",
     "sitemap": "de066680a0afb32990356a4058eec3ff02ac2c4a0fdbbc8045f51fd863593052",
     "page_schema": "ef847abd5e41cf9c067389c77571945e1897a79d8ad2f58a3a4894aaf7bdf980",
     "link_plan": "aad7477be6f4d25c7b4957b42c3b5d7338be7d73078a8807360b2e9603ba1bd4",
     "dilutors": "d902b2e4ee4600807f2a22539967ba4f787a5414456b4da0bf4022909d8f6fe0",
-    "content": "32d21dc8f4c0525bb80ee9d7f98039aa945278b0c791aea7a02dcae3a97c2c40",
-    "weave_manifest": "2767060d427e10e904f082fb789eae539698b7533fe6da91c584f3da8c2bb0d3",
+    "content": "c4506670c2523f29046f3bf3446aa993ef5f7d0319a8ae581e3283e2774499ff",
+    "weave_manifest": "f3f45112e6070868d7b749680ad98232f38fd44f03772630ded6d3db7ff204df",
     "tokens": "214bc9b46f75201e0492a41108b903fe0516ea71378fe43128fa6c84cdd19fae",
     "images": "ad5d6df8f1f17f7b036bc9b875749c25391de2fbda505f6d4851569e4b43dfc3",
-    "variant_assignment": "071493e7f8f0ad75b405892428d27421b0af92c081b430df4c10234d2d346bd1"
+    "variant_assignment": "d518d0eaddeec97ca2b7ec81abb27dbfed436e820f4bd5108e2be1571cfe3e80",
+    "chrome": "1e1a91cf1fbc586d332963c527ad54fa5f8a0617b7f47e36a3f7850c7ff9d088"
   },
   "built_at": "2026-05-10T12:00:00.000Z"
 }

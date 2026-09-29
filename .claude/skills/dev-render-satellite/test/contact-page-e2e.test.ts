@@ -243,9 +243,11 @@ describe('contact page end-to-end', () => {
       expect(pairKey(entry.contact_pair)).toBe(firstDraw.get(siteId)!.pairKey);
     }
 
-    // Render + build: frozen 1.2.0 bundle, real audit (fabricated tool
+    // Render + build: frozen bundle, real audit (fabricated tool
     // evidence), build record and network comparison per affected site.
     const tokenGen = await import(join(WORKTREE, '.claude/skills/design-create-design-system/scripts/generate-satellite-tokens.ts'));
+    const { canChrome } = await import('./fixture-ctx');
+    canChrome(net, AFFECTED);
     const config = readJson<Record<string, unknown>>(net.configPath);
     for (const siteId of AFFECTED) {
       const persona = readJson<Record<string, unknown>>(join(net.artifactRoot, siteId, '01-persona/persona.json'));

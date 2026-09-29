@@ -1,20 +1,21 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-1",
-  "renderer_version": "1.3.0",
+  "renderer_version": "1.4.0",
   "site_url": "https://valleyrouteplumbing.example",
-  "dist_tree_hash": "15d8602584a5c329eb1ebd2afd883a0d8cceda22355bb4294f67b9c3fe18afca",
+  "dist_tree_hash": "0be0df721c2b2b3214b951e7da98b01de28cef66215caee28e1f6e1902a35b9b",
   "input_hashes": {
     "persona": "51f2fe01ca3d37b5ba097731a71914ab5fe50d072eaa15388842ed9ba4b9a315",
     "sitemap": "4cca6d720907beccf0eca5899f628565e617bc9b6b432052b5c5efaeb39687e5",
     "page_schema": "900594fd3d5993d0b53640405cf2911687c6302c40fb58264cda866dcecb4838",
     "link_plan": "af962996b7952fcb196c37ab9dfb6b40ab1099378fed204dea935fd9528f67e9",
     "dilutors": "6b50abcb0df7e35fa477d5e0019a260587cdad6c59bc80a730db12843df09aaa",
-    "content": "53961c19e714e3c0ed70d84b374acd31abfc3b24dd2fd42a702fc5741cbeffb7",
-    "weave_manifest": "d25664519cb3c559f978fe47e1caeb465ef6722b4772ef2e34b04a9c380147e2",
+    "content": "3c9666be156406d7bd7b3c0af097fb7d7986e84610dc69b279a601d63cbaf781",
+    "weave_manifest": "721f5f6f509a551549863fbeaa8c469103f69e808563798699a9966f8a1c701c",
     "tokens": "3fdfd82a15155e63796595f7fa0a4da5cf1be8d007df67c5ba8986d61f09aa9b",
     "images": "c2fa44e71e811f0d67debbe68937a5811bc0fd6ff7b6376b67c72189eb05caea",
-    "variant_assignment": "610f0c625517667c4854d614339a9ede198843dbc9da118bf209704c2b7fb4ff"
+    "variant_assignment": "f0c3c67aea8a753f8d8867f4e895357c433d7d3350a6c094fe1379086f1c7279",
+    "chrome": "e379833343fd2e1a96bbe2ecc6cf55541bba4ce7765bc906c8008ce73309af82"
   },
   "built_at": "2026-05-10T12:00:00.000Z"
 }

@@ -31,6 +31,12 @@ const ctx: PageContext = {
   businessName: 'Fixture Plumbing',
   clientLink: { url: 'https://client.example/', text: 'client.example' },
   nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
+  chrome: {
+    menuLabel: 'Menu',
+    footerLine: 'Footer line for fixture.',
+    strapline: null,
+    notFound: { heading: 'Not found', body: 'Missing page.', returnLink: 'Return home' }
+  },
   contactUrlPath: '/contact',
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },

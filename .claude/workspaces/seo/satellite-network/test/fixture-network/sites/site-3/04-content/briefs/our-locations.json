@@ -3,6 +3,6 @@
   "page_kind": "contact",
   "contact_pair": {
     "field_profile": "minimal",
-    "layout": "two-column"
+    "layout": "stacked"
   }
 }

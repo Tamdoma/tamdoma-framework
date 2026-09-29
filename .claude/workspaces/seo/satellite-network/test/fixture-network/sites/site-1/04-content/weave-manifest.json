@@ -293,7 +293,7 @@
         "source": "session",
         "session_id": "fixture-session-site-1",
         "tool_use_id": "toolu-fixture-site-1-home",
-        "body_sha256": "a88195634a259004111ae539ef1769c2ebfd8cc40a735c9880df33c02bc4dcb2"
+        "body_sha256": "8078f36d3472bb0a3d1b2832199275408657791ca5f41dd794dc2b96ed48b933"
       },
       "links": [
         {
@@ -325,7 +325,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "a88195634a259004111ae539ef1769c2ebfd8cc40a735c9880df33c02bc4dcb2",
+      "anchor_judgments_body_sha256": "8078f36d3472bb0a3d1b2832199275408657791ca5f41dd794dc2b96ed48b933",
       "anchor_judgments": [
         {
           "anchor_text": "plumbing",

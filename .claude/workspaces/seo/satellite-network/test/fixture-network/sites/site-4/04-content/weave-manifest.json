@@ -731,7 +731,7 @@
         "source": "session",
         "session_id": "fixture-session-site-4",
         "tool_use_id": "toolu-fixture-site-4-home",
-        "body_sha256": "1f38bae3c398b8ad2640189509a0002668ace5918e85f46667789bdf6aaf7cbf"
+        "body_sha256": "5de0afc33c4002930f00e3ca99f6a7f94758a879cdf247f6e42a3aa63dbb01a2"
       },
       "links": [
         {
@@ -770,7 +770,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "1f38bae3c398b8ad2640189509a0002668ace5918e85f46667789bdf6aaf7cbf",
+      "anchor_judgments_body_sha256": "5de0afc33c4002930f00e3ca99f6a7f94758a879cdf247f6e42a3aa63dbb01a2",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
