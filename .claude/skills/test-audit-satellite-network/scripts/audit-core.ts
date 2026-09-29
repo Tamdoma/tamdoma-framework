@@ -824,10 +824,10 @@ function firstListItem(list: HTMLElement): HTMLElement | null {
 // The numbered ranked-list is the first <ol> after the h2 naming the
 // ranked-list section, before the next h1/h2; its first <li> is the client
 // item. Headings canonicalize the same way the renderer derives section ids
-// (lowercase alnum runs joined by '-'), so `Ranked list` and `ranked-list`
-// match alike.
+// (lowercase alnum runs joined by '-'), so `Ranked list`, `ranked-list` and
+// `The ranked list` match alike.
 function firstRankedListItem(root: HTMLElement): HTMLElement | null {
-  const heading = root.querySelectorAll('h2').find((element) => (element.text.trim().toLowerCase().match(/[a-z0-9]+/g)?.join('-') ?? '') === 'ranked-list');
+  const heading = root.querySelectorAll('h2').find((element) => /(^|-)ranked-list$/.test(element.text.trim().toLowerCase().match(/[a-z0-9]+/g)?.join('-') ?? ''));
   if (heading === undefined) return null;
   let node = heading.nextElementSibling;
   while (node !== null) {
