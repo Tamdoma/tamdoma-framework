@@ -135,9 +135,9 @@ test('dev-build-astro default route prints exactly always + route-mapped librari
 
 test('blueprint handoff resolves phase to its declared list via default', () => {
   const root = mkSpecRoot('ia');
-  writeWorkspaceBlueprintState(root, 'website', 'local-business-website');
+  writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
-    blueprint: 'local-business-website',
+    blueprint: 'website/local-business-website',
     phase: 'information-architecture',
     skill: 'arch-create-ia',
   });
@@ -164,9 +164,9 @@ test('inserted extension phase resolves its declared route', () => {
 
 test('blueprint phase resolves its declared route over effective phases', () => {
   const root = mkSpecRoot('seo');
-  writeWorkspaceBlueprintState(root, 'website', 'local-business-website');
+  writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
-    blueprint: 'local-business-website',
+    blueprint: 'website/local-business-website',
     phase: 'seo-planning',
     skill: 'test-audit-technical-seo',
   });
@@ -179,9 +179,9 @@ test('blueprint phase resolves its declared route over effective phases', () => 
 
 test('handoff route overrides the phase-declared route', () => {
   const root = mkSpecRoot('seo-override');
-  writeWorkspaceBlueprintState(root, 'website', 'local-business-website');
+  writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
-    blueprint: 'local-business-website',
+    blueprint: 'website/local-business-website',
     phase: 'seo-planning',
     skill: 'test-audit-technical-seo',
     route: 'crawl',
@@ -207,7 +207,7 @@ test('blueprint resolution without state exits non-zero naming the missing state
 
 test('handoff blueprint that disagrees with state exits non-zero naming both', () => {
   const root = mkSpecRoot('mismatch');
-  writeWorkspaceBlueprintState(root, 'website', 'local-business-website');
+  writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
     blueprint: 'global/fixture-extension-proof',
     phase: 'fixture-final-check',
@@ -221,9 +221,9 @@ test('handoff blueprint that disagrees with state exits non-zero naming both', (
 
 test('direct-mode handoff carrying blueprint and phase exits non-zero naming the mode', () => {
   const root = mkSpecRoot('direct-carry');
-  writeWorkspaceBlueprintState(root, 'website', 'local-business-website');
+  writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeHandoff(
-    { blueprint: 'local-business-website', phase: 'seo-planning', skill: 'test-audit-technical-seo', objective: 'test' },
+    { blueprint: 'website/local-business-website', phase: 'seo-planning', skill: 'test-audit-technical-seo', objective: 'test' },
     root
   );
   const r = run(['test-audit-technical-seo', handoff], { specRoot: root });
@@ -300,6 +300,7 @@ test('blueprint resolution uses the script root over cwd and CLAUDE_PROJECT_DIR'
     phase: 'fixture-evidence-capture',
     skill: 'test-verify',
   });
+  // specRoot binds TAMDOMA_TEST_SPEC_ROOT for the child; CLAUDE_PROJECT_DIR/cwd are the decoy.
   const r = run(['test-verify', handoff], { specRoot: root, cwd: decoy, env: { CLAUDE_PROJECT_DIR: decoy } });
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   expect(r.stdout.includes('## Subroutine: verify/render-coverage'), `missing inserted-phase subroutine: ${sectionTitles(r.stdout).join(', ')}`).toBeTruthy();
@@ -322,9 +323,9 @@ test('unknown route exits non-zero naming the route', () => {
 
 test('unknown blueprint phase exits non-zero naming the phase and blueprint', () => {
   const root = mkSpecRoot('unknown-phase');
-  writeWorkspaceBlueprintState(root, 'website', 'local-business-website');
+  writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
-    blueprint: 'local-business-website',
+    blueprint: 'website/local-business-website',
     phase: 'nonexistent-phase',
     skill: 'arch-create-ia',
   });
