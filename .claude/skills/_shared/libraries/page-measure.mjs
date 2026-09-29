@@ -193,9 +193,10 @@ const EXPR_ANCHOR_STATE = `JSON.stringify((() => {
 
 // Rows and horizontal overflow of the rendered desktop nav row: distinct
 // offsetTop values over rendered items (menu mode renders none -> rows 0).
-// Overflow compares link content rects against the row rect: the flex row
-// keeps overflow:visible, where scrollWidth never exceeds clientWidth, and
-// inline link rects span the full text even when a flex item shrinks.
+// Overflow compares link content rects against the header container rect:
+// the flex row keeps overflow:visible, where scrollWidth never exceeds
+// clientWidth, the row itself grows freely with its content, and inline
+// link rects span the full text even when a flex item shrinks.
 const EXPR_HEADER_FIT = `JSON.stringify((() => {
   const uls = [...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul')];
   const rendered = (li) => li.checkVisibility({ checkVisibilityCSS: true });
@@ -203,13 +204,14 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
   if (!ul) return { rows: 0, overflow_px: 0 };
   const items = [...ul.querySelectorAll('li')].filter(rendered);
   const tops = new Set(items.map((li) => li.offsetTop));
-  const ur = ul.getBoundingClientRect();
+  const bound = ul.closest('.container') || ul;
+  const br = bound.getBoundingClientRect();
   let overflow = 0;
   for (const li of items) {
     for (const a of li.querySelectorAll('a[href]')) {
       const r = a.getBoundingClientRect();
       if (r.width === 0) continue;
-      overflow = Math.max(overflow, ur.left - r.left, r.right - ur.right);
+      overflow = Math.max(overflow, br.left - r.left, r.right - br.right);
     }
   }
   return { rows: tops.size, overflow_px: Math.round(Math.max(0, overflow)) };

@@ -172,6 +172,29 @@ if (CHROME !== undefined) {
       // Menu mode at 1024: no desktop nav row rendered.
       expect(fit1024.rows).toBe(0);
       expect(fit1024.overflow_px).toBe(0);
+
+      // Over-wide nav: twelve 22-char labels cannot fit the container row.
+      // Links keep one row (nowrap) but the container-bound overflow is honest.
+      const wideItems = Array.from(
+        { length: 12 },
+        (_, i) => `<li><a href="/w${i}">Twenty Two Character Lbl ${i}</a></li>`,
+      ).join("");
+      writeFileSync(
+        join(root, "wide.html"),
+        FIXTURE_HTML.replace(
+          "<li><a href=\"/a\">A</a></li><li><a href=\"/b\">B</a></li><li><a href=\"/c\">C</a></li>",
+          wideItems,
+        ),
+      );
+      const fitWide = await pageMeasure.measureHeaderFit(
+        browser,
+        server.origin + "/wide.html",
+        1440,
+        800,
+        png("header-wide.png"),
+      );
+      expect(fitWide.rows).toBe(1);
+      expect(fitWide.overflow_px).toBeGreaterThan(0);
     } finally {
       await server.close();
       await pageMeasure.closeBrowser(browser);
