@@ -606,6 +606,17 @@ for (let index = 0; index < t12BPaths.length; index += 1) {
   assert(hashFile(t12BPaths[index]) === t12BHashes[index], `network B file unchanged: ${t12BPaths[index]}`);
 }
 rmSync(t12Entry.sandbox, { recursive: true, force: true });
+// T13: per-site canned override wins for its site; the global file still serves the rest.
+regenerate();
+const t13GlobalPath = cannedPath("refresh-without-rewrite");
+const t13GlobalCanned = readJson<Record<string, unknown>>(t13GlobalPath);
+const t13SitePath = `${t13GlobalPath.slice(0, -".json".length)}.site-1.json`;
+writeJson(t13SitePath, { ...t13GlobalCanned, suggestions: [] });
+const t13Dry = JSON.parse(runEngine(["--dry-run"])) as { readonly bundles: readonly { readonly site_id: string; readonly refresh_without_rewrite: readonly unknown[] }[] };
+const t13Site1 = t13Dry.bundles.find((bundle) => bundle.site_id === "site-1");
+const t13Site2 = t13Dry.bundles.find((bundle) => bundle.site_id === "site-2");
+assert(t13Site1 !== undefined && t13Site1.refresh_without_rewrite.length === 0, "per-site canned file must win for its site");
+assert(t13Site2 !== undefined && t13Site2.refresh_without_rewrite.length > 0, "global canned file must still serve other sites");
 regenerate();
 rmSync(".temp-drip-dryrun.txt", { force: true });
 console.log("drip fixture smoke: ok");

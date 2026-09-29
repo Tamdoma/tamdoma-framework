@@ -578,10 +578,13 @@ const llmIdeate = <T extends object>(
   networkRoot: string,
   templateName: PromptTemplateName,
   persona: Persona,
+  siteId: string,
   liveDrafts: () => readonly T[]
 ): { readonly modelUsed: string; readonly promptTemplateVersion: string; readonly suggestions: readonly (T & { readonly provenance: Provenance })[] } => {
   const metadata = promptMetadata(templateName);
-  const cannedPath = resolve(networkRoot, "..", "canned-llm-output", `${metadata.promptHash}.json`);
+  const cannedDir = resolve(networkRoot, "..", "canned-llm-output");
+  const siteCannedPath = resolve(cannedDir, `${metadata.promptHash}.${siteId}.json`);
+  const cannedPath = existsSync(siteCannedPath) ? siteCannedPath : resolve(cannedDir, `${metadata.promptHash}.json`);
   const cannedOutput = existsSync(cannedPath)
     ? readJson<CannedIdeationOutput<T>>(cannedPath)
     : undefined;
@@ -646,7 +649,7 @@ const fullBundle = (
   assert(allowedAuthority.length > 0, "MISSING_INPUT", "approved authority pool has no usable external entries");
   const dilutorCandidates = dilutorPool.candidates.slice(0, 3);
   assert(dilutorCandidates.length === 3, "MISSING_INPUT", "approved dilutor pool needs at least three candidates");
-  const newArticlesRaw = llmIdeate<NewArticleDraft>(networkRoot, "new-article", persona, () =>
+  const newArticlesRaw = llmIdeate<NewArticleDraft>(networkRoot, "new-article", persona, site.site_id, () =>
     pages.slice(0, config.drip_cadence.new_article_count_per_quarter[0]).map((page, index) => {
       if (pageKind === "article") {
         assert(draftGroup !== null, "MISSING_INPUT", `${site.site_id}: no topic_hub group in sitemap`);
@@ -677,7 +680,7 @@ const fullBundle = (
     seenSlugs.add(suggestion.slug);
     return true;
   });
-  const refreshWithoutRewrite = llmIdeate<RefreshDraft>(networkRoot, "refresh-without-rewrite", persona, () =>
+  const refreshWithoutRewrite = llmIdeate<RefreshDraft>(networkRoot, "refresh-without-rewrite", persona, site.site_id, () =>
     refreshPages.map((page, index) => ({
       idea_id: `${site.site_id}-refresh-${index + 1}`,
       page_id: page.page_id,
@@ -685,7 +688,7 @@ const fullBundle = (
       rationale: "Keeps the page useful without rewriting the core content."
     }))
   );
-  const internalLinks = llmIdeate<InternalLinkDraft>(networkRoot, "internal-linking", persona, () =>
+  const internalLinks = llmIdeate<InternalLinkDraft>(networkRoot, "internal-linking", persona, site.site_id, () =>
     internalPair === undefined ? [] : [
       {
         idea_id: `${site.site_id}-internal-1`,
@@ -696,7 +699,7 @@ const fullBundle = (
       }
     ]
   );
-  const outboundAuthorityLinks = llmIdeate<OutboundAuthorityDraft>(networkRoot, "outbound-authority-linking", persona, () => [
+  const outboundAuthorityLinks = llmIdeate<OutboundAuthorityDraft>(networkRoot, "outbound-authority-linking", persona, site.site_id, () => [
     {
       idea_id: `${site.site_id}-authority-1`,
       source_page_id: firstPage.page_id,
@@ -706,7 +709,7 @@ const fullBundle = (
       authority_rationale: allowedAuthority[0].authority_rationale
     }
   ]);
-  const dilutorRefreshes = llmIdeate<DilutorRefreshDraft>(networkRoot, "dilutor-refresh", persona, () => [
+  const dilutorRefreshes = llmIdeate<DilutorRefreshDraft>(networkRoot, "dilutor-refresh", persona, site.site_id, () => [
     {
       idea_id: `${site.site_id}-dilutor-1`,
       replace_url: history.dilutor_refreshes[0]?.replace_url ?? "https://old-dilutor.example/resource",
