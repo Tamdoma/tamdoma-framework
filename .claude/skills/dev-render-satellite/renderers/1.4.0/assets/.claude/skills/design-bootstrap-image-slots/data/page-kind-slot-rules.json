@@ -12,7 +12,6 @@
     "topic_hub": ["hero", "og_card"],
     "blog_post": ["hero", "og_card"],
     "contact": ["og_card"],
-    "thank_you": ["og_card"],
     "question_detail": ["hero", "inline_1", "og_card"],
     "topic_cluster": ["hero", "og_card"],
     "geo_cluster": ["hero", "og_card"]

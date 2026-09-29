@@ -19,7 +19,6 @@
     "topic_hub": ["topic hub overview", "resource center image", "cluster landing visual"],
     "blog_post": ["blog article visual", "helpful advice image", "seasonal topic image"],
     "contact": ["contact and location image", "service area touchpoint", "operator-ready contact visual"],
-    "thank_you": ["confirmation page image", "calm follow-up visual", "friendly thank-you graphic"],
     "question_detail": ["expert answer visual", "specific question explainer", "practical answer image"],
     "topic_cluster": ["related-question topic hub", "question cluster overview", "topic navigation visual"],
     "geo_cluster": ["regional question hub", "local answer collection", "geographic topic visual"]

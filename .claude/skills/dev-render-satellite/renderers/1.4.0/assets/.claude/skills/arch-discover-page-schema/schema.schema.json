@@ -173,8 +173,7 @@
             "topic_hub",
             "question_detail",
             "topic_cluster",
-            "geo_cluster",
-            "thank_you"
+            "geo_cluster"
           ]
         },
         "template_id": {
