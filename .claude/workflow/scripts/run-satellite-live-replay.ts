@@ -79,7 +79,9 @@ const ADVANCE_PHASE = '.claude/workflow/scripts/advance-phase.ts';
 const ENTER_BLUEPRINT = '.claude/workflow/scripts/enter-blueprint.ts';
 const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts';
 const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
-const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
+const PREP_SKILL = 'write-satellite-content';
+const BANNED_TOKEN_REL = '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json';
+const UNIVERSAL_BANS_REL = '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
@@ -126,7 +128,7 @@ const PHASES: RoutedPhase[] = [
   { name: 'foundation-init', kind: 'script', skill: 'arch-plan-satellite-network', describe: INIT_SCRIPT },
   { name: 'network-research', kind: 'session', skill: RESEARCH_SKILL, describe: 'Skill session on a blueprint handoff (default route)' },
   { name: 'network-plan', kind: 'script', skill: 'arch-plan-satellite-network', describe: PLAN_SCRIPT },
-  { name: 'content-prep', kind: 'script', skill: 'write-satellite-content', describe: PREP_SCRIPT + ' <network_id>' },
+  { name: 'content-prep', kind: 'session', skill: 'write-satellite-content', describe: 'Skill session on a blueprint handoff (prep route: script + chrome.json)' },
   { name: 'content-writing', kind: 'batch', skill: WRITE_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
   { name: 'content-finalize', kind: 'script', skill: 'write-satellite-content', describe: FINALIZE_SCRIPT + ' <network_id>' },
   { name: 'content-verify', kind: 'gate', skill: CONTENT_GATE_SKILL, describe: VERIFY_SCRIPT + ' <network_id> <gate_handoff>; fault + repair round' },
@@ -979,7 +981,66 @@ async function runReplay(evidenceDir: string): Promise<void> {
   clearPendingLogReads(paths.hookStateFile);
 
   scriptPhase(PHASES[2], [PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'content-prep', 'run1');
-  scriptPhase(PHASES[3], [PREP_SCRIPT, networkId], 'content-writing', 'run1');
+
+  // content-prep: real judgment session. The prep route is script PLUS
+  // agent work: after prepare-briefs.ts the worker writes each site's
+  // chrome.json from persona + sitemap (prep.md Chrome copy), which
+  // verify halts on when absent. A script-only prep can never satisfy it.
+  const prepPin = readPinnedTier(consumer.root, PREP_SKILL);
+  const prepHandoffAbs = path.join(paths.handoffDir, 'live-content-prep-1.json');
+  const prepLogRel = repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'content', PREP_SKILL, today() + '-live-content-prep.md'));
+  const prepProvidersRel = repoRel(consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
+  for (const rel of [prepProvidersRel, '/' + BANNED_TOKEN_REL, '/' + UNIVERSAL_BANS_REL]) {
+    if (!fs.existsSync(path.join(consumer.root, rel.slice(1)))) {
+      throw new Error('content-prep handoff input missing: ' + rel);
+    }
+  }
+  writeJson(prepHandoffAbs, {
+    $schema: 'handoff-v1',
+    id: 'live-content-prep-1',
+    skill: PREP_SKILL,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: 'content-prep',
+    objective: 'Run the prep route for network ' + networkId + ': prepare-briefs.ts, then one chrome.json per site from persona editorial_identity plus sitemap display titles.',
+    session_run: { model: prepPin.model, effort: prepPin.effort },
+    inputs: {
+      mode: 'prep',
+      network_id: networkId,
+      network_config_path: repoRel(consumer.root, paths.configPath),
+      network_root: paths.networkOut,
+      providers_path: prepProvidersRel,
+      banned_token_path: '/' + BANNED_TOKEN_REL,
+      universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
+    },
+    verified_inputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
+    outputs: {
+      deliverable_dir: repoRel(consumer.root, paths.artifactRoot),
+      log_path: prepLogRel,
+    },
+  });
+  try {
+    const prepRecord = await launchChecked({
+      consumer: consumer.root,
+      prompt: skillPrompt(PREP_SKILL, path.relative(consumer.root, prepHandoffAbs)),
+      model: prepPin.model,
+      effort: prepPin.effort,
+    });
+    releaseLease(consumer.root);
+    sessions.push(prepRecord);
+    const prepDispatch = prepRecord.dispatches.find((d) => d.skill === PREP_SKILL);
+    if (!prepDispatch) throw new Error('content-prep: no ' + PREP_SKILL + ' dispatch captured');
+    emit('content-prep', 'dispatched', prepDispatch.tool_use_id);
+    emit('content-prep', 'completed', prepDispatch.tool_use_id);
+  } catch (error) {
+    markFailed('content-prep', 'session:content-prep');
+    throw error;
+  }
+  const afterPrep = readWorkspacePhase(paths);
+  if (afterPrep.phase !== 'content-writing') {
+    throw new Error('content-prep completion did not advance to content-writing (state says ' + afterPrep.phase + ')');
+  }
+  clearPendingLogReads(paths.hookStateFile);
 
   // content-writing: one session per batch slot, then the manifest close.
   try {
