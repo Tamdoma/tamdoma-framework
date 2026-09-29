@@ -362,7 +362,7 @@ updated: YYYY-MM-DD          # Required: last modification date
 
 # Batching configuration (derived from SKILL.md parallel_max)
 batching:
-  parallel_max: 5            # Max concurrent forked workers (from SKILL.md parallel_max; bounded by the batch slot pool)
+  parallel_max: 5            # Max concurrent forked workers (from SKILL.md parallel_max; bounded by the worker's slot-group capacity)
   total_batches: number      # Computed: min(total_units, parallel_max)
 
 units:                       # Required: array of unit entries

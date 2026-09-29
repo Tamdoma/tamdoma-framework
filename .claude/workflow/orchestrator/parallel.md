@@ -62,7 +62,7 @@ Skills with `parallel_mode: internal` skip batch enforcement and item-count chec
 ### Pre-Dispatch Checklist
 
 - [ ] Verify skill has `parallelizable: true` in frontmatter
-- [ ] Check `parallel_max` limit (concurrency only — equals the slot pool size in `batch-slot-pool.json`; never a batch size)
+- [ ] Check `parallel_max` limit (concurrency only — equals the worker's slot-group capacity in `batch-slot-pool.json`; never a batch size)
 - [ ] Verify `parallel_condition` is met (e.g., "Layout must exist first")
 - [ ] Identify `shared_inputs` (same for all instances)
 - [ ] Identify `unique_inputs` (different per instance)
@@ -85,7 +85,7 @@ Every parallelizable blueprint phase is three phases:
 ### Batch Size vs Concurrency
 
 - `units_per_agent_per_round` is the batch size: 8 by default, 3 for audits.
-- `parallel_max` is concurrency only — how many batch forks run at once. It equals the slot pool size in `batch-slot-pool.json`. Never use it as a batch size.
+- `parallel_max` is concurrency only — how many batch forks run at once. It equals the worker's slot-group capacity in `batch-slot-pool.json`. Never use it as a batch size.
 
 ### Batch Scripts (Fixed Contract)
 
@@ -100,7 +100,7 @@ The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.cla
 1. Prep phase completes; `_batch-assignments.yaml` holds the contiguous batches.
 2. Update `state.md` with the `parallel_execution` block (below), recording `round_started_at` in ISO format when the round's first batch is dispatched.
 3. Generate this round's handoffs with `bun .claude/skills/_shared/scripts/batch-lane.ts create`. Handoffs keep `skill: <worker>`.
-4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations; the orchestrator invokes `Skill(skill="meta-batch-slot-<n>", args=<handoff path>)` picking the lowest-numbered slot not recorded `running` in `parallel_execution.batches[].slot`. Record each forked receipt's host task identity in that batch's `task` field. A hook block naming an occupied slot means pick the next slot. `parallel_max` above the pool is a prep error — no overflow, no same-name fallback.
+4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations; the orchestrator invokes `Skill(skill="meta-batch-slot-<n>", args=<handoff path>)` picking the lowest-numbered free slot in the worker's pool group, i.e. not recorded `running` in `parallel_execution.batches[].slot`. Record each forked receipt's host task identity in that batch's `task` field. A hook block naming an occupied slot means pick the next slot in that group; when every slot of the group is running, wait — never borrow the other group or a lower-effort pin. `parallel_max` above the worker's group capacity is a prep error — no overflow, no same-name fallback.
 5. While a queue drains (more pending batches than `parallel_max`), post **one status line per completed batch** — `Batch <label> complete — log: <path>`, emitted by the UserPromptSubmit hook from each `<task-notification>` — and dispatch the next pending batch.
 6. Enforce the round deadline: `round_started_at + 45m`, below the 60-minute `DECLARED_OUTPUT_WINDOW_TTL_MS` window. Past the deadline admit no new batch, issue TaskStop for each `running` batch's recorded `task` identity, and leave unfinished units `pending` for the next round. A PostToolUse hook on TaskStop completes the stopped dispatch through the shared path.
 7. Track the three signals separately: file presence is coverage, the worker log is outcome, the gate verdict is acceptance. When a batch fails, pending units re-dispatch while failed units go through the gate's `repairs.json` (the repair lane below); never re-run completed units.

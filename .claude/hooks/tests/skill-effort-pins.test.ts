@@ -7,12 +7,20 @@ import { afterAll, expect, test } from 'bun:test';
 type Effort = 'high' | 'low' | 'medium';
 
 const SONNET_HIGH: ReadonlySet<string> = new Set([
+  'test-meta-tag-batch',
+  'write-batch',
   'write-content',
   'write-draft-landing-copy',
   'write-draft-pitch-copy',
   'write-network-link-plan',
+  'write-satellite-batch',
   'write-satellite-content',
-  'write-satellite-publish-cadence'
+  'write-satellite-publish-cadence',
+  'meta-batch-slot-6',
+  'meta-batch-slot-7',
+  'meta-batch-slot-8',
+  'meta-batch-slot-9',
+  'meta-batch-slot-10'
 ]);
 
 const EXPECTED_HIGH: ReadonlySet<string> = new Set([
@@ -130,12 +138,12 @@ test('assertion rejects a wrong model pin in a fixture tree', () => {
 
 test('live pins match the design table', () => {
   const pins = assertSkillPins(REPO_ROOT);
-  expect(pins.length).toBe(86);
+  expect(pins.length).toBe(91);
   const counts: Record<Effort, number> = { high: 0, low: 0, medium: 0 };
   for (const pin of pins) {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 11, low: 4, medium: 63 });
+  expect(counts).toEqual({ high: 19, low: 4, medium: 60 });
   const sonnetHigh = pins
     .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
     .map((pin) => pin.name)
@@ -146,9 +154,17 @@ test('live pins match the design table', () => {
     expect(pin?.effort).toBe('high');
   }
   for (const name of [
-    'write-batch',
-    'write-satellite-batch',
-    'test-meta-tag-batch',
+    'meta-batch-slot-6',
+    'meta-batch-slot-7',
+    'meta-batch-slot-8',
+    'meta-batch-slot-9',
+    'meta-batch-slot-10'
+  ]) {
+    const pin = pins.find((entry) => entry.name === name);
+    expect(pin?.model).toBe(EXPECTED_SONNET_MODEL);
+    expect(pin?.effort).toBe('high');
+  }
+  for (const name of [
     'meta-batch-slot-1',
     'meta-batch-slot-2',
     'meta-batch-slot-3',
@@ -196,7 +212,7 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
   }
   fs.chmodSync(path.join(temp, scriptRel), 0o755);
 
-  const slotNames = Array.from({ length: 5 }, (_, i) => 'meta-batch-slot-' + (i + 1));
+  const slotNames = Array.from({ length: 10 }, (_, i) => 'meta-batch-slot-' + (i + 1));
   for (const name of slotNames) {
     const dir = path.join(temp, '.claude', 'skills', name);
     fs.mkdirSync(dir, { recursive: true });
@@ -210,8 +226,9 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', () 
     const regenerated = fs.readFileSync(path.join(temp, rel));
     const committed = fs.readFileSync(path.join(REPO_ROOT, rel));
     const content = regenerated.toString('utf8');
-    expect(pinField(content, 'model')).toBe(EXPECTED_MODEL);
-    expect(pinField(content, 'effort')).toBe('medium');
+    const sonnetGroup = SONNET_HIGH.has(name);
+    expect(pinField(content, 'model')).toBe(sonnetGroup ? EXPECTED_SONNET_MODEL : EXPECTED_MODEL);
+    expect(pinField(content, 'effort')).toBe(sonnetGroup ? 'high' : 'medium');
     expect(regenerated.equals(committed)).toBe(true);
   }
 });
