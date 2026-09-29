@@ -1,0 +1,32 @@
+slug: inline-effort-unpin
+phase: merged
+created: 2026-09-29
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#104"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t7D
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/inline-effort-unpin
+pane: 
+  A: wA:pEF
+  B: wA:pEG
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

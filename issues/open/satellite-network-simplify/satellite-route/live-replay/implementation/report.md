@@ -1,6 +1,38 @@
-# Implementation report: live-replay (slot B, implement passes 1-7)
+# Implementation report: live-replay (slot B, implement passes 1-9)
 
-## Outcome: BLOCKED — #11 found; parallel-batches feature queued
+## Outcome: fixing #12–#16 in-branch per operator override
+
+Update 2026-09-29: operator overrode 'owning leaf reopens' for speed:
+fix #12–#16 in this branch with tests each. #11's fix merged (main
+includes verify-subject-allowlist); branch merged main. Briefs 6–9
+(sequential workers) implement the decided fixes below.
+
+## Operator-delegated decisions (verbatim scope)
+
+- #12: match the ranked section by the section id/heading canonical
+  form ending in `ranked-list` (covers `The ranked list`).
+- #13: style form buttons with a proven token pair so light and dark
+  both pass AA.
+- #15: add the 48rem stacking rule for `.layout-two-col`.
+- #13+#15 ship in ONE new frozen renderer release (bump
+  `RENDERER_VERSION`, run `freeze-renderer.ts`, never hand-edit
+  frozen dirs).
+- #14: narrow the chrome check — uniqueness applies only to strings
+  of 4+ words; short conventional labels exempt; re-verify on
+  current main first.
+- #16: variant assignment must only draw implemented modules (drop
+  or implement `hero-lede`) and give every site pair a distinct
+  `(hero, columns)` combination; if the pool cannot cover the site
+  count, fail at plan with a clear error.
+
+Update 2026-09-29: labelled run 18 (ea2ee94) died at gate-1 on #11.
+Rehearsal R7 on run-18's tree (#11 stand-in) drove repair → finalize →
+gate-2 `[]` → photo-gate → build, then hit three sibling issues; R8
+continued through review-prep + a green review session to a gate with
+28 findings in two new classes. No small stand-in exists for the P2
+pool pigeonhole, so rehearsal stops here per instructions. All five
+are recorded below; #12–#14 date from R7 (code untouched since, still
+open except #14 which needs re-verification after chrome-copy churn).
 
 Update 2026-09-29: labelled run 18 drove research → photo-gate → prep
 (N18 session) → all batches → finalize clean, then content-verify
@@ -119,10 +151,79 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `00e5b3cfedaafe014900a6719b4610ba07c39f61` (main merge with #9 fix + chrome-copy; N17 evidence-schemes fix committed during rehearsal)
+- Committed head: `cebe07cd6de3e9e8a7e465e005026ca9d4372b41` (brief-5 parallel batches; #11 fix still awaited for the rerun)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #11 (current): verify rebuilds allowlist without page subjects (exact)
+## Blocker #16 (current): P2 fails shared hero+columns pairs; pool too small (exact)
+
+Rehearsal R8, review-verify gate on run-18's tree: 2× assignment P2
+findings, e.g. site-1 vs site-2 on home/about/contact/thank_you:
+"identical hero-split card ... identical two-col body". Both sites
+were assigned hero-split + two-col (verified in
+variant-assignment.json).
+
+The renderer implements exactly TWO hero modules (hero-split,
+hero-plain; render-page.ts:266,281) — a third assigned value
+(hero-lede) has no render case. With 4 sites and 2 heroes, some pair
+must share; sharing hero+columns renders near-identically and P2
+fails. Possible #7-followup (spread assignment cannot beat the
+pigeonhole) or pool/calibration gap. Owner: satellite-build /
+plan-script / satellite-review (adjudicate: more modules, smarter
+spread, or P2 tolerance for shared slots). No small stand-in:
+reassigning modules by hand is plan-script's job and needs a full
+re-review to verify. Out of live-replay scope.
+
+## Exact operator action (blockers #12–#16)
+
+1. Chart #12 (ranked-list-heading follow-up: match `the-ranked-list`
+et al., e.g. via section id), #13 (dark-mode button contrast),
+   #14 (chrome uniqueness instruction or check scope), #15 (two-col
+   mobile stacking), #16 (hero pool/spread vs P2) against their
+   owners below.
+2. After #11's fix plus the #12–#16 fixes merge, merge main here and
+   resume: rerun `run-satellite-live-replay.ts` once at the new HEAD,
+   then the checker, then complete C2/C3/C8/C9.
+
+## Blocker #15: two-col never stacks at 360px (exact)
+
+Rehearsal R8, same gate: 26× page_content `overflow_x_px 23` — the
+two-col sidebar stays beside the main column at 360px instead of
+stacking (horizontal scroll). Verified in dist CSS: the
+`(max-width: 48rem)` query collapses `.hero-split-grid` but nothing
+collapses `.layout-two-col` (templates/styles.ts:66, single
+unconditional rule). Real mobile rendering defect. Owner:
+satellite-build (add the stacking rule). Out of live-replay scope.
+
+## Blocker #14: chrome copy must be pairwise-unique; workers can't know (exact, needs re-verification)
+
+Rehearsal R7: `compareChromeStrings` fails the build when ANY
+normalized chrome string repeats across ANY site pair (menu labels,
+404 copy, footer, return links). Independent workers converged on
+conventional duplicates (`Menu` ×4, `Page not found`, shared bodies).
+The chrome-copy instruction gives no uniqueness guidance. Genuine
+tension (differentiation vs convention: distinct words for "menu"?).
+Owner: content-batch (instruction) and/or test-audit (check scope).
+Found pre-chrome-copy-churn; re-verify on current main.
+
+## Blocker #13: unstyled button fails dark-mode AA 1.225 (exact)
+
+Rehearsal R7: `form > button` "Send" renders with browser-default
+styling only (`class="text-role-body"`, no button class); under dark
+scheme emulation it measures 1.225 vs 4.5 required. The token-pair
+proof covers token colors, not unstyled UA controls. Owner:
+satellite-build (style buttons with proven pairs) and/or
+design-tokens (proof scope). styles.ts untouched since — still open.
+
+## Blocker #12: canonical h2 match misses 'The ranked list' (exact)
+
+Rehearsal R7: `firstRankedListItem` canonicalizes h2 text and compares
+to `'ranked-list'`; the human heading `The ranked list` canonicalizes
+to `the-ranked-list` and misses (id="the-ranked-list" present but
+unused). Follow-up to the #9 fix (ranked-list-heading). Owner: same
+leaf (match via section id or looser canonical form). Still open by
+code reading.
+
+## Blocker #11 (fix in flight: verify-subject-allowlist)
 
 Labelled run 18, content-verify gate-1 named 25 repairs: the planted
 fault plus 24× `unknown_proper_noun: paragraph-1: <Title Case Heading>`
@@ -143,7 +244,7 @@ completing subject-allowlist). Out of live-replay scope; locked
 criterion 3 requires exactly-one and the driver must not absorb
 incidental findings.
 
-## Exact operator action (blocker #11)
+## Exact operator action (blocker #11, in flight as verify-subject-allowlist; resume needs it plus #12–#16 — see combined action above)
 
 1. Chart the fix against content-batch: verify must build the same
    subject-aware allowlist prep writes.
@@ -571,6 +672,8 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | 18 | ea2ee94 | LABELLED run: N18 prep + all batches + finalize clean; gate-1 names fault + 24 title findings (prep/verify allowlist split — BLOCKER #11) |
 | R5 | rehearsal on run-15 tree | #9 REAL fix synced (stand-in dropped): network-build PASSES; review-prep + review session green; gate needs chrome.json absent from pre-chrome-copy content = harness skew, rehearsal ends; N17 evidence-schemes fix committed |
 | R6 | rehearsal on run-16 tree | #10 stand-ins (brief + builder): prep SESSION green incl. chrome.json × 4 (N18, committed); repair round → gate-2 `[]`. No #11+. |
+| R7 | rehearsal on run-18 tree | #11 stand-ins (synced fix files): C3 loop closes; build needs #12 (h2) + #13 (button) + #14 (chrome) stand-ins to pass |
+| R8 | rehearsal cont. | review-prep + review session green; gate finds 26× two-col overflow (BLOCKER #15) + 2× P2 hero-pool collision (BLOCKER #16, possible #7-followup); no small stand-in — rehearsal ends |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the
@@ -589,16 +692,18 @@ blocker above. Farthest receipt-less state: `phase: content-prep`.
   builds + log + completion are live in a real session (N9 rationale above).
 - Trust pre-accept writes one scoped key in `~/.claude.json` (no CLI bypass
   exists); briefly races concurrent CLI writes.
+- Content batches dispatch in chunks of 4 (brief-5, stub-tested);
+  live concurrency + lease interplay unproven until the labelled rerun.
 
 ## Unverified criteria
 
-C2, C3 (run never reached the gate), C4 live-binding, C5 positive leg, C6
-live legs (all 22 proven on temp evidence only), C7 live leg (scratch only),
-C8 (no same-HEAD component list without a run), C9 run half (code + runbook
-+ script committed; the single run pending). C1 (scripts + trap), C10
-(typecheck + verify at merged HEAD: 1925 tests, parity 17/17, zero fails)
-verified. C6 temp-evidence legs verified 22/22. The N12 all-handoffs fix is
-committed but unverified live (verify in the resume run).
+C2, C3 (no run has reached the gate; C3 loop proven in rehearsal R6/R7
+only), C4 live-binding, C5 positive leg, C6 live legs (all 22 proven on
+temp evidence only), C7 live leg (rehearsal R4 only), C8 (no same-HEAD
+component list without a run), C9 run half (code + runbook + script
+committed; the single run pending). C1 (scripts + trap) verified. C10
+verified at last full run (typecheck + 30 leaf tests green at every
+commit since; full verify rerun owed before handoff).
 
 ## Worker returns folded in
 
@@ -608,5 +713,11 @@ committed but unverified live (verify in the resume run).
   found F1 (BUN_OPTIONS space form, fixed by B).
 - brief-3/3b (checker + 22 fixtures): 23/23; failure-name table in report;
   positional gate binding; hvac/shape-invalid single-arm proofs (limitation).
+- brief-5 (parallel batches, delegated worker): session-trace async split
+  (behavior-identical + additive export), chunked cap-4 dispatch with
+  bind-aware lease release (worker found + B verified: posttool bind
+  needs the lease, so release waits for agent_id, not just pretool),
+  9 stubbed tests, no real sessions. B reviewed diff + key format +
+  atomicity, reran green, committed.
 - brief-4 (E2E + docs): Playwright 1.63.0 conventions verified
   (trace.zip per test, error-context.md on failure); jsconfig comma fix.

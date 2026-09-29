@@ -1,5 +1,5 @@
 slug: kit-canonical-helper
-phase: implement
+phase: merged
 created: 2026-09-29
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#70"
 busy_since: 
-  B: 2026-09-29T10:25:20.717Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -16,7 +16,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t7G
@@ -25,8 +25,8 @@ pane:
   A: wA:pEN
   B: wA:pEP
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-kit-canonical-helper--/2026-09-29T10-19-42-248Z_01a0ecad-6728-71fd-a888-95540afabec4.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-29T10:25:20.717Z
+  {}
 delivery_error: 
   {}

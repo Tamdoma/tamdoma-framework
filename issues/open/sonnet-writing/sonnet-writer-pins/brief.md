@@ -1,0 +1,18 @@
+# Brief: sonnet-writer-pins
+
+## What
+The 6 direct writing skills (write-content, write-draft-landing-copy, write-draft-pitch-copy, write-satellite-content, write-network-link-plan, write-satellite-publish-cadence) pin `model: claude-sonnet-5-5` and `effort: high`. `contracts-verify.ts` stops assuming one global model: each skill has an expected model and effort, with the 6 moved skills recorded under a new operator-2026-09-29 basis and every other skill still expected at `claude-opus-5-5` with its current effort. The 3 batch workers are not moved here.
+
+## Why
+The operator moved writing to Sonnet 5.5 at high (chart sonnet-writing, decisions G1-C, E1, S1-A). Today `EXPECTED_MODEL` (`.claude/workflow/scripts/contracts-verify.ts:340`) and `.claude/hooks/tests/skill-effort-pins.test.ts:12` reject any non-Opus skill, so no skill can move without this contract change.
+
+## Done-criteria
+1. Frontmatter of exactly the 6 named skills reads `model: claude-sonnet-5-5` and `effort: high`. `git diff main -- '.claude/skills/*/SKILL.md'` shows model/effort changes on those 6 only.
+2. `contracts-verify.ts` expresses the expected model per skill. The 6 skills have oracle entries at `high` with basis kind `operator-2026-09-29` (decision `S1-A/E1`), not `paired_check`. Their 2026-09-23 entries (write-draft-landing-copy W3/H-A, write-satellite-content S-A, write-satellite-publish-cadence S-A) no longer exist, and no `stale-oracle-entry` finding appears. `_template` stays expected at `claude-opus-5-5` / `medium`.
+3. Negative fixture tests prove that a moved skill pinned Opus gives `model-mismatch`, an unmoved skill pinned Sonnet gives `model-mismatch`, a moved skill at medium gives `effort-mismatch`, and removal of a required moved-skill oracle entry fails. Preserve unrelated Opus fixtures. Update fixtures and assertions that specifically encode the six changed assignments, including the write-satellite-content old-low expectation and the live effort distribution. Add mixed-model cases without changing the three batch workers or the existing five Opus/medium slots. (A,B)
+4. `skill-effort-pins.test.ts` checks the live tree against the per-skill contract: exactly the six named direct skills are Sonnet/high, while all batch workers and slots 1–5 remain Opus/medium. The generic template retains Opus/medium. All affected assertions and regeneration tests pass before this leaf merges independently. (A,B)
+5. `bun run hooks:typecheck && bun run hooks:verify && bun run contracts:verify` pass.
+6. Live: adapt and run `bun .claude/workflow/scripts/run-batch-lane-trace.ts --out-dir <artifact-root>` from a clean committed checkout, then run `bun .claude/workflow/scripts/check-batch-lane-trace.ts --receipt <emitted-trace-receipt.json>` from that same checkout and revision. The trace uses a lease-respecting orchestration session for prep, initial batches, finalize and repair. It verifies framework completion evidence and every child assistant message against the dispatched skill's declared pin: write-content Sonnet/high, write-batch Opus/medium. Sequential host execution is acceptable. Overlap is recorded only when dispatch/stop timestamps prove it and is not a prerequisite for this migration check. Do not disable hooks or the session lease to obtain a pass. Record receipt and checker output paths in the implementation report. (A,B)
+
+## Credentials
+- Claude Code login (operator's existing `claude` CLI session, not an `.env` value): runs `claude -p` in the live trace. Needs access to `claude-sonnet-5-5` and `claude-opus-5-5`. Present: the chart probe ran with it on 2026-09-29.

@@ -9,6 +9,7 @@
  * - CSP security headers (stable security.csp)
  * - Sitemap generation
  * - Page map emission (writePageMap on astro:build:done)
+ * - Build origin record (site/base written to dist/.build-origin.json)
  * - Trailing slash behavior (set to 'never' for clean URLs)
  * - Deployment adapters (commented)
  *
@@ -23,6 +24,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
+import buildOrigin from './build-origin.cjs';
 import finalizeSitemapOutput from './sitemap-finalizer.cjs';
 import writePageMap from './page-map-writer.cjs';
 import resolveSiteUrl from './site-url.cjs';
@@ -51,6 +53,9 @@ export default defineConfig({
 
     // Sitemap generation
     sitemap(),
+
+    // Build origin: writes resolved site/base into dist/.build-origin.json
+    buildOrigin,
 
     {
       name: 'sitemap-finalizer',
