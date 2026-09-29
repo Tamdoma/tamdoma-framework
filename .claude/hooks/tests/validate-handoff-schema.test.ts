@@ -2269,7 +2269,7 @@ describe('input-manifest-vocabulary', () => {
     const unknown = validateManifestStructure({
       required: [{ key: 'output_path', type: 'path', path_class: 'workspace-root' as 'workspace-artifact-root' }]
     }, 'fixture-skill');
-    expect(unknown.some(error => error.includes("'path_class' must be one of [workspace-artifact-root]")), 'Unknown path_class should fail closed').toBeTruthy();
+    expect(unknown.some(error => error.includes("'path_class' must be one of [workspace-artifact-root, write-destination]")), 'Unknown path_class should fail closed').toBeTruthy();
 
     const wrongType = validateManifestStructure({
       required: [{ key: 'output_path', type: 'string', path_class: 'workspace-artifact-root' }]

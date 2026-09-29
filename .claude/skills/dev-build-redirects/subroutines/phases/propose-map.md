@@ -10,6 +10,7 @@ inputs:
       description: Canonical inventory produced by test-audit-technical-seo.
     - key: mapping_decisions_path
       type: path
+      path_class: write-destination
       description: Canonical normalized mapping-decisions.json.
     - key: mapping_decisions_authoring_path
       type: path
@@ -19,6 +20,7 @@ inputs:
       description: Assembled Astro src/pages directory.
     - key: proposed_redirect_map_path
       type: path
+      path_class: write-destination
       description: Destination or input path for the proposal.
 outputs:
   - key: mapping-decisions
