@@ -51,6 +51,7 @@ import {
   assertCanonicalPageKind,
   bodyLinks,
   buildReviewProperNounAllowlist,
+  extractPageSubjectEntities,
   loadProvidersDossier,
   normalizeSuppliedFacts,
   pageBodySha256,
@@ -110,6 +111,8 @@ interface SitemapPage {
   page_kind: string;
   display_title: string;
   subject?: string;
+  city?: string;
+  geo_scope?: string;
   contact_pair?: { field_profile: string; layout: string };
 }
 
@@ -709,7 +712,7 @@ function briefJson(
     ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
-    proper_noun_allowlist: inputs.allowlist,
+    proper_noun_allowlist: [...new Set([...inputs.allowlist, ...extractPageSubjectEntities(fields.title, sitemapPage ?? {})])].sort((left, right) => right.length - left.length),
     banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
     client_url: inputs.clientUrl,

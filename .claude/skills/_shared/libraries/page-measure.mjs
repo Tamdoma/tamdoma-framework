@@ -124,6 +124,98 @@ const EXPR_ROOT_ABS = `JSON.stringify((() => {
   return out;
 })())`;
 
+// Pinned-surface cover check shared by the scrolled and anchor evals: an
+// element counts as covered when its in-viewport centre is hit-tested to the
+// pinned surface itself (rect intersection alone flags transit under a sticky
+// header, which the no-cover rule does not forbid).
+const JS_PINNED_COVER = `const pinned = document.querySelector('header[data-behaviour="pinned"], .site-topbar');
+  const covered = (el) => {
+    if (!pinned) return false;
+    const r = el.getBoundingClientRect();
+    const cx = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
+    const cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
+    if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false;
+    const hit = document.elementFromPoint(cx, cy);
+    return hit !== null && (hit === pinned || pinned.contains(hit));
+  };`;
+
+// Visibility means checkVisibility(checkVisibilityCSS): closed-details
+// content keeps real geometry (content-visibility:hidden still measures), so
+// getBoundingClientRect alone cannot tell hidden menu panels from shown ones.
+const EXPR_MENU_STATE = `JSON.stringify((() => {
+  const menu = document.querySelector('details.site-menu');
+  if (!menu) return { open: false, controls: 0 };
+  const controls = [...menu.querySelectorAll('summary, a[href], button, input, select, textarea, [tabindex]')]
+    .filter((el) => el.tabIndex >= 0 && el.checkVisibility({ checkVisibilityCSS: true })).length;
+  return { open: menu.open === true, controls };
+})())`;
+
+const EXPR_LAST_LINK_FOCUSED = `JSON.stringify((() => {
+  const links = document.querySelectorAll('details.site-menu nav a[href]');
+  const last = links[links.length - 1];
+  return !!last && document.activeElement === last;
+})())`;
+
+const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
+  const links = document.querySelectorAll('details.site-menu nav a[href]');
+  const last = links[links.length - 1];
+  if (!last) return false;
+  const r = last.getBoundingClientRect();
+  return last.checkVisibility({ checkVisibilityCSS: true })
+    && r.bottom > 0 && r.top < window.innerHeight;
+})())`;
+
+const EXPR_SCROLLED_STATE = `JSON.stringify((() => {
+  ${JS_PINNED_COVER}
+  const pr = pinned ? pinned.getBoundingClientRect() : null;
+  const targets = [...document.querySelectorAll('h2[id], h3[id]')];
+  const focused = document.activeElement && document.activeElement !== document.body
+    ? [document.activeElement] : [];
+  return {
+    scroll_y: window.scrollY,
+    pinned_visible: !!pr && pr.bottom > 0 && pr.top < window.innerHeight && pr.width > 0,
+    anchor_covered: targets.concat(focused).some(covered),
+  };
+})())`;
+
+const EXPR_ANCHOR_STATE = `JSON.stringify((() => {
+  ${JS_PINNED_COVER}
+  const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  if (!target) return { target_visible: false, covered_by_pinned: false };
+  const r = target.getBoundingClientRect();
+  return {
+    target_visible: target.checkVisibility({ checkVisibilityCSS: true })
+      && r.bottom > 0 && r.top < window.innerHeight,
+    covered_by_pinned: covered(target),
+  };
+})())`;
+
+// Rows and horizontal overflow of the rendered desktop nav row: distinct
+// offsetTop values over rendered items (menu mode renders none -> rows 0).
+// Overflow compares link content rects against the header container rect:
+// the flex row keeps overflow:visible, where scrollWidth never exceeds
+// clientWidth, the row itself grows freely with its content, and inline
+// link rects span the full text even when a flex item shrinks.
+const EXPR_HEADER_FIT = `JSON.stringify((() => {
+  const uls = [...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul')];
+  const rendered = (li) => li.checkVisibility({ checkVisibilityCSS: true });
+  const ul = uls.find((u) => [...u.querySelectorAll('li')].some(rendered));
+  if (!ul) return { rows: 0, overflow_px: 0 };
+  const items = [...ul.querySelectorAll('li')].filter(rendered);
+  const tops = new Set(items.map((li) => li.offsetTop));
+  const bound = ul.closest('.container') || ul;
+  const br = bound.getBoundingClientRect();
+  let overflow = 0;
+  for (const li of items) {
+    for (const a of li.querySelectorAll('a[href]')) {
+      const r = a.getBoundingClientRect();
+      if (r.width === 0) continue;
+      overflow = Math.max(overflow, br.left - r.left, r.right - br.right);
+    }
+  }
+  return { rows: tops.size, overflow_px: Math.round(Math.max(0, overflow)) };
+})())`;
+
 const EXPR_STRUCTURE = `JSON.stringify((() => {
   const secs = [...document.querySelectorAll('[data-section]')];
   const shape = (el) => { const cs = getComputedStyle(el);
@@ -348,6 +440,87 @@ export function measurePage(browser, url, width) {
 /** Measure a served page at width and write its PNG to pngPath. */
 export function capturePage(browser, url, width, pngPath) {
   return measureOnce(browser, url, width, pngPath);
+}
+
+// ---------------------------------------------------------------------------
+// Nav-chrome capture ops (site-nav plan D8). Each is one more
+// open-measure-close tab sequence like measureOnce, returning only its
+// measured_json field; pngPath === null skips the screenshot.
+// ---------------------------------------------------------------------------
+
+/** Evaluate for side effect only; evalOnPage needs JSON stdout. */
+function evalVoid(browser, target, expr) {
+  return evalOnPage(browser, target, 'JSON.stringify((' + expr + ') ?? null)');
+}
+
+/**
+ * Open the details menu at the given viewport and prove the last nav link is
+ * reachable by a Tab-walk from the focused summary. Returns menu_open fields.
+ */
+export async function captureMenuOpen(browser, url, width, height, pngPath) {
+  const target = await openPage(browser, url);
+  try {
+    await setViewport(browser, target, width, height);
+    await bcOk(browser.runtimeDir, ['click', target, 'details.site-menu > summary']);
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    const menuOpen = await evalOnPage(browser, target, EXPR_MENU_STATE);
+    await evalVoid(browser, target, "document.querySelector('details.site-menu > summary').focus()");
+    let reached = false;
+    for (let i = 0; i < 40 && !reached; i += 1) {
+      await bcOk(browser.runtimeDir, ['press_key', target, 'Tab']);
+      reached = await evalOnPage(browser, target, EXPR_LAST_LINK_FOCUSED);
+    }
+    const lastLinkVisible = reached && (await evalOnPage(browser, target, EXPR_LAST_LINK_VISIBLE));
+    return { open: menuOpen.open, controls: menuOpen.controls, last_link_visible: lastLinkVisible };
+  } finally {
+    await closePage(browser, target);
+  }
+}
+
+/**
+ * Scroll 1.5 viewports down at width and check the pinned surface still shows
+ * and covers no anchor target or focused control. Returns scrolled fields.
+ */
+export async function captureScrolled(browser, url, width, height, pngPath) {
+  const target = await openPage(browser, url);
+  try {
+    await setViewport(browser, target, width, height);
+    const px = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.innerHeight * 1.5))');
+    await bcOk(browser.runtimeDir, ['scroll', target, '0', String(px)]);
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    return await evalOnPage(browser, target, EXPR_SCROLLED_STATE);
+  } finally {
+    await closePage(browser, target);
+  }
+}
+
+/**
+ * Navigate a fresh tab to url plus the anchorId fragment (a real anchor
+ * arrival, not scrollIntoView). Returns anchor fields.
+ */
+export async function captureAnchor(browser, url, anchorId, width, height, pngPath) {
+  // Initial navigation carries the fragment: a real anchor arrival
+  // (scroll-margin-top applies), not a synthetic scrollIntoView.
+  const target = await openPage(browser, url + '#' + anchorId);
+  try {
+    await setViewport(browser, target, width, height);
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
+  } finally {
+    await closePage(browser, target);
+  }
+}
+
+/** Measure the desktop nav row at width. Returns header_fit fields. */
+export async function measureHeaderFit(browser, url, width, height, pngPath) {
+  const target = await openPage(browser, url);
+  try {
+    await setViewport(browser, target, width, height);
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    return await evalOnPage(browser, target, EXPR_HEADER_FIT);
+  } finally {
+    await closePage(browser, target);
+  }
 }
 
 /** Inject the console/error probe into served HTML. */

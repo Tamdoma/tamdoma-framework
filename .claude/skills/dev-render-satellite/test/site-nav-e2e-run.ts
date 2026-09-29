@@ -1,0 +1,764 @@
+#!/usr/bin/env bun
+/**
+ * Child runner for site-nav-e2e.test.ts (brief U7 / plan D11). Builds a
+ * seven-site fixture network (six affected + one read-only peer) through the
+ * real upstream producers, runs the real U1 planner twice (all-affected, then
+ * six-affected with the peer's recorded static+sheet plan reserving seats),
+ * renders through the real frozen CURRENT_RENDERER bundle, captures through the real U4
+ * capture on headless Chromium (browser-core), drives Playwright Chromium for
+ * the interaction asserts (headless, trace on, video off), then runs the real
+ * U5 rendered-review gate. Both named negatives close the run. Writes
+ * result.json next to the run root.
+ *
+ * Usage: bun site-nav-e2e-run.ts <runRoot>
+ */
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import type {
+  P1Result,
+  P2Result,
+  ReviewRegion,
+  SiteReview,
+} from "../../_shared/libraries/satellite-review-records";
+import type { CaptureState } from "../../_shared/libraries/satellite-site-capture";
+import type { PageKind } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "..", "..", "..", "..");
+const NETWORK_ID = "fixture-network-2026-q1";
+const FROZEN = "2026-05-10T12:00:00.000Z";
+const FIXTURE_REL = join(
+  ".claude", "workspaces", "seo", "satellite-network", "test", "fixture-network",
+);
+const FIXTURE_DIR = join(HERE, "fixtures", "site-nav");
+const AFFECTED = ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6"];
+const PEER = "site-7";
+const ALL_SITES = [...AFFECTED, PEER];
+/** Running renderer version from modules.json (bump-proof). */
+const CURRENT_RENDERER = (
+  JSON.parse(
+    readFileSync(join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"), "utf8"),
+  ) as { renderer_version: string }
+).renderer_version;
+
+const runRoot = resolve(process.argv[2] ?? mkdtempSync(join(tmpdir(), "site-nav-e2e-")));
+
+interface Check { id: string; ok: boolean; detail: string }
+const checks: Check[] = [];
+const check = (id: string, ok: boolean, detail: string): void => {
+  checks.push({ id, ok, detail });
+  if (!ok) throw new Error("ASSERT " + id + ": " + detail);
+};
+
+const fctx = await import(join(REPO, ".claude", "skills", "dev-render-satellite", "test", "fixture-ctx.ts"));
+const {
+  makeRunRoot, linkOrSandboxClaude, siteRootOf,
+  readJson, writeJson, sha256, patchLocalQaAuthors,
+} = fctx as {
+  makeRunRoot: (r: string) => Ctx;
+  linkOrSandboxClaude: (ctx: Ctx, repo: string, copied: string[] | null) => void;
+  siteRootOf: (ctx: Ctx, id: string) => string;
+  readJson: <T>(p: string) => T;
+  writeJson: (p: string, v: unknown) => void;
+  sha256: (s: string | Uint8Array) => string;
+  patchLocalQaAuthors: (ctx: Ctx, siteIds: string[], config: Record<string, unknown>) => void;
+};
+interface Ctx { runRoot: string; artifactRoot: string; controlRoot: string }
+
+// ---------- stage 1: upstream chain, 7-site config ----------
+
+mkdirSync(runRoot, { recursive: true });
+const ctx = makeRunRoot(runRoot);
+const siteRoot = (siteId: string) => siteRootOf(ctx, siteId);
+linkOrSandboxClaude(ctx, REPO, null);
+
+const config = readJson<Record<string, unknown>>(join(REPO, FIXTURE_REL, "control", "satellite-network-config.json"));
+const extraSites = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "extra-sites.json"));
+(config.sites as Array<Record<string, unknown>>).push(...extraSites);
+// Honest-header sizing (CURRENT_RENDERER): nav labels sit at the 22-char cap and
+// items are nowrap + no-shrink, so a site whose section-root count exceeds its
+// header row overflows for real. This key has no code path of its own; it only
+// feeds configHash and thereby reseeds the seeded persona and sitemap draws.
+// Offset 14 gives every site a root count its row can hold beside the brand:
+// 4 for shared-row variants, 5 for own-row (brand-center and pinned-bar).
+config.layout_variance_seed_offset = 14;
+
+const obs = readJson<{ page_records: Array<Record<string, unknown>> }>(
+  join(REPO, FIXTURE_REL, "00-network", "pool-observations.json"));
+const extraA = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "page-records-a.json"));
+const extraB = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "page-records-b.json"));
+const extraC = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "page-records-c.json"));
+obs.page_records = [...obs.page_records, ...extraA, ...extraB, ...extraC];
+const obsPath = join(ctx.artifactRoot, "00-network", "pool-observations.json");
+
+mkdirSync(ctx.controlRoot, { recursive: true });
+mkdirSync(join(ctx.artifactRoot, "00-network"), { recursive: true });
+writeJson(join(ctx.controlRoot, "satellite-network-config.json"), config);
+writeJson(obsPath, obs);
+for (const name of ["citations.json", "operator-ranking.json", "provider-observations.json"]) {
+  writeFileSync(join(ctx.artifactRoot, "00-network", name), readFileSync(join(REPO, FIXTURE_REL, "00-network", name)));
+}
+
+process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
+process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, ".spec");
+process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
+process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
+process.env.CHROME_PATH = "/usr/bin/chromium";
+process.chdir(ctx.runRoot);
+const { resetRepoRootCache } = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "repo-paths", "index.ts")) as { resetRepoRootCache: () => void };
+resetRepoRootCache();
+
+const upstream = await import(join(REPO, ".claude", "workspaces", "seo", "satellite-network", "test", "run-fixture-network.ts"));
+const upstreamCtx = { ...ctx, report: [] };
+await upstream.execNetworkInit(upstreamCtx);
+await upstream.execProviderBuild(upstreamCtx);
+const pools = await import(join(REPO, ".claude", "skills", "arch-discover-providers", "scripts", "build-pools.ts"));
+{
+  const errs: string[] = [];
+  const code = pools.main(
+    ["--network-config", join(ctx.controlRoot, "satellite-network-config.json"), "--observations", obsPath, "--output-dir", join(ctx.artifactRoot, "00-network")],
+    () => {}, (c: string) => errs.push(c));
+  check("pools", code === 0, errs.join(" ").slice(0, 300));
+}
+
+const plan = await import(join(REPO, ".claude", "skills", "arch-plan-satellite-network", "scripts", "network-plan.ts"));
+const runPlan = () => plan.runPlan({
+  config: join(ctx.controlRoot, "satellite-network-config.json"),
+  controlRoot: ctx.controlRoot,
+  artifactRoot: ctx.artifactRoot,
+  now: FROZEN,
+}) as Promise<unknown>;
+await runPlan();
+check("plan.upstream", true, "all-affected plan run completed");
+
+const ledgerPath = join(ctx.controlRoot, "ledger.json");
+
+// ---------- stage 2: peer-reservation plan run ----------
+
+// Site-7 is the read-only peer: its recorded static+sheet chrome-plan (a
+// fixture standing in for the deployed file) reserves the N=7 static seat and
+// one sheet seat before the six affected sites fill the rest.
+writeJson(join(siteRoot(PEER), "03-ia", "chrome-plan.json"),
+  readJson<Record<string, unknown>>(join(FIXTURE_DIR, "peer-chrome-plan.json")));
+
+const openCycle = (siteIds: string[], cycleId: string): void => {
+  const ledger = readJson<Record<string, unknown>>(ledgerPath) as { update_cycles?: unknown[] };
+  ledger.update_cycles = [{
+    cycle_id: cycleId,
+    opened_at: FROZEN,
+    sites: siteIds.map((site_id) => ({
+      site_id,
+      suggestions_sha256: sha256(cycleId + "|" + site_id),
+      baseline_revision: sha256("rev|" + site_id),
+      baseline_dist_tree_hash: sha256("dist|" + site_id),
+      ideas: [],
+      state: "open",
+    })),
+    gate_intent: null,
+  }];
+  writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
+};
+openCycle(AFFECTED, "cycle-u7");
+
+await runPlan();
+const EXPECTED_MIX: Record<string, { header_behaviour: string; mobile_menu: string }> = {
+  "site-1": { header_behaviour: "pinned", mobile_menu: "drawer" },
+  "site-2": { header_behaviour: "pinned-bar", mobile_menu: "overlay" },
+  "site-3": { header_behaviour: "pinned", mobile_menu: "sheet" },
+  "site-4": { header_behaviour: "pinned-bar", mobile_menu: "drawer" },
+  "site-5": { header_behaviour: "pinned", mobile_menu: "overlay" },
+  "site-6": { header_behaviour: "pinned-bar", mobile_menu: "drawer" },
+  "site-7": { header_behaviour: "static", mobile_menu: "sheet" },
+};
+const chromePlanOf = (siteId: string) =>
+  readJson<{ header_behaviour: string; mobile_menu: string }>(join(siteRoot(siteId), "03-ia", "chrome-plan.json"));
+const mixes = { pinned: 0, "pinned-bar": 0, static: 0, drawer: 0, overlay: 0, sheet: 0 };
+for (const siteId of ALL_SITES) {
+  const got = chromePlanOf(siteId);
+  const want = EXPECTED_MIX[siteId]!;
+  check("plan.chrome:" + siteId,
+    got.header_behaviour === want.header_behaviour && got.mobile_menu === want.mobile_menu,
+    JSON.stringify(got) + " want " + JSON.stringify(want));
+  mixes[got.header_behaviour as keyof typeof mixes] += 1;
+  mixes[got.mobile_menu as keyof typeof mixes] += 1;
+}
+check("plan.mix", mixes.pinned === 3 && mixes["pinned-bar"] === 3 && mixes.static === 1
+  && mixes.drawer === 3 && mixes.overlay === 2 && mixes.sheet === 2, JSON.stringify(mixes));
+
+// ---------- stage 3: authored content, chrome.json, variants, tokens ----------
+
+const SENTINEL: Record<string, string> = {
+  "site-1": "Nimbar", "site-2": "Zellix", "site-3": "Quorva", "site-4": "Fennelbrook",
+  "site-5": "Dorvale", "site-6": "Tarnwick", "site-7": "Fernbrook",
+};
+const dossier = readJson<{ client: { name: string; website: string } }>(join(ctx.artifactRoot, "00-network", "providers.json"));
+const clientUrl = new URL(dossier.client.website).href;
+
+interface SitemapPage {
+  url_path: string; slug: string; page_kind: string; parent_url_path: string | null;
+  display_title?: string; depth: number; noindex?: boolean;
+}
+const sitemapOf = (siteId: string) =>
+  readJson<{ site_type: string; pages: SitemapPage[] }>(join(siteRoot(siteId), "03-ia", "sitemap.json"));
+
+const slugWords = (slug: string) => slug.split("-").filter((w) => /^[a-z]+$/.test(w));
+const bodyWord = (slug: string, index: number) => slugWords(slug)[index] ?? "notes";
+
+// Deterministic lowercase bodies (same discipline as chrome-copy e2e: no
+// digits, no capitals, no banned tokens). The last sitemap page is the
+// capture's longest page: it gets three h2 sections so the anchor job finds
+// an h2[id] target, plus extra paragraphs so the page scrolls.
+function pageBody(siteId: string, page: SitemapPage, longest: boolean): string {
+  const sent = SENTINEL[siteId]!.toLowerCase();
+  const w0 = bodyWord(page.slug, 0);
+  const w1 = bodyWord(page.slug, 1);
+  const paras = [
+    "the " + w0 + " notes cover routine " + sent + " upkeep for homes that need a steady hand. this " + w0 + " page keeps " + sent + " guidance short and practical.",
+    "every " + w0 + " visit ends with a " + w1 + " checklist and plain " + sent + " next steps. small " + sent + " fixes stay ahead of the bigger " + w1 + " repairs.",
+    "the " + w1 + " reminders stay brief so " + sent + " readers can act fast.",
+  ];
+  if (longest) {
+    // The capture scrolls 1.5 viewports (1200px) and flags any h2 centre
+    // under the pinned header band. Enough lead-in paragraphs place every
+    // h2 below that band on a page tall enough that the scroll is not
+    // clamped; the first h2 stays the anchor target.
+    const lead = [];
+    for (let i = 0; i < 28; i += 1) {
+      lead.push("the " + w0 + " notes for " + sent + " visits cover plain checks, quiet fittings and steady upkeep that keep small " + w1 + " issues from becoming larger repairs. each note stays brief so the " + sent + " reader can act on it without digging.");
+    }
+    return [
+      ...lead,
+      "## " + sent + " " + w0 + " routines",
+      "the " + sent + " " + w0 + " routine starts with a slow look at shutoff points and supply lines. " + paras[1],
+      "a second pass covers " + w1 + " wear, quiet valves and the fittings most " + sent + " visits forget. each finding lands in the visit notes.",
+      "## " + sent + " " + w1 + " checklist",
+      "the checklist stays short: inspect, note, photograph, then decide. " + paras[2],
+      "every " + w1 + " step repeats until the whole run reads clean.",
+      "## " + sent + " seasonal review",
+      "once a season the " + sent + " notes get a full re-read and the " + w0 + " plan shifts to match the weather.",
+      "that is the whole " + w0 + " loop for " + sent + " homes.",
+    ].join("\n\n") + "\n";
+  }
+  return paras.join("\n\n") + "\n";
+}
+
+function writePage(siteId: string, page: SitemapPage, longest: boolean): void {
+  const title = page.display_title ?? page.slug.split("-").join(" ");
+  const meta = (SENTINEL[siteId] + " guide to " + page.slug.replace(/-/g, " ") + ".").slice(0, 170);
+  const raw = "---\n" +
+    "_schema_version: 2.0.0\n" +
+    "_weave_run_id: fixture-weave-" + siteId + "\n" +
+    "_weaver_seed: " + sha256(siteId + "|" + page.slug).slice(0, 16) + "\n" +
+    "_weaver_skill_version: 1.0.0\n" +
+    "slug: " + page.slug + "\n" +
+    "kind: " + page.page_kind + "\n" +
+    "url_path: " + page.url_path + "\n" +
+    "title: " + JSON.stringify(title) + "\n" +
+    "meta_description: " + JSON.stringify(meta) + "\n" +
+    "schema_payload_path: 02-schema/schema.json\n" +
+    "---\n\n" + pageBody(siteId, page, longest) + "\n";
+  const file = join(siteRoot(siteId), "04-content", "pages", page.slug + ".md");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, raw);
+}
+
+for (const siteId of ALL_SITES) {
+  const sm = sitemapOf(siteId);
+  const longestSlug = sm.pages[sm.pages.length - 1]!.slug;
+  const manifestPages: unknown[] = [];
+  for (const page of sm.pages) {
+    writePage(siteId, page, page.slug === longestSlug);
+    manifestPages.push({ slug: page.slug, kind: page.page_kind, links: [] });
+  }
+  const contentDir = join(siteRoot(siteId), "04-content");
+  writeJson(join(contentDir, "weave-manifest.json"), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    placed_dilutor_urls: [],
+    pages: manifestPages,
+  });
+  // Footer placement: the renderer owns the client link, so no authored
+  // client-domain link appears in any page body.
+  const planPath = join(contentDir, "link-plan.json");
+  const planFile = readJson<Record<string, unknown>>(planPath);
+  planFile.site_placement = "footer";
+  planFile.pages = sm.pages.map((page) => ({
+    slug: page.slug,
+    page_kind: page.page_kind,
+    client_link: {
+      url: clientUrl,
+      anchor_type: "branded",
+      anchor_text: dossier.client.name,
+      position: "footer",
+    },
+    cross_links: [],
+  }));
+  writeJson(planPath, planFile);
+}
+
+// chrome.json per site: nav labels are exactly 22 chars (the parse cap) so
+// the desktop nav row stresses the one-row header; menu label, footer line
+// and 404 copy embed the sentinel so cross-site chrome comparison stays clean.
+const chromeLib = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "chrome-copy.ts"));
+const { sectionRoots } = chromeLib as {
+  sectionRoots: (pages: SitemapPage[], siteType: never) => { route: string; kind: string }[];
+};
+const ORDINAL = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+const label22 = (sent: string, ord: string): string => {
+  const base = sent + " " + ord;
+  return base + " " + "x".repeat(Math.max(1, 22 - base.length - 1));
+};
+for (const siteId of ALL_SITES) {
+  const sent = SENTINEL[siteId]!;
+  const sm = sitemapOf(siteId);
+  const roots = sectionRoots(sm.pages, sm.site_type as never);
+  writeJson(join(siteRoot(siteId), "04-content", "chrome.json"), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    nav_labels: Object.fromEntries(roots.map((root, index) => [root.route, label22(sent, ORDINAL[index]!)])),
+    menu_label: sent + " Menu",
+    not_found: {
+      heading: sent + " page missing",
+      body: "the " + sent.toLowerCase() + " link you followed points nowhere on this site.",
+      return_link: "back to the " + sent.toLowerCase() + " front page",
+    },
+    footer_line: sent + " keeps every visit short.",
+  });
+}
+
+// variant-assignment.json fixtures (source "fixture"): sites rotate through
+// all three header_nav variants; the peer takes one too.
+const HEADER_VARIANTS = ["brand-left", "brand-center", "nav-minimal"] as const;
+ALL_SITES.forEach((siteId, index) => {
+  writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    renderer_version: CURRENT_RENDERER,
+    source: "fixture",
+    slots: {
+      header_nav: HEADER_VARIANTS[index % HEADER_VARIANTS.length],
+      hero: "hero-lede",
+      hierarchy: "standard",
+      columns: "single",
+      footer: "single-line",
+    },
+  });
+});
+
+patchLocalQaAuthors(ctx, ALL_SITES, config);
+
+const tokenGen = await import(join(REPO, ".claude", "skills", "design-create-design-system", "scripts", "generate-satellite-tokens.ts"));
+for (const siteId of ALL_SITES) {
+  const persona = readJson<Record<string, unknown>>(join(siteRoot(siteId), "01-persona", "persona.json"));
+  const tokensDir = join(siteRoot(siteId), "05-design-system");
+  mkdirSync(tokensDir, { recursive: true });
+  writeFileSync(join(tokensDir, "tokens.yaml"), tokenGen.generateSatelliteTokens(persona));
+}
+
+// Recorded audit evidence (same replication as the render fixture runner):
+// the sample is predicted from the sitemap because dist does not exist yet.
+const slugForFile = (dist: string, filePath: string): string => {
+  const rel = filePath.slice(dist.length + 1).replace(/\\/g, "/").replace(/\/index\.html$/, "").replace(/\.html$/, "");
+  return rel === "index" || rel.length === 0 ? "index" : rel;
+};
+const predictedSampleFiles = (siteRootPath: string, sampleSize: number): string[] => {
+  const dist = join(siteRootPath, "07-build", "dist");
+  const sitemap = readJson<{ pages: Array<{ slug: string; url_path?: string; page_kind?: string }> }>(
+    join(siteRootPath, "03-ia", "sitemap.json"));
+  const entries = (sitemap.pages || [])
+    .filter((page) => page.url_path !== undefined)
+    .map((page) => {
+      const route = page.url_path as string;
+      const rel = route === "/" ? "index.html" : route.slice(1) + "/index.html";
+      return { slug: page.slug, page_kind: page.page_kind ?? page.slug, route, file_path: join(dist, rel) };
+    });
+  const byKind = new Map<string, (typeof entries)[number]>();
+  for (const entry of entries) {
+    if (!byKind.has(entry.page_kind)) byKind.set(entry.page_kind, entry);
+  }
+  const home = entries.find((entry) => entry.route === "/" || entry.slug === "index" || entry.page_kind === "home");
+  const required = [home, ...[...byKind.values()].filter((entry) => entry !== home)]
+    .filter((entry): entry is (typeof entries)[number] => entry !== undefined);
+  const remaining = entries
+    .filter((entry) => !required.some((r) => r.file_path === entry.file_path))
+    .sort((left, right) => sha256(left.file_path).localeCompare(sha256(right.file_path)));
+  return [...required, ...remaining].slice(0, sampleSize).map((entry) => entry.file_path);
+};
+const writeToolEvidence = (siteId: string): void => {
+  const root = siteRoot(siteId);
+  const dist = join(root, "07-build", "dist");
+  const sampled = predictedSampleFiles(root, Number(config.lighthouse_sample_size_per_site ?? 6));
+  const tokens = readFileSync(join(root, "05-design-system", "tokens.yaml"), "utf8");
+  const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? "light";
+  const schemes = themeMode === "both" ? ["light", "dark"] : [themeMode];
+  const dir = join(runRoot, ".fixture-evidence", siteId);
+  mkdirSync(dir, { recursive: true });
+  writeJson(join(dir, "lighthouse.json"), {
+    pages: sampled.map((f: string) => ({
+      path: slugForFile(dist, f),
+      scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 },
+    })),
+  });
+  writeJson(join(dir, "contrast.json"), {
+    pages: sampled.flatMap((f: string) => schemes.map((scheme) => ({
+      path: slugForFile(dist, f), scheme,
+      records: [{
+        selector: ".text-role-body", excerpt: "sample text", foreground: "#1F2937",
+        fontSizePx: 16, fontWeight: 400, opacity: 1,
+        backgrounds: [{ selector: "body", color: "#FAF6EF", image: "none", opacity: 1 }],
+      }],
+    }))),
+  });
+  writeJson(join(dir, "exiftool.json"), { images: [] });
+};
+for (const siteId of ALL_SITES) writeToolEvidence(siteId);
+
+// ---------- stage 4: render via the frozen bundle + audits ----------
+
+const render = await import(join(REPO, ".claude", "skills", "dev-render-satellite", "scripts", "render-sites.ts"));
+const renderOpts = {
+  audit_evidence_dir: join(runRoot, ".fixture-evidence"),
+  frozen_time_iso: FROZEN,
+};
+const summary1 = await render.renderSites(NETWORK_ID, ALL_SITES, renderOpts);
+check("render.all", summary1.sites.length === 7 && summary1.comparisonStatus === "pass",
+  JSON.stringify({ sites: summary1.sites.map((s: { siteId: string }) => s.siteId), comparison: summary1.comparisonStatus }));
+
+const treeHashMod = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "tree-hash.ts"));
+const distHash = (siteId: string) => treeHashMod.treeHash(join(siteRoot(siteId), "07-build", "dist"), []) as Promise<string>;
+const firstHashes: Record<string, string> = {};
+for (const siteId of ALL_SITES) firstHashes[siteId] = await distHash(siteId);
+const peerLedgerBefore = JSON.stringify(readJson<{ phase_log: unknown[] }>(ledgerPath).phase_log.filter((e) => (e as Record<string, unknown>).site_id === PEER));
+
+// Static dist asserts: every nav label present, the about route last in the
+// first nav list, on the home page and every section-root page.
+const aboutRouteOf = (siteId: string): string | null => {
+  const page = sitemapOf(siteId).pages.find((p) => p.page_kind === "about" && p.parent_url_path === "/" && !p.noindex);
+  return page ? page.url_path : null;
+};
+for (const siteId of ALL_SITES) {
+  const sm = sitemapOf(siteId);
+  const roots = sectionRoots(sm.pages, sm.site_type as never);
+  const chrome = readJson<{ nav_labels: Record<string, string> }>(join(siteRoot(siteId), "04-content", "chrome.json"));
+  const dist = join(siteRoot(siteId), "07-build", "dist");
+  const files = ["index.html", ...roots.map((r) => r.route === "/" ? "index.html" : r.route.slice(1) + "/index.html")];
+  for (const file of [...new Set(files)]) {
+    const html = readFileSync(join(dist, file), "utf8");
+    for (const root of roots) {
+      const label = chrome.nav_labels[root.route];
+      check("nav.label:" + siteId + ":" + file + ":" + root.route,
+        label !== undefined && label.length === 22 && html.includes(">" + label + "<"),
+        "label " + JSON.stringify(label) + " absent from " + file);
+    }
+    const navLists = [...html.matchAll(/<nav class="bg-surface-card"[^>]*><ul>([\s\S]*?)<\/ul><\/nav>/g)];
+    const hrefs = navLists.length > 0
+      ? [...navLists[0]![1]!.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
+      : [];
+    const about = aboutRouteOf(siteId);
+    check("nav.about_last:" + siteId + ":" + file,
+      about !== null && hrefs.length === roots.length && hrefs[hrefs.length - 1] === about,
+      "about=" + String(about) + " hrefs=" + JSON.stringify(hrefs));
+  }
+}
+{
+  const assigned = AFFECTED.map((siteId) =>
+    (readJson<{ slots: { header_nav: string } }>(join(siteRoot(siteId), "07-build", "variant-assignment.json"))).slots.header_nav);
+  check("nav.variants", HEADER_VARIANTS.every((v) => assigned.includes(v)), assigned.join(","));
+}
+
+// ---------- stage 5: rerun determinism + peer read-only + stale ----------
+
+const summary2 = await render.renderSites(NETWORK_ID, undefined, renderOpts);
+check("rerender.targets", summary2.sites.map((s: { siteId: string }) => s.siteId).join(",") === AFFECTED.join(","),
+  "affected sites " + JSON.stringify(summary2.sites.map((s: { siteId: string }) => s.siteId)));
+const peerLedgerAfter = JSON.stringify(readJson<{ phase_log: unknown[] }>(ledgerPath).phase_log.filter((e) => (e as Record<string, unknown>).site_id === PEER));
+check("peer.readonly", (await distHash(PEER)) === firstHashes[PEER] && peerLedgerBefore === peerLedgerAfter, "site-7 touched");
+for (const siteId of AFFECTED) {
+  check("rerender.hash:" + siteId, (await distHash(siteId)) === firstHashes[siteId], "dist hash drifted");
+}
+
+const buildRecord = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "build-record.ts"));
+const planPath2 = join(siteRoot("site-2"), "03-ia", "chrome-plan.json");
+const plan2Raw = readFileSync(planPath2, "utf8");
+const record2 = await buildRecord.parseBuildRecord(siteRoot("site-2"));
+writeFileSync(planPath2, plan2Raw.replace('"mobile_menu": "overlay"', '"mobile_menu": "sheet"'));
+let stale = await buildRecord.staleBuildInputs(siteRoot("site-2"), record2, record2.site_url) as string[];
+check("stale.chrome_plan", stale.length === 1 && stale[0] === "chrome_plan", JSON.stringify(stale));
+writeFileSync(planPath2, plan2Raw);
+stale = await buildRecord.staleBuildInputs(siteRoot("site-2"), record2, record2.site_url) as string[];
+check("stale.clean", stale.length === 0, JSON.stringify(stale));
+
+// ---------- stage 6: real U4 capture over the network ----------
+
+const pageMeasure = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "page-measure.mjs"));
+const capture = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-site-capture.ts"));
+// One isolated browser per site, all captures in parallel: each browser-core
+// op is a spawned subprocess, so sequential capture of seven sites would run
+// an order of magnitude past the harness timeout. Sites share nothing here.
+const manifestPaths: Record<string, string> = {};
+await Promise.all(ALL_SITES.map(async (siteId) => {
+  const browser = await pageMeasure.launchIsolatedBrowser();
+  try {
+    manifestPaths[siteId] = await capture.captureSite(siteRoot(siteId), browser) as string;
+  } finally {
+    await pageMeasure.closeBrowser(browser);
+  }
+}));
+const manifestHash = (siteId: string) => sha256(readFileSync(manifestPaths[siteId]!));
+
+interface ManifestCapture {
+  width: number; height: number; state: CaptureState; png: string; measured_json: string;
+}
+interface Manifest { pages: Array<{ url_path: string; page_kind: string; captures: ManifestCapture[] }> }
+const manifests: Record<string, Manifest> = {};
+for (const siteId of ALL_SITES) manifests[siteId] = readJson<Manifest>(manifestPaths[siteId]!);
+
+const readMeasured = (siteId: string, state: CaptureState, width: number): Record<string, unknown> => {
+  const manifest = manifests[siteId]!;
+  for (const page of manifest.pages) {
+    for (const entry of page.captures) {
+      if (entry.state === state && entry.width === width) {
+        return readJson<Record<string, unknown>>(
+          join(siteRoot(siteId), "08-review", "capture", entry.measured_json));
+      }
+    }
+  }
+  throw new Error("no " + state + "@" + String(width) + " capture for " + siteId);
+};
+
+for (const siteId of ALL_SITES) {
+  const planEntry = chromePlanOf(siteId);
+  const menu = readMeasured(siteId, "menu-open", 390).menu_open as { open: boolean; controls: number; last_link_visible: boolean };
+  check("cap.menu_open:" + siteId, menu.open === true && menu.controls > 0 && menu.last_link_visible === true,
+    JSON.stringify(menu));
+  const fit1440 = readMeasured(siteId, "header", 1440).header_fit as { rows: number; overflow_px: number };
+  check("cap.header_1440:" + siteId, fit1440.rows === 1 && fit1440.overflow_px === 0, JSON.stringify(fit1440));
+  const fit1024 = readMeasured(siteId, "header", 1024).header_fit as { rows: number; overflow_px: number };
+  check("cap.header_1024:" + siteId, fit1024.rows === 0, JSON.stringify(fit1024));
+  const scrolled = readMeasured(siteId, "scrolled", 1440).scrolled as { pinned_visible: boolean; anchor_covered: boolean };
+  const pinnedExpected = planEntry.header_behaviour !== "static";
+  check("cap.scrolled:" + siteId, scrolled.pinned_visible === pinnedExpected && scrolled.anchor_covered === false,
+    planEntry.header_behaviour + " " + JSON.stringify(scrolled));
+  const anchor = readMeasured(siteId, "anchor", 1440).anchor as { target_visible: boolean; covered_by_pinned: boolean };
+  check("cap.anchor:" + siteId, anchor.target_visible === true && anchor.covered_by_pinned === false,
+    JSON.stringify(anchor));
+  // Honest overflow: header_fit.overflow_px compares link content rects to
+  // the header container rect; the page-level scrollWidth delta on
+  // the default 1440 home capture is what an over-wide header actually trips.
+  const homeEntry = manifests[siteId]!.pages.find((page) => page.url_path === "/")!
+    .captures.find((entry) => entry.state === "default" && entry.width === 1440)!;
+  const homeMeasured = readJson<{ overflow_x_px: number }>(
+    join(siteRoot(siteId), "08-review", "capture", homeEntry.measured_json));
+  check("cap.overflow_x:" + siteId, homeMeasured.overflow_x_px === 0,
+    "overflow_x_px=" + String(homeMeasured.overflow_x_px));
+}
+
+// ---------- stage 7: Playwright interaction asserts ----------
+
+const { chromium } = await import("@playwright/test") as { chromium: { launch: (o?: Record<string, unknown>) => Promise<ChromiumBrowser> } };
+interface ChromiumBrowser {
+  newContext(o?: Record<string, unknown>): Promise<ChromiumContext>;
+  close(): Promise<void>;
+}
+interface ChromiumContext {
+  newPage(): Promise<ChromiumPage>;
+  tracing: { start(o: Record<string, unknown>): Promise<void>; stop(o: Record<string, unknown>): Promise<void> };
+  close(): Promise<void>;
+}
+interface ChromiumPage {
+  goto(url: string): Promise<unknown>;
+  click(sel: string): Promise<void>;
+  keyboard: { press(key: string): Promise<void> };
+  evaluate<T>(fn: () => T): Promise<T>;
+  isVisible(sel: string): Promise<boolean>;
+  getAttribute(sel: string, attr: string): Promise<string | null>;
+  close(): Promise<void>;
+}
+
+const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "static-http.mjs"));
+let pw: ChromiumBrowser;
+try {
+  pw = await chromium.launch({ channel: "chromium", headless: true });
+} catch {
+  pw = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true });
+}
+const traceDir = join(runRoot, "traces");
+mkdirSync(traceDir, { recursive: true });
+try {
+  // Per-site contexts and servers are independent, so the interaction passes
+  // run in parallel on the one shared browser (same motive as the capture
+  // pool: per-op process overhead dominates wall time).
+  await Promise.all(ALL_SITES.map(async (siteId) => {
+    const dist = join(siteRoot(siteId), "07-build", "dist");
+    const server = await staticHttp.serveStatic(dist, null) as { origin: string; close(): Promise<void> };
+    try {
+      // Menu presentation at 1024 + open-menu Tab-walk + Escape refocus (JS on).
+      const context = await pw.newContext({ viewport: { width: 1024, height: 800 } });
+      await context.tracing.start({ screenshots: true, snapshots: true });
+      try {
+        const page = await context.newPage();
+        await page.goto(server.origin + "/");
+        const summaryVisible = await page.isVisible("details.site-menu > summary");
+        await page.click("details.site-menu > summary");
+        const openAttr = await page.getAttribute("details.site-menu", "open");
+        check("ix.menu_open1024:" + siteId, summaryVisible && openAttr !== null,
+          "summary=" + String(summaryVisible) + " open=" + String(openAttr));
+        let reached = false;
+        for (let i = 0; i < 40 && !reached; i += 1) {
+          await page.keyboard.press("Tab");
+          reached = await page.evaluate(() => {
+            const links = document.querySelectorAll("details.site-menu nav a[href]");
+            const last = links[links.length - 1];
+            return !!last && document.activeElement === last;
+          });
+        }
+        check("ix.tab_walk:" + siteId, reached, "last nav link not reached by Tab");
+        await page.keyboard.press("Escape");
+        const closed = await page.evaluate(() => {
+          const menu = document.querySelector("details.site-menu");
+          return menu !== null && menu.hasAttribute("open") === false
+            && document.activeElement === menu.querySelector("summary");
+        });
+        check("ix.escape:" + siteId, closed, "menu did not close/refocus on Escape");
+        await page.close();
+      } finally {
+        await context.tracing.stop({ path: join(traceDir, siteId + "-menu.zip") });
+        await context.close();
+      }
+      // Menu opens with JS disabled (native details toggle).
+      const noJs = await pw.newContext({ viewport: { width: 1024, height: 800 }, javaScriptEnabled: false });
+      await noJs.tracing.start({ screenshots: true, snapshots: true });
+      try {
+        const page = await noJs.newPage();
+        await page.goto(server.origin + "/");
+        await page.click("details.site-menu > summary");
+        const openAttr = await page.getAttribute("details.site-menu", "open");
+        check("ix.jsoff:" + siteId, openAttr !== null, "menu failed to open without JS");
+        await page.close();
+      } finally {
+        await noJs.tracing.stop({ path: join(traceDir, siteId + "-jsoff.zip") });
+        await noJs.close();
+      }
+    } finally {
+      await server.close();
+    }
+  }));
+} finally {
+  await pw.close();
+}
+
+// ---------- stage 8: fixture reviews + real U5 gate ----------
+
+const records = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-review-records.ts"));
+const REGIONS: ReviewRegion[] = ["chrome", "main"];
+const sitemapKinds: Record<string, string[]> = {};
+for (const siteId of ALL_SITES) {
+  sitemapKinds[siteId] = [...new Set(sitemapOf(siteId).pages.map((page) => page.page_kind))];
+}
+const writeReview = async (siteId: string, dropMenuOpen: boolean): Promise<void> => {
+  const root = siteRoot(siteId);
+  const manifest = manifests[siteId]!;
+  const peers = ALL_SITES.filter((id) => id !== siteId);
+  const p1: P1Result[] = manifest.pages.flatMap((page) =>
+    page.captures
+      .filter((entry) => !(dropMenuOpen && entry.state === "menu-open"))
+      .map((entry) => ({
+        url_path: page.url_path,
+        width: entry.width as P1Result["width"],
+        state: entry.state,
+        result: "pass" as const,
+        evidence: [{ capture_path: "08-review/capture/" + entry.png, selector: null, note: "fixture capture" }],
+      })));
+  const p2: P2Result[] = peers.flatMap((peer) => sitemapKinds[siteId]!
+    .filter((kind) => sitemapKinds[peer]!.includes(kind))
+    .flatMap((kind) => REGIONS.map((region) => ({
+      page_kind: kind as PageKind,
+      region,
+      result: "pass" as const,
+      compared_with: [{ site_id: peer, capture_manifest_hash: manifestHash(peer) }],
+      evidence: [{
+        capture_path: "08-review/capture/" + manifest.pages[0]!.captures[0]!.png,
+        selector: null,
+        note: "shared kind " + kind,
+      }],
+    }))));
+  const review: SiteReview = {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    build_record_hash: sha256(readFileSync(join(root, "07-build", "build-record.json"))),
+    dist_tree_hash: await treeHashMod.treeHash(join(root, "07-build", "dist"), []),
+    capture_manifest_hash: manifestHash(siteId),
+    review_session_id: "site-nav-e2e-" + siteId,
+    p1,
+    p2,
+    result: "pass",
+    findings: [],
+  };
+  await records.writeSiteReview(root, review);
+};
+for (const siteId of ALL_SITES) await writeReview(siteId, false);
+
+const gateHandoffPath = join(runRoot, ".spec", "site-nav-e2e", "gate-handoff.json");
+writeJson(gateHandoffPath, {
+  $schema: "handoff-v1",
+  id: "site-nav-e2e-gate",
+  outputs: { log_path: ".spec/site-nav-e2e/gate.log.json" },
+});
+const gate = await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "scripts", "verify-rendered-review.ts"));
+const envelope = await gate.verifyRenderedReview(NETWORK_ID, gateHandoffPath) as { repairs: unknown[]; review_results: unknown[] };
+check("gate.pass", envelope.repairs.length === 0 && envelope.review_results.length === 7,
+  JSON.stringify({ repairs: envelope.repairs.length, reviews: envelope.review_results.length }));
+check("gate.envelope", existsSync(join(ctx.artifactRoot, "08-review", "repairs.json")), "repairs.json missing");
+
+// Negative 2: a review without a menu-open P1 entry halts the gate.
+const reviewPath1 = join(siteRoot("site-1"), "08-review", "site-review.json");
+const review1Raw = readFileSync(reviewPath1, "utf8");
+await writeReview("site-1", true);
+let gateCode = "";
+let gateMessage = "";
+try {
+  await gate.verifyRenderedReview(NETWORK_ID, gateHandoffPath);
+  gateCode = "NO_HALT";
+} catch (error) {
+  gateCode = /REVIEW_MENU_EVIDENCE_MISSING/.test((error as Error).message) ? "REVIEW_MENU_EVIDENCE_MISSING" : "OTHER";
+  gateMessage = (error as Error).message;
+}
+writeFileSync(reviewPath1, review1Raw);
+check("neg.menu_evidence", gateCode === "REVIEW_MENU_EVIDENCE_MISSING" && gateMessage.includes("site-1"),
+  gateCode + " " + gateMessage.slice(0, 200));
+
+// Negative 1: peer set exceeding a quota halts planChrome. The cycle narrows
+// to sites 1-3; sites 4-7 become peers whose recorded plans all hold sheet
+// (the N=7 sheet quota is 2). Header reservations stay inside their quotas.
+openCycle(["site-1", "site-2", "site-3"], "cycle-u7-neg");
+for (const siteId of ["site-4", "site-5", "site-6", "site-7"]) {
+  const p = chromePlanOf(siteId);
+  writeJson(join(siteRoot(siteId), "03-ia", "chrome-plan.json"), {
+    _schema_version: "1.0.0", site_id: siteId,
+    header_behaviour: p.header_behaviour, mobile_menu: "sheet",
+  });
+}
+let mixCode = "";
+let mixMessage = "";
+try {
+  await runPlan();
+  mixCode = "NO_HALT";
+} catch (error) {
+  const err = error as { code?: string; message?: string };
+  mixCode = err.code ?? "OTHER";
+  mixMessage = String(err.message ?? error);
+}
+check("neg.chrome_mix", mixCode === "CHROME_MIX_IMPOSSIBLE" && mixMessage.includes("sheet") && mixMessage.includes("site-4"),
+  mixCode + " " + mixMessage.slice(0, 300));
+
+writeJson(join(runRoot, "result.json"), { ok: checks.every((c) => c.ok), checks, runRoot });
+console.log("RUNROOT " + runRoot);
+console.log("checks " + checks.length + " all_pass=" + checks.every((c) => c.ok));

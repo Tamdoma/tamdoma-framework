@@ -167,7 +167,7 @@ describe("dev-render-satellite e2e", () => {
 					"utf8",
 				),
 			) as { renderer_version: string };
-			expect(record.renderer_version).toBe(RENDERER_VERSION);
+			expect(record.renderer_version).toBe(CURRENT_RENDERER);
 			// Production never writes the summary; the fixture harness stages one for the audit-input view and deletes it before exit.
 			expect(
 				existsSync(
@@ -177,7 +177,14 @@ describe("dev-render-satellite e2e", () => {
 			const html = readFileSync(join(dist, "index.html"), "utf8");
 			expect(html).toContain("bg-surface-");
 			expect(html).toContain("text-role-");
-			expect(html).not.toMatch(/<script(?![^>]*ld\+json)/i);
+			// The single sanctioned inline script is the menu Escape handler; every other script is JSON-LD.
+			const inlineScripts = [
+				...html.matchAll(
+					/<script(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/gi,
+				),
+			];
+			 expect(inlineScripts.length).toBe(1);
+			expect(inlineScripts[0]?.[1]).toContain("menu.open = false");
 			expect(html).not.toContain('name="generator"');
 		}
 		// network comparison wrote its readiness artifact (criterion 2)
@@ -471,15 +478,16 @@ describe("dev-render-satellite e2e", () => {
 				"utf8",
 			);
 			// Assert only markup the frozen bundle and the post-freeze source
-			// both emit: nav-minimal and hero-plain carry no class in the
-			// bundle, and the bundle has no hero-side aside or lede class.
+			// both emit: every header variant carries the site nav (nav-minimal
+			// included), hero-plain carries no lede paragraph, and the bundle
+			// has no hero-side aside.
 			const header = file.slots.header_nav;
 			expect(html.includes(`class="site-header brand-center`)).toBe(
 				header === "brand-center",
 			);
-			expect(html.includes(`<nav aria-label="Site">`)).toBe(
-				header !== "nav-minimal",
-			);
+			expect(
+				html.includes(`<nav class="bg-surface-card" aria-label="Site">`),
+			).toBe(true);
 			const hero = file.slots.hero;
 			const heroSection =
 				html.split(`<section class="hero`)[1]?.split("</section>")[0] ?? "";

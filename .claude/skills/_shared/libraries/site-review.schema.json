@@ -31,7 +31,8 @@
         "required": ["url_path", "width", "result", "evidence"],
         "properties": {
           "url_path": { "type": "string", "minLength": 1 },
-          "width": { "enum": [360, 1440] },
+          "width": { "enum": [360, 390, 1024, 1440] },
+          "state": { "enum": ["default", "menu-open", "scrolled", "anchor", "header"] },
           "result": { "enum": ["pass", "fail"] },
           "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
         }

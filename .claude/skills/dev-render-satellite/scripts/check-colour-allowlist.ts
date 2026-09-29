@@ -771,6 +771,7 @@ function sampleHtml(): string {
 			},
 		},
 		contactUrlPath: "/contact",
+		chromePlan: { headerBehaviour: "static", mobileMenu: "drawer" },
 		assignment: {
 			header_nav: "brand-left",
 			hero: "hero-lede",
@@ -800,7 +801,6 @@ function sampleHtml(): string {
 			"\n",
 		),
 		schemaGraph: [],
-		noindex: false,
 	};
 	const page = renderPage(ctx, source, new Map());
 	const nf = render404(ctx);

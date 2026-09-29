@@ -57,7 +57,7 @@ Read every peer manifest and compute each peer's `capture_manifest_hash` the sam
 
 ### Step 2: Judge P1 (functional, per captured page)
 
-Each manifest `pages[]` entry holds one `captures[]` entry per width (360 and 1440) naming a PNG and a measured JSON under the manifest's directory. For every page at every width, read the measured JSON and look at the PNG. P1 fails that page at that width on any of:
+Each manifest `pages[]` entry holds one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state (`state` one of `default`, `menu-open`, `scrolled`, `anchor`, `header`) naming a PNG and a measured JSON under the manifest's directory. Every capture gets its own P1 entry. For every `default` capture, read the measured JSON and look at the PNG. P1 fails that page at that width on any of:
 
 - `overflow_x_px` greater than 0 (unreadable layout).
 - `console_errors` non-empty, or `failed_requests` non-empty (assets not loaded).
@@ -70,6 +70,15 @@ Each manifest `pages[]` entry holds one `captures[]` entry per width (360 and 14
 - `root_absolute_refs` is ignored: satellites serve at their own domain root (the build record `site_url`), where root-absolute refs are the correct form. The Lens-prefix rule from rendered-variant-review does not apply here.
 - Rules from the already-loaded impeccable-design-contract INDEX where `binds_to_pass == 1`, applied to the rendered page: an unwaived `hard-fail` match fails the page; `density-capped` and `advisory` findings are reported in the note only, never a fail.
 
+State captures carry their own measured fields and fail their P1 entry on:
+
+- `menu-open` (home at 390x844, measured `menu_open`): `open` false, `controls` 0, or `last_link_visible` false. The open menu must present its controls and the last link must stay reachable.
+- `scrolled` (the longest page at 1440, measured `scrolled`): `anchor_covered` true, or `pinned_visible` false on a pinned/pinned-bar site (static sites have no pinned surface, so they expect `pinned_visible` false).
+- `anchor` (the anchor arrival at 1440, measured `anchor`): `target_visible` false or `covered_by_pinned` true.
+- `header` (home at 1024 and 1440, measured `header_fit`): `rows` over 1 or `overflow_px` over 0.
+
+Cover rules apply with the menu closed: no anchor target or focused control may intersect a pinned header. An open menu may cover page content; that overlap never fails a state entry.
+
 The 404 capture (`page_kind: not_found`) is judged for P1 like every other page; it never enters P2.
 
 ### Step 3: Judge P2 (distinctness across peers)
@@ -77,6 +86,8 @@ The 404 capture (`page_kind: not_found`) is judged for P1 like every other page;
 For every `page_kind` this site's manifest shares with at least one peer manifest (excluding `not_found`), compare the captured page at 1440 (PNG plus measured JSON, and the 360 PNG when layout shape is unclear) against every peer's capture of that kind, separately for the `chrome` region (header, nav, footer) and the `main` region (everything else). Fail the kind-region pair only when the overlap is concrete enough to name: identical section order, identical header/nav/footer layout and styling, identical grid or column structure in main, or near-identical visual composition. A fail without named capture evidence is never emitted: no named evidence means no P2 fail.
 
 Photos: when this site and a peer both hold a non-empty `06-images/photos.json`, compare the site-level placement mix (the set of `entries[].placement` values). An identical mix repeated across sites is concrete overlap: fail the kind-region pair the photo lands in (every placement is `main` content on its page's kind) and emit a `photo` finding naming the peer and the repeated mix.
+
+Menu state: home also carries a `menu-open` capture at 390 on every site. For the `chrome` region of the shared home kind, compare the open-menu presentations across peers the same way as the closed chrome; when the menu-open capture grounds the fail, cite its PNG (for example `home-390-menu-open.png`) in `evidence`.
 
 Every P2 result lists every compared peer in `compared_with` with that peer's current `capture_manifest_hash`; pairs the review omits from `compared_with` fail the gate's coverage check.
 
@@ -108,7 +119,7 @@ A non-zero exit means the review violated the record schema: fix the record and 
   "dist_tree_hash": "...",
   "capture_manifest_hash": "...",
   "review_session_id": "<handoff.id>/<unit_id>",
-  "p1": [{ "url_path": "/", "width": 360, "result": "pass|fail", "evidence": [] }],
+  "p1": [{ "url_path": "/", "width": 360, "state": "default", "result": "pass|fail", "evidence": [] }],
   "p2": [{ "page_kind": "<kind>", "region": "chrome|main", "result": "pass|fail", "compared_with": [{ "site_id": "<peer>", "capture_manifest_hash": "..." }], "evidence": [] }],
   "result": "pass|fail",
   "findings": []

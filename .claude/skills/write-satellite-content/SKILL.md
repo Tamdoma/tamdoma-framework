@@ -107,7 +107,7 @@ The `prep`, `finalize` and `verify` routes are the script-backed network phases 
 
 Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema: handoff-v1`, resolve all input paths, and halt with `MISSING_INPUT: <list>` when required inputs are absent. Missing-input reporting lists every missing key at once.
 
-For page kinds that can name people or providers (`home`, `about`, `service`, `provider_review`), the proper-noun evidence surface is the brief's `proper_noun_allowlist`, built in `prepare-briefs.ts` from the dossier geography, `supplied_facts.author_name`, and any persona credentials or affiliations. The persona's `editorial_identity` grounds the site's purpose, coverage, and voice; it never names people. Headcount and background claims come only from the brief's `supplied_facts`. Assembly rejects unknown proper nouns; there is no persona-proper-noun halt.
+For page kinds that can name people or providers (`home`, `about`, `service`, `provider_review`), the proper-noun evidence surface is the brief's `proper_noun_allowlist`, built in `prepare-briefs.ts` from the dossier geography, `supplied_facts.author_name`, and any persona credentials or affiliations, plus the page's own subject entities (proper nouns from its sitemap title and its sitemap `city`/`geo_scope`). The persona's `editorial_identity` grounds the site's purpose, coverage, and voice; it never names people. Headcount and background claims come only from the brief's `supplied_facts`. Assembly rejects unknown proper nouns; there is no persona-proper-noun halt.
 
 ## Contracts
 

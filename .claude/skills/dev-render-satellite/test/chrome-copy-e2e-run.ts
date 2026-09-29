@@ -31,6 +31,15 @@ const FIXTURE_REL = join(
 );
 const SITES = ["site-1", "site-2", "site-3", "site-4", "site-5"];
 const PEER = "site-5";
+/** Running renderer version from the skill's modules.json (bump-proof literals). */
+const CURRENT_RENDERER = (
+  JSON.parse(
+    readFileSync(
+      join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
+      "utf8",
+    ),
+  ) as { renderer_version: string }
+).renderer_version;
 
 const runRoot = resolve(process.argv[2] ?? mkdtempSync(join(tmpdir(), "chrome-copy-e2e-")));
 
@@ -289,13 +298,26 @@ for (const siteId of SITES) {
   writeJson(join(siteRoot(siteId), "04-content", "chrome.json"), chromeFor(siteId));
 }
 
+// 03-ia/chrome-plan.json per site (D1): the renderer halts without it once a
+// chrome-plan-aware bundle ships; behaviours and menus rotate deterministically.
+const CHROME_BEHAVIOURS = ["pinned", "pinned-bar", "static"] as const;
+const CHROME_MENUS = ["drawer", "overlay", "sheet"] as const;
+SITES.forEach((siteId, index) => {
+  writeJson(join(siteRoot(siteId), "03-ia", "chrome-plan.json"), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    header_behaviour: index === SITES.length - 1 ? "static" : CHROME_BEHAVIOURS[index % 2],
+    mobile_menu: CHROME_MENUS[index % CHROME_MENUS.length],
+  });
+});
+
 // ---------- stage 3: variant fixtures, tokens, evidence, cycle ----------
 
 for (const siteId of SITES) {
   writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
-    renderer_version: "1.4.0",
+    renderer_version: CURRENT_RENDERER,
     source: "fixture",
     slots: { header_nav: "brand-left", hero: "hero-lede", hierarchy: "standard", columns: "single", footer: "single-line" },
   });

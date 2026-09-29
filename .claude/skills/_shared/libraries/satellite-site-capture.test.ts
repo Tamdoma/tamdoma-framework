@@ -1,0 +1,254 @@
+import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as pageMeasure from "./page-measure.mjs";
+import { captureSite } from "./satellite-site-capture";
+
+const sha256 = (bytes: Buffer | string): string =>
+  createHash("sha256").update(bytes).digest("hex");
+
+// Minimal built-site layout the capture reads: sitemap, post-frontmatter
+// page bodies for the longest-page pick, dist HTML, build record.
+const writeFixtureSite = async (siteRoot: string): Promise<void> => {
+  const dirs = ["03-ia", "04-content/pages", "07-build/dist/a", "07-build/dist/b"];
+  for (const dir of dirs) await mkdir(join(siteRoot, dir), { recursive: true });
+  await writeFile(
+    join(siteRoot, "03-ia", "sitemap.json"),
+    JSON.stringify({
+      pages: [
+        { url_path: "/", page_kind: "home", depth: 0 },
+        { url_path: "/a", page_kind: "article", depth: 1 },
+        { url_path: "/b", page_kind: "article", depth: 1 },
+      ],
+    }),
+  );
+  const md = (urlPath: string, body: string): string =>
+    "---\nslug: " + (urlPath === "/" ? "home" : urlPath.slice(1)) +
+    "\nkind: x\nurl_path: " + urlPath + "\ntitle: T\nmeta_description: M\n---\n" + body;
+  await writeFile(join(siteRoot, "04-content/pages", "home.md"), md("/", "short"));
+  await writeFile(join(siteRoot, "04-content/pages", "a.md"), md("/a", "short"));
+  await writeFile(
+    join(siteRoot, "04-content/pages", "b.md"),
+    md("/b", "# " + "long ".repeat(200)),
+  );
+  const dist = join(siteRoot, "07-build", "dist");
+  await writeFile(join(dist, "index.html"), "<html><body><h1>home</h1></body></html>");
+  await writeFile(join(dist, "a", "index.html"), "<html><body><h1>a</h1></body></html>");
+  await writeFile(
+    join(dist, "b", "index.html"),
+    '<html><body><h1>b</h1><h2 id="sec-1">S1</h2><h2 id="sec-2">S2</h2></body></html>',
+  );
+  await writeFile(join(siteRoot, "07-build", "build-record.json"), "{}");
+};
+
+interface ManifestCapture {
+  width: number;
+  height: number;
+  state: string;
+  png: string;
+  measured_json: string;
+  png_sha256: string;
+}
+
+interface ManifestPageEntry {
+  url_path: string;
+  page_kind: string;
+  captures: ManifestCapture[];
+}
+
+const readManifest = async (
+  siteRoot: string,
+): Promise<{ bytes: Buffer; pages: ManifestPageEntry[] }> => {
+  const bytes = await readFile(
+    join(siteRoot, "08-review", "capture", "manifest.json"),
+  );
+  return {
+    bytes,
+    pages: (JSON.parse(bytes.toString("utf8")) as { pages: ManifestPageEntry[] }).pages,
+  };
+};
+
+test("stub capture adds state entries: filenames, heights, page placement", async () => {
+  const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-"));
+  try {
+    await writeFixtureSite(siteRoot);
+    await captureSite(siteRoot, null);
+    const { pages } = await readManifest(siteRoot);
+    const captureDir = join(siteRoot, "08-review", "capture");
+
+    const home = pages.find((page) => page.url_path === "/");
+    const a = pages.find((page) => page.url_path === "/a");
+    const b = pages.find((page) => page.url_path === "/b");
+    expect(home?.captures.map((c) => [c.state, c.width, c.height])).toEqual([
+      ["default", 360, 800],
+      ["default", 1440, 800],
+      ["menu-open", 390, 844],
+      ["header", 1024, 800],
+      ["header", 1440, 800],
+    ]);
+    expect(a?.captures.map((c) => [c.state, c.width, c.height])).toEqual([
+      ["default", 360, 800],
+      ["default", 1440, 800],
+    ]);
+    // Longest page is /b (not in the default page set): appended for its
+    // scrolled and anchor captures only.
+    expect(b?.page_kind).toBe("article");
+    expect(b?.captures.map((c) => [c.state, c.width, c.height])).toEqual([
+      ["scrolled", 1440, 800],
+      ["anchor", 1440, 800],
+    ]);
+
+    for (const page of pages) {
+      for (const capture of page.captures) {
+        const pngPath = join(captureDir, capture.png);
+        const jsonPath = join(captureDir, capture.measured_json);
+        expect(existsSync(pngPath)).toBe(true);
+        expect(existsSync(jsonPath)).toBe(true);
+        expect(capture.png_sha256).toBe(
+          sha256(Buffer.from(await readFile(pngPath))),
+        );
+      }
+    }
+
+    expect(home?.captures.map((c) => c.png)).toEqual([
+      "home-360.png",
+      "home-1440.png",
+      "home-390-menu-open.png",
+      "home-1024-header.png",
+      "home-1440-header.png",
+    ]);
+    expect(b?.captures.map((c) => c.png)).toEqual([
+      "b-1440-scrolled.png",
+      "b-1440-anchor.png",
+    ]);
+
+    const menuJson = JSON.parse(
+      (await readFile(join(captureDir, "home-390-menu-open.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(menuJson.url_path).toBe("/");
+    expect(menuJson.width).toBe(390);
+    expect(menuJson.height).toBe(844);
+    expect(menuJson.state).toBe("menu-open");
+    expect(menuJson.menu_open).toEqual({
+      open: true,
+      controls: 1,
+      last_link_visible: true,
+    });
+    expect(menuJson.stub).toBe(true);
+
+    const anchorJson = JSON.parse(
+      (await readFile(join(captureDir, "b-1440-anchor.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(anchorJson.state).toBe("anchor");
+    expect(anchorJson.anchor).toEqual({
+      target_visible: true,
+      covered_by_pinned: false,
+    });
+
+    const scrolledJson = JSON.parse(
+      (await readFile(join(captureDir, "b-1440-scrolled.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(scrolledJson.scrolled).toEqual({
+      scroll_y: 0,
+      pinned_visible: true,
+      anchor_covered: false,
+    });
+  } finally {
+    rmSync(siteRoot, { recursive: true, force: true });
+  }
+});
+
+test("stub capture is byte-deterministic across reruns", async () => {
+  const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-"));
+  try {
+    await writeFixtureSite(siteRoot);
+    await captureSite(siteRoot, null);
+    const first = await readManifest(siteRoot);
+    const firstDir = readdirSync(join(siteRoot, "08-review", "capture")).sort();
+
+    await captureSite(siteRoot, null);
+    const second = await readManifest(siteRoot);
+    const secondDir = readdirSync(join(siteRoot, "08-review", "capture")).sort();
+
+    expect(second.bytes.equals(first.bytes)).toBe(true);
+    expect(secondDir).toEqual(firstDir);
+  } finally {
+    rmSync(siteRoot, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// F1 regression: server-observed failed requests are attributed to the job
+// that ran them, not leaked into the next job's entry. The longest page /b
+// loads a missing subresource, so only /b's scrolled and anchor entries may
+// carry it; home and /a stay clean.
+// ---------------------------------------------------------------------------
+
+const CHROME =
+  process.env.CHROME_PATH ??
+  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
+
+const DIST_PAGE = (body: string): string =>
+  [
+    "<!doctype html><html><head><style>",
+    "header.site-header { padding: 1rem 0; }",
+    ".site-menu > summary { cursor: pointer; }",
+    "</style></head><body>",
+    '<header class="site-header"><div class="container">',
+    '<details class="site-menu menu-sheet"><summary>Menu</summary>',
+    '<nav aria-label="Site"><ul><li><a href="/a">A</a></li></ul></nav>',
+    "</details></div></header>",
+    "<main>" + body + "</main></body></html>",
+  ].join("\n");
+
+if (CHROME !== undefined) {
+  process.env.CHROME_PATH = CHROME;
+  test(
+    "failed subresource requests land in their own job's entry only",
+    async () => {
+      const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-failed-"));
+      const browser = await pageMeasure.launchIsolatedBrowser();
+      try {
+        await writeFixtureSite(siteRoot);
+        const dist = join(siteRoot, "07-build", "dist");
+        await writeFile(join(dist, "index.html"), DIST_PAGE("<h1>home</h1>"));
+        await writeFile(join(dist, "a", "index.html"), DIST_PAGE("<h1>a</h1>"));
+        await writeFile(
+          join(dist, "b", "index.html"),
+          DIST_PAGE(
+            '<h1>b</h1><img src="/missing-b.png"><h2 id="sec-1">S1</h2>',
+          ),
+        );
+        await captureSite(siteRoot, browser);
+
+        const captureDir = join(siteRoot, "08-review", "capture");
+        const { pages } = await readManifest(siteRoot);
+        for (const page of pages) {
+          for (const capture of page.captures) {
+            const measured = JSON.parse(
+              (await readFile(
+                join(captureDir, capture.measured_json),
+              )).toString("utf8"),
+            ) as { failed_requests: string[] };
+            // /b is the longest page: scrolled + anchor ran there and are the
+            // only entries allowed to see /missing-b.png.
+            if (page.url_path === "/b") {
+              expect(measured.failed_requests).toEqual(["/missing-b.png"]);
+            } else {
+              expect(measured.failed_requests).toEqual([]);
+            }
+          }
+        }
+      } finally {
+        await pageMeasure.closeBrowser(browser);
+        rmSync(siteRoot, { recursive: true, force: true });
+      }
+    },
+    240000,
+  );
+} else {
+  test.skip("failed subresource requests land in their own job's entry only", () => {});
+}
