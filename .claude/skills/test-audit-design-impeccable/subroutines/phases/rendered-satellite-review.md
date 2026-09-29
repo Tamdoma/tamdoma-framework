@@ -73,7 +73,7 @@ Each manifest `pages[]` entry holds one `captures[]` entry per width (`width` on
 State captures carry their own measured fields and fail their P1 entry on:
 
 - `menu-open` (home at 390x844, measured `menu_open`): `open` false, `controls` 0, or `last_link_visible` false. The open menu must present its controls and the last link must stay reachable.
-- `scrolled` (the longest page at 1440, measured `scrolled`): `pinned_visible` false or `anchor_covered` true.
+- `scrolled` (the longest page at 1440, measured `scrolled`): `anchor_covered` true, or `pinned_visible` false on a pinned/pinned-bar site (static sites have no pinned surface, so they expect `pinned_visible` false).
 - `anchor` (the anchor arrival at 1440, measured `anchor`): `target_visible` false or `covered_by_pinned` true.
 - `header` (home at 1024 and 1440, measured `header_fit`): `rows` over 1 or `overflow_px` over 0.
 

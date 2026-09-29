@@ -544,8 +544,8 @@ for (const siteId of ALL_SITES) {
   const anchor = readMeasured(siteId, "anchor", 1440).anchor as { target_visible: boolean; covered_by_pinned: boolean };
   check("cap.anchor:" + siteId, anchor.target_visible === true && anchor.covered_by_pinned === false,
     JSON.stringify(anchor));
-  // Honest overflow: header_fit.overflow_px compares links to the ul's own
-  // rect, which grows freely under nowrap; the page-level scrollWidth delta on
+  // Honest overflow: header_fit.overflow_px compares link content rects to
+  // the header container rect; the page-level scrollWidth delta on
   // the default 1440 home capture is what an over-wide header actually trips.
   const homeEntry = manifests[siteId]!.pages.find((page) => page.url_path === "/")!
     .captures.find((entry) => entry.state === "default" && entry.width === 1440)!;
