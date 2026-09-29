@@ -44,6 +44,7 @@ import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
+import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
 import { verifyRenderedReview } from '../scripts/verify-rendered-review';
@@ -775,29 +776,32 @@ const expectedHomeViolations: Record<Exclude<HomeLinkScenario, 'clean'>, ClientL
   ]
 };
 
+// Renderer-produced section content wrapped in the page <main> carrier.
+function mainFromMarkdown(markdown: string): string {
+  return `<main>${markdownBodyToHtml(markdown)}</main>`;
+}
+
 // Rank-placement site: one client link in the first item of the numbered
 // ranked-list on the planned top-N route, none elsewhere.
 type RankLinkScenario = 'clean' | 'link-missing' | 'extra-route-link' | 'second-item' | 'unranked-list' | 'text-mismatch' | 'extra-item-link';
 
 function makeRankLinkSite(scenario: RankLinkScenario): string {
   const siteRoot = makeSite('site-1', { pages: 2, pageKinds: ['home', 'topn_list'] });
-  const anchor = '<a class="text-role-link" href="https://client.example/">Client Co</a>';
-  const wrongText = '<a class="text-role-link" href="https://client.example/">Client Other</a>';
+  const clientLink = '[Client Co](https://client.example/)';
+  const nestedParagraph = 'Nested fixture paragraph with several words. Short tail.';
   writeLinkPlan(siteRoot, 'site-1', [
     { slug: 'home', page_kind: 'home', cross_links: [] },
     { slug: 'page-2', page_kind: 'topn_list', client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Co', position: 'body' }, cross_links: [] }
   ], 'rank', 'page-2');
   const homeBody = '<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p></main>';
-  const rankedList = (firstItem: string, extra: string): string =>
-    `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">${firstItem}</li><li class="text-role-body">Vendor B</li><li class="text-role-body">Vendor C</li></ol>${extra}</main>`;
   const rendered: Record<RankLinkScenario, { home: string; nested: string }> = {
-    'clean': { home: homeBody, nested: rankedList(anchor, '') },
-    'link-missing': { home: homeBody, nested: rankedList('Client Co', '') },
-    'extra-route-link': { home: `<main><p class="text-role-body">Home fixture paragraph with several words. Short tail.</p>${anchor}</main>`, nested: rankedList(anchor, '') },
-    'second-item': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><h2 class="text-role-heading">ranked-list</h2><ol><li class="text-role-body">Vendor B</li><li class="text-role-body">${anchor}</li><li class="text-role-body">Vendor C</li></ol></main>` },
-    'unranked-list': { home: homeBody, nested: `<main><p class="text-role-body">Nested fixture paragraph with several words. Short tail.</p><ul><li class="text-role-body">${anchor}</li></ul></main>` },
-    'text-mismatch': { home: homeBody, nested: rankedList(wrongText, '') },
-    'extra-item-link': { home: homeBody, nested: rankedList(anchor, `<ol><li class="text-role-body">${anchor}</li></ol>`) }
+    'clean': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
+    'link-missing': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Client Co\n2. Vendor B\n3. Vendor C\n`) },
+    'extra-route-link': { home: mainFromMarkdown(`Home fixture paragraph with several words. Short tail. ${clientLink}`), nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n`) },
+    'second-item': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. Vendor B\n2. ${clientLink}\n3. Vendor C\n`) },
+    'unranked-list': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n- ${clientLink}\n`) },
+    'text-mismatch': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## ranked-list\n\n1. [Client Other](https://client.example/)\n2. Vendor B\n3. Vendor C\n`) },
+    'extra-item-link': { home: homeBody, nested: mainFromMarkdown(`${nestedParagraph}\n\n## Ranked list\n\n1. ${clientLink}\n2. Vendor B\n3. Vendor C\n\n1) ${clientLink}\n`) }
   };
   const selected = rendered[scenario];
   writeText(
