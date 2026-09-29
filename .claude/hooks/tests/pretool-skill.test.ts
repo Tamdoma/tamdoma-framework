@@ -866,6 +866,58 @@ result: FAILED
     expect(readGuardDecisions(), 'no decision record for non-framework skill').toEqual([]);
   });
 
+  test('allows an unrelated Skill spawn when the only effort failure mismatch is unpinned', () => {
+    const HEAL_SKILL = 'test-heal-free';
+    const DISPATCH_ID = 'sess-heal:tu-heal';
+    writeFile(`.claude/skills/${HEAL_SKILL}/SKILL.md`, `---
+name: ${HEAL_SKILL}
+version: "1.0.0"
+description: "Fixture skill with no effort pin"
+model: claude-opus-5-5
+argument-kind: handoff
+output-type: log
+---
+
+# ${HEAL_SKILL}
+`);
+    const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
+    writeFile(hookStateRel, `${JSON.stringify({
+      effort_failures: {
+        [DISPATCH_ID]: {
+          skill: HEAL_SKILL,
+          phase: 'direct-mode',
+          handoff_path: HANDOFF_REL,
+          status: 'mismatch',
+          record_id: 'rec-heal-e2e'
+        }
+      }
+    }, null, 2)}\n`);
+    const hookStatePath = path.join(tempRoot, hookStateRel);
+    const failureBefore = JSON.parse(fs.readFileSync(hookStatePath, 'utf8')) as { effort_failures: Record<string, unknown> };
+    const evidenceRel = path.join(WORKSPACE_STATE_DIR, 'effort-evidence.jsonl');
+    writeFile(evidenceRel, '{"schema":"effort-evidence/v1","record_id":"rec-heal-e2e","status":"mismatch"}\n');
+    const evidencePath = path.join(tempRoot, evidenceRel);
+    const evidenceBefore = fs.readFileSync(evidencePath, 'utf8');
+
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+
+    const artifactPath = path.join(tempRoot, 'effort-heal-e2e-output.txt');
+    fs.writeFileSync(artifactPath, `exit=${result.status}\nstdout=${result.stdout}\n`, 'utf8');
+    // tempRoot is deleted by afterAll; the copy under os.tmpdir() survives so
+    // the worker report can name a path that still exists.
+    const durablePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'effort-heal-e2e-')), 'effort-heal-e2e-output.txt');
+    fs.copyFileSync(artifactPath, durablePath);
+    console.log(`effort-heal-e2e artifact: ${artifactPath} (durable copy: ${durablePath})`);
+
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const failureAfter = JSON.parse(fs.readFileSync(hookStatePath, 'utf8')) as { effort_failures?: Record<string, unknown> };
+    expect(
+      JSON.stringify(failureAfter.effort_failures?.[DISPATCH_ID]),
+      'effort_failures entry still exists with identical bytes'
+    ).toBe(JSON.stringify(failureBefore.effort_failures[DISPATCH_ID]));
+    expect(fs.readFileSync(evidencePath, 'utf8'), 'effort-evidence.jsonl unchanged').toBe(evidenceBefore);
+  });
+
   afterAll(() => {
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
