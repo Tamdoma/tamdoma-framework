@@ -2,8 +2,8 @@
  * check-batch-lane-trace Test
  *
  * Fixture coverage for the batch-lane trace checker CLI:
- * - one passing fixture exits 0 with {"pass":true,"failure":null}
- * - 12 negative fixtures each exit non-zero with their named failure
+ * - passing fixtures exit 0 with {"pass":true,"failure":null}
+ * - negative fixtures each exit non-zero with their named failure
  */
 
 import * as crypto from 'crypto';
@@ -34,6 +34,8 @@ interface Fixture {
   receipt: Receipt;
   batchHandoffPaths: string[];
   transcriptPaths: string[];
+  prepTranscriptPath: string;
+  repairTranscriptPath: string;
   envelopePaths: string[];
   repairHandoffPath: string;
   artifactPath: string;
@@ -42,19 +44,23 @@ interface Fixture {
 
 const UNITS = ['u1', 'u2', 'u3', 'u4', 'u5'];
 const SLOTS = ['meta-batch-slot-1', 'meta-batch-slot-2', 'meta-batch-slot-3', 'meta-batch-slot-4', 'meta-batch-slot-5'];
-const MODEL = 'claude-opus-5-5';
-const EFFORT = 'medium';
+const OPUS = { model: 'claude-opus-5-5', effort: 'medium' };
+const SONNET = { model: 'claude-sonnet-5-5', effort: 'high' };
+const DECLARED_PINS: Record<string, { model: string; effort: string; source: string }> = {
+  'write-content': { ...SONNET, source: 'write-content-frontmatter' },
+  'write-batch': { ...OPUS, source: 'write-batch-frontmatter' },
+};
 
 function writeJson(filePath: string, value: unknown): void {
   fs.writeFileSync(filePath, JSON.stringify(value, null, 2) + '\n');
 }
 
-function writeTranscript(filePath: string, agentId: string, sessionId: string, overrides: Record<string, unknown> = {}): void {
+function writeTranscript(filePath: string, agentId: string, sessionId: string, overrides: Record<string, unknown> = {}, pin: { model: string; effort: string } = OPUS): void {
   const entries = [
     { type: 'user', agentId, sessionId, version: '2.1.280', message: { role: 'user', content: 'x' } },
     {
-      type: 'assistant', agentId, sessionId, version: '2.1.280', effort: EFFORT,
-      message: { role: 'assistant', model: MODEL, content: [] },
+      type: 'assistant', agentId, sessionId, version: '2.1.280', effort: pin.effort,
+      message: { role: 'assistant', model: pin.model, content: [] },
       ...overrides,
     },
   ];
@@ -87,11 +93,17 @@ function writePassingFixture(): Fixture {
     return envelopePath;
   });
 
+  const prepTranscriptPath = path.join(dir, 't-prep.jsonl');
+  writeTranscript(prepTranscriptPath, 'a-prep', 'sess-prep', {}, SONNET);
+
   const transcriptPaths = SLOTS.map((slot, i) => {
     const transcriptPath = path.join(dir, 't' + (i + 1) + '.jsonl');
-    writeTranscript(transcriptPath, 'a' + (i + 1), 'sess-1');
+    writeTranscript(transcriptPath, 'a' + (i + 1), 'sess-slot-' + (i + 1));
     return transcriptPath;
   });
+
+  const repairTranscriptPath = path.join(dir, 't-repair.jsonl');
+  writeTranscript(repairTranscriptPath, 'a-repair', 'sess-repair');
 
   const artifactPath = path.join(dir, 'artifact.txt');
   fs.writeFileSync(artifactPath, 'evidence\n');
@@ -99,30 +111,63 @@ function writePassingFixture(): Fixture {
 
   const slotEvents = SLOTS.map((slot, i) => ({
     slot,
-    session_id: 'sess-1',
+    session_id: 'sess-slot-' + (i + 1),
     agent_id: 'a' + (i + 1),
     dispatched_at: '2026-09-26T10:00:0' + (i + 1) + 'Z',
     stopped_at: '2026-09-26T10:05:0' + (i + 1) + 'Z',
   }));
 
+  const argv = ['claude', '-p', '--model', 'sonnet', '--effort', 'high', 'dispatch', '--dangerously-skip-permissions'];
   const receipt: Receipt = {
     label: 'fixture',
     source_revision: HEAD,
-    sessions: [{
-      argv: ['claude', '-p', '--model', 'sonnet', '--effort', 'high', 'dispatch', '--dangerously-skip-permissions'],
-      cwd: dir,
-      session_id: 'sess-1',
-      dispatches: SLOTS.map((slot, i) => ({
-        session_id: 'sess-1',
-        skill: slot,
-        handoff_path: batchHandoffPaths[i],
-        tool_use_id: 'tu' + (i + 1),
-        agent_id: 'a' + (i + 1),
-        child_transcript_path: transcriptPaths[i],
-        dispatched_at: slotEvents[i].dispatched_at,
-        stopped_at: slotEvents[i].stopped_at,
+    sessions: [
+      {
+        argv,
+        cwd: dir,
+        session_id: 'sess-prep',
+        dispatches: [{
+          session_id: 'sess-prep',
+          skill: 'write-content',
+          handoff_path: '/trace-prep-001.json',
+          tool_use_id: 'tu-prep',
+          agent_id: 'a-prep',
+          child_transcript_path: prepTranscriptPath,
+          dispatched_at: '2026-09-26T09:00:00Z',
+          stopped_at: '2026-09-26T09:04:00Z',
+        }],
+      },
+      ...SLOTS.map((slot, i) => ({
+        argv,
+        cwd: dir,
+        session_id: 'sess-slot-' + (i + 1),
+        dispatches: [{
+          session_id: 'sess-slot-' + (i + 1),
+          skill: slot,
+          handoff_path: '/' + path.basename(batchHandoffPaths[i]),
+          tool_use_id: 'tu' + (i + 1),
+          agent_id: 'a' + (i + 1),
+          child_transcript_path: transcriptPaths[i],
+          dispatched_at: slotEvents[i].dispatched_at,
+          stopped_at: slotEvents[i].stopped_at,
+        }],
       })),
-    }],
+      {
+        argv,
+        cwd: dir,
+        session_id: 'sess-repair',
+        dispatches: [{
+          session_id: 'sess-repair',
+          skill: 'meta-batch-slot-1',
+          handoff_path: '/' + path.basename(repairHandoffPath),
+          tool_use_id: 'tu-repair',
+          agent_id: 'a-repair',
+          child_transcript_path: repairTranscriptPath,
+          dispatched_at: '2026-09-26T11:00:00Z',
+          stopped_at: '2026-09-26T11:04:00Z',
+        }],
+      },
+    ],
     gates: [
       { gate_handoff_id: 'gate-ho-1', repairs_path: envelopePaths[0], repairs_sha256: '', repair_unit_ids: [], accepted: true },
       { gate_handoff_id: 'gate-ho-2', repairs_path: envelopePaths[1], repairs_sha256: '', repair_unit_ids: ['u3'], accepted: false },
@@ -141,7 +186,7 @@ function writePassingFixture(): Fixture {
       })),
       slot_events: slotEvents,
       overlap: { overlap_start: '2026-09-26T10:00:05Z', overlap_end: '2026-09-26T10:05:01Z' },
-      pinned_tier: { model: MODEL, effort: EFFORT, source: 'slot-frontmatter' },
+      declared_pins: DECLARED_PINS,
       mutation: { unit_id: 'u3', path: 'content/u3.md', description: 'appended SERP line', before_sha256: 'aa', after_sha256: 'bb' },
       repair_handoff_path: repairHandoffPath,
       artifact_sha256: { [artifactPath]: artifactSha },
@@ -155,6 +200,8 @@ function writePassingFixture(): Fixture {
     receipt,
     batchHandoffPaths,
     transcriptPaths,
+    prepTranscriptPath,
+    repairTranscriptPath,
     envelopePaths,
     repairHandoffPath,
     artifactPath,
@@ -183,36 +230,58 @@ test('passing fixture exits 0', () => {
 
 test('unrelated transcript exits non-zero with unrelated-child', () => {
   const fixture = writePassingFixture();
-  writeTranscript(fixture.transcriptPaths[0], 'other-agent', 'sess-1');
+  writeTranscript(fixture.transcriptPaths[0], 'other-agent', 'sess-slot-1');
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
   expect(result.failure).toBe('unrelated-child');
 });
 
-test('model mismatch exits non-zero with model-mismatch', () => {
+test('slot model mismatch exits non-zero with model-mismatch', () => {
   const fixture = writePassingFixture();
-  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-1', { message: { role: 'assistant', model: 'sonnet', content: [] } });
+  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-slot-1', { message: { role: 'assistant', model: 'claude-sonnet-5-5', content: [] } });
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
   expect(result.failure).toBe('model-mismatch');
 });
 
-test('effort mismatch exits non-zero with effort-mismatch', () => {
+test('direct model mismatch exits non-zero with model-mismatch', () => {
   const fixture = writePassingFixture();
-  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-1', { effort: 'high' });
+  writeTranscript(fixture.prepTranscriptPath, 'a-prep', 'sess-prep', { message: { role: 'assistant', model: 'claude-opus-5-5', content: [] } }, SONNET);
+  const { code, result } = runChecker(fixture);
+  expect(code).not.toBe(0);
+  expect(result.failure).toBe('model-mismatch');
+});
+
+test('slot effort mismatch exits non-zero with effort-mismatch', () => {
+  const fixture = writePassingFixture();
+  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-slot-1', { effort: 'high' });
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
   expect(result.failure).toBe('effort-mismatch');
 });
 
-test('non-overlapping slots exit non-zero with no-slot-overlap', () => {
+test('direct effort mismatch exits non-zero with effort-mismatch', () => {
   const fixture = writePassingFixture();
-  fixture.receipt.extension.slot_events[4].stopped_at = '2026-09-26T09:59:00Z';
-  fixture.receipt.extension.overlap.overlap_end = '2026-09-26T09:59:00Z';
-  fixture.save();
+  writeTranscript(fixture.prepTranscriptPath, 'a-prep', 'sess-prep', { effort: 'medium' }, SONNET);
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
-  expect(result.failure).toBe('no-slot-overlap');
+  expect(result.failure).toBe('effort-mismatch');
+});
+
+test('sequential slot timestamps without overlap exit 0', () => {
+  const fixture = writePassingFixture();
+  fixture.receipt.extension.slot_events.forEach((event, i) => {
+    event.dispatched_at = '2026-09-26T10:0' + i + ':00Z';
+    event.stopped_at = '2026-09-26T10:0' + i + ':30Z';
+    const dispatch = fixture.receipt.sessions[i + 1].dispatches[0];
+    dispatch.dispatched_at = event.dispatched_at;
+    dispatch.stopped_at = event.stopped_at;
+  });
+  fixture.receipt.extension.overlap = { overlap_start: '2026-09-26T10:04:00Z', overlap_end: '2026-09-26T10:00:30Z' };
+  fixture.save();
+  const { code, result } = runChecker(fixture);
+  expect(code).toBe(0);
+  expect(result).toEqual({ pass: true, failure: null });
 });
 
 test('recorded overlap differing from measured exits non-zero with overlap-mismatch', () => {

@@ -321,6 +321,12 @@ function pinLines(content: string): string {
   return content.split('\n').filter((line) => /^(model|effort):\s/.test(line)).join('|');
 }
 
+// write-satellite-content moved to Sonnet/high under operator-2026-09-29; the
+// other v2 skills must keep their AKROGON_BASE pins.
+const V2_MOVED_PIN_LINES: Record<string, string> = {
+  'write-satellite-content': 'model: claude-sonnet-5-5|effort: high'
+};
+
 function validateV2SkillPins(): Result {
   const drifted = satelliteV2SkillNames.filter((name) => {
     const relPath = '.claude/skills/' + name + '/SKILL.md';
@@ -328,8 +334,8 @@ function validateV2SkillPins(): Result {
     const pinned = frontmatter !== null && !isFrontmatterError(frontmatter)
       && frontmatter.model !== undefined
       && frontmatter.effort !== undefined;
-    const drift = !pinned
-      || pinLines(readText(join(REPO_ROOT, relPath))) !== pinLines(gitOutput(['show', AKROGON_BASE + ':' + relPath]));
+    const expected = V2_MOVED_PIN_LINES[name] ?? pinLines(gitOutput(['show', AKROGON_BASE + ':' + relPath]));
+    const drift = !pinned || pinLines(readText(join(REPO_ROOT, relPath))) !== expected;
     return drift;
   });
   return assertResult('v2-skill-pins', drifted.length === 0, 'drifted=' + drifted.join(','));
