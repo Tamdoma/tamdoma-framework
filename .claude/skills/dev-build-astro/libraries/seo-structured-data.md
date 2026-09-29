@@ -13,6 +13,8 @@ For JSON-LD / structured-data generation, use this guide as fallback guidance on
 **src/components/SEO.astro:**
 ```astro
 ---
+import { pageUrl } from '../scripts/page-url';
+
 interface Props {
   title: string;
   description: string;
@@ -21,16 +23,18 @@ interface Props {
   type?: 'website' | 'article';
   publishedTime?: string;
   modifiedTime?: string;
+  noIndex?: boolean;
 }
 
 const {
   title,
   description,
   image = '/images/og-default.jpg',
-  canonicalURL = Astro.url.href,
+  canonicalURL = pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD),
   type = 'website',
   publishedTime,
   modifiedTime,
+  noIndex = false,
 } = Astro.props;
 
 const siteName = 'Acme Corp';
@@ -41,11 +45,12 @@ const twitterHandle = '@acmecorp';
 <title>{title}</title>
 <meta name="title" content={title} />
 <meta name="description" content={description} />
-<link rel="canonical" href={canonicalURL} />
+{noIndex && <meta name="robots" content="noindex" />}
+{!noIndex && <link rel="canonical" href={canonicalURL} />}
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content={type} />
-<meta property="og:url" content={canonicalURL} />
+{!noIndex && <meta property="og:url" content={canonicalURL} />}
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={new URL(image, Astro.site).href} />
@@ -56,7 +61,7 @@ const twitterHandle = '@acmecorp';
 
 <!-- Twitter -->
 <meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={canonicalURL} />
+{!noIndex && <meta name="twitter:url" content={canonicalURL} />}
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={new URL(image, Astro.site).href} />
@@ -248,7 +253,7 @@ the config/finalizer pair remove it from the built sitemap, and let
 
 `noIndex={true}` on `BaseLayout` is the sole declaration path for page-level
 noindex. The layout emits the bare `<meta name="robots" content="noindex" />`
-directive and suppresses the canonical link and `og:url` meta. Page-level robots
+directive and suppresses the canonical link, `og:url` meta, and `twitter:url` meta. Page-level robots
 meta through `slot="head"` is prohibited.
 
 ## Robots.txt
