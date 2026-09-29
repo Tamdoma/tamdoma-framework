@@ -70,6 +70,20 @@ function writeFile(file: string, content: string): void {
 }
 const writeJson = (file: string, value: unknown): void => writeFile(file, JSON.stringify(value, null, 2) + '\n');
 
+// Shape-valid chrome.json for the verify chrome gate; this suite writes no
+// sitemap so nav_labels is empty (chromeRoots null skips root checks). Every
+// string embeds the site id like run-fixtures' chromeJsonFixture.
+function chromeJsonFor(siteId: string): Record<string, unknown> {
+  return {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: {},
+    menu_label: 'Menu ' + siteId,
+    not_found: { heading: 'Not found ' + siteId, body: 'Missing page copy for ' + siteId + '.', return_link: 'Return ' + siteId },
+    footer_line: 'Footer line for ' + siteId + '.'
+  };
+}
+
 // The final body exactly as assembly produces it: session body through the
 // client-link injector, serialized and re-parsed so the leading newline lands
 // like the page file.
@@ -158,6 +172,12 @@ const RENDER_CTX: PageContext = {
   businessName: 'Tucson Cooling Scout',
   clientLink: { url: CLIENT_URL, text: 'Sunrise Air' },
   nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
+  chrome: {
+    menuLabel: 'Menu',
+    footerLine: 'Independent cooling reviews for Tucson.',
+    strapline: null,
+    notFound: { heading: 'Page not found', body: 'This page does not exist.', returnLink: 'Back to the homepage' }
+  },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.0'
@@ -174,7 +194,8 @@ function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKin
     depth: 1,
     parentUrlPath: '/',
     bodyMarkdown: doc.body,
-    schemaGraph
+    schemaGraph,
+    noindex: false
   };
   const { page } = renderPage({ ...RENDER_CTX, siteId }, source, new Map());
   return page.html;
@@ -265,6 +286,7 @@ describe('readable-outbound-links e2e', () => {
     // the body), then the real verify-network gate reruns the checks.
     for (const [siteId, slug, kind, clientPosition] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body']] as const) {
       const dir = contentDir(repo.root, siteId);
+      writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId));
       const doc = parseMarkdownDocument(fs.readFileSync(path.join(dir, 'pages', slug + '.md'), 'utf8'));
       const bodyHash = sha256(doc.body);
       const draft = readEvidence(slug);

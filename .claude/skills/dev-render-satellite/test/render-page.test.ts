@@ -1,7 +1,7 @@
 /** Unit tests for page-level rendering rules. */
 
 import { describe, expect, test } from 'bun:test';
-import { assertNoRawHtml, markdownBodyToHtml, render404, RenderPageHalt } from '../scripts/render-page';
+import { assertNoRawHtml, markdownBodyToHtml, render404, renderPage, RenderPageHalt, type PageSource } from '../scripts/render-page';
 import type { PageContext } from '../templates/context';
 
 const ctxA: PageContext = {
@@ -9,7 +9,13 @@ const ctxA: PageContext = {
   siteUrl: 'https://a.example',
   businessName: 'Alpha Plumbing',
   clientLink: { url: 'https://client.example/', text: 'client.example' },
-  nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
+  nav: [{ urlPath: '/services', title: 'Services', depth: 0 }],
+  chrome: {
+    menuLabel: 'Menu',
+    footerLine: 'Independent local service reviews.',
+    strapline: 'Fixed right the first time',
+    notFound: { heading: 'Nothing at this address', body: 'The page you asked for is not published here.', returnLink: 'Back to the homepage' }
+  },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.1'
@@ -84,6 +90,63 @@ describe('markdown body', () => {
   });
 });
 
+const sourceFor = (overrides: Partial<PageSource>): PageSource => ({
+  urlPath: '/services/leak-repair',
+  title: 'Leak Repair',
+  metaDescription: 'Leak repair services.',
+  pageKind: 'service',
+  depth: 1,
+  parentUrlPath: '/services',
+  bodyMarkdown: 'Body text.',
+  schemaGraph: [],
+  noindex: false,
+  ...overrides
+});
+
+describe('chrome copy', () => {
+  test('strapline renders as a brand tagline when present', () => {
+    const { page } = renderPage(ctxA, sourceFor({}), new Map());
+    expect(page.html).toContain('<p class="brand-strapline text-role-muted">Fixed right the first time</p>');
+  });
+
+  test('no strapline element when chrome has none', () => {
+    const ctx = { ...ctxA, chrome: { ...ctxA.chrome, strapline: null } };
+    const { page } = renderPage(ctx, sourceFor({}), new Map());
+    expect(page.html).not.toContain('brand-strapline');
+  });
+
+  test('footer line renders after copyright and before links', () => {
+    const { page } = renderPage(ctxA, sourceFor({}), new Map());
+    const footer = page.html.slice(page.html.indexOf('<footer'));
+    const copyIdx = footer.indexOf('&copy; Alpha Plumbing');
+    const lineIdx = footer.indexOf('Independent local service reviews.');
+    const linkIdx = footer.indexOf('client.example');
+    expect(copyIdx).toBeGreaterThanOrEqual(0);
+    expect(lineIdx).toBeGreaterThan(copyIdx);
+    expect(linkIdx).toBeGreaterThan(lineIdx);
+  });
+
+  test('menu label is carried in context but not rendered', () => {
+    const ctx = { ...ctxA, chrome: { ...ctxA.chrome, menuLabel: 'OpenThePanel' } };
+    const { page } = renderPage(ctx, sourceFor({}), new Map());
+    expect(page.html).not.toContain('OpenThePanel');
+  });
+});
+
+describe('noindex plumbing', () => {
+  test('noindex source keeps canonical and gains robots noindex', () => {
+    const { page } = renderPage(ctxA, sourceFor({ noindex: true }), new Map());
+    expect(page.html).toContain('<meta name="robots" content="noindex">');
+    expect(page.html).toContain('<link rel="canonical" href="https://a.example/services/leak-repair">');
+  });
+
+  test('indexable source emits canonical without robots meta', () => {
+    const { page } = renderPage(ctxA, sourceFor({}), new Map());
+    expect(page.html).not.toContain('name="robots"');
+    expect(page.html).toContain('<link rel="canonical"');
+  });
+});
+
 describe('404 page', () => {
   test('404 differs across personas', () => {
     const a = render404(ctxA).html;
@@ -91,5 +154,14 @@ describe('404 page', () => {
     expect(a).not.toBe(b);
     expect(a).toContain('Alpha Plumbing');
     expect(b).toContain('Beta Drains');
+  });
+
+  test('404 renders not_found copy with robots noindex and no canonical', () => {
+    const html = render404(ctxA).html;
+    expect(html).toContain('Nothing at this address');
+    expect(html).toContain('The page you asked for is not published here.');
+    expect(html).toContain('<a href="/" class="text-role-link">Back to the homepage</a>');
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).not.toContain('rel="canonical"');
   });
 });

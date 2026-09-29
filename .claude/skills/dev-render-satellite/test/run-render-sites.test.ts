@@ -167,7 +167,7 @@ describe("dev-render-satellite e2e", () => {
 					"utf8",
 				),
 			) as { renderer_version: string };
-			expect(record.renderer_version).toBe("1.2.0");
+			expect(record.renderer_version).toBe("1.3.0");
 			// Production never writes the summary; the fixture harness stages one for the audit-input view and deletes it before exit.
 			expect(
 				existsSync(
@@ -203,7 +203,7 @@ describe("dev-render-satellite e2e", () => {
 			"utf8",
 		);
 		expect(nf1).not.toBe(nf4);
-		expect(nf1).toContain("Page not found");
+		expect(nf1).toContain("Not found site-1");
 	}, 300_000);
 
 	test("rerender is deterministic (same dist tree hash)", () => {

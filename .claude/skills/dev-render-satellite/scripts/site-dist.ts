@@ -16,6 +16,13 @@ import {
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
+import type { SiteType } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+import {
+	type ChromeJson,
+	SECTION_KINDS,
+	parseChromeJson,
+	sectionRoots,
+} from "../../_shared/libraries/chrome-copy";
 import { runBootstrap } from "../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs";
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
@@ -62,6 +69,7 @@ interface SitemapPage {
 	parent_url_path: string | null;
 	display_title: string;
 	depth: number;
+	noindex?: boolean;
 }
 
 interface SiteInputs {
@@ -75,6 +83,8 @@ interface SiteInputs {
 	pagesDir: string;
 	schemaPages: Record<string, { payload: unknown[] }>;
 	linkPlanClientLink: { url: string; text: string } | null;
+	siteType: SiteType;
+	chrome: ChromeJson;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -174,6 +184,16 @@ function loadSiteInputs(
 	const pages = sitemapRaw.pages;
 	if (!Array.isArray(pages) || pages.length === 0)
 		halt(siteId, "INPUT_MISSING", "sitemap.json has no pages");
+	const siteType = sitemapRaw.site_type;
+	if (typeof siteType !== "string" || !(siteType in SECTION_KINDS))
+		halt(siteId, "INPUT_MISSING", "sitemap.json has no valid site_type");
+	const chromePath = path.join(siteRoot, "04-content", "chrome.json");
+	if (!existsSync(chromePath))
+		halt(
+			siteId,
+			"CHROME_COPY_MISSING",
+			siteId + ": required input missing: " + chromePath,
+		);
 	const schemaPages = schema.pages;
 	if (!isRecord(schemaPages))
 		halt(siteId, "INPUT_MISSING", "schema.json has no pages map");
@@ -214,6 +234,13 @@ function loadSiteInputs(
 		}
 		return page as unknown as SitemapPage;
 	});
+	const chrome = parseChromeJson(
+		readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"),
+		siteId,
+		sectionRoots(sitemapPages, siteType as SiteType).map(
+			(root) => root.route,
+		),
+	);
 	return {
 		siteRoot,
 		distDir: path.join(siteRoot, "07-build", "dist"),
@@ -225,6 +252,8 @@ function loadSiteInputs(
 		pagesDir,
 		schemaPages: schemaPages as Record<string, { payload: unknown[] }>,
 		linkPlanClientLink: clientLink,
+		siteType: siteType as SiteType,
+		chrome,
 	};
 }
 
@@ -283,6 +312,7 @@ function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
 			parentUrlPath: route.parent_url_path,
 			bodyMarkdown: page.body,
 			schemaGraph: schemaEntry.payload,
+			noindex: route.noindex === true,
 		});
 	}
 	for (const urlPath of byPath.keys()) {
@@ -610,13 +640,23 @@ async function runPipeline(input: {
 		siteUrl: loaded.siteUrl,
 		businessName: String(loaded.persona.business_name ?? siteId),
 		clientLink: loaded.linkPlanClientLink,
-		nav: loaded.sitemapPages
-			.filter((page) => page.depth === 0)
-			.map((page) => ({
-				urlPath: page.url_path,
-				title: page.display_title,
-				depth: page.depth,
-			})),
+		nav: sectionRoots(loaded.sitemapPages, loaded.siteType).map(
+			(root) => ({
+				urlPath: root.route,
+				title: loaded.chrome.nav_labels[root.route] as string,
+				depth: 0,
+			}),
+		),
+		chrome: {
+			menuLabel: loaded.chrome.menu_label,
+			footerLine: loaded.chrome.footer_line,
+			strapline: loaded.chrome.strapline ?? null,
+			notFound: {
+				heading: loaded.chrome.not_found.heading,
+				body: loaded.chrome.not_found.body,
+				returnLink: loaded.chrome.not_found.return_link,
+			},
+		},
 		assignment,
 		assets: input.prepare
 			? {
@@ -700,7 +740,9 @@ async function runPipeline(input: {
 	writeFileSync(path.join(distDir, "404.html"), notFound.html);
 	rendered.push(notFound);
 
-	const urls = loaded.sitemapPages.map(
+	const urls = loaded.sitemapPages
+		.filter((page) => page.noindex !== true)
+		.map(
 		(page) =>
 			`  <url><loc>${escapeXml(canonicalLoc(loaded.siteUrl, page.url_path))}</loc></url>`,
 	);

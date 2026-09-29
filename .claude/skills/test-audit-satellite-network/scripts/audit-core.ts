@@ -31,6 +31,7 @@ import {
   type TextStyleEvidence
 } from './contrast-core';
 import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './network-near-similarity';
+import { checkChromeRepeat } from './chrome-repeat';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import {
   buildRecordPath,
@@ -618,6 +619,7 @@ async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object
   await verifyPayloadFreshness(payloadPaths, payloads);
   networkQAChecks(payloadPaths, payloads, config);
   assertUniquePhotoHashes(payloads);
+  checkChromeRepeat(payloadPaths, payloads);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
   const auditInputHash = sha256(stableJson({ payloads, config }));
@@ -1504,7 +1506,7 @@ function checkSitemapAndRobots(siteRoot: string): void {
   if (!robots.includes('User-agent') || !sitemap.includes('<urlset') || !sitemap.includes('<url>')) throw new AuditHalt('SITEMAP_OR_ROBOTS_INVALID', 'robots.txt or sitemap.xml');
 }
 
-function inferSiteRootFromPayloadPath(payloadPath: string): string {
+export function inferSiteRootFromPayloadPath(payloadPath: string): string {
   return dirname(dirname(resolve(payloadPath)));
 }
 

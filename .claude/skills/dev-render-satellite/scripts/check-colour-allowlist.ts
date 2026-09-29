@@ -760,6 +760,16 @@ function sampleHtml(): string {
 		businessName: "Colour Probe",
 		clientLink: null,
 		nav: [{ urlPath: "/", title: "Home", depth: 0 }],
+		chrome: {
+			menuLabel: "Menu",
+			footerLine: "Probe footer line.",
+			strapline: null,
+			notFound: {
+				heading: "Not found",
+				body: "Missing page.",
+				returnLink: "Home",
+			},
+		},
 		assignment: {
 			header_nav: "brand-left",
 			hero: "hero-lede",
@@ -787,6 +797,7 @@ function sampleHtml(): string {
 			"\n",
 		),
 		schemaGraph: [],
+		noindex: false,
 	};
 	const page = renderPage(ctx, source, new Map());
 	const nf = render404(ctx);

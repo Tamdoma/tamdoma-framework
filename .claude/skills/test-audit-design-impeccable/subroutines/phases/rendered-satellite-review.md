@@ -87,6 +87,7 @@ Findings map:
 | verdict | finding kind | fields |
 |---|---|---|
 | P2 fail | `assignment` | `slots`: the proposed module ids for the divergent slots on this site; `failure` names the peer, kind, region, and evidence |
+| P2 chrome-region fail where the evidence is a near-repeated `04-content/chrome.json` string | `chrome` | `field`: the field in `04-content/chrome.json` (`nav_labels:<route>`, `menu_label`, `not_found.heading`, `not_found.body`, `not_found.return_link`, `footer_line`, `strapline`); `failure` names the peer, kind, region, and evidence |
 | P1 fail caused by one variant module | `module_defect` | `slot`, `module`, `url_path`, `failure` |
 | P2 fail: site-level photo placement mix repeated across sites | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of a duplicated placement), `failure` (names the peer and evidence) |
 | any other P1 fail | `page_content` | `url_path`, `failure` |

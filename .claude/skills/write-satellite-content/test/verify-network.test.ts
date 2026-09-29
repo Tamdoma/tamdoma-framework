@@ -268,6 +268,42 @@ function writePersona(repo: RepoFixture, siteId: string): void {
   });
 }
 
+// Verify's chrome gate halts when an affected site has no chrome.json, so
+// every site with a weave manifest also gets a sitemap and a valid chrome
+// file. Both default to an info_or_blog site with a topic_hub root at
+// /topics plus the about utility root; tests overwrite the chrome file for
+// invalid cases.
+function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean }[]): void {
+  writeJson(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: siteType,
+    niche: 'fixture',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed-' + siteId,
+    pages: [
+      { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 },
+      ...roots.map((r) => ({ ...r, parent_url_path: '/', depth: 1 }))
+    ]
+  });
+}
+
+function writeChrome(repo: RepoFixture, siteId: string, overrides: Record<string, unknown> = {}): void {
+  writeJson(path.join(contentDir(repo, siteId), 'chrome.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: { '/topics': 'Topics', '/about': 'About' },
+    menu_label: 'Menu',
+    not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start' },
+    footer_line: 'Written locally.',
+    ...overrides
+  });
+}
+
+function writeChromeRaw(repo: RepoFixture, siteId: string, content: string): void {
+  writeFile(path.join(contentDir(repo, siteId), 'chrome.json'), content);
+}
+
 interface ManifestPageSpec {
   slug: string;
   kind: string;
@@ -278,6 +314,16 @@ interface ManifestPageSpec {
 }
 
 function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPageSpec[]): void {
+  const siteRoot = path.join(repo.artifact, siteId);
+  if (!fs.existsSync(path.join(siteRoot, '03-ia', 'sitemap.json'))) {
+    writeSitemap(repo, siteId, 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+    ]);
+  }
+  if (!fs.existsSync(path.join(contentDir(repo, siteId), 'chrome.json'))) {
+    writeChrome(repo, siteId);
+  }
   writeJson(path.join(contentDir(repo, siteId), 'weave-manifest.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -590,6 +636,11 @@ describe('verify-network', () => {
     writeProviders(repo);
     writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+    ]);
+    writeChrome(repo, 'site-1');
     const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
     writeFile(bodyPath, BODY);
     const refusal = {
@@ -1141,7 +1192,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     const body = 'Marta Voss writes here.\n\nservice notes follow.\n';
     writePage(repo, 'site-1', 'page-01', 'article', body);
     writeEvidence(repo, 'site-1', 'page-01');
@@ -1175,7 +1226,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
     writeEvidence(repo, 'site-1', 'page-01');
     // Stale manifest hash forces a finding without a prep brief, so the
@@ -1201,7 +1252,7 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1'], { 'site-1': facts });
     writeProviders(repo);
     writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
     writeBrief(repo, 'site-1', 'page-01', 'article');
@@ -1285,7 +1336,7 @@ describe('verify-network', () => {
     writeProviders(repo);
     writePersona(repo, 'site-1');
     writePersona(repo, 'site-2');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
     const disclaimer = 'This guide is written by one person with no outside staff.';
     const body = 'intro notes.\n\n' + disclaimer + '\n';
@@ -1540,8 +1591,86 @@ describe('verify-network', () => {
     expect(source).not.toContain(footerLiteral);
   });
 
-  test('AC7.6 the content-verify route row exists with the three repair kinds', () => {
+  test('AC7.6 the content-verify route row exists with the four repair kinds', () => {
     const source = fs.readFileSync(GATE_REPAIRS, 'utf8');
-    expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links']");
+    expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links', 'chrome']");
+  });
+
+  test('chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    fs.rmSync(path.join(contentDir(repo, 'site-1'), 'chrome.json'));
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code).toBe(1);
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    const log = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
+    expect(log).toContain('VERIFY_CHROME_MISSING: ' + path.join(contentDir(repo, 'site-1'), 'chrome.json'));
+  });
+
+  test('chrome gate: every invalid shape emits one site/chrome repair routed kind chrome with a full brief', () => {
+    const variants: { name: string; write: () => void; match: RegExp }[] = [];
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const chromeFile = path.join(contentDir(repo, 'site-1'), 'chrome.json');
+    const valid = fs.readFileSync(chromeFile, 'utf8');
+    const mutate = (patch: (doc: Record<string, unknown>) => void): void => {
+      const doc = JSON.parse(valid) as Record<string, unknown>;
+      patch(doc);
+      writeJson(chromeFile, doc);
+    };
+    variants.push(
+      { name: 'unparseable', write: () => writeChromeRaw(repo, 'site-1', '{ not json'), match: /site-1/ },
+      { name: 'shape', write: () => mutate((d) => { delete d.nav_labels; }), match: /site-1 - nav_labels/ },
+      { name: 'root without label', write: () => mutate((d) => { d.nav_labels = { '/about': 'About' }; }), match: /site-1 \/topics nav_labels:\/topics/ },
+      { name: 'label for non-root', write: () => mutate((d) => { (d.nav_labels as Record<string, string>)['/missing'] = 'Ghost'; }), match: /site-1 \/missing nav_labels:\/missing/ },
+      { name: 'label over 22 chars', write: () => mutate((d) => { (d.nav_labels as Record<string, string>)['/topics'] = 'x'.repeat(23); }), match: /site-1 \/topics nav_labels:\/topics: label over 22 chars/ },
+      { name: 'blank required field', write: () => mutate((d) => { d.footer_line = '   '; }), match: /site-1 - footer_line: blank/ }
+    );
+    const handoff = writeGateHandoff(repo);
+
+    for (const variant of variants) {
+      variant.write();
+      const r = runVerify(repo, handoff);
+      expect(r.code, variant.name + ' exit: ' + r.stderr).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      expect(repairs.length, variant.name + ': one bucket').toBe(1);
+      const entry = repairs[0];
+      expect(entry.unit_id).toBe('site-1/chrome');
+      expect(entry.kind).toBe('chrome');
+      expect(entry.unit_type).toBe('chrome');
+      expect(entry.path).toBe('site-1/04-content/chrome.json');
+      expect(entry.spec_path).toBe('seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/chrome.json');
+      expect(entry.evidence_path).toBe('seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/chrome.json');
+      const items = entry.items as string[];
+      expect(items.length).toBe(1);
+      expect(items[0], variant.name + ': item detail').toMatch(new RegExp('chrome_copy_invalid: .*' + variant.match.source));
+    }
+
+    const spec = path.join(repo.artifact, 'site-1', '04-content', 'briefs', 'repairs', 'chrome.json');
+    const brief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
+    expect(brief.site_id).toBe('site-1');
+    expect(brief.editorial_identity).toEqual(IDENTITY);
+    expect(brief.section_roots).toEqual([
+      { route: '/topics', kind: 'topic_hub', display_title: 'Topics' },
+      { route: '/about', kind: 'about', display_title: 'About' }
+    ]);
+    expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
   });
 });

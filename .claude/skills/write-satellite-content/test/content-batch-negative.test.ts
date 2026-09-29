@@ -84,6 +84,20 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
   });
 }
 
+// Shape-valid chrome.json for the verify chrome gate. The fixture sitemap
+// pages carry parent_url_path null, so sectionRoots is empty and nav_labels
+// must be too. Every string embeds the site id like chromeJsonFixture.
+function chromeJsonFor(siteId: string): Record<string, unknown> {
+  return {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: {},
+    menu_label: 'Menu ' + siteId,
+    not_found: { heading: 'Not found ' + siteId, body: 'Missing page copy for ' + siteId + '.', return_link: 'Return ' + siteId },
+    footer_line: 'Footer line for ' + siteId + '.'
+  };
+}
+
 function writeLedger(repo: RepoFixture, siteIds: string[]): void {
   writeJson(path.join(repo.control, 'ledger.json'), {
     _schema_version: '0.4.0',
@@ -170,6 +184,7 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     dilutor_count_range: { min: 0, max: 0 },
     pages: sitePages.map((p) => ({ slug: p.slug, dilutors: [] }))
   });
+  writeJson(path.join(root, '04-content/chrome.json'), chromeJsonFor(siteId));
 }
 
 function writePools(repo: RepoFixture): void {
