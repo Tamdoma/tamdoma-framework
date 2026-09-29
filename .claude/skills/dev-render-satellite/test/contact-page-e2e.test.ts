@@ -325,7 +325,7 @@ describe('contact page end-to-end', () => {
     expect(existsSync(join(net.artifactRoot, 'site-1', '01-persona/persona.json')), 'no persona may be written before the halt').toBe(false);
   });
 
-  test('a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at pool build', async () => {
+  test('a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at plan', async () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, NETWORK_ID_SHORT);
     await buildNetworkInputs(net);

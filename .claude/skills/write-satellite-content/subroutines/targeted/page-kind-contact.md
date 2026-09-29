@@ -9,8 +9,7 @@ Inputs to splice:
 - `persona_prompt_fragment`
 - `banned_word_prompt_fragment`
 - `page_kind_anatomy.contact.required_sections`: `invitation`, `form-instruction`, `response-note`
-- `page_kind_anatomy.contact.conditional_sections`: `nap-block`, `hours`, `map-placeholder` (real business facts only)
-- `page_kind_anatomy.contact.optional_sections`: `service-area-note`
+- `page_kind_anatomy.contact.optional_sections`: `nap-block`, `hours`, `map-placeholder`, `service-area-note`; `nap-block`, `hours`, and `map-placeholder` splice only when `entity_intake` holds real business facts
 - `body_link_host`: null
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `target_word_count_band`
@@ -20,7 +19,7 @@ Output structure depends on whether the site's `entity_intake` holds operator-su
 
 1. `invitation`: a short invitation voiced by `editorial_identity.voice`, consistent with `site_reason` and `topic_focus`.
 2. When `entity_intake` holds real business facts, also write `nap-block`, `hours`, and `map-placeholder`: `nap-block` uses only supplied contact details and omits unknown fields; `hours` uses supplied hours or says hours are provided by the site owner only if that exact fallback is in the input; `map-placeholder` is placeholder copy only and invents no address.
-3. `form-instruction`: explain that the page's form sends the message on to the site's owners; the writer never writes form HTML and never invents form fields.
+3. `form-instruction`: explain that the page carries a form the reader fills in; the writer never writes form HTML and never invents form fields.
 4. `response-note`: state that the submission is read on the site; promise no reply time and print no email, phone, or address.
 5. Optional `service-area-note`: include supplied service areas.
 
