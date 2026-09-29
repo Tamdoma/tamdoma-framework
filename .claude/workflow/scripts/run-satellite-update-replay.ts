@@ -1078,11 +1078,9 @@ function transformedFixtureConfig(): SatelliteNetworkConfig {
   for (const site of config.sites) {
     site.domain = { ...site.domain, mode: 'existing' };
   }
-  // B2b: quarter_length_days is the eligibility clock only; zeroing it keeps
-  // cycle 2+ eligible after cycle 1 stamps drip_last_run_ts (speed override).
-  if (config.drip_cadence !== undefined) {
-    (config.drip_cadence as { quarter_length_days?: number }).quarter_length_days = 0;
-  }
+  // Cadence eligibility is driven per-run by DRIP_CADENCE_FIXTURE_NOW (see
+  // runCadence); the quarter length stays at the fixture default (the schema
+  // requires an integer >= 1, so zeroing it is not an option).
   config.infrastructure = {
     ...(config.infrastructure ?? {}),
     cf_hosting_pool: [{
@@ -1628,8 +1626,8 @@ function seedNetworkConfigAlias(paths: ConsumerPaths): void {
 
 // Sites the cadence engine will classify 'full' and mark eligible right now:
 // live or handed_off, drip pending or active (run-drip-cadence classifySite +
-// resolveFullRunEligibility; quarter_length_days is 0 so every 'full' site is
-// eligible every run).
+// resolveFullRunEligibility). DRIP_CADENCE_FIXTURE_NOW advances one quarter per
+// cadence tag, so every 'full' site is eligible every run.
 function processedSiteIds(ctx: ReplayCtx): string[] {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   const ledger = readLedger(paths);
@@ -1667,6 +1665,12 @@ function ideaOutcome(entry: CycleSite, ideaId: string): { status: string; reason
 // /admin-satellite-publish-cadence session, assert the engine receipt via the
 // ledger, checkpoint after with the cadence compare, then run the receipt's
 // parent-entry command. Returns the opened cycle_id.
+export function cadenceNowFor(tag: string): string {
+  const base = Date.parse('2026-01-15T00:00:00.000Z');
+  const quarters = tag === 'cycle-1' || tag === 'live' ? 0 : tag === 'cycle-2' ? 1 : 2;
+  return new Date(base + quarters * 91 * 24 * 60 * 60 * 1000).toISOString();
+}
+
 async function runCadence(
   ctx: ReplayCtx,
   tag: string,
@@ -1686,7 +1690,14 @@ async function runCadence(
   seedCannedCycle(ctx, criterion, canned);
   const intended = processedSiteIds(ctx);
   const before = await checkpoint(ctx, 'before-' + tag + '-cadence', intended);
-  await launchSkill(ctx, CADENCE_SKILL, '');
+  const priorNow = process.env.DRIP_CADENCE_FIXTURE_NOW;
+  process.env.DRIP_CADENCE_FIXTURE_NOW = cadenceNowFor(tag);
+  try {
+    await launchSkill(ctx, CADENCE_SKILL, '');
+  } finally {
+    if (priorNow === undefined) delete process.env.DRIP_CADENCE_FIXTURE_NOW;
+    else process.env.DRIP_CADENCE_FIXTURE_NOW = priorNow;
+  }
   releaseLease(ctx);
   const after = await checkpoint(ctx, 'after-' + tag + '-cadence', intended);
   const violations = compareCheckpoints(before, after, 'cadence');

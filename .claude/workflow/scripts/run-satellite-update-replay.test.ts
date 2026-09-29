@@ -263,6 +263,7 @@ import {
   CRITERION_EVIDENCE,
   FINAL_CRITERIA,
   ReplayFailure,
+  cadenceNowFor,
   finalReceiptRows,
   liveHosting,
   liveNetworkConfig,
@@ -381,6 +382,15 @@ describe('refreshed page contract', () => {
     expect(criterionOf(() => refreshedPageContract('h.example', pages, pages))).toBe('AC9');
     const onlyEntity = [{ route: '/', html: '<p>Pipes &amp; drains were refreshed today.</p>' }];
     expect(criterionOf(() => refreshedPageContract('h.example', pages, onlyEntity))).toBe('AC9');
+  });
+});
+
+describe('cadence clock', () => {
+  test('advances one quarter per cycle tag', () => {
+    expect(cadenceNowFor('cycle-1')).toBe('2026-01-15T00:00:00.000Z');
+    expect(cadenceNowFor('live')).toBe('2026-01-15T00:00:00.000Z');
+    expect(cadenceNowFor('cycle-2')).toBe('2026-04-16T00:00:00.000Z');
+    expect(cadenceNowFor('cycle-3')).toBe('2026-07-16T00:00:00.000Z');
   });
 });
 
