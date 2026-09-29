@@ -23,5 +23,3 @@ See [Using Gray Water for Irrigation - Cooperative Extension](https://extension.
 See [Homeowners Information](https://www.env.nm.gov/septic/information-for-homeowners/) for guidance 2.
 
 See [AN ARIZONA GUIDE TO WATER QUALITy AND USES](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf) for guidance 3.
-
-<footer><a href="https://cottonwood-plumbing.example/">How do I replace a kitchen sink sprayer?</a></footer>

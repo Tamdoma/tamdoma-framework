@@ -24,4 +24,6 @@ See [NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF](htt
 
 See [2021 International Plumbing Code (IPC)](https://codes.iccsafe.org/content/IPC2021P3) for guidance 3.
 
-See [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/).
+See Cottonwood Plumbing & Drain.
+
+

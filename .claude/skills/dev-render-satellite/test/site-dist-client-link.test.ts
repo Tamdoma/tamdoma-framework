@@ -51,10 +51,69 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 					display_title: "Home",
 					depth: 0,
 				},
+				{
+					url_path: "/contact",
+					slug: "contact",
+					page_kind: "contact",
+					parent_url_path: null,
+					display_title: "Contact",
+					depth: 0,
+				},
+				{
+					url_path: "/contact/thank-you",
+					slug: "thank-you",
+					page_kind: "thank_you",
+					parent_url_path: "/contact",
+					display_title: "Thank You",
+					depth: 1,
+				},
 			],
 		}),
 	);
-	put("02-schema/schema.json", JSON.stringify({ pages: { home: { payload: [] } } }));
+	put(
+		"02-schema/schema.json",
+		JSON.stringify({
+			pages: { home: { payload: [] }, contact: { payload: [] }, "thank-you": { payload: [] } },
+		}),
+	);
+	put(
+		"04-content/briefs/contact.json",
+		JSON.stringify({
+			slug: "contact",
+			page_kind: "contact",
+			contact_pair: { field_profile: "minimal", layout: "stacked" },
+		}),
+	);
+	put(
+		"04-content/pages/contact.md",
+		[
+			"---",
+			"slug: contact",
+			"kind: contact",
+			"url_path: /contact",
+			"title: Contact Probe Co",
+			"meta_description: Contact page.",
+			"---",
+			"",
+			"Reach the probe team.",
+			"",
+		].join("\n"),
+	);
+	put(
+		"04-content/pages/thank-you.md",
+		[
+			"---",
+			"slug: thank-you",
+			"kind: thank_you",
+			"url_path: /contact/thank-you",
+			"title: Thank You",
+			"meta_description: Thank you.",
+			"---",
+			"",
+			"Thanks for reaching out.",
+			"",
+		].join("\n"),
+	);
 	put(
 		"04-content/pages/home.md",
 		[

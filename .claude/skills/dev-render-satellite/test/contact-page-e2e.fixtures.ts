@@ -45,7 +45,11 @@ export function sessionBody(scope: string, brief: BriefDoc, opts: { methodology?
     'each ' + scope + ' section keeps the advice short and plain.',
     opts.methodology === true ? METHODOLOGY : null,
     'call a licensed plumber when the ' + scope + ' job touches gas or mains.',
-    brief.client_link.position === 'body' ? 'the full ' + scope + ' write-up lives at [[BODY_LINK_HOST]] for reference.' : null,
+    brief.client_link?.position === 'body'
+      ? (brief.slug === brief.planned_topn_slug
+          ? '## ranked-list\n\n1. [[BODY_LINK_HOST]]'
+          : 'the full ' + scope + ' write-up lives at [[BODY_LINK_HOST]] for reference.')
+      : null,
     brief.dilutors.map((d) => 'see ' + scope + ' notes at [' + dilutorAnchor(d.title) + '](' + d.url + ').').join(' ') || null
   ].filter((line): line is string => line !== null);
   return paragraphs.join('\n\n') + '\n';

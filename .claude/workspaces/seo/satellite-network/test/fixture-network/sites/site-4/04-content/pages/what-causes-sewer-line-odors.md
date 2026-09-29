@@ -23,5 +23,3 @@ See [Water Heater Ratings & Reliability - Consumer Reports](https://www.consumer
 See [Wastewater Newsroom | Pima County, AZ](https://www.pima.gov/2887/Wastewater-Newsroom) for guidance 2.
 
 See [Backflow Prevention City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention) for guidance 3.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

@@ -22,4 +22,4 @@ See [DOE Finalizes Efficiency Standards for Water Heaters to Save Americans Over
 
 See [Less Grass Mow Money! Tucson’s New Commercial & Multifamily Customer Incentives - Water Use It Wisely](https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/) for guidance 2.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+Hire Cottonwood Plumbing & Drain for licensed work nearby.

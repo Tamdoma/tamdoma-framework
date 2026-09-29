@@ -41,7 +41,8 @@ const SOURCE: PageSource = {
   parentUrlPath: '/services',
   bodyMarkdown: 'Body copy for the geometry fixture page.\n',
   schemaGraph: [],
-  noindex: false
+  noindex: false,
+  contactForm: null
 };
 
 const TITLE_BY_PATH = new Map<string, string>([
@@ -56,6 +57,7 @@ function fixtureCtx(overrides: Partial<PageContext['assignment']>): PageContext 
     siteUrl: 'https://geo.example',
     businessName: 'Geometry Fixtures',
     clientLink: null,
+    contactUrlPath: '/contact',
     nav: [
       { urlPath: '/', title: 'Home', depth: 0 },
       { urlPath: '/services', title: 'Services', depth: 0 },

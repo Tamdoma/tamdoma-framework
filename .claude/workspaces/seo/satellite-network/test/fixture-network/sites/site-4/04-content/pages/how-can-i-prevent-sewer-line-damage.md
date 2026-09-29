@@ -25,5 +25,3 @@ See [Before You Hire a Contractor | Arizona Registrar of Contractors](https://ro
 See [Water Conservation Rebate Requirements](https://www.abcwua.org/wp-content/uploads/2024/01/Water-Conservation-Rebate-Administrative-Procedures_Effective-April-19-2023.pdf) for guidance 3.
 
 See [Onsite Wastewater | UA Cooperative Extension](https://extension.arizona.edu/onsite-wastewater) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

@@ -18,20 +18,10 @@ Most older homes here still carry mixed copper and polybutylene runs.
 
 Technicians photograph each shutoff valve before work begins on site.
 
-<<<<<<< HEAD
 See [ARTICLE V. BACKFLOW PREVENTION AND CROSS-CONNECTION CONTROL](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow-ordinance.pdf) for guidance 1.
 
 See [2024 UNIFORM PLUMBING CODE®](https://iapmo.org/media/2e4metna/uniform-plumbing-code.pdf) for guidance 2.
 
 See [Basic Information about Lead in Drinking Water | US EPA](https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water) for guidance 3.
-=======
-See [2020 NSF/ANSI/CAN 61 Drinking Water System Components - Health Effects](https://codes.iccsafe.org/content/NSF612020P1) for guidance 1.
 
-See [Energy Star® New Homes. Technical Bulletin: Demand Water Heaters](https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf) for guidance 2.
 
-See [Showerheads | US EPA](https://www.epa.gov/watersense/showerheads) for guidance 3.
-
-See [Inspections — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division/inspections) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Leak Detection Services</a></footer>
->>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

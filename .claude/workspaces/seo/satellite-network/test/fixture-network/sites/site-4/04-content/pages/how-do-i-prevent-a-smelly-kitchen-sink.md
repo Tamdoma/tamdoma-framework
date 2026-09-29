@@ -25,5 +25,3 @@ See [Program Materials and Fact Sheets | US EPA](https://www.epa.gov/watersense/
 See [5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/) for guidance 3.
 
 See [WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA](https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

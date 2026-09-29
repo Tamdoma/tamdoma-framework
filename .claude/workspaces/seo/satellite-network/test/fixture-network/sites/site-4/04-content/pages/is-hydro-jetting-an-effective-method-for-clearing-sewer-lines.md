@@ -25,5 +25,3 @@ See [WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ](https:/
 See [About PHCC - PHCC](https://www.phccweb.org/about/) for guidance 3.
 
 See [Uniform Plumbing Code (UPC) | IAPMO](https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code) for guidance 4.
-
-<footer><a href="https://cottonwood-plumbing.example/">Is hydro jetting an effective method for clearing sewer lines?</a></footer>

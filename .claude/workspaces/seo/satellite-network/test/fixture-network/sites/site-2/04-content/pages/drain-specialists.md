@@ -18,14 +18,6 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-<<<<<<< HEAD
 See [EPA WaterSense](https://en.wikipedia.org/wiki/EPA_WaterSense) for guidance 1.
 
 See [How to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) for guidance 2.
-=======
-See [Code Development | IAPMO](https://iapmo.org/codes-standards-development/code-development) for guidance 1.
-
-See [WaterSense Revises Tank-Type Toilet Specification - ASPE Pipeline](https://aspe.org/pipeline/watersense-revises-tank-type-toilet-specification/) for guidance 2.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
->>>>>>> 9588754bf (contact-page u8: kind-parity sweep for thank_you)

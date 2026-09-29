@@ -21,5 +21,3 @@ Most older homes here still carry mixed copper and polybutylene runs.
 See [Hack your water bill: 6 valuable Tucson Water rebates | tucson life | tucson.com](https://thisistucson.com/tucsonlife/hack-your-water-bill-6-valuable-tucson-water-rebates/article_dbe066ee-5e75-11e6-b2e4-c75dee3ef0fd.html) for guidance 1.
 
 See [PHCC Home - PHCC](https://www.phccweb.org/) for guidance 2.
-
-<footer><a href="https://cottonwood-plumbing.example/">Drain and Sewer</a></footer>

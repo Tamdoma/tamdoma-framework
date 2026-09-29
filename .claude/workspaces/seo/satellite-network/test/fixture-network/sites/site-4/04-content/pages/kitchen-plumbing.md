@@ -23,5 +23,3 @@ See [How To Fix a Leaking Toilet](https://www.thisoldhouse.com/bathrooms/2101786
 See [PREFACE - 2021 INTERNATIONAL PLUMBING CODE (IPC)](https://codes.iccsafe.org/content/IPC2021P1/preface) for guidance 2.
 
 See [Onsite Wastewater | UA Cooperative Extension](https://extension.arizona.edu/programs/onsite-wastewater) for guidance 3.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

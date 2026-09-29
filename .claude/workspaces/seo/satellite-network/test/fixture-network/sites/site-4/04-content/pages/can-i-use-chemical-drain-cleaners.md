@@ -23,5 +23,3 @@ See [11 Winter 2009 Gray Water: Too Precious to Waste](https://cales.arizona.edu
 See [Which type of water heater is right for you? - Consumer Reports](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) for guidance 2.
 
 See [Development Services | Pima County, AZ](https://www.pima.gov/970/Development-Services) for guidance 3.
-
-<footer><a href="https://cottonwood-plumbing.example/">Can I use chemical drain cleaners?</a></footer>

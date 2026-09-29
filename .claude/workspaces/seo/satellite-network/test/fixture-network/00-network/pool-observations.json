@@ -10614,6 +10614,16 @@
       "route_key": "local_expert",
       "source_url": "https://www.familyhandyman.com/project/water-heater-installation/",
       "observed_at": "2026-09-28"
+    },
+    {
+      "subject": "water heater selection hub",
+      "title": "Water Heater Hub 0",
+      "slug": "water-heaters-hub-extra-0",
+      "group": "Water Heaters",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://www.bobvila.com/category/plumbing/",
+      "observed_at": "2026-09-28"
     }
   ],
   "citations": [
