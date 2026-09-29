@@ -50,8 +50,8 @@ import { buildBannedWordFragment } from './banned-word-fragment';
 import {
   assertCanonicalPageKind,
   bodyLinks,
+  buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
-  extractPageSubjectEntities,
   loadProvidersDossier,
   normalizeSuppliedFacts,
   pageBodySha256,
@@ -712,7 +712,7 @@ function briefJson(
     ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
-    proper_noun_allowlist: [...new Set([...inputs.allowlist, ...extractPageSubjectEntities(fields.title, sitemapPage ?? {})])].sort((left, right) => right.length - left.length),
+    proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}),
     banned_tokens: inputs.bannedTokens,
     provider_context: inputs.geography,
     client_url: inputs.clientUrl,
