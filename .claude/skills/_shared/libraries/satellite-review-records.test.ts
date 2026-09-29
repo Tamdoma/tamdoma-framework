@@ -185,6 +185,8 @@ test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with an empty
   const failure = await halt(parseSiteReview(siteRoot));
   expect(failure?.code).toBe("SITE_REVIEW_INVALID");
   expect(failure?.field).toBe("findings[0].photos_path");
+});
+
 test("writeSiteReview and parseSiteReview roundtrip a chrome finding", async () => {
   const siteRoot = makeSite();
   const withChrome: SiteReview = {

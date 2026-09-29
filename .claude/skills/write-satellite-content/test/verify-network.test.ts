@@ -1192,7 +1192,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     const body = 'Marta Voss writes here.\n\nservice notes follow.\n';
     writePage(repo, 'site-1', 'page-01', 'article', body);
     writeEvidence(repo, 'site-1', 'page-01');
@@ -1226,7 +1226,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
     writeEvidence(repo, 'site-1', 'page-01');
     // Stale manifest hash forces a finding without a prep brief, so the
@@ -1252,7 +1252,7 @@ describe('verify-network', () => {
     writeConfig(repo, ['site-1'], { 'site-1': facts });
     writeProviders(repo);
     writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
     writeBrief(repo, 'site-1', 'page-01', 'article');
@@ -1336,7 +1336,7 @@ describe('verify-network', () => {
     writeProviders(repo);
     writePersona(repo, 'site-1');
     writePersona(repo, 'site-2');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
     const disclaimer = 'This guide is written by one person with no outside staff.';
     const body = 'intro notes.\n\n' + disclaimer + '\n';
@@ -1604,6 +1604,7 @@ describe('verify-network', () => {
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     fs.rmSync(path.join(contentDir(repo, 'site-1'), 'chrome.json'));
     const handoff = writeGateHandoff(repo);
@@ -1625,6 +1626,7 @@ describe('verify-network', () => {
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     const chromeFile = path.join(contentDir(repo, 'site-1'), 'chrome.json');
     const valid = fs.readFileSync(chromeFile, 'utf8');

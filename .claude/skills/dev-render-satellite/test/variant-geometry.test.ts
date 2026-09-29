@@ -40,7 +40,8 @@ const SOURCE: PageSource = {
   depth: 2,
   parentUrlPath: '/services',
   bodyMarkdown: 'Body copy for the geometry fixture page.\n',
-  schemaGraph: []
+  schemaGraph: [],
+  noindex: false
 };
 
 const TITLE_BY_PATH = new Map<string, string>([
@@ -61,6 +62,12 @@ function fixtureCtx(overrides: Partial<PageContext['assignment']>): PageContext 
       { urlPath: '/about', title: 'About', depth: 0 },
       { urlPath: '/contact', title: 'Contact', depth: 0 }
     ],
+    chrome: {
+      menuLabel: 'Menu',
+      footerLine: 'Fixture footer line.',
+      strapline: null,
+      notFound: { heading: 'Not found', body: 'Missing page.', returnLink: 'Home' }
+    },
     assignment: {
       header_nav: 'brand-left',
       hero: 'hero-lede',

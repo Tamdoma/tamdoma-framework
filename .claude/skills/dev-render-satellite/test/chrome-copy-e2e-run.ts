@@ -152,7 +152,7 @@ function pageBody(siteId: string, page: SitemapPage, withBodyCta: boolean): stri
         : "this " + w0 + " page keeps " + sent + " guidance short and practical.";
   const paras = [
     "the " + w0 + " notes cover routine " + sent + " upkeep for homes that need a steady hand. " + kindNote,
-    "every " + w0 + " visit ends with a " + w1 + " checklist and plain next steps. small " + sent + " fixes stay ahead of the bigger " + w1 + " repairs.",
+    "every " + w0 + " visit ends with a " + w1 + " checklist and plain " + sent + " next steps. small " + sent + " fixes stay ahead of the bigger " + w1 + " repairs.",
     "the " + w1 + " reminders stay brief so " + sent + " readers can act fast.",
   ];
   if (withBodyCta) {
@@ -166,25 +166,24 @@ function writePage(siteId: string, page: SitemapPage, withBodyCta: boolean): { b
   const title = page.display_title ?? page.slug.split("-").join(" ");
   const meta = (SENTINEL[siteId] + " guide to " + page.slug.replace(/-/g, " ") + ".").slice(0, 170);
   const body = pageBody(siteId, page, withBodyCta);
-  const footer = withBodyCta ? "" : "<footer><a href=\"" + clientUrl + "\">" + dossier.client.name + "</a></footer>";
   const raw = "---\n" +
     "slug: " + page.slug + "\n" +
     "kind: " + page.page_kind + "\n" +
     "url_path: " + page.url_path + "\n" +
     "title: " + JSON.stringify(title) + "\n" +
     "meta_description: " + JSON.stringify(meta) + "\n" +
-    "---\n\n" + body + footer + "\n";
+    "---\n\n" + body + "\n";
   const file = join(siteRoot(siteId), "04-content", "pages", page.slug + ".md");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, raw);
   const parsed = parseMarkdownDocument(raw);
   const bodyHash = sha256(parsed.body);
-  const judgments = [
-    { anchor_text: dossier.client.name, target_url: clientUrl, verdict: "YES", rationale: "client link fits this page", session_id: "e2e-session", tool_use_id: "e2e-tool" },
-  ];
-  const links = [
-    { kind: "client", anchor_text: dossier.client.name, anchor_type: "branded", target_url: clientUrl, position: withBodyCta ? "body" : "footer" },
-  ];
+  const judgments = withBodyCta
+    ? [{ anchor_text: dossier.client.name, target_url: clientUrl, verdict: "YES", rationale: "client link fits this page", session_id: "e2e-session", tool_use_id: "e2e-tool" }]
+    : [];
+  const links = withBodyCta
+    ? [{ kind: "client", anchor_text: dossier.client.name, anchor_type: "branded", target_url: clientUrl, position: "body" }]
+    : [];
   const evidence = {
     slug: page.slug,
     meta_description: meta,
@@ -245,6 +244,9 @@ for (const siteId of SITES) {
   });
   const planPath = join(contentDir, "link-plan.json");
   const plan = readJson<Record<string, unknown>>(planPath);
+  // Footer placement: the renderer owns the client link, so no authored
+  // client-domain link may appear in any page body (D10 authored checks).
+  plan.site_placement = "footer";
   plan.pages = planPages;
   writeJson(planPath, plan);
 }
@@ -284,7 +286,7 @@ for (const siteId of SITES) {
   writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
-    renderer_version: "1.2.0",
+    renderer_version: "1.3.0",
     source: "fixture",
     slots: { header_nav: "brand-left", hero: "hero-lede", hierarchy: "standard", columns: "single", footer: "single-line" },
   });
