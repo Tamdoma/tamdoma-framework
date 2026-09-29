@@ -45,7 +45,8 @@
         "tokens": { "type": "string" },
         "images": { "type": "string" },
         "variant_assignment": { "type": "string" },
-        "chrome": { "type": "string" }
+        "chrome": { "type": "string" },
+        "chrome_plan": { "type": "string" }
       }
     },
     "built_at": { "type": "string", "format": "date-time" }
