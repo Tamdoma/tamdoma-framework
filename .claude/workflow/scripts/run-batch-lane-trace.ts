@@ -1,7 +1,7 @@
 /**
  * RUN BATCH LANE TRACE - proves the D2-D6 batch-lane flow end-to-end on a
  * fresh consumer: real write-content prep -> batch-lane create -> 5-slot
- * parallel write-batch execution -> write-content finalize -> clean gate ->
+ * sequential write-batch execution -> write-content finalize -> clean gate ->
  * scripted mutation -> failing gate -> batch-lane repair -> 1-slot repair
  * dispatch -> rerun clean gate. Emits TraceReceipt<BatchLaneTraceExtension>
  * consumed by check-batch-lane-trace.ts --receipt.
@@ -417,21 +417,40 @@ function baseHandoff(over: Record<string, unknown>): Record<string, unknown> {
 
 interface DispatchRecord { skill: string; handoff_path: string }
 
-// Declared slot skill frontmatter supplies pinned_tier, so the checker compares
-// transcripts against the declared pin rather than hook-observed values.
-function readPinnedTier(consumer: string): { model: string; effort: string; source: string } {
-  const file = path.join(consumer, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md');
-  if (!fs.existsSync(file)) fail('missing slot skill for pinned tier: ' + file);
+// Declared pins come from the consumer's SKILL.md frontmatter, so the checker
+// compares transcripts against committed skill files rather than hook-observed
+// values: direct dispatches pin to their own skill, slot dispatches pin to the
+// worker named in the handoff (write-batch).
+const DECLARED_PIN_SKILLS = ['write-content', 'write-batch'];
+
+function readSkillPin(consumer: string, skill: string): { model: string; effort: string; source: string } {
+  const file = path.join(consumer, '.claude', 'skills', skill, 'SKILL.md');
+  if (!fs.existsSync(file)) fail('missing skill for declared pin: ' + file);
   const lines = fs.readFileSync(file, 'utf8').split('\n');
   const end = lines.findIndex((line, i) => i > 0 && line === '---');
   const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
   const valueOf = (key: string): string => {
     const line = head.find((l) => l.startsWith(key + ':'));
     const value = line?.slice(key.length + 1).trim();
-    if (!value) fail('slot frontmatter missing ' + key + ': ' + file);
+    if (!value) fail('skill frontmatter missing ' + key + ': ' + file);
     return value;
   };
   return { model: valueOf('model'), effort: valueOf('effort'), source: file };
+}
+
+function readDeclaredPins(consumer: string): Record<string, { model: string; effort: string; source: string }> {
+  const pins: Record<string, { model: string; effort: string; source: string }> = {};
+  for (const skill of DECLARED_PIN_SKILLS) {
+    pins[skill] = readSkillPin(consumer, skill);
+  }
+  return pins;
+}
+
+// The session lease survives its owning session, so each subsequent
+// orchestration session needs an explicit release before it can dispatch.
+function releaseSessionLease(consumer: string): void {
+  const out = runBun(['.claude/workflow/scripts/release-session-lease.ts'], consumer).trim();
+  console.log('[run-batch-lane-trace] ' + out);
 }
 
 function findDispatch(record: SessionRecord, predicate: (d: DispatchRecord) => boolean, label: string) {
@@ -554,18 +573,22 @@ async function main(): Promise<void> {
     return { batch_id: batchId, handoff_path: absPath, handoff_rel: repoRel(consumer, absPath), unit_ids: unitIds, slot: '', log_path: logPath };
   });
 
-  // --- Sessions 2-6: execution (5 concurrent single-slot sessions) --------
-  // claude -p serializes in-session Skill calls (each forked receipt resolves
-  // after the worker finishes), so genuine overlap needs one process per slot.
-  seedHookState(consumer);
-  const slotSessions = await Promise.all(batches.map((batch, i) =>
-    launchSkillSession({
+  // --- Sessions 2-6: execution (5 sequential single-slot sessions) --------
+  // One slot session runs per batch; the session lease survives its owner, so
+  // each session releases it before dispatching. Overlap is still recorded
+  // from dispatch/stop timestamps but is no longer required.
+  const slotSessions: SessionRecord[] = [];
+  for (const [i, batch] of batches.entries()) {
+    seedHookState(consumer);
+    releaseSessionLease(consumer);
+    const session = await launchSkillSession({
       consumer,
       prompt: 'Invoke the Skill tool with skill "meta-batch-slot-' + (i + 1) + '" and args "' + batch.handoff_rel + '". Then stop.',
       model: MODEL,
       effort: EFFORT,
-    })
-  ));
+    });
+    slotSessions.push(session);
+  }
   sessions.push(...slotSessions);
 
   const slotEvents = batches.map((batch, i) => {
@@ -599,6 +622,7 @@ async function main(): Promise<void> {
     },
   }));
   seedHookState(consumer);
+  releaseSessionLease(consumer);
   const finalize = await launchSkillSession({
     consumer,
     prompt: 'Invoke the Skill tool with skill "write-content" and args "' + finHandoffRel + '". Then stop.',
@@ -721,6 +745,7 @@ async function main(): Promise<void> {
 
   // --- Session 8: repair dispatch -------------------------------------------
   seedHookState(consumer);
+  releaseSessionLease(consumer);
   const repairSession = await launchSkillSession({
     consumer,
     prompt: 'Invoke the Skill tool with skill "meta-batch-slot-1" and args "' + repairHandoffRel + '". Then stop.',
@@ -770,7 +795,7 @@ async function main(): Promise<void> {
     batches: batches.map((b) => ({ batch_id: b.batch_id, handoff_path: b.handoff_path, unit_ids: b.unit_ids, slot: b.slot })),
     slot_events: slotEvents,
     overlap,
-    pinned_tier: readPinnedTier(consumer),
+    declared_pins: readDeclaredPins(consumer),
     mutation,
     repair_handoff_path: repairHandoffAbs,
     artifact_sha256: artifactSha256,
