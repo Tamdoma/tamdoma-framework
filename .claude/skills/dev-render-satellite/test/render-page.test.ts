@@ -250,8 +250,9 @@ describe('form button contrast and two-col stacking', () => {
     );
     expect(page.html).toContain('<button class="text-role-body" type="submit">Send</button>');
     // SATELLITE_COLOUR_PAIRS row: { state: 'rest', use: 'button', foreground: 'brand.onAccent', background: 'brand.accent', min: 4.5 }.
-    expect(stylesheet).toContain('button { background: var(--brand-light-accent); color: var(--brand-light-on-accent);');
-    expect(stylesheet).toContain('button:hover { background: var(--brand-light-accent-hover); }');
+    // Scoped past .text-role-body (0,1,0): bare `button` loses the color cascade.
+    expect(stylesheet).toContain('button.text-role-body { background: var(--brand-light-accent); color: var(--brand-light-on-accent);');
+    expect(stylesheet).toContain('button.text-role-body:hover { background: var(--brand-light-accent-hover); }');
     for (const scheme of ['light', 'dark'] as const) {
       const palette = tokens.schemes[scheme];
       const ratio = contrastRatio(palette.brand.onAccent, palette.brand.accent);
