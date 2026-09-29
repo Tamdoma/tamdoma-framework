@@ -65,8 +65,9 @@ Before writing the handoff JSON, verify every path-backed input against its mani
 
 - Verify ordinary `type: path` inputs against the actual filesystem.
 - For `path_class: workspace-artifact-root`, verify path security and require the path to equal or descend from the active named workspace's `<workspace>/` artifact root. The target may not exist yet. A missing active workspace or `global` is invalid.
+- For `path_class: write-destination`, verify path security only. The destination may not exist yet and carries no workspace placement requirement.
 - Verify every `source: deliverable` input against the deliverable path on disk.
-- Record every verified path-backed or deliverable-backed input key in `verified_inputs`, including workspace artifact roots.
+- Record every verified path-backed or deliverable-backed input key in `verified_inputs`, including workspace artifact roots and write destinations.
 
 ### Step 4: Skill-Lane Gates
 
