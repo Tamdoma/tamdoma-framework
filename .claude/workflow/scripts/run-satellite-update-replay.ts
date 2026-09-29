@@ -1,0 +1,1663 @@
+#!/usr/bin/env bun
+/**
+ * RUN SATELLITE UPDATE REPLAY - drives the update loop end to end on the
+ * disposable consumer from live-replay's shared module: consumer setup, one
+ * offline Cloudflare seam, the fixture network seeded with every domain mode
+ * 'existing', the satellite-network-v2 first build entry-to-live (human gate
+ * via the real approve script, adoption via dev-cf-domain-purchase, snapshot
+ * publish via dev-cf-pages-deploy, no cycle entry closed), one site marked
+ * handed off, then the cadence/update-cycle stages added by later units.
+ *
+ * Usage:
+ *   bun run-satellite-update-replay.ts [--evidence-dir <dir>]
+ *   bun run-satellite-update-replay.ts --from-stage <name> [--evidence-dir <dir>]
+ *   bun run-satellite-update-replay.ts [--hosting-config <path> --hosting-label <label> --hostname <zone>]   (stored for the live step; offline stages ignore them)
+ *   bun run-satellite-update-replay.ts --help
+ *
+ * Default evidence dir: .temp/satellite-update-replay/<committed HEAD>.
+ * --from-stage resumes a failed run from that stage against the persisted
+ * run state; an unknown name exits non-zero naming AC10. Any failed check
+ * exits non-zero naming its criterion (AC1..AC11); the receipt at
+ * <evidence>/receipt.json carries gate_authorization plus one row per
+ * checked criterion.
+ *
+ * Seam coverage: sessions cannot inherit BUN_OPTIONS (the claude CLI is a
+ * bun-compiled binary and would preload the trap into itself), so in
+ * addition to seam bin_dir first on PATH the setup stage writes a "bun"
+ * shim into that same bin_dir. Every PATH-resolved bun spawn inside a
+ * worker session then runs with the trap preload and the seam preload,
+ * which is the only way session-spawned scripts reach the seam (the N1
+ * escape route).
+ */
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { execFileSync } from 'child_process';
+import {
+  launchSkillSession,
+  type GateRecord,
+  type SessionRecord,
+  type SkillLaunch,
+} from './lib/session-trace';
+import {
+  createReplayConsumer,
+  seedFixtureNetwork,
+  readTrapHits,
+  DirtyWorktreeError,
+  type ReplayConsumer,
+} from './lib/satellite-replay-consumer';
+import {
+  installOfflineCloudflare,
+  readOfflineCalls,
+  type OfflineCloudflare,
+  type OfflineControls,
+  type OfflineWorld,
+} from '../../skills/dev-cf-pages-deploy/test/offline-cloudflare/index';
+import { treeHash, listFiles } from '../../skills/_shared/libraries/tree-hash';
+import { stableJsonForHash } from '../../hooks/infrastructure/hash-canonical';
+import type { CycleSite, UpdateCycle } from '../../workspaces/seo/satellite-network/lib/update-cycle';
+import type { NetworkLedger, SatelliteNetworkConfig, SiteLedger } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
+import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+
+// ---------------------------------------------------------------------------
+// Binding shapes
+// ---------------------------------------------------------------------------
+
+export interface CriterionRow { criterion: string; evidence: string }
+
+export interface ReplayReceipt {
+  gate_authorization: { kind: 'operator_launched_test_run'; started_at: string; revision: string };
+  criteria: CriterionRow[];
+  status?: 'complete' | 'failed';
+  failure?: { criterion: string; stage: string; detail: string };
+}
+
+// Design "Checkpoints": the JSON file's exact shape. tree_hash /
+// ledger_entry_sha256 / cycle_entry are null when the site root or its
+// ledger row does not exist yet (pre-first-build checkpoints).
+export interface CheckpointSite {
+  site_id: string;
+  tree_hash: string | null;             // site root excluding 09-maintenance/
+  maintenance: Record<string, string>;  // relpath -> sha256 under 09-maintenance/
+  ledger_entry_sha256: string | null;
+  cycle_entry: CycleSite | null;        // entry in the newest cycle containing the site
+}
+
+export interface Checkpoint {
+  label: string;
+  intended_sites: string[];   // cadence: processed sites; else affectedSites read before the operation
+  sites: CheckpointSite[];
+}
+
+export interface SiteDetail {
+  ledger_entry: SiteLedger | null;
+  cycle_id: string | null;
+}
+
+// checkpoint() returns this richer record for comparison; only the
+// checkpoint member is written to disk (the replay never writes producer
+// artifacts; evidence-dir JSON is the replay's own output).
+export interface CheckpointRun {
+  checkpoint: Checkpoint;
+  detail: Map<string, SiteDetail>;
+  cycle_ids: string[];
+}
+
+export type CompareKind = 'operation' | 'cadence';
+
+interface RunState {
+  consumer: ReplayConsumer;
+  network_id: string | null;
+  config_path: string | null;
+  seam_root: string;
+  hosting: { config: string | null; label: string | null; hostname: string | null };
+}
+
+export interface ReplayCtx {
+  consumer: ReplayConsumer;
+  seam: OfflineCloudflare;
+  evidenceDir: string;
+  receipt: ReplayReceipt;
+  networkId: string;
+  configPath: string;
+  hosting: { config: string | null; label: string | null; hostname: string | null };
+  sessions: SessionRecord[];
+  gates: GateRecord[];
+}
+
+interface Stage { name: string; run(ctx: ReplayCtx): Promise<void> }
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const BLUEPRINT = 'satellite-network-v2';
+const WORKSPACE = 'seo';
+const MAINTENANCE_DIR = '09-maintenance';
+const ADVANCE_PHASE = '.claude/workflow/scripts/advance-phase.ts';
+const ENTER_BLUEPRINT = '.claude/workflow/scripts/enter-blueprint.ts';
+const INIT_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/init.ts';
+const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts';
+const PREP_SKILL = 'write-satellite-content';
+const BANNED_TOKEN_REL = '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json';
+const UNIVERSAL_BANS_REL = '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json';
+const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
+const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
+const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
+const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
+const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
+const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
+const APPROVE_GATE = '.claude/skills/admin-satellite-approve/scripts/resolve-gate.ts';
+const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
+const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
+const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
+const RESEARCH_SKILL = 'arch-discover-providers';
+const CONTENT_GATE_SKILL = 'write-satellite-content';
+const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
+const PURCHASE_SKILL = 'dev-cf-domain-purchase';
+const DEPLOY_SKILL = 'dev-cf-pages-deploy';
+const HANDOFF_SKILL = 'admin-satellite-mark-handoff';
+const CONTENT_MANIFEST = '_content-manifest.yaml';
+const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
+const CAPTURE_DIR_REL = path.join('.temp', 'hook-capture');
+const BATCH_LAUNCH_CONCURRENCY = 4;
+const DISPATCH_WATCH_TIMEOUT_MS = 120_000;
+const FIXTURE_CONFIG_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json';
+const OFFLINE_ACCOUNT_ID = 'cf-replay-offline-account';
+const OFFLINE_ACCOUNT_ENV = 'SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID';
+const OFFLINE_TOKEN_ENV = 'SATELLITE_REPLAY_OFFLINE_API_TOKEN';
+const OFFLINE_ZONE_NS = ['a.ns.cloudflare.com', 'b.ns.cloudflare.com'];
+const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
+const AUDIT_EXIFTOOL_VERSION = '13.10';
+// Cadence-only write allowlist (brief criterion 3): the two ledger fields
+// plus the two 09-maintenance/ files a processed site's cadence may touch;
+// exactly one appended update_cycles entry is checked separately.
+const CADENCE_LEDGER_FIELDS = ['drip_state', 'drip_last_run_ts'];
+const CADENCE_MAINTENANCE_FILES = ['drip-suggestions.json', 'drip-history.json'];
+
+const USAGE = [
+  'usage: run-satellite-update-replay.ts [--evidence-dir <dir>]',
+  '       run-satellite-update-replay.ts --from-stage <name> [--evidence-dir <dir>]',
+  '       run-satellite-update-replay.ts [--hosting-config <path> --hosting-label <label> --hostname <zone>]',
+  '       run-satellite-update-replay.ts --help',
+  '',
+  'Runs the satellite update-loop replay inside a disposable consumer built',
+  'from committed HEAD: consumer + offline seam setup, fixture seed (all',
+  'domain modes existing), first build entry-to-live, one handed-off site,',
+  'then the cycle/reject/reconcile/live stages. --from-stage resumes from',
+  'the named stage using the persisted run state (AC10).',
+].join('\n');
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+function argValue(args: string[], flag: string): string | null {
+  const index = args.indexOf(flag);
+  return index === -1 ? null : (args[index + 1] ?? null);
+}
+
+function writeJson(absPath: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, JSON.stringify(value, null, 2) + '\n');
+}
+
+function writeText(absPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, content);
+}
+
+function sha256File(absPath: string): string {
+  return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+}
+
+function sha256Text(content: string): string {
+  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function today(): string {
+  return nowIso().slice(0, 10);
+}
+
+function runGit(args: string[], cwd: string): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+}
+
+function repoRel(consumerRoot: string, absPath: string): string {
+  return '/' + path.relative(consumerRoot, absPath).split(path.sep).join('/');
+}
+
+// A check failure names its criterion, lands on the receipt via main's
+// catch, and exits non-zero.
+export class ReplayFailure extends Error {
+  criterion: string;
+  stage: string;
+  constructor(criterion: string, stage: string, detail: string) {
+    super('[' + criterion + '] ' + stage + ': ' + detail);
+    this.name = 'replay-failure';
+    this.criterion = criterion;
+    this.stage = stage;
+  }
+}
+
+let activeStage = 'cli';
+function fail(criterion: string, detail: string): never {
+  throw new ReplayFailure(criterion, activeStage, detail);
+}
+
+// Receipt rows append once per (criterion, evidence) pair; a resumed run
+// re-appends nothing it already recorded.
+function addCriterion(receipt: ReplayReceipt, criterion: string, evidence: string): void {
+  if (receipt.criteria.some((row) => row.criterion === criterion && row.evidence === evidence)) return;
+  receipt.criteria.push({ criterion, evidence });
+}
+
+// ---------------------------------------------------------------------------
+// Process plumbing: consumer env, the BUN_OPTIONS trap+seam runner, sessions
+// ---------------------------------------------------------------------------
+
+interface SpawnResult { code: number; stdout: string; stderr: string }
+
+// BUN_OPTIONS trap+seam env for driver-spawned bun script subprocesses;
+// never applied to session spawns (the claude CLI is bun-compiled and would
+// preload the trap into itself). The process env is post-applyConsumerEnv,
+// so the offline account/token names ride along.
+export function scriptSpawnEnv(consumer: ReplayConsumer, seam: OfflineCloudflare): Record<string, string> {
+  const env: Record<string, string> = { ...process.env } as Record<string, string>;
+  env.PATH = seam.bin_dir + path.delimiter + (process.env.PATH ?? '');
+  env.BUN_OPTIONS = consumer.trap_preload_flag + ' --preload=' + seam.preload_path;
+  return env;
+}
+
+function spawnBun(ctx: ReplayCtx, argv: string[]): SpawnResult {
+  const result = Bun.spawnSync([process.execPath, ...argv], {
+    cwd: ctx.consumer.root,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: scriptSpawnEnv(ctx.consumer, ctx.seam),
+  });
+  return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+
+function runBun(ctx: ReplayCtx, argv: string[], label: string): SpawnResult {
+  const result = spawnBun(ctx, argv);
+  if (result.code !== 0) {
+    throw new Error(label + ' failed (exit ' + result.code + '): ' + result.stderr.slice(0, 2000));
+  }
+  return result;
+}
+
+// Repo-relative bun script entry (gate CLIs, ledger CLIs, phase scripts).
+function runScript(ctx: ReplayCtx, relativeBunPath: string, args: string[], label?: string): SpawnResult {
+  return runBun(ctx, [relativeBunPath, ...args], label ?? relativeBunPath);
+}
+
+function runNpm(ctx: ReplayCtx, argv: string[], extraEnv: Record<string, string>): SpawnResult {
+  const result = Bun.spawnSync(['npm', ...argv], {
+    cwd: ctx.consumer.root,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: { ...process.env, ...extraEnv },
+  });
+  return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+
+// The consumer env replaces process.env before any launchSkillSession call:
+// stripped names are deleted outright, BUN_OPTIONS deleted defensively, the
+// trap flag stays on consumer.trap_preload_flag for script spawns only.
+// The seam bin_dir goes first on PATH so the wrangler and bun shims resolve
+// inside sessions too.
+function applyConsumerEnv(ctx: ReplayCtx): void {
+  for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS']) {
+    delete process.env[key];
+  }
+  for (const [key, value] of Object.entries(ctx.consumer.env)) {
+    process.env[key] = value;
+  }
+  delete process.env.BUN_OPTIONS;
+  process.env.PATH = ctx.seam.bin_dir + path.delimiter + (process.env.PATH ?? '');
+  if (process.env.ANTHROPIC_API_KEY !== undefined) fail('AC2', 'ANTHROPIC_API_KEY present in session env');
+}
+
+// The session lease admits one orchestrating session per checkout: release
+// after each dispatch binds (exit 0 whether held or not).
+function releaseLease(ctx: ReplayCtx): void {
+  const result = spawnBun(ctx, [RELEASE_LEASE_SCRIPT]);
+  if (result.code !== 0) {
+    throw new Error('release-session-lease failed (exit ' + result.code + '): ' + result.stderr.slice(0, 1000));
+  }
+}
+
+function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
+  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
+  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const end = lines.findIndex((line, i) => i > 0 && line === '---');
+  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
+  const valueOf = (key: string): string => {
+    const line = head.find((l) => l.startsWith(key + ':'));
+    const value = line?.slice(key.length + 1).trim();
+    if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
+    return value;
+  };
+  return { model: valueOf('model'), effort: valueOf('effort') };
+}
+
+export function slotPoolSize(consumerRoot: string): number {
+  const file = path.join(consumerRoot, SLOT_POOL_PATH);
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+    groups?: { name?: unknown; model?: unknown; effort?: unknown; members?: unknown }[];
+  };
+  const pin = readPinnedTier(consumerRoot, 'meta-batch-slot-1');
+  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
+  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
+  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
+  return members.length;
+}
+
+// Skill-dispatch args carry repo-relative handoff paths WITHOUT a leading
+// slash (the one form both resolvers accept).
+function skillPrompt(skill: string, args: string): string {
+  return 'Invoke the Skill tool with skill "' + skill + '" and args "' + args + '". Then stop.';
+}
+
+const BLOCKED_DISPATCH_HINT = ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)';
+
+async function launchChecked(launch: SkillLaunch): Promise<SessionRecord> {
+  try {
+    return await launchSkillSession(launch);
+  } catch (error) {
+    throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
+  }
+}
+
+function launchCheckedAsync(launch: SkillLaunch): Promise<SessionRecord> {
+  return launchSkillSession(launch).catch((error: unknown) => {
+    throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
+  });
+}
+
+// One session pinned to the skill's SKILL.md model/effort.
+async function launchSkill(ctx: ReplayCtx, skill: string, args: string): Promise<SessionRecord> {
+  const pin = readPinnedTier(ctx.consumer.root, skill);
+  const record = await launchChecked({
+    consumer: ctx.consumer.root,
+    prompt: skillPrompt(skill, args),
+    model: pin.model,
+    effort: pin.effort,
+  });
+  ctx.sessions.push(record);
+  return record;
+}
+
+// ---------------------------------------------------------------------------
+// Consumer runtime paths and phase machinery (same drive as live-replay)
+// ---------------------------------------------------------------------------
+
+interface ConsumerPaths {
+  specRoot: string;
+  wsSpec: string;
+  wsOrchestrator: string;
+  handoffDir: string;
+  hookStateFile: string;
+  wsStatePath: string;
+  controlRoot: string;
+  artifactRoot: string;
+  configPath: string;
+  ledgerPath: string;
+  networkOut: string;
+}
+
+function consumerPaths(consumerRoot: string, networkId: string): ConsumerPaths {
+  const specRoot = path.join(consumerRoot, '.spec');
+  const wsSpec = path.join(specRoot, 'workspaces', WORKSPACE);
+  const wsOrchestrator = path.join(wsSpec, 'orchestrator');
+  return {
+    specRoot,
+    wsSpec,
+    wsOrchestrator,
+    handoffDir: path.join(wsOrchestrator, 'handoffs'),
+    hookStateFile: path.join(wsOrchestrator, '.hook-state.json'),
+    wsStatePath: path.join(wsOrchestrator, 'state.md'),
+    controlRoot: path.join(wsSpec, 'satellite-network', networkId),
+    artifactRoot: path.join(consumerRoot, 'seo', 'satellite-network', networkId),
+    configPath: path.join(wsSpec, 'satellite-network', networkId, 'satellite-network-config.json'),
+    ledgerPath: path.join(wsSpec, 'satellite-network', networkId, 'ledger.json'),
+    networkOut: '/seo/satellite-network/' + networkId,
+  };
+}
+
+// Orchestrator state bootstrap: root state selects the seo workspace,
+// workspace state plus handoffs dir exist for enter-blueprint, and git
+// automation is disabled so no phase-advance commit fires in the consumer.
+function bootstrapWorkspaceState(paths: ConsumerPaths): void {
+  const now = nowIso();
+  writeText(path.join(paths.specRoot, 'config.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "satellite-update-replay"',
+    'last_updated: "' + now + '"',
+    'mode: blueprint',
+    'blueprint: ' + BLUEPRINT,
+    '---',
+    '',
+    '# Project Config',
+    '',
+    'Update-replay consumer for the satellite-network-v2 route.',
+    '',
+  ].join('\n'));
+  writeText(path.join(paths.specRoot, 'orchestrator', 'state.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "satellite-update-replay"',
+    'last_updated: "' + now + '"',
+    'workspace: ' + WORKSPACE,
+    '---',
+    '',
+    '# Orchestrator State',
+    '',
+  ].join('\n'));
+  writeText(path.join(paths.specRoot, 'orchestrator', 'git-config.yaml'), 'git_automation:\n  enabled: false\n');
+  fs.mkdirSync(paths.wsOrchestrator, { recursive: true });
+  fs.mkdirSync(paths.handoffDir, { recursive: true });
+}
+
+function readWorkspacePhase(paths: ConsumerPaths): { phase: string; enteredAt: number } {
+  const content = fs.readFileSync(paths.wsStatePath, 'utf8');
+  const phase = /^phase:\s*(\S+)\s*$/m.exec(content)?.[1];
+  const enteredAt = /^phase_entered_at:\s*(\d+)\s*$/m.exec(content)?.[1];
+  if (phase === undefined || enteredAt === undefined) {
+    throw new Error('workspace state missing phase or phase_entered_at: ' + paths.wsStatePath);
+  }
+  return { phase, enteredAt: Number(enteredAt) };
+}
+
+function mergeHookState(hookStateFile: string, merge: (state: Record<string, unknown>) => void): void {
+  const state = fs.existsSync(hookStateFile)
+    ? (JSON.parse(fs.readFileSync(hookStateFile, 'utf8')) as Record<string, unknown>)
+    : {};
+  merge(state);
+  fs.mkdirSync(path.dirname(hookStateFile), { recursive: true });
+  fs.writeFileSync(hookStateFile, JSON.stringify(state, null, 2), 'utf8');
+}
+
+function clearPendingLogReads(hookStateFile: string): void {
+  if (!fs.existsSync(hookStateFile)) return;
+  mergeHookState(hookStateFile, (state) => {
+    delete state.pending_log_reads;
+  });
+}
+
+function seedGateDispatchRecord(paths: ConsumerPaths, consumerRoot: string, seed: {
+  id: string;
+  skill: string;
+  handoffAbs: string;
+  logPathRel: string;
+  openedAt: number;
+  completedAt: number;
+}): void {
+  const key = repoRel(consumerRoot, seed.handoffAbs).slice(1);
+  mergeHookState(paths.hookStateFile, (state) => {
+    const records = (state.skill_dispatches ?? {}) as Record<string, unknown>;
+    records[key] = {
+      session_id: 'update-replay-driver',
+      tool_use_id: 'tu-' + seed.id,
+      skill: seed.skill,
+      handoff_path: repoRel(consumerRoot, seed.handoffAbs),
+      log_path: seed.logPathRel,
+      window_key: key,
+      opened_at: seed.openedAt,
+      completed_at: seed.completedAt,
+    };
+    state.skill_dispatches = records;
+  });
+}
+
+function enterBlueprint(ctx: ReplayCtx): void {
+  runScript(ctx, ENTER_BLUEPRINT, [BLUEPRINT, '--bind', 'network_id=' + ctx.networkId], 'enter-blueprint');
+}
+
+// Ordinary phases close on their completion via the same advancePhase() the
+// posttool hook calls, run in a consumer-cwd subprocess so the consumer's
+// own hook modules resolve its .spec state.
+function advanceOrdinary(ctx: ReplayCtx, from: string, to: string): void {
+  const code =
+    'const m=await import(' + JSON.stringify('file://' + path.join(ctx.consumer.root, HOOK_STATE_MODULE)) + ');' +
+    'const r=m.advancePhase();process.stdout.write(JSON.stringify(r));' +
+    "if(r.status!=='advanced')process.exit(1);";
+  const result = runBun(ctx, ['-e', code], 'advancePhase ' + from);
+  const lastLine = result.stdout.trim().split('\n').pop() ?? '';
+  const parsed = JSON.parse(lastLine) as { status: string; to?: string };
+  if (parsed.to !== to) {
+    throw new Error('advancePhase ' + from + ' advanced to ' + String(parsed.to) + ', expected ' + to);
+  }
+}
+
+function advanceChecked(ctx: ReplayCtx, from: string, flag: '--manifest' | '--gate-handoff', arg: string, to: string): void {
+  const result = runScript(ctx, ADVANCE_PHASE, ['--from', from, flag, arg], 'advance-phase ' + from);
+  const line = result.stdout.trim().split('\n').pop() ?? '';
+  if (!line.includes(from + ' -> ' + to)) {
+    throw new Error('advance-phase ' + from + ' reported ' + JSON.stringify(line) + ', expected -> ' + to);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Batch dispatch: same chunked-lane drive as live-replay (in-order records,
+// lease released after each dispatch binds).
+// ---------------------------------------------------------------------------
+
+export interface BatchDispatchWatch {
+  slot: string;
+  handoff_rel: string;
+  captureDir: string;
+  knownPretools: ReadonlySet<string>;
+  hookStateFile: string;
+  phaseName?: string;
+  timeoutMs?: number;
+  pollMs?: number;
+}
+
+function pretoolSnapshot(captureDir: string): Set<string> {
+  return fs.existsSync(captureDir)
+    ? new Set(fs.readdirSync(captureDir).filter((f) => f.startsWith('pretool-')))
+    : new Set();
+}
+
+export async function watchDispatchCapture(watch: BatchDispatchWatch): Promise<null> {
+  const deadline = Date.now() + (watch.timeoutMs ?? DISPATCH_WATCH_TIMEOUT_MS);
+  const poll = watch.pollMs ?? 250;
+  const label = (watch.phaseName ?? 'batch') + ' slot ' + watch.slot;
+  let toolUseId: string | null = null;
+  for (;;) {
+    if (toolUseId === null && fs.existsSync(watch.captureDir)) {
+      for (const file of fs.readdirSync(watch.captureDir).sort()) {
+        if (!file.startsWith('pretool-') || watch.knownPretools.has(file)) continue;
+        let input: unknown;
+        try {
+          input = (JSON.parse(fs.readFileSync(path.join(watch.captureDir, file), 'utf8')) as { tool_input?: unknown }).tool_input;
+        } catch {
+          continue;
+        }
+        if ((input as { skill?: unknown } | undefined)?.skill === watch.slot) {
+          toolUseId = file.slice('pretool-'.length, -'.json'.length);
+          break;
+        }
+      }
+    } else if (fs.existsSync(watch.hookStateFile)) {
+      const state = JSON.parse(fs.readFileSync(watch.hookStateFile, 'utf8')) as {
+        skill_dispatches?: Record<string, { tool_use_id?: unknown; agent_id?: unknown }>;
+      };
+      const record = state.skill_dispatches?.[watch.handoff_rel];
+      if (
+        typeof record?.agent_id === 'string'
+        && record.agent_id !== ''
+        && (record.tool_use_id === undefined || record.tool_use_id === toolUseId)
+      ) {
+        return null;
+      }
+    }
+    if (Date.now() > deadline) {
+      throw new Error(label + (toolUseId === null
+        ? ': no Skill dispatch capture within ' + (watch.timeoutMs ?? DISPATCH_WATCH_TIMEOUT_MS) + 'ms'
+        : ': dispatch record never bound for tool_use_id ' + toolUseId));
+    }
+    await Bun.sleep(poll);
+  }
+}
+
+export interface BatchChunkJob {
+  slot: string;
+  handoff_rel: string;
+  launch: SkillLaunch;
+}
+
+async function runBatchPhase(
+  ctx: ReplayCtx,
+  paths: ConsumerPaths,
+  phaseName: string,
+  handoffDirAbs: string,
+  manifestRel: string,
+  closeTo: string,
+): Promise<void> {
+  const handoffFiles = fs.existsSync(handoffDirAbs)
+    ? fs.readdirSync(handoffDirAbs).filter((f) => f.endsWith('.json')).sort()
+    : [];
+  if (handoffFiles.length === 0) {
+    throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
+  }
+  const poolSize = slotPoolSize(ctx.consumer.root);
+  const jobs: BatchChunkJob[] = handoffFiles.map((file, i) => {
+    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const pin = readPinnedTier(ctx.consumer.root, slot);
+    const handoffRel = path.relative(ctx.consumer.root, path.join(handoffDirAbs, file));
+    return {
+      slot,
+      handoff_rel: handoffRel,
+      launch: { consumer: ctx.consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
+    };
+  });
+  const captureDir = path.join(ctx.consumer.root, CAPTURE_DIR_REL);
+  const records: SessionRecord[] = [];
+  for (let start = 0; start < jobs.length; start += BATCH_LAUNCH_CONCURRENCY) {
+    const chunk = jobs.slice(start, start + BATCH_LAUNCH_CONCURRENCY);
+    const pending: Promise<SessionRecord>[] = [];
+    let chunkError: unknown = null;
+    for (const job of chunk) {
+      const watch: BatchDispatchWatch = {
+        slot: job.slot,
+        handoff_rel: job.handoff_rel,
+        captureDir,
+        knownPretools: pretoolSnapshot(captureDir),
+        hookStateFile: paths.hookStateFile,
+        phaseName,
+      };
+      try {
+        const done = launchCheckedAsync(job.launch);
+        pending.push(done);
+        const outcome: unknown = await Promise.race([
+          watchDispatchCapture(watch),
+          done.then((): string => 'ended', (error: unknown) => error),
+        ]);
+        if (outcome !== null) {
+          throw outcome instanceof Error
+            ? outcome
+            : new Error(phaseName + ' slot ' + job.slot + ': session ended before its Skill dispatch was captured');
+        }
+      } catch (error) {
+        chunkError = error;
+      } finally {
+        releaseLease(ctx);
+      }
+      if (chunkError !== null) break;
+    }
+    const settled = await Promise.allSettled(pending);
+    if (chunkError !== null) throw chunkError;
+    for (const result of settled) {
+      if (result.status === 'rejected') throw result.reason;
+      records.push(result.value);
+    }
+  }
+  ctx.sessions.push(...records);
+  records.forEach((record, i) => {
+    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const dispatch = record.dispatches.find((d) => d.skill === slot);
+    if (!dispatch) {
+      throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
+    }
+  });
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(ctx, phaseName, '--manifest', manifestRel, closeTo);
+}
+
+// ---------------------------------------------------------------------------
+// Gate runs: in-process gate script + seeded completion record for
+// advance-phase --gate-handoff. A gate returning repairs fails the build:
+// the update replay plants no fault (that is live-replay's brief).
+// ---------------------------------------------------------------------------
+
+interface GateRun {
+  id: string;
+  handoffRel: string;
+  repairsPath: string;
+  toolUseId: string;
+  repairUnitIds: string[];
+}
+
+function readRepairs(repairsPath: string): { repairs?: { unit_id?: unknown }[] } {
+  return JSON.parse(fs.readFileSync(repairsPath, 'utf8')) as { repairs?: { unit_id?: unknown }[] };
+}
+
+function runGatePhase(
+  ctx: ReplayCtx,
+  paths: ConsumerPaths,
+  input: {
+    networkId: string;
+    phaseName: string;
+    gateSkill: string;
+    gateScript: string;
+    gateId: string;
+    scriptRepairsAbs: string;
+    scriptLogRel: string | null;
+    receiptRepairsAbs: string;
+    receiptLogRel: string;
+  },
+): GateRun {
+  const { enteredAt } = readWorkspacePhase(paths);
+  const toolUseId = 'tu-' + input.gateId;
+  const handoffAbs = path.join(paths.handoffDir, input.gateId + '.json');
+  const handoffRel = repoRel(ctx.consumer.root, handoffAbs);
+  writeJson(handoffAbs, {
+    $schema: 'handoff-v1',
+    id: input.gateId,
+    skill: input.gateSkill,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: input.phaseName,
+    inputs: {
+      mode: 'verify',
+      network_id: input.networkId,
+      network_root: paths.networkOut,
+    },
+    verified_inputs: ['network_root'],
+    outputs: {
+      report_dir: path.dirname(input.scriptRepairsAbs),
+      log_path: input.receiptLogRel,
+    },
+    user_confirmation: { proceed: true },
+  });
+  const openedAt = Math.max(Date.now(), enteredAt + 1);
+  const run = spawnBun(ctx, [input.gateScript, input.networkId, handoffAbs]);
+  const completedAt = Date.now();
+  if (run.code !== 0) {
+    writeJson(path.join(ctx.consumer.root, input.receiptLogRel.slice(1)), {
+      status: 'failed', gate: input.phaseName, gate_handoff_id: input.gateId, error: run.stderr.slice(0, 500),
+    });
+    throw new Error(input.phaseName + ' gate ' + input.gateId + ' exited ' + run.code + ': ' + run.stderr.slice(0, 1500));
+  }
+  if (!fs.existsSync(input.scriptRepairsAbs)) {
+    throw new Error(input.phaseName + ' gate ' + input.gateId + ' wrote no repairs.json at ' + input.scriptRepairsAbs);
+  }
+  fs.mkdirSync(path.dirname(input.receiptRepairsAbs), { recursive: true });
+  fs.copyFileSync(input.scriptRepairsAbs, input.receiptRepairsAbs);
+  const scriptLogAbs = input.scriptLogRel === null ? null : path.join(ctx.consumer.root, input.scriptLogRel.slice(1));
+  const receiptLogAbs = path.join(ctx.consumer.root, input.receiptLogRel.slice(1));
+  if (scriptLogAbs !== null && fs.existsSync(scriptLogAbs)) {
+    if (scriptLogAbs !== receiptLogAbs) {
+      fs.mkdirSync(path.dirname(receiptLogAbs), { recursive: true });
+      fs.copyFileSync(scriptLogAbs, receiptLogAbs);
+    }
+  } else {
+    writeJson(receiptLogAbs, {
+      status: 'completed',
+      gate: input.phaseName,
+      gate_handoff_id: input.gateId,
+      repairs: (readRepairs(input.scriptRepairsAbs).repairs ?? []).length,
+    });
+  }
+  seedGateDispatchRecord(paths, ctx.consumer.root, {
+    id: input.gateId, skill: input.gateSkill, handoffAbs,
+    logPathRel: input.receiptLogRel, openedAt, completedAt,
+  });
+  const repairUnitIds = (readRepairs(input.scriptRepairsAbs).repairs ?? []).map((r) => String(r.unit_id));
+  return {
+    id: input.gateId,
+    handoffRel,
+    repairsPath: input.receiptRepairsAbs,
+    toolUseId,
+    repairUnitIds,
+  };
+}
+
+function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
+  return {
+    gate_handoff_id: run.id,
+    repairs_path: run.repairsPath,
+    repairs_sha256: sha256File(run.repairsPath),
+    repair_unit_ids: run.repairUnitIds,
+    accepted,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Audit evidence for network-build (live-replay's pass verbatim: recorded
+// lighthouse/exiftool shapes, real contrast measurement on served dists)
+// ---------------------------------------------------------------------------
+
+interface ContrastPageEvidence { path: string; scheme: string; records: unknown[] }
+
+async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
+  const server = await serveStatic(dist, null);
+  try {
+    const pages: ContrastPageEvidence[] = [];
+    for (const file of sampled) {
+      const route = distRoute(dist, file);
+      const pagePath = slugForDistFile(dist, file);
+      for (const scheme of schemes) {
+        const proc = Bun.spawn(['node', path.join(consumerRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
+          'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
+          { stdout: 'pipe', stderr: 'pipe' });
+        const [stdout, stderr, code] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+          proc.exited,
+        ]);
+        if (code !== 0) {
+          throw new Error('contrast measurement failed for ' + route + ' [' + scheme + '] (exit ' + code + '): ' + stderr.slice(-800));
+        }
+        const payload = JSON.parse(stdout) as { records?: unknown };
+        if (!Array.isArray(payload.records)) {
+          throw new Error('contrast measurement returned no records array for ' + route + ' [' + scheme + ']');
+        }
+        pages.push({ path: pagePath, scheme, records: payload.records });
+      }
+    }
+    return pages;
+  } finally {
+    await server.close();
+  }
+}
+
+function slugForDistFile(dist: string, filePath: string): string {
+  const rel = filePath.slice(dist.length + 1).replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/\.html$/, '');
+  return rel === 'index' || rel.length === 0 ? 'index' : rel;
+}
+
+async function writeAuditEvidence(ctx: ReplayCtx, paths: ConsumerPaths): Promise<string> {
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
+  const outRoot = path.join(ctx.evidenceDir, 'audit-evidence');
+  for (const site of config.sites) {
+    const siteRoot = path.join(paths.artifactRoot, site.site_id);
+    const dist = path.join(siteRoot, '07-build', 'dist');
+    const sampled = sampledPageFiles(siteRoot, config as never);
+    const tokens = fs.readFileSync(path.join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8');
+    const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light';
+    const schemes = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
+    const dir = path.join(outRoot, site.site_id);
+    fs.mkdirSync(dir, { recursive: true });
+    writeJson(path.join(dir, 'lighthouse.json'), {
+      pages: sampled.map((file: string) => ({
+        path: slugForDistFile(dist, file),
+        scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 },
+      })),
+    });
+    writeJson(path.join(dir, 'contrast.json'), {
+      pages: await measureContrastPages(ctx.consumer.root, dist, sampled, schemes),
+    });
+    writeJson(path.join(dir, 'exiftool.json'), []);
+  }
+  return outRoot;
+}
+
+// ---------------------------------------------------------------------------
+// Checkpoints (design "Checkpoints"; AC3 peer preservation)
+// ---------------------------------------------------------------------------
+
+function readLedger(paths: ConsumerPaths): NetworkLedger | null {
+  if (!fs.existsSync(paths.ledgerPath)) return null;
+  return JSON.parse(fs.readFileSync(paths.ledgerPath, 'utf8')) as NetworkLedger;
+}
+
+function ledgerSiteEntry(ledger: NetworkLedger | null, siteId: string): SiteLedger | null {
+  return ledger?.sites.find((site) => site.site_id === siteId) ?? null;
+}
+
+// The site's entry in the newest cycle that contains it: a new cycle does
+// not erase an untouched peer's record, so comparison needs the newest
+// containing cycle, never just the last.
+function cycleEntryFor(ledger: NetworkLedger | null, siteId: string): { cycle_id: string; entry: CycleSite } | null {
+  const cycles = (ledger?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  for (let i = cycles.length - 1; i >= 0; i -= 1) {
+    const entry = cycles[i].sites.find((site) => site.site_id === siteId);
+    if (entry !== undefined) return { cycle_id: cycles[i].cycle_id, entry };
+  }
+  return null;
+}
+
+async function snapshotSite(paths: ConsumerPaths, siteId: string): Promise<{ site: CheckpointSite; detail: SiteDetail }> {
+  const siteRoot = path.join(paths.artifactRoot, siteId);
+  const maintenanceDir = path.join(siteRoot, MAINTENANCE_DIR);
+  const ledger = readLedger(paths);
+  const entry = ledgerSiteEntry(ledger, siteId);
+  const cycle = cycleEntryFor(ledger, siteId);
+  const tree_hash = fs.existsSync(siteRoot) ? await treeHash(siteRoot, [MAINTENANCE_DIR + '*']) : null;
+  const maintenance: Record<string, string> = {};
+  if (fs.existsSync(maintenanceDir)) {
+    for (const file of await listFiles(maintenanceDir, [])) {
+      const rel = path.relative(maintenanceDir, file).split(path.sep).join('/');
+      maintenance[rel] = sha256File(file);
+    }
+  }
+  return {
+    site: {
+      site_id: siteId,
+      tree_hash,
+      maintenance,
+      ledger_entry_sha256: entry === null ? null : sha256Text(stableJsonForHash(entry as never)),
+      cycle_entry: cycle === null ? null : cycle.entry,
+    },
+    detail: { ledger_entry: entry, cycle_id: cycle === null ? null : cycle.cycle_id },
+  };
+}
+
+// checkpoint(): intended_sites must be read by the caller BEFORE the
+// operation starts (cadence: processed sites; else affectedSites).
+export async function checkpoint(ctx: ReplayCtx, label: string, intendedSites: string[]): Promise<CheckpointRun> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
+  const sites: CheckpointSite[] = [];
+  const detail = new Map<string, SiteDetail>();
+  for (const site of config.sites) {
+    const snap = await snapshotSite(paths, site.site_id);
+    sites.push(snap.site);
+    detail.set(site.site_id, snap.detail);
+  }
+  const ledger = readLedger(paths);
+  const cycleIds = ((ledger?.update_cycles as UpdateCycle[] | null | undefined) ?? []).map((c) => c.cycle_id);
+  const run: CheckpointRun = {
+    checkpoint: { label, intended_sites: [...intendedSites], sites },
+    detail,
+    cycle_ids: cycleIds,
+  };
+  const checkpointDir = path.join(ctx.evidenceDir, 'checkpoints');
+  writeJson(path.join(checkpointDir, label + '.json'), run.checkpoint);
+  // Sidecar keeps the comparison inputs (raw ledger entries, containing
+  // cycle id, cycle list) the serialized Checkpoint deliberately omits, so
+  // a compare still works after a --from-stage resume in a new process.
+  writeJson(path.join(checkpointDir, label + '.detail.json'), {
+    cycle_ids: run.cycle_ids,
+    sites: Object.fromEntries([...run.detail.entries()].map(([id, d]) => [id, d])),
+  });
+  return run;
+}
+
+// Reload a checkpoint written earlier (possibly in a prior process) for
+// --from-stage resume compares.
+export function loadCheckpointRun(evidenceDir: string, label: string): CheckpointRun {
+  const dir = path.join(evidenceDir, 'checkpoints');
+  const checkpoint = JSON.parse(fs.readFileSync(path.join(dir, label + '.json'), 'utf8')) as Checkpoint;
+  const sidecar = JSON.parse(fs.readFileSync(path.join(dir, label + '.detail.json'), 'utf8')) as {
+    cycle_ids: string[];
+    sites: Record<string, SiteDetail>;
+  };
+  return { checkpoint, detail: new Map(Object.entries(sidecar.sites)), cycle_ids: sidecar.cycle_ids };
+}
+
+function siteDiffs(left: CheckpointSite, right: CheckpointSite): string[] {
+  const diffs: string[] = [];
+  if (left.tree_hash !== right.tree_hash) diffs.push('tree_hash');
+  if (sha256Text(stableJsonForHash(left.maintenance as never)) !== sha256Text(stableJsonForHash(right.maintenance as never))) diffs.push('maintenance');
+  if (left.ledger_entry_sha256 !== right.ledger_entry_sha256) diffs.push('ledger_entry');
+  if (stableJsonForHash(left.cycle_entry as never) !== stableJsonForHash(right.cycle_entry as never)) diffs.push('cycle_entry');
+  return diffs;
+}
+
+function stripFields<T>(value: T, fields: string[]): T {
+  const clone = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+  for (const field of fields) delete clone[field];
+  return clone as T;
+}
+
+// compareCheckpoints(): returns the violation list; empty means pass. Every
+// failure is collected in one pass so an offline check reports all of them
+// before any rebuild.
+export function compareCheckpoints(before: CheckpointRun, after: CheckpointRun, kind: CompareKind): string[] {
+  const violations: string[] = [];
+  const beforeById = new Map(before.checkpoint.sites.map((site) => [site.site_id, site]));
+  const afterById = new Map(after.checkpoint.sites.map((site) => [site.site_id, site]));
+  const beforeIds = [...beforeById.keys()].sort();
+  const afterIds = [...afterById.keys()].sort();
+  if (stableJsonForHash(beforeIds as never) !== stableJsonForHash(afterIds as never)) {
+    violations.push('site set changed: ' + beforeIds.join(',') + ' -> ' + afterIds.join(','));
+  }
+  const intended = new Set(after.checkpoint.intended_sites);
+  for (const siteId of beforeIds) {
+    const left = beforeById.get(siteId) as CheckpointSite;
+    const right = afterById.get(siteId);
+    if (right === undefined) {
+      violations.push(siteId + ': missing after');
+      continue;
+    }
+    if (!intended.has(siteId)) {
+      for (const field of siteDiffs(left, right)) {
+        violations.push(siteId + ': out-of-set ' + field + ' changed');
+      }
+      continue;
+    }
+    if (kind === 'operation') continue; // intended sites are the operation's targets
+    // cadence: a processed site may move only its drip ledger fields, its
+    // drip suggestions/history files, and gain the one new cycle entry.
+    if (left.tree_hash !== right.tree_hash) {
+      violations.push(siteId + ': cadence changed the site tree outside ' + MAINTENANCE_DIR + '/');
+    }
+    const maintenanceChanged = [...new Set([...Object.keys(left.maintenance), ...Object.keys(right.maintenance)])]
+      .filter((file) => left.maintenance[file] !== right.maintenance[file]);
+    for (const file of maintenanceChanged.filter((file) => !CADENCE_MAINTENANCE_FILES.includes(file))) {
+      violations.push(siteId + ': cadence changed maintenance file ' + file);
+    }
+    const leftLedger = before.detail.get(siteId)?.ledger_entry ?? null;
+    const rightLedger = after.detail.get(siteId)?.ledger_entry ?? null;
+    const leftStripped = leftLedger === null ? null : stripFields(leftLedger, CADENCE_LEDGER_FIELDS);
+    const rightStripped = rightLedger === null ? null : stripFields(rightLedger, CADENCE_LEDGER_FIELDS);
+    if (stableJsonForHash(leftStripped as never) !== stableJsonForHash(rightStripped as never)) {
+      violations.push(siteId + ': cadence changed a non-drip ledger field');
+    }
+    if (left.cycle_entry !== null) {
+      violations.push(siteId + ': cadence ran on a site that already had a cycle entry');
+    }
+    if (right.cycle_entry === null) {
+      violations.push(siteId + ': processed site gained no cycle entry');
+    } else if (after.detail.get(siteId)?.cycle_id !== after.cycle_ids[after.cycle_ids.length - 1]) {
+      violations.push(siteId + ': processed site entry is not in the newest cycle');
+    }
+  }
+  if (kind === 'cadence') {
+    const newCycles = after.cycle_ids.filter((id) => !before.cycle_ids.includes(id));
+    if (newCycles.length !== 1) {
+      violations.push('cadence must append exactly one update_cycles entry, got ' + newCycles.length);
+    }
+  }
+  return violations;
+}
+
+// ---------------------------------------------------------------------------
+// Fixture config transform: every domain mode 'existing', one offline
+// hosting-pool entry the seam's single account answers for.
+// ---------------------------------------------------------------------------
+
+function transformedFixtureConfig(): SatelliteNetworkConfig {
+  const config = JSON.parse(fs.readFileSync(path.join(ROOT, FIXTURE_CONFIG_REL), 'utf8')) as SatelliteNetworkConfig;
+  for (const site of config.sites) {
+    site.domain = { ...site.domain, mode: 'existing' };
+  }
+  config.infrastructure = {
+    ...(config.infrastructure ?? {}),
+    cf_hosting_pool: [{
+      cf_hosting_label: 'cf-replay-offline',
+      account_id: OFFLINE_ACCOUNT_ID,
+      account_id_env: OFFLINE_ACCOUNT_ENV,
+      api_token_env: OFFLINE_TOKEN_ENV,
+    }],
+  };
+  return config;
+}
+
+// The seam preload cannot reach session-spawned bun scripts through
+// BUN_OPTIONS (the claude CLI is bun-compiled and would preload the trap
+// itself), so this shim makes every PATH-resolved bun spawn inside a
+// session run with the trap preload and the seam preload. chmod 0755 after
+// writeFile: PATH-spawned shims fail EACCES without it (2026-09-13 lesson).
+function installBunShim(binDir: string): void {
+  const shimPath = path.join(binDir, 'bun');
+  writeText(shimPath, [
+    '#!/bin/sh',
+    '# update-replay seam coverage: inject trap+seam preloads into every',
+    '# session-spawned bun process (driver spawns use process.execPath).',
+    'real="$SATELLITE_REPLAY_REAL_BUN"',
+    '[ -n "$real" ] || real=/usr/bin/bun',
+    'exec "$real" --preload "$SATELLITE_REPLAY_TRAP_PRELOAD" --preload "$SATELLITE_REPLAY_SEAM_PRELOAD" "$@"',
+    '',
+  ].join('\n'));
+  fs.chmodSync(shimPath, 0o755);
+}
+
+// ---------------------------------------------------------------------------
+// Run-state persistence: resume state for --from-stage (AC10)
+// ---------------------------------------------------------------------------
+
+function statePath(evidenceDir: string): string {
+  return path.join(evidenceDir, 'run-state.json');
+}
+
+function writeRunState(evidenceDir: string, state: RunState): void {
+  writeJson(statePath(evidenceDir), state);
+}
+
+function readRunState(evidenceDir: string): RunState {
+  const file = statePath(evidenceDir);
+  if (!fs.existsSync(file)) {
+    throw new Error('no persisted run state at ' + file + '; run without --from-stage first');
+  }
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as RunState;
+}
+
+function seamFromState(state: RunState): OfflineCloudflare {
+  const seam: OfflineCloudflare = {
+    bin_dir: path.join(state.seam_root, 'bin'),
+    preload_path: path.join(state.seam_root, 'preload.ts'),
+    calls_path: path.join(state.seam_root, 'calls.jsonl'),
+    state_path: path.join(state.seam_root, 'state.json'),
+    controls_path: path.join(state.seam_root, 'controls.json'),
+  };
+  if (!fs.existsSync(seam.state_path)) {
+    throw new Error('offline seam state missing at ' + seam.state_path + '; cannot resume');
+  }
+  return seam;
+}
+
+// ---------------------------------------------------------------------------
+// Stages
+// ---------------------------------------------------------------------------
+
+// Env wiring shared by fresh runs and resumes: consumer env applied, the
+// offline account/token env names the transformed config names, and the
+// shim's preload locations.
+function applyEnv(ctx: ReplayCtx): void {
+  applyConsumerEnv(ctx);
+  process.env[OFFLINE_ACCOUNT_ENV] = OFFLINE_ACCOUNT_ID;
+  process.env[OFFLINE_TOKEN_ENV] = 'satellite-replay-offline-token';
+  process.env.SATELLITE_REPLAY_SEAM_PRELOAD = ctx.seam.preload_path;
+  process.env.SATELLITE_REPLAY_TRAP_PRELOAD = ctx.consumer.trap_preload_flag.replace(/^--preload=/, '');
+  process.env.SATELLITE_REPLAY_REAL_BUN = process.execPath;
+}
+
+async function stageSetup(ctx: ReplayCtx): Promise<void> {
+  applyEnv(ctx);
+  addCriterion(ctx.receipt, 'AC1', 'consumer=' + ctx.consumer.root + ' revision=' + ctx.consumer.revision + ' seam bin_dir first on PATH, no ANTHROPIC_API_KEY');
+}
+
+function offlineControls(config: SatelliteNetworkConfig): OfflineControls {
+  const liveness: Record<string, { status: number; html: string }> = {};
+  for (const site of config.sites) {
+    const name = site.domain.preferred_name;
+    liveness[name] = { status: 200, html: '<html><head><title>' + name + '</title></head><body>' + name + '</body></html>' };
+  }
+  return { liveness, kill_parent_after: null };
+}
+
+function offlineWorld(config: SatelliteNetworkConfig): OfflineWorld {
+  const template =
+    (config.infrastructure?.cf_worker_name_template as string | undefined)
+    ?? (config.infrastructure?.cf_pages_project_name_template as string | undefined)
+    ?? '<network_id>-<site_id>';
+  const render = (siteId: string): string =>
+    template.replaceAll('<network_id>', config.network_id).replaceAll('<site_id>', siteId).toLowerCase();
+  return {
+    account_id: OFFLINE_ACCOUNT_ID,
+    zones: config.sites.map((site) => ({ name: site.domain.preferred_name, name_servers: OFFLINE_ZONE_NS })),
+    workers: config.sites.map((site) => ({ name: render(site.site_id), deployed_version_id: null })),
+  };
+}
+
+async function stageSeed(ctx: ReplayCtx): Promise<void> {
+  const config = transformedFixtureConfig();
+  if (config.sites.some((site) => site.domain.mode !== 'existing')) {
+    fail('AC1', 'fixture transform left a non-existing domain mode');
+  }
+  const seeded = await seedFixtureNetwork(ctx.consumer, config);
+  ctx.networkId = seeded.network_id;
+  ctx.configPath = seeded.config_path;
+  addCriterion(ctx.receipt, 'AC1', 'seeded network_id=' + seeded.network_id + ' all domains mode=existing');
+  writeJson(path.join(ctx.evidenceDir, 'seeded-config.json'), config);
+}
+
+function runInit(ctx: ReplayCtx, paths: ConsumerPaths): void {
+  runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init');
+}
+
+// One handoff-shaped session phase: write the handoff, launch the skill
+// session, and let the posttool completion advance the phase (checked
+// after). nextPhase null means the phase is the blueprint's last: it stays
+// current after completion.
+async function runSessionPhase(
+  ctx: ReplayCtx,
+  paths: ConsumerPaths,
+  input: {
+    phaseName: string;
+    skill: string;
+    handoffId: string;
+    objective: string;
+    inputs: Record<string, unknown>;
+    verifiedInputs: string[];
+    outputs: Record<string, unknown>;
+    nextPhase: string | null;
+  },
+): Promise<SessionRecord> {
+  const handoffAbs = path.join(paths.handoffDir, input.handoffId + '.json');
+  writeJson(handoffAbs, {
+    $schema: 'handoff-v1',
+    id: input.handoffId,
+    skill: input.skill,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: input.phaseName,
+    objective: input.objective,
+    session_run: readPinnedTier(ctx.consumer.root, input.skill),
+    inputs: input.inputs,
+    verified_inputs: input.verifiedInputs,
+    outputs: input.outputs,
+  });
+  const record = await launchSkill(ctx, input.skill, path.relative(ctx.consumer.root, handoffAbs));
+  releaseLease(ctx);
+  const dispatch = record.dispatches.find((d) => d.skill === input.skill);
+  if (!dispatch) throw new Error(input.phaseName + ': no ' + input.skill + ' dispatch captured');
+  const after = readWorkspacePhase(paths);
+  const expected = input.nextPhase ?? input.phaseName;
+  if (after.phase !== expected) {
+    throw new Error(input.phaseName + ' completion did not reach ' + expected + ' (state says ' + after.phase + ')');
+  }
+  clearPendingLogReads(paths.hookStateFile);
+  return record;
+}
+
+// affectedSites read against the consumer ledger (all config sites when no
+// cycle exists; else the last cycle's open sites in config order).
+function affectedIds(ctx: ReplayCtx): string[] {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
+  const ledger = readLedger(paths);
+  const cycles = (ledger?.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+  if (last === null) return config.sites.map((site) => site.site_id);
+  const openIds = new Set(last.sites.filter((site) => site.state === 'open').map((site) => site.site_id));
+  return config.sites.map((site) => site.site_id).filter((id) => openIds.has(id));
+}
+
+// First build: satellite-network-v2 entry to live for every site. Same
+// drive as live-replay (sessions via launchSkillSession, scripts via the
+// BUN_OPTIONS runner, entry via enter-blueprint.ts) minus the planted
+// fault and the E2E, plus the post-gate phases live-replay stops before.
+async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
+  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  await checkpoint(ctx, 'before-first-build', affectedIds(ctx));
+  bootstrapWorkspaceState(paths);
+  enterBlueprint(ctx);
+
+  runInit(ctx, paths);
+  advanceOrdinary(ctx, 'foundation-init', 'network-research');
+
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'network-research',
+    skill: RESEARCH_SKILL,
+    handoffId: 'replay-network-research-1',
+    objective: 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize subroutines for network ' + ctx.networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.',
+    inputs: {
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      output_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
+      min_providers: 8,
+      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
+    },
+    verifiedInputs: ['network_config_path', 'output_path'],
+    outputs: {
+      deliverable_dir: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
+      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-replay-network-research.md')),
+    },
+    nextPhase: 'network-plan',
+  });
+
+  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+  advanceOrdinary(ctx, 'network-plan', 'content-prep');
+
+  const prepProvidersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
+  for (const rel of [prepProvidersRel, '/' + BANNED_TOKEN_REL, '/' + UNIVERSAL_BANS_REL]) {
+    if (!fs.existsSync(path.join(ctx.consumer.root, rel.slice(1)))) {
+      throw new Error('content-prep handoff input missing: ' + rel);
+    }
+  }
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'content-prep',
+    skill: PREP_SKILL,
+    handoffId: 'replay-content-prep-1',
+    objective: 'Run the prep route for network ' + ctx.networkId + ': prepare-briefs.ts, then one chrome.json per site from persona editorial_identity plus sitemap display titles.',
+    inputs: {
+      mode: 'prep',
+      network_id: ctx.networkId,
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      network_root: paths.networkOut,
+      providers_path: prepProvidersRel,
+      banned_token_path: '/' + BANNED_TOKEN_REL,
+      universal_voice_bans_path: '/' + UNIVERSAL_BANS_REL,
+    },
+    verifiedInputs: ['network_config_path', 'network_root', 'providers_path', 'banned_token_path', 'universal_voice_bans_path'],
+    outputs: {
+      deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
+      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-replay-content-prep.md')),
+    },
+    nextPhase: 'content-writing',
+  });
+
+  await runBatchPhase(
+    ctx, paths, 'content-writing',
+    path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
+    paths.networkOut + '/' + CONTENT_MANIFEST,
+    'content-finalize',
+  );
+
+  runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
+  advanceOrdinary(ctx, 'content-finalize', 'content-verify');
+
+  // Chromium is needed by the contrast measurement and review-prep
+  // captures; install before the first browser use.
+  const install = runNpm(ctx, ['exec', '--', 'playwright', 'install', 'chromium'], {});
+  if (install.code !== 0) {
+    throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));
+  }
+
+  // content-verify: one accepted gate run closes the phase (the update
+  // replay plants no fault).
+  const reviewDir = path.join(paths.controlRoot, 'content-verify');
+  const contentGate = runGatePhase(ctx, paths, {
+    networkId: ctx.networkId,
+    phaseName: 'content-verify',
+    gateSkill: CONTENT_GATE_SKILL,
+    gateScript: VERIFY_SCRIPT,
+    gateId: 'content-verify-gate-1',
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: null,
+    receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-1.json'),
+    receiptLogRel: repoRel(ctx.consumer.root, path.join(reviewDir, 'content-verify-gate-1.log.json')),
+  });
+  if (contentGate.repairUnitIds.length !== 0) {
+    throw new Error('content-verify did not accept on the first pass: ' + JSON.stringify(contentGate.repairUnitIds));
+  }
+  ctx.gates.push(gateReceipt(contentGate, true));
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
+
+  runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
+  advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
+
+  // Two-pass build: the dev-source pass renders dists for evidence
+  // sampling, then the audited pass renders for real with that evidence.
+  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
+  const auditEvidenceDir = await writeAuditEvidence(ctx, paths);
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
+  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--audit-evidence-dir', auditEvidenceDir], 'network-build');
+  advanceOrdinary(ctx, 'network-build', 'review-prep');
+
+  runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
+  advanceOrdinary(ctx, 'review-prep', 'network-rendered-review');
+
+  await runBatchPhase(
+    ctx, paths, 'network-rendered-review',
+    path.join(paths.artifactRoot, '08-review', 'handoffs'),
+    paths.networkOut + '/' + REVIEW_MANIFEST,
+    'network-review-verify',
+  );
+
+  const reviewGate = runGatePhase(ctx, paths, {
+    networkId: ctx.networkId,
+    phaseName: 'network-review-verify',
+    gateSkill: REVIEW_GATE_SKILL,
+    gateScript: REVIEW_VERIFY_SCRIPT,
+    gateId: 'network-review-verify-gate-1',
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
+    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
+    receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
+  });
+  if (reviewGate.repairUnitIds.length !== 0) {
+    throw new Error('network-review-verify did not accept: ' + JSON.stringify(reviewGate.repairUnitIds));
+  }
+  ctx.gates.push(gateReceipt(reviewGate, true));
+  clearPendingLogReads(paths.hookStateFile);
+  advanceChecked(ctx, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, 'network-human-gate');
+  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+
+  const atGate = readWorkspacePhase(paths);
+  if (atGate.phase !== 'network-human-gate') {
+    throw new Error('expected pending network-human-gate; state says ' + atGate.phase);
+  }
+
+  // AC2: the human gate passes only through the real approve script. Every
+  // domain is mode existing (adoption, no POST), so no spend caps.
+  runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
+  const afterGate = readWorkspacePhase(paths);
+  if (afterGate.phase !== 'per-site-domain-purchase') {
+    throw new Error('approve did not advance to per-site-domain-purchase (state says ' + afterGate.phase + ')');
+  }
+
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'per-site-domain-purchase',
+    skill: PURCHASE_SKILL,
+    handoffId: 'replay-domain-purchase-1',
+    objective: 'Run the per-network route for network ' + ctx.networkId + ': every site carries a planned existing-mode domain, so adopt each through prep/adopt-existing-zone (no registration POST, no spend).',
+    inputs: {
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+    },
+    verifiedInputs: ['network_config_path', 'ledger_path'],
+    outputs: {
+      log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'domain-purchase.log.json')),
+    },
+    nextPhase: 'network-deploy',
+  });
+
+  await runSessionPhase(ctx, paths, {
+    phaseName: 'network-deploy',
+    skill: DEPLOY_SKILL,
+    handoffId: 'replay-network-deploy-1',
+    objective: 'Run deploy_mode satellite-network for network ' + ctx.networkId + ': scripts/run-network.ts reconciles pending attempts, then deploys each domain-ready affected site and renders the final STATUS.',
+    inputs: {
+      deploy_mode: 'satellite-network',
+      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+      ledger_path: repoRel(ctx.consumer.root, paths.ledgerPath),
+      network_root: paths.networkOut,
+    },
+    verifiedInputs: ['network_config_path', 'ledger_path', 'network_root'],
+    outputs: {
+      log_path: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'logs', 'network-deploy.log.json')),
+    },
+    nextPhase: null,
+  });
+
+  // Proof of live: every site live, a snapshot publish per site, and no
+  // cycle entry closed (no update_cycles before cadence 1).
+  const ledger = readLedger(paths);
+  if (ledger === null) fail('AC1', 'ledger missing after first build: ' + paths.ledgerPath);
+  const notLive = (ledger as NetworkLedger).sites.filter((site) => site.current_state !== 'live').map((site) => site.site_id);
+  if (notLive.length > 0) {
+    fail('AC1', 'sites not live after first build: ' + notLive.join(','));
+  }
+  const cycles = ((ledger as NetworkLedger).update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  if (cycles.length > 0) {
+    fail('AC1', 'first build closed cycle entries: ' + cycles.map((cycle) => cycle.cycle_id).join(','));
+  }
+  for (const site of (ledger as NetworkLedger).sites) {
+    const snapshotDir = path.join(paths.specRoot, 'workspaces', 'seo', 'satellite-network', ctx.networkId, 'deployed', site.site_id);
+    if (!fs.existsSync(snapshotDir)) {
+      fail('AC1', 'no published snapshot for ' + site.site_id + ' at ' + snapshotDir);
+    }
+  }
+  await checkpoint(ctx, 'after-first-build', affectedIds(ctx));
+  addCriterion(ctx.receipt, 'AC1', 'first build live for every site (adoptExistingZone per site, snapshot published, no cycle entry closed); checkpoints before/after-first-build.json');
+}
+
+// N4/AC3: site-4 is marked handed_off by the real admin skill session after
+// the first build reaches live; it must hold no cycle entry and take no
+// write outside 09-maintenance/ from here on.
+async function stageMarkHandoff(ctx: ReplayCtx): Promise<void> {
+  const target = 'site-4';
+  const before = await checkpoint(ctx, 'before-mark-handoff', [target]);
+  await launchSkill(ctx, HANDOFF_SKILL, ctx.networkId + ' ' + target);
+  releaseLease(ctx);
+  const after = await checkpoint(ctx, 'after-mark-handoff', [target]);
+  const peerViolations = compareCheckpoints(before, after, 'operation');
+  if (peerViolations.length > 0) {
+    fail('AC3', 'mark-handoff touched out-of-set sites: ' + peerViolations.join('; '));
+  }
+  const afterSite = after.checkpoint.sites.find((site) => site.site_id === target);
+  const beforeSite = before.checkpoint.sites.find((site) => site.site_id === target);
+  if (afterSite?.cycle_entry != null) {
+    fail('AC3', target + ' gained a cycle entry during mark-handoff');
+  }
+  if (beforeSite?.tree_hash !== afterSite?.tree_hash) {
+    fail('AC3', target + ' tree outside ' + MAINTENANCE_DIR + '/ changed during mark-handoff');
+  }
+  const ledger = readLedger(consumerPaths(ctx.consumer.root, ctx.networkId));
+  const entry = ledgerSiteEntry(ledger, target);
+  if (entry?.current_state !== 'handed_off' || entry.handed_off !== true) {
+    fail('AC3', target + ' ledger entry is not handed_off after /' + HANDOFF_SKILL);
+  }
+  addCriterion(ctx.receipt, 'AC3', 'checkpoints before/after-mark-handoff.json; ' + target + ' handed_off, no cycle entry, tree unchanged');
+}
+
+// End-of-run assertions (rerun after every later stage lands): the trap
+// must be empty and every offline call must have matched.
+async function stageFinalChecks(ctx: ReplayCtx): Promise<void> {
+  const hits = await readTrapHits(ctx.consumer);
+  if (hits.length > 0) {
+    fail('AC1', 'fetch trap recorded ' + hits.length + ' api.anthropic.com hit(s): ' + JSON.stringify(hits));
+  }
+  const calls = await readOfflineCalls(ctx.seam);
+  const unmatched = calls.filter((call) => call.unmatched);
+  if (unmatched.length > 0) {
+    fail('AC1', 'offline seam recorded ' + unmatched.length + ' unmatched call(s): ' + unmatched.map((c) => c.kind + ' ' + c.detail).join('; '));
+  }
+  addCriterion(ctx.receipt, 'AC1', 'readTrapHits empty; readOfflineCalls ' + calls.length + ' calls, zero unmatched');
+  addCriterion(ctx.receipt, 'AC2', 'gate_authorization recorded; gates passed only via real approve/reject scripts; receipt.json');
+  addCriterion(ctx.receipt, 'AC10', 'receipt.json names each checked criterion; evidence at ' + ctx.evidenceDir);
+  ctx.receipt.status = 'complete';
+}
+
+const STAGES: Stage[] = [
+  { name: 'setup', run: stageSetup },
+  { name: 'seed', run: stageSeed },
+  { name: 'first-build', run: stageFirstBuild },
+  { name: 'mark-handoff', run: stageMarkHandoff },
+  { name: 'final-checks', run: stageFinalChecks },
+];
+
+const STAGE_CRITERIA: Record<string, string> = {
+  setup: 'AC1',
+  seed: 'AC1',
+  'first-build': 'AC1',
+  'mark-handoff': 'AC3',
+  'final-checks': 'AC1',
+};
+
+// ---------------------------------------------------------------------------
+// Entry: CLI, fresh materialization vs --from-stage resume, receipt write
+// ---------------------------------------------------------------------------
+
+async function materialize(evidenceDir: string, hosting: { config: string | null; label: string | null; hostname: string | null }): Promise<RunState> {
+  const consumer = await createReplayConsumer(evidenceDir);
+  const config = transformedFixtureConfig();
+  const seamRoot = path.join(evidenceDir, 'offline-cloudflare');
+  const seam = await installOfflineCloudflare(seamRoot, offlineWorld(config), offlineControls(config));
+  installBunShim(seam.bin_dir);
+  const state: RunState = {
+    consumer,
+    network_id: null,
+    config_path: null,
+    seam_root: seamRoot,
+    hosting,
+  };
+  writeRunState(evidenceDir, state);
+  return state;
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(USAGE + '\n');
+    return;
+  }
+  const evidenceArg = argValue(args, '--evidence-dir');
+  const fromStage = argValue(args, '--from-stage');
+  const hostingConfig = argValue(args, '--hosting-config');
+  const hostingLabel = argValue(args, '--hosting-label');
+  const hostname = argValue(args, '--hostname');
+  const known = ['--evidence-dir', '--from-stage', '--hosting-config', '--hosting-label', '--hostname'];
+  const unknown = args.filter((a) => a.startsWith('-') && !known.includes(a));
+  if (unknown.length > 0) {
+    console.error('[run-satellite-update-replay] unknown flag(s): ' + unknown.join(' ') + '\n' + USAGE);
+    process.exit(2);
+  }
+  const valued: Record<string, string | null> = {
+    '--evidence-dir': evidenceArg,
+    '--from-stage': fromStage,
+    '--hosting-config': hostingConfig,
+    '--hosting-label': hostingLabel,
+    '--hostname': hostname,
+  };
+  for (const flag of known) {
+    if (args.includes(flag) && valued[flag] === null) {
+      console.error('[run-satellite-update-replay] ' + flag + ' needs a value\n' + USAGE);
+      process.exit(2);
+    }
+  }
+
+  const head = runGit(['rev-parse', 'HEAD'], ROOT);
+  const evidenceDir = path.resolve(evidenceArg ?? path.join(ROOT, '.temp', 'satellite-update-replay', head));
+
+  if (fromStage !== null && !STAGES.some((stage) => stage.name === fromStage)) {
+    console.error('[run-satellite-update-replay] AC10: unknown --from-stage "' + fromStage + '"; stages: ' + STAGES.map((s) => s.name).join(', '));
+    process.exit(1);
+  }
+
+  let state: RunState;
+  let receipt: ReplayReceipt;
+  if (fromStage === null) {
+    state = await materialize(evidenceDir, { config: hostingConfig, label: hostingLabel, hostname });
+    receipt = {
+      gate_authorization: { kind: 'operator_launched_test_run', started_at: nowIso(), revision: state.consumer.revision },
+      criteria: [],
+    };
+  } else {
+    try {
+      state = readRunState(evidenceDir);
+    } catch (error) {
+      console.error('[run-satellite-update-replay] AC10: ' + (error as Error).message);
+      process.exit(1);
+    }
+    if (!fs.existsSync(state.consumer.root)) {
+      console.error('[run-satellite-update-replay] AC10: consumer dir missing at ' + state.consumer.root + '; cannot resume');
+      process.exit(1);
+    }
+    const receiptPath = path.join(evidenceDir, 'receipt.json');
+    receipt = fs.existsSync(receiptPath)
+      ? (JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as ReplayReceipt)
+      : {
+        gate_authorization: { kind: 'operator_launched_test_run', started_at: nowIso(), revision: state.consumer.revision },
+        criteria: [],
+      };
+    delete receipt.failure;
+    delete receipt.status;
+  }
+
+  const ctx: ReplayCtx = {
+    consumer: state.consumer,
+    seam: seamFromState(state),
+    evidenceDir,
+    receipt,
+    networkId: state.network_id ?? '',
+    configPath: state.config_path ?? '',
+    hosting: state.hosting,
+    sessions: [],
+    gates: [],
+  };
+
+  const startIndex = fromStage === null ? 0 : STAGES.findIndex((stage) => stage.name === fromStage);
+
+  // A resume skips the setup stage, so its env wiring runs here instead.
+  if (startIndex !== 0) applyEnv(ctx);
+
+  try {
+    for (const stage of STAGES.slice(startIndex)) {
+      activeStage = stage.name;
+      await stage.run(ctx);
+      if (ctx.networkId !== '' && (state.network_id !== ctx.networkId || state.config_path !== ctx.configPath)) {
+        state.network_id = ctx.networkId;
+        state.config_path = ctx.configPath;
+        writeRunState(evidenceDir, state);
+      }
+    }
+  } catch (error) {
+    const criterion = error instanceof ReplayFailure ? error.criterion : (STAGE_CRITERIA[activeStage] ?? 'AC1');
+    const detail = error instanceof ReplayFailure
+      ? error.message.replace(/^\[.*?\]\s*/, '')
+      : (error as Error).message;
+    receipt.criteria.push({ criterion, evidence: 'FAILED stage=' + activeStage + ': ' + detail.slice(0, 1000) });
+    receipt.status = 'failed';
+    receipt.failure = { criterion, stage: activeStage, detail: detail.slice(0, 1000) };
+    writeJson(path.join(evidenceDir, 'receipt.json'), receipt);
+    console.error('[run-satellite-update-replay] ' + criterion + ' failure at stage ' + activeStage + ': ' + detail);
+    console.error('evidence: ' + evidenceDir);
+    process.exit(1);
+  }
+  writeJson(path.join(evidenceDir, 'receipt.json'), receipt);
+  console.log('evidence: ' + evidenceDir);
+  console.log('receipt: ' + path.join(evidenceDir, 'receipt.json'));
+  console.log('sessions: ' + ctx.sessions.length + ' gates: ' + ctx.gates.length);
+}
+
+if (import.meta.main) {
+  main().catch((error) => {
+    if (error instanceof DirtyWorktreeError) {
+      console.error('[run-satellite-update-replay] ' + error.message);
+      process.exit(2);
+    }
+    console.error('[run-satellite-update-replay] FAILED: ' + ((error instanceof Error ? error.stack : undefined) ?? String(error)));
+    process.exit(1);
+  });
+}
