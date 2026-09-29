@@ -133,7 +133,7 @@
     "tests/harness/temp-project-root.ts": "69b130843a1df74a796fb9c0eeb171c94b6eb4901616a78b5159ab52b1473405",
     "tests/hash-canonical.test.ts": "7fe10dab6114d0438f9ea5ef67e885fba09fbb73ea463488906a839585eea743",
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
-    "tests/inject-context.test.ts": "8da3fd878d0a44fb9c8093f4f9b4691ecd5c17a41f1955c71626f38ccaa8b2b5",
+    "tests/inject-context.test.ts": "b4d9ab0326a300f7e0a441de32ea39ea3766d343e010a1272f604485c46cd0c5",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/network-paths.test.ts": "ee9a38522f0584bc11f736411505401aa75d22fe2a6275269a7b2bdb3895ae08",

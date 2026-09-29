@@ -45,11 +45,6 @@ function writeBlueprintState(rootDir: string, blueprint: string, selectedExtensi
   writeState(rootDir, `mode: blueprint\nblueprint: ${blueprint}\n${selection}`, ...segments);
 }
 
-function writeWorkspaceBlueprintState(rootDir: string, workspace: string, blueprint: string): void {
-  writeState(rootDir, `workspace: ${workspace}`);
-  writeBlueprintState(rootDir, blueprint, undefined, 'workspaces', workspace);
-}
-
 function writeBlueprintHandoff(
   rootDir: string,
   body: { blueprint: string; phase: string; skill: string; route?: string }
