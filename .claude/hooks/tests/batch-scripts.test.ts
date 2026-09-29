@@ -25,7 +25,8 @@ const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
 const fixtureRoot = path.join(repoRoot, '.temp/batch-scripts-test');
-const SKILL = 'test-batch-skill';
+// SKILL must resolve to a pool group through its SKILL.md pin: opus-group worker.
+const SKILL = 'test-schema-batch';
 const WRITE_SKILL = 'write-batch';
 const PHASE = 'test-phase';
 
@@ -170,6 +171,48 @@ test('create emits one VALID handoff per non-empty batch', () => {
   }
 });
 
+test('create fails on an unknown batch worker naming the skill', () => {
+  const dir = path.join(fixtureRoot, 'handoffs-unknown-worker');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest.yaml')),
+    rel(path.join(fixtureRoot, 'assignments.yaml')),
+    rel(dir),
+    'unkpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, 'ghost-worker']);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('unknown-batch-worker:ghost-worker'), 'stderr names the worker error: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('create fails when the worker pin matches no pool group', () => {
+  // admin-satellite-help pins claude-opus-5-5/low: no group declares that pin.
+  const dir = path.join(fixtureRoot, 'handoffs-no-group-pin');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest.yaml')),
+    rel(path.join(fixtureRoot, 'assignments.yaml')),
+    rel(dir),
+    'nogrpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, 'admin-satellite-help']);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('worker-pin-matches-no-group:claude-opus-5-5/low'), 'stderr names pin and error: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('repair fails on an unknown batch worker naming the skill', () => {
+  const dir = path.join(fixtureRoot, 'handoffs-repair-unknown');
+  const r = run(['bun', batchLane, 'repair',
+    rel(path.join(fixtureRoot, 'repairs.yaml')),
+    rel(dir),
+    'reppfx', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, 'ghost-worker', gateFixture]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('unknown-batch-worker:ghost-worker'), 'stderr names the worker error: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
 test('create fails loudly when assignments lack a batches array', () => {
   writeFixture('assignments-no-batches.yaml', `config:\n  units_per_agent_per_round: 2\n`);
   const r = run(['bun', batchLane, 'create',
@@ -257,6 +300,7 @@ test('repair emits repair units with extra keys passed through', () => {
   const v = validateHandoff(file);
   expect(v.code === 0 && v.stdout.trim() === 'VALID', `repair handoff not VALID: ${v.stdout} ${v.stderr}`).toBe(true);
   const h = JSON.parse(fs.readFileSync(file, 'utf8'));
+  expect(h.work.parallel_max === 5, `opus-group repair parallel_max: ${JSON.stringify(h.work.parallel_max)}`).toBe(true);
   const items = h.work.items as Record<string, unknown>[];
   expect(items.length === 2, `expected 2 units in one batch: ${JSON.stringify(items)}`).toBe(true);
   const repairUnit = items.find((u) => u.unit_id === 'u2');
@@ -595,6 +639,7 @@ units:
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
   const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
+  expect(h.work.parallel_max === 5, 'sonnet-group create parallel_max: ' + JSON.stringify(h.work.parallel_max)).toBe(true);
   const items = h.work.items as Record<string, unknown>[];
   expect(items.length === 2, 'expected 2 items: ' + JSON.stringify(items)).toBe(true);
   for (const u of items) {
@@ -849,6 +894,7 @@ repairs:
   expect(item.path === item.output_path, 'path equals output_path: ' + JSON.stringify(item)).toBe(true);
   const repair = item.repair as Record<string, unknown>;
   expect(repair && repair.kind === 'violations' && Array.isArray(repair.items), 'repair shape: ' + JSON.stringify(item)).toBe(true);
+  expect(h.work.parallel_max === 5, 'sonnet-group repair parallel_max: ' + JSON.stringify(h.work.parallel_max)).toBe(true);
   const v = validateHandoffAs(WRITE_SKILL, path.join(dir, files[0]));
   expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
 });

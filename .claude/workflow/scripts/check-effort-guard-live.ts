@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 /**
- * CHECK EFFORT GUARD LIVE - correlates live-run receipts with the scratch
- * consumer's hook state, effort-evidence.jsonl, effort-guard-decisions.jsonl
- * and the consumer main transcript under ~/.claude/projects/. A verified run
- * needs one verified evidence record; each blocked run needs a block decision
- * with the expected reason and slot_claimed false, an error tool_result naming
- * the reason, and no slot_dispatches entry for the session. Raw captured hook
- * stdin never counts as evidence. Exits 0 only on full match.
+ * CHECK EFFORT GUARD LIVE - correlates live-run receipts with each run's own
+ * scratch consumer: its hook state, effort-evidence.jsonl,
+ * effort-guard-decisions.jsonl and the consumer main transcript under
+ * ~/.claude/projects/. A verified run needs one verified evidence record; each
+ * blocked run needs a block decision with the expected reason and
+ * slot_claimed false, an error tool_result naming the reason, and no
+ * slot_dispatches entry for the session. Raw captured hook stdin never counts
+ * as evidence. Exits 0 only on full match.
  *
  * Usage: bun .claude/workflow/scripts/check-effort-guard-live.ts --scratch-root <dir> --receipts <runs.json>
  * Writes .temp/effort-dispatch-guard/live-run.json relative to the worktree root.
@@ -31,6 +32,7 @@ interface RunReceipt {
   expected: string;
   handoff_path: string;
   exit_code: number;
+  consumer?: string;
 }
 
 interface DecisionRecord {
@@ -56,6 +58,7 @@ interface RunCheck {
   run: string;
   session_id: string;
   expected: string;
+  consumer: string;
   transcript_path: string | null;
   pass: boolean;
   failures: string[];
@@ -144,6 +147,7 @@ function errorToolResults(entries: TranscriptEntry[]): Record<string, unknown>[]
 
 function checkReceipt(
   receipt: RunReceipt,
+  consumer: string,
   transcriptPath: string | null,
   entries: TranscriptEntry[],
   decisions: DecisionRecord[],
@@ -152,6 +156,10 @@ function checkReceipt(
 ): RunCheck {
   const failures: string[] = [];
   const sid = receipt.session_id;
+
+  if (!fs.existsSync(consumer)) {
+    failures.push('consumer-missing');
+  }
 
   if (transcriptPath === null) {
     failures.push('transcript-missing');
@@ -197,6 +205,7 @@ function checkReceipt(
     run: receipt.run,
     session_id: sid,
     expected: receipt.expected,
+    consumer,
     transcript_path: transcriptPath,
     pass: failures.length === 0,
     failures
@@ -213,20 +222,22 @@ async function main(): Promise<void> {
   const receipts = JSON.parse(fs.readFileSync(receiptsPath, 'utf8')) as RunReceipt[];
   if (!Array.isArray(receipts) || receipts.length === 0) fail('receipts empty: ' + receiptsPath);
 
-  const orchestratorDir = path.join(scratch, '.spec', 'orchestrator');
-  const decisions = parseJsonl(path.join(orchestratorDir, 'effort-guard-decisions.jsonl')) as unknown as DecisionRecord[];
-  const evidence = parseJsonl(path.join(orchestratorDir, 'effort-evidence.jsonl')) as unknown as EvidenceRecord[];
-  const statePath = path.join(orchestratorDir, '.hook-state.json');
-  const state = fs.existsSync(statePath)
-    ? JSON.parse(fs.readFileSync(statePath, 'utf8')) as { slot_dispatches?: Record<string, { session_id?: string }> }
-    : {};
-  const slotDispatches = state.slot_dispatches ?? {};
-
   const runs: RunCheck[] = [];
   for (const receipt of receipts) {
-    const transcriptPath = await findTranscript(scratch, receipt.session_id);
+    const consumer = typeof receipt.consumer === 'string' && receipt.consumer !== ''
+      ? receipt.consumer
+      : path.join(scratch, receipt.run);
+    const orchestratorDir = path.join(consumer, '.spec', 'orchestrator');
+    const decisions = parseJsonl(path.join(orchestratorDir, 'effort-guard-decisions.jsonl')) as unknown as DecisionRecord[];
+    const evidence = parseJsonl(path.join(orchestratorDir, 'effort-evidence.jsonl')) as unknown as EvidenceRecord[];
+    const statePath = path.join(orchestratorDir, '.hook-state.json');
+    const state = fs.existsSync(statePath)
+      ? JSON.parse(fs.readFileSync(statePath, 'utf8')) as { slot_dispatches?: Record<string, { session_id?: string }> }
+      : {};
+    const slotDispatches = state.slot_dispatches ?? {};
+    const transcriptPath = await findTranscript(consumer, receipt.session_id);
     const entries = transcriptPath === null ? [] : parseJsonl(transcriptPath) as unknown as TranscriptEntry[];
-    runs.push(checkReceipt(receipt, transcriptPath, entries, decisions, evidence, slotDispatches));
+    runs.push(checkReceipt(receipt, consumer, transcriptPath, entries, decisions, evidence, slotDispatches));
   }
 
   const artifact = {

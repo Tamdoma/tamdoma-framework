@@ -382,9 +382,19 @@ function operatorEntry(effort: Effort, decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1
   return { model: 'claude-opus-5-5', effort, basis: { kind: 'operator-2026-09-23', decision } };
 }
 
-function operator29Entry(model: 'claude-sonnet-5-5', effort: Effort): ExpectedAssignment {
-  return { model, effort, basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } };
+function operator29Entry(model: ExpectedModel, effort: Effort, decision: 'S1-A/E1' | 'X2-A/E1' = 'S1-A/E1'): ExpectedAssignment {
+  return { model, effort, basis: { kind: 'operator-2026-09-29', decision } };
 }
+
+const SLOT_POOL_FILE: FixtureTree = {
+  '.claude/skills/_shared/constants/batch-slot-pool.json': JSON.stringify({
+    session_max_claims: 5,
+    groups: [
+      { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1', 'meta-batch-slot-2'], capacity: 2 },
+      { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6', 'meta-batch-slot-7'], capacity: 2 }
+    ]
+  })
+};
 
 function effortFixture(
   skills: Record<string, string>,
@@ -610,5 +620,70 @@ test('T50 tree without the moved-skill oracle entry fails', () => {
   expectSkillFinding(report, 'effort-mismatch');
   expectSkillFinding(report, 'non-medium-without-basis');
 });
+test('T51 worker pin differing from a slot of its own group fires slot-worker-pin-mismatch', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-5', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-sonnet-5-5', 'high', ['batch:', '  parent: fix-parent'])
+    },
+    { 'fix-batch': operator29Entry('claude-sonnet-5-5', 'high') },
+    {},
+    SLOT_POOL_FILE,
+    { 'fix-batch': { model: 'claude-sonnet-5-5', effort: 'high' } }
+  );
+  expectSkillFinding(report, 'slot-worker-pin-mismatch');
+});
+
+test('T52 divergent slot pin inside a group fires slot-group-pin-divergent:<group>', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-5', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'medium', ['batch:', '  parent: fix-parent'])
+    },
+    {},
+    {},
+    SLOT_POOL_FILE
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for slot-group-pin-divergent').toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding === 'slot-group-pin-divergent:sonnet'),
+    'Expected slot-group-pin-divergent:sonnet, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding.endsWith(': slot-worker-pin-mismatch')),
+    'Expected no slot-worker-pin-mismatch, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(false);
+});
+
+test('T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-sonnet-5-5', 'high'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'low', ['batch:', '  parent: fix-parent'])
+    },
+    { 'fix-batch': operatorEntry('low', 'W2-A') },
+    { 'fix-batch': 'low' },
+    SLOT_POOL_FILE
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for worker-pin-matches-no-group').toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding === 'worker-pin-matches-no-group:fix-batch'),
+    'Expected worker-pin-matches-no-group:fix-batch, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding.endsWith(': slot-worker-pin-mismatch')),
+    'Expected no slot-worker-pin-mismatch, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(false);
+});
+
 
 

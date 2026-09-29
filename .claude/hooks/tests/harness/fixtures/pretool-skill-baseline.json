@@ -126,7 +126,7 @@
       "input": {
         "tool_name": "Skill",
         "tool_input": {
-          "skill": "meta-batch-slot-1",
+          "skill": "meta-batch-slot-6",
           "args": "/.spec/orchestrator/handoffs/slot-allowed.json"
         },
         "session_id": "sess-slot-allowed",
@@ -162,7 +162,7 @@
         "exitCode": 0,
         "state_contains": {
           "slot_dispatches": {
-            "sess-slot-allowed:meta-batch-slot-1": {
+            "sess-slot-allowed:meta-batch-slot-6": {
               "worker": "write-batch"
             }
           }
@@ -175,7 +175,7 @@
       "input": {
         "tool_name": "Skill",
         "tool_input": {
-          "skill": "meta-batch-slot-1",
+          "skill": "meta-batch-slot-6",
           "args": "/.spec/orchestrator/handoffs/slot-occupied.json"
         },
         "session_id": "sess-slot-occupied",
@@ -207,9 +207,9 @@
           }
         },
         "slot_dispatches": {
-          "sess-slot-occupied:meta-batch-slot-1": {
+          "sess-slot-occupied:meta-batch-slot-6": {
             "session_id": "sess-slot-occupied",
-            "slot": "meta-batch-slot-1",
+            "slot": "meta-batch-slot-6",
             "worker": "write-batch",
             "handoff_path": "/.spec/orchestrator/handoffs/slot-occupied.json",
             "claimed_at": 4102444800000
@@ -218,7 +218,7 @@
       },
       "expected": {
         "exitCode": 2,
-        "stderr_contains": "meta-batch-slot-1"
+        "stderr_contains": "meta-batch-slot-6"
       }
     },
     {

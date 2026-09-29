@@ -338,7 +338,7 @@ export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5';
 
 export type AssignmentBasis =
   | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
-  | { kind: 'operator-2026-09-29'; decision: 'S1-A/E1' }
+  | { kind: 'operator-2026-09-29'; decision: 'S1-A/E1' | 'X2-A/E1' }
   | { kind: 'paired_check'; record: string };
 
 export type ExpectedAssignment = { model: ExpectedModel; effort: Effort; basis: AssignmentBasis };
@@ -358,6 +358,14 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'write-network-link-plan': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
   'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
   'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-6': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
   'admin-satellite-help': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'test-content-quality': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
@@ -382,11 +390,49 @@ export const OPERATOR_2026_09_29: Readonly<Record<string, { model: ExpectedModel
   'write-draft-pitch-copy': { model: 'claude-sonnet-5-5', effort: 'high' },
   'write-network-link-plan': { model: 'claude-sonnet-5-5', effort: 'high' },
   'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high' }
+  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-6': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high' }
 };
 
 export function isSlotSkillName(name: string): boolean {
   return /^meta-batch-slot-\d+$/.test(name);
+}
+
+interface SlotPoolGroup {
+  name: string;
+  model: unknown;
+  effort: unknown;
+  members: string[];
+}
+
+function readSlotPoolGroups(root: string): SlotPoolGroup[] | null {
+  try {
+    const raw = fs.readFileSync(path.join(root, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { groups?: unknown }).groups)) {
+      return null;
+    }
+    const groups: SlotPoolGroup[] = [];
+    for (const group of (parsed as { groups: unknown[] }).groups) {
+      if (!group || typeof group !== 'object') return null;
+      const g = group as { name?: unknown; model?: unknown; effort?: unknown; members?: unknown };
+      if (typeof g.name !== 'string' || !Array.isArray(g.members) || !g.members.every((m) => typeof m === 'string')) {
+        return null;
+      }
+      groups.push({ name: g.name, model: g.model, effort: g.effort, members: g.members });
+    }
+    return groups.length > 0 ? groups : null;
+  } catch {
+    // Missing or unreadable pool file: treat all slots as one group below.
+    return null;
+  }
 }
 
 export function collectEffortOracleFindings(
@@ -441,9 +487,33 @@ export function collectEffortOracleFindings(
   }
 
   const slots = skills.filter((skill) => skill.slot);
-  for (const worker of skills.filter((skill) => skill.worker)) {
-    if (slots.some((slot) => worker.model !== slot.model || worker.effort !== slot.effort)) {
-      findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+  const workers = skills.filter((skill) => skill.worker);
+  const poolGroups = readSlotPoolGroups(root);
+  if (poolGroups === null) {
+    for (const worker of workers) {
+      if (slots.some((slot) => worker.model !== slot.model || worker.effort !== slot.effort)) {
+        findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+      }
+    }
+  } else {
+    const groups = poolGroups.map((group) => ({
+      name: group.name,
+      model: group.model,
+      effort: group.effort,
+      slots: slots.filter((slot) => group.members.includes(slot.name))
+    }));
+    for (const group of groups) {
+      if (group.slots.some((slot) => slot.model !== group.model || slot.effort !== group.effort)) {
+        findings.push(`slot-group-pin-divergent:${group.name}`);
+      }
+    }
+    for (const worker of workers) {
+      const own = groups.filter((group) => group.model === worker.model && group.effort === worker.effort);
+      if (own.length === 0) {
+        findings.push(`worker-pin-matches-no-group:${worker.name}`);
+      } else if (own.some((group) => group.slots.some((slot) => slot.model !== worker.model || slot.effort !== worker.effort))) {
+        findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+      }
     }
   }
 

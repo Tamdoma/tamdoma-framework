@@ -922,8 +922,17 @@ describe('verify-network', () => {
     expect(sharedBrief.update.ideas.map((i) => i.idea.idea_id).sort()).toEqual(['idea-d1', 'idea-d2']);
 
     // Drive the real repair chunking: batch-lane repair partitions the 15
-    // site-1 repairs into two batches capped at eight.
-    writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), { size: 5 });
+    // site-1 repairs into two batches capped at eight. The worker's SKILL.md
+    // stub carries the pin that resolves its pool group.
+    writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+      session_max_claims: 5,
+      groups: [
+        { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+        { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+      ]
+    });
+    writeFile(path.join(repo.root, '.claude/skills/write-satellite-batch/SKILL.md'),
+      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
     const objective = path.join(repo.control, 'verify', 'objective.txt');
     writeFile(objective, 'Repair each unit per its spec_path brief.\n');
     const handoffDir = path.join(repo.control, 'repair-handoffs');
