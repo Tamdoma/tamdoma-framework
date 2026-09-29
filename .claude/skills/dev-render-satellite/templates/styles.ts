@@ -70,6 +70,8 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }');
   lines.push('.site-header.nav-minimal { padding: 0.375rem 0; }');
   lines.push('.site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }');
+  lines.push('.site-header nav li, .site-topbar nav li { flex-shrink: 0; }');
+  lines.push('.site-header > .container > a, .site-header .brand-strapline, .site-topbar > .container > a, .site-topbar .brand-strapline { white-space: nowrap; flex-shrink: 0; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
   lines.push('.site-logo { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
   lines.push('.site-header.nav-minimal .site-logo, .site-topbar.nav-minimal .site-logo { height: 1.25rem; }');
@@ -80,6 +82,10 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
   lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
   lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
+  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 4rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 3.5rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 5.5rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 9rem; }');
   lines.push('h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }');
   // Below 70rem the menu presentation shows: the summary is the button and the
   // panel stays hidden until open. Above it the summary is hidden and the

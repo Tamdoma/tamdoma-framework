@@ -480,7 +480,7 @@ export function renderPage(
     jsonLdBlock(source.schemaGraph);
   const html =
     '<!doctype html><html lang="en"><head>' + head + '</head>' +
-    '<body class="bg-surface-base" data-behaviour="' + escAttr(ctx.chromePlan.headerBehaviour) + '">' +
+    '<body class="bg-surface-base" data-behaviour="' + escAttr(ctx.chromePlan.headerBehaviour) + '" data-header-variant="' + escAttr(ctx.assignment.header_nav) + '">' +
     '<a class="skip-link text-role-link" href="#main">Skip to content</a>' +
     headerModule(ctx) +
     heroModule(ctx, source, photos) +
