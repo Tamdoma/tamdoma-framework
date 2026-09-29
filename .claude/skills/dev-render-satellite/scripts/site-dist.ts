@@ -131,7 +131,8 @@ const MOBILE_MENUS = ["drawer", "overlay", "sheet"] as const;
 function parseChromePlan(value: unknown, siteId: string): ChromePlan {
 	const invalid = (detail: string): never =>
 		halt(siteId, "CHROME_PLAN_INVALID", siteId + ": " + detail);
-	if (!isRecord(value)) invalid("chrome-plan.json is not an object");
+	if (!isRecord(value))
+		halt(siteId, "CHROME_PLAN_INVALID", siteId + ": chrome-plan.json is not an object");
 	if (value._schema_version !== "1.0.0")
 		invalid(
 			"chrome-plan.json _schema_version expected 1.0.0, got " +
