@@ -1,8 +1,11 @@
 /** Unit tests for page-level rendering rules. */
 
 import { describe, expect, test } from 'bun:test';
+import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { assertNoRawHtml, markdownBodyToHtml, render404, renderPage, RenderPageHalt, type PageSource } from '../scripts/render-page';
+import { contrastRatio, parseTokensYaml } from '../scripts/tokens-css';
 import type { PageContext } from '../templates/context';
+import { tokensToStylesheet } from '../templates/styles';
 
 const ctxA: PageContext = {
   siteId: 'site-1',
@@ -225,6 +228,41 @@ describe('noindex plumbing', () => {
     const { page } = renderPage(ctxA, sourceFor({}), new Map());
     expect(page.html).not.toContain('name="robots"');
     expect(page.html).toContain('<link rel="canonical"');
+  });
+});
+
+describe('form button contrast and two-col stacking', () => {
+  // theme_mode 'both' for this persona id, so the stylesheet carries light and dark token blocks.
+  const tokens = parseTokensYaml(
+    generateSatelliteTokens({ persona_id: 'render-page-test', business_name: 'Button Contrast' } as never)
+  );
+  const stylesheet = tokensToStylesheet(tokens);
+
+  test('contact page submit button uses the proven onAccent/accent pair, AA in both schemes', () => {
+    const { page } = renderPage(
+      ctxA,
+      sourceFor({
+        urlPath: '/contact',
+        pageKind: 'contact',
+        contactForm: { field_profile: 'minimal', layout: 'stacked' }
+      }),
+      new Map()
+    );
+    expect(page.html).toContain('<button class="text-role-body" type="submit">Send</button>');
+    // SATELLITE_COLOUR_PAIRS row: { state: 'rest', use: 'button', foreground: 'brand.onAccent', background: 'brand.accent', min: 4.5 }.
+    expect(stylesheet).toContain('button { background: var(--brand-light-accent); color: var(--brand-light-on-accent);');
+    expect(stylesheet).toContain('button:hover { background: var(--brand-light-accent-hover); }');
+    for (const scheme of ['light', 'dark'] as const) {
+      const palette = tokens.schemes[scheme];
+      const ratio = contrastRatio(palette.brand.onAccent, palette.brand.accent);
+      expect(ratio, scheme + ' onAccent/accent ratio').toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('.layout-two-col stacks to one column under the 48rem breakpoint', () => {
+    expect(stylesheet).toContain('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
+    const media = stylesheet.match(/@media \(max-width: 48rem\) \{[^}]*\.layout-two-col \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+    expect(media, 'layout-two-col stacking rule inside the 48rem media block').not.toBeNull();
   });
 });
 

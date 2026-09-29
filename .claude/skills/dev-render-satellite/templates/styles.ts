@@ -58,7 +58,11 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   }
   lines.push('.text-role-link { text-decoration: underline; }');
   lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
-  lines.push('a:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
+  // Buttons carry the onAccent/accent pair rows of SATELLITE_COLOUR_PAIRS
+  // (rest 4.5, hover 4.5); UA defaults alone leave fg/bg unproven.
+  lines.push('button { background: var(--brand-' + primary + '-accent); color: var(--brand-' + primary + '-on-accent); border: 0; border-radius: 0.375rem; padding: 0.5rem 1rem; cursor: pointer; }');
+  lines.push('button:hover { background: var(--brand-' + primary + '-accent-hover); }');
+  lines.push('a:focus-visible, button:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
   lines.push('hr { border: 0; border-top: 1px solid var(--border-' + primary + '-default); }');
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');
   lines.push('body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }');
@@ -109,7 +113,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.hero { padding: 2rem 0; }');
   lines.push('.hero-split { border-radius: 0.5rem; padding: 3rem 0; }');
   lines.push('.hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }');
-  lines.push('@media (max-width: 48rem) { .hero-split .hero-split-grid { grid-template-columns: minmax(0, 1fr); } }');
+  lines.push('@media (max-width: 48rem) { .hero-split .hero-split-grid, .layout-two-col { grid-template-columns: minmax(0, 1fr); } }');
   lines.push('.hero-side { padding: 1rem; border-radius: 0.5rem; }');
   lines.push('.hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }');
   lines.push('.hero-plain { padding: 3.5rem 0 3rem; }');
