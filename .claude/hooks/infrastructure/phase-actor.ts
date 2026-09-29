@@ -24,7 +24,8 @@ import {
   type ExtensionRegistryFinding,
   type ExtensionRegistryResult
 } from './extension-registry';
-import { repoRoot, resolveInClaude, specPath } from './paths';
+import { repoRoot, resetWorkspaceCache, resolveInClaude, specPath } from './paths';
+import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
 
 // ============================================================================
 // Types
@@ -469,7 +470,38 @@ export function parseWorkspaceStateSnapshot(content: string, statePath: string):
   };
 }
 
-export function readEffectivePhaseSnapshot(): EffectivePhaseSnapshotResult {
+export interface EffectivePhaseReadOptions {
+  repoRoot?: string;
+}
+
+/**
+ * Run a read while CLAUDE_PROJECT_DIR points at an explicit repo root.
+ * Blueprint and extension-registry lookups derive from the repo-root cache;
+ * spec-root reads are unaffected (they follow TAMDOMA_TEST_SPEC_ROOT or the
+ * repo root). Caches are reset on entry and exit so no override leaks.
+ */
+function withRepoRootOverride<T>(root: string, read: () => T): T {
+  const saved = process.env.CLAUDE_PROJECT_DIR;
+  process.env.CLAUDE_PROJECT_DIR = root;
+  resetRepoRootCache();
+  resetWorkspaceCache();
+  try {
+    return read();
+  } finally {
+    if (saved === undefined) {
+      delete process.env.CLAUDE_PROJECT_DIR;
+    } else {
+      process.env.CLAUDE_PROJECT_DIR = saved;
+    }
+    resetRepoRootCache();
+    resetWorkspaceCache();
+  }
+}
+
+export function readEffectivePhaseSnapshot(opts?: EffectivePhaseReadOptions): EffectivePhaseSnapshotResult {
+  if (opts?.repoRoot) {
+    return withRepoRootOverride(opts.repoRoot, () => readEffectivePhaseSnapshot());
+  }
   const statePath = specPath('orchestrator', 'state.md');
   if (!fs.existsSync(statePath)) {
     return {
@@ -507,8 +539,8 @@ export function parseEffectivePhases(snapshot: WorkspaceStateSnapshot): Effectiv
   });
 }
 
-export function readEffectivePhases(): EffectivePhasesResult {
-  return readEffectivePhaseSnapshot().resolution;
+export function readEffectivePhases(opts?: EffectivePhaseReadOptions): EffectivePhasesResult {
+  return readEffectivePhaseSnapshot(opts).resolution;
 }
 
 export function parseAllSelectablePhases(blueprintName: string): EffectivePhasesResult {

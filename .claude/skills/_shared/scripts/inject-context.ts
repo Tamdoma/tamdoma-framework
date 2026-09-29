@@ -5,12 +5,13 @@
 // Usage: bun .claude/skills/_shared/scripts/inject-context.ts <skill-name> <handoff-path> [route-name]
 //        bun .claude/skills/_shared/scripts/inject-context.ts --render <slot-name> <handoff-path>
 // Route resolution: argv override -> handoff.route -> handoff blueprint+phase(+scope) -> phase record `route:` -> `default`.
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as nodePath from 'node:path';
 import { load } from 'js-yaml';
 import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
 import { deriveUnitMode } from './check-batch-reads';
+import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 
 // The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
 const root = join(import.meta.dir, '..', '..', '..', '..');
@@ -42,8 +43,6 @@ type Frontmatter = {
   };
 };
 
-type BlueprintPhase = { name?: string; scope?: string; skill?: string; route?: string };
-
 type HandoffItem = {
   unit_id?: string;
   unit_type?: string;
@@ -53,11 +52,12 @@ type HandoffItem = {
 };
 
 type HandoffData = {
+  mode?: string;
   skill?: string;
-  blueprint?: string | null;
-  phase?: string | null;
-  scope?: string | null;
-  route?: string | null;
+  blueprint?: string;
+  phase?: string;
+  scope?: string;
+  route?: string;
   work?: { items?: HandoffItem[] };
 };
 
@@ -93,31 +93,6 @@ const loadHandoff = (handoffPath: string): { text: string; data: HandoffData } =
   }
 };
 
-const blueprintDirs = (): string[] => {
-  const dirs: string[] = [];
-  for (const base of ['workspaces', 'extensions']) {
-    const parent = join(root, '.claude', base);
-    if (!existsSync(parent)) continue;
-    for (const pkg of readdirSync(parent, { withFileTypes: true })) {
-      if (!pkg.isDirectory()) continue;
-      const bd = join(parent, pkg.name, 'blueprints');
-      if (existsSync(bd)) dirs.push(bd);
-    }
-  }
-  return dirs;
-};
-
-const findBlueprintFile = (name: string): string => {
-  const qualified = name.includes('/');
-  const filename = qualified ? `${name.split('/')[1]}.md` : `${name}.md`;
-  const matches = blueprintDirs().filter((dir) => {
-    if (qualified && !dir.endsWith(join(name.split('/')[0], 'blueprints'))) return false;
-    return existsSync(join(dir, filename));
-  });
-  if (matches.length === 0) fail(`blueprint not found: ${name}`);
-  if (matches.length > 1) fail(`ambiguous blueprint name ${name}: ${matches.join(', ')}`);
-  return join(matches[0], filename);
-};
 
 const buildContext = (skillName: string, handoffArg: string, routeArg?: string): string => {
   const skillDir = join(root, '.claude', 'skills', skillName);
@@ -130,13 +105,9 @@ const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
     if (routeArg) return routeArg;
     if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
     if (!handoff.blueprint) return 'default';
-    const blueprintFile = findBlueprintFile(handoff.blueprint);
-    const phases = (parseFrontmatter(readFileSync(blueprintFile, 'utf8')).phases ?? []) as BlueprintPhase[];
-    const nameMatches = phases.filter((p) => p.name === handoff.phase);
-    const scoped = handoff.scope ? nameMatches.filter((p) => p.scope === handoff.scope) : nameMatches;
-    if (scoped.length === 0) fail(`phase ${handoff.phase}${handoff.scope ? ` scope ${handoff.scope}` : ''} not found in blueprint ${handoff.blueprint}`);
-    if (scoped.length > 1) fail(`phase ${handoff.phase} matches ${scoped.length} phases in blueprint ${handoff.blueprint}; handoff needs scope`);
-    return scoped[0].route ?? 'default';
+    const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
+    if (resolution.status === 'resolved') return resolution.phase.route ?? 'default';
+    return fail(resolution.reason);
   };
 
   const batch = fm.batch;
