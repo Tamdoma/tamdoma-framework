@@ -49,7 +49,6 @@ export function findChromeCollisions(
           });
         }
         left.splice(left.findIndex((entry) => entry.field === hit.leftField), 1);
-        right.splice(right.findIndex((entry) => entry.field === hit.rightField), 1);
       }
     }
   }

@@ -15,7 +15,7 @@ inputs:
 
 A repair unit whose `repair.kind` is `chrome`. Its findings carry item code `chrome_copy_invalid` or `chrome_copy_repeat`. The unit rewrites only the named site's `chrome.json`; it runs no assembly and writes no page body or evidence draft. The output is the file at `path` itself.
 
-`repair.items` lists every finding as `<code>: <detail>` strings naming the site, route and field; resolve every item, then write the complete repaired file.
+`repair.items` lists every finding as `<code>: <detail>` strings naming the site and field, with `chrome_copy_invalid` items additionally naming the route; resolve every item, then write the complete repaired file.
 
 ## Item resolutions
 

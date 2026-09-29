@@ -90,6 +90,20 @@ test("findChromeCollisions reports every colliding field on a site", () => {
   expect(collisions).toHaveLength(4);
 });
 
+test("findChromeCollisions reports each same-value field a peer also carries", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", {
+      menu_label: "Shared tagline for all",
+      footer_line: "Shared tagline for all"
+    }),
+    site("site-2", { menu_label: "Shared tagline for all" })
+  ]);
+  expect(hasRow(collisions, "site-1", "menu_label", "site-2", "menu_label")).toBe(true);
+  expect(hasRow(collisions, "site-1", "footer_line", "site-2", "menu_label")).toBe(true);
+  expect(hasRow(collisions, "site-2", "menu_label", "site-1", "footer_line")).toBe(true);
+  expect(collisions).toHaveLength(3);
+});
+
 test("findChromeCollisions never reports a site against itself", () => {
   const collisions = findChromeCollisions([
     site("site-1"),
