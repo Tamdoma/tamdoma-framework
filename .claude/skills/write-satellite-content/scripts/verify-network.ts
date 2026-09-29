@@ -34,9 +34,12 @@ import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/pa
 import {
   ChromeCopyHalt,
   MAX_LABEL_LENGTH,
+  chromeStrings,
   parseChromeJson,
   sectionRoots,
+  type ChromeJson,
 } from '../../_shared/libraries/chrome-copy';
+import { findChromeCollisions } from './dedupe-chrome';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
@@ -133,6 +136,7 @@ const ITEM_KIND: Record<string, string> = {
   outbound_link_unplanned: 'links',
   cross_site_sentence_repeat: 'paragraphs',
   chrome_copy_invalid: 'chrome',
+  chrome_copy_repeat: 'chrome',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -651,8 +655,9 @@ function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx,
 
 // ---------- chrome gate ----------
 
-// One chrome unit per site: every chrome_copy_invalid item lands in the same
-// site/chrome bucket so the repair rewrites chrome.json once. page_unit false
+// One chrome unit per site: every chrome_copy_invalid and chrome_copy_repeat
+// item lands in the same site/chrome bucket so the repair rewrites chrome.json
+// once. page_unit false
 // makes evidence_path resolve to the unit path, like dilutor_choice.
 function chromeBucket(buckets: Map<string, Bucket>, site: SiteCtx): Bucket {
   const unitId = site.siteId + '/chrome';
@@ -697,6 +702,67 @@ function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
     chromeBucket(buckets, site).items.push({
       code: 'chrome_copy_invalid',
       detail: error instanceof ChromeCopyHalt ? error.message.replace(/^CHROME_COPY_INVALID: /, '') : String(error),
+    });
+  }
+}
+
+// Cross-site chrome pass (chrome-copy plan D3, D4): affected sites and
+// read-only ledger peers contribute chrome strings, but only affected sites
+// receive chrome_copy_repeat items, in the same site/chrome bucket as
+// chrome_copy_invalid so one repair rewrites the file. Each repeat row feeds
+// the repair brief's colliding_fields (this site's fields) and peer_strings
+// (the raw peer values to write away from).
+interface ChromeRepeat {
+  colliding_fields: string[];
+  peer_strings: { site_id: string; field: string; value: string }[];
+}
+
+// Missing or unparseable chrome contributes nothing: an affected site's file
+// is already covered by the checkChrome finding, and a peer failure is
+// skipped silently like peerRepeatSource.
+function chromeSource(contentDir: string, siteId: string): { siteId: string; chrome: ChromeJson } | null {
+  try {
+    return { siteId, chrome: parseChromeJson(JSON.parse(readFileSync(join(contentDir, 'chrome.json'), 'utf8')), siteId) };
+  } catch {
+    return null;
+  }
+}
+
+function chromeRepeatFindings(
+  buckets: Map<string, Bucket>,
+  chromeRepeats: Map<string, ChromeRepeat>,
+  sites: SiteCtx[],
+  peers: { siteId: string; chrome: ChromeJson }[]
+): void {
+  const sources = [
+    ...sites.map((site) => chromeSource(site.contentDir, site.siteId)),
+    ...peers,
+  ].filter((source): source is { siteId: string; chrome: ChromeJson } => source !== null);
+  const valuesBySite = new Map(sources.map((source) => [
+    source.siteId,
+    new Map(chromeStrings(source.chrome).map((entry) => [entry.field, entry.value])),
+  ]));
+  const affectedById = new Map(sites.map((site) => [site.siteId, site]));
+  for (const hit of findChromeCollisions(sources.map((source) => ({ siteId: source.siteId, chrome: source.chrome })))) {
+    const site = affectedById.get(hit.siteId);
+    if (site === undefined) continue;
+    const unitId = site.siteId + '/chrome';
+    chromeBucket(buckets, site).items.push({
+      code: 'chrome_copy_repeat',
+      detail: hit.siteId + ' ' + hit.field + ' repeats ' + hit.peerSiteId + ' ' + hit.peerField + ': ' + JSON.stringify(hit.value),
+    });
+    let repeat = chromeRepeats.get(unitId);
+    if (repeat === undefined) {
+      repeat = { colliding_fields: [], peer_strings: [] };
+      chromeRepeats.set(unitId, repeat);
+    }
+    if (!repeat.colliding_fields.includes(hit.field)) repeat.colliding_fields.push(hit.field);
+    repeat.peer_strings.push({
+      site_id: hit.peerSiteId,
+      field: hit.peerField,
+      // findChromeCollisions only emits pairs whose flattened entries exist
+      // on both sides, so the peer field lookup cannot miss.
+      value: valuesBySite.get(hit.peerSiteId)!.get(hit.peerField)!,
     });
   }
 }
@@ -966,16 +1032,22 @@ function repairBrief(
   siteId: string,
   inputs: Inputs,
   cycleIdeas: CycleIdea[] | null,
-  cycleId: string | null
+  cycleId: string | null,
+  chromeRepeats: Map<string, ChromeRepeat>
 ): JsonRecord {
   // Chrome repair brief: identity, section roots with display titles, and the
   // label constraints are all the repair subroutine needs to rewrite the file.
+  // colliding_fields names this site's repeat fields; peer_strings carries the
+  // raw peer values so the rewrite stays distinct from every peer.
   if (bucket.unit_type === 'chrome') {
+    const repeat = chromeRepeats.get(bucket.unit_id);
     return {
       site_id: siteId,
       editorial_identity: site.editorialIdentity ?? null,
       section_roots: site.chromeRoots ?? [],
       label_constraints: { min_words: 1, max_words: 3, max_length: MAX_LABEL_LENGTH },
+      colliding_fields: repeat?.colliding_fields ?? [],
+      peer_strings: repeat?.peer_strings ?? [],
     };
   }
   const base: JsonRecord = (() => {
@@ -1081,6 +1153,7 @@ async function main(): Promise<void> {
   const buckets = new Map<string, Bucket>();
   const sites: SiteCtx[] = [];
   const cyclesBySite = new Map<string, { cycle_id: string; ideas: CycleIdea[] } | null>();
+  const chromeRepeats = new Map<string, ChromeRepeat>();
 
   let inputs: Inputs | null = null;
   try {
@@ -1111,6 +1184,12 @@ async function main(): Promise<void> {
       .map((id) => peerRepeatSource(artifactRoot, id))
       .filter((source): source is RepeatSource => source !== null);
     repeatFindings(buckets, sites, peers, inputs.config);
+    const peerChromes = inputs.ledger.sites
+      .map((site) => site.site_id)
+      .filter((id) => !affectedSet.has(id))
+      .map((id) => chromeSource(join(artifactRoot, id, '04-content'), id))
+      .filter((source): source is { siteId: string; chrome: ChromeJson } => source !== null);
+    chromeRepeatFindings(buckets, chromeRepeats, sites, peerChromes);
   } catch (error) {
     verdict = 'halt';
     haltDetail = error instanceof Error ? error.message : String(error);
@@ -1136,7 +1215,8 @@ async function main(): Promise<void> {
         bucket.site_id,
         inputs as Inputs,
         cycle === null ? null : effectiveIdeas(inputs.ledger, bucket.site_id),
-        cycle === null ? null : cycle.cycle_id
+        cycle === null ? null : cycle.cycle_id,
+        chromeRepeats
       );
       atomicWrite(join(artifactRoot, bucket.site_id, '04-content', 'briefs', 'repairs', bucket.slug + '.json'), JSON.stringify(brief, null, 2) + '\n');
     }

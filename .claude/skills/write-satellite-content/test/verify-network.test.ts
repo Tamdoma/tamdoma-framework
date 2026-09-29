@@ -14,6 +14,8 @@ import {
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
 import { aboutSentences, normalizeSentence } from '../scripts/verify-network';
+import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
+import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -294,7 +296,9 @@ function writeChrome(repo: RepoFixture, siteId: string, overrides: Record<string
     site_id: siteId,
     nav_labels: { '/topics': 'Topics', '/about': 'About' },
     menu_label: 'Menu',
-    not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start' },
+    // The return link is the only default over the four-word repeat
+    // threshold, so it varies per site to keep the fixture under the gate.
+    not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start ' + siteId },
     footer_line: 'Written locally.',
     ...overrides
   });
@@ -1681,6 +1685,112 @@ describe('verify-network', () => {
       { route: '/about', kind: 'about', display_title: 'About' }
     ]);
     expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
+  });
+
+  test('chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field', () => {
+    const repo = makeRepo();
+    const sites = ['site-1', 'site-2', 'site-3', 'site-4'];
+    const sharedBody = 'The page you wanted has moved somewhere else.';
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    for (const siteId of sites) {
+      writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+      writePage(repo, siteId, 'page-01', 'article', BODY);
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      // Every other field stays short but distinct per site so the only
+      // repeat finding names not_found.body and the post-repair audit check
+      // (which compares all strings, not just 4+ word ones) passes clean.
+      writeChrome(repo, siteId, {
+        nav_labels: { '/topics': 'Topics ' + siteId, '/about': 'About ' + siteId },
+        menu_label: 'Menu ' + siteId,
+        not_found: { heading: 'Nothing here ' + siteId, body: sharedBody, return_link: 'Back to the start ' + siteId },
+        footer_line: 'Written locally at ' + siteId + '.'
+      });
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(4);
+    for (const siteId of sites) {
+      const entry = repairs.find((repair) => repair.unit_id === siteId + '/chrome')!;
+      expect(entry.kind).toBe('chrome');
+      const items = entry.items as string[];
+      expect(items.length, siteId + ' items: ' + JSON.stringify(items)).toBe(3);
+      for (const item of items) {
+        expect(item).toMatch(/^chrome_copy_repeat: site-\d not_found\.body repeats site-\d not_found\.body: /);
+      }
+      const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+      expect(brief.colliding_fields).toEqual(['not_found.body']);
+      const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
+      expect(peerStrings.length).toBe(3);
+      for (const peer of peerStrings) {
+        expect(peer.site_id).not.toBe(siteId);
+        expect(sites).toContain(peer.site_id);
+        expect(peer.field).toBe('not_found.body');
+        expect(peer.value).toBe(sharedBody);
+      }
+    }
+
+    // Simulated worker repair: rewrite only the named field per site; every
+    // other chrome string stays byte-identical to the pre-repair file.
+    const before = new Map(sites.map((siteId) => [
+      siteId,
+      JSON.parse(fs.readFileSync(path.join(contentDir(repo, siteId), 'chrome.json'), 'utf8')) as Record<string, unknown>
+    ]));
+    const strip = (doc: Record<string, unknown>): Record<string, unknown> => ({
+      ...doc,
+      not_found: { ...(doc.not_found as Record<string, unknown>), body: '<rewritten>' }
+    });
+    for (const siteId of sites) {
+      const file = path.join(contentDir(repo, siteId), 'chrome.json');
+      const chrome = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+      (chrome.not_found as Record<string, unknown>).body = 'Distinct not-found copy that only ' + siteId + ' carries.';
+      writeJson(file, chrome);
+      expect(strip(chrome)).toEqual(strip(before.get(siteId)!));
+    }
+    // The real audit check over the four sites passes after the repair.
+    const payload = (siteId: string): Payload => ({
+      _schema_version: '3.1.0',
+      site_id: siteId,
+      audit_run_id: 'audit-1',
+      source_artifact_hashes: { dist_tree_hash: 'x', image_manifest_hash: 'x', link_plan_hash: 'x', persona_hash: 'x' },
+      content_shingles: [],
+      structural_digests: [],
+      url_slugs: [],
+      photo_hashes: [],
+      archetype: 'x',
+      voice_seed: 'x',
+      design_system_slug: 'x'
+    });
+    checkChromeRepeat(
+      sites.map((siteId) => path.join(repo.artifact, siteId, '08-audit', 'per-site-comparison-payload.json')),
+      sites.map(payload)
+    );
+  });
+
+  test('chrome gate: sites sharing only short labels produce no chrome_copy_repeat items', () => {
+    const repo = makeRepo();
+    const sites = ['site-1', 'site-2', 'site-3'];
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    // Default chrome already shares the Menu label and the 1-3 word nav and
+    // not-found strings; none reach the four-word repeat threshold.
+    for (const siteId of sites) {
+      writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+      writePage(repo, siteId, 'page-01', 'article', BODY);
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
   });
 
   test('D6b a page naming its own title subject verifies clean', () => {
