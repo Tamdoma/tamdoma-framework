@@ -91,6 +91,15 @@ function readBuildOrigin(distPath) {
   if (base === '') {
     return { finding: `SITEMAP_ORIGIN_MALFORMED:empty base -- ${ORIGIN_REPAIR_HINT}` };
   }
+  let siteProtocol;
+  try {
+    siteProtocol = new URL(site).protocol;
+  } catch {
+    return { finding: `SITEMAP_ORIGIN_MALFORMED:invalid site url -- ${ORIGIN_REPAIR_HINT}` };
+  }
+  if (siteProtocol !== 'http:' && siteProtocol !== 'https:') {
+    return { finding: `SITEMAP_ORIGIN_MALFORMED:invalid site url -- ${ORIGIN_REPAIR_HINT}` };
+  }
   return { origin: { site, base } };
 }
 
@@ -297,7 +306,8 @@ function selfTest() {
     ['head-noindex-tagged', path.join(fixtureRoot, 'head-noindex-tagged'), 1, 'HEAD_NOINDEX_TAGGED'],
     ['sitemap-dirty-loc-tags-repeat', path.join(fixtureRoot, 'sitemap-dirty-loc-tags-repeat'), 1, 'SITEMAP_DIRTY_LOC'],
     ['origin-missing', path.join(fixtureRoot, 'origin-missing'), 1, 'SITEMAP_ORIGIN_MISSING'],
-    ['origin-malformed', path.join(fixtureRoot, 'origin-malformed'), 1, 'SITEMAP_ORIGIN_MALFORMED']
+    ['origin-malformed', path.join(fixtureRoot, 'origin-malformed'), 1, 'SITEMAP_ORIGIN_MALFORMED'],
+    ['origin-bad-site', path.join(fixtureRoot, 'origin-bad-site'), 1, 'SITEMAP_ORIGIN_MALFORMED']
   ];
 
   for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
