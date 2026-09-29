@@ -3781,7 +3781,7 @@ test('log-skill batch work still requires deliverable_dir', () => {
   assertContains(result.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain below the skill-posture exemption');
 });
 
-test('work.parallel_max above the slot pool size errors', () => {
+test('work.parallel_max above the worker group capacity errors naming group and capacity', () => {
   const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
   handoff.outputs = {
     log_path: '.spec/administration/logs/admin-activate-workspace/posture.md',
@@ -3789,10 +3789,10 @@ test('work.parallel_max above the slot pool size errors', () => {
   };
   handoff.work = { items: ['fixture'], parallel_max: 6 };
   const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
-  assertContains(result.errors, 'work.parallel_max', 'parallel_max above pool size should error');
+  assertContains(result.errors, 'work.parallel_max 6 exceeds group opus capacity 5', 'parallel_max above group capacity should name group and capacity');
 });
 
-test('work.parallel_max at the pool size and absent pass', () => {
+test('work.parallel_max at the group capacity and absent pass', () => {
   for (const work of [{ items: ['fixture'], parallel_max: 5 }, { items: ['fixture'] }]) {
     const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
     handoff.outputs = {
@@ -3801,8 +3801,49 @@ test('work.parallel_max at the pool size and absent pass', () => {
     };
     handoff.work = work;
     const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
-    assertNotContains(result.errors, 'work.parallel_max', `parallel_max ${JSON.stringify((work as Record<string, unknown>).parallel_max)} should pass`);
-    expect(result.valid, `parallel_max ${JSON.stringify((work as Record<string, unknown>).parallel_max)} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+    assertNotContains(result.errors, 'work.parallel_max', 'parallel_max ' + JSON.stringify((work as Record<string, unknown>).parallel_max) + ' should pass');
+    expect(result.valid, 'parallel_max ' + JSON.stringify((work as Record<string, unknown>).parallel_max) + ' should validate: ' + JSON.stringify(result.errors)).toBe(true);
+  }
+});
+
+test('work.parallel_max on an unknown batch worker errors naming the skill', () => {
+  const handoff = makeLogSkillPostureHandoff('ghost-worker-9');
+  handoff.outputs = {
+    log_path: '.spec/administration/logs/ghost-worker-9/posture.md',
+    deliverable_dir: '.spec/administration/deliverables/posture/'
+  };
+  handoff.work = { items: ['fixture'], parallel_max: 1 };
+  const result = validateHandoffSchema(handoff, 'ghost-worker-9');
+  assertContains(result.errors, 'unknown-batch-worker:ghost-worker-9', 'unknown worker should be named');
+});
+
+test('work.parallel_max on a worker pin matching no group errors', () => {
+  const handoff = makeLogSkillPostureHandoff('admin-satellite-help');
+  handoff.outputs = {
+    log_path: '.spec/administration/logs/admin-satellite-help/posture.md',
+    deliverable_dir: '.spec/administration/deliverables/posture/'
+  };
+  handoff.work = { items: ['fixture'], parallel_max: 1 };
+  const result = validateHandoffSchema(handoff, 'admin-satellite-help');
+  assertContains(result.errors, 'worker-pin-matches-no-group:claude-opus-5-5/low', 'no-group pin should be named');
+});
+
+test('work.parallel_max bound stays disabled when the pool file is unreadable', () => {
+  const poolPath = resolveInRepo('.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json');
+  const movedPath = poolPath + '.moved';
+  const handoff = makeLogSkillPostureHandoff('ghost-worker-9');
+  handoff.outputs = {
+    log_path: '.spec/administration/logs/ghost-worker-9/posture.md',
+    deliverable_dir: '.spec/administration/deliverables/posture/'
+  };
+  handoff.work = { items: ['fixture'], parallel_max: 99 };
+  fs.renameSync(poolPath, movedPath);
+  try {
+    const result = validateHandoffSchema(handoff, 'ghost-worker-9');
+    assertNotContains(result.errors, 'work.parallel_max', 'unreadable pool disables the bound');
+    assertNotContains(result.errors, 'unknown-batch-worker', 'unreadable pool disables worker resolution');
+  } finally {
+    fs.renameSync(movedPath, poolPath);
   }
 });
 

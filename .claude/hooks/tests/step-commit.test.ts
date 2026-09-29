@@ -24,10 +24,21 @@ const claudeDir = path.join(tmpDir, '.claude', 'workflow');
 fs.mkdirSync(claudeDir, { recursive: true });
 fs.writeFileSync(path.join(claudeDir, 'orchestrator.md'), '# Orchestrator');
 
-// batch-lane.ts create reads the pool size constant under the repo it runs in
+// batch-lane.ts create reads the slot pool and the worker's SKILL.md pin
+// under the repo it runs in: u4-skill pins opus/medium, matching group 'opus'.
 const constantsDir = path.join(tmpDir, '.claude', 'skills', '_shared', 'constants');
 fs.mkdirSync(constantsDir, { recursive: true });
-fs.writeFileSync(path.join(constantsDir, 'batch-slot-pool.json'), '{ "size": 5 }\n');
+fs.writeFileSync(path.join(constantsDir, 'batch-slot-pool.json'), JSON.stringify({
+  session_max_claims: 5,
+  groups: [
+    { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+    { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+  ]
+}, null, 2) + '\n');
+const u4SkillDir = path.join(tmpDir, '.claude', 'skills', 'u4-skill');
+fs.mkdirSync(u4SkillDir, { recursive: true });
+fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'),
+  '---\nname: u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# u4-skill\n');
 
 // Init git repo
 execFileSync('git', ['init', tmpDir], { stdio: 'pipe' });

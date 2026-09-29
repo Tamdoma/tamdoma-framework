@@ -12,7 +12,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { getSkillByName, getSkillInputs } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin, getSkillInputs } from '../infrastructure/skill-registry';
 import {
   activeWorkspace,
   repoRelativePath,
@@ -1272,14 +1272,28 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   }
   const parallelMax = h.work?.parallel_max;
   if (typeof parallelMax === 'number') {
+    let groups: { name?: unknown; model?: unknown; effort?: unknown; capacity?: unknown }[];
     try {
       const raw = fs.readFileSync(resolveInRepo('.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8');
-      const size = (JSON.parse(raw) as { size?: unknown }).size;
-      if (typeof size === 'number' && parallelMax > size) {
-        errors.push(`work.parallel_max ${parallelMax} exceeds batch slot pool size ${size}`);
-      }
+      const parsed = JSON.parse(raw) as { groups?: unknown };
+      groups = Array.isArray(parsed.groups) ? parsed.groups.filter(isRecord) : [];
     } catch {
-      // Unreadable or invalid constant disables the bound.
+      // Unreadable or invalid pool file disables the bound.
+      return;
+    }
+    const pin = h.skill ? getSkillEffortPin(h.skill) : null;
+    if (!pin) {
+      errors.push(`unknown-batch-worker:${String(h.skill)}`);
+      return;
+    }
+    const group = groups.find((g) => g.model === pin.model && g.effort === pin.effort);
+    if (!group) {
+      errors.push(`worker-pin-matches-no-group:${pin.model}/${pin.effort}`);
+      return;
+    }
+    const capacity = group.capacity;
+    if (typeof capacity === 'number' && parallelMax > capacity) {
+      errors.push(`work.parallel_max ${parallelMax} exceeds group ${String(group.name)} capacity ${capacity}`);
     }
   }
 }

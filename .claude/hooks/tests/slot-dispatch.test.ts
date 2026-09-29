@@ -18,20 +18,50 @@ const LOCK_PATH = STATE_PATH + '.lock';
 
 const SLOT = 'meta-batch-slot-1';
 const WORKER = 'write-batch';
+const SONNET_WORKER = 'write-satellite-batch';
 
 function writeFile(filePath: string, content: string): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, content, 'utf8');
 }
 
+// D1 pool fixture: two groups of five, session cap 5.
 writeFile(
-  path.join(TEMP_ROOT, '.claude', 'skills', SLOT, 'SKILL.md'),
-  '---\nname: ' + SLOT + '\nversion: "1.0.0"\ndescription: "Fixture slot"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SLOT + '\n'
+  path.join(TEMP_ROOT, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'),
+  JSON.stringify({
+    session_max_claims: 5,
+    groups: [
+      {
+        name: 'opus',
+        model: 'claude-opus-5-5',
+        effort: 'medium',
+        members: ['meta-batch-slot-1', 'meta-batch-slot-2', 'meta-batch-slot-3', 'meta-batch-slot-4', 'meta-batch-slot-5'],
+        capacity: 5
+      },
+      {
+        name: 'sonnet',
+        model: 'claude-sonnet-5-5',
+        effort: 'high',
+        members: ['meta-batch-slot-6', 'meta-batch-slot-7', 'meta-batch-slot-8', 'meta-batch-slot-9', 'meta-batch-slot-10'],
+        capacity: 5
+      }
+    ]
+  }, null, 2) + '\n'
 );
-writeFile(
-  path.join(TEMP_ROOT, '.claude', 'skills', WORKER, 'SKILL.md'),
-  '---\nname: ' + WORKER + '\nversion: "1.0.0"\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + WORKER + '\n'
-);
+
+function writeSkill(name: string, model: string, effort: string, description: string): void {
+  writeFile(
+    path.join(TEMP_ROOT, '.claude', 'skills', name, 'SKILL.md'),
+    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "' + description + '"\nmodel: ' + model + '\neffort: ' + effort + '\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+  );
+}
+
+for (let i = 1; i <= 10; i++) {
+  const sonnet = i >= 6;
+  writeSkill('meta-batch-slot-' + i, sonnet ? 'claude-sonnet-5-5' : 'claude-opus-5-5', sonnet ? 'high' : 'medium', 'Fixture slot');
+}
+writeSkill(WORKER, 'claude-opus-5-5', 'medium', 'Fixture worker');
+writeSkill(SONNET_WORKER, 'claude-sonnet-5-5', 'high', 'Fixture sonnet worker');
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
   path.join(SOURCE_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
@@ -86,14 +116,14 @@ function pathsFor(label: string): { handoff: string; log: string; deliverable: s
   };
 }
 
-function writeHandoff(handoffPath: string, logPath: string, deliverableDir: string, id: string): void {
+function writeHandoff(handoffPath: string, logPath: string, deliverableDir: string, id: string, worker: string = WORKER): void {
   writeFile(
     path.join(TEMP_ROOT, handoffPath.replace(/^\/+/, '')),
     JSON.stringify({
       $schema: 'handoff-v1',
       id: id,
       mode: 'direct',
-      skill: WORKER,
+      skill: worker,
       inputs: {},
       outputs: { log_path: logPath, deliverable_dir: deliverableDir },
       work: { items: [{ unit_id: 'u1', unit_type: 'service-page' }] },
@@ -123,6 +153,14 @@ function writeTranscript(sessionId: string, toolUseIds: string[]): string {
   }));
   fs.writeFileSync(filePath, lines.join('\n') + '\n', 'utf8');
   return filePath;
+}
+
+function claimViaPretool(sessionId: string, slot: string, worker: string, label: string, toolUseIds: string[]): ReturnType<typeof spawnSync> {
+  const p = pathsFor(label);
+  writeHandoff(p.handoff, p.log, p.deliverable, label, worker);
+  removeLog(p.log);
+  const transcript = writeTranscript(sessionId, toolUseIds);
+  return runPretool(slot, p.handoff, { session_id: sessionId, tool_use_id: toolUseIds[toolUseIds.length - 1], transcript_path: transcript });
 }
 
 function runPretool(skillName: string, args: string, opts: { session_id?: string; tool_use_id?: string; transcript_path?: string } = {}): ReturnType<typeof spawnSync> {
@@ -256,6 +294,70 @@ test('spawn slot without session blocked on skill mismatch', () => {
   expect(pre.status, 'unmapped blocked').toBe(2);
   const combined = (pre.stderr || '') + (pre.stdout || '');
   expect(combined.includes('Handoff skill mismatch'), 'mismatch error: ' + combined).toBe(true);
+}, { timeout: 60000 });
+
+test('mixed-group claims admit to the session cap and refuse the next with no record', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-cap';
+  // Five distinct slots across both groups, tool_use_ids attributable.
+  const claims: { slot: string; worker: string }[] = [
+    { slot: 'meta-batch-slot-1', worker: WORKER },
+    { slot: 'meta-batch-slot-6', worker: SONNET_WORKER },
+    { slot: 'meta-batch-slot-2', worker: WORKER },
+    { slot: 'meta-batch-slot-7', worker: SONNET_WORKER },
+    { slot: 'meta-batch-slot-3', worker: WORKER }
+  ];
+  claims.forEach((c, i) => {
+    const res = claimViaPretool(sessionId, c.slot, c.worker, 'cap-' + i, claims.map((_, j) => 'tu-cap-' + j));
+    expect(res.status, 'claim ' + c.slot + ' admitted: ' + res.stderr).toBe(0);
+  });
+  const sixth = claimViaPretool(sessionId, 'meta-batch-slot-8', SONNET_WORKER, 'cap-5', claims.map((_, j) => 'tu-cap-' + j).concat('tu-cap-5'));
+  expect(sixth.status, 'sixth claim refused').toBe(2);
+  const combined = (sixth.stderr || '') + (sixth.stdout || '');
+  expect(/claim cap/i.test(combined), 'refusal mentions the claim cap: ' + combined).toBe(true);
+  const dispatches = getSlotDispatches();
+  expect(Object.keys(dispatches).filter((k) => k.startsWith(sessionId + ':')).length, 'exactly five live claims').toBe(5);
+  expect(dispatches[sessionId + ':meta-batch-slot-8'], 'refused claim leaves no record').toBe(undefined);
+}, { timeout: 120000 });
+
+test('release after completion and after failure restores session capacity', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-release';
+  for (let i = 1; i <= 5; i++) {
+    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, worker: WORKER, handoff_path: '/.spec/r' + i + '.json' });
+  }
+  // Completion path: skill-completion releases the slot key.
+  releaseSlotDispatch(sessionId, 'meta-batch-slot-1');
+  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-6', worker: SONNET_WORKER, handoff_path: '/.spec/r6.json' });
+  expect(getSlotDispatches()[sessionId + ':meta-batch-slot-6'], 'claim after completion release admitted').not.toBe(undefined);
+  // Failure path: pretool-skill catch releases the same key shape.
+  releaseSlotDispatch(sessionId, 'meta-batch-slot-6');
+  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-7', worker: SONNET_WORKER, handoff_path: '/.spec/r7.json' });
+  expect(getSlotDispatches()[sessionId + ':meta-batch-slot-7'], 'claim after failure release admitted').not.toBe(undefined);
+}, { timeout: 30000 });
+
+test('occupied slot stays refused inside the claim mutation while the session is under cap', () => {
+  clearStateArtifacts();
+  claimSlotDispatch({ session_id: 'sess-b', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
+  claimSlotDispatch({ session_id: 'sess-b', slot: 'meta-batch-slot-2', worker: WORKER, handoff_path: '/.spec/h2.json' });
+  let message = '';
+  try {
+    claimSlotDispatch({ session_id: 'sess-b', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h3.json' });
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  expect(message.includes(SLOT), 'occupied refusal names slot: ' + message).toBe(true);
+  expect(Object.keys(getSlotDispatches()).length, 'no extra record written').toBe(2);
+}, { timeout: 30000 });
+
+test('wrong-group dispatch is blocked at the guard with no claim record', () => {
+  clearStateArtifacts();
+  // Opus-group worker handed to a sonnet-group slot: guard blocks before claim.
+  const res = claimViaPretool('sess-wrong-group', 'meta-batch-slot-6', WORKER, 'wrong-group', ['tu-wrong-1']);
+  expect(res.status, 'wrong-group dispatch blocked').toBe(2);
+  const combined = (res.stderr || '') + (res.stdout || '');
+  expect(combined.includes('pin'), 'block explains the pin mismatch: ' + combined).toBe(true);
+  expect(getSlotDispatches()['sess-wrong-group:meta-batch-slot-6'], 'blocked dispatch left no claim record').toBe(undefined);
 }, { timeout: 60000 });
 
 afterAll(() => {

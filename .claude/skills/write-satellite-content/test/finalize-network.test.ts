@@ -354,7 +354,16 @@ function writePools(repo: RepoFixture): void {
     client: { name: 'Client Co', website: 'https://client.example/' },
     geographies: []
   });
-  writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), { size: 5 });
+  writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+    session_max_claims: 5,
+    groups: [
+      { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+      { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+    ]
+  });
+  // batch-lane resolves the worker's pool group from its SKILL.md pin.
+  writeFile(path.join(repo.root, '.claude/skills/write-satellite-batch/SKILL.md'),
+    '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
 }
 
 function runPrep(repo: RepoFixture): RunResult {
