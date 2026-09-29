@@ -819,8 +819,10 @@ export async function writeAuditEvidence(consumer: ReplayConsumer, paths: Consum
     const dist = path.join(siteRoot, '07-build', 'dist');
     const sampled = sampledPageFiles(siteRoot, config as never);
     const tokens = fs.readFileSync(path.join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8');
+    // Mirror the audit's schemePasses exactly: 'both' measures light+dark,
+    // anything else measures its own single mode (absent defaults to light).
     const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light';
-    const schemes = themeMode === 'both' ? ['light', 'dark'] : ['light'];
+    const schemes = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
     const dir = path.join(outRoot, siteId);
     fs.mkdirSync(dir, { recursive: true });
     writeJson(path.join(dir, 'lighthouse.json'), {
