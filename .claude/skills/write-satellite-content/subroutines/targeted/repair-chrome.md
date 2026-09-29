@@ -13,9 +13,9 @@ inputs:
 
 # Targeted Repair: Chrome
 
-A repair unit whose `repair.kind` is `chrome`. Its findings carry item code `chrome_copy_invalid`. The unit rewrites only the named site's `chrome.json`; it runs no assembly and writes no page body or evidence draft. The output is the file at `path` itself.
+A repair unit whose `repair.kind` is `chrome`. Its findings carry item code `chrome_copy_invalid` or `chrome_copy_repeat`. The unit rewrites only the named site's `chrome.json`; it runs no assembly and writes no page body or evidence draft. The output is the file at `path` itself.
 
-`repair.items` lists every finding as `chrome_copy_invalid: <detail>` strings naming the site, route and field; resolve every item, then write the complete repaired file.
+`repair.items` lists every finding as `<code>: <detail>` strings naming the site, route and field; resolve every item, then write the complete repaired file.
 
 ## Item resolutions
 

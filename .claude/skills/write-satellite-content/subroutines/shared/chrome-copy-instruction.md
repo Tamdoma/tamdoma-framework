@@ -25,4 +25,4 @@ File shape (`04-content/chrome.json`):
 }
 ```
 
-The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. Verify emits `chrome_copy_invalid` for a nav root with no label, a label for a non-root, a label over 22 characters, or a blank required field (a present-but-blank `strapline` counts).
+The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. Verify emits `chrome_copy_invalid` for a nav root with no label, a label for a non-root, a label over 22 characters, or a blank required field (a present-but-blank `strapline` counts); it emits `chrome_copy_repeat` when a string of 4 or more words repeats a peer site's string.

@@ -655,8 +655,9 @@ function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx,
 
 // ---------- chrome gate ----------
 
-// One chrome unit per site: every chrome_copy_invalid item lands in the same
-// site/chrome bucket so the repair rewrites chrome.json once. page_unit false
+// One chrome unit per site: every chrome_copy_invalid and chrome_copy_repeat
+// item lands in the same site/chrome bucket so the repair rewrites chrome.json
+// once. page_unit false
 // makes evidence_path resolve to the unit path, like dilutor_choice.
 function chromeBucket(buckets: Map<string, Bucket>, site: SiteCtx): Bucket {
   const unitId = site.siteId + '/chrome';
