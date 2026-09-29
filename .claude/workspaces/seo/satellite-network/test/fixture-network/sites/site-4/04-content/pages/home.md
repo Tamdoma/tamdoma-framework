@@ -18,10 +18,14 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [How to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) for guidance 1.
+ for guidance 1.
 
-See [NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects) for guidance 2.
+ for guidance 2.
 
-See [2021 International Plumbing Code (IPC)](https://codes.iccsafe.org/content/IPC2021P3) for guidance 3.
+ for guidance 3.
+
+See Cottonwood Plumbing & Drain.
+
+See plumbing.
 
 See [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/).

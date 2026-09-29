@@ -154,6 +154,20 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
   });
   writeJson(join(siteRoot, "04-content", "link-plan.json"), { links: [] });
   writeJson(join(siteRoot, "04-content", "dilutors.json"), { urls: [] });
+  // chrome.json required by the audit's checkChromeRepeat; strings carry the
+  // siteId so deliberately similar pair sites never share a chrome string.
+  writeJson(join(siteRoot, "04-content", "chrome.json"), {
+    _schema_version: "1.0.0",
+    site_id: spec.siteId,
+    nav_labels: {},
+    menu_label: "Menu " + spec.siteId,
+    not_found: {
+      heading: "Not found on " + spec.siteId,
+      body: "This page is missing on " + spec.siteId + ".",
+      return_link: "Return home to " + spec.siteId,
+    },
+    footer_line: "Footer line for " + spec.siteId + ".",
+  });
   // buildPayload scopes content shingles to weave-manifest pages whose slugs
   // are dist page slugs ('index' for '/', else the url path without its leading
   // slash), matching slugForHtml (content-batch).

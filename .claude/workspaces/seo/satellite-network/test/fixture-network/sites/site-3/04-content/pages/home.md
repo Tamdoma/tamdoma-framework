@@ -21,5 +21,3 @@ Repair crews stage parts in the truck so repeat trips stay rare.
 See [Data and Information Used by WaterSense | US EPA](https://www.epa.gov/watersense/data-and-information-used-watersense) for guidance 1.
 
 See [AZ1158 Revised 04/18 Understanding Your Household Septic System](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf) for guidance 2.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

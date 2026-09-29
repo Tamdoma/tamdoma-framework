@@ -110,6 +110,7 @@ interface SitemapPage {
   page_kind: string;
   display_title: string;
   subject?: string;
+  contact_pair?: { field_profile: string; layout: string };
 }
 
 interface SitemapDoc {
@@ -697,6 +698,7 @@ function briefJson(
   update: Record<string, unknown> | null
 ): string {
   const clientLink = clientLinkFor(inputs, fields.slug);
+  const sitemapPage = inputs.sitemap.pages.find((p) => p.slug === fields.slug);
   const brief: Record<string, unknown> = {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -713,6 +715,9 @@ function briefJson(
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
     editorial_identity: inputs.persona.editorial_identity,
+    ...(fields.page_kind === 'contact' && sitemapPage?.contact_pair !== undefined
+      ? { contact_pair: sitemapPage.contact_pair }
+      : {}),
     ...(inputs.suppliedFacts === undefined ? {} : { supplied_facts: inputs.suppliedFacts }),
     ...(clientLink === null ? {} : { client_link: clientLink }),
     ...(update === null ? {} : { update }),

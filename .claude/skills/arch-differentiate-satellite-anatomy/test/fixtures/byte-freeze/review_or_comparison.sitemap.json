@@ -19,27 +19,6 @@
       "depth": 0
     },
     {
-      "url_path": "/heat-pump-installers",
-      "slug": "heat-pump-installers",
-      "page_kind": "topn_list",
-      "parent_url_path": "/",
-      "display_title": "Heat Pump Installers Compared",
-      "depth": 1,
-      "providers": [
-        "Copper State Air",
-        "O'Malley & Sons Cooling",
-        "Desert Breeze HVAC",
-        "Saguaro Heating Co",
-        "Valley Comfort Systems",
-        "Sunbelt Air Works",
-        "Camelback Climate Care",
-        "Palo Verde Mechanical"
-      ],
-      "record_id": "heat-pump-installers",
-      "subject": "heat pump installation providers",
-      "group": "heat-pump-installers"
-    },
-    {
       "url_path": "/furnace-companies",
       "slug": "furnace-companies",
       "page_kind": "topn_list",
@@ -61,6 +40,27 @@
       "group": "furnace-companies"
     },
     {
+      "url_path": "/ac-service-companies",
+      "slug": "ac-service-companies",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "display_title": "AC Service Companies Compared",
+      "depth": 1,
+      "providers": [
+        "Copper State Air",
+        "O'Malley & Sons Cooling",
+        "Desert Breeze HVAC",
+        "Saguaro Heating Co",
+        "Valley Comfort Systems",
+        "Sunbelt Air Works",
+        "Camelback Climate Care",
+        "Palo Verde Mechanical"
+      ],
+      "record_id": "ac-service-companies",
+      "subject": "air conditioning service providers",
+      "group": "ac-companies"
+    },
+    {
       "url_path": "/furnace-companies/copper-state-air",
       "slug": "copper-state-air",
       "page_kind": "provider_review",
@@ -70,10 +70,10 @@
       "provider_name": "Copper State Air"
     },
     {
-      "url_path": "/heat-pump-installers/o-malley-sons-cooling",
+      "url_path": "/ac-service-companies/o-malley-sons-cooling",
       "slug": "o-malley-sons-cooling",
       "page_kind": "provider_review",
-      "parent_url_path": "/heat-pump-installers",
+      "parent_url_path": "/ac-service-companies",
       "display_title": "O Malley Sons Cooling",
       "depth": 2,
       "provider_name": "O'Malley & Sons Cooling"
@@ -88,10 +88,10 @@
       "provider_name": "Desert Breeze HVAC"
     },
     {
-      "url_path": "/heat-pump-installers/saguaro-heating-co",
+      "url_path": "/ac-service-companies/saguaro-heating-co",
       "slug": "saguaro-heating-co",
       "page_kind": "provider_review",
-      "parent_url_path": "/heat-pump-installers",
+      "parent_url_path": "/ac-service-companies",
       "display_title": "Saguaro Heating Co",
       "depth": 2,
       "provider_name": "Saguaro Heating Co"
@@ -106,26 +106,15 @@
       "provider_name": "Valley Comfort Systems"
     },
     {
-      "url_path": "/heat-pump-installers/heat-pump-vs-furnace",
-      "slug": "heat-pump-vs-furnace",
+      "url_path": "/ac-service-companies/central-ac-vs-heat-pump",
+      "slug": "central-ac-vs-heat-pump",
       "page_kind": "comparison",
-      "parent_url_path": "/heat-pump-installers",
-      "display_title": "Heat Pump Versus Furnace Costs",
+      "parent_url_path": "/ac-service-companies",
+      "display_title": "Central AC Versus Heat Pump",
       "depth": 2,
-      "record_id": "heat-pump-vs-furnace",
-      "subject": "operating cost comparison",
-      "group": "heat-pump-installers"
-    },
-    {
-      "url_path": "/furnace-companies/gas-vs-electric-furnace",
-      "slug": "gas-vs-electric-furnace",
-      "page_kind": "comparison",
-      "parent_url_path": "/furnace-companies",
-      "display_title": "Gas Versus Electric Furnaces",
-      "depth": 2,
-      "record_id": "gas-vs-electric-furnace",
-      "subject": "fuel type comparison",
-      "group": "furnace-companies"
+      "record_id": "central-ac-vs-heat-pump",
+      "subject": "cooling system comparison",
+      "group": "ac-companies"
     },
     {
       "url_path": "/furnace-companies/furnace-repair-vs-new",
@@ -139,12 +128,44 @@
       "group": "furnace-companies"
     },
     {
-      "url_path": "/service-standard",
-      "slug": "service-standard",
+      "url_path": "/furnace-companies/gas-vs-electric-furnace",
+      "slug": "gas-vs-electric-furnace",
+      "page_kind": "comparison",
+      "parent_url_path": "/furnace-companies",
+      "display_title": "Gas Versus Electric Furnaces",
+      "depth": 2,
+      "record_id": "gas-vs-electric-furnace",
+      "subject": "fuel type comparison",
+      "group": "furnace-companies"
+    },
+    {
+      "url_path": "/team-mission",
+      "slug": "team-mission",
       "page_kind": "about",
       "parent_url_path": "/",
-      "display_title": "Service Standard",
+      "display_title": "Team Mission",
       "depth": 1
+    },
+    {
+      "url_path": "/dispatch-visit",
+      "slug": "dispatch-visit",
+      "page_kind": "contact",
+      "parent_url_path": "/",
+      "display_title": "Dispatch Visit",
+      "depth": 1,
+      "contact_pair": {
+        "field_profile": "minimal",
+        "layout": "stacked"
+      }
+    },
+    {
+      "url_path": "/dispatch-visit/thank-you",
+      "slug": "thank-you",
+      "page_kind": "thank_you",
+      "parent_url_path": "/dispatch-visit",
+      "display_title": "Thank You",
+      "depth": 2,
+      "noindex": true
     }
   ]
 }

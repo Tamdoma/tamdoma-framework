@@ -21,5 +21,3 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 See [Development Services | Pima County, AZ](https://www.pima.gov/970/Development-Services) for guidance 1.
 
 See [WaterSense Revises Tank-Type Toilet Specification - ASPE Pipeline](https://aspe.org/pipeline/watersense-revises-tank-type-toilet-specification/) for guidance 2.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

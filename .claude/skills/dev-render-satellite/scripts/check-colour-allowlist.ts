@@ -770,6 +770,7 @@ function sampleHtml(): string {
 				returnLink: "Home",
 			},
 		},
+		contactUrlPath: "/contact",
 		assignment: {
 			header_nav: "brand-left",
 			hero: "hero-lede",
@@ -793,6 +794,8 @@ function sampleHtml(): string {
 		pageKind: "home",
 		depth: 0,
 		parentUrlPath: null,
+		noindex: false,
+		contactForm: null,
 		bodyMarkdown: ["Body [link](/).", "> quote", fence, "code", fence].join(
 			"\n",
 		),

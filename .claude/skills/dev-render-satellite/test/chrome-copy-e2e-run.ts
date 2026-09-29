@@ -214,6 +214,15 @@ for (const siteId of SITES) {
   for (const page of sm.pages) {
     const withCta = ctaSlugs.has(page.slug);
     const { bodyHash, judgments, links } = writePage(siteId, page, withCta);
+    if (page.page_kind === 'contact') {
+      const briefDir = join(siteRoot(siteId), '04-content', 'briefs');
+      mkdirSync(briefDir, { recursive: true });
+      writeJson(join(briefDir, page.slug + '.json'), {
+        slug: page.slug,
+        page_kind: 'contact',
+        contact_pair: { field_profile: 'minimal', layout: 'stacked' },
+      });
+    }
     manifestPages.push({
       slug: page.slug,
       kind: page.page_kind,
@@ -286,7 +295,7 @@ for (const siteId of SITES) {
   writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
-    renderer_version: "1.3.0",
+    renderer_version: "1.4.0",
     source: "fixture",
     slots: { header_nav: "brand-left", hero: "hero-lede", hierarchy: "standard", columns: "single", footer: "single-line" },
   });

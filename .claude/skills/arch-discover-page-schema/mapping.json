@@ -58,6 +58,14 @@
           "BlogPosting",
           "WebPage"
         ]
+      },
+      "thank_you": {
+        "template_id": "partner-business-thank-you",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "WebPage"
+        ]
       }
     },
     "review_or_comparison": {
@@ -104,6 +112,22 @@
           "Organization",
           "AboutPage"
         ]
+      },
+      "contact": {
+        "template_id": "review-contact",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "ContactPage"
+        ]
+      },
+      "thank_you": {
+        "template_id": "review-thank-you",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "WebPage"
+        ]
       }
     },
     "info_or_blog": {
@@ -140,6 +164,22 @@
         "entities": [
           "Organization",
           "AboutPage"
+        ]
+      },
+      "contact": {
+        "template_id": "info-contact",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "ContactPage"
+        ]
+      },
+      "thank_you": {
+        "template_id": "info-thank-you",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "WebPage"
         ]
       }
     },
@@ -188,6 +228,22 @@
           "Organization",
           "AboutPage",
           "Person"
+        ]
+      },
+      "contact": {
+        "template_id": "local-qa-contact",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "ContactPage"
+        ]
+      },
+      "thank_you": {
+        "template_id": "local-qa-thank-you",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "WebPage"
         ]
       }
     }

@@ -14,11 +14,67 @@ export const PAGE_KINDS = [
   'topic_hub',
   'question_detail',
   'topic_cluster',
-  'geo_cluster'
+  'geo_cluster',
+  'thank_you'
 ] as const;
 
 export type SiteType = typeof SITE_TYPES[number];
 export type PageKind = typeof PAGE_KINDS[number];
+
+export interface ContactFieldDef {
+  id: string;
+  label: string;
+  type: 'text' | 'email' | 'tel' | 'textarea';
+  required: boolean;
+}
+
+export interface ContactFieldProfile {
+  id: string;
+  fields: ContactFieldDef[];
+}
+
+export const CONTACT_FIELD_PROFILES: readonly ContactFieldProfile[] = [
+  {
+    id: 'minimal',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'standard',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: false },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'detailed',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: false },
+      { id: 'subject', label: 'Subject', type: 'text', required: false },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  }
+];
+
+export const CONTACT_LAYOUTS: readonly string[] = ['stacked', 'two-column'];
+
+export interface ContactPair {
+  field_profile: string;
+  layout: string;
+}
+
+export function contactPairs(): ContactPair[] {
+  return CONTACT_FIELD_PROFILES.flatMap((profile) =>
+    CONTACT_LAYOUTS.map((layout) => ({ field_profile: profile.id, layout }))
+  );
+}
 
 export function pageRoute(page: { url_path: string }): string {
   if (page.url_path.length === 0 || !page.url_path.startsWith('/')) {

@@ -124,7 +124,7 @@
     "accessibility": 90,
     "best_practices": 90
   },
-  "lighthouse_sample_size_per_site": 6,
+  "lighthouse_sample_size_per_site": 7,
   "sitemap_lastmod_band_days_min": 30,
   "sitemap_lastmod_band_days_max": 90,
   "dilutor_liveness_concurrency": 4,

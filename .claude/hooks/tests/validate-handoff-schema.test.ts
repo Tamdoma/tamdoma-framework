@@ -1523,6 +1523,7 @@ describe('input-manifest-vocabulary', () => {
     'arch-create-analytics-config/apply/execute-api-sequence:desired_state',
     'arch-define-entity:archetype_override',
     'arch-define-entity:pool_paths',
+    'arch-differentiate-satellite-anatomy:contact_pair',
     'arch-differentiate-satellite-anatomy:geography',
     'arch-differentiate-satellite-anatomy:pool_paths',
     'arch-discover-page-schema:client',

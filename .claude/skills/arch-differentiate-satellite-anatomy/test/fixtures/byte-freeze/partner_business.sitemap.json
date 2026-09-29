@@ -74,7 +74,11 @@
       "page_kind": "contact",
       "parent_url_path": "/",
       "display_title": "Estimate Air",
-      "depth": 1
+      "depth": 1,
+      "contact_pair": {
+        "field_profile": "minimal",
+        "layout": "stacked"
+      }
     },
     {
       "url_path": "/family-owned-blog-post-winter-17",
@@ -107,6 +111,15 @@
       "parent_url_path": "/",
       "display_title": "Family Owned Blog Post Quiet 10",
       "depth": 1
+    },
+    {
+      "url_path": "/estimate-air/thank-you",
+      "slug": "thank-you",
+      "page_kind": "thank_you",
+      "parent_url_path": "/estimate-air",
+      "display_title": "Thank You",
+      "depth": 2,
+      "noindex": true
     }
   ]
 }

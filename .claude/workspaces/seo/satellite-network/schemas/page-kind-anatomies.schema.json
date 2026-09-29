@@ -29,7 +29,8 @@
         "topic_hub",
         "question_detail",
         "topic_cluster",
-        "geo_cluster"
+        "geo_cluster",
+        "thank_you"
       ],
       "properties": {
         "home": {
@@ -72,6 +73,9 @@
           "$ref": "#/$defs/page_kind_anatomy"
         },
         "geo_cluster": {
+          "$ref": "#/$defs/page_kind_anatomy"
+        },
+        "thank_you": {
           "$ref": "#/$defs/page_kind_anatomy"
         }
       }

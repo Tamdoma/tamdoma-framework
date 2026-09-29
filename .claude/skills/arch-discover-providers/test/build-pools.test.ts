@@ -325,7 +325,7 @@ describe("pool smell gate (plan D)", () => {
 
   test("banned-token slug halts POOL_SMELL_FAILED", () => {
     expectHalt((doc) => {
-      doc.slug_pools[9].value = "delve-pipe-repair";
+      doc.slug_pools[14].value = "delve-pipe-repair";
     }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/blog_post\/family_owned\.json/, /slugs/, /banned token: delve/] });
   });
 

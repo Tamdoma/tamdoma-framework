@@ -52,6 +52,14 @@
         {"@type": "ContactPage", "@id": "https://partner-business.test/contact/#webpage", "url": "https://partner-business.test/contact/", "name": "Contact Arc Valley HVAC", "about": {"@id": "https://partner-business.test#organization"}, "description": {"$ref": "content-weaver:contact_body"}}
       ]
     },
+    "thank-you": {
+      "page_kind": "thank_you",
+      "template_id": "partner-business-thank-you",
+      "entities": ["WebPage"],
+      "payload": [
+        {"@type": "WebPage", "@id": "https://partner-business.test/thank-you/#webpage", "url": "https://partner-business.test/thank-you/", "name": "Thank You", "isPartOf": {"@id": "https://partner-business.test/#webpage"}, "description": {"$ref": "content-weaver:page_description"}}
+      ]
+    },
     "seasonal-ac-tune-up-guide": {
       "page_kind": "blog_post",
       "template_id": "partner-business-blog-post",

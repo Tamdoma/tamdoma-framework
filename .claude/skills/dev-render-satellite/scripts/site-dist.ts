@@ -16,7 +16,10 @@ import {
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
-import type { SiteType } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+import type {
+	ContactPair,
+	SiteType,
+} from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 import {
 	type ChromeJson,
 	SECTION_KINDS,
@@ -70,6 +73,7 @@ interface SitemapPage {
 	display_title: string;
 	depth: number;
 	noindex?: boolean;
+	contact_pair?: ContactPair;
 }
 
 interface SiteInputs {
@@ -81,10 +85,12 @@ interface SiteInputs {
 	seed: string;
 	sitemapPages: SitemapPage[];
 	pagesDir: string;
+	briefsDir: string;
 	schemaPages: Record<string, { payload: unknown[] }>;
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
 	chrome: ChromeJson;
+	contactUrlPath: string;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -241,6 +247,25 @@ function loadSiteInputs(
 			(root) => root.route,
 		),
 	);
+	const contactEntry = sitemapPages.find(
+		(page) => page.page_kind === "contact",
+	);
+	if (contactEntry === undefined)
+		halt(siteId, "CONTACT_PAGE_MISSING", "sitemap.json has no contact page");
+	// The renderer emits the form action as <contact url>/thank-you (fixed
+	// slug per plan D3), so the gate accepts exactly the route it will post to.
+	const thankYouEntry = sitemapPages.find(
+		(page) =>
+			page.page_kind === "thank_you" &&
+			page.parent_url_path === contactEntry.url_path &&
+			page.url_path === contactEntry.url_path + "/thank-you",
+	);
+	if (thankYouEntry === undefined)
+		halt(
+			siteId,
+			"THANK_YOU_ROUTE_MISSING",
+			"sitemap.json has no thank_you route under " + contactEntry.url_path,
+		);
 	return {
 		siteRoot,
 		distDir: path.join(siteRoot, "07-build", "dist"),
@@ -250,10 +275,12 @@ function loadSiteInputs(
 		seed: seed ?? sitemapSeed ?? siteId,
 		sitemapPages,
 		pagesDir,
+		briefsDir: path.join(siteRoot, "04-content", "briefs"),
 		schemaPages: schemaPages as Record<string, { payload: unknown[] }>,
 		linkPlanClientLink: clientLink,
 		siteType: siteType as SiteType,
 		chrome,
+		contactUrlPath: contactEntry.url_path,
 	};
 }
 
@@ -270,6 +297,29 @@ function escapeXml(value: string): string {
 		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
 		.replace(/>/g, "&gt;");
+}
+
+/** Brief contact_pair joined by slug; absent or malformed brief yields null so
+ * the contact page halts in renderPage naming its url_path. */
+function briefContactPair(
+	inputs: SiteInputs,
+	siteId: string,
+	slug: string,
+): ContactPair | null {
+	const briefPath = path.join(inputs.briefsDir, slug + ".json");
+	if (!existsSync(briefPath)) return null;
+	const brief = readJsonFile(briefPath, siteId, "INPUT_MISSING") as Record<
+		string,
+		unknown
+	>;
+	const pair = brief.contact_pair;
+	if (
+		!isRecord(pair) ||
+		typeof pair.field_profile !== "string" ||
+		typeof pair.layout !== "string"
+	)
+		return null;
+	return { field_profile: pair.field_profile, layout: pair.layout };
 }
 
 function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
@@ -310,9 +360,13 @@ function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
 			pageKind: page.fm.kind,
 			depth: route.depth,
 			parentUrlPath: route.parent_url_path,
+			noindex: route.noindex === true,
+			contactForm:
+				route.page_kind === "contact"
+					? briefContactPair(inputs, siteId, route.slug)
+					: null,
 			bodyMarkdown: page.body,
 			schemaGraph: schemaEntry.payload,
-			noindex: route.noindex === true,
 		});
 	}
 	for (const urlPath of byPath.keys()) {
@@ -657,6 +711,7 @@ async function runPipeline(input: {
 				returnLink: loaded.chrome.not_found.return_link,
 			},
 		},
+		contactUrlPath: loaded.contactUrlPath,
 		assignment,
 		assets: input.prepare
 			? {

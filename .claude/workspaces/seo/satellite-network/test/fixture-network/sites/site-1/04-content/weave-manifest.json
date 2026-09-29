@@ -5,211 +5,283 @@
     {
       "site_id": "site-1",
       "page_slug": "home",
-      "url": "https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+      "url": "https://en.wikipedia.org/wiki/Plumbing_code",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "home",
+      "url": "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "custom-shower-systems-and-body-sprays",
+      "url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "custom-shower-systems-and-body-sprays",
+      "url": "https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "custom-shower-systems-and-body-sprays",
+      "url": "https://www.energystar.gov/products/heat_pump_water_heaters",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "custom-shower-systems-and-body-sprays",
+      "url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "luxury-kitchen-and-bathroom-fixture-installation-and-upgrades",
+      "url": "https://www.epa.gov/watersense/about-watersense",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "luxury-kitchen-and-bathroom-fixture-installation-and-upgrades",
+      "url": "https://www.pima.gov/1141/Online-Building-Permits",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "steam-bath-installation",
+      "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "steam-bath-installation",
       "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "home",
-      "url": "https://www.epa.gov/watersense/program-materials-and-fact-sheets",
+      "page_slug": "designer-kitchen-plumbing-upgrades",
+      "url": "https://roc.az.gov/before-hire",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "home",
-      "url": "https://pubs.nmsu.edu/_circulars/CR667/index.html",
+      "page_slug": "designer-kitchen-plumbing-upgrades",
+      "url": "https://extension.nmsu.edu/areas/energywater.html",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "garbage-disposal-services",
-      "url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "garbage-disposal-services",
-      "url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "faucet-stop-valve-repair",
-      "url": "https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "faucet-stop-valve-repair",
-      "url": "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "faucet-stop-valve-repair",
-      "url": "https://www.epa.gov/privatewells/protect-your-homes-water",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "faucet-stop-valve-repair",
-      "url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "bidet-installation",
-      "url": "https://www.abcwua.org/conservation-rebates-overview/",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "bidet-installation",
-      "url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "bidet-installation",
-      "url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "bidet-installation",
-      "url": "https://roc.az.gov/",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "toilet-repair-and-installation",
-      "url": "https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "toilet-repair-and-installation",
+      "page_slug": "designer-kitchen-plumbing-upgrades",
       "url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "toilet-repair-and-installation",
-      "url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "page_slug": "thermostatic-mixing-valves",
+      "url": "https://en.wikipedia.org/wiki/Uniform_Plumbing_Code",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "toilet-repair-and-installation",
-      "url": "https://sewerservicerequest.pima.gov/about-rwrd",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "dunbar-spring",
-      "url": "https://iapmo.org/codes-standards-development/code-development",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "dunbar-spring",
-      "url": "https://www.epa.gov/watersense/statistics-and-facts",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "west-university",
-      "url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-1",
-      "page_slug": "west-university",
+      "page_slug": "thermostatic-mixing-valves",
       "url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "west-university",
-      "url": "https://extension.arizona.edu/topics/wells-septic-systems",
+      "page_slug": "thermostatic-mixing-valves",
+      "url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "west-university",
-      "url": "https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/",
+      "page_slug": "thermostatic-mixing-valves",
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/isbf-req.pdf",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "unique-selling-points",
+      "page_slug": "rita-ranch",
+      "url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "rita-ranch",
+      "url": "https://www.epa.gov/ground-water-and-drinking-water/planning-and-conducting-lead-service-line-replacement",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "rita-ranch",
+      "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "rita-ranch",
+      "url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "miles",
       "url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "unique-selling-points",
-      "url": "https://documents.cabq.gov/planning/BuildingSafety/HOBfinal%209-5-18.pdf",
+      "page_slug": "miles",
+      "url": "https://www.cdc.gov/control-legionella/php/healthcare/water-management.html",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "unique-selling-points",
-      "url": "https://www.cabq.gov/planning/building-safety-division",
+      "page_slug": "pie-allen",
+      "url": "https://iapmo.org/codes-standards-development",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "plumbing-emergency",
-      "url": "https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines",
+      "page_slug": "pie-allen",
+      "url": "https://www.epa.gov/watersense/statistics-and-facts",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "plumbing-emergency",
-      "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf",
+      "page_slug": "pie-allen",
+      "url": "https://www.phccweb.org/about/",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "plumbing-emergency",
+      "page_slug": "mitman",
+      "url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "mitman",
+      "url": "https://codes.iccsafe.org/content/IPC2021P3",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "mitman",
+      "url": "https://www.epa.gov/watersense/program-materials-and-fact-sheets",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "products-we-use",
+      "url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "products-we-use",
+      "url": "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "service-hours",
       "url": "https://en.wikipedia.org/wiki/IAPMO",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "why-clogs-increase-when-kids-are-home",
-      "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services",
+      "page_slug": "service-hours",
+      "url": "https://www.pima.gov/992/Building-Site-Development",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "why-clogs-increase-when-kids-are-home",
-      "url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
+      "page_slug": "service-hours",
+      "url": "https://www.epa.gov/watersense/showerheads",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "why-clogs-increase-when-kids-are-home",
-      "url": "https://pubs.nmsu.edu/_m/M118/index.html",
+      "page_slug": "best-shower-systems-2026",
+      "url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "never-leave-children-unattended-near-water",
-      "url": "https://pagregion.com/sustainability/water-quality/208-plan/wastewater-management/",
+      "page_slug": "best-shower-systems-2026",
+      "url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "never-leave-children-unattended-near-water",
-      "url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
+      "page_slug": "lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship",
+      "url": "https://www.phccweb.org/",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship",
+      "url": "https://en.wikipedia.org/wiki/Plumbing",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "four-amazing-health-benefits-of-a-steam-shower",
+      "url": "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "four-amazing-health-benefits-of-a-steam-shower",
+      "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "what-you-should-know-about-walk-in-tubs",
+      "url": "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "what-you-should-know-about-walk-in-tubs",
+      "url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "what-you-should-know-about-walk-in-tubs",
+      "url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "what-you-should-know-about-walk-in-tubs",
+      "url": "https://www.abcwua.org/notice-freeze-warning/",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     }
   ],
@@ -221,7 +293,7 @@
         "source": "session",
         "session_id": "fixture-session-site-1",
         "tool_use_id": "toolu-fixture-site-1-home",
-        "body_sha256": "8bf5e7b128c7d15a5c748cdc5c1f19844515448d15def8b80071322c5bb76ffa"
+        "body_sha256": "8078f36d3472bb0a3d1b2832199275408657791ca5f41dd794dc2b96ed48b933"
       },
       "links": [
         {
@@ -233,34 +305,27 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Revised Lead and Copper Rule | US EPA",
+          "anchor_text": "Plumbing code",
           "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+          "target_url": "https://en.wikipedia.org/wiki/Plumbing_code",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "WATER QUALITY PARAMETER EXPLANATION",
+          "anchor_text": "Guidelines for Testing Well Water | Drinking Water | CDC",
           "anchor_type": "dilutor",
-          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "target_url": "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Program Materials and Fact Sheets | US EPA",
+          "anchor_text": "Solar Water Heating Assessment Project - Understanding and Improving Effectiveness for California Households | California Energy Commission",
           "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/watersense/program-materials-and-fact-sheets",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Onsite Wastewater Management- A Manual for Tribes | New Mexico State University - BE BOLD. Shape the Future.",
-          "anchor_type": "dilutor",
-          "target_url": "https://pubs.nmsu.edu/_circulars/CR667/index.html",
+          "target_url": "https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "8bf5e7b128c7d15a5c748cdc5c1f19844515448d15def8b80071322c5bb76ffa",
+      "anchor_judgments_body_sha256": "8078f36d3472bb0a3d1b2832199275408657791ca5f41dd794dc2b96ed48b933",
       "anchor_judgments": [
         {
           "anchor_text": "plumbing",
@@ -271,12 +336,185 @@
           "tool_use_id": "toolu-fixture-site-1-home"
         },
         {
-          "anchor_text": "Revised Lead and Copper Rule | US EPA",
-          "target_url": "https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+          "anchor_text": "Plumbing code",
+          "target_url": "https://en.wikipedia.org/wiki/Plumbing_code",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
           "tool_use_id": "toolu-fixture-site-1-home"
+        },
+        {
+          "anchor_text": "Guidelines for Testing Well Water | Drinking Water | CDC",
+          "target_url": "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-home"
+        },
+        {
+          "anchor_text": "Solar Water Heating Assessment Project - Understanding and Improving Effectiveness for California Households | California Energy Commission",
+          "target_url": "https://www.energy.ca.gov/publications/2019/solar-water-heating-assessment-project-understanding-and-improving-effectiveness",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-home"
+        }
+      ]
+    },
+    {
+      "slug": "custom-shower-systems-and-body-sprays",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-custom-shower-systems-and-body-sprays",
+        "body_sha256": "a244d16dc99a293af48d0dced63a4f262ad24a202ec83c78bfd06c10a7d94957"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Contracting in Arizona? Here’s What You Need to Know! | Arizona Registrar of Contractors",
+          "anchor_type": "dilutor",
+          "target_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Water Heater Ratings & Reliability - Consumer Reports",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Heat Pump Water Heaters | ENERGY STAR",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energystar.gov/products/heat_pump_water_heaters",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Water authority offers tips to avoid frozen pipes",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a244d16dc99a293af48d0dced63a4f262ad24a202ec83c78bfd06c10a7d94957",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Contracting in Arizona? Here’s What You Need to Know! | Arizona Registrar of Contractors",
+          "target_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-custom-shower-systems-and-body-sprays"
+        },
+        {
+          "anchor_text": "Water Heater Ratings & Reliability - Consumer Reports",
+          "target_url": "https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-custom-shower-systems-and-body-sprays"
+        },
+        {
+          "anchor_text": "Heat Pump Water Heaters | ENERGY STAR",
+          "target_url": "https://www.energystar.gov/products/heat_pump_water_heaters",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-custom-shower-systems-and-body-sprays"
+        },
+        {
+          "anchor_text": "Water authority offers tips to avoid frozen pipes",
+          "target_url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-custom-shower-systems-and-body-sprays"
+        }
+      ]
+    },
+    {
+      "slug": "luxury-kitchen-and-bathroom-fixture-installation-and-upgrades",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-luxury-kitchen-and-bathroom-fixture-installation-and-upgrades",
+        "body_sha256": "febf2a45601368198f4ffe3f77753dcd5042e9e756015689af8506edf5e4f169"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "About WaterSense | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/about-watersense",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Online Building Permits | Pima County, AZ",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.pima.gov/1141/Online-Building-Permits",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "febf2a45601368198f4ffe3f77753dcd5042e9e756015689af8506edf5e4f169",
+      "anchor_judgments": [
+        {
+          "anchor_text": "About WaterSense | US EPA",
+          "target_url": "https://www.epa.gov/watersense/about-watersense",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-luxury-kitchen-and-bathroom-fixture-installation-and-upgrades"
+        },
+        {
+          "anchor_text": "Online Building Permits | Pima County, AZ",
+          "target_url": "https://www.pima.gov/1141/Online-Building-Permits",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-luxury-kitchen-and-bathroom-fixture-installation-and-upgrades"
+        }
+      ]
+    },
+    {
+      "slug": "steam-bath-installation",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-steam-bath-installation",
+        "body_sha256": "d035d6bb01bbb592385c15bf9d6d9240fbf49ade5f03b96851d4b7d34a3001d4"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Water Use and Conservation - NM Office of the State Engineer",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "WATER QUALITY PARAMETER EXPLANATION",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d035d6bb01bbb592385c15bf9d6d9240fbf49ade5f03b96851d4b7d34a3001d4",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Water Use and Conservation - NM Office of the State Engineer",
+          "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-steam-bath-installation"
         },
         {
           "anchor_text": "WATER QUALITY PARAMETER EXPLANATION",
@@ -284,7 +522,374 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-home"
+          "tool_use_id": "toolu-fixture-site-1-steam-bath-installation"
+        }
+      ]
+    },
+    {
+      "slug": "designer-kitchen-plumbing-upgrades",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-designer-kitchen-plumbing-upgrades",
+        "body_sha256": "85bd5f5a1b923f64c61f964b95ed73bd8cd34d37197111cf415eea1324c4c5a1"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Before You Hire a Contractor | Arizona Registrar of Contractors",
+          "anchor_type": "dilutor",
+          "target_url": "https://roc.az.gov/before-hire",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Energy & Water - NMSU Extension",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.nmsu.edu/areas/energywater.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Private Well Water Testing Program | Environmental Health Practice | CDC",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "85bd5f5a1b923f64c61f964b95ed73bd8cd34d37197111cf415eea1324c4c5a1",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Before You Hire a Contractor | Arizona Registrar of Contractors",
+          "target_url": "https://roc.az.gov/before-hire",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-designer-kitchen-plumbing-upgrades"
+        },
+        {
+          "anchor_text": "Energy & Water - NMSU Extension",
+          "target_url": "https://extension.nmsu.edu/areas/energywater.html",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-designer-kitchen-plumbing-upgrades"
+        },
+        {
+          "anchor_text": "Private Well Water Testing Program | Environmental Health Practice | CDC",
+          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-designer-kitchen-plumbing-upgrades"
+        }
+      ]
+    },
+    {
+      "slug": "thermostatic-mixing-valves",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-thermostatic-mixing-valves",
+        "body_sha256": "fd9170b85847fdb23b2f94284c646736f23c6e39ad73d28701f14061d2b92127"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Uniform Plumbing Code",
+          "anchor_type": "dilutor",
+          "target_url": "https://en.wikipedia.org/wiki/Uniform_Plumbing_Code",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Uniform Plumbing Code (UPC) | IAPMO",
+          "anchor_type": "dilutor",
+          "target_url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tankless water heating",
+          "anchor_type": "dilutor",
+          "target_url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Irrigation Systems & Backflow Prevention Requirements",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/isbf-req.pdf",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "fd9170b85847fdb23b2f94284c646736f23c6e39ad73d28701f14061d2b92127",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Uniform Plumbing Code",
+          "target_url": "https://en.wikipedia.org/wiki/Uniform_Plumbing_Code",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-thermostatic-mixing-valves"
+        },
+        {
+          "anchor_text": "Uniform Plumbing Code (UPC) | IAPMO",
+          "target_url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-thermostatic-mixing-valves"
+        },
+        {
+          "anchor_text": "Tankless water heating",
+          "target_url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-thermostatic-mixing-valves"
+        },
+        {
+          "anchor_text": "Irrigation Systems & Backflow Prevention Requirements",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/isbf-req.pdf",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-thermostatic-mixing-valves"
+        }
+      ]
+    },
+    {
+      "slug": "rita-ranch",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-rita-ranch",
+        "body_sha256": "275f938695bf35ed5a9b66c0a4863dbe4e9013baeae857739e2c5f7538ab9e7f"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Building Safety & Permits FAQs — City of Albuquerque",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Planning and Conducting Lead Service Line Replacement | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/ground-water-and-drinking-water/planning-and-conducting-lead-service-line-replacement",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Why the IPC - ICC",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "275f938695bf35ed5a9b66c0a4863dbe4e9013baeae857739e2c5f7538ab9e7f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Building Safety & Permits FAQs — City of Albuquerque",
+          "target_url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+        },
+        {
+          "anchor_text": "Planning and Conducting Lead Service Line Replacement | US EPA",
+          "target_url": "https://www.epa.gov/ground-water-and-drinking-water/planning-and-conducting-lead-service-line-replacement",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+        },
+        {
+          "anchor_text": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+          "target_url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+        },
+        {
+          "anchor_text": "Why the IPC - ICC",
+          "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+        }
+      ]
+    },
+    {
+      "slug": "miles",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-miles",
+        "body_sha256": "042051342d15a09041770daa398f41c82eb875bff22281c1a45f1a1d412555cb"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "PREFACE - 2021 INTERNATIONAL PLUMBING CODE (IPC)",
+          "anchor_type": "dilutor",
+          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Water Management in Healthcare Facilities | Control Legionella | CDC",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cdc.gov/control-legionella/php/healthcare/water-management.html",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "042051342d15a09041770daa398f41c82eb875bff22281c1a45f1a1d412555cb",
+      "anchor_judgments": [
+        {
+          "anchor_text": "PREFACE - 2021 INTERNATIONAL PLUMBING CODE (IPC)",
+          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-miles"
+        },
+        {
+          "anchor_text": "Water Management in Healthcare Facilities | Control Legionella | CDC",
+          "target_url": "https://www.cdc.gov/control-legionella/php/healthcare/water-management.html",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-miles"
+        }
+      ]
+    },
+    {
+      "slug": "pie-allen",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-pie-allen",
+        "body_sha256": "68a8f96dd2a48b8096e2095451699bd988f55d6dff0f2b94c05157f31ad5df87"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Codes & Standards | IAPMO",
+          "anchor_type": "dilutor",
+          "target_url": "https://iapmo.org/codes-standards-development",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Statistics and Facts | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/statistics-and-facts",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "About PHCC - PHCC",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/about/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "68a8f96dd2a48b8096e2095451699bd988f55d6dff0f2b94c05157f31ad5df87",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Codes & Standards | IAPMO",
+          "target_url": "https://iapmo.org/codes-standards-development",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
+        },
+        {
+          "anchor_text": "Statistics and Facts | US EPA",
+          "target_url": "https://www.epa.gov/watersense/statistics-and-facts",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
+        },
+        {
+          "anchor_text": "About PHCC - PHCC",
+          "target_url": "https://www.phccweb.org/about/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
+        }
+      ]
+    },
+    {
+      "slug": "mitman",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-mitman",
+        "body_sha256": "7239073f1197388849b53bc3beb18248df80a31c7bd4e6bdc603ab3797c0434f"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "2021 International Plumbing Code (IPC)",
+          "anchor_type": "dilutor",
+          "target_url": "https://codes.iccsafe.org/content/IPC2021P3",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Program Materials and Fact Sheets | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/program-materials-and-fact-sheets",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "7239073f1197388849b53bc3beb18248df80a31c7bd4e6bdc603ab3797c0434f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA",
+          "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-mitman"
+        },
+        {
+          "anchor_text": "2021 International Plumbing Code (IPC)",
+          "target_url": "https://codes.iccsafe.org/content/IPC2021P3",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-mitman"
         },
         {
           "anchor_text": "Program Materials and Fact Sheets | US EPA",
@@ -292,630 +897,367 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-home"
-        },
-        {
-          "anchor_text": "Onsite Wastewater Management- A Manual for Tribes | New Mexico State University - BE BOLD. Shape the Future.",
-          "target_url": "https://pubs.nmsu.edu/_circulars/CR667/index.html",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-home"
+          "tool_use_id": "toolu-fixture-site-1-mitman"
         }
       ]
     },
     {
-      "slug": "garbage-disposal-services",
-      "kind": "service",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-garbage-disposal-services",
-        "body_sha256": "39eb587297c16e2bf634998c47bc03b49d57e2d9b1a4fa9caf0f4e2697d8bd12"
-      },
-      "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "Inspections - Commercial — City of Albuquerque",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Fats, Oil and Grease Policy",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "39eb587297c16e2bf634998c47bc03b49d57e2d9b1a4fa9caf0f4e2697d8bd12",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Inspections - Commercial — City of Albuquerque",
-          "target_url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-garbage-disposal-services"
-        },
-        {
-          "anchor_text": "Fats, Oil and Grease Policy",
-          "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-garbage-disposal-services"
-        }
-      ]
-    },
-    {
-      "slug": "faucet-stop-valve-repair",
-      "kind": "service",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-faucet-stop-valve-repair",
-        "body_sha256": "7f3a1ca877fa62866c76876dc700d0e1fd3d9eb64b54d8580a9b3b852f55adcc"
-      },
-      "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "Less Grass Mow Money! Tucson’s New Commercial & Multifamily Customer Incentives - Water Use It Wisely",
-          "anchor_type": "dilutor",
-          "target_url": "https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "How To Unclog a Bathtub Drain Without Chemicals | Family Handyman",
-          "anchor_type": "dilutor",
-          "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Protect Your Home's Water | US EPA",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/privatewells/protect-your-homes-water",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA",
-          "anchor_type": "dilutor",
-          "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "7f3a1ca877fa62866c76876dc700d0e1fd3d9eb64b54d8580a9b3b852f55adcc",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Less Grass Mow Money! Tucson’s New Commercial & Multifamily Customer Incentives - Water Use It Wisely",
-          "target_url": "https://wateruseitwisely.com/blog/less-grass-mow-money-tucsons-new-commercial-multifamily-customer-incentives/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-faucet-stop-valve-repair"
-        },
-        {
-          "anchor_text": "How To Unclog a Bathtub Drain Without Chemicals | Family Handyman",
-          "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-faucet-stop-valve-repair"
-        },
-        {
-          "anchor_text": "Protect Your Home's Water | US EPA",
-          "target_url": "https://www.epa.gov/privatewells/protect-your-homes-water",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-faucet-stop-valve-repair"
-        },
-        {
-          "anchor_text": "WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA",
-          "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-faucet-stop-valve-repair"
-        }
-      ]
-    },
-    {
-      "slug": "bidet-installation",
-      "kind": "service",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-bidet-installation",
-        "body_sha256": "d03696c0e9d8ddb45930a7173e9e554d34160ccfe677760126f1e0069b1ad281"
-      },
-      "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "CONSERVATION & REBATES-OVERVIEW - Albuquerque Bernalillo County Water Utility Authority",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.abcwua.org/conservation-rebates-overview/",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Understanding North American Plumbing Codes | NSF",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Tankless water heating",
-          "anchor_type": "dilutor",
-          "target_url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Home | Arizona Registrar of Contractors",
-          "anchor_type": "dilutor",
-          "target_url": "https://roc.az.gov/",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "d03696c0e9d8ddb45930a7173e9e554d34160ccfe677760126f1e0069b1ad281",
-      "anchor_judgments": [
-        {
-          "anchor_text": "CONSERVATION & REBATES-OVERVIEW - Albuquerque Bernalillo County Water Utility Authority",
-          "target_url": "https://www.abcwua.org/conservation-rebates-overview/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-bidet-installation"
-        },
-        {
-          "anchor_text": "Understanding North American Plumbing Codes | NSF",
-          "target_url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-bidet-installation"
-        },
-        {
-          "anchor_text": "Tankless water heating",
-          "target_url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-bidet-installation"
-        },
-        {
-          "anchor_text": "Home | Arizona Registrar of Contractors",
-          "target_url": "https://roc.az.gov/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-bidet-installation"
-        }
-      ]
-    },
-    {
-      "slug": "toilet-repair-and-installation",
-      "kind": "service",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-toilet-repair-and-installation",
-        "body_sha256": "f9223f226d14fa9a40cf98303dc77fd35590e6698a5fa4133c7f6dd499db3b2b"
-      },
-      "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "How To Fix a Running Toilet - This Old House",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Private Well Water Testing Program | Environmental Health Practice | CDC",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Hard Water City of Tucson",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "About Wastewater Reclamation Customer Portal | Pima County",
-          "anchor_type": "dilutor",
-          "target_url": "https://sewerservicerequest.pima.gov/about-rwrd",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "f9223f226d14fa9a40cf98303dc77fd35590e6698a5fa4133c7f6dd499db3b2b",
-      "anchor_judgments": [
-        {
-          "anchor_text": "How To Fix a Running Toilet - This Old House",
-          "target_url": "https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-toilet-repair-and-installation"
-        },
-        {
-          "anchor_text": "Private Well Water Testing Program | Environmental Health Practice | CDC",
-          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-toilet-repair-and-installation"
-        },
-        {
-          "anchor_text": "Hard Water City of Tucson",
-          "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-toilet-repair-and-installation"
-        },
-        {
-          "anchor_text": "About Wastewater Reclamation Customer Portal | Pima County",
-          "target_url": "https://sewerservicerequest.pima.gov/about-rwrd",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-toilet-repair-and-installation"
-        }
-      ]
-    },
-    {
-      "slug": "dunbar-spring",
-      "kind": "service_city",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-dunbar-spring",
-        "body_sha256": "695da47427a0beeb360815d1fafcefb3d33cafaf8245199d75322bbd2aaf1fdf"
-      },
-      "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "Code Development | IAPMO",
-          "anchor_type": "dilutor",
-          "target_url": "https://iapmo.org/codes-standards-development/code-development",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Statistics and Facts | US EPA",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/watersense/statistics-and-facts",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "695da47427a0beeb360815d1fafcefb3d33cafaf8245199d75322bbd2aaf1fdf",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Code Development | IAPMO",
-          "target_url": "https://iapmo.org/codes-standards-development/code-development",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-dunbar-spring"
-        },
-        {
-          "anchor_text": "Statistics and Facts | US EPA",
-          "target_url": "https://www.epa.gov/watersense/statistics-and-facts",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-dunbar-spring"
-        }
-      ]
-    },
-    {
-      "slug": "west-university",
-      "kind": "service_city",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-west-university",
-        "body_sha256": "e15f211dc4f2464b8d6276718c1b8b431304cfb99a04a566f2c303f75d8d7485"
-      },
-      "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "Water Heater Ratings & Reviews - Consumer Reports",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Uniform Plumbing Code (UPC) | IAPMO",
-          "anchor_type": "dilutor",
-          "target_url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Wells & Septic Systems | UA Cooperative Extension",
-          "anchor_type": "dilutor",
-          "target_url": "https://extension.arizona.edu/topics/wells-septic-systems",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "e15f211dc4f2464b8d6276718c1b8b431304cfb99a04a566f2c303f75d8d7485",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Water Heater Ratings & Reviews - Consumer Reports",
-          "target_url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-west-university"
-        },
-        {
-          "anchor_text": "Uniform Plumbing Code (UPC) | IAPMO",
-          "target_url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-west-university"
-        },
-        {
-          "anchor_text": "Wells & Septic Systems | UA Cooperative Extension",
-          "target_url": "https://extension.arizona.edu/topics/wells-septic-systems",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-west-university"
-        },
-        {
-          "anchor_text": "5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports",
-          "target_url": "https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-west-university"
-        }
-      ]
-    },
-    {
-      "slug": "unique-selling-points",
+      "slug": "products-we-use",
       "kind": "about",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-unique-selling-points",
-        "body_sha256": "f40476e851f325e53f0a25011ed5884a890ef79106aec992af369e18c4eb0e27"
+        "tool_use_id": "toolu-fixture-site-1-products-we-use",
+        "body_sha256": "735d14a108c852392a0519581f48d44be721caf5467c258f647ea55b5128d4c3"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "PREFACE - 2021 INTERNATIONAL PLUMBING CODE (IPC)",
+          "anchor_text": "How to Troubleshoot a Running Toilet - This Old House",
           "anchor_type": "dilutor",
-          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "target_url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Home Owner’s Building Permit Guide CITY OF ALBUQUERUQE",
+          "anchor_text": "Which Water Heater Is Right for You? | Department of Energy",
           "anchor_type": "dilutor",
-          "target_url": "https://documents.cabq.gov/planning/BuildingSafety/HOBfinal%209-5-18.pdf",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Building Safety Division — City of Albuquerque",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.cabq.gov/planning/building-safety-division",
+          "target_url": "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "f40476e851f325e53f0a25011ed5884a890ef79106aec992af369e18c4eb0e27",
+      "anchor_judgments_body_sha256": "735d14a108c852392a0519581f48d44be721caf5467c258f647ea55b5128d4c3",
       "anchor_judgments": [
         {
-          "anchor_text": "PREFACE - 2021 INTERNATIONAL PLUMBING CODE (IPC)",
-          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "anchor_text": "How to Troubleshoot a Running Toilet - This Old House",
+          "target_url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-unique-selling-points"
+          "tool_use_id": "toolu-fixture-site-1-products-we-use"
         },
         {
-          "anchor_text": "Home Owner’s Building Permit Guide CITY OF ALBUQUERUQE",
-          "target_url": "https://documents.cabq.gov/planning/BuildingSafety/HOBfinal%209-5-18.pdf",
+          "anchor_text": "Which Water Heater Is Right for You? | Department of Energy",
+          "target_url": "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-unique-selling-points"
-        },
-        {
-          "anchor_text": "Building Safety Division — City of Albuquerque",
-          "target_url": "https://www.cabq.gov/planning/building-safety-division",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-unique-selling-points"
+          "tool_use_id": "toolu-fixture-site-1-products-we-use"
         }
       ]
     },
     {
-      "slug": "plumbing-emergency",
+      "slug": "service-hours",
       "kind": "contact",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-plumbing-emergency",
-        "body_sha256": "9bfc4ae424a4ae8e426e58158abf7a64da9b58625db4524ebd84668283f257da"
+        "tool_use_id": "toolu-fixture-site-1-service-hours",
+        "body_sha256": "e60ded4621fe8730e92c16f4a1337d239575aaac030e6659b96dbb564c2aa1e8"
       },
       "links": [
-        {
-          "kind": "dilutor",
-          "anchor_text": "Lead Service Lines | US EPA",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Publication No. C 07-01 Arizona Department of Environmental Quality's Guide",
-          "anchor_type": "dilutor",
-          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf",
-          "position": "dilutor"
-        },
         {
           "kind": "dilutor",
           "anchor_text": "IAPMO",
           "anchor_type": "dilutor",
           "target_url": "https://en.wikipedia.org/wiki/IAPMO",
           "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Building & Site Development | Pima County, AZ",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.pima.gov/992/Building-Site-Development",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Showerheads | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/showerheads",
+          "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "9bfc4ae424a4ae8e426e58158abf7a64da9b58625db4524ebd84668283f257da",
+      "anchor_judgments_body_sha256": "e60ded4621fe8730e92c16f4a1337d239575aaac030e6659b96dbb564c2aa1e8",
       "anchor_judgments": [
-        {
-          "anchor_text": "Lead Service Lines | US EPA",
-          "target_url": "https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-plumbing-emergency"
-        },
-        {
-          "anchor_text": "Publication No. C 07-01 Arizona Department of Environmental Quality's Guide",
-          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-plumbing-emergency"
-        },
         {
           "anchor_text": "IAPMO",
           "target_url": "https://en.wikipedia.org/wiki/IAPMO",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-plumbing-emergency"
+          "tool_use_id": "toolu-fixture-site-1-service-hours"
+        },
+        {
+          "anchor_text": "Building & Site Development | Pima County, AZ",
+          "target_url": "https://www.pima.gov/992/Building-Site-Development",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-service-hours"
+        },
+        {
+          "anchor_text": "Showerheads | US EPA",
+          "target_url": "https://www.epa.gov/watersense/showerheads",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-service-hours"
         }
       ]
     },
     {
-      "slug": "why-clogs-increase-when-kids-are-home",
+      "slug": "best-shower-systems-2026",
       "kind": "blog_post",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-why-clogs-increase-when-kids-are-home",
-        "body_sha256": "3b2fdbd38f9256cddff8027858ac57cf129d65d6e58ea75a27c0122462b3b63b"
+        "tool_use_id": "toolu-fixture-site-1-best-shower-systems-2026",
+        "body_sha256": "c306f8ba6262ce7530d194ac71b80466352939a3fd7a4e23356ce6fe92c81812"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "Planning & Development Services City of Tucson",
+          "anchor_text": "Inspections - Commercial — City of Albuquerque",
           "anchor_type": "dilutor",
-          "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services",
+          "target_url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ",
+          "anchor_text": "Hard Water City of Tucson",
           "anchor_type": "dilutor",
-          "target_url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Monitoring Your Well Water | New Mexico State University - BE BOLD. Shape the Future.",
-          "anchor_type": "dilutor",
-          "target_url": "https://pubs.nmsu.edu/_m/M118/index.html",
+          "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "3b2fdbd38f9256cddff8027858ac57cf129d65d6e58ea75a27c0122462b3b63b",
+      "anchor_judgments_body_sha256": "c306f8ba6262ce7530d194ac71b80466352939a3fd7a4e23356ce6fe92c81812",
       "anchor_judgments": [
         {
-          "anchor_text": "Planning & Development Services City of Tucson",
-          "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services",
+          "anchor_text": "Inspections - Commercial — City of Albuquerque",
+          "target_url": "https://www.cabq.gov/planning/building-safety-division/inspections-commercial",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-why-clogs-increase-when-kids-are-home"
+          "tool_use_id": "toolu-fixture-site-1-best-shower-systems-2026"
         },
         {
-          "anchor_text": "WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ",
-          "target_url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
+          "anchor_text": "Hard Water City of Tucson",
+          "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-why-clogs-increase-when-kids-are-home"
-        },
-        {
-          "anchor_text": "Monitoring Your Well Water | New Mexico State University - BE BOLD. Shape the Future.",
-          "target_url": "https://pubs.nmsu.edu/_m/M118/index.html",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-why-clogs-increase-when-kids-are-home"
+          "tool_use_id": "toolu-fixture-site-1-best-shower-systems-2026"
         }
       ]
     },
     {
-      "slug": "never-leave-children-unattended-near-water",
+      "slug": "lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship",
       "kind": "blog_post",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-never-leave-children-unattended-near-water",
-        "body_sha256": "68cd494213b9971c9b1ae9865fa203803ffaa58a920c2bc0e416fb16aa38a27b"
+        "tool_use_id": "toolu-fixture-site-1-lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship",
+        "body_sha256": "33dcdbb31572ed9044b8692664c7cd25bf2f5c733ca0fadcebcd14da4552b3eb"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "Wastewater Management - Pima Association of Governments",
+          "anchor_text": "PHCC Home - PHCC",
           "anchor_type": "dilutor",
-          "target_url": "https://pagregion.com/sustainability/water-quality/208-plan/wastewater-management/",
+          "target_url": "https://www.phccweb.org/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF",
+          "anchor_text": "Plumbing",
           "anchor_type": "dilutor",
-          "target_url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
+          "target_url": "https://en.wikipedia.org/wiki/Plumbing",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "68cd494213b9971c9b1ae9865fa203803ffaa58a920c2bc0e416fb16aa38a27b",
+      "anchor_judgments_body_sha256": "33dcdbb31572ed9044b8692664c7cd25bf2f5c733ca0fadcebcd14da4552b3eb",
       "anchor_judgments": [
         {
-          "anchor_text": "Wastewater Management - Pima Association of Governments",
-          "target_url": "https://pagregion.com/sustainability/water-quality/208-plan/wastewater-management/",
+          "anchor_text": "PHCC Home - PHCC",
+          "target_url": "https://www.phccweb.org/",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-never-leave-children-unattended-near-water"
+          "tool_use_id": "toolu-fixture-site-1-lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship"
         },
         {
-          "anchor_text": "NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF",
-          "target_url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
+          "anchor_text": "Plumbing",
+          "target_url": "https://en.wikipedia.org/wiki/Plumbing",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-never-leave-children-unattended-near-water"
+          "tool_use_id": "toolu-fixture-site-1-lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship"
+        }
+      ]
+    },
+    {
+      "slug": "four-amazing-health-benefits-of-a-steam-shower",
+      "kind": "blog_post",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-four-amazing-health-benefits-of-a-steam-shower",
+        "body_sha256": "f99e7d094206127897c5fa359623b79882bc43e14906c160687bcfb71ace4f0b"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Selecting a New Water Heater - National Renewable Energy Laboratory",
+          "anchor_type": "dilutor",
+          "target_url": "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "AZ1158 Revised 04/18 Understanding Your Household Septic System",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "f99e7d094206127897c5fa359623b79882bc43e14906c160687bcfb71ace4f0b",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Selecting a New Water Heater - National Renewable Energy Laboratory",
+          "target_url": "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-four-amazing-health-benefits-of-a-steam-shower"
+        },
+        {
+          "anchor_text": "AZ1158 Revised 04/18 Understanding Your Household Septic System",
+          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-four-amazing-health-benefits-of-a-steam-shower"
+        }
+      ]
+    },
+    {
+      "slug": "what-you-should-know-about-walk-in-tubs",
+      "kind": "blog_post",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-what-you-should-know-about-walk-in-tubs",
+        "body_sha256": "0bc1ec7566351467d38026e032fea2613c18a2d2275484e5cfa026b9ebf9935f"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Energy Star® New Homes. Technical Bulletin: Demand Water Heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense Program Encourages Homeowners to Join Fix a Leak Week and Save Water | US EPA",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NOTICE-FREEZE WARNING - Albuquerque Bernalillo County Water Utility Authority",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/notice-freeze-warning/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "0bc1ec7566351467d38026e032fea2613c18a2d2275484e5cfa026b9ebf9935f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Energy Star® New Homes. Technical Bulletin: Demand Water Heaters",
+          "target_url": "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-what-you-should-know-about-walk-in-tubs"
+        },
+        {
+          "anchor_text": "NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR",
+          "target_url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-what-you-should-know-about-walk-in-tubs"
+        },
+        {
+          "anchor_text": "WaterSense Program Encourages Homeowners to Join Fix a Leak Week and Save Water | US EPA",
+          "target_url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-what-you-should-know-about-walk-in-tubs"
+        },
+        {
+          "anchor_text": "NOTICE-FREEZE WARNING - Albuquerque Bernalillo County Water Utility Authority",
+          "target_url": "https://www.abcwua.org/notice-freeze-warning/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-what-you-should-know-about-walk-in-tubs"
+        }
+      ]
+    },
+    {
+      "slug": "thank-you",
+      "kind": "thank_you",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-thank-you",
+        "body_sha256": "a0246735403ec108643699e349fe5b6ebcf0e72950687366c1a3f069ab22829d"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tankless or Demand-Type Water Heaters | Department of Energy",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Fats, Oil and Grease Policy",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a0246735403ec108643699e349fe5b6ebcf0e72950687366c1a3f069ab22829d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Tankless or Demand-Type Water Heaters | Department of Energy",
+          "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-thank-you"
+        },
+        {
+          "anchor_text": "Fats, Oil and Grease Policy",
+          "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-1",
+          "tool_use_id": "toolu-fixture-site-1-thank-you"
         }
       ]
     }

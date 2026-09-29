@@ -42,6 +42,7 @@ export interface PageContext {
   clientLink: { url: string; text: string } | null;
   nav: NavEntry[]; // section-root routes with chrome.json labels
   chrome: ChromeCopy;
+  contactUrlPath: string; // url_path of the sitemap contact entry
   assignment: Record<VariantSlot, string>; // resolved slot -> module id map
   assets: SiteAssets;
   rendererVersion: string;

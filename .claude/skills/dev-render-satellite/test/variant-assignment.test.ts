@@ -55,7 +55,7 @@ const validSlots = {
 
 describe("variant assignment", () => {
 	test("modules.json loads all five slots and VARIANT_MODULES is that table", () => {
-		const table = loadVariantModuleTable("1.1.0");
+		const table = loadVariantModuleTable("1.2.0");
 		for (const slot of VARIANT_SLOTS) {
 			expect(table[slot].length).toBeGreaterThan(0);
 		}
@@ -67,11 +67,11 @@ describe("variant assignment", () => {
 	});
 
 	test("seeded assignment is deterministic and reads the frozen table", () => {
-		const a = seededAssignment("site-1", "seed-x", "1.1.0");
-		const b = seededAssignment("site-1", "seed-x", "1.1.0");
+		const a = seededAssignment("site-1", "seed-x", "1.2.0");
+		const b = seededAssignment("site-1", "seed-x", "1.2.0");
 		expect(a).toEqual(b);
 		expect(a.source).toBe("seed");
-		expect(a.renderer_version).toBe("1.1.0");
+		expect(a.renderer_version).toBe("1.2.0");
 		for (const slot of VARIANT_SLOTS) {
 			expect(TABLE[slot]).toContain(a.slots[slot]);
 		}

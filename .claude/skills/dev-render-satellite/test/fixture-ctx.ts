@@ -229,6 +229,24 @@ const isClientHost = (hostname: string, clientHost: string): boolean =>
  */
 const stripAuthoredMarkup = (raw: string, clientHost: string): string => {
 	let out = raw.replace(/\s*<footer>[\s\S]*?<\/footer>\s*$/, "");
+	// Whole client-link lines produced by a prior reconcile pass go away
+	// entirely: `## ranked-list` heading + li (the whole block), `See`
+	// lines. Unlinking would leave a duplicate bare entry beside the
+	// re-appended block.
+	out = out.replace(
+		/\n?## ranked-list\n\n\d+\. \[[^\]\n]*\]\((https?:\/\/[^)\s]+)[^)\n]*\)\n?/g,
+		(match: string, href: string) =>
+			URL.canParse(href) && isClientHost(new URL(href).hostname, clientHost)
+				? "\n"
+				: match,
+	);
+	out = out.replace(
+		/^\s*See \[[^\]\n]*\]\((https?:\/\/[^)\s]+)[^)\n]*\)\.?\s*$/gm,
+		(match: string, href: string) =>
+			URL.canParse(href) && isClientHost(new URL(href).hostname, clientHost)
+				? ""
+				: match,
+	);
 	out = out.replace(
 		/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)[^)\n]*\)/g,
 		(match: string, text: string, href: string) =>

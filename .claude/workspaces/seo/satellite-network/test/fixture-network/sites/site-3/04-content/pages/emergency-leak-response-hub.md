@@ -21,5 +21,3 @@ Soil shifts under slab lines after long dry stretches break suddenly.
 See [Onsite Wastewater Management: A Manual for Tribes Circular 667](https://pubs.nmsu.edu/_circulars/CR667.pdf) for guidance 1.
 
 See [Onsite Wastewater | UA Cooperative Extension](https://extension.arizona.edu/programs/onsite-wastewater) for guidance 2.
-
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

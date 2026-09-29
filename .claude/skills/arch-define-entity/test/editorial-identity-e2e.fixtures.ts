@@ -217,7 +217,8 @@ export interface BriefDoc {
   page_kind: string;
   url_path: string;
   title: string;
-  client_link: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body'; qa_client_cta?: boolean };
+  client_link?: { url: string; anchor_type: string; anchor_text: string; position: 'footer' | 'body'; qa_client_cta?: boolean };
+  planned_topn_slug?: string | null;
   dilutors: { url: string; title: string }[];
   supplied_facts?: { author_name?: string; narrator_headcount?: string; background?: string };
 }
@@ -239,7 +240,7 @@ export function sessionBody(scope: string, brief: BriefDoc, plant: Plant = {}): 
     plant.onePerson === true ? ONE_PERSON : null,
     plant.extra ?? null,
     'call a licensed plumber when the ' + scope + ' job touches gas or mains.',
-    brief.client_link.position === 'body' ? 'the full ' + scope + ' write-up lives at [[BODY_LINK_HOST]] for reference.' : null,
+    brief.client_link?.position === 'body' ? 'the full ' + scope + ' write-up lives at [[BODY_LINK_HOST]] for reference.' : null,
     plant.disclaimer ?? null,
     brief.dilutors.map((d) => 'see ' + scope + ' notes at [' + d.title + '](' + d.url + ').').join(' ') || null
   ].filter((line): line is string => line !== null);
@@ -254,7 +255,7 @@ export function finalBody(session: string, brief: BriefDoc): string {
     slug: brief.slug,
     page_kind: brief.page_kind as LinkPlanPage['page_kind'],
     client_link: brief.client_link,
-    qa_client_cta: brief.client_link.qa_client_cta,
+    qa_client_cta: brief.client_link?.qa_client_cta,
     cross_links: []
   };
   const linked = injectClientLink(session, planPage);
@@ -329,7 +330,7 @@ export function writeManifest(net: RunNet, siteId: string, pages: { slug: string
         kind: page.kind,
         generation: { source: 'session', session_id: 'e2e-session', tool_use_id: 'e2e-tool', body_sha256: sha256(body) },
         links: [
-          { kind: 'client', anchor_text: page.clientLink.anchor_text, anchor_type: page.clientLink.anchor_type, target_url: page.clientLink.url, position: page.clientLink.position },
+          ...(page.clientLink === undefined ? [] : [{ kind: 'client', anchor_text: page.clientLink.anchor_text, anchor_type: page.clientLink.anchor_type, target_url: page.clientLink.url, position: page.clientLink.position }]),
           ...page.dilutors.map((dilutor) => ({ kind: 'dilutor', anchor_text: dilutor.title, anchor_type: 'dilutor', target_url: dilutor.url, position: 'dilutor' }))
         ],
         anchor_judgments_body_sha256: sha256(body),
