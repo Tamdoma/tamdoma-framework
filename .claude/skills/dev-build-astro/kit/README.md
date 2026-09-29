@@ -66,6 +66,14 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 **When to use:** Setup phase and the named site-URL migration step.
 
+### page-url.ts
+
+**Purpose:** Shared canonical, og:url, and twitter:url derivation via `pageUrl`.
+
+**Usage:** Copy `pattern-page-url.ts` byte-unchanged to `./src/scripts/page-url.ts`. Do not adapt it; the architecture site-URL check enforces exact kit parity.
+
+**When to use:** Setup phase, once per project.
+
 ### component-template.astro
 
 **Purpose:** Reusable .astro component structure
