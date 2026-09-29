@@ -24,6 +24,7 @@ A repair unit whose `repair.kind` is `chrome`. Its findings carry item code `chr
 - Label over 22 characters — shorten it to at most 22 characters, 1-3 words, keeping the meaning.
 - Blank required field, including a present-but-blank `strapline` — rewrite it from the brief's `editorial_identity`, or drop the `strapline` key when the identity does not support one.
 - Unparseable or shape-wrong file — rewrite the whole file to the contract shape in `write-satellite-content/data/chrome.schema.json`.
+- `chrome_copy_repeat` finding — rewrite only the fields named in the brief's `colliding_fields`, leave every other field byte-identical, and make each new string normalize-distinct from the brief's `peer_strings`; the uniqueness rule itself is in `subroutines/shared/chrome-copy-instruction.md`.
 
 Every constraint in `subroutines/shared/chrome-copy-instruction.md` applies to the rewrite: labels keep meaning and stay within the limits, `strapline` is absent unless the identity supports it, and nothing is invented about the publisher.
 

@@ -7,6 +7,7 @@ Chrome copy is the site's navigation and structural text: nav labels, the menu l
 - One `nav_labels` entry per section root, keyed by route. Section roots come from `sectionRoots` in `.claude/skills/_shared/libraries/chrome-copy.ts`: sitemap pages whose `kind` is in the site-type set and whose `parent_url_path` is `/`, in sitemap order, with the `about` page last. `home`, `contact`, `noindex`, and child pages are never roots; never give them a label.
 - Every label is 1-3 words and at most 22 characters, and keeps the destination's meaning: the label of a route must still describe what that page is.
 - `strapline` is absent unless the editorial identity supports one; when the key is present it is never blank.
+- No string of 4 or more words may repeat across any site pair; short conventional labels under 4 words are exempt.
 - Invent nothing about the publisher: no headcount, background, location, or credential that the persona and `supplied_facts` do not state.
 - Functional strings (Skip to content, Close) are renderer constants and never appear in the file.
 
