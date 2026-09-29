@@ -19,6 +19,13 @@ import {
   trap,
   type Ctx,
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
+import {
+  buildPageProperNounAllowlist,
+  buildReviewProperNounAllowlist,
+  loadProvidersDossier,
+  normalizeSuppliedFacts,
+  type SuppliedFacts,
+} from '../scripts/content-weaver-contract';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
@@ -173,6 +180,123 @@ describe('prepare-briefs against live plan output', () => {
       }
     }
     expect(briefCount).toBe(sitemapPages);
+    expect(briefCount).toBeGreaterThan(0);
+  }, 240000);
+});
+
+// ---------- U5/D6c: prep/verify allowlist equality ----------
+
+interface ConfigSite {
+  site_id: string;
+  target_city: string;
+  supplied_facts?: SuppliedFacts;
+}
+
+interface NetworkConfig {
+  sites: ConfigSite[];
+  per_site_overrides: { site_id: string; overrides: { target_city?: string } }[];
+}
+
+// The same live-plan harness the B2.1/B2.2 test drives: real seed, producers
+// and prep output, no hand-written artifacts between them and the assertion.
+async function livePrepRun(): Promise<{ ctx: Ctx; siteIds: string[] }> {
+  const runRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'prep-allowlist-')));
+  tmpRoots.push(runRoot);
+  const ctx: Ctx = {
+    runRoot,
+    artifactRoot: path.join(runRoot, 'seo', 'satellite-network', NETWORK_ID),
+    controlRoot: path.join(runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', NETWORK_ID),
+    report: []
+  };
+
+  const prevProjectDir = process.env.CLAUDE_PROJECT_DIR;
+  const prevSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  const prevCwd = process.cwd();
+  const untrap = trap();
+  try {
+    seedRun(ctx);
+    Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: runRoot });
+    process.env.CLAUDE_PROJECT_DIR = runRoot;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(runRoot, '.spec');
+    process.chdir(runRoot);
+    await execNetworkInit(ctx);
+    await execProviderBuild(ctx);
+    await execPoolBuild(ctx);
+    await execNetworkPlan(ctx);
+  } finally {
+    process.chdir(prevCwd);
+    untrap();
+    if (prevProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+    else process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
+    if (prevSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+  }
+
+  const ledger = readJson<{ sites: { site_id: string }[] }>(path.join(ctx.controlRoot, 'ledger.json'));
+  const siteIds = ledger.sites.map((site) => site.site_id);
+
+  // Same editorial_identity backfill as the B2.1/B2.2 test: prep schema-fails
+  // without it until the persona generator emits the field.
+  siteIds.forEach((siteId, index) => {
+    const personaPath = path.join(ctx.artifactRoot, siteId, '01-persona/persona.json');
+    const persona = readJson<{ editorial_identity?: Record<string, string> }>(personaPath);
+    if (persona.editorial_identity === undefined) {
+      persona.editorial_identity = {
+        identity_id: 'ed-' + String(index + 1).padStart(2, '0'),
+        site_reason: 'Help ' + siteId + ' readers compare local work.',
+        topic_focus: 'Residential service repair and maintenance',
+        research_method: 'Permit records and provider documentation',
+        voice: 'Plain-spoken local explainer'
+      };
+      fs.writeFileSync(personaPath, JSON.stringify(persona, null, 2) + '\n');
+    }
+  });
+
+  const result = runPrep(runRoot);
+  expect(result.code, 'prepare-briefs exit ' + result.code + ': ' + result.stderr + result.stdout).toBe(0);
+  return { ctx, siteIds };
+}
+
+describe('prep/verify allowlist equality', () => {
+  // D6c: verify recomputes its per-page allowlist inside loadSite/checkPage,
+  // so the brief's list must equal an independent recomputation, not prep's
+  // own call returned twice. Site allowlist mirrors prepare-briefs.ts
+  // siteInputs / verify-network.ts loadSite (effective target city via
+  // per_site_overrides, dossier geography lookup, author-name fallback);
+  // per-page mirrors checkPage (brief title plus the sitemap page for the
+  // slug).
+  test('D6c: every written brief allowlist equals the verify recomputation', async () => {
+    const { ctx, siteIds } = await livePrepRun();
+    expect(siteIds.length).toBeGreaterThanOrEqual(2);
+
+    const dossier = loadProvidersDossier(path.join(ctx.artifactRoot, '00-network', 'providers.json'));
+    const config = readJson<NetworkConfig>(path.join(ctx.controlRoot, 'satellite-network-config.json'));
+
+    let briefCount = 0;
+    for (const siteId of siteIds) {
+      const cfgSite = config.sites.find((s) => s.site_id === siteId);
+      if (cfgSite === undefined) throw new Error('CONFIG_SITE_MISSING: ' + siteId);
+      const city = config.per_site_overrides.find((o) => o.site_id === siteId)?.overrides.target_city ?? cfgSite.target_city;
+      const geography = dossier.geographies.find((g) => g.target_city === city) ?? null;
+      const persona = readJson<unknown>(path.join(ctx.artifactRoot, siteId, '01-persona', 'persona.json'));
+      const suppliedFacts = normalizeSuppliedFacts(cfgSite.supplied_facts);
+      const authorName = suppliedFacts?.author_name?.trim();
+      const siteAllowlist = geography === null
+        ? [dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+        : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+      const sitemap = readJson<SitemapDoc>(path.join(ctx.artifactRoot, siteId, '03-ia', 'sitemap.json'));
+      const pageBySlug = new Map(sitemap.pages.map((page) => [page.slug, page]));
+
+      const briefsDir = path.join(ctx.artifactRoot, siteId, '04-content', 'briefs');
+      const files = fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'));
+      expect(files.length, siteId + ' brief count').toBeGreaterThan(1);
+      for (const file of files) {
+        const brief = readJson<{ slug: string; title: string; proper_noun_allowlist: string[] }>(path.join(briefsDir, file));
+        const expected = buildPageProperNounAllowlist(siteAllowlist, brief.title, pageBySlug.get(brief.slug) ?? {});
+        expect(expected, siteId + '/' + file + ' proper_noun_allowlist').toEqual(brief.proper_noun_allowlist);
+        briefCount += 1;
+      }
+    }
     expect(briefCount).toBeGreaterThan(0);
   }, 240000);
 });
