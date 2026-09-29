@@ -17,15 +17,11 @@ const EXPECTED_HIGH: ReadonlySet<string> = new Set([
 
 const EXPECTED_LOW: ReadonlySet<string> = new Set([
   'admin-satellite-help',
-  'admin-project-status',
-  'admin-factory-update',
   'arch-define-entity',
   'test-content-quality',
   'write-satellite-content',
   'arch-differentiate-satellite-anatomy',
-  'write-satellite-publish-cadence',
-  'admin-apply-framework-update',
-  'admin-schema-sync'
+  'write-satellite-publish-cadence'
 ]);
 
 const EXPECTED_MODEL = 'claude-opus-5-5';
@@ -42,7 +38,7 @@ afterAll(() => {
 interface SkillPin {
   name: string;
   model: string;
-  effort: string;
+  effort: string | null;
 }
 
 function expectedEffort(name: string): Effort {
@@ -51,9 +47,14 @@ function expectedEffort(name: string): Effort {
   return 'medium';
 }
 
-function pinField(content: string, field: 'model' | 'effort'): string {
+function pinField(content: string, field: 'model'): string;
+function pinField(content: string, field: 'effort'): string | null;
+function pinField(content: string, field: 'model' | 'effort'): string | null {
   const line = content.split('\n').find((l) => l.startsWith(field + ':'));
-  if (line === undefined) throw new Error('missing ' + field + ' line');
+  if (line === undefined) {
+    if (field === 'model') throw new Error('missing ' + field + ' line');
+    return null;
+  }
   return line.slice(field.length + 1).replace(/#.*$/, '').trim();
 }
 
@@ -73,9 +74,11 @@ function assertSkillPins(root: string): SkillPin[] {
     if (pin.model !== EXPECTED_MODEL) {
       throw new Error(pin.name + ': model ' + pin.model + ', expected ' + EXPECTED_MODEL);
     }
-    const expected = expectedEffort(pin.name);
-    if (pin.effort !== expected) {
-      throw new Error(pin.name + ': effort ' + pin.effort + ', expected ' + expected);
+    if (pin.effort !== null) {
+      const expected = expectedEffort(pin.name);
+      if (pin.effort !== expected) {
+        throw new Error(pin.name + ': effort ' + pin.effort + ', expected ' + expected);
+      }
     }
   }
   return pins;
@@ -102,9 +105,20 @@ test('live pins match the design table', () => {
   expect(pins.length).toBe(86);
   const counts: Record<Effort, number> = { high: 0, low: 0, medium: 0 };
   for (const pin of pins) {
-    counts[pin.effort as Effort] += 1;
+    if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 6, low: 10, medium: 70 });
+  expect(counts).toEqual({ high: 6, low: 6, medium: 66 });
+  const unpinned = pins.filter((pin) => pin.effort === null).map((pin) => pin.name).sort();
+  expect(unpinned).toEqual([
+    'admin-apply-framework-update',
+    'admin-factory-update',
+    'admin-project-init',
+    'admin-project-status',
+    'admin-schema-sync',
+    'admin-select-blueprint',
+    'admin-select-extensions',
+    'dev-build-redirects'
+  ]);
 });
 
 test('scan ignores nested SKILL.md files', () => {

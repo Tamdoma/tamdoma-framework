@@ -1,7 +1,6 @@
 ---
 name: humanizer
 model: claude-opus-4-8
-effort: low
 version: 2.5.1
 description: |
   Remove signs of AI-generated writing from text. Use when editing or reviewing
