@@ -38,6 +38,10 @@ phases:
     route: verify
     checkpoint: false
     repairs_with: write-satellite-batch
+  - name: network-photo-gate
+    skill: dev-render-satellite
+    route: photo-gate
+    checkpoint: false
   - name: network-build
     skill: dev-render-satellite
     checkpoint: false
@@ -71,7 +75,7 @@ phases:
 
 # Satellite Network v2
 
-End-to-end workflow for taking a **client satellite network** from config to deploy in a linear fourteen-phase route: init, research, plan, content, build, rendered review, one human gate, domain purchase, deploy. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
+End-to-end workflow for taking a **client satellite network** from config to deploy in a linear fifteen-phase route: init, research, plan, content, photo gate, build, rendered review, one human gate, domain purchase, deploy. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
 
 ## Entry
 
@@ -82,12 +86,12 @@ Every v2 handoff carries `network_id` from `blueprint_bindings`; each phase deri
 ## Workflow
 
 ```text
-foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-verify -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
+foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-verify -> network-photo-gate -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
 ```
 
 ## Dispatch
 
-Each phase's `route:` key names the skill's `routes:` entry; absent `route:` means the skill's default route. Tokens and image assets are produced inside `network-build`; there is no separate audit phase.
+Each phase's `route:` key names the skill's `routes:` entry; absent `route:` means the skill's default route. `network-photo-gate` collects operator-supplied photos before `network-build`; tokens and image assets are produced inside `network-build`; there is no separate audit phase.
 
 ## Close Branches
 
@@ -121,16 +125,17 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | `satellite-v2-prep-writing-manifest` | content-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-writing-finalize-handoff` | content-writing | content-finalize | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-005 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-finalize-verify-handoff` | content-finalize | content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-verify-build-handoff` | content-verify | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-007 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-build-review-prep-handoff` | network-build | review-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-prep-rendered-review-manifest` | review-prep | network-rendered-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-009 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-rendered-review-verify-handoff` | network-rendered-review | network-review-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-010 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-verify-gate-status` | network-review-verify | network-human-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-gate-purchase-approval` | network-human-gate | per-site-domain-purchase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-purchase-deploy-domains` | per-site-domain-purchase | network-deploy | .claude/workspaces/seo/satellite-network/schemas/site-domains.schema.json | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-writing-verify-barrier` | content-writing | content-verify | - | - | deterministic-deliverable-verification | phase | content-verify | PCC-SAT2-014 | .claude/workflow/orchestrator/verification.md |
-| `satellite-v2-rendered-review-verify-barrier` | network-rendered-review | network-review-verify | - | - | deterministic-deliverable-verification | phase | network-review-verify | PCC-SAT2-015 | .claude/workflow/orchestrator/verification.md |
-| `satellite-v2-build-deploy-hash-gate` | network-build | network-deploy | - | - | skill-gate-script | skill-gate-script | deploy-current-dist-hash | PCC-SAT2-016 | .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts |
+| `satellite-v2-verify-photo-handoff` | content-verify | network-photo-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-photo-build-handoff` | network-photo-gate | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-build-review-prep-handoff` | network-build | review-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-prep-rendered-review-manifest` | review-prep | network-rendered-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-010 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-rendered-review-verify-handoff` | network-rendered-review | network-review-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-verify-gate-status` | network-review-verify | network-human-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-gate-purchase-approval` | network-human-gate | per-site-domain-purchase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-purchase-deploy-domains` | per-site-domain-purchase | network-deploy | .claude/workspaces/seo/satellite-network/schemas/site-domains.schema.json | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-writing-verify-barrier` | content-writing | content-verify | - | - | deterministic-deliverable-verification | phase | content-verify | PCC-SAT2-015 | .claude/workflow/orchestrator/verification.md |
+| `satellite-v2-rendered-review-verify-barrier` | network-rendered-review | network-review-verify | - | - | deterministic-deliverable-verification | phase | network-review-verify | PCC-SAT2-016 | .claude/workflow/orchestrator/verification.md |
+| `satellite-v2-build-deploy-hash-gate` | network-build | network-deploy | - | - | skill-gate-script | skill-gate-script | deploy-current-dist-hash | PCC-SAT2-017 | .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts |
 
 ### Advisory
 

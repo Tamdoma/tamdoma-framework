@@ -12,6 +12,7 @@
     "content_shingles",
     "structural_digests",
     "url_slugs",
+    "photo_hashes",
     "archetype",
     "voice_seed",
     "design_system_slug"
@@ -71,6 +72,7 @@
       }
     },
     "url_slugs": { "type": "array", "items": { "type": "string" } },
+    "photo_hashes": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
     "archetype": { "type": "string" },
     "voice_seed": { "type": "string" },
     "design_system_slug": { "type": "string" }

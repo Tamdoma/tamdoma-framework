@@ -128,4 +128,12 @@ describe('planImageSlots', () => {
     expect(error.code).toBe('IMAGE_BOOTSTRAP_TAXONOMY_DRIFT');
     expect(error.details.page_kind).toBe('geo_cluster');
   });
+
+  test('page kinds outside the slot taxonomy plan pages with empty slots', () => {
+    const plan = planImageSlots({ persona, pageSchema: pageSchemaFor(['home', 'thank_you', 'not_found']), geography: 'Phoenix, AZ' });
+    const byKind = new Map(plan.pages.map((page) => [page.kind, page]));
+    expect(byKind.get('home')?.slots.map((slot) => slot.slot_id)).toEqual(['hero', 'inline_1', 'og_card']);
+    expect(byKind.get('thank_you')?.slots).toEqual([]);
+    expect(byKind.get('not_found')?.slots).toEqual([]);
+  });
 });

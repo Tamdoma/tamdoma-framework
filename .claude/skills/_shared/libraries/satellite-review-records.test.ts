@@ -14,6 +14,7 @@ import { buildRecordPath } from "./build-record";
 import {
   parseReviewEnvelope,
   parseSiteReview,
+  type ReviewFinding,
   type ReviewRecordHalt,
   type ReviewResult,
   reviewFreshness,
@@ -124,6 +125,66 @@ test("parseSiteReview halts SITE_REVIEW_INVALID on a missing field", async () =>
   const failure = await halt(parseSiteReview(siteRoot));
   expect(failure?.code).toBe("SITE_REVIEW_INVALID");
   expect(failure?.field).toBe("capture_manifest_hash");
+});
+
+test("parseSiteReview accepts a photo finding", async () => {
+  const siteRoot = makeSite();
+  const photo: ReviewFinding = {
+    kind: "photo",
+    photos_path: "site-1/06-images/photos.json",
+    entry_index: 2,
+    failure: "placement mix repeated on site-2",
+  };
+  writeJson(siteReviewPath(siteRoot), { ...review, findings: [photo] });
+  const parsed = await parseSiteReview(siteRoot);
+  expect(parsed.findings[0]).toEqual(photo);
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with a missing field", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    findings: [{ kind: "photo", photos_path: "site-1/06-images/photos.json" }],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("findings[0].entry_index");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with a non-integer entry_index", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    findings: [
+      {
+        kind: "photo",
+        photos_path: "site-1/06-images/photos.json",
+        entry_index: 1.5,
+        failure: "x",
+      },
+    ],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("findings[0].entry_index");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with an empty photos_path", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    findings: [
+      {
+        kind: "photo",
+        photos_path: "",
+        entry_index: 0,
+        failure: "x",
+      },
+    ],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("findings[0].photos_path");
 });
 
 test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown finding kind", async () => {

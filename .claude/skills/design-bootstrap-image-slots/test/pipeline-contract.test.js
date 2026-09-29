@@ -404,3 +404,36 @@ test('synthetic 10-site sample has unique logo/background pairs and bounded back
   assert.equal(combinations.size, 10);
   assert.ok(Math.max(...Object.values(counts)) <= 3);
 });
+
+test('buildImageModel emits empty slots for kinds outside the slot taxonomy', async () => {
+  const pageSchemaDoc = pageSchema('local_qa', 'site-1', ['home', 'thank_you', 'not_found']);
+  const slotPlan = planImageSlots({ persona: persona(), pageSchema: pageSchemaDoc, geography: 'Phoenix, AZ' });
+  const model = buildImageModel({
+    persona: persona(),
+    pageSchema: pageSchemaDoc,
+    designTokens: { name: 'high-tech-blue', colors: { primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff' } },
+    geography: 'Phoenix, AZ',
+    slotPlan,
+    promptComponents: JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8')),
+    libraryVersions: { 'logo-templates': '1.0.0', 'background-patterns': '1.0.0' }
+  });
+  const byKind = new Map(model.pages.map((page) => [page.kind, page]));
+  assert.deepEqual(byKind.get('thank_you').slots, []);
+  assert.deepEqual(byKind.get('not_found').slots, []);
+  assert.deepEqual(byKind.get('home').slots.map((slot) => slot.slot_id), ['hero', 'inline_1', 'og_card']);
+});
+
+test('svg_only bootstrap writes the three SVGs and no manifest outputs', async () => {
+  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const slotPlanPath = path.join(outputPath, '06-images', 'slot-plan.json');
+    await writeFile(slotPlanPath, 'not json');
+    await runBootstrap({ ...imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }), svg_only: true });
+    assert.deepEqual(await listFiles(outputPath), [
+      '06-images/background.svg',
+      '06-images/logo.svg',
+      '06-images/og-card-template.svg',
+      '06-images/slot-plan.json'
+    ]);
+    assert.equal(await readFile(slotPlanPath, 'utf8'), 'not json');
+  });
+});

@@ -36,10 +36,6 @@ export function buildImageModel(inputs) {
 }
 
 function buildPage(planPage, context) {
-  const subjects = context.inputs.promptComponents.page_kind_subjects[planPage.kind];
-  if (!subjects) {
-    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${planPage.kind}]`);
-  }
   const pageIdentity = { slug: planPage.slug, kind: planPage.kind };
   return {
     slug: planPage.slug,
@@ -68,13 +64,17 @@ function buildSlot(page, planSlot, context) {
 
 function descriptivePrompt(pageKind, seed, context) {
   const components = context.inputs.promptComponents;
+  const subjects = components.page_kind_subjects[pageKind];
+  if (!subjects) {
+    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${pageKind}]`);
+  }
   const archetypeDescriptors = components.archetype_descriptors[context.persona.brand_archetype] ?? components.archetype_descriptors.default;
   const geoDescriptors = components.geo_descriptors[context.geographySlug] ?? components.geo_descriptors.default;
   const designDescriptors = components.design_system_descriptors[context.inputs.designTokens.name] ?? components.design_system_descriptors.default;
 
   return [
     pick(archetypeDescriptors, `${seed}|archetype`),
-    pick(components.page_kind_subjects[pageKind], `${seed}|subject`),
+    pick(subjects, `${seed}|subject`),
     `${pick(geoDescriptors, `${seed}|geo`)} in ${context.inputs.geography}`,
     pick(components.lighting_descriptors, `${seed}|lighting`),
     pick(designDescriptors, `${seed}|style`)

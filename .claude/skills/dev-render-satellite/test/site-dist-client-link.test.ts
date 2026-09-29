@@ -11,7 +11,9 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderSiteDist } from "../scripts/site-dist";
+import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
+import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
+import { bootstrapStamp, renderSiteDist } from "../scripts/site-dist";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -101,7 +103,23 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 			'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
 		);
 	}
-	put("06-images/image-manifest.json", "{}");
+	// v2 bootstrap is stamp-gated on the stamped tokens the pipeline will
+	// generate; pre-seed it so bootstrap never runs against the stub persona.
+	const tokensPath = join(root, "05-design-system", "tokens.yaml");
+	mkdirSync(dirname(tokensPath), { recursive: true });
+	writeFileSync(
+		tokensPath,
+		generateSatelliteTokens({ persona_id: siteId + "-persona", business_name: "Probe Co" } as never),
+	);
+	stampTokensFile(tokensPath);
+	put(
+		"06-images/.bootstrap-stamp.json",
+		JSON.stringify(
+			bootstrapStamp(root, tokensPath, join(root, "06-images", "photos.json")),
+			null,
+			2,
+		) + "\n",
+	);
 	return root;
 }
 

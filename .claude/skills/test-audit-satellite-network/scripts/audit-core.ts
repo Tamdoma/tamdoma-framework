@@ -5,6 +5,7 @@
 // Fixtures: .claude/skills/test-audit-satellite-network/test/run-fixtures.ts recorded Lighthouse and ExifTool evidence.
 
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
@@ -145,8 +146,8 @@ export interface DilutorManifest {
   urls?: Array<{ url: string; status?: number; live?: boolean }>;
 }
 
-export interface ImageManifest {
-  slots?: Array<{ path: string; output_path?: string; exif_stripped?: boolean }>;
+interface PhotosDocument {
+  entries?: Array<{ file: string; page: string }>;
 }
 
 export interface WeaveManifest {
@@ -226,6 +227,9 @@ export interface Payload {
   // 3.0.0 payloads omit the field.
   tag_shingles?: TagShinglePage[];
   url_slugs: string[];
+  // D8: sorted sha256 of each declared photo's bytes; the network comparison
+  // halts PHOTO_HASH_SHARED when a hash appears on two sites.
+  photo_hashes: string[];
   archetype: string;
   voice_seed: string;
   design_system_slug: string;
@@ -552,6 +556,7 @@ export async function buildPayload(siteRoot: string, siteId: string, auditRunId:
     content_shingles: pageShingles,
     structural_digests: htmlFiles(dist).map((filePath) => ({ page_slug: slugForHtml(dist, filePath), hash: structuralHash(readFileSync(filePath, 'utf8')) })),
     url_slugs: htmlFiles(dist).map((filePath) => slugForHtml(dist, filePath)),
+    photo_hashes: photoHashes(siteRoot),
     archetype: persona.archetype || 'unspecified',
     voice_seed: typeof persona.voice_seed === 'string' ? persona.voice_seed : stableJson(persona.voice_seed || {})
   };
@@ -612,6 +617,7 @@ async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object
   });
   await verifyPayloadFreshness(payloadPaths, payloads);
   networkQAChecks(payloadPaths, payloads, config);
+  assertUniquePhotoHashes(payloads);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
   const auditInputHash = sha256(stableJson({ payloads, config }));
@@ -680,7 +686,6 @@ function requiredInputPaths(siteRoot: string): string[] {
     join(siteRoot, '04-content', 'link-plan.json'),
     join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
-    join(siteRoot, '06-images', 'image-manifest.json'),
     buildRecordPath(siteRoot)
   ].filter((filePath) => !existsSync(filePath));
 }
@@ -965,9 +970,46 @@ function checkGeneratorMetadata(siteRoot: string): void {
   if (html.includes('name="generator"') || html.includes('data-astro') || html.includes('content="astro"')) throw new AuditHalt('GENERATOR_METADATA_FOUND', 'generator metadata');
 }
 
+// D10: photos.json (06-images/photos.json) is the declared photo list; entry
+// bytes resolve under 06-images/pages/<page>/<file>. A site with no photos.json
+// declares no photos and passes.
+function photosDocument(siteRoot: string): PhotosDocument | undefined {
+  const photosPath = join(siteRoot, '06-images', 'photos.json');
+  return existsSync(photosPath) ? readJson<PhotosDocument>(photosPath) : undefined;
+}
+
+function photoPaths(siteRoot: string): string[] {
+  return (photosDocument(siteRoot)?.entries || []).map((entry) => join(siteRoot, '06-images', 'pages', entry.page, entry.file));
+}
+
+// Bytes, not utf8 text: hashFile decodes through utf8 which corrupts binary
+// photo data before hashing.
+function photoBytesHash(filePath: string): string {
+  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+}
+
+function photoHashes(siteRoot: string): string[] {
+  return photoPaths(siteRoot).map((photoPath) => {
+    if (!existsSync(photoPath)) throw new AuditHalt('IMAGE_SLOT_MISSING', photoPath);
+    return photoBytesHash(photoPath);
+  }).sort();
+}
+
+function assertUniquePhotoHashes(payloads: Payload[]): void {
+  const siteByHash = new Map<string, string>();
+  for (const payload of payloads) {
+    for (const hash of new Set(payload.photo_hashes || [])) {
+      const other = siteByHash.get(hash);
+      if (other !== undefined && other !== payload.site_id) {
+        throw new AuditHalt('PHOTO_HASH_SHARED', `${other}:${payload.site_id}:${hash}`);
+      }
+      siteByHash.set(hash, payload.site_id);
+    }
+  }
+}
+
 function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
-  const manifest = readJson<ImageManifest>(join(siteRoot, '06-images', 'image-manifest.json'));
-  const imagePaths = (manifest.slots || []).map((slot) => join(siteRoot, slot.output_path || slot.path));
+  const imagePaths = photoPaths(siteRoot);
   const missing = imagePaths.filter((imagePath) => !existsSync(imagePath));
   if (missing.length > 0) throw new AuditHalt('IMAGE_SLOT_MISSING', missing.join(','));
   const metadataKeys = imagePaths.flatMap((imagePath) => exifMetadataKeysForImage(imagePath, handoff));
