@@ -24,3 +24,5 @@ Each framework skill runs on `claude-sonnet-5-5` at medium or high wherever a re
 
 ## Territory findings
 Merged peer map with attribution: [slots/map-merged.md](slots/map-merged.md). Independent maps: slots/map-A.md, slots/map-B.md, slots/map-B-addendum.md, slots/map-C.md. Rebuttals: slots/map-rebuttal-B.md, slots/map-rebuttal-C.md. Operator source (claude.dev blog, 2026-09-28): slots/source-blog-merged.md.
+
+Held 2026-09-29

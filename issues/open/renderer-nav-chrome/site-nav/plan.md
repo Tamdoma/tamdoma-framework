@@ -277,7 +277,8 @@ containing `chrome_plan`.
   pinned-bar / 0 static. Brand, strapline and nav items are nowrap +
   no-shrink so over-wide headers overflow honestly (caught by the metric and
   audit P1) instead of wrapping tall and silently covering anchors.
-- `header_fit.overflow_px` compares link content rects against the row rect
-  (refines D8): `scrollWidth` on an `overflow:visible` flex row is always
-  zero, and shrunken flex items overlap text at rows==1, so the metric was
-  blind; inline link rects span full text either way.
+- `header_fit.overflow_px` compares link content rects against the header
+  container rect (refines D8): `scrollWidth` on an `overflow:visible` flex
+  row is always zero, the row itself grows freely with its content, and
+  shrunken flex items overlap text at rows==1, so earlier forms of the
+  metric were blind; inline link rects span full text either way.
