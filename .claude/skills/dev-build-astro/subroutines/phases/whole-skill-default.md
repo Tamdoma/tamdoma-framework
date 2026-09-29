@@ -253,7 +253,7 @@ Create project structure manually (no interactive wizards):
 \-- package.json        # Dependencies
 ```
 
-**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`. Copy `../../kit/pattern-page-map-writer.cjs` byte-unchanged to `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`; the config's `page-map` integration imports it, so `astro dev` breaks when the file is absent.
+**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`. Copy `../../kit/pattern-page-map-writer.cjs` byte-unchanged to `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`; the config's `page-map` integration imports it, so `astro dev` breaks when the file is absent. Copy `../../kit/pattern-page-url.ts` byte-unchanged to `[output_path]/src/scripts/page-url.ts`.
 
 **Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
 
@@ -1033,6 +1033,8 @@ const { title, description } = Astro.props;
 ```
 
 **Load:** `../../kit/pattern-layout-template.astro`
+
+The generated BaseLayout imports `../scripts/page-url` and defaults `canonicalUrl` from `pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD)`.
 
 When generating `Header.astro` for website blueprint flows with `src/data/shared/navigation.json`, instantiate `../../kit/typed-header-template.astro` inside the layout-owned `slot="nav"` surface. The generated header statically imports any matching `comp-dropdown-*` and `comp-mega-menu-*` Astro components, builds the `components` prop map, and passes both `nav` and `components` to the canonical template. Generate `MobileNav.astro` from `../../kit/typed-mobile-nav-template.astro` against the same navigation data; do not create a separate mobile data source. See `../../libraries/typed-nav-rendering.md`.
 

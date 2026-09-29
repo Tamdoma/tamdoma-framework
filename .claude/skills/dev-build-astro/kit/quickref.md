@@ -49,6 +49,7 @@ Default-loaded context for `dev-build-astro`.
 - Copy `kit/pattern-asset-base.js` to `src/scripts/asset-base.js`
 - Route every JavaScript-emitted local asset URL through `assetUrl()` with a path that has no leading slash
 - Never derive the mockup prefix inside a component; `dev-build-astro` owns the carrier, transform, and verification contract end to end
+- Copy `kit/pattern-page-url.ts` to `src/scripts/page-url.ts` byte-unchanged; layouts derive canonical, og:url, and twitter:url from `pageUrl` only
 
 ## When To Load Full Libraries
 
