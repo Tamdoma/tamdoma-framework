@@ -999,6 +999,20 @@ export function buildReviewProperNounAllowlist(geography: DossierGeography, pers
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
+export function extractPageSubjectEntities(title: string, page: { city?: string; geo_scope?: string }): string[] {
+  const entries = new Set<string>();
+  for (const match of title.matchAll(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/g)) {
+    entries.add(match[0].trim());
+  }
+  for (const geo of [page.city, page.geo_scope]) {
+    const trimmed = geo?.trim();
+    if (trimmed !== undefined && trimmed.length > 0) {
+      entries.add(trimmed);
+    }
+  }
+  return [...entries].sort((left, right) => right.length - left.length);
+}
+
 export function assertKnownProperNouns(content: string, allowlist: string[]): void {
   let body = stripMarkdownLinks(parseMarkdownDocument(content).body);
   for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {

@@ -24,6 +24,7 @@ const {
   detectDrift,
   derivePageSeed,
   effectiveClientAnchor,
+  extractPageSubjectEntities,
   injectClientLink,
   nextFailedContentDir,
   normalizeSuppliedFacts,
@@ -57,10 +58,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 23 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 25 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 23);
+  assert.equal(catalogued.length, 25);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
@@ -952,4 +953,21 @@ assertTest("website-form bindings need the bare host in plain text", () => {
       : provider)
   };
   assertClaimBindings("Alpha Services runs 7 trucks per www.alphaservices.example.", [binding("Alpha Services", "fact", "Operates 7 service trucks", "https://www.alphaservices.example/fleet")], websiteFactGeo, opts);
+});
+
+assertTest("page subject entities extract capitalized title runs plus geo values verbatim", () => {
+  assert.deepEqual(extractPageSubjectEntities("Rita Ranch", {}), ["Rita Ranch"]);
+  assert.deepEqual(extractPageSubjectEntities("Best Plumbers in Rita Ranch", {}), ["Best Plumbers", "Rita Ranch"]);
+  assert.deepEqual(extractPageSubjectEntities("", {}), []);
+});
+
+assertTest("page subject entities add city and geo_scope verbatim and skip blanks", () => {
+  assert.deepEqual(extractPageSubjectEntities("Best Plumbers in Rita Ranch", { city: " Rita Ranch ", geo_scope: "Tucson" }), ["Best Plumbers", "Rita Ranch", "Tucson"]);
+  assert.deepEqual(extractPageSubjectEntities("", { city: "Tucson" }), ["Tucson"]);
+  assert.deepEqual(extractPageSubjectEntities("", { city: "  ", geo_scope: " 	" }), []);
+});
+
+assertTest("page subject entities dedupe and sort longest-first", () => {
+  assert.deepEqual(extractPageSubjectEntities("Rita Ranch", { city: "Rita Ranch" }), ["Rita Ranch"]);
+  assert.deepEqual(extractPageSubjectEntities("Best Plumbers in Rita Ranch", { geo_scope: "Rita Ranch" }), ["Best Plumbers", "Rita Ranch"]);
 });

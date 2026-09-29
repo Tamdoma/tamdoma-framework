@@ -8,6 +8,7 @@ import {
   pageBodySha256,
   serializeMarkdownDocument,
 } from '../scripts/content-weaver-contract';
+import { unknownProperNoun } from '../scripts/assemble-page';
 import { networkPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -143,6 +144,8 @@ interface PageSpec {
   display_title: string;
   url_path?: string;
   subject?: string;
+  city?: string;
+  geo_scope?: string;
 }
 
 function pages(count: number): PageSpec[] {
@@ -182,7 +185,9 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       parent_url_path: null,
       display_title: p.display_title,
       depth: 1,
-      ...(p.subject === undefined ? {} : { subject: p.subject })
+      ...(p.subject === undefined ? {} : { subject: p.subject }),
+      ...(p.city === undefined ? {} : { city: p.city }),
+      ...(p.geo_scope === undefined ? {} : { geo_scope: p.geo_scope })
     }))
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
@@ -426,6 +431,37 @@ describe('prepare-briefs', () => {
     expect('subject' in withoutSubject).toBe(false);
     expect(validateBriefSchema(withSubject)).toBe(true);
     expect(validateBriefSchema(withoutSubject)).toBe(true);
+  });
+
+  test('D7/D8 place-titled service_city page gains its subject; sibling and foreign nouns stay flagged', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'rita-ranch', page_kind: 'service_city', display_title: 'Rita Ranch', city: 'Rita Ranch' },
+      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
+    ]);
+    writePools(repo);
+    const r = runPrep(repo);
+    expectOk(r);
+    const ritaBrief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/rita-ranch.json'), 'utf8')
+    ) as { proper_noun_allowlist: string[] };
+    const siblingBrief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
+    ) as { proper_noun_allowlist: string[] };
+    // AC1: the page subject lands on its own brief's allowlist.
+    expect(ritaBrief.proper_noun_allowlist).toContain('Rita Ranch');
+    // AC2: the sibling page's allowlist is untouched.
+    expect(siblingBrief.proper_noun_allowlist).not.toContain('Rita Ranch');
+    // AC3: a subject-naming body clears the oracle; a foreign proper noun still flags on both.
+    const subjectBody = 'Our Rita Ranch crew handles drain repairs across the neighborhood.\n';
+    expect(unknownProperNoun(subjectBody, ritaBrief.proper_noun_allowlist)).toBe(null);
+    const foreignBody = 'Copper Canyon homeowners call for drain work.\n';
+    expect(unknownProperNoun(foreignBody, ritaBrief.proper_noun_allowlist)).not.toBe(null);
+    expect(unknownProperNoun(foreignBody, siblingBrief.proper_noun_allowlist)).not.toBe(null);
+    expect(validateBriefSchema(ritaBrief)).toBe(true);
+    expect(validateBriefSchema(siblingBrief)).toBe(true);
   });
 
   test('AC4.1 pool smell failure halts before any write', () => {
