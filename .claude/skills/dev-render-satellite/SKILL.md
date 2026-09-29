@@ -32,7 +32,7 @@ produces:
   - key: site_dist_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/dist"
     format: directory
-    description: "Rendered zero-JS static site tree"
+    description: "Rendered static site tree (zero-JS except one inline menu Escape handler)"
   - key: build_record_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/build-record.json"
     format: json

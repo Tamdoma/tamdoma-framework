@@ -15,7 +15,7 @@ inputs:
 outputs:
   - key: capture_manifests
     type: path
-    description: "<site_root>/08-review/capture/manifest.json plus <slug>-<width>.png/.json per site."
+    description: "<site_root>/08-review/capture/manifest.json plus <slug>-<width>[-<state>].png/.json per site (default plus menu-open, scrolled, anchor and header states)."
   - key: review_manifest
     type: path
     description: "<network_root>/08-review/review-manifest.yaml and _batch-assignments.yaml."
@@ -42,7 +42,7 @@ Produce rendered evidence and open the review batches for the sites affected thi
 bun .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts <network_id>
 ```
 
-2. The script reads the ledger and config, resolves `affectedSites` (every site when no update cycle is open), and for each affected site reads `03-ia/sitemap.json` and serves `07-build/dist` through `serveStatic` with a null transform. It captures home plus one page per emitted page kind (the first depth-2 page and `/404` when emitted) at 360px and 1440px through the shared `page-measure.mjs` library, one headless browser launch per run. Each site gets `08-review/capture/manifest.json` plus `<slug>-<width>.png` and `<slug>-<width>.json` per page.
+2. The script reads the ledger and config, resolves `affectedSites` (every site when no update cycle is open), and for each affected site reads `03-ia/sitemap.json` and serves `07-build/dist` through `serveStatic` with a null transform. It captures home plus one page per emitted page kind (the first depth-2 page and `/404` when emitted) at 360px and 1440px, plus home at 390x844 with the menu open, the longest page at 1440 scrolled past the first screen, an anchor arrival at 1440, and header-fit at 1024 and 1440, through the shared `page-measure.mjs` library, one headless browser launch per run. Each site gets `08-review/capture/manifest.json` plus `<slug>-<width>[-<state>].png` and `<slug>-<width>[-<state>].json` per page and state.
 3. It writes `08-review/review-manifest.yaml` (blueprint `satellite-network-v2`, `units_per_batch: 10`, one `site` unit per affected site in config order, `review_only: true` when the site review already exists) and `_batch-assignments.yaml` beside it, then `08-review/review-objective.md`, then runs `batch-lane.ts create` with handoff dir `08-review/handoffs`, id-prefix `rendered-review`, round 1, phase `network-rendered-review`, skill `test-rendered-satellite-batch`. Worker logs land under `.spec/testing/logs/test-rendered-satellite-batch/` per the batch-lane log rule.
 
 ## Halts
