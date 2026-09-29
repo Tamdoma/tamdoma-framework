@@ -1,6 +1,17 @@
 # Implementation report: live-replay (slot B, implement passes 1-5)
 
-## Outcome: BLOCKED — #9 found on the labelled run
+## Outcome: BLOCKED — #9 merged; rehearsal ended on harness skew, run recommended
+
+Update 2026-09-29: #9 fixed on main (ranked-list-heading 2c2e1360f);
+branch merged main. Rehearsal R5 on run-15's tree with the REAL fix
+synced in (stand-in dropped): network-build PASSES, review-prep + a
+green review session complete, then the new review-verify gate needs
+`04-content/chrome.json`, which run-15's pre-chrome-copy content
+never produced. That is rehearsal-harness skew (old tree + new gate),
+not a product defect: current code writes chrome.json in
+content-writing and consumes it consistently (chrome-copy's own e2e
+covers the lane). Nothing further is rehearsable on old trees;
+recommendation: start the full labelled run at the new HEAD.
 
 Update 2026-09-29: #8 fixed on main (about-sentence-urls); branch merged
 main at `be5fed546`. Labelled run 15 drove research → photo-gate →
@@ -89,10 +100,10 @@ leaf's scope to fix. Per the design ("The run fails, and the owning leaf
 reopens"), this pass ends via the blocker protocol.
 
 - Base: `d72d70c2fe50b9c3add18a46d9d0731a4b35a96f`
-- Committed head: `be5fed546a89d0e9292f19265e584da45d45d64c` (main merge with #8 fix; photo-gate absorption from N16)
+- Committed head: `00e5b3cfedaafe014900a6719b4610ba07c39f61` (main merge with #9 fix + chrome-copy; N17 evidence-schemes fix committed during rehearsal)
 - Branch: `live-replay`, worktree clean at head.
 
-## Blocker #9 (current): rank-placement check needs literal 'ranked-list' h2 (exact)
+## Blocker #9 (fix merged as ranked-list-heading, rehearsal-verified at build)
 
 Labelled run 15, network-build audit on site-2:
 
@@ -122,7 +133,7 @@ content-batch or its charting leaf). The check must locate the ranked
 section the way the renderer marks it (or normalize heading text).
 Out of live-replay scope; no driver knob affects audit internals.
 
-## Exact operator action (blocker #9)
+## Exact operator action (blocker #9, done)
 
 1. Chart the fix: `firstRankedListItem` must match real renderer
    output, not the literal section key.
@@ -496,7 +507,8 @@ N10 consumer config.md + min_providers 8. See plan.md Implementation notes.
 | R3 | rehearsal cont. | #6 stand-in (Person authors): full network-build PASSES; review-prep + review session green (N15 relative handoff paths + version pins through gate, both committed); review gate finds P2 repairs on all 4 sites (BLOCKER #7, since charted) |
 | R4 | rehearsal cont. | #7 stand-in (phase to gate): trap audit ZERO hits; E2E 5/5 green (4 sites + STATUS) with 5 retained traces. No blocker #8 — route exhausted. |
 | 14 | 952855c | LABELLED run: research→plan→prep→13 batches→finalize clean; gate-1 names fault + 2 incidental URL-fragment repeats (BLOCKER #8, since fixed) |
-| 15 | be5fed5 | LABELLED run: C3 isolation HOLDS live (fault-only envelope, rerun `[]`); network-build audit fails rank-placement h2 match (BLOCKER #9) |
+| 15 | be5fed5 | LABELLED run: C3 isolation HOLDS live (fault-only envelope, rerun `[]`); network-build audit fails rank-placement h2 match (BLOCKER #9, since fixed) |
+| R5 | rehearsal on run-15 tree | #9 REAL fix synced (stand-in dropped): network-build PASSES; review-prep + review session green; gate needs chrome.json absent from pre-chrome-copy content = harness skew, rehearsal ends; N17 evidence-schemes fix committed |
 
 Run 6 got furthest: live research session built providers.json + pools/ +
 citations.json from replayed observations, network-plan completed, then the

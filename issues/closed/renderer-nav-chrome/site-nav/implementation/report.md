@@ -134,3 +134,38 @@ Affected suites (lane head, all green):
   standalone gate driver (pass / halt / peer-exempt, all PASS).
 - Full `framework:verify:core` not run (dozens of suites beyond this leaf's
   surfaces); every suite touching the diff is listed above as green.
+
+## Repair r1 (check.fix, review-B F1 + N5)
+
+- Before: `d016d335b5aeb4e3dec23b044394f8c4503ffedd` (reviewed head).
+- After: `c73dcc2fc1b0d2e2feb5e31b6c1d4dff629826f7` (cherry-picked worker
+  commit `e15d4f69682681a0cb228a78d2b4373c399a1589`).
+- Change: `rendered-satellite-review.md` scrolled rule now qualifies
+  `pinned_visible` false as failing only on pinned/pinned-bar sites (static
+  sites expect false); `site-nav-e2e-run.ts` overflow comment refreshed to
+  the container-bound metric. Prose-only, 2 files, 3 insertions(+)/
+  3 deletions(-); no behavior, test, or fixture change.
+- Verification: `hooks:parity` 17 pass + `contracts:verify` ok in the worker
+  worktree and again on the lane after the pick. No suite rerun needed (no
+  executable change); r1 worktree removed.
+
+## Repair r2 (check.fix round 2, review-A F1 + F2 + N1-N3)
+
+- Before: `c73dcc2fc1b0d2e2feb5e31b6c1d4dff629826f7`.
+- After: `ad59b9c1941d2d982acb971497e6f3f816064d9d0` (cherry-picked worker
+  commit `93b84ffd2235801d3d9913f95eff3696a6a811f9`).
+- Change: F1 — `serverFailed` is now a per-job delta (slice
+  `server.requests` from the pre-job length; `path !== urlPath` filter
+  kept), so each entry carries exactly its own job's failures; F2 — menu
+  queries are exclusive (`width < 70rem` / `width >= 70rem`); N1 — dead
+  `const p` dropped (hit-test semantics unchanged); N2 — planner
+  `parseChromePlan` halts on `site_id` mismatch with a unit assert; N3 —
+  prep doc qualifies the anchor capture. 1.4.0 refrozen from fixed source
+  (`RENDERER_VERSION` unchanged, old versions byte-identical). 11 files.
+- Verification: new browser regression test proves F1 (fails pre-fix with
+  `[]`, passes post-fix; 142s on lane); 1120px probe shows desktop row and
+  no fixed panel on all behaviours with nav restored on pinned-bar;
+  `test:renderer-expectations` all PASS; `skills:typecheck` clean;
+  lane battery green (capture 3, chrome-plan 15, geometry 12, render-page
+  21); `hooks:parity` 17 pass + `contracts:verify` ok after the pick. N4
+  left as is (strict, not weakened). r2 worktree removed.
