@@ -801,7 +801,6 @@ function sampleHtml(): string {
 			"\n",
 		),
 		schemaGraph: [],
-		noindex: false,
 	};
 	const page = renderPage(ctx, source, new Map());
 	const nf = render404(ctx);

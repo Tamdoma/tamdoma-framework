@@ -36,7 +36,6 @@ export interface PageSource {
   contactForm: ContactPair | null; // brief contact_pair joined by slug; contact pages only
   bodyMarkdown: string; // post-frontmatter body; raw HTML (incl. authored <footer>) halts
   schemaGraph: unknown[]; // 02-schema payload for this slug
-  noindex: boolean; // sitemap noindex flag; emits robots meta, keeps canonical
 }
 
 const FENCE_RE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1/g;

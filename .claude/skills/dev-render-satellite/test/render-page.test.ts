@@ -102,6 +102,7 @@ const sourceFor = (overrides: Partial<PageSource>): PageSource => ({
   bodyMarkdown: 'Body text.',
   schemaGraph: [],
   noindex: false,
+  contactForm: null,
   ...overrides
 });
 
