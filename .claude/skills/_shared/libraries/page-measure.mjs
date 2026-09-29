@@ -124,7 +124,8 @@ const EXPR_ROOT_ABS = `JSON.stringify((() => {
   return out;
 })())`;
 
-// Pinned-surface cover check shared by the scrolled and anchor evals: an
+// Pinned-surface cover check shared by the scrolled and anchor evals (the
+// scrolled eval uses only the pinned lookup): an
 // element counts as covered when its in-viewport centre is hit-tested to the
 // pinned surface itself (rect intersection alone flags transit under a sticky
 // header, which the no-cover rule does not forbid).
@@ -168,13 +169,9 @@ const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
 const EXPR_SCROLLED_STATE = `JSON.stringify((() => {
   ${JS_PINNED_COVER}
   const pr = pinned ? pinned.getBoundingClientRect() : null;
-  const targets = [...document.querySelectorAll('h2[id], h3[id]')];
-  const focused = document.activeElement && document.activeElement !== document.body
-    ? [document.activeElement] : [];
   return {
     scroll_y: window.scrollY,
     pinned_visible: !!pr && pr.bottom > 0 && pr.top < window.innerHeight && pr.width > 0,
-    anchor_covered: targets.concat(focused).some(covered),
   };
 })())`;
 
@@ -489,8 +486,8 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
 }
 
 /**
- * Scroll 1.5 viewports down at width and check the pinned surface still shows
- * and covers no anchor target or focused control. Returns scrolled fields.
+ * Scroll 1.5 viewports down at width and check the pinned surface still
+ * shows. Returns scrolled fields.
  */
 export async function captureScrolled(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);

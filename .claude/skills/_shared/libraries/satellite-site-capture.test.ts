@@ -155,7 +155,6 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
     expect(scrolledJson.scrolled).toEqual({
       scroll_y: 0,
       pinned_visible: true,
-      anchor_covered: false,
     });
   } finally {
     rmSync(siteRoot, { recursive: true, force: true });
