@@ -1,9 +1,33 @@
 slug: site-nav
-phase: plan.synthesis
-created: '2026-09-28'
+phase: implement
+created: 2026-09-28
 repo: framework
-debate: 'no'
-blocked-by: [chrome-copy]
-sources:
-  - Tamdoma/tamdoma-framework#79
-  - Tamdoma/tamdoma-framework#84
+debate: "no"
+blocked-by: 
+  - chrome-copy
+sources: 
+  - "Tamdoma/tamdoma-framework#79"
+  - "Tamdoma/tamdoma-framework#84"
+busy_since: 
+  B: 2026-09-29T01:24:18.952Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t79
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/site-nav
+pane: 
+  A: wA:pE7
+  B: wA:pE8
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-site-nav--/2026-09-29T01-18-15-743Z_01a0eabd-b2bf-71b9-9184-0cd3c52741ee.jsonl
+prompted_at: 
+  B: 2026-09-29T01:24:18.953Z
+delivery_error: 
+  {}

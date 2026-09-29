@@ -4,3 +4,4 @@
 - [brief-dilutor-shape](brief-dilutor-shape/brief.md): content-prep writes dilutors as {url, title} and validates every brief against the page-brief schema, unblocking live-replay
 - [brief-plan-projection](brief-plan-projection/brief.md): content-prep projects client_link and every other plan-derived brief field to the schema shape, proven on real plan-script output, unblocking live-replay
 - [body-link-host](body-link-host/brief.md): batch workers place [[BODY_LINK_HOST]] and the audit payload check honours recorded refusals, unblocking live-replay network-build on site-2
+- [about-sentence-urls](about-sentence-urls/brief.md): cross-site sentence repeat check splits prose only, so shared URLs stop producing false repeats, unblocking live-replay content-verify

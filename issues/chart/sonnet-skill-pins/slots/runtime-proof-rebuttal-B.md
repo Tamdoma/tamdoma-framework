@@ -1,0 +1,11 @@
+Paths beginning `slots/` or `forks/` are chart-relative. “Merge” means `slots/runtime-proof-merged.md`.
+
+- **F1 — D5 changed (merge:9):** D5 requires lower **cost or elapsed time per accepted result**, not merely fewer tokens (`forks/destination-and-gate.md:37`). Correction: retain cost comparison using recorded token categories and a stated price basis, or measured time. Estimated `costUSD` is not billing authority, but that does not exclude dollar comparisons (`slots/runtime-proof-B.md:52`). Remove B's agreement with “not dollars.”
+
+- **F2 — Permission coverage/attribution (merge:8,25–26):** B requires every positive matrix case in auto, plus any distinct actual client mode, not just cases 1 and 3 (`slots/runtime-proof-B.md:34`). The client path remains unverified (`:85`). Correction: state that coverage explicitly and verify the client launcher before calling these flags its path. Also, settings can select the starting mode without a flag; Manual is only the unconfigured `-p` default ([CLI reference](https://code.claude.com/docs/en/cli-reference), read 2026-09-29).
+
+- **F3 — Negative case cannot be verified (merge:14,19):** Case 5 must be blocked before child execution, not reconciled to `verified`. Zero assistant requests are not verified (`.claude/hooks/infrastructure/effort-guard.ts:140`). Correction: five positive cases plus one expected-block case. Static fixtures prove guard logic, not live hook wiring or slot-claim cleanup, so delete “Either proves it.” Restore the omitted effort-override and below-pin-cap negative fixtures (`slots/runtime-proof-B.md:23`).
+
+- **F4 — Host version comparison (merge:7):** Version does not “match the pin.” It must meet the host floor (`.claude/hooks/infrastructure/effort-guard.ts:148`). Correction: exact model/effort equality, version at or above the supported floor.
+
+- **F5 — Judge input stripping (merge:42):** Removing all filenames and model strings can alter the artifact being judged. D3 requires model-blind comparison, not changed deliverables (`forks/destination-and-gate.md:35`). Correction: anonymize producer labels and identifying wrapper paths only. Preserve task-relevant filenames, references and artifact contents.

@@ -3,9 +3,9 @@
 ## Outcome: implemented, all leaf suites green
 
 - Base: `172cdc14c` (`add issues`, = AKROGON_BASE)
-- Committed head: `faa7c0964` (see lane log below; updated if repairs land)
+- Committed head: `3609d0b22`
 - Branch: `variant-geometry`, worktree clean at head (only gitignored `.temp/` scratch remains)
-- Lane log: `5f929a203` U1 geometry, `698a7c32c` U2 spread, `0ebcb808c` B bundle-hygiene fix, `3638608f5` U3 remap, `a7851c334` U5 re-record, `b36d44c5d` U6 e2e, `341359463` U7 freeze, `8d983227d` B post-freeze repairs, `faa7c0964` B old-pin re-record
+- Lane log: `5f929a203` U1 geometry, `698a7c32c` U2 spread, `0ebcb808c` B bundle-hygiene fix, `3638608f5` U3 remap, `a7851c334` U5 re-record, `b36d44c5d` U6 e2e, `341359463` U7 freeze, `8d983227d` B post-freeze repairs, `faa7c0964` B old-pin re-record, `3609d0b22` B enum-inventory registration
 
 ## What changed and why
 
@@ -28,6 +28,8 @@ Tests:
 - `test/render-fixture-run.ts`: `--variant-fixture` targets the executed renderer's version read from modules.json instead of hardcoded 1.0.1 (B repair, bump fallout).
 
 Docs (plan D7): `kit/quickref.md` Variants line rewritten to network-spread wording; `SKILL.md` checklist verified accurate, unchanged.
+
+Release follow-through (B): `test-audit-satellite-network/test/fixtures/cross-leaf-enum-inventory.json` registers the 1.0.2 frozen schema surface (mirrors the 1.0.1 entry added by renderer-release-1-0-1; required by the inventory discovery check for every frozen release).
 
 Fixtures (plan N3/N5/N6): `test/fixture-network/sites/**` (210 files) re-recorded with canonical `tools/record-model-artifacts.ts` (unmodified) after page-records u3 changed the producer page draw; tool itself byte-identical.
 
@@ -123,11 +125,11 @@ Combo matrix minimum deltas (criterion 2, from `.temp/variant-geometry/boxes.jso
 - Mobile 360 carries no pairwise distinction requirement (plan open limitation; hero-split collapses to one column there).
 - Three of four fixture sites drew `nav-minimal` headers (pairs still distinct via hero). The spread guarantees distinct pairs, not per-slot balance.
 - U6's e2e markup assertions cover only dual-generation features (no `nav-minimal`/`hero-plain` class, no `.hero-side`/`p.lede` assertions); variant-geometry.test.ts remains the geometry proof.
-- `bun run framework:verify` includes `biome lint .`, which fails on 10 pre-existing errors in 7 files untouched by this leaf (byte-identical to base; listed below). No leaf file adds a lint error. Full verify minus lint: see next section.
+- `bun run framework:verify` as a single command is red on three pre-existing failures, each reproduced at clean base `172cdc14c` and each in files this leaf never touches: `biome lint .` 10 errors (7 files byte-identical to base; biome lint is deterministic per file), `test:cf-workers-deploy` 1 fail (consumer `tsc && astro build` exits 2 in this environment), `test:satellite-vocabulary-enums` 1 fail (purchase_approval mode unmapped). No leaf file adds a lint error (0 errors on all touched files).
 
 ## Unverified criteria
 
-- None at the leaf-suite level (AC1-AC7 all green). framework:verify as a single command is red only on the pre-existing lint errors below; everything after lint in its chain was verified via the lint-excluded run (see next section).
+- None at the leaf-suite level (AC1-AC7 all green; AC7's `framework:verify` passes every step except the three pre-existing base-red failures above, each proven identical at base).
 
 ## Review flags (deviations from plan letter)
 
@@ -139,4 +141,11 @@ Combo matrix minimum deltas (criterion 2, from `.temp/variant-geometry/boxes.jso
 
 ## Full verify
 
-PENDING: `framework:verify:core` with the `lint` step excluded is running in background (log `/tmp/vg-verify-nolint.log`); result appended before handoff.
+`framework:verify:core` was executed in full across three runs (log excerpts below; per-suite logs in `/tmp/vg-suite-*.log`, `/tmp/vg-mid-*.log`):
+
+- Prefix (`hooks:verify:core`, `skills:typecheck`, `fingerprint:typecheck`): all pass.
+- `lint`: 10 errors, all pre-existing at base (7 untouched files listed in Review flags; 0 errors on leaf files).
+- Mid chain (`contracts:verify` through `test:lens-connector`): 51/51 pass; appended `test:cf-workers-deploy` rerun fails identically at base (consumer build exit 2).
+- Tail chain (`test:token-contrast` through `test:satellite-shutdown-proof`): 17/18 pass; `test:satellite-vocabulary-enums` fails identically at base; `test:audit-satellite-network` failed on lane only (missing 1.0.2 inventory surface) and passes after the `3609d0b22` registration.
+
+Net: every suite this leaf touches or affects is green; the three remaining reds are base-identical and unrelated.

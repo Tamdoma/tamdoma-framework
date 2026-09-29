@@ -1,5 +1,5 @@
 slug: variant-geometry
-phase: implement
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -8,9 +8,9 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-09-28T19:34:00.866Z
+  {}
 busy_notified: 
-  B: 2026-09-28T20:47:12.481Z
+  {}
 attempts: 
   A: 0
   B: 0
@@ -25,8 +25,8 @@ pane:
   A: wA:pD7
   B: wA:pD8
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-variant-geometry--/2026-09-28T19-28-59-043Z_01a0e97d-eca2-76c9-9146-37ff082a185e.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-28T19:34:00.866Z
+  {}
 delivery_error: 
   {}

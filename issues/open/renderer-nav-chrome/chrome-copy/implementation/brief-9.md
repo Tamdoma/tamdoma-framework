@@ -32,9 +32,16 @@ routing (plan D14; brief criterion 8).
 5. Run output is written under `os.tmpdir()` via `mkdtempSync`, and
    the test prints the command, exit result and output path.
 6. The test file is green end to end.
-7. Existing suites stay green: `bun run test:render-satellite`
-   and `bun run test:renderer-expectations` pass (reuse the U8
-   fixture-ctx canning; extend it if a suite needs more).
+7. No NEW suite redness vs base: enumerate every failing suite
+   among `bun run test:render-satellite`,
+   `bun run test:renderer-expectations`, and the audit fixture
+   suite, and for each failure paste stash-comparison evidence that
+   it fails identically without your changes (known pre-existing:
+   fixture-network sitemap/markdown mismatch from f92040ce9 keeps
+   old-version expectations and parts of test:render-satellite red;
+   full fixture re-record is out of scope). Reuse the U8
+   fixture-ctx canning; extend it only if a base-green suite needs
+   it.
 
 ## 3. Read-first list
 

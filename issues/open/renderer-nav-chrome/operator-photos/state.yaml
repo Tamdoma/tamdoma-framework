@@ -1,5 +1,5 @@
 slug: operator-photos
-phase: merge
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#73"
 busy_since: 
-  A: 2026-09-28T21:07:00.055Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pCY
   B: wA:pCZ
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-operator-photos--/2026-09-28T20-41-08-789Z_01a0e9bf-fdb4-741a-9cf9-51746009639c.jsonl
+  {}
 prompted_at: 
-  A: 2026-09-28T21:07:00.055Z
+  {}
 delivery_error: 
   {}
