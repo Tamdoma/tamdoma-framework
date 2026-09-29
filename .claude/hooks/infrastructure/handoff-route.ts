@@ -8,7 +8,12 @@
  * 'default' route; the handoff-schema rule blocks those handoffs anyway.
  */
 
-import { readEffectivePhases, type ParsedPhase } from './phase-actor';
+import {
+  formatInvalidSelection,
+  readEffectivePhases,
+  type EffectivePhaseReadOptions,
+  type ParsedPhase
+} from './phase-actor';
 import { resolveRouteEntries } from './subroutine-registry';
 
 export interface HandoffRouteCarrier {
@@ -20,21 +25,81 @@ export interface HandoffRouteCarrier {
   route?: string;
 }
 
-export function resolveHandoffPhase(handoff: HandoffRouteCarrier): ParsedPhase | null {
-  if (handoff.mode !== 'blueprint' || !handoff.blueprint || !handoff.phase) {
-    return null;
+export type HandoffPhaseResolution =
+  | { status: 'resolved'; phase: ParsedPhase }
+  | { status: 'unavailable'; reason: string }
+  | { status: 'blueprint-mismatch'; reason: string }
+  | { status: 'not-found'; reason: string }
+  | { status: 'ambiguous'; reason: string };
+
+/**
+ * Resolve the blueprint phase a handoff targets, with a discriminated result.
+ * Phase-only lookup: the handoff's route override is never consulted.
+ * Matching mirrors the validator: name match -> skill match (the skill
+ * argument, falling back to handoff.skill) -> scope match, unique required.
+ */
+export function resolveHandoffPhaseDetailed(
+  handoff: HandoffRouteCarrier,
+  skill: string | undefined,
+  opts?: EffectivePhaseReadOptions
+): HandoffPhaseResolution {
+  if (handoff.mode !== 'blueprint') {
+    return { status: 'unavailable', reason: `handoff mode "${String(handoff.mode)}" is not "blueprint"` };
   }
-  const resolution = readEffectivePhases();
-  if (resolution.status !== 'resolved' || resolution.blueprint !== handoff.blueprint) {
-    return null;
+  if (!handoff.blueprint) {
+    return { status: 'unavailable', reason: 'handoff is missing "blueprint"' };
   }
+
+  const resolution = readEffectivePhases(opts);
+  if (resolution.status === 'unavailable') {
+    return { status: 'unavailable', reason: `effective phases unavailable: ${resolution.reason}` };
+  }
+  if (resolution.status === 'invalid-selection') {
+    return { status: 'unavailable', reason: formatInvalidSelection(resolution) };
+  }
+  if (resolution.blueprint !== handoff.blueprint) {
+    return {
+      status: 'blueprint-mismatch',
+      reason: `handoff blueprint "${handoff.blueprint}" does not match state blueprint "${resolution.blueprint}"`
+    };
+  }
+
+  if (handoff.phase === undefined) {
+    return {
+      status: 'not-found',
+      reason: `handoff names no phase in blueprint "${handoff.blueprint}"`
+    };
+  }
+
+  const effectiveSkill = skill ?? handoff.skill;
   const matches = resolution.phases.filter(
-    (candidate) => candidate.name === handoff.phase && candidate.skill === handoff.skill
+    (candidate) => candidate.name === handoff.phase && candidate.skill === effectiveSkill
   );
   const scoped = handoff.scope !== undefined
     ? matches.filter((candidate) => candidate.scope === handoff.scope)
     : matches;
-  return scoped.length === 1 ? scoped[0] : null;
+
+  if (scoped.length === 0) {
+    const scopeClause = matches.length > 0
+      ? ` for scope "${String(handoff.scope)}"`
+      : '';
+    return {
+      status: 'not-found',
+      reason: `no phase "${handoff.phase}" in blueprint "${handoff.blueprint}" matches the handoff${scopeClause}`
+    };
+  }
+  if (scoped.length === 1) {
+    return { status: 'resolved', phase: scoped[0] };
+  }
+  return {
+    status: 'ambiguous',
+    reason: `${scoped.length} phases named "${handoff.phase}" in blueprint "${handoff.blueprint}" match the handoff; the handoff needs scope`
+  };
+}
+
+export function resolveHandoffPhase(handoff: HandoffRouteCarrier): ParsedPhase | null {
+  const resolution = resolveHandoffPhaseDetailed(handoff, handoff.skill);
+  return resolution.status === 'resolved' ? resolution.phase : null;
 }
 
 export function resolveHandoffRouteEntries(
