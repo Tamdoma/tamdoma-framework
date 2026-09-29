@@ -35,8 +35,11 @@ import * as path from 'path';
 import { execFileSync } from 'child_process';
 import {
   launchSkillSession,
+  launchSkillSessionAsync,
   type GateRecord,
   type SessionRecord,
+  type SkillLaunch,
+  type SkillLaunchHandle,
   type TraceReceipt,
 } from './lib/session-trace';
 import {
@@ -101,6 +104,9 @@ const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const CONTENT_GATE_SKILL = 'write-satellite-content';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
 const CONTENT_LOG_DIR = '.spec/writing/logs/' + WRITE_BATCH_SKILL;
+const CAPTURE_DIR_REL = path.join('.temp', 'hook-capture');
+const BATCH_LAUNCH_CONCURRENCY = 4;
+const DISPATCH_WATCH_TIMEOUT_MS = 120_000;
 const CONTENT_MANIFEST = '_content-manifest.yaml';
 const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
 
@@ -507,20 +513,172 @@ function skillPrompt(skill: string, args: string): string {
 // session-trace reports a blocked dispatch only as a missing posttool
 // capture; the hook's reason sits in the session transcript. Append the
 // pointer so a schema-invalid handoff does not masquerade as infra failure.
-async function launchChecked(launch: { consumer: string; prompt: string; model: string; effort: string }): Promise<SessionRecord> {
+const BLOCKED_DISPATCH_HINT = ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)';
+
+async function launchChecked(launch: SkillLaunch): Promise<SessionRecord> {
   try {
     return await launchSkillSession(launch);
   } catch (error) {
-    throw new Error((error as Error).message + ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)');
+    throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
   }
+}
+
+function launchCheckedAsync(launch: SkillLaunch): Promise<SkillLaunchHandle> {
+  return launchSkillSessionAsync(launch)
+    .then((handle) => ({
+      done: handle.done.catch((error: unknown) => {
+        throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
+      }),
+    }))
+    .catch((error: unknown) => {
+      throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Batch dispatch handshake: a new pretool-<id> capture names the tool_use_id,
+// then the admission record binds its agent_id under the session lease. The
+// bind is lease-gated in posttool-skill, so releasing earlier would strand
+// the record unfinished and fail the manifest advance; hold the lease until
+// the bound record is visible.
+// ---------------------------------------------------------------------------
+
+export interface BatchDispatchWatch {
+  slot: string;
+  handoff_rel: string;
+  captureDir: string;
+  knownPretools: ReadonlySet<string>;
+  hookStateFile: string;
+  phaseName?: string;
+  timeoutMs?: number;
+  pollMs?: number;
+}
+
+function pretoolSnapshot(captureDir: string): Set<string> {
+  return fs.existsSync(captureDir)
+    ? new Set(fs.readdirSync(captureDir).filter((f) => f.startsWith('pretool-')))
+    : new Set();
+}
+
+export async function watchDispatchCapture(watch: BatchDispatchWatch): Promise<null> {
+  const deadline = Date.now() + (watch.timeoutMs ?? DISPATCH_WATCH_TIMEOUT_MS);
+  const poll = watch.pollMs ?? 250;
+  const label = (watch.phaseName ?? 'batch') + ' slot ' + watch.slot;
+  let toolUseId: string | null = null;
+  for (;;) {
+    if (toolUseId === null && fs.existsSync(watch.captureDir)) {
+      for (const file of fs.readdirSync(watch.captureDir).sort()) {
+        if (!file.startsWith('pretool-') || watch.knownPretools.has(file)) continue;
+        let input: unknown;
+        try {
+          input = (JSON.parse(fs.readFileSync(path.join(watch.captureDir, file), 'utf8')) as { tool_input?: unknown }).tool_input;
+        } catch {
+          continue; // capture mid-write; retry next poll
+        }
+        if ((input as { skill?: unknown } | undefined)?.skill === watch.slot) {
+          toolUseId = file.slice('pretool-'.length, -'.json'.length);
+          break;
+        }
+      }
+    } else if (fs.existsSync(watch.hookStateFile)) {
+      const state = JSON.parse(fs.readFileSync(watch.hookStateFile, 'utf8')) as {
+        skill_dispatches?: Record<string, { tool_use_id?: unknown; agent_id?: unknown }>;
+      };
+      const record = state.skill_dispatches?.[watch.handoff_rel];
+      if (
+        typeof record?.agent_id === 'string'
+        && record.agent_id !== ''
+        && (record.tool_use_id === undefined || record.tool_use_id === toolUseId)
+      ) {
+        return null;
+      }
+    }
+    if (Date.now() > deadline) {
+      throw new Error(label + (toolUseId === null
+        ? ': no Skill dispatch capture within ' + (watch.timeoutMs ?? DISPATCH_WATCH_TIMEOUT_MS) + 'ms'
+        : ': dispatch record never bound for tool_use_id ' + toolUseId));
+    }
+    await Bun.sleep(poll);
+  }
+}
+
+export interface BatchChunkJob {
+  slot: string;
+  handoff_rel: string;
+  launch: SkillLaunch;
+}
+
+export interface BatchChunkSeams {
+  launch: (job: BatchChunkJob) => Promise<SkillLaunchHandle>;
+  watchDispatch: (job: BatchChunkJob, watch: BatchDispatchWatch) => Promise<null>;
+  release: (consumerRoot: string) => void;
+}
+
+// Chunked launching: launches stay sequential inside a chunk with the lease
+// released after each dispatch binds, then the chunk settles before the next
+// starts. In-order records keep sessions[] in handoff order; a failed chunk
+// is joined before its first error throws.
+export async function runBatchChunk(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  phaseName: string,
+  jobs: BatchChunkJob[],
+  seams: BatchChunkSeams = {
+    launch: (job) => launchCheckedAsync(job.launch),
+    watchDispatch: (_job, watch) => watchDispatchCapture(watch),
+    release: releaseLease,
+  },
+): Promise<SessionRecord[]> {
+  const records: SessionRecord[] = [];
+  const captureDir = path.join(consumer.root, CAPTURE_DIR_REL);
+  for (let start = 0; start < jobs.length; start += BATCH_LAUNCH_CONCURRENCY) {
+    const chunk = jobs.slice(start, start + BATCH_LAUNCH_CONCURRENCY);
+    const pending: Promise<SessionRecord>[] = [];
+    let chunkError: unknown = null;
+    for (const job of chunk) {
+      const watch: BatchDispatchWatch = {
+        slot: job.slot,
+        handoff_rel: job.handoff_rel,
+        captureDir,
+        knownPretools: pretoolSnapshot(captureDir),
+        hookStateFile: paths.hookStateFile,
+        phaseName,
+      };
+      try {
+        const handle = await seams.launch(job);
+        pending.push(handle.done);
+        const outcome: unknown = await Promise.race([
+          seams.watchDispatch(job, watch),
+          handle.done.then((): string => 'ended', (error: unknown) => error),
+        ]);
+        if (outcome !== null) {
+          throw outcome instanceof Error
+            ? outcome
+            : new Error(phaseName + ' slot ' + job.slot + ': session ended before its Skill dispatch was captured');
+        }
+      } catch (error) {
+        chunkError = error;
+      } finally {
+        seams.release(consumer.root); // exit 0 whether held or not
+      }
+      if (chunkError !== null) break;
+    }
+    const settled = await Promise.allSettled(pending);
+    if (chunkError !== null) throw chunkError;
+    for (const result of settled) {
+      if (result.status === 'rejected') throw result.reason;
+      records.push(result.value);
+    }
+  }
+  return records;
 }
 
 // Slot sessions: meta-batch-slot-N renders the worker named in the batch
 // handoff. One launcher process per slot (claude -p serializes in-session
-// Skill calls), but launched SEQUENTIALLY with a lease release between:
-// the session lease admits one orchestrating session per checkout, so
-// concurrent launchers refuse each other at PreToolUse. Overlap is not a
-// live-replay criterion (batch-lane-trace proves it; C8 reuses that proof).
+// Skill calls) launched in chunks of BATCH_LAUNCH_CONCURRENCY: the session
+// lease admits one orchestrating session per checkout, so within a chunk the
+// driver launches a slot, waits for its dispatch to bind, releases the lease,
+// then launches the next (run 7 refused concurrent launchers at PreToolUse).
 async function runBatchPhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
@@ -539,21 +697,20 @@ async function runBatchPhase(
   }
   const poolSize = slotPoolSize(consumer.root);
   // Every handoff runs: slots are reusable lanes, so files beyond the pool
-  // cycle back over slot-1..N (sequential launches; the lease is released
-  // between them). Capping at poolSize would leave batches unexecuted and
-  // fail manifest coverage at advance (proven by live-replay run 8).
-  const records: SessionRecord[] = [];
-  for (const [i, file] of handoffFiles.entries()) {
+  // cycle back over slot-1..N. Capping at poolSize would leave batches
+  // unexecuted and fail manifest coverage at advance (proven by live-replay
+  // run 8).
+  const jobs: BatchChunkJob[] = handoffFiles.map((file, i) => {
     const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
     const pin = readPinnedTier(consumer.root, slot);
-    records.push(await launchChecked({
-      consumer: consumer.root,
-      prompt: skillPrompt(slot, path.relative(consumer.root, path.join(handoffDirAbs, file))),
-      model: pin.model,
-      effort: pin.effort,
-    }));
-    releaseLease(consumer.root);
-  }
+    const handoffRel = path.relative(consumer.root, path.join(handoffDirAbs, file));
+    return {
+      slot,
+      handoff_rel: handoffRel,
+      launch: { consumer: consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
+    };
+  });
+  const records = await runBatchChunk(consumer, paths, phaseName, jobs);
   sessions.push(...records);
   records.forEach((record, i) => {
     const slot = 'meta-batch-slot-' + ((i % poolSize) + 1); // same cycle as the launch loop above
