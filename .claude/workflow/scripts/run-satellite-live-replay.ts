@@ -266,11 +266,19 @@ function readPinnedTier(consumerRoot: string, skill: string): { model: string; e
   return { model: valueOf('model'), effort: valueOf('effort') };
 }
 
-function slotPoolSize(consumerRoot: string): number {
+export function slotPoolSize(consumerRoot: string): number {
+  // Grouped pool (sonnet-slot-group): our workers run opus/medium, so we
+  // cycle the member slots of slot-1's group (slots 1-5 today). Never the
+  // whole pool: sonnet slots would mistier opus workers.
   const file = path.join(consumerRoot, SLOT_POOL_PATH);
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { size?: unknown };
-  if (typeof parsed.size !== 'number' || parsed.size < 1) throw new Error('batch slot pool unreadable: ' + file);
-  return parsed.size;
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+    groups?: { name?: unknown; model?: unknown; effort?: unknown; members?: unknown }[];
+  };
+  const pin = readPinnedTier(consumerRoot, 'meta-batch-slot-1');
+  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
+  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
+  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
+  return members.length;
 }
 
 // ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@ import { afterAll, afterEach, expect, test } from 'bun:test';
 import {
   consumerPaths,
   runBatchChunk,
+  slotPoolSize,
   watchDispatchCapture,
   type BatchChunkJob,
   type BatchChunkSeams,
@@ -296,4 +297,40 @@ test('watchDispatchCapture ignores pre-existing and foreign-slot pretools, then 
   });
   setTimeout(() => writePretool(captureDir, 'tu-foreign', 'meta-batch-slot-3'), 15); // wrong slot
   await expect(pending).rejects.toThrow(/content-writing.*meta-batch-slot-2/);
+});
+
+test('slotPoolSize returns the member count of slot-1 group tier', () => {
+  const root = tempDir('slot-pool-');
+  fs.mkdirSync(path.join(root, '.claude', 'skills', 'meta-batch-slot-1'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md'),
+    '---\nname: meta-batch-slot-1\nmodel: claude-opus-5-5\neffort: medium\n---\n'
+  );
+  fs.mkdirSync(path.join(root, '.claude', 'skills', '_shared', 'constants'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'),
+    JSON.stringify({
+      session_max_claims: 5,
+      groups: [
+        { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1', 'meta-batch-slot-2', 'meta-batch-slot-3'], capacity: 3 },
+        { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-4'], capacity: 1 },
+      ],
+    })
+  );
+  expect(slotPoolSize(root)).toBe(3);
+});
+
+test('slotPoolSize throws when no group matches slot-1 pin', () => {
+  const root = tempDir('slot-pool-');
+  fs.mkdirSync(path.join(root, '.claude', 'skills', 'meta-batch-slot-1'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md'),
+    '---\nname: meta-batch-slot-1\nmodel: claude-opus-5-5\neffort: medium\n---\n'
+  );
+  fs.mkdirSync(path.join(root, '.claude', 'skills', '_shared', 'constants'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'),
+    JSON.stringify({ groups: [] })
+  );
+  expect(() => slotPoolSize(root)).toThrow('batch slot pool has no group');
 });
