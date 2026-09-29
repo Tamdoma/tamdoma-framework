@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 /**
- * RUN EFFORT GUARD LIVE - builds a scratch consumer (copied .claude/ plus
- * integrations/, fork workers test-live-batch and test-live-batch-low, seeded
- * .spec/) and drives four live 'claude -p --output-format json' dispatches of
- * meta-batch-slot-1, one per guard outcome. Writes one receipt per run to
- * .temp/effort-dispatch-guard/runs.json relative to the worktree root.
+ * RUN EFFORT GUARD LIVE - builds one isolated scratch consumer per guard
+ * outcome (copied .claude/ plus integrations/, the run's fork worker
+ * test-live-batch or test-live-batch-low, seeded .spec/) and drives four live
+ * 'claude -p --output-format json' dispatches of meta-batch-slot-1. Writes one
+ * receipt per run to .temp/effort-dispatch-guard/runs.json relative to the
+ * worktree root; each receipt records its own consumer path.
  *
  * Usage: bun .claude/workflow/scripts/run-effort-guard-live.ts [--scratch-root <dir>]
  */
@@ -17,6 +18,7 @@ import { defaultRoot } from './shared-utils';
 const SLOT = 'meta-batch-slot-1';
 const WORKER = 'test-live-batch';
 const WORKER_LOW = 'test-live-batch-low';
+const WORKER_EFFORT: Record<string, string> = { [WORKER]: 'medium', [WORKER_LOW]: 'low' };
 const DEFAULT_SCRATCH = '.temp/effort-dispatch-guard-live';
 const RECEIPTS_REL = path.join('.temp', 'effort-dispatch-guard', 'runs.json');
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
@@ -45,6 +47,7 @@ interface RunReceipt {
   expected: string;
   handoff_path: string;
   exit_code: number;
+  consumer: string;
 }
 
 function fail(message: string): never {
@@ -115,18 +118,20 @@ function handoffJson(run: RunSpec): Record<string, unknown> {
   };
 }
 
-function buildScratch(root: string, scratch: string): void {
+function buildScratch(root: string, scratch: string, run: RunSpec): void {
   fs.rmSync(scratch, { recursive: true, force: true });
   fs.mkdirSync(scratch, { recursive: true });
   fs.cpSync(path.join(root, '.claude'), path.join(scratch, '.claude'), { recursive: true });
   fs.cpSync(path.join(root, 'integrations'), path.join(scratch, 'integrations'), { recursive: true });
   rewriteBangLines(scratch);
 
-  for (const spec of [{ name: WORKER, effort: 'medium' }, { name: WORKER_LOW, effort: 'low' }]) {
-    const dir = path.join(scratch, '.claude', 'skills', spec.name);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'SKILL.md'), workerSkillMd(spec.name, spec.effort).replaceAll('__SCRATCH__', scratch), 'utf8');
-  }
+  const workerDir = path.join(scratch, '.claude', 'skills', run.worker);
+  fs.mkdirSync(workerDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(workerDir, 'SKILL.md'),
+    workerSkillMd(run.worker, WORKER_EFFORT[run.worker]).replaceAll('__SCRATCH__', scratch),
+    'utf8'
+  );
 
   const specDir = path.join(scratch, '.spec');
   fs.mkdirSync(path.join(specDir, 'orchestrator', 'handoffs'), { recursive: true });
@@ -139,13 +144,11 @@ function buildScratch(root: string, scratch: string): void {
     path.join(specDir, 'orchestrator', 'state.md')
   );
 
-  for (const run of RUNS) {
-    fs.writeFileSync(
-      path.join(specDir, 'orchestrator', 'handoffs', 'live-' + run.run + '.json'),
-      JSON.stringify(handoffJson(run), null, 2) + '\n',
-      'utf8'
-    );
-  }
+  fs.writeFileSync(
+    path.join(specDir, 'orchestrator', 'handoffs', 'live-' + run.run + '.json'),
+    JSON.stringify(handoffJson(run), null, 2) + '\n',
+    'utf8'
+  );
 }
 
 async function runClaude(scratch: string, run: RunSpec): Promise<RunReceipt> {
@@ -216,35 +219,40 @@ async function runClaude(scratch: string, run: RunSpec): Promise<RunReceipt> {
     session_id: result.session_id,
     expected: run.expected,
     handoff_path: handoffRel,
-    exit_code: exitCode
+    exit_code: exitCode,
+    consumer: scratch
   };
 }
 
 async function main(): Promise<void> {
   const root = defaultRoot();
-  const scratch = path.resolve(argValue(process.argv.slice(2), '--scratch-root') ?? path.join(root, DEFAULT_SCRATCH));
-  buildScratch(root, scratch);
-  console.log('scratch consumer: ' + scratch);
-
-  const receipts: RunReceipt[] = [];
-  for (const run of RUNS) {
-    console.log('run ' + run.run + ' (expect ' + run.expected + ')...');
-    const receipt = await runClaude(scratch, run);
-    receipts.push(receipt);
-    console.log('  session_id ' + receipt.session_id + ' exit ' + receipt.exit_code);
-  }
+  const scratchRoot = path.resolve(argValue(process.argv.slice(2), '--scratch-root') ?? path.join(root, DEFAULT_SCRATCH));
+  fs.rmSync(scratchRoot, { recursive: true, force: true });
+  fs.mkdirSync(scratchRoot, { recursive: true });
+  console.log('scratch consumers under: ' + scratchRoot);
 
   const reconcileEnv: Record<string, string> = { ...process.env } as Record<string, string>;
   delete reconcileEnv.CLAUDE_PROJECT_DIR;
   delete reconcileEnv.TAMDOMA_TEST_SPEC_ROOT;
   delete reconcileEnv.CLAUDE_CODE_EFFORT_LEVEL;
-  const reconcile = spawnSync(
-    'bun',
-    [path.join(scratch, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts')],
-    { cwd: scratch, env: reconcileEnv, timeout: 60000, encoding: 'utf8' }
-  );
-  const reconcileLine = (reconcile.stdout ?? '').split('\n').find((line) => line.trim() !== '');
-  console.log('reconcile: ' + (reconcileLine ?? 'exit ' + (reconcile.status ?? reconcile.error)));
+
+  const receipts: RunReceipt[] = [];
+  for (const run of RUNS) {
+    const scratch = path.join(scratchRoot, run.run);
+    buildScratch(root, scratch, run);
+    console.log('run ' + run.run + ' (expect ' + run.expected + ', consumer ' + scratch + ')...');
+    const receipt = await runClaude(scratch, run);
+    receipts.push(receipt);
+    console.log('  session_id ' + receipt.session_id + ' exit ' + receipt.exit_code);
+
+    const reconcile = spawnSync(
+      'bun',
+      [path.join(scratch, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts')],
+      { cwd: scratch, env: reconcileEnv, timeout: 60000, encoding: 'utf8' }
+    );
+    const reconcileLine = (reconcile.stdout ?? '').split('\n').find((line) => line.trim() !== '');
+    console.log('  reconcile: ' + (reconcileLine ?? 'exit ' + (reconcile.status ?? reconcile.error)));
+  }
 
   const receiptsPath = path.resolve(root, RECEIPTS_REL);
   fs.mkdirSync(path.dirname(receiptsPath), { recursive: true });

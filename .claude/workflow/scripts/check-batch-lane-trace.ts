@@ -4,10 +4,11 @@
  * condition set: live HEAD match, receipt shape, recorded slot overlap, manifest
  * coverage across initial handoffs, write-batch worker skill, gate verdicts
  * (clean accepted, mutation-scoped failure, rerun accepted), repairs-envelope
- * evidence freshness, repair handoff scope, per-dispatch declared-pin child
- * transcripts (slot dispatches map to the handoff's worker pin, direct
- * dispatches to their own skill pin), and recorded artifact hashes. First
- * failure wins; the failure name is stable kebab-case. Prints
+ * evidence freshness, repair handoff scope, slot-group membership (each slot
+ * dispatch names a member of its worker's declared-pin group), per-dispatch
+ * declared-pin child transcripts (slot dispatches map to the handoff's worker
+ * pin, direct dispatches to their own skill pin), and recorded artifact
+ * hashes. First failure wins; the failure name is stable kebab-case. Prints
  * {"pass":bool,"failure":name|null}; exit 0 only when all conditions hold.
  * No artifact file: stdout is the contract.
  *
@@ -16,6 +17,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as path from 'path';
 import * as yaml from 'js-yaml';
 import {
   checkChildTier,
@@ -51,6 +53,8 @@ interface HandoffWorkItem { unit_id?: unknown }
 interface Handoff { skill?: unknown; work?: { items?: HandoffWorkItem[] } }
 interface GateEnvelope { gate_handoff_id?: unknown; repairs?: { unit_id?: unknown }[] }
 interface Manifest { units?: { unit_id?: unknown }[] }
+interface SlotPoolGroup { model?: unknown; effort?: unknown; members?: unknown }
+interface SlotPool { groups?: SlotPoolGroup[] }
 
 const PASS: CheckResult = { pass: true, failure: null };
 
@@ -100,6 +104,19 @@ function checkShape(receipt: Receipt): CheckResult | null {
   if (ext.slot_events.length !== 5) return fail('shape-invalid');
   if (!ext.units.includes(ext.mutation.unit_id)) return fail('shape-invalid');
   return null;
+}
+
+// The committed pool in this checkout defines slot group membership; the
+// trace's consumer copy is hash-bound in artifact_sha256.
+function slotPool(): SlotPool {
+  const file = path.join(defaultRoot(), '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json');
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as SlotPool;
+}
+
+function groupMembersForPin(pool: SlotPool, pin: { model: string; effort: string }): string[] | null {
+  const group = (pool.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
+  if (group === undefined || !Array.isArray(group.members)) return null;
+  return group.members.filter((m): m is string => typeof m === 'string');
 }
 
 function checkSlotOverlap(receipt: Receipt): CheckResult | null {
@@ -174,6 +191,24 @@ function dispatchWorkerSkill(receipt: Receipt, dispatch: SkillDispatchRecord): s
   return typeof skill === 'string' ? skill : null;
 }
 
+// Every slot dispatch must name a member of its worker's pool group: the
+// handoff's worker skill resolves to a declared pin, the pin resolves to a
+// group, and the dispatch skill must be one of that group's members.
+function checkSlotGroup(receipt: Receipt, pool: SlotPool): CheckResult | null {
+  for (const session of receipt.sessions) {
+    for (const dispatch of session.dispatches) {
+      if (!SLOT_SKILL_PATTERN.test(dispatch.skill)) continue;
+      const workerSkill = dispatchWorkerSkill(receipt, dispatch);
+      if (workerSkill === null) return fail('shape-invalid');
+      const pin = receipt.extension.declared_pins[workerSkill];
+      if (pin === undefined) return fail('shape-invalid');
+      const members = groupMembersForPin(pool, pin);
+      if (members === null || !members.includes(dispatch.skill)) return fail('slot-group-mismatch');
+    }
+  }
+  return null;
+}
+
 function expectedPin(receipt: Receipt, dispatch: SkillDispatchRecord): { model: string; effort: string } | null {
   const skill = SLOT_SKILL_PATTERN.test(dispatch.skill)
     ? dispatchWorkerSkill(receipt, dispatch)
@@ -219,6 +254,9 @@ export function checkBatchLaneTrace(receipt: Receipt): CheckResult {
   if (coverage) return coverage;
 
   if (handoffs.some((handoff) => handoff.skill !== 'write-batch')) return fail('slot-worker-mismatch');
+
+  const slotGroup = checkSlotGroup(receipt, slotPool());
+  if (slotGroup) return slotGroup;
 
   const gates = checkGates(receipt);
   if (gates) return gates;

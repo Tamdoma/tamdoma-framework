@@ -12,6 +12,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import type { BatchLaneTraceExtension } from '../../workflow/scripts/check-batch-lane-trace';
+import { slotGroupMembers, type SlotPool } from '../../workflow/scripts/run-batch-lane-trace';
 import type { TraceReceipt } from '../../workflow/scripts/lib/session-trace';
 
 const repoRoot = path.resolve(import.meta.dir, '..', '..', '..');
@@ -43,19 +44,19 @@ interface Fixture {
 }
 
 const UNITS = ['u1', 'u2', 'u3', 'u4', 'u5'];
-const SLOTS = ['meta-batch-slot-1', 'meta-batch-slot-2', 'meta-batch-slot-3', 'meta-batch-slot-4', 'meta-batch-slot-5'];
+const SLOTS = ['meta-batch-slot-6', 'meta-batch-slot-7', 'meta-batch-slot-8', 'meta-batch-slot-9', 'meta-batch-slot-10'];
 const OPUS = { model: 'claude-opus-5-5', effort: 'medium' };
 const SONNET = { model: 'claude-sonnet-5-5', effort: 'high' };
 const DECLARED_PINS: Record<string, { model: string; effort: string; source: string }> = {
   'write-content': { ...SONNET, source: 'write-content-frontmatter' },
-  'write-batch': { ...OPUS, source: 'write-batch-frontmatter' },
+  'write-batch': { ...SONNET, source: 'write-batch-frontmatter' },
 };
 
 function writeJson(filePath: string, value: unknown): void {
   fs.writeFileSync(filePath, JSON.stringify(value, null, 2) + '\n');
 }
 
-function writeTranscript(filePath: string, agentId: string, sessionId: string, overrides: Record<string, unknown> = {}, pin: { model: string; effort: string } = OPUS): void {
+function writeTranscript(filePath: string, agentId: string, sessionId: string, overrides: Record<string, unknown> = {}, pin: { model: string; effort: string } = SONNET): void {
   const entries = [
     { type: 'user', agentId, sessionId, version: '2.1.280', message: { role: 'user', content: 'x' } },
     {
@@ -158,7 +159,7 @@ function writePassingFixture(): Fixture {
         session_id: 'sess-repair',
         dispatches: [{
           session_id: 'sess-repair',
-          skill: 'meta-batch-slot-1',
+          skill: 'meta-batch-slot-6',
           handoff_path: '/' + path.basename(repairHandoffPath),
           tool_use_id: 'tu-repair',
           agent_id: 'a-repair',
@@ -236,9 +237,29 @@ test('unrelated transcript exits non-zero with unrelated-child', () => {
   expect(result.failure).toBe('unrelated-child');
 });
 
+test('batch dispatch through another group slot exits non-zero with slot-group-mismatch', () => {
+  const fixture = writePassingFixture();
+  fixture.receipt.sessions[1].dispatches[0].skill = 'meta-batch-slot-1';
+  fixture.receipt.extension.batches[0].slot = 'meta-batch-slot-1';
+  fixture.receipt.extension.slot_events[0].slot = 'meta-batch-slot-1';
+  fixture.save();
+  const { code, result } = runChecker(fixture);
+  expect(code).not.toBe(0);
+  expect(result.failure).toBe('slot-group-mismatch');
+});
+
+test('repair dispatch through another group slot exits non-zero with slot-group-mismatch', () => {
+  const fixture = writePassingFixture();
+  fixture.receipt.sessions[6].dispatches[0].skill = 'meta-batch-slot-2';
+  fixture.save();
+  const { code, result } = runChecker(fixture);
+  expect(code).not.toBe(0);
+  expect(result.failure).toBe('slot-group-mismatch');
+});
+
 test('slot model mismatch exits non-zero with model-mismatch', () => {
   const fixture = writePassingFixture();
-  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-slot-1', { message: { role: 'assistant', model: 'claude-sonnet-5-5', content: [] } });
+  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-slot-1', { message: { role: 'assistant', model: 'claude-opus-5-5', content: [] } });
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
   expect(result.failure).toBe('model-mismatch');
@@ -254,7 +275,7 @@ test('direct model mismatch exits non-zero with model-mismatch', () => {
 
 test('slot effort mismatch exits non-zero with effort-mismatch', () => {
   const fixture = writePassingFixture();
-  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-slot-1', { effort: 'high' });
+  writeTranscript(fixture.transcriptPaths[0], 'a1', 'sess-slot-1', { effort: 'medium' });
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
   expect(result.failure).toBe('effort-mismatch');
@@ -349,4 +370,21 @@ test('revision mismatch exits non-zero with revision-mismatch', () => {
   const { code, result } = runChecker(fixture);
   expect(code).not.toBe(0);
   expect(result.failure).toBe('revision-mismatch');
+});
+
+const POOL: SlotPool = {
+  session_max_claims: 5,
+  groups: [
+    { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1', 'meta-batch-slot-2'], capacity: 2 },
+    { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6', 'meta-batch-slot-7'], capacity: 2 },
+  ],
+};
+
+test('slotGroupMembers returns the members of the group matching the worker pin', () => {
+  expect(slotGroupMembers(POOL, SONNET)).toEqual(['meta-batch-slot-6', 'meta-batch-slot-7']);
+  expect(slotGroupMembers(POOL, OPUS)).toEqual(['meta-batch-slot-1', 'meta-batch-slot-2']);
+});
+
+test('slotGroupMembers throws when no group matches the worker pin', () => {
+  expect(() => slotGroupMembers(POOL, { model: 'claude-haiku-5-0', effort: 'low' })).toThrow('no slot group');
 });

@@ -1,10 +1,12 @@
+#!/usr/bin/env bun
 /**
  * RUN BATCH LANE TRACE - proves the D2-D6 batch-lane flow end-to-end on a
- * fresh consumer: real write-content prep -> batch-lane create -> 5-slot
- * sequential write-batch execution -> write-content finalize -> clean gate ->
- * scripted mutation -> failing gate -> batch-lane repair -> 1-slot repair
- * dispatch -> rerun clean gate. Emits TraceReceipt<BatchLaneTraceExtension>
- * consumed by check-batch-lane-trace.ts --receipt.
+ * fresh consumer: real write-content prep -> batch-lane create -> 5-batch
+ * sequential write-batch execution through the worker's slot group ->
+ * write-content finalize -> clean gate -> scripted mutation -> failing gate ->
+ * batch-lane repair -> 1-slot repair dispatch -> rerun clean gate. Emits
+ * TraceReceipt<BatchLaneTraceExtension> consumed by
+ * check-batch-lane-trace.ts --receipt.
  *
  * Usage: bun .claude/workflow/scripts/run-batch-lane-trace.ts [--out-dir <dir>] [--scratch-root <dir>]
  * Default run root: .temp/batch-lane-trace; run dir = <root>/<head7>-<timestamp>.
@@ -317,6 +319,17 @@ export function sha256Text(content: string): string {
 export function sha256File(absPath: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
 }
+
+export interface SlotPoolGroup { name: string; model: string; effort: string; members: string[]; capacity: number }
+export interface SlotPool { session_max_claims: number; groups: SlotPoolGroup[] }
+
+// Slot identity resolves from the committed pool: the worker's declared pin
+// picks its group (D9), and group members are the dispatch skill names.
+export function slotGroupMembers(pool: SlotPool, pin: { model: string; effort: string }): string[] {
+  const group = pool.groups.find((g) => g.model === pin.model && g.effort === pin.effort);
+  if (group === undefined) throw new Error('no slot group matches pin ' + pin.model + '/' + pin.effort);
+  return group.members;
+}
 // ---------------------------------------------------------------------------
 // Driver
 // ---------------------------------------------------------------------------
@@ -491,6 +504,11 @@ async function main(): Promise<void> {
   const nowIso = new Date().toISOString();
   const seeds = generateTraceSeeds(nowIso);
   const consumer = buildConsumer(runDir, seeds);
+  const declaredPins = readDeclaredPins(consumer);
+  const batchPool = JSON.parse(
+    fs.readFileSync(path.join(consumer, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8'),
+  ) as SlotPool;
+  const batchSlots = slotGroupMembers(batchPool, declaredPins['write-batch']);
   const sessions: SessionRecord[] = [];
   const gates: GateRecord[] = [];
 
@@ -579,18 +597,23 @@ async function main(): Promise<void> {
     if (!batchId || unitIds.length === 0 || !logPath) fail('batch handoff missing inputs.batch_id/work.items/outputs.log_path: ' + absPath);
     return { batch_id: batchId, handoff_path: absPath, handoff_rel: repoRel(consumer, absPath), unit_ids: unitIds, slot: '', log_path: logPath };
   });
+  if (batchSlots.length < batches.length) {
+    fail('write-batch slot group has ' + batchSlots.length + ' members, need ' + batches.length);
+  }
 
   // --- Sessions 2-6: execution (5 sequential single-slot sessions) --------
-  // One slot session runs per batch; the session lease survives its owner, so
-  // each session releases it before dispatching. Overlap is still recorded
-  // from dispatch/stop timestamps but is no longer required.
+  // One slot session runs per batch through a member of the worker's pool
+  // group; the session lease survives its owner, so each session releases it
+  // before dispatching. Overlap is still recorded from dispatch/stop
+  // timestamps but is no longer required.
   const slotSessions: SessionRecord[] = [];
   for (const [i, batch] of batches.entries()) {
+    const slotSkill = batchSlots[i];
     seedHookState(consumer);
     releaseSessionLease(consumer);
     const session = await launchSkillSession({
       consumer,
-      prompt: 'Invoke the Skill tool with skill "meta-batch-slot-' + (i + 1) + '" and args "' + batch.handoff_rel + '". Then stop.',
+      prompt: 'Invoke the Skill tool with skill "' + slotSkill + '" and args "' + batch.handoff_rel + '". Then stop.',
       model: MODEL,
       effort: EFFORT,
     });
@@ -599,13 +622,14 @@ async function main(): Promise<void> {
   sessions.push(...slotSessions);
 
   const slotEvents = batches.map((batch, i) => {
+    const slotSkill = batchSlots[i];
     const session = slotSessions[i];
     if (session.dispatches.length !== 1) {
-      fail('slot-' + (i + 1) + ' session captured ' + session.dispatches.length + ' dispatches, expected 1');
+      fail(slotSkill + ' session captured ' + session.dispatches.length + ' dispatches, expected 1');
     }
-    const d = findDispatch(session, (e) => e.skill === 'meta-batch-slot-' + (i + 1) && e.handoff_path === batch.handoff_rel, 'slot-' + (i + 1));
-    batch.slot = String(i + 1);
-    return { slot: String(i + 1), session_id: d.session_id, agent_id: d.agent_id, dispatched_at: d.dispatched_at, stopped_at: d.stopped_at };
+    const d = findDispatch(session, (e) => e.skill === slotSkill && e.handoff_path === batch.handoff_rel, slotSkill);
+    batch.slot = slotSkill;
+    return { slot: slotSkill, session_id: d.session_id, agent_id: d.agent_id, dispatched_at: d.dispatched_at, stopped_at: d.stopped_at };
   });
   const overlap = computeOverlap(slotEvents);
 
@@ -751,16 +775,17 @@ async function main(): Promise<void> {
   if (!repairLogRel) fail('repair handoff missing outputs.log_path: ' + repairHandoffAbs);
 
   // --- Session 8: repair dispatch -------------------------------------------
+  const repairSlot = batchSlots[0];
   seedHookState(consumer);
   releaseSessionLease(consumer);
   const repairSession = await launchSkillSession({
     consumer,
-    prompt: 'Invoke the Skill tool with skill "meta-batch-slot-1" and args "' + repairHandoffRel + '". Then stop.',
+    prompt: 'Invoke the Skill tool with skill "' + repairSlot + '" and args "' + repairHandoffRel + '". Then stop.',
     model: MODEL,
     effort: EFFORT,
   });
   sessions.push(repairSession);
-  findDispatch(repairSession, (d) => d.skill === 'meta-batch-slot-1' && d.handoff_path === repairHandoffRel, 'repair');
+  findDispatch(repairSession, (d) => d.skill === repairSlot && d.handoff_path === repairHandoffRel, 'repair');
 
   // --- Rerun gate -----------------------------------------------------------
   const rerun = runGate('trace-gate-rerun-001', 'rerun');
@@ -772,6 +797,7 @@ async function main(): Promise<void> {
   const gateRuns = [clean, mutatedGate, rerun];
   const artifactPaths = [
     manifestPath,
+    path.join(consumer, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'),
     path.join(consumer, assignmentsRel.slice(1)),
     ...batchFiles,
     repairFiles[0],
@@ -802,7 +828,7 @@ async function main(): Promise<void> {
     batches: batches.map((b) => ({ batch_id: b.batch_id, handoff_path: b.handoff_path, unit_ids: b.unit_ids, slot: b.slot })),
     slot_events: slotEvents,
     overlap,
-    declared_pins: readDeclaredPins(consumer),
+    declared_pins: declaredPins,
     mutation,
     repair_handoff_path: repairHandoffAbs,
     artifact_sha256: artifactSha256,
