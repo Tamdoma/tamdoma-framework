@@ -1815,6 +1815,42 @@ describe('project-binding', () => {
       restoreWorkspace();
     }
   });
+
+  test('a conflicting project input on the inferred active phase refuses with PROJECT_BINDING_CONFLICT', () => {
+    const blueprintPath = path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints', 'test-pb-infer.md');
+    fs.writeFileSync(blueprintPath, [
+      '---',
+      'name: test-pb-infer',
+      'version: "1.0.0"',
+      'type: blueprint',
+      'workspace_package: global',
+      'workspace_scope: global',
+      'artifact_root: test-pb-infer/',
+      'planning_root: .spec/workspaces/global/',
+      'bindings:',
+      '  - offer_slug',
+      'project_binding: offer_slug',
+      'phases:',
+      '  - name: p1',
+      '    skill: test-subroutine-stub',
+      '    inputs:',
+      '      project_name: other-slug',
+      '---'
+    ].join('\n'), 'utf8');
+    try {
+      setBlueprintState('global/test-pb-infer', 'p1', { offer_slug: 'offer-a' });
+      assertThrowsWith(() => draft({
+        skillName: 'test-subroutine-stub',
+        mode: 'blueprint',
+        blueprint: 'test-pb-infer',
+        manifest: { required: [{ key: 'project_name', type: 'string', description: 'Project name' }] },
+        dependencyRegistry
+      }), 'PROJECT_BINDING_CONFLICT', 'A conflicting project input on the inferred active phase must be refused');
+    } finally {
+      fs.rmSync(blueprintPath, { force: true });
+      restoreWorkspace();
+    }
+  });
 });
 
 afterAll(() => {

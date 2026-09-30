@@ -884,11 +884,11 @@ export function draft(input: ResolverInput): ResolverReport {
     assertProjectBindingAgrees('project', resolvedInput.project, bound);
   }
   if (bound !== undefined) {
-    const phaseInputs = effectivePhaseInputs(input, blueprintContext);
+    const phaseInputs = effectivePhaseInputs(resolvedInput, blueprintContext);
     for (const key of PROJECT_BOUND_KEYS) {
       for (const candidate of [
-        input.existingHandoff?.inputs?.[key],
-        input.userOverlay?.inputs?.[key],
+        resolvedInput.existingHandoff?.inputs?.[key],
+        resolvedInput.userOverlay?.inputs?.[key],
         phaseInputs[key],
         blueprintContext?.blueprintBindings[key]
       ]) {
