@@ -531,8 +531,10 @@ function decide(
     delete state.cohort_tracker;
   }
 
-  for (const departed of currentSlot!.phases) {
-    deleteBlueprintPhaseRecords(state, blueprint, departed.name);
+  if (advancement.to !== 'completed') {
+    for (const departed of currentSlot!.phases) {
+      deleteBlueprintPhaseRecords(state, blueprint, departed.name);
+    }
   }
 
   // Commit context for the closing phase, captured before the write applies.
