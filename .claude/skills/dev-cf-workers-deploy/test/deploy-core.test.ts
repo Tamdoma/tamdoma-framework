@@ -10,7 +10,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
@@ -48,6 +48,7 @@ import {
 import { REVIEW_CSP_CASES } from "./review-csp-cases";
 import { REVIEW_EVIDENCE_TYPE_ASSERTIONS } from "./review-evidence-types";
 import { redact, registerSecret } from "../../_shared/libraries/secret-env";
+import { reserveOffer } from "../../dev-build-astro/scripts/reserve-offer";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -5793,6 +5794,7 @@ const writeJoinOffers = async (fixture: Fixture): Promise<void> => {
         slug: "offer-b",
         folders: ["src/offers/offer-b/", "public/offers/offer-b/"],
         routes: ["/offer-b"],
+        optional_routes: ["/offer-b/privacy"],
         sitemap_urls: ["/offer-b"],
         form_entries: ["offer-b-lead"],
         forms_key_env: "FORM_ACCESS_KEY_OFFER_B",
@@ -6412,8 +6414,8 @@ test("join go-live checks every offer route on each custom domain with no mutati
   if (!("offer_slug" in evidence)) return;
   const joinEvidence = evidence as JoinGoLiveEvidence;
   const expectedUrls = [
-    "https://www.example.test/offer-b", "https://www.example.test/offer-a", "https://www.example.test/",
-    "https://example.test/offer-b", "https://example.test/offer-a", "https://example.test/",
+    "https://www.example.test/offer-b", "https://www.example.test/offer-b/privacy", "https://www.example.test/offer-a", "https://www.example.test/",
+    "https://example.test/offer-b", "https://example.test/offer-b/privacy", "https://example.test/offer-a", "https://example.test/",
   ].sort();
   expect(joinEvidence.route_statuses.map((status) => status.url).sort()).toEqual(expectedUrls);
   expect(joinEvidence.route_statuses.every((status) => status.status === 200)).toBe(true);
@@ -6441,6 +6443,108 @@ test("join go-live fails a 500 route and leaves completed_at unset", async () =>
   expect(evidence.route_statuses.some((status) => status.status === 500)).toBe(true);
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
   expect(deployError.error_code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+});
+
+// Real reserveOffer writes offers.yaml, then the real join bring_up/go-live
+// phase readers consume it over a stubbed fetch. Shared privacy (offer page
+// absent) answers 404 on the optional route; split privacy (offer page built)
+// answers 200. Both pass; only a real failure status like 500 fails.
+const reserveJoinOffers = async (fixture: Fixture): Promise<void> => {
+  await rm(path.join(joinOffersDir(fixture), "offers.yaml"), { force: true });
+  for (const [slug, reservedAt] of [["offer-a", "2026-09-01T09:00:00Z"], ["offer-b", "2026-10-01T09:00:00Z"]] as const) {
+    const result = reserveOffer({
+      workspaceRoot: path.join(joinSpecWorkspaceDir(fixture), "website"),
+      projectRoot: fixture.projectRoot,
+      slug,
+      variants: ["a"],
+      intakePath: `/.spec/shared/business/integrations/offers/${slug}/form-access-key.txt`,
+      reservedAt,
+    });
+    if (!result.ok) throw new Error(`reserveOffer(${slug}) failed: ${result.message}`);
+  }
+};
+
+const joinPhaseContexts = async (fixture: Fixture, branchHead: string, deployments: Array<{ id: string; created_on: string }>) => {
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const bringUpJoin = {
+    config,
+    account: { ...hubFixtureAccount, resolved_account_id: "account-1", resolved_api_token: "token", resolved_build_token_uuid: null },
+    cfClient: joinCfClient({ deployments }),
+    githubClient: joinGithubClient({ branchHead }),
+    hubCheck: passingHubCheck(),
+  };
+  return { bringUpJoin };
+};
+
+const readHandoff = async (handoffPath: string): Promise<Parameters<typeof runJoinBringUp>[1]> =>
+  JSON.parse(await readFile(handoffPath, "utf8")) as Parameters<typeof runJoinBringUp>[1];
+
+const runJoinPhases = async (
+  fixture: Fixture,
+  options: JoinFetchOptions,
+): Promise<{ bringUp: JoinBringUpEvidence; goLive: JoinGoLiveEvidence }> => {
+  const candidateSha = "b".repeat(40);
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+  });
+  installJoinFetch(options);
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const { bringUpJoin } = await joinPhaseContexts(fixture, candidateSha, [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+  const bringUp = await runJoinBringUp("d2-privacy-bring-up", await readHandoff(fixture.bringUpHandoffPath), "offer-b", bringUpJoin);
+  // Real go-live re-reads the project config after bring_up persisted the live commit.
+  const goLiveConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const goLive = await runJoinGoLive("d2-privacy-go-live", await readHandoff(fixture.goLiveHandoffPath) as Parameters<typeof runJoinGoLive>[1], "offer-b", { config: goLiveConfig, hubCheck: passingHubCheck() });
+  return { bringUp, goLive };
+};
+
+test("join phases pass with shared privacy (optional route 404) on real reserved offers", async () => {
+  const fixture = await createFixture("join-optional-privacy-shared");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+
+  const { bringUp, goLive } = await runJoinPhases(fixture, {
+    routeStatuses: { "/offer-a/privacy": 404, "/offer-b/privacy": 404 },
+  });
+
+  expect(bringUp.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(404);
+  expect(bringUp.route_statuses.filter((status) => status.status !== 200).every((status) => status.status === 404)).toBe(true);
+  expect(goLive.route_statuses.filter((status) => status.url.endsWith("/privacy")).map((status) => status.status)).toEqual([404, 404, 404, 404]);
+  expect(goLive.route_statuses.length).toBe(22);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.live_commit_sha).toBe("b".repeat(40));
+  expect(config.go_live.completed_at).not.toBe("2026-09-30T00:00:00.000Z");
+  expect(validateWithSchema(deployLogSchema, bringUp)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, goLive)).toBe(true);
+});
+
+test("join phases pass with split privacy (optional route 200) on real reserved offers", async () => {
+  const fixture = await createFixture("join-optional-privacy-split");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+
+  const { bringUp, goLive } = await runJoinPhases(fixture, {
+    routeStatuses: { "/offer-a/privacy": 404 },
+  });
+
+  expect(bringUp.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(200);
+  expect(bringUp.route_statuses.find((status) => status.url === "https://www.example.test/offer-a/privacy")?.status).toBe(404);
+  expect(bringUp.route_statuses.every((status) => status.status === 200 || status.status === 404)).toBe(true);
+  expect(goLive.route_statuses.filter((status) => status.url.endsWith("/offer-b/privacy")).map((status) => status.status)).toEqual([200, 200]);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.go_live.completed_at).not.toBe("2026-09-30T00:00:00.000Z");
+});
+
+test("join phases fail when an optional route answers 500", async () => {
+  const fixture = await createFixture("join-optional-route-500");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  const options: JoinFetchOptions = { routeStatuses: { "/offer-b/privacy": 500 } };
+
+  await expect(runJoinPhases(fixture, options)).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const evidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8")) as JoinBringUpEvidence;
+  expect(evidence.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(500);
 });
 
 test("create go-live with review-on records the review-off sha and the gate builds it", async () => {

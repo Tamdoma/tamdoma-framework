@@ -1326,6 +1326,7 @@ export type OfferEntry = {
   slug: string;
   folders: string[];
   routes: string[];
+  optional_routes?: string[];
   sitemap_urls?: string[];
   form_entries?: string[];
   forms_key_env?: string;
@@ -1351,6 +1352,7 @@ const offersFileSchema = {
           slug: { type: "string" },
           folders: { type: "array", items: { type: "string" } },
           routes: { type: "array", items: { type: "string" } },
+          optional_routes: { type: "array", items: { type: "string" } },
           sitemap_urls: { type: "array", items: { type: "string" } },
           form_entries: { type: "array", items: { type: "string" } },
           forms_key_env: { type: "string" },
@@ -1423,42 +1425,56 @@ const offerEntryFor = (offers: OffersFile, offerSlug: string, configPath: string
     });
 
 export const declaredAdditionsFor = (entry: OfferEntry): DeclaredAdditions => ({
-  routes: entry.routes,
+  routes: [...entry.routes, ...(entry.optional_routes ?? [])],
   folders: entry.folders,
   sitemapUrls: entry.sitemap_urls ?? [],
   formEntries: entry.form_entries ?? [],
 });
 
-const joinRoutesFor = (config: ProjectDeployConfig, offers: OffersFile, offerSlug: string, configPath: string): string[] => [
-  ...new Set([
+type JoinRoutes = { required: string[]; optional: string[] };
+
+const joinRoutesFor = (config: ProjectDeployConfig, offers: OffersFile, offerSlug: string, configPath: string): JoinRoutes => {
+  const required = new Set([
     ...offerEntryFor(offers, offerSlug, configPath).routes,
     ...offers.offers.filter((entry) => entry.slug !== offerSlug).flatMap((entry) => entry.routes),
     ...(config.worker.liveness_routes ?? []),
-  ]),
-];
+  ]);
+  const optional = new Set(
+    offers.offers.flatMap((entry) => entry.optional_routes ?? []),
+  );
+  for (const route of required) optional.delete(route);
+  return { required: [...required], optional: [...optional] };
+};
 
-export const fetchJoinRouteStatuses = async (hostnames: string[], routes: string[], phase: string): Promise<JoinRouteStatus[]> => {
-  const urls = hostnames.flatMap((hostname) =>
-    routes.map((route) => new URL(route, `https://${hostname}`).toString()));
+const joinRouteStatusFails = (status: number, optional: boolean): boolean =>
+  optional ? status !== 200 && status !== 404 : status !== 200;
+
+export const fetchJoinRouteStatuses = async (hostnames: string[], routes: JoinRoutes, phase: string): Promise<{ statuses: JoinRouteStatus[]; failing: JoinRouteStatus[] }> => {
+  const checks = hostnames.flatMap((hostname) =>
+    [...routes.required.map((route) => ({ route, optional: false })), ...routes.optional.map((route) => ({ route, optional: true }))]
+      .map(({ route, optional }) => ({ url: new URL(route, `https://${hostname}`).toString(), optional })));
   const statuses: JoinRouteStatus[] = [];
-  for (const url of urls) {
+  const failing: JoinRouteStatus[] = [];
+  for (const { url, optional } of checks) {
     let status = 0;
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       try {
         const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
         status = response.status;
-        if (status === 200) break;
+        if (!joinRouteStatusFails(status, optional)) break;
       } catch {
         status = 0;
       }
       if (attempt < 5) await Bun.sleep(15000);
     }
-    statuses.push({ url, status });
-    if (status !== 200) {
+    const entry = { url, status };
+    statuses.push(entry);
+    if (joinRouteStatusFails(status, optional)) {
+      failing.push(entry);
       console.warn(JSON.stringify({ event: "join_route_check_failed", url, status, phase }));
     }
   }
-  return statuses;
+  return { statuses, failing };
 };
 
 const specRootedInputPath = (ref: string, projectRoot: string, configPath: string): string => {
@@ -1583,7 +1599,7 @@ export const runJoinPrep = async (
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
     const live = await captureSite({ distDir: liveDist });
     const candidate = await captureSite({ distDir: candidateDist });
-    gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path));
+    gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
   } finally {
     if (candidateDist !== null) await discardBuildTree(candidateDist);
     if (liveDist !== null) await discardBuildTree(liveDist);
@@ -1691,10 +1707,9 @@ export const runJoinBringUp = async (
   await assertCandidateIsHead();
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
   const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
-  const routeStatuses = dryRun
-    ? []
+  const { statuses: routeStatuses, failing } = dryRun
+    ? { statuses: [] as JoinRouteStatus[], failing: [] as JoinRouteStatus[] }
     : await fetchJoinRouteStatuses([join.config.worker.canonical_host], routes, "validation/join-bring-up");
-  const failing = routeStatuses.filter((status) => status.status !== 200);
   const evidence: JoinBringUpEvidence = {
     _schema_version: "2.0.0",
     _deploy_run_id: runId,
@@ -1732,10 +1747,9 @@ export const runJoinGoLive = async (
   const confirmed = handoff.inputs.confirm_cutover === true;
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
   const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
-  const routeStatuses = dryRun
-    ? []
+  const { statuses: routeStatuses, failing } = dryRun
+    ? { statuses: [] as JoinRouteStatus[], failing: [] as JoinRouteStatus[] }
     : await fetchJoinRouteStatuses(join.config.worker.custom_domains, routes, "validation/join-go-live");
-  const failing = routeStatuses.filter((status) => status.status !== 200);
   const evidence: JoinGoLiveEvidence = {
     _schema_version: "2.0.0",
     _deploy_run_id: runId,

@@ -3,7 +3,8 @@ offers:
   - slug: offer-b
     reserved_at: "2026-10-01T09:00:00Z"
     folders: [src/offers/offer-b/, public/offers/offer-b/]
-    routes: [/offer-b, /offer-b/privacy]
+    routes: [/offer-b]
+    optional_routes: [/offer-b/privacy]
     sitemap_urls: [/offer-b, /offer-b/privacy]
     form_entries: [offer-b-lead]
     forms_key_env: FORM_ACCESS_KEY_OFFER_B

@@ -36,6 +36,7 @@ export interface OfferEntry {
   reserved_at: string;
   folders: string[];
   routes: string[];
+  optional_routes: string[];
   sitemap_urls: string[];
   form_entries: string[];
   forms_key_env: string;
@@ -75,7 +76,8 @@ function buildEntry(input: ReserveOfferInput): OfferEntry {
     slug,
     reserved_at: input.reservedAt ?? new Date().toISOString(),
     folders: [`src/offers/${slug}/`, `public/offers/${slug}/`],
-    routes: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/thank-you`, `/${slug}/privacy`],
+    routes: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/thank-you`],
+    optional_routes: [`/${slug}/privacy`],
     sitemap_urls: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/privacy`],
     form_entries: [`${slug}-lead`],
     forms_key_env: formsKeyEnvFor(slug),
@@ -124,8 +126,9 @@ export function reserveOffer(input: ReserveOfferInput): OfferReservation {
       return { ok: false, kind: 'folder', value: folder, owner: owner.slug, message };
     }
   }
-  for (const route of entry.routes) {
-    const owner = others.find((offer) => offer.routes.includes(route));
+  const declaredRoutes = (offer: OfferEntry): string[] => [...offer.routes, ...(offer.optional_routes ?? [])];
+  for (const route of declaredRoutes(entry)) {
+    const owner = others.find((offer) => declaredRoutes(offer).includes(route));
     if (owner) {
       const message = `OFFER_ROUTE_COLLISION: route ${route} already reserved by offer ${owner.slug}`;
       return { ok: false, kind: 'route', value: route, owner: owner.slug, message };
@@ -138,7 +141,7 @@ export function reserveOffer(input: ReserveOfferInput): OfferReservation {
       return { ok: false, kind: 'folder', value: folder, owner: 'built-site', message };
     }
   }
-  for (const route of entry.routes) {
+  for (const route of declaredRoutes(entry)) {
     if (routeInBuiltSite(input.projectRoot, route)) {
       const message = `OFFER_ROUTE_COLLISION: route ${route} already present in built site at ${input.projectRoot}`;
       return { ok: false, kind: 'route', value: route, owner: 'built-site', message };

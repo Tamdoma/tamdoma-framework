@@ -27,7 +27,7 @@ inputs:
       description: "Variant ids; each adds /<slug>/v/<variant> to routes and sitemap_urls"
 outputs_written:
   - path: "/.spec/workspaces/[workspace]/deliverables/development/offers.yaml"
-    description: "Reservation registry (offers-v1) listing each offer's slug, folders, routes, sitemap_urls, form_entries, forms_key_env, forms_source_ref"
+    description: "Reservation registry (offers-v1) listing each offer's slug, folders, routes, optional_routes, sitemap_urls, form_entries, forms_key_env, forms_source_ref"
 outputs:
   - key: offers_yaml_path
     type: path
@@ -63,12 +63,13 @@ Run `scripts/reserve-offer.ts` once with the inputs above. The script:
 
 1. Builds the offer entry:
    - `folders`: `src/offers/<slug>/` and `public/offers/<slug>/`
-   - `routes`: `/<slug>`, `/<slug>/v/<variant>` per variant, `/<slug>/disclaimer`, `/<slug>/thank-you`, `/<slug>/privacy`
-   - `sitemap_urls`: all of the above except `/<slug>/thank-you`
+   - `routes`: `/<slug>`, `/<slug>/v/<variant>` per variant, `/<slug>/disclaimer`, `/<slug>/thank-you`
+   - `optional_routes`: `/<slug>/privacy` — always reserved so a later per-offer privacy page cannot collide, but never smoke-asserted: join route checks require 200 on `routes` and tolerate 200 or 404 on `optional_routes` (5xx and transport errors still fail)
+   - `sitemap_urls`: all of the above except `/<slug>/thank-you`; keeping `/<slug>/privacy` here is a pure allowance with no existence assertion
    - `form_entries`: `[<slug>-lead]` placeholder; `finalize/forms-declaration` replaces it with the form keys it writes
    - `forms_key_env`: `formsKeyEnvFor(slug)` — `FORM_ACCESS_KEY_<SLUG>`, slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.
    - `forms_source_ref`: `form_intake_path`
-2. Refuses when the slug, any folder, or any route is already reserved by another offer's entry in `offers.yaml`.
+2. Refuses when the slug, any folder, or any route in `routes` or `optional_routes` is already reserved by another offer's entry in `offers.yaml`.
 3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` (built-site collision). A route resolves when `<route>.<ext>` or `<route>/index.<ext>` exists for `astro`, `md`, `mdx`, `ts`, `js`, `mts`, `mjs`, or `cjs`, covering both page files and endpoint sources.
 4. On success, appends the entry to `offers.yaml` at `/.spec/workspaces/<workspace>/deliverables/development/offers.yaml`, creating the file and directory when absent.
 
@@ -90,7 +91,8 @@ offers:
   - slug: offer-b
     reserved_at: "2026-10-01T09:00:00Z"
     folders: [src/offers/offer-b/, public/offers/offer-b/]
-    routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you, /offer-b/privacy]
+    routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you]
+    optional_routes: [/offer-b/privacy]
     sitemap_urls: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/privacy]
     form_entries: [offer-b-lead]
     forms_key_env: FORM_ACCESS_KEY_OFFER_B
