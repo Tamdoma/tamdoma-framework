@@ -3,7 +3,8 @@ const REQUIRED_CLARITY_CONSENT = 'analytics_storage';
 const REQUIRED_CLARITY_CONSENT_STATUS = 'NEEDED';
 const CLARITY_TAG_NAME = 'Clarity - Session Recording';
 const CLARITY_VARIABLE_NAME = 'const - Clarity Project ID';
-const INTERNAL_KEYS = new Set(['_metadata', '_notes', '_trigger_ref']);
+const INTERNAL_KEYS = new Set(['_metadata', '_notes', '_trigger_ref', 'scope']);
+const SHARED_RESOURCE_NAMES = Object.freeze(['GA4 - Config', 'Pageview - All Pages', 'dlv - variant']);
 const IMPORT_CONSENT_TYPE_PARAMETER = Object.freeze({
   type: 'LIST',
   key: 'consentType',
@@ -243,6 +244,22 @@ function builtinVariableEntries(names) {
   });
 }
 
+function OFFER_NAME_SUFFIX(slug) {
+  return ' - ' + slug;
+}
+
+function offerPathRegex(slug) {
+  return new RegExp('^/' + slug + '(/|$)');
+}
+
+function isOfferResource(resource, slug) {
+  if (!resource || typeof resource.name !== 'string') return false;
+  if (SHARED_RESOURCE_NAMES.includes(resource.name)) return false;
+  if (Object.prototype.hasOwnProperty.call(BUILTIN_VARIABLE_TYPES, resource.name)) return false;
+  if (INTRINSIC_VARIABLE_NAMES.has(resource.name)) return false;
+  return resource.name.endsWith(OFFER_NAME_SUFFIX(slug));
+}
+
 module.exports = {
   SUPPORTED_EXPORT_FORMAT_VERSION,
   REQUIRED_CLARITY_CONSENT_STATUS,
@@ -263,5 +280,9 @@ module.exports = {
   referencedVariableNames,
   normalizeResourceEnums,
   nonCanonicalEnums,
-  builtinVariableEntries
+  builtinVariableEntries,
+  SHARED_RESOURCE_NAMES,
+  OFFER_NAME_SUFFIX,
+  offerPathRegex,
+  isOfferResource
 };

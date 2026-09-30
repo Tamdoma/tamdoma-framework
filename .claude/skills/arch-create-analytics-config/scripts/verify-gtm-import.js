@@ -716,6 +716,63 @@ function verifySerializerFixtures() {
   }
 }
 
+function runOfferSerializer(desiredStatePath, beforeExportPath, slug, outputPath) {
+  return spawnSync(process.execPath, [
+    path.join(__dirname, 'serialize-gtm-import.js'),
+    '--desired-state', desiredStatePath,
+    '--output', outputPath,
+    '--offer-slug', slug,
+    '--before-export', beforeExportPath
+  ], { encoding: 'utf8' });
+}
+
+function verifyOfferImportSerializerFixtures() {
+  const offerRoot = path.join(__dirname, 'fixtures', 'offer-import');
+  if (!fs.existsSync(offerRoot)) {
+    console.error('offer-import fixtures missing');
+    return 1;
+  }
+  const names = fs.readdirSync(offerRoot).filter((entry) => entry.startsWith('serialize-')).sort();
+  if (names.length === 0) {
+    console.error('no serialize-* fixtures found');
+    return 1;
+  }
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gtm-offer-serializer-'));
+  try {
+    for (const name of names) {
+      const dir = path.join(offerRoot, name);
+      const slug = fs.readFileSync(path.join(dir, 'offer-slug.txt'), 'utf8').trim();
+      const desired = path.join(dir, DESIRED_STATE_FILE);
+      const before = path.join(dir, 'gtm-export-before.json');
+      const expectedImport = path.join(dir, IMPORT_FILE);
+      const expectedErrorPath = path.join(dir, 'expected-error.txt');
+      const output = path.join(tempRoot, name + '.json');
+      if (fs.existsSync(expectedErrorPath)) {
+        const expectedCode = fs.readFileSync(expectedErrorPath, 'utf8').trim();
+        fs.writeFileSync(output, 'stale\n');
+        const result = runOfferSerializer(desired, before, slug, output);
+        if (result.status === 0 || fs.existsSync(output) || !result.stderr.includes(expectedCode)) {
+          console.error('offer serializer fixture ' + name + ' must fail with ' + expectedCode);
+          return 1;
+        }
+      } else {
+        const result = runOfferSerializer(desired, before, slug, output);
+        if (result.status !== 0) {
+          console.error('offer serializer fixture ' + name + ' must pass, got ' + result.stderr);
+          return 1;
+        }
+        if (!filesEqual(output, expectedImport)) {
+          console.error('offer serializer fixture ' + name + ' output differs from expected import');
+          return 1;
+        }
+      }
+    }
+    return 0;
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true });
+  }
+}
+
 function assertRulesSourceParity() {
   const serializer = fs.readFileSync(path.join(__dirname, 'serialize-gtm-import.js'), 'utf8');
   if (!serializer.includes("require('./gtm-import-rules.js')")) {
@@ -756,7 +813,7 @@ function selfTest() {
     console.error('real-export fixture must validate against schema gates');
     return 1;
   }
-  if (verifySerializerFixtures() !== 0 || assertRulesSourceParity() !== 0) return 1;
+  if (verifySerializerFixtures() !== 0 || verifyOfferImportSerializerFixtures() !== 0 || assertRulesSourceParity() !== 0) return 1;
   console.log('[PASS] GTM import structural and fidelity fixtures verified');
   return 0;
 }
