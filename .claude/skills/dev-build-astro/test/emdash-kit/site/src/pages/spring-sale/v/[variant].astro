@@ -71,6 +71,7 @@ const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
 const seo = getSeoMeta(entry, {
   siteTitle: settings.values.title,
   path: Astro.url.pathname,
+  siteUrl: Astro.site?.origin,
   ...(defaultOgImage === undefined ? {} : { defaultOgImage }),
 });
 

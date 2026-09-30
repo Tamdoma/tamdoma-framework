@@ -8,8 +8,13 @@
  * request-locals db handle, which anonymous visitors do not get). Each
  * collection is walked in cursor pages; buildSitemapUrls throws
  * SITEMAP_PARTIAL_WALK when a walk comes back short of the collection's
- * published count. The response is tagged with every walked collection's
- * cache hint, empty ones included, so a first publish purges the sitemap.
+ * published count. Noindex entries are dropped from the walked pages by
+ * an _emdash_seo ID lookup batched with the counts: the list loader
+ * never selects _emdash_seo (the SEO fold runs on the single-entry path
+ * only), so walked data.seo is always absent and the builder's own
+ * noindex check cannot fire. The response is tagged with every walked
+ * collection's cache hint, empty ones included, so a first publish
+ * purges the sitemap.
  */
 
 import type { APIRoute } from "astro";
@@ -86,15 +91,28 @@ export const GET: APIRoute = async (context) => {
 
   // Published count per collection feeds expectedCount so a short walk
   // fails SITEMAP_PARTIAL_WALK instead of publishing a partial map.
+  // Noindex content IDs are batched here: _emdash_seo is never selected
+  // on the list path, so walked entries carry no data.seo and this set
+  // is the only noindex signal the sitemap can act on.
   const counts = await Promise.all(
     collections.map(async (col) => {
-      const result = await sql<{ total: number }>`
-        SELECT COUNT(*) AS total
-        FROM ${sql.ref(`ec_${col.slug}`)} AS c
-        WHERE c.status = 'published'
-        AND c.deleted_at IS NULL
-      `.execute(db);
-      return { slug: col.slug, total: Number(result.rows[0]?.total ?? 0) };
+      const [countResult, noindexResult] = await Promise.all([
+        sql<{ total: number }>`
+          SELECT COUNT(*) AS total
+          FROM ${sql.ref(`ec_${col.slug}`)} AS c
+          WHERE c.status = 'published'
+          AND c.deleted_at IS NULL
+        `.execute(db),
+        sql<{ content_id: string }>`
+          SELECT content_id FROM _emdash_seo
+          WHERE collection = ${col.slug} AND seo_no_index = 1
+        `.execute(db),
+      ]);
+      return {
+        slug: col.slug,
+        total: Number(countResult.rows[0]?.total ?? 0),
+        noindexIds: new Set(noindexResult.rows.map((row) => row.content_id)),
+      };
     }),
   );
 
@@ -111,6 +129,24 @@ export const GET: APIRoute = async (context) => {
   const patterns = new Map(
     collections.map((col) => [col.slug, col.url_pattern] as const),
   );
+
+  // Drop noindex entries before buildSitemapUrls and subtract each
+  // collection's dropped count from its pages' expectedCount so
+  // SITEMAP_PARTIAL_WALK still compares walked entries against the
+  // indexable published total.
+  const dropped = new Map<string, number>();
+  for (const page of pages) {
+    const ids = counts.find((row) => row.slug === page.collection)?.noindexIds;
+    const kept = page.entries.filter((entry) => !ids?.has(entry.data.id));
+    dropped.set(
+      page.collection,
+      (dropped.get(page.collection) ?? 0) + page.entries.length - kept.length,
+    );
+    page.entries = kept;
+  }
+  for (const page of pages) {
+    page.expectedCount -= dropped.get(page.collection) ?? 0;
+  }
 
   const urls = buildSitemapUrls(
     pages,
