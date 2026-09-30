@@ -982,3 +982,29 @@ Range comparison: `git range-diff 37ca7c8d231cb6d030451097d692de0b79b553c5..9075
 29:  e4a452b75 = 29:  374594bc4 offer-join-deploy: script spans from babel AST nodes instead of text masking
 30:  9075ee8df = 30:  9889edc6e offer-join-deploy: operator-assisted repair for F18, collect static strings across loader argument subtrees + fixture 29
 ```
+
+### Merge verification at 9889edc6e
+
+All configured checks were rerun with `AKROGON_BASE=499729fb2e64f43d8c4cc766a3690e1dcc2206c6` and owned non-repository `TMPDIR`. Bun commands used `--no-env-file`; no env file was opened or printed.
+
+- V57. `checks.parity`: 17 pass, zero fail.
+- V58. `checks.contracts`: contracts ok, only the existing unrelated backlink-portfolio warnings.
+- V59. `checks.test`: parity 17/17 and contracts ok.
+- V60. `checks.test_changed`: the required base guard passed, parity 17/17 and contracts ok.
+- V61. `checks.selftest`: 1,974 pass, zero fail, 11,218 assertions across 127 files, 88.79 seconds.
+- V62. Additional conflict verification: `bun --no-env-file test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t '^(?!gate wiring:)'` passed, 210/0, 1,100 assertions, 29 filtered out, 41.36 seconds. This includes both EmDash and join flows. `hooks:typecheck` passed. The gate library and fixture tree are byte-identical to reviewed head 9075ee8df (`git diff --quiet` exit 0), so the current-head gate proof already recorded above is reused.
+- V63. All ten public hub/offer routes returned 200 again. No submission or cloud mutation occurred. No advisory commands are configured. Worktree clean, diff check passed. Removed the 146 fixture directories owned by this integration run; other runs' scratch remains untouched. No outstanding Nit B holds requires a new lesson.
+
+Merge checks are green. Next operation: fast-forward push of `9889edc6e81caf3a69ee62de71ed40bfe973535f` to `origin/main`.
+
+### Fast-forward retry
+
+The first push was rejected as non-fast-forward. Fetched origin and rebased cleanly onto `7025ba6787cbb129d131ebc6fe745ae3f29ca93a`; refreshed `AKROGON_BASE` from config to that commit. New head: `73a9111abcc9bb23309232d33373bb1632b6281f`.
+
+The intervening main commit changes only issue records and a lesson history. `git range-diff 499729fb..9889edc6e 7025ba678..73a9111ab` reports all 30 leaf commits equal. `git diff --quiet 9889edc6e..73a9111ab -- .claude package.json bun.lock` passes. Code and integration are unchanged, so V61's 1,974/0 selftest and V62's deployment/typecheck evidence are reused under the merge rerun rule. The other four configured checks are rerun with the refreshed base before retrying the push.
+
+V64. Retry checks parity, contracts, test and test_changed all exited 0 with the refreshed base. Each parity run passed 17/17; contracts ok with the same pre-existing warnings. V61/V62 remain valid because the tested code and integration are unchanged. No advisory command or outstanding scoped change remains.
+
+### Confirmed push
+
+V65. Fast-forward push succeeded: `7025ba678..73a9111ab HEAD -> main` on origin. Final pushed head: `73a9111abcc9bb23309232d33373bb1632b6281f`. Completion-owner briefs were gathered before the lifecycle call. Removed all owned merge scratch. No branch/worktree cleanup is performed by this seat.

@@ -284,3 +284,160 @@ The only remaining step is resolution of F9's mandatory-check policy. B cannot g
 Required operator action: the lifecycle owner must either explicitly revise this leaf's AC8/check policy to accept the documented baseline failures with no new errors, or arrange passing `bun run framework:verify` evidence on the final reviewed base/head. Preserve the code repair scope. Once F9 is resolved, re-dispatch B for `check.review` with that evidence.
 
 Request `failed` for F9's required lifecycle-owner decision. No further implementation repair is requested by this review.
+
+## D1 verification recheck (2026-09-30)
+
+Verdict: **ready**.
+
+Operator decision D1=O1 supersedes the earlier AC8 interpretation: `framework:verify` may retain the base's existing failures provided the head adds no errors. Compare failing check names and error lines. Any new error attributable to this leaf remains a Fix.
+
+Comparison base: `384c2599f50283875587ec62d9128e34dddadc17`
+Reviewed head: `7ba3588b7e0a56dce296ba4e4fa615f90f6479bc`
+Prior reviewed head is unchanged. This pass concerns F9 and D1's required verification, with no new repair diff.
+
+### F9 disposition
+
+**Resolved under D1.** Compared 80 checks: 72 pass at both revisions, and the same eight checks fail at both. Added failing checks: **0**. Added error lines: **0**. Removed failing checks/error lines: **0**.
+
+The complete per-check exit statuses and base/head diagnostic lines are recorded in [review-f9-delta.json](review-f9-delta.json). Check names, error text, assertion values, error codes, source positions, and diagnostic multiplicities were compared. Only checkout-root prefixes, test duration suffixes, and decorative diagnostic bars were normalized.
+
+| Failing check | Base / head exit | Matching error evidence |
+| --- | --- | --- |
+| `lint` | 1 / 1 | Same 17 error locations/rules/messages, including callback returns, assignments in expressions, unsafe finally, unreachable code, implicit any, and restricted-name shadows. Uncapped error-level diagnostics were collected so the default output limit could not hide a new error. |
+| `validators:verify-secret-env-index` | 1 / 1 | Same out-of-sync error and five extra declared names: `EMDASH_OAUTH_GITHUB_CLIENT_ID`, `EMDASH_OAUTH_GITHUB_CLIENT_SECRET`, `EMDASH_TOKEN`, `TAMDOMA_EMAIL_SENDER_DOMAIN`, `TAMDOMA_EMDASH_BACKUP_BUCKET`. These are names printed by the validator, not secret values. |
+| `test:cf-workers-deploy` | 1 / 1 | Same consumer-build test failure at `deploy-core.test.ts:1261`: `$ tsc && astro build`, expected 0, received 2. |
+| `test:satellite-vocabulary-enums` | 1 / 1 | Same `ENUM_UNMAPPED` lines for purchase-approval site mode `["new","existing"]` and dossier-ref kind `["fact","google_rating","google_review_count","ranking_evidence"]`. |
+| `test:render-satellite` | 1 / 1 | Same `CONTACT_PAIRS_EXHAUSTED` for 7 sites / 6 pairs, `runner produced no result.json`, and unhandled `ENOENT: process.cwd ... uv_cwd`. Same 114 pass, 2 fail, 1 error. |
+| `test:renderer-colour` | 1 / 1 | Same 50 `COLOUR_ALLOWLIST` diagnostics for `--pinned-offset` redefinition outside the generated block across the persona stylesheets. |
+| `test:audit-satellite-network` | 1 / 1 | Same `sentence_length_variance:0`, code `LLM_TIC_DETECTED`, and source stack locations. |
+| `test:satellite-update-discard` | 1 / 1 | Same two recorded-intent approval failures at `intent-approve.test.ts:36` and `:175`, expected 0, received 1. Same 42 pass / 2 fail. |
+
+### Method and evidence
+
+- Ran the actual `bun run framework:verify` at the base and head using Bun 1.4.2. Both final commands exit 1 at the parallel lint stage. `skills:typecheck` and `fingerprint:typecheck` pass in both full runs.
+- The command short-circuits on a failure. Ran the remaining chain checks individually behind the same root-state guard to expose the entire comparison. The expanded 80-check inventory is identical at base and head.
+- Both full runs pass `hooks:selftest` with 1974 tests, and `hooks:parity` with 17 tests. Historical flaky selftest failures and the previously reported markdown-it failure did not occur in this comparison and were not added to the current failure set.
+- Used an isolated clean base worktree with its committed dependency lock. Root dependency declarations/lock are unchanged by this leaf. Used separate external TMPDIRs outside Git so system `/tmp` exhaustion and Git parent discovery could not distort the comparison.
+- The initial head run found `hooks:verify-mojibake` reading `.claude/skills/dev-build-astro/test/emdash-kit/site/node_modules/iconv-lite/README.md:112`, containing the literal replacement character in vendor documentation. Those generated fixture dependencies were left by earlier fixture tests, are outside the committed source, and are absent from the final matching setup. The repeated full head run passes that scanner. The initial diagnostic is retained in the delta artifact rather than omitted from the evidence.
+- No committed source was changed to obtain the final result. F1–F8 and F10 remain resolved, with the previous same-head evidence of 111 passing unit tests and 15 passing browser tests retained. No runtime documentation behavior changed, and no `AREA.md` changed.
+- No peer review or env file was opened. Review artifacts are saved in the authoritative leaf. The comparison worktree and temporary scripts/logs were removed before phase submission. The implementation worktree remained clean.
+
+### Disposition
+
+Request `merge` with verdict `ready`. D1 is satisfied, all earlier B findings are resolved, and no required review work remains.
+
+## Merge verification (2026-09-30)
+
+Rebase target and refreshed `AKROGON_BASE`: `73a9111abcc9bb23309232d33373bb1632b6281f` (`origin/main`).
+Prior reviewed head: `7ba3588b7e0a56dce296ba4e4fa615f90f6479bc`.
+Rebased head: `09c549248c48d407829b621347296f5dd8f6d860`.
+
+The rebase completed without conflicts. All 22 reviewed patches remain equivalent. No implementation source was edited during merge.
+
+```text
+ 1:  7190c810d =  1:  2a9b83981 emdash-kit U1: version pins and package block
+ 2:  3b550a79f =  2:  4fa6c7a9e emdash-kit U2: pure kit modules
+ 3:  b7d6ca2a1 =  3:  38b3f5d21 emdash-kit U3: block map generator and labels
+ 4:  582051ba3 =  4:  b327af265 emdash-kit A: pageFields null for non-hero rows (plan interface)
+ 5:  8fbf11f48 =  5:  61f7da108 emdash-kit U4: seed checker
+ 6:  7f5163fed =  6:  86c92c445 emdash-kit U5: query checker
+ 7:  997ebb4fe =  7:  aebf9e4b8 emdash-kit U6: pattern files
+ 8:  02aefd6a8 =  8:  7b511769e emdash-kit U7: fixture site
+ 9:  2411c7467 =  9:  45dc40026 emdash-kit U7R: fixture and adapter repair
+10:  778b99176 = 10:  fd5d01c8c emdash-kit A: live-config pattern, ignore emdash-env.d.ts
+11:  3e7b254e9 = 11:  93c4c2d00 emdash-kit U9: docs and scripts
+12:  9d4b48231 = 12:  4d47fd4b4 emdash-kit U8R: sitemap SEO filter, siteUrl, e2e green
+13:  e4a964790 = 13:  4032b4d16 emdash-kit R-A: worker redirect repair
+14:  a1ed40543 = 14:  81a38f702 emdash-kit R-B: repeater schemas and adapters
+15:  cf6b26a73 = 15:  5e877f5e5 emdash-kit R-C: checker identifiers and guide prose
+16:  ab9000180 = 16:  8cf65c2dd emdash-kit A: ID_ARRAY_FILTER ignores element access into arrays
+17:  a338b279a = 17:  43af68e6e emdash-kit R-D: routable fixture and e2e proofs
+18:  242d020f6 = 18:  e084f64f7 emdash-kit A: explicit e2e beforeAll timeout for cold runs
+19:  cb5286174 = 19:  ccd305742 emdash-kit A: suppress noEmptyPattern on hook testInfo param
+20:  4bbdb4eb9 = 20:  11ed94e5b emdash-kit R2-A: canonical query comparison
+21:  c7f0b36ed = 21:  fce873164 emdash-kit R2-B: scope-correct array resolution
+22:  7ba3588b7 = 22:  09c549248 emdash-kit A: e2e same-origin query-canonical exclusion
+```
+
+### Configured checks
+
+Every configured command ran in the rebased worktree with the refreshed base. All exit 0.
+
+| Check | Command | Evidence |
+| --- | --- | --- |
+| parity | `bun run hooks:parity` | 17 pass |
+| contracts | `bun run contracts:verify` | clean |
+| test | `bun run hooks:parity && bun run contracts:verify` | both clean |
+| test_changed | `: "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify` | both clean |
+| selftest | `bun run hooks:selftest` | 1974 pass, 0 fail |
+
+No advisory commands are configured. The rebased leaf suite passes 111 tests with 545 assertions, and Playwright passes all 15 tests in 48.9 seconds. Traces remain in the configured ignored evidence directory. `git diff --check` passes. The only pre-existing kit files changed are the two indexes and `astro-baseline.mjs`.
+
+### AC8 comparison under D1
+
+**D1 remains satisfied against the current rebase target.** Both actual `bun run framework:verify` commands exit 2. Compared all 80 component checks, including the suffix skipped by the full command after its parallel failure. 71 checks pass at both revisions, and the same nine checks fail at both. Added failing checks: **0**. Added error lines: **0**.
+
+The complete statuses and diagnostic line comparison are saved in [review-merge-delta.json](review-merge-delta.json). Diagnostic multiplicities, source positions, codes, assertions, and text are preserved. Only checkout roots, test durations, and decorative bars are normalized.
+
+| Failing check | Base / head exit | Comparison |
+| --- | --- | --- |
+| `skills:typecheck` | 2 / 2 | Identical TS2322 at `access-gate.test.ts:109` and TS2739 at `emdash-profile.test.ts:243`, concerning the upstream `CfRestClient` deployment/domain methods. |
+| `lint` | 1 / 1 | Same 19 error locations/rules/messages, collected with uncapped error-level diagnostics. The newer base includes two offer-scoping assignment errors absent from the original review base. |
+| `validators:verify-secret-env-index` | 1 / 1 | Same drift error and five extra credential names. No secret values were read or printed. |
+| `test:cf-workers-deploy` | 1 / 1 | Same consumer-build failure at `deploy-core.test.ts:1302`, expected 0 / received 2. Two additional 300-second browser timeouts occur only at base, in fixture cases 03 and 10. Both cases pass at head. Base: 315 pass, 3 fail, 2 errors. Head: 317 pass, 1 fail. These base-only diagnostics are recorded as removed lines. |
+| `test:satellite-vocabulary-enums` | 1 / 1 | Same two `ENUM_UNMAPPED` diagnostics. |
+| `test:render-satellite` | 1 / 1 | Same `CONTACT_PAIRS_EXHAUSTED`, missing `result.json`, and `ENOENT`/`uv_cwd` diagnostics. |
+| `test:renderer-colour` | 1 / 1 | Same 50 `COLOUR_ALLOWLIST` diagnostics. |
+| `test:audit-satellite-network` | 1 / 1 | Same `sentence_length_variance:0` and `LLM_TIC_DETECTED` diagnostics and source locations. |
+| `test:satellite-update-discard` | 1 / 1 | Same two recorded-intent approval failures, expected 0 / received 1. |
+
+Used isolated base worktrees with frozen committed root dependencies and external TMPDIRs outside Git. The first head full run encountered the previously documented vendor mojibake diagnostic because the worker-response unit test recreated fixture dependencies. Browser tests then completed, generated fixture dependencies were removed, and the full head command was repeated with the same setup as the base. The final mojibake check passes. No committed source was changed to obtain that result.
+
+An additional base deploy-suite retry started during the original browser stall was canceled after the original completed and the full comparison showed no added errors. Its incomplete result is excluded. Completion context was gathered from all ten leaf briefs under the `emdash-cms` epic before the lifecycle command can move folders.
+
+Merge checks are accepted under the operator's D1 policy. Push and lifecycle completion follow this saved verification evidence.
+
+### Final rebase after a concurrent merge
+
+`origin/main` advanced during the full comparison to `ccdc0dbe9603ac4feb86a6b5e1362e21a38839f9` (resolver-missing-outputs). Fetched and rebased again without conflicts. Refreshed `AKROGON_BASE` from `akrogon config` to that target.
+
+Final head: `3ba38d7d8c563f033026a14cf6dba91110c9dcc7`.
+
+The concurrent merge changes eight handoff hook/workflow files. It changes no EmDash kit, runtime dependency, section contract, or leaf implementation file. All 22 leaf patches remain equivalent:
+
+```text
+ 1:  2a9b83981 =  1:  cb905b04c emdash-kit U1: version pins and package block
+ 2:  4fa6c7a9e =  2:  f35096e9d emdash-kit U2: pure kit modules
+ 3:  38b3f5d21 =  3:  7921495bb emdash-kit U3: block map generator and labels
+ 4:  b327af265 =  4:  3bfc60efa emdash-kit A: pageFields null for non-hero rows (plan interface)
+ 5:  61f7da108 =  5:  6453e24f6 emdash-kit U4: seed checker
+ 6:  86c92c445 =  6:  43e2830b7 emdash-kit U5: query checker
+ 7:  aebf9e4b8 =  7:  5cb0bff58 emdash-kit U6: pattern files
+ 8:  7b511769e =  8:  ec121fa09 emdash-kit U7: fixture site
+ 9:  45dc40026 =  9:  83f8c2d94 emdash-kit U7R: fixture and adapter repair
+10:  fd5d01c8c = 10:  9a0a249ee emdash-kit A: live-config pattern, ignore emdash-env.d.ts
+11:  93c4c2d00 = 11:  54b28c171 emdash-kit U9: docs and scripts
+12:  4d47fd4b4 = 12:  966f2dd5c emdash-kit U8R: sitemap SEO filter, siteUrl, e2e green
+13:  4032b4d16 = 13:  9c29d626e emdash-kit R-A: worker redirect repair
+14:  81a38f702 = 14:  ee86a638b emdash-kit R-B: repeater schemas and adapters
+15:  5e877f5e5 = 15:  1b95949cd emdash-kit R-C: checker identifiers and guide prose
+16:  8cf65c2dd = 16:  008b9120e emdash-kit A: ID_ARRAY_FILTER ignores element access into arrays
+17:  43af68e6e = 17:  0719efd53 emdash-kit R-D: routable fixture and e2e proofs
+18:  e084f64f7 = 18:  ccac655e1 emdash-kit A: explicit e2e beforeAll timeout for cold runs
+19:  ccd305742 = 19:  fffc1a7e9 emdash-kit A: suppress noEmptyPattern on hook testInfo param
+20:  11ed94e5b = 20:  97227558d emdash-kit R2-A: canonical query comparison
+21:  fce873164 = 21:  26ea61ab3 emdash-kit R2-B: scope-correct array resolution
+22:  09c549248 = 22:  3ba38d7d8 emdash-kit A: e2e same-origin query-canonical exclusion
+```
+
+Reran every configured merge command on this final integration: parity, contracts, test, test_changed, and selftest all exit 0. Final selftest: 1995 pass, 0 fail. Also ran `bun run hooks:typecheck`, which exits 0 and covers the changed hook types. `git diff --check` passes. Saved commands, statuses, base, and head in [review-merge-final-checks.json](review-merge-final-checks.json).
+
+The full 80-check D1 comparison above is explicitly for target `73a9111ab` and head `09c549248`; it is retained as AC8 evidence rather than relabeled as a run on this later target. Final integration validation uses fresh configured checks and hook typechecking. No implementation source changed, and no passing configured check was reused across the second rebase.
+
+Temporary comparison worktrees were removed. The issue worktree and branch remain for lifecycle cleanup. Ready to push the final head fast-forward.
+
+### Push confirmation
+
+`git push origin HEAD:main` exits 0 and confirms the fast-forward `ccdc0dbe9..3ba38d7d8`. Published head: `3ba38d7d8c563f033026a14cf6dba91110c9dcc7`. Every configured check on that head passes. The merge command follows confirmed push success.
+
+Lifecycle confirmation: `akrogon phase emdash-kit merged --slot B` exits 0 and prints `moved merged`. No `issue complete` or `epic complete` marker printed, so no broadcast is triggered.

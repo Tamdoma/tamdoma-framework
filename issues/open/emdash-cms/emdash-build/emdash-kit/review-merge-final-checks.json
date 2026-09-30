@@ -1,0 +1,38 @@
+{
+  "base": "ccdc0dbe9603ac4feb86a6b5e1362e21a38839f9",
+  "head": "3ba38d7d8c563f033026a14cf6dba91110c9dcc7",
+  "checks": [
+    {
+      "check": "parity",
+      "command": "bun run hooks:parity",
+      "exit": 0,
+      "seconds": 0.9
+    },
+    {
+      "check": "contracts",
+      "command": "bun run contracts:verify",
+      "exit": 0,
+      "seconds": 0.19
+    },
+    {
+      "check": "test",
+      "command": "bun run hooks:parity && bun run contracts:verify",
+      "exit": 0,
+      "seconds": 1.11
+    },
+    {
+      "check": "test_changed",
+      "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+      "exit": 0,
+      "seconds": 1.11
+    },
+    {
+      "check": "selftest",
+      "command": "bun run hooks:selftest",
+      "exit": 0,
+      "seconds": 87.02
+    }
+  ],
+  "hooks_typecheck_exit": 0,
+  "range_diff": "All 22 patches remain equivalent to the reviewed implementation."
+}

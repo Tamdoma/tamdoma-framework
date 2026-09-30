@@ -1,7 +1,33 @@
 slug: offer-analytics-join
-phase: plan.synthesis
-created: '2026-09-30'
+phase: check.fix
+created: 2026-09-30
 repo: framework
-debate: 'no'
-blocked-by: [offer-walk-binding, offer-join-deploy]
-sources: []
+debate: "no"
+blocked-by: 
+  - offer-walk-binding
+  - offer-join-deploy
+sources: 
+  []
+busy_since: 
+  A: 2026-09-30T19:02:20.368Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:t84
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/offer-analytics-join
+pane: 
+  A: wA:pFR
+  B: wA:pFS
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-offer-analytics-join--/2026-09-30T17-26-06-000Z_01a0f35a-23b0-73db-af14-8effe5766799.jsonl
+prompted_at: 
+  A: 2026-09-30T19:02:20.369Z
+delivery_error: 
+  {}

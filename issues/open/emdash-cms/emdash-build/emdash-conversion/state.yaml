@@ -1,7 +1,33 @@
 slug: emdash-conversion
-phase: plan.synthesis
-created: '2026-09-30'
+phase: implement
+created: 2026-09-30
 repo: framework
-debate: 'no'
-blocked-by: [emdash-kit, emdash-deploy-profile]
-sources: []
+debate: "no"
+blocked-by: 
+  - emdash-kit
+  - emdash-deploy-profile
+sources: 
+  []
+busy_since: 
+  A: 2026-09-30T18:23:48.690Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t85
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-conversion
+pane: 
+  A: wA:pFT
+  B: wA:pFV
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-conversion--/2026-09-30T18-20-23-303Z_01a0f38b-d787-74d7-ad65-5053f2b89f0f.jsonl
+prompted_at: 
+  A: 2026-09-30T18:23:48.690Z
+delivery_error: 
+  {}

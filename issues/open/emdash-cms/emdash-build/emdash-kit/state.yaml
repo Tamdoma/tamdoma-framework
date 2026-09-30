@@ -1,5 +1,5 @@
 slug: emdash-kit
-phase: check.review
+phase: merged
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -8,27 +8,25 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-09-30T17:04:08.884Z
+  {}
 busy_notified: 
   {}
 attempts: 
   A: 0
   B: 0
 done: 
-  - A
+  []
 fix_rounds: 0
 verdict: 
-  A: ready
+  {}
 tab: wA:t70
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-kit
 pane: 
   A: wA:pFH
   B: wA:pFJ
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-kit--/2026-09-30T10-17-39-096Z_01a0f1d1-e218-7472-9169-d6d5cb55d0a2.jsonl
-  B: 01a0f2a1-6274-7692-9e86-8a2e2b833729
+  {}
 prompted_at: 
-  A: 2026-09-30T17:04:08.373Z
-  B: 2026-09-30T17:04:08.884Z
+  {}
 delivery_error: 
   {}

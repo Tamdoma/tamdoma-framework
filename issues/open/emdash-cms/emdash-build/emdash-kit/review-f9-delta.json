@@ -1,0 +1,811 @@
+{
+  "operator_decision": "D1=O1: AC8 accepts no new errors compared with the base existing failures.",
+  "base": "384c2599f50283875587ec62d9128e34dddadc17",
+  "head": "7ba3588b7e0a56dce296ba4e4fa615f90f6479bc",
+  "runtime": "Bun 1.4.2",
+  "framework_verify_exit": {
+    "base": 1,
+    "head_final": 1
+  },
+  "setup": "Committed root dependencies, external TMPDIR outside Git, generated fixture dependencies absent for final full-command comparison.",
+  "method": "Ran framework:verify at both revisions; ran unexecuted chain checks individually behind the same root-state guard; requested uncapped error-level lint diagnostics.",
+  "normalization": "Replaced checkout roots with <repo>, removed test duration suffixes and decorative diagnostic bars; preserved check names, error text, codes, assertions and source positions. Compared line multiplicities.",
+  "checks_compared": 80,
+  "common_failing_checks": 8,
+  "added_failing_checks": [],
+  "removed_failing_checks": [],
+  "added_error_lines": [],
+  "removed_error_lines": [],
+  "check_statuses": [
+    {
+      "check": "hooks:typecheck",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "hooks:typecheck:state-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "hooks:selftest",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "hooks:parity",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "hooks:verify-libraries",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "hooks:verify-mojibake",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:image-prop-wiring",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "skills:typecheck",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "fingerprint:typecheck",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "lint",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "contracts:verify",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "skills:scan",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "sections:scan",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:rule-consistency",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-mockup-coverage-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-render-coverage-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-image-slot-coverage-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-repo-paths-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-motion-vocabulary-fixtures",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:motion-coverage",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:mockup-prefix",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:script-execution-gate",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-secret-env",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "validators:verify-secret-env-index",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:ahrefs-env-runner",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:ahrefs-client",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:index-urls-runner",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:content-quality",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:report-coverage",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:redirect-continuity",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:local-business-coverage",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:markdown-field-coverage",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:canonical-section-coherence",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:composition-rules",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:section-required-fields",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:section-content-purity",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:canonical-data-sources",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:n1-content-source",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:analytics-id-gate",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:gtm-import-gate",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:analytics-apply-gate",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:consent-jurisdiction",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:schema-conformance",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:sitemap-finalizer",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:site-url",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:sitemap-shape",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:nav-closure",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:nonindexable-archetypes",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:section-traceability",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:extract-template-family",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:page-map",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "integrations:verify",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:integrations",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:audit-design-impeccable",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:factory-update",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:schema-version-bumps",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-network-blueprint",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-network-paths",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:mockup-refine",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:lens-connector",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:cf-workers-deploy",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:token-contrast",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-tokens",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:font-delivery",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:font-inputs",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:variant-plan",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-fixture-network",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:content-prep-live-plan",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-vocabulary-enums",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:satellite-ledger-write-paths",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-ledger-instructions",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:satellite-ledger-concurrency",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:render-satellite",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:renderer-colour",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:renderer-expectations",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:cast-satellite-status-report",
+      "base_exit": 0,
+      "head_exit": 0
+    },
+    {
+      "check": "test:audit-satellite-network",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:satellite-update-discard",
+      "base_exit": 1,
+      "head_exit": 1
+    },
+    {
+      "check": "test:satellite-shutdown-proof",
+      "base_exit": 0,
+      "head_exit": 0
+    }
+  ],
+  "failures": [
+    {
+      "check": "lint",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        ".claude/hooks/index.ts:64:40 lint/suspicious/useIterableCallbackReturn",
+        ".claude/hooks/posttool/posttool-taskstop-skill.ts:41:13 lint/suspicious/noAssignInExpressions",
+        ".claude/hooks/tests/checksum-utils.test.ts:94:7 lint/correctness/noUnsafeFinally",
+        ".claude/hooks/tests/checksum-utils.test.ts:97:5 lint/correctness/noUnsafeFinally",
+        ".claude/hooks/tests/validate-handoff-schema.test.ts:4854:11 lint/correctness/noUnsafeFinally",
+        ".claude/skills/arch-plan-satellite-network/scripts/link-allocator.ts:204:37 lint/suspicious/noAssignInExpressions",
+        ".claude/skills/cast-satellite-status-report/scripts/gather-network-state.ts:206:11 lint/suspicious/useIterableCallbackReturn",
+        ".claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:156:5 lint/correctness/noUnreachable",
+        ".claude/skills/write-satellite-content/scripts/content-weaver-contract.ts:620:17 lint/suspicious/useIterableCallbackReturn",
+        ".claude/skills/write-satellite-content/scripts/content-weaver-contract.ts:679:21 lint/suspicious/useIterableCallbackReturn",
+        ".claude/skills/write-satellite-content/scripts/content-weaver-contract.ts:995:76 lint/suspicious/useIterableCallbackReturn",
+        ".claude/workflow/scripts/check-satellite-live-replay.ts:333:9 lint/suspicious/noImplicitAnyLet",
+        ".claude/workflow/scripts/check-satellite-live-replay.ts:348:7 lint/suspicious/noImplicitAnyLet",
+        ".claude/workflow/scripts/check-satellite-live-replay.ts:365:9 lint/suspicious/noImplicitAnyLet",
+        ".claude/workflow/scripts/run-batch-lane-trace.ts:452:9 lint/suspicious/noShadowRestrictedNames",
+        ".claude/workflow/scripts/run-satellite-live-replay.ts:260:9 lint/suspicious/noShadowRestrictedNames",
+        ".claude/workflow/scripts/run-satellite-update-replay.ts:353:9 lint/suspicious/noShadowRestrictedNames",
+        "error: script \"lint\" exited with code 1",
+        "× Do not shadow the global \"valueOf\" property.",
+        "× Do not shadow the global \"valueOf\" property.",
+        "× Do not shadow the global \"valueOf\" property.",
+        "× Some errors were emitted while running checks.",
+        "× The assignment should not be in an expression.",
+        "× The assignment should not be in an expression.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This code is unreachable",
+        "× This variable implicitly has the any type.",
+        "× This variable implicitly has the any type.",
+        "× This variable implicitly has the any type.",
+        "× Unsafe usage of 'return'.",
+        "× Unsafe usage of 'return'.",
+        "× Unsafe usage of 'throw'."
+      ],
+      "head_error_lines": [
+        ".claude/hooks/index.ts:64:40 lint/suspicious/useIterableCallbackReturn",
+        ".claude/hooks/posttool/posttool-taskstop-skill.ts:41:13 lint/suspicious/noAssignInExpressions",
+        ".claude/hooks/tests/checksum-utils.test.ts:94:7 lint/correctness/noUnsafeFinally",
+        ".claude/hooks/tests/checksum-utils.test.ts:97:5 lint/correctness/noUnsafeFinally",
+        ".claude/hooks/tests/validate-handoff-schema.test.ts:4854:11 lint/correctness/noUnsafeFinally",
+        ".claude/skills/arch-plan-satellite-network/scripts/link-allocator.ts:204:37 lint/suspicious/noAssignInExpressions",
+        ".claude/skills/cast-satellite-status-report/scripts/gather-network-state.ts:206:11 lint/suspicious/useIterableCallbackReturn",
+        ".claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:156:5 lint/correctness/noUnreachable",
+        ".claude/skills/write-satellite-content/scripts/content-weaver-contract.ts:620:17 lint/suspicious/useIterableCallbackReturn",
+        ".claude/skills/write-satellite-content/scripts/content-weaver-contract.ts:679:21 lint/suspicious/useIterableCallbackReturn",
+        ".claude/skills/write-satellite-content/scripts/content-weaver-contract.ts:995:76 lint/suspicious/useIterableCallbackReturn",
+        ".claude/workflow/scripts/check-satellite-live-replay.ts:333:9 lint/suspicious/noImplicitAnyLet",
+        ".claude/workflow/scripts/check-satellite-live-replay.ts:348:7 lint/suspicious/noImplicitAnyLet",
+        ".claude/workflow/scripts/check-satellite-live-replay.ts:365:9 lint/suspicious/noImplicitAnyLet",
+        ".claude/workflow/scripts/run-batch-lane-trace.ts:452:9 lint/suspicious/noShadowRestrictedNames",
+        ".claude/workflow/scripts/run-satellite-live-replay.ts:260:9 lint/suspicious/noShadowRestrictedNames",
+        ".claude/workflow/scripts/run-satellite-update-replay.ts:353:9 lint/suspicious/noShadowRestrictedNames",
+        "error: script \"lint\" exited with code 1",
+        "× Do not shadow the global \"valueOf\" property.",
+        "× Do not shadow the global \"valueOf\" property.",
+        "× Do not shadow the global \"valueOf\" property.",
+        "× Some errors were emitted while running checks.",
+        "× The assignment should not be in an expression.",
+        "× The assignment should not be in an expression.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This callback passed to forEach() iterable method should not return a value.",
+        "× This code is unreachable",
+        "× This variable implicitly has the any type.",
+        "× This variable implicitly has the any type.",
+        "× This variable implicitly has the any type.",
+        "× Unsafe usage of 'return'.",
+        "× Unsafe usage of 'return'.",
+        "× Unsafe usage of 'throw'."
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "validators:verify-secret-env-index",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "at assertNoDrift (<repo>/.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index-shared.ts:193:15)",
+        "at runCli (<repo>/.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:128:3)",
+        "error: root .env.example is out of sync with declared credential names",
+        "error: script \"validators:verify-secret-env-index\" exited with code 1",
+        "extra in .env.example: EMDASH_OAUTH_GITHUB_CLIENT_ID, EMDASH_OAUTH_GITHUB_CLIENT_SECRET, EMDASH_TOKEN, TAMDOMA_EMAIL_SENDER_DOMAIN, TAMDOMA_EMDASH_BACKUP_BUCKET"
+      ],
+      "head_error_lines": [
+        "at assertNoDrift (<repo>/.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index-shared.ts:193:15)",
+        "at runCli (<repo>/.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:128:3)",
+        "error: root .env.example is out of sync with declared credential names",
+        "error: script \"validators:verify-secret-env-index\" exited with code 1",
+        "extra in .env.example: EMDASH_OAUTH_GITHUB_CLIENT_ID, EMDASH_OAUTH_GITHUB_CLIENT_SECRET, EMDASH_TOKEN, TAMDOMA_EMAIL_SENDER_DOMAIN, TAMDOMA_EMDASH_BACKUP_BUCKET"
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "test:cf-workers-deploy",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "(fail) prep review files leave the consumer build output unchanged",
+        "(fail) prep review files leave the consumer build output unchanged",
+        "Expected: 0",
+        "Received: 2",
+        "at <anonymous> (<repo>/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:1261:53)",
+        "error: $ tsc && astro build",
+        "error: script \"test:cf-workers-deploy\" exited with code 1"
+      ],
+      "head_error_lines": [
+        "(fail) prep review files leave the consumer build output unchanged",
+        "(fail) prep review files leave the consumer build output unchanged",
+        "Expected: 0",
+        "Received: 2",
+        "at <anonymous> (<repo>/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:1261:53)",
+        "error: $ tsc && astro build",
+        "error: script \"test:cf-workers-deploy\" exited with code 1"
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "test:satellite-vocabulary-enums",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "ENUM_CHECK FAIL",
+        "ENUM_UNMAPPED .claude/skills/write-satellite-content/data/page-evidence.schema.json/$defs/claim_binding/properties/dossier_ref/properties/kind values=[\"fact\",\"google_rating\",\"google_review_count\",\"ranking_evidence\"]",
+        "ENUM_UNMAPPED .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json/$defs/purchase_approval/properties/sites/items/properties/mode values=[\"new\",\"existing\"]",
+        "error: script \"test:satellite-vocabulary-enums\" exited with code 1"
+      ],
+      "head_error_lines": [
+        "ENUM_CHECK FAIL",
+        "ENUM_UNMAPPED .claude/skills/write-satellite-content/data/page-evidence.schema.json/$defs/claim_binding/properties/dossier_ref/properties/kind values=[\"fact\",\"google_rating\",\"google_review_count\",\"ranking_evidence\"]",
+        "ENUM_UNMAPPED .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json/$defs/purchase_approval/properties/sites/items/properties/mode values=[\"new\",\"existing\"]",
+        "error: script \"test:satellite-vocabulary-enums\" exited with code 1"
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "test:render-satellite",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "(fail) site-nav e2e > plan, render, capture, gate and negatives",
+        "(fail) site-nav e2e > plan, render, capture, gate and negatives",
+        "ENOENT: process.cwd failed with error no such file or directory, the current working directory was likely removed without changing the working directory, uv_cwd",
+        "at <anonymous> (<repo>/.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:42:55)",
+        "at <anonymous> (<repo>/node_modules/playwright-core/lib/utilsBundle.js:31724:23)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:10546:50)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:10871:45)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:10961:29)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:6257:23)",
+        "at __require (<repo>/node_modules/playwright/lib/matchers/expect.js:10:48)",
+        "at __require (<repo>/node_modules/playwright/lib/matchers/expect.js:10:48)",
+        "at halt (<repo>/.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:152:13)",
+        "at node_modules/jest-message-util/build/index.js (<repo>/node_modules/playwright/lib/matchers/expect.js:10873:25)",
+        "at node_modules/stack-utils/index.js (<repo>/node_modules/playwright/lib/matchers/expect.js:8809:101)",
+        "at planSites (<repo>/.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:705:5)",
+        "at runPlan (<repo>/.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:650:26)",
+        "code: \"ENOENT\"",
+        "errno: -2,",
+        "error: HALT: CONTACT_PAIRS_EXHAUSTED: fixture-network-2026-q1: 7 sites > 6 contact pairs",
+        "error: runner produced no result.json",
+        "error: script \"test:render-satellite\" exited with code 1",
+        "syscall: \"uv_cwd\","
+      ],
+      "head_error_lines": [
+        "(fail) site-nav e2e > plan, render, capture, gate and negatives",
+        "(fail) site-nav e2e > plan, render, capture, gate and negatives",
+        "ENOENT: process.cwd failed with error no such file or directory, the current working directory was likely removed without changing the working directory, uv_cwd",
+        "at <anonymous> (<repo>/.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:42:55)",
+        "at <anonymous> (<repo>/node_modules/playwright-core/lib/utilsBundle.js:31724:23)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:10546:50)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:10871:45)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:10961:29)",
+        "at <anonymous> (<repo>/node_modules/playwright/lib/matchers/expect.js:6257:23)",
+        "at __require (<repo>/node_modules/playwright/lib/matchers/expect.js:10:48)",
+        "at __require (<repo>/node_modules/playwright/lib/matchers/expect.js:10:48)",
+        "at halt (<repo>/.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:152:13)",
+        "at node_modules/jest-message-util/build/index.js (<repo>/node_modules/playwright/lib/matchers/expect.js:10873:25)",
+        "at node_modules/stack-utils/index.js (<repo>/node_modules/playwright/lib/matchers/expect.js:8809:101)",
+        "at planSites (<repo>/.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:705:5)",
+        "at runPlan (<repo>/.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:650:26)",
+        "code: \"ENOENT\"",
+        "errno: -2,",
+        "error: HALT: CONTACT_PAIRS_EXHAUSTED: fixture-network-2026-q1: 7 sites > 6 contact pairs",
+        "error: runner produced no result.json",
+        "error: script \"test:render-satellite\" exited with code 1",
+        "syscall: \"uv_cwd\","
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "test:renderer-colour",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "error: script \"test:renderer-colour\" exited with code 1"
+      ],
+      "head_error_lines": [
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-01.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-02.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-03.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-04.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-05.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-06.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-07.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-08.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-09.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-center\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"brand-left\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned\"][data-header-variant=\"nav-minimal\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"pinned-bar\"] property=--pinned-offset: token redefinition outside the generated block",
+        "COLOUR_ALLOWLIST stylesheet:persona-10.json selector=body[data-behaviour=\"static\"] property=--pinned-offset: token redefinition outside the generated block",
+        "error: script \"test:renderer-colour\" exited with code 1"
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "test:audit-satellite-network",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "at async <anonymous> (<repo>/.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2526:13)",
+        "at async run (<repo>/.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2527:14)",
+        "at async runLocalQaNetwork (<repo>/.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:1096:9)",
+        "at async runPerSite (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:400:18)",
+        "at checkLlmTic (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:961:11)",
+        "at runNamedCheck (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:376:36)",
+        "at runPerSiteStrict (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:418:62)",
+        "code: \"LLM_TIC_DETECTED\"",
+        "error: script \"test:audit-satellite-network\" exited with code 1",
+        "error: sentence_length_variance:0"
+      ],
+      "head_error_lines": [
+        "at async <anonymous> (<repo>/.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2526:13)",
+        "at async run (<repo>/.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:2527:14)",
+        "at async runLocalQaNetwork (<repo>/.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:1096:9)",
+        "at async runPerSite (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:400:18)",
+        "at checkLlmTic (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:961:11)",
+        "at runNamedCheck (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:376:36)",
+        "at runPerSiteStrict (<repo>/.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:418:62)",
+        "code: \"LLM_TIC_DETECTED\"",
+        "error: script \"test:audit-satellite-network\" exited with code 1",
+        "error: sentence_length_variance:0"
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    },
+    {
+      "check": "test:satellite-update-discard",
+      "base_exit": 1,
+      "head_exit": 1,
+      "base_error_lines": [
+        "(fail) approve --from-recorded-intent > approves on full match, consumes the intent in the same run, and a rerun is a no-op success",
+        "(fail) approve --from-recorded-intent > approves on full match, consumes the intent in the same run, and a rerun is a no-op success",
+        "(fail) approve --from-recorded-intent > crash rerun: approved gate plus set intent consumes exactly once, then reruns succeed silently",
+        "(fail) approve --from-recorded-intent > crash rerun: approved gate plus set intent consumes exactly once, then reruns succeed silently",
+        "Expected: 0",
+        "Expected: 0",
+        "Received: 1",
+        "Received: 1",
+        "at <anonymous> (<repo>/.claude/skills/admin-satellite-discard/test/intent-approve.test.ts:175:27)",
+        "at <anonymous> (<repo>/.claude/skills/admin-satellite-discard/test/intent-approve.test.ts:36:27)",
+        "error: expect(received).toBe(expected)",
+        "error: expect(received).toBe(expected)",
+        "error: script \"test:satellite-update-discard\" exited with code 1"
+      ],
+      "head_error_lines": [
+        "(fail) approve --from-recorded-intent > approves on full match, consumes the intent in the same run, and a rerun is a no-op success",
+        "(fail) approve --from-recorded-intent > approves on full match, consumes the intent in the same run, and a rerun is a no-op success",
+        "(fail) approve --from-recorded-intent > crash rerun: approved gate plus set intent consumes exactly once, then reruns succeed silently",
+        "(fail) approve --from-recorded-intent > crash rerun: approved gate plus set intent consumes exactly once, then reruns succeed silently",
+        "Expected: 0",
+        "Expected: 0",
+        "Received: 1",
+        "Received: 1",
+        "at <anonymous> (<repo>/.claude/skills/admin-satellite-discard/test/intent-approve.test.ts:175:27)",
+        "at <anonymous> (<repo>/.claude/skills/admin-satellite-discard/test/intent-approve.test.ts:36:27)",
+        "error: expect(received).toBe(expected)",
+        "error: expect(received).toBe(expected)",
+        "error: script \"test:satellite-update-discard\" exited with code 1"
+      ],
+      "added_error_lines": [],
+      "removed_error_lines": []
+    }
+  ],
+  "initial_generated_dependency_diagnostic": [
+    "FAIL .claude/skills/dev-build-astro/test/emdash-kit/site/node_modules/iconv-lite/README.md:112 -> Untranslatable characters are set to � or ?. No transliteration is currently supported."
+  ],
+  "initial_generated_dependency_resolution": "The initial head run scanned generated fixture node_modules. That directory is absent from the final matching setup, and the final full head command passes hooks:verify-mojibake. No committed source was modified."
+}
