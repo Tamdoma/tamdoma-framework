@@ -20,7 +20,7 @@ export type CfRestClient = {
   listAccessServiceTokens(): Promise<Array<{ id: string }>>;
   workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }>;
   zoneByName(name: string): Promise<string | null>;
-  listEmailSendingSubdomains(zoneId: string): Promise<Array<{ subdomain: string; enabled: boolean }>>;
+  listEmailSendingSubdomains(zoneId: string): Promise<Array<{ name: string; enabled: boolean }>>;
   accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>;
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
@@ -347,8 +347,8 @@ export const createCfRestClient = (
       return response.result[0]?.id ?? null;
     },
 
-    async listEmailSendingSubdomains(zoneId: string): Promise<Array<{ subdomain: string; enabled: boolean }>> {
-      const response = await request<Array<{ subdomain: string; enabled: boolean }>>(
+    async listEmailSendingSubdomains(zoneId: string): Promise<Array<{ name: string; enabled: boolean }>> {
+      const response = await request<Array<{ name: string; enabled: boolean }>>(
         zoneBase(zoneId),
         "/email/sending/subdomains",
         { method: "GET" },

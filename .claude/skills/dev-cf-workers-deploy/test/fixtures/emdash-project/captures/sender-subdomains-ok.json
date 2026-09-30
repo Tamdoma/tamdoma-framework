@@ -2,13 +2,18 @@
   "success": true,
   "result": [
     {
-      "subdomain": "mail.emdash-fixture.test",
+      "id": "sub-ok-1",
+      "name": "mail.emdash-fixture.test",
       "enabled": true,
-      "destination_address": "deploy@emdash-fixture.test"
+      "preview_enabled": true,
+      "dkim_selector": "cf-bounce"
     },
     {
-      "subdomain": "other.emdash-fixture.test",
-      "enabled": true
+      "id": "sub-ok-2",
+      "name": "other.emdash-fixture.test",
+      "enabled": true,
+      "preview_enabled": true,
+      "dkim_selector": "cf-bounce"
     }
   ],
   "errors": []

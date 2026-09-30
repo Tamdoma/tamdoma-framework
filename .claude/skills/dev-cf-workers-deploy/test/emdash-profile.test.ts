@@ -44,7 +44,7 @@ type SubscriptionEntry = {
 };
 
 type SenderSubdomain = {
-  subdomain: string;
+  name: string;
   enabled: boolean;
 };
 

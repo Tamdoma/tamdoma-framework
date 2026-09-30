@@ -329,7 +329,7 @@ export const runEmdashPreflight = async (
 
   const senderZoneId = await resolveSenderZoneId(client, account.senderDomain);
   const subdomains = await readSurface("Email Sending Edit", () => client.listEmailSendingSubdomains(senderZoneId));
-  const senderEnabled = subdomains.some((entry) => entry.subdomain === account.senderDomain && entry.enabled === true);
+  const senderEnabled = subdomains.some((entry) => entry.name === account.senderDomain && entry.enabled === true);
   if (!senderEnabled) {
     halt("EMDASH_SENDER_DOMAIN_INVALID", "sender domain is not an enabled email sending subdomain", phase, { sender_domain: account.senderDomain });
   }
