@@ -86,6 +86,27 @@ fields:
         pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
         description: "Optional package-qualified blueprint call target. Drive via workflow/orchestrator/blueprint-call.md."
 
+  bindings:
+    type: array
+    required: false
+    description: >
+      Optional list of binding keys this blueprint declares. admin-select-blueprint
+      asks the operator for a value per key and passes each as
+      `--bind <key>=<value>` to enter-blueprint.ts; a missing or undeclared key
+      refuses with BLUEPRINT_BINDING_INVALID. Keys use snake_case (e.g.,
+      offer_slug); no item_fields, the generic item validator assumes object
+      items and misfires on string items.
+    items:
+      type: string
+
+  project_binding:
+    type: string
+    required: false
+    description: >
+      Optional binding key that names the project identity for this blueprint
+      walk (e.g., offer_slug). Must name a key declared in `bindings:`;
+      enforced by the blueprint post-check in validate-yaml-frontmatter.ts.
+
   extension_points:
     type: array
     required: false

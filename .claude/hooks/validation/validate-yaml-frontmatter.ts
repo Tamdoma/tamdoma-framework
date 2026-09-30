@@ -340,6 +340,17 @@ function validateFrontmatter(
     }
   }
 
+  // Cross-field referential integrity for project_binding (blueprint schema only)
+  if (schemaFile === 'blueprint.schema.yaml') {
+    const projectBinding = frontmatter.project_binding;
+    if (typeof projectBinding === 'string') {
+      const bindings = frontmatter.bindings;
+      if (!Array.isArray(bindings) || !bindings.includes(projectBinding)) {
+        errors.push(`project_binding: "${projectBinding}" must name a declared binding`);
+      }
+    }
+  }
+
   return { errors, warnings, isLegacy: false };
 }
 

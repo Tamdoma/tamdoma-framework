@@ -7,6 +7,9 @@ workspace_package: landing-pages
 workspace_scope: named
 artifact_root: landing-pages/
 planning_root: .spec/workspaces/landing-pages/
+bindings:
+  - offer_slug
+project_binding: offer_slug
 phases:
   - name: project-init
     skill: manual
@@ -265,6 +268,10 @@ ANALYTICS APPLY
 COMPLETED
   Landing package live with analytics resources activated
 ```
+
+### Later offer
+
+One advertising-landing-page walk is bound to one offer through the `offer_slug` binding. To build a landing package for a later offer, run `/admin-select-blueprint advertising-landing-page` again and answer the binding prompt with the new `offer_slug`, or enter directly with `bun .claude/workflow/scripts/enter-blueprint.ts advertising-landing-page --bind offer_slug=<slug>`.
 
 ## Architecture
 
