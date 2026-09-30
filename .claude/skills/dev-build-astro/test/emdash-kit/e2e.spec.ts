@@ -171,7 +171,10 @@ if (!underBun) {
   test.describe.configure({ timeout: 300_000 });
 
   test.describe("emdash-kit e2e", () => {
-    test.beforeAll(async () => {
+    test.beforeAll(async ({}, testInfo) => {
+      // Cold runs install deps, boot twice (record IDs, restart same localId)
+      // and fill: beyond Playwright's 30s hook default.
+      testInfo.setTimeout(300_000);
       if (!existsSync(path.join(SITE, "node_modules"))) {
         execFileSync("bun", ["install"], { cwd: SITE, stdio: "inherit" });
       }
