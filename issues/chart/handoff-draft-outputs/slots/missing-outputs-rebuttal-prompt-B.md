@@ -1,0 +1,2 @@
+Slot B rebuttal. Read only /home/ivan/Work/infra/tamdoma/framework/issues/chart/handoff-draft-outputs/slots/missing-outputs-merged.md. List only points you disagree with or that misstate your round, each with file:line evidence, or write "none". Keep it short. Do not re-audit the repo. Write to exactly:
+/home/ivan/Work/infra/tamdoma/framework/issues/chart/handoff-draft-outputs/slots/missing-outputs-rebuttal-B.md

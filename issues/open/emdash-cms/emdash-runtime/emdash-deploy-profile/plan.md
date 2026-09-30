@@ -14,6 +14,10 @@ C4: design omits `deploy-handoff.schema.json`, `deploy-log.schema.json` and `dep
 
 C5: design says the preflight unit fixture is the deploy-runtime S11 captured subscriptions response. No S11 capture exists in the repo (grep over `issues/` and `.claude/` finds no `workers_paid`, `prod_stream` or `/subscriptions` fixture). Resolution: hand-shape fixtures from the design field rules and reconcile against the live capture during criterion 5. Noted for review.
 
+C6 (2026-09-30, live starter probe): the real adapter output contradicts three synthesis shapes. Receipt `configPath` is relative to `.wrangler/deploy/`, not the project root. Dist `main` is `entry.mjs` relative to `dist/server/`, and the adapter always overwrites project `main`, so the renderer hardcodes kit-fixed `./src/worker.ts` instead of taking `main` input. Real wrangler placement is `{mode: smart}`, not one of region, host or hostname. Design intent (placement near D1, entry proof) is kept, shapes follow the adapter. Checker, renderers, both placement schemas, contracts, deploy-core call sites, fixtures, tests and the four placement doc lines were updated, with the real adapter receipt plus dist config plus dry-run tail recorded as fixtures. Noted for review.
+
+C7 (2026-09-30, live API probe): the Builds API exposes no trigger list or read (GET list, GET single and path variants all 404), while DELETE works. The audit was redesigned to delete the persisted preview trigger uuid and trust the persisted production trigger, proven behaviorally by the successful first build. `listWorkerTriggers` was removed from `CfRestClient` with its tests. R2 list nests under `result.buckets` and sender subdomains use the `name` field, both fixed with fail-first tests. Sender zone lookup strips subdomain labels to the apex. Settings carry vars as `plain_text` bindings, adapted after the bring_up deploy observes the shape. Noted for review.
+
 ## Read-first
 
 Read in this order before editing:

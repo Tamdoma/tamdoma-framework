@@ -205,3 +205,56 @@ Design names zero concrete env variable names. Tokens resolve from the registry 
 - Worker worktrees live at `/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/offer-join-deploy-u<N>`, created with `git worktree add --detach` at the leaf HEAD. Refines Implementation order.
 - `deploy-core.test.ts` is single-writer: only the final test-consolidation unit edits it, to avoid cherry-pick conflicts. Library units verify with typecheck plus existing tests. Refines D12.
 - No seat opens `.env`; presence checks print `present`/`absent` per name only. A missing token at real-join time is a human-only blocker in `implementation/report.md`. Refines D13.
+
+## Check-fix notes (2026-09-30)
+
+Repair round for review-A F1 plus review-B F1-F10. No locked decision changes; no criteria weakened.
+
+- A-F1 + B-F10 (blueprint, 2 sentences): A-F1 corrects the Form Requirements key sentence (intake artifact holds the public form ID; `key_env` is a declared name nothing reads) per D10 and the no-env-read exclusion. B-F10 splits the mode rule (no recorded hub means create; recorded-but-failing halts `HUB_CHECK_FAILED`) per D1/D2. Refines D14.
+- B-F1 (privacy route): reservation always reserves `/<slug>/privacy` route + sitemap URL (used or not; the gate skips unused declared entries). Writer/checker agreement with page-assembly's privacy split. Refines D8/D9; gate coverage added per AC7.
+- B-F2 (finalize/media scope): extends D9's offer-scoping to `finalize/content-extraction-finalize` and `phases/media-asset-integration` (offer_slug-conditional sections; unbound paths byte-identical). These surfaces were missing from the plan checklist; this note adds them rather than changing any decision. AC5's "writes only under" and shared-unchanged rules require it.
+- B-F3 (font checker): `checkFontDeliveryEvidence` gains optional offer scope resolving `src/offers/<slug>/font-delivery.json`, threaded through a `--offer-slug` flag at both `verify-astro-architecture.js` call sites; unbound behavior identical. Implements what font-setup already documents. Refines D9.
+- B-F4 (head recheck): join bring_up re-reads the branch head after the deployment poll and halts `JOIN_HEAD_MOVED` before evidence/persist/route-checks. Ordinary push case, distinct from the accepted correlation limit. Refines D5.
+- B-F5 (sitemap origins): gate keeps full loc URLs; dropped/changed live locs fail; new locs need pathname in declared `sitemap_urls` AND (no live sitemap file OR origin in that file's live origins). Refines D11.
+- B-F6 (relative refs): normalization adds dot-free relative needles for both base interpretations (route-as-file and route-as-directory); `../` forms stay literal (documented limit). Refines D11.
+- B-F7 (known routes): `compareSites` gains optional `knownRoutes` (default `[]`); known-but-in-neither-capture non-declared routes list as `notBuilt`. Join prep passes `joinRoutesFor(...)`. Deletion of previously built routes still fails. Refines D11/D4.
+- B-F8 (endpoint collisions): reservation route scan covers `.astro`, `.md`, `.mdx`, `.ts`, `.js`, `.mts`, `.mjs`, `.cjs` in both file and `index.*` directory forms (every file Astro would route). Refines D8/AC4.
+- B-F9 (form_entries keys): restores the design interface — `form_entries` holds `forms.yaml` entry keys; forms-declaration writes keys; the gate captures per-route form KEYS from `_redirect` `?form=` values (new keys must be live-present or declared; removals fail unless the route declares). Refines D10/D11.
+
+## Check-fix notes round 2 (2026-09-30)
+
+Repair round for B's re-check: F2/F3/F6 continued plus repair-introduced F11/F12/F13. No locked decision changes; no criteria weakened.
+
+- B-F11 (optional privacy): reservation moves `/<slug>/privacy` from `routes` to a new `optional_routes` list (`sitemap_urls` keeps it: sitemap entries are pure allowances with no existence assertion). Gate declared set merges both lists. Smoke checks require required routes at 200 and tolerate optional routes at 200|404 (transport errors and 5xx still fail). Both privacy cases tested through real reservation plus real join phase readers. Refines D8/D9.
+- B-F12 (scoped normalization): needle substitution applies only inside URL attributes (`href`, `src`, `srcset`, `action`, `poster`) and `script`/`style` element text; element prose is never touched. Refines D11.
+- B-F13 (redirect-scoped keys): form keys extract only from hidden `_redirect` input controls (either attribute order, case-insensitive), never from arbitrary `?form=` URLs. Refines D10/D11.
+- B-F6 continued: with F12 scoping, `../` needles are enabled (both base interpretations); the dot-exclusion and its ponytail limit note go away. Refines D11.
+- B-F3 continued: scoped font runs validate against the merged root + scoped note inventories (missing scoped note still fails naming its path; undeclared families still fail). Refines D9.
+- B-F2 continued: `offer_slug` threads through `_shared` resolve-assets and media-asset-preparation (optional, additive) and the media-asset-integration call sites + verification; fixture models the delegated provisioning instead of synthesizing bytes. Unbound behavior identical everywhere. Refines D9.
+
+## Check-fix notes round 3 (2026-09-30, self-repair: final allowed round)
+
+Repair round for B's round-2 re-check: F3/F12/F13 continued plus repair-introduced F14/F15. No locked decision changes; no criteria weakened. Fail-first evidence for each is B's documented red repro on the prior head.
+
+- B-F15 (emitted privacy): prep records `emitted_optional_routes` (candidate-capture intersection, new optional evidence field); bring_up/go-live require 200 for emitted optional routes and tolerate 404 only for un-emitted ones (absent field or absent prep file at go-live tolerates, preserving standalone re-runs). Refines D4/D5/D6.
+- B-F12 (scoped substitution): needles substitute only inside URL attributes, `url(...)` occurrences (style attributes and style blocks), and string literals in script resource-reference positions (loader calls, module specifiers, `.src=`). Prose, code content, and non-reference strings untouched. Refines D11.
+- B-F13 (comment skipping): the tag scanner consumes `<!--...-->` and `<!...>` as units, so commented markup yields no tags, spans, or form keys. Refines D10/D11.
+- B-F14 (inline style): `style` attributes join substitution via `url(...)` spans (same helper as style blocks). Refines D11.
+- B-F3 continued (all offers): scoped font runs merge root + current + every other present offer note (current and root required, siblings optional); same-family-in-two-notes needs both covered. Refines D9.
+
+## Check-fix notes round 4 (2026-09-30)
+
+Repair round for B's operator-repair re-check: F12/F16 residuals (F15 resolved). No locked decision changes; no criteria weakened. One worker unit (single file + fixtures).
+
+- B-F12 continued (keywords in strings): script patterns run on a masked copy where string literals (single/double/backtick, escapes honored) and line/block comments are blanked length-preserving; literals extract from original offsets. Template `${}` holes stay masked (dynamic holes cannot textually match concrete needles, so masking them only ever fails safe). A `/` starting a comment is recognized only as `//` or `/*`; regex literals containing those sequences over-mask, which also fails safe. Refines D11.
+- B-F16 continued (any method): drop the method-name list entirely — every string-literal argument of a loader call is a span (`fetch`/`require`/`open`/`sendBeacon`/`importScripts`/`new URL|WebSocket|EventSource|Worker|SharedWorker|Request`, `.src=` RHS literals to statement end). Spans only substitute loaded-reference needles, so method literals never match and the XHR URL is selected by role for any spelling; `window.open(url, target)` stays correct. Per operator note. Refines D11.
+
+## Check-fix notes round 6 (2026-09-30, self-repair per operator note)
+
+The hand-written script masker lost to JS syntax across 7 rounds (strings, comments, templates, holes, regex). Per operator direction it is replaced by a real tokenizer: `@babel/parser` (already a root dependency, loaded via `createRequire` exactly like the sitemap check) with `errorRecovery`. `scriptRefSpans` reads spans from real AST nodes — loader-call string arguments (all of them), static import/export specifiers, `.src` subtree literals — and everything else (regex/string/template content, comments, unparseable scripts) yields no spans and compares literally, which fails safe. No new dependency, no static browser import (babel is not browser-shaped, so the playwright rule does not apply). Prior fixtures 23-28 all hold their verdicts under the rewrite.
+
+## Check-fix notes round 5 (2026-09-30)
+
+Repair round for B's round-4 re-check: F12 nested templates (F16 resolved). No locked decision changes; no criteria weakened. One worker unit (scanner + one fixture). Corrects the round-4 claim: holes were NOT reliably masked (the scanner mistook inner backticks for closers), so nested content reached the matcher — a false pass, not a safe failure.
+
+- B-F12 continued (nesting): the script masker is nesting-aware — template literals recurse into `${}` holes as code (brace-depth tracked, strings/comments/notes re-masked inside), so keywords inside nested content never match while real references inside holes still do. Unterminated strings/comments/templates run to a safe end without hanging. Regex literals containing comment openers still over-mask (fails safe: missed refs fail, never pass). Refines D11.

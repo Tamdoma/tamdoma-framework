@@ -1,7 +1,32 @@
 slug: emdash-access-gate
-phase: plan.synthesis
-created: '2026-09-30'
+phase: merged
+created: 2026-09-30
 repo: framework
-debate: 'no'
-blocked-by: [emdash-deploy-profile]
-sources: []
+debate: "no"
+blocked-by: 
+  - emdash-deploy-profile
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t81
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-access-gate
+pane: 
+  A: wA:pFK
+  B: wA:pFM
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

@@ -1,0 +1,1 @@
+- Done-criterion 5 omits the contracts check required by B’s T5. Add `bun run contracts:verify` alongside hooks verification. The project declares this check explicitly (`package.json:10`).
