@@ -1,6 +1,7 @@
 {
   "answer": "Answer",
   "attribution": "Attribution",
+  "blocks": "Blocks",
   "body": "Body",
   "body-prose": "Body prose",
   "callout": "Callout",
@@ -17,6 +18,8 @@
   "faq": "FAQ",
   "heading": "Heading",
   "headline": "Headline",
+  "images": "Images",
+  "items": "Items",
   "label": "Label",
   "list-items": "List items",
   "media_path": "Image",
@@ -27,9 +30,11 @@
   "related-links": "Related links",
   "section-intro": "Section intro",
   "service-area-grid": "Service area grid",
+  "shape": "Shape",
   "slot": "Slot",
   "stats": "Stats",
   "step": "Step",
+  "steps": "Steps",
   "subheadline": "Subheadline",
   "title": "Title",
   "value": "Value"

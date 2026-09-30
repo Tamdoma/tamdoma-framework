@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { SECTION_SHAPE_BY_ROLE } from "../../../_shared/schemas/section-shape-contract";
+import { buildBlockMap } from "../../scripts/generate-emdash-block-map";
 import {
   blockToSectionProps,
   heroFromEntry,
@@ -181,4 +183,172 @@ test("heroFromEntry accepts camelCase hero fields and folds the matching _alt si
     ctaHref: "/contact",
     heroImage: { id: "med_9", alt: "Storefront" },
   });
+});
+
+test("blockToSectionProps folds _alt inside repeater rows and camelizes row keys", () => {
+  const block = {
+    _type: "client_gallery",
+    images: [
+      {
+        slot: "logo",
+        media_path: { provider: "cloudflare-images", id: "med_1", width: 800, height: 600 },
+        media_path_alt: "Kitchen remodel",
+      },
+      { slot: "card", media_path: "/b.png", media_path_alt: "B" },
+    ],
+  };
+  expect(blockToSectionProps(block)).toEqual({
+    images: [
+      {
+        slot: "logo",
+        mediaPath: {
+          provider: "cloudflare-images",
+          id: "med_1",
+          width: 800,
+          height: 600,
+          alt: "Kitchen remodel",
+        },
+      },
+      { slot: "card", mediaPath: { src: "/b.png", alt: "B" } },
+    ],
+  });
+});
+
+test("blockToSectionProps passes a null value through even when its _alt sibling exists", () => {
+  const block = { _type: "client_gallery", media_path: null, media_path_alt: "stale" };
+  expect(blockToSectionProps(block)).toEqual({ mediaPath: null });
+});
+
+test("blockToSectionProps passes non-object repeater items through as-is", () => {
+  const block = { _type: "tags_block", tags: ["a", "b"], items: [{ question: "Q" }, "loose"] };
+  expect(blockToSectionProps(block)).toEqual({ tags: ["a", "b"], items: [{ question: "Q" }, "loose"] });
+});
+
+test("round trip: contract -> generated map -> seed-shaped stored values -> section props", () => {
+  // The generated map is the schema source the conversion turns into seed
+  // blockTypes; these stored values take exactly its field/sub-field slugs.
+  const map = buildBlockMap();
+  const mapRow = (role: string) => {
+    const row = map.find((entry) => entry.role === role);
+    if (!row) throw new Error(`no map row for ${role}`);
+    return row;
+  };
+
+  const faq = mapRow("faq");
+  expect(faq.fields.map((field) => field.name)).toEqual(["heading", "items"]);
+  const faqItems = faq.fields.find((field) => field.name === "items");
+  expect(faqItems?.type).toBe("repeater");
+  expect(faqItems?.items?.map((item) => item.name)).toEqual(["question", "answer"]);
+
+  const storedFaq = {
+    _type: "faq",
+    _key: "faq-1",
+    heading: "Fixture FAQ",
+    items: [
+      { question: "First fixture question?", answer: "First fixture answer." },
+      { question: "Second fixture question?", answer: "Second fixture answer." },
+    ],
+  };
+  const faqProps = blockToSectionProps(storedFaq);
+  expect(faqProps).toEqual({
+    heading: "Fixture FAQ",
+    items: [
+      { question: "First fixture question?", answer: "First fixture answer." },
+      { question: "Second fixture question?", answer: "Second fixture answer." },
+    ],
+  });
+  for (const key of Object.keys(faqProps)) {
+    expect(
+      SECTION_SHAPE_BY_ROLE.faq.component_props as readonly string[],
+      `faq prop ${key}`,
+    ).toContain(key);
+  }
+
+  const gallery = mapRow("client-gallery");
+  const images = gallery.fields.find((field) => field.name === "images");
+  expect(images?.type).toBe("repeater");
+  expect(images?.items?.map((item) => item.name)).toEqual([
+    "slot",
+    "media_path",
+    "media_path_alt",
+  ]);
+
+  const storedGallery = {
+    _type: "client_gallery",
+    _key: "cg-1",
+    images: [
+      {
+        slot: "logo",
+        media_path: { provider: "cloudflare-images", id: "med_1", width: 800, height: 600 },
+        media_path_alt: "Fixture client logo",
+      },
+      {
+        slot: "card",
+        media_path: { provider: "cloudflare-images", id: "med_2", width: 800, height: 600 },
+        media_path_alt: "Fixture client card",
+      },
+    ],
+    items: [{ title: "Fixture clients", description: "Fixture client logos." }],
+    blocks: [{ content: "Fixture gallery content.", shape: "cards" }],
+    disclaimer: "Fixture disclaimer.",
+  };
+  const galleryProps = blockToSectionProps(storedGallery);
+  expect(galleryProps).toEqual({
+    images: [
+      {
+        slot: "logo",
+        mediaPath: {
+          provider: "cloudflare-images",
+          id: "med_1",
+          width: 800,
+          height: 600,
+          alt: "Fixture client logo",
+        },
+      },
+      {
+        slot: "card",
+        mediaPath: {
+          provider: "cloudflare-images",
+          id: "med_2",
+          width: 800,
+          height: 600,
+          alt: "Fixture client card",
+        },
+      },
+    ],
+    items: [{ title: "Fixture clients", description: "Fixture client logos." }],
+    blocks: [{ content: "Fixture gallery content.", shape: "cards" }],
+    disclaimer: "Fixture disclaimer.",
+  });
+  for (const key of Object.keys(galleryProps)) {
+    expect(
+      SECTION_SHAPE_BY_ROLE["client-gallery"].component_props as readonly string[],
+      `gallery prop ${key}`,
+    ).toContain(key);
+  }
+
+  // body-prose sub-blocks round-trip with their shape sub-field.
+  const proseProps = blockToSectionProps({
+    _type: "body_prose",
+    heading: "Prose",
+    body: "Body.",
+    blocks: [
+      { heading: "H3", content: "First.", shape: "paragraphs" },
+      { content: "Second.", shape: "paragraphs" },
+    ],
+  });
+  expect(proseProps).toEqual({
+    heading: "Prose",
+    body: "Body.",
+    blocks: [
+      { heading: "H3", content: "First.", shape: "paragraphs" },
+      { content: "Second.", shape: "paragraphs" },
+    ],
+  });
+  for (const key of Object.keys(proseProps)) {
+    expect(
+      SECTION_SHAPE_BY_ROLE["body-prose"].component_props as readonly string[],
+      `prose prop ${key}`,
+    ).toContain(key);
+  }
 });

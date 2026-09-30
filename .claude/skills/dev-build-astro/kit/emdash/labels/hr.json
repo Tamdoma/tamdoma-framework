@@ -1,6 +1,7 @@
 {
   "answer": "Odgovor",
   "attribution": "Attribucija",
+  "blocks": "Blokovi",
   "body": "Tekst",
   "body-prose": "Glavni tekst",
   "callout": "Istak",
@@ -17,6 +18,8 @@
   "faq": "Česta pitanja",
   "heading": "Naslov",
   "headline": "Naslov",
+  "images": "Slike",
+  "items": "Stavke",
   "label": "Oznaka",
   "list-items": "Stavke popisa",
   "media_path": "Slika",
@@ -27,9 +30,11 @@
   "related-links": "Povezane poveznice",
   "section-intro": "Uvod u odjeljak",
   "service-area-grid": "Mreža područja usluge",
+  "shape": "Oblik",
   "slot": "Slot",
   "stats": "Statistike",
   "step": "Korak",
+  "steps": "Koraci",
   "subheadline": "Podnaslov",
   "title": "Naslov",
   "value": "Vrijednost"

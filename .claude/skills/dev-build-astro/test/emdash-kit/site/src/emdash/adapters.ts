@@ -155,25 +155,36 @@ const toFieldSlug = (key: string): string =>
   key.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
 
 const withAlt = (value: unknown, alt: unknown): unknown => {
+  if (value === null || value === undefined) return value;
   if (isRecord(value)) return { ...value, alt };
   if (typeof value === "string") return { src: value, alt };
   return { alt };
 };
 
 /**
- * One block's props for its registry component. _type/_key are dropped,
+ * Folds one stored object (block or repeater row): _type/_key are dropped,
  * every "<field>_alt" sibling folds into <field> as image alt (a stored
- * object gains alt; a bare string becomes { src, alt }), and each output
- * key translates to camelCase.
+ * object gains alt; a bare string becomes { src, alt }; null/undefined pass
+ * through), array values recurse per row so repeater sub-fields fold and
+ * translate too, and each output key translates to camelCase.
  */
-export function blockToSectionProps(block: Record<string, unknown>): SectionProps {
+const foldFields = (source: Record<string, unknown>): SectionProps => {
   const props: SectionProps = {};
-  for (const [key, value] of Object.entries(block)) {
+  for (const [key, value] of Object.entries(source)) {
     if (key === "_type" || key === "_key" || key.endsWith("_alt")) continue;
-    const alt = block[`${key}_alt`];
+    if (Array.isArray(value)) {
+      props[toCamelCase(key)] = value.map((item) => (isRecord(item) ? foldFields(item) : item));
+      continue;
+    }
+    const alt = source[`${key}_alt`];
     props[toCamelCase(key)] = alt !== undefined ? withAlt(value, alt) : value;
   }
   return props;
+};
+
+/** One block's props for its registry component (see foldFields). */
+export function blockToSectionProps(block: Record<string, unknown>): SectionProps {
+  return foldFields(block);
 }
 
 const HERO_FIELDS = [

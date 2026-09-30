@@ -14,7 +14,16 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "body", type: "text", required: false, markdown: true },
-      { name: "content", type: "text", required: false, markdown: true },
+      {
+        name: "blocks",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "heading", type: "text", required: false },
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "shape", type: "string", required: false },
+        ],
+      },
     ],
   },
   {
@@ -22,8 +31,15 @@ const EXPECTED_MAP: BlockMapRow[] = [
     blockType: "list-items",
     pageFields: null,
     fields: [
-      { name: "title", type: "string", required: false },
-      { name: "description", type: "text", required: false, markdown: true },
+      {
+        name: "items",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "description", type: "text", required: false, markdown: true },
+        ],
+      },
     ],
   },
   {
@@ -42,7 +58,15 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "body", type: "text", required: false, markdown: true },
-      { name: "content", type: "text", required: false, markdown: true },
+      {
+        name: "blocks",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "shape", type: "string", required: false },
+        ],
+      },
     ],
   },
   {
@@ -51,8 +75,15 @@ const EXPECTED_MAP: BlockMapRow[] = [
     pageFields: null,
     fields: [
       { name: "heading", type: "text", required: false },
-      { name: "question", type: "string", required: false },
-      { name: "answer", type: "text", required: false, markdown: true },
+      {
+        name: "items",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "question", type: "string", required: false },
+          { name: "answer", type: "text", required: false, markdown: true },
+        ],
+      },
     ],
   },
   {
@@ -60,8 +91,15 @@ const EXPECTED_MAP: BlockMapRow[] = [
     blockType: "stats",
     pageFields: null,
     fields: [
-      { name: "value", type: "string", required: true },
-      { name: "label", type: "string", required: true },
+      {
+        name: "stats",
+        type: "repeater",
+        required: true,
+        items: [
+          { name: "value", type: "string", required: true },
+          { name: "label", type: "string", required: true },
+        ],
+      },
     ],
   },
   {
@@ -69,9 +107,16 @@ const EXPECTED_MAP: BlockMapRow[] = [
     blockType: "process-steps",
     pageFields: null,
     fields: [
-      { name: "step", type: "string", required: false },
-      { name: "title", type: "string", required: false },
-      { name: "description", type: "text", required: false, markdown: true },
+      {
+        name: "steps",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "step", type: "string", required: false },
+          { name: "title", type: "string", required: false },
+          { name: "description", type: "text", required: false, markdown: true },
+        ],
+      },
     ],
   },
   {
@@ -106,12 +151,34 @@ const EXPECTED_MAP: BlockMapRow[] = [
     blockType: "client-gallery",
     pageFields: null,
     fields: [
-      { name: "slot", type: "string", required: false },
-      { name: "media_path", type: "image", required: false },
-      { name: "media_path_alt", type: "string", required: false },
-      { name: "title", type: "string", required: false },
-      { name: "description", type: "text", required: false, markdown: true },
-      { name: "content", type: "text", required: false, markdown: true },
+      {
+        name: "images",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "slot", type: "string", required: false },
+          { name: "media_path", type: "image", required: false },
+          { name: "media_path_alt", type: "string", required: false },
+        ],
+      },
+      {
+        name: "items",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "description", type: "text", required: false, markdown: true },
+        ],
+      },
+      {
+        name: "blocks",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "shape", type: "string", required: false },
+        ],
+      },
       { name: "disclaimer", type: "text", required: false },
     ],
   },
@@ -124,7 +191,8 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "hero",
     blockType: null,
-    pageFields: [
+    pageFields: ["eyebrow", "heading", "subheadline", "body", "ctaText", "ctaHref"],
+    fields: [
       { name: "eyebrow", type: "text", required: true },
       { name: "heading", type: "text", required: true },
       { name: "subheadline", type: "text", required: true },
@@ -132,7 +200,6 @@ const EXPECTED_MAP: BlockMapRow[] = [
       { name: "ctaText", type: "string", required: false },
       { name: "ctaHref", type: "string", required: false },
     ],
-    fields: [],
   },
 ];
 
@@ -157,45 +224,68 @@ test("shape rule: one row per contract role", () => {
   expect(map).toHaveLength(13);
 });
 
-test("shape rule: hero is page fields with null blockType", () => {
+test("shape rule: hero is page field names with null blockType and defs in fields", () => {
   const hero = rowFor(buildBlockMap(), "hero");
   expect(hero.blockType).toBeNull();
-  expect(hero.fields).toEqual([]);
-  expect(hero.pageFields.map((field) => field.name)).toEqual([
-    "eyebrow",
-    "heading",
-    "subheadline",
-    "body",
-    "ctaText",
-    "ctaHref",
-  ]);
-  const required = hero.pageFields.filter((field) => field.required).map((field) => field.name);
+  expect(hero.pageFields).toEqual(["eyebrow", "heading", "subheadline", "body", "ctaText", "ctaHref"]);
+  const pageFields = hero.pageFields ?? [];
+  expect(hero.fields.map((field) => field.name)).toEqual(pageFields);
+  const required = hero.fields.filter((field) => field.required).map((field) => field.name);
   expect(required).toEqual(["eyebrow", "heading", "subheadline"]);
 });
 
-test("shape rule: image fields gain an _alt string sibling", () => {
+test("shape rule: X[] paths group into flat repeater fields, shape-only groups omitted", () => {
+  const map = buildBlockMap();
+  for (const row of map) {
+    for (const field of row.fields) {
+      if (field.type === "repeater") {
+        expect(field.items).toBeDefined();
+        for (const item of field.items ?? []) {
+          expect(item.type).not.toBe("repeater");
+          expect((item as { items?: unknown }).items).toBeUndefined();
+        }
+      }
+    }
+  }
+  // faq's blocks[] group is shape-only -> omitted; body-prose keeps shape.
+  const faq = rowFor(map, "faq");
+  expect(faq.fields.map((field) => field.name)).toEqual(["heading", "items"]);
+  const prose = rowFor(map, "body-prose");
+  const proseBlocks = prose.fields.find((field) => field.name === "blocks");
+  expect(proseBlocks?.items?.map((item) => item.name)).toEqual(["heading", "content", "shape"]);
+  const hero = rowFor(map, "hero");
+  expect(hero.fields.some((field) => field.type === "repeater")).toBe(false);
+});
+
+test("shape rule: image fields gain an _alt string sibling, inside repeaters too", () => {
   const gallery = rowFor(buildBlockMap(), "client-gallery");
-  const names = gallery.fields.map((field) => field.name);
+  const images = gallery.fields.find((field) => field.name === "images");
+  expect(images?.type).toBe("repeater");
+  const names = images?.items?.map((item) => item.name) ?? [];
   const imageIndex = names.indexOf("media_path");
-  expect(gallery.fields[imageIndex].type).toBe("image");
+  expect(images?.items?.[imageIndex].type).toBe("image");
   expect(names[imageIndex + 1]).toBe("media_path_alt");
-  expect(gallery.fields[imageIndex + 1].type).toBe("string");
+  expect(images?.items?.[imageIndex + 1].type).toBe("string");
 });
 
 test("shape rule: repeater item text is Markdown", () => {
   const map = buildBlockMap();
-  for (const [role, name] of [
-    ["faq", "answer"],
-    ["child-listing", "description"],
-    ["process-steps", "description"],
-    ["list-items", "description"],
-    ["body-prose", "content"],
-  ]) {
-    const field = rowFor(map, role).fields.find((entry) => entry.name === name);
-    if (!field) throw new Error(`${role} missing ${name}`);
-    expect(field.type).toBe("text");
-    expect(field.markdown).toBe(true);
+  for (const [role, repeater, name] of [
+    ["faq", "items", "answer"],
+    ["process-steps", "steps", "description"],
+    ["list-items", "items", "description"],
+    ["body-prose", "blocks", "content"],
+    ["client-gallery", "items", "description"],
+  ] as const) {
+    const field = rowFor(map, role).fields.find((entry) => entry.name === repeater);
+    const item = field?.items?.find((entry) => entry.name === name);
+    if (!item) throw new Error(`${role}.${repeater} missing ${name}`);
+    expect(item.type).toBe("text");
+    expect(item.markdown).toBe(true);
   }
+  // Scalar markdown leaves still flag too.
+  const body = rowFor(map, "body-prose").fields.find((entry) => entry.name === "body");
+  expect(body?.markdown).toBe(true);
 });
 
 test("shape rule: listing roles keep text-only rows with href/links leaves dropped", () => {
@@ -212,17 +302,21 @@ test("shape rule: listing roles keep text-only rows with href/links leaves dropp
   expect(rowFor(map, "service-area-grid").fields.map((field) => field.name)).toEqual(["county"]);
 });
 
-test("labels: en and hr catalogs cover every blockType and field slug", () => {
+test("labels: en and hr catalogs cover every blockType, field and sub-field slug", () => {
   const map = buildBlockMap();
   const slugs = new Set<string>();
   for (const row of map) {
     if (row.blockType !== null) slugs.add(row.blockType);
-    for (const field of row.fields) slugs.add(field.name);
-    for (const field of row.pageFields ?? []) slugs.add(field.name);
+    for (const field of row.fields) {
+      slugs.add(field.name);
+      for (const item of field.items ?? []) slugs.add(item.name);
+    }
   }
 
   for (const lang of ["en", "hr"]) {
-    const labels = JSON.parse(readFileSync(join(KIT_DIR, "labels", `${lang}.json`), "utf8")) as Record<string, string>;
+    const labels = JSON.parse(
+      readFileSync(join(KIT_DIR, "labels", `${lang}.json`), "utf8"),
+    ) as Record<string, string>;
     for (const [key, value] of Object.entries(labels)) {
       expect(typeof value).toBe("string");
       expect(slugs.has(key)).toBe(true);

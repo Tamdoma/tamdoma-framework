@@ -53,6 +53,38 @@ describe("checkSelectOptions", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0].code).toBe("SEED_OPTION_NOT_STRING");
   });
+
+  test("select sub-fields inside repeater validation.subFields get the same option rule", () => {
+    const issues = checkSelectOptions([
+      {
+        slug: "items",
+        type: "repeater",
+        validation: {
+          subFields: [
+            { slug: "kind", type: "select", options: ["a", { value: "b", label: "B" }] },
+            { slug: "title", type: "string" },
+          ],
+        },
+      },
+    ]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0].code).toBe("SEED_OPTION_NOT_STRING");
+    expect(issues[0].detail).toContain("items.kind");
+
+    const clean = checkSelectOptions([
+      {
+        slug: "items",
+        type: "repeater",
+        validation: {
+          subFields: [
+            { slug: "kind", type: "select", options: ["a", "b"] },
+            { slug: "body", type: "text" },
+          ],
+        },
+      },
+    ]);
+    expect(clean).toEqual([]);
+  });
 });
 
 describe("CLI negative fixtures", () => {

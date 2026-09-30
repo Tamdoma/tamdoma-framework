@@ -283,9 +283,28 @@
               "type": "text"
             },
             {
-              "slug": "content",
-              "label": "Content",
-              "type": "text"
+              "slug": "blocks",
+              "label": "Blocks",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "heading",
+                    "label": "Heading",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "content",
+                    "label": "Content",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "shape",
+                    "label": "Shape",
+                    "type": "string"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -337,14 +356,23 @@
               "type": "text"
             },
             {
-              "slug": "question",
-              "label": "Question",
-              "type": "string"
-            },
-            {
-              "slug": "answer",
-              "label": "Answer",
-              "type": "text"
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "question",
+                    "label": "Question",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "answer",
+                    "label": "Answer",
+                    "type": "text"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -359,34 +387,66 @@
           "version": 1,
           "fields": [
             {
-              "slug": "slot",
-              "label": "Slot",
-              "type": "string"
+              "slug": "images",
+              "label": "Images",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "slot",
+                    "label": "Slot",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "media_path",
+                    "label": "Image",
+                    "type": "image"
+                  },
+                  {
+                    "slug": "media_path_alt",
+                    "label": "Image alt text",
+                    "type": "string"
+                  }
+                ]
+              }
             },
             {
-              "slug": "media_path",
-              "label": "Image",
-              "type": "image"
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "title",
+                    "label": "Title",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "description",
+                    "label": "Description",
+                    "type": "text"
+                  }
+                ]
+              }
             },
             {
-              "slug": "media_path_alt",
-              "label": "Image alt text",
-              "type": "string"
-            },
-            {
-              "slug": "title",
-              "label": "Title",
-              "type": "string"
-            },
-            {
-              "slug": "description",
-              "label": "Description",
-              "type": "text"
-            },
-            {
-              "slug": "content",
-              "label": "Content",
-              "type": "text"
+              "slug": "blocks",
+              "label": "Blocks",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "content",
+                    "label": "Content",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "shape",
+                    "label": "Shape",
+                    "type": "string"
+                  }
+                ]
+              }
             },
             {
               "slug": "disclaimer",

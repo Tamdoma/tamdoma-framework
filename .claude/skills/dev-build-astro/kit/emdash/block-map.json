@@ -16,10 +16,27 @@
         "markdown": true
       },
       {
-        "name": "content",
-        "type": "text",
+        "name": "blocks",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "heading",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          },
+          {
+            "name": "shape",
+            "type": "string",
+            "required": false
+          }
+        ]
       }
     ]
   },
@@ -29,15 +46,22 @@
     "pageFields": null,
     "fields": [
       {
-        "name": "title",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "description",
-        "type": "text",
+        "name": "items",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          }
+        ]
       }
     ]
   },
@@ -75,10 +99,22 @@
         "markdown": true
       },
       {
-        "name": "content",
-        "type": "text",
+        "name": "blocks",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          },
+          {
+            "name": "shape",
+            "type": "string",
+            "required": false
+          }
+        ]
       }
     ]
   },
@@ -93,15 +129,22 @@
         "required": false
       },
       {
-        "name": "question",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "answer",
-        "type": "text",
+        "name": "items",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "question",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "answer",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          }
+        ]
       }
     ]
   },
@@ -111,14 +154,21 @@
     "pageFields": null,
     "fields": [
       {
-        "name": "value",
-        "type": "string",
-        "required": true
-      },
-      {
-        "name": "label",
-        "type": "string",
-        "required": true
+        "name": "stats",
+        "type": "repeater",
+        "required": true,
+        "items": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true
+          }
+        ]
       }
     ]
   },
@@ -128,20 +178,27 @@
     "pageFields": null,
     "fields": [
       {
-        "name": "step",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "title",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "description",
-        "type": "text",
+        "name": "steps",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "step",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          }
+        ]
       }
     ]
   },
@@ -214,36 +271,62 @@
     "pageFields": null,
     "fields": [
       {
-        "name": "slot",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "media_path",
-        "type": "image",
-        "required": false
-      },
-      {
-        "name": "media_path_alt",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "title",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "description",
-        "type": "text",
+        "name": "images",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "slot",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "media_path",
+            "type": "image",
+            "required": false
+          },
+          {
+            "name": "media_path_alt",
+            "type": "string",
+            "required": false
+          }
+        ]
       },
       {
-        "name": "content",
-        "type": "text",
+        "name": "items",
+        "type": "repeater",
         "required": false,
-        "markdown": true
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          }
+        ]
+      },
+      {
+        "name": "blocks",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          },
+          {
+            "name": "shape",
+            "type": "string",
+            "required": false
+          }
+        ]
       },
       {
         "name": "disclaimer",
@@ -268,6 +351,14 @@
     "role": "hero",
     "blockType": null,
     "pageFields": [
+      "eyebrow",
+      "heading",
+      "subheadline",
+      "body",
+      "ctaText",
+      "ctaHref"
+    ],
+    "fields": [
       {
         "name": "eyebrow",
         "type": "text",
@@ -299,7 +390,6 @@
         "type": "string",
         "required": false
       }
-    ],
-    "fields": []
+    ]
   }
 ]

@@ -15,9 +15,13 @@
  * every seed blockTypes entry fires BLOCK_RENDERER_MISSING.
  *
  * Codes (each fires once per offending item):
- *   SEED_OPTION_NOT_STRING    select/multiSelect field whose validation.options
- *                             holds a non-string entry (emdash seed --validate
- *                             accepts {value,label} but writes break on it).
+ *   SEED_OPTION_NOT_STRING    select/multiSelect field whose options
+ *                             (validation.options, or the field-level options
+ *                             of a repeater sub-field) hold a non-string entry
+ *                             (emdash seed --validate accepts {value,label}
+ *                             but writes break on it). Repeater
+ *                             validation.subFields are descended with the same
+ *                             rule.
  *   SETUP_SEED_HAS_CONTENT    setup-mode seed that still carries a content,
  *                             redirects or menus key.
  *   BLOCK_RENDERER_MISSING    seed blockTypes slug with no matching key in the
@@ -43,7 +47,9 @@ export interface SeedIssue {
 export interface SchemaField {
   slug: string;
   type: string;
-  validation?: { options?: unknown };
+  /** Repeater sub-fields carry select options directly on the field. */
+  options?: unknown;
+  validation?: { options?: unknown; subFields?: SchemaField[] };
 }
 
 export interface EmDashSeedCollection {
@@ -77,28 +83,42 @@ export type SeedMode = "setup" | "fill";
 const SELECT_TYPES = new Set(["select", "multiSelect"]);
 const SETUP_ONLY_KEYS = ["content", "redirects", "menus"];
 
-export function checkSelectOptions(fields: readonly SchemaField[]): SeedIssue[] {
-  const issues: SeedIssue[] = [];
-  for (const field of fields) {
-    if (!SELECT_TYPES.has(field.type)) continue;
-    const options = field.validation?.options;
-    if (options === undefined) continue;
-    if (!Array.isArray(options)) {
+function checkOptions(slug: string, options: unknown, issues: SeedIssue[]): void {
+  if (options === undefined) return;
+  if (!Array.isArray(options)) {
+    issues.push({
+      code: "SEED_OPTION_NOT_STRING",
+      detail: "field " + slug + ": options must be an array of strings, got " + typeof options,
+    });
+    return;
+  }
+  for (const option of options) {
+    if (typeof option !== "string") {
       issues.push({
         code: "SEED_OPTION_NOT_STRING",
-        detail: "field " + field.slug + ": options must be an array of strings, got " + typeof options,
+        detail: "field " + slug + ": option must be a string, got " + JSON.stringify(option),
       });
-      continue;
-    }
-    for (const option of options) {
-      if (typeof option !== "string") {
-        issues.push({
-          code: "SEED_OPTION_NOT_STRING",
-          detail: "field " + field.slug + ": option must be a string, got " + JSON.stringify(option),
-        });
-      }
     }
   }
+}
+
+function checkFieldOptions(fields: readonly SchemaField[], prefix: string, issues: SeedIssue[]): void {
+  for (const field of fields) {
+    const slug = prefix + field.slug;
+    // EmDash stores collection-field options under validation.options but
+    // repeater sub-field options directly on the field; check both slots.
+    if (SELECT_TYPES.has(field.type)) {
+      checkOptions(slug, field.options, issues);
+      checkOptions(slug, field.validation?.options, issues);
+    }
+    const subFields = field.validation?.subFields;
+    if (Array.isArray(subFields)) checkFieldOptions(subFields, slug + ".", issues);
+  }
+}
+
+export function checkSelectOptions(fields: readonly SchemaField[]): SeedIssue[] {
+  const issues: SeedIssue[] = [];
+  checkFieldOptions(fields, "", issues);
   return issues;
 }
 

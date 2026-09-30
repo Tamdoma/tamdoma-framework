@@ -283,9 +283,28 @@
               "type": "text"
             },
             {
-              "slug": "content",
-              "label": "Content",
-              "type": "text"
+              "slug": "blocks",
+              "label": "Blocks",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "heading",
+                    "label": "Heading",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "content",
+                    "label": "Content",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "shape",
+                    "label": "Shape",
+                    "type": "string"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -337,14 +356,23 @@
               "type": "text"
             },
             {
-              "slug": "question",
-              "label": "Question",
-              "type": "string"
-            },
-            {
-              "slug": "answer",
-              "label": "Answer",
-              "type": "text"
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "question",
+                    "label": "Question",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "answer",
+                    "label": "Answer",
+                    "type": "text"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -359,34 +387,66 @@
           "version": 1,
           "fields": [
             {
-              "slug": "slot",
-              "label": "Slot",
-              "type": "string"
+              "slug": "images",
+              "label": "Images",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "slot",
+                    "label": "Slot",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "media_path",
+                    "label": "Image",
+                    "type": "image"
+                  },
+                  {
+                    "slug": "media_path_alt",
+                    "label": "Image alt text",
+                    "type": "string"
+                  }
+                ]
+              }
             },
             {
-              "slug": "media_path",
-              "label": "Image",
-              "type": "image"
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "title",
+                    "label": "Title",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "description",
+                    "label": "Description",
+                    "type": "text"
+                  }
+                ]
+              }
             },
             {
-              "slug": "media_path_alt",
-              "label": "Image alt text",
-              "type": "string"
-            },
-            {
-              "slug": "title",
-              "label": "Title",
-              "type": "string"
-            },
-            {
-              "slug": "description",
-              "label": "Description",
-              "type": "text"
-            },
-            {
-              "slug": "content",
-              "label": "Content",
-              "type": "text"
+              "slug": "blocks",
+              "label": "Blocks",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "content",
+                    "label": "Content",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "shape",
+                    "label": "Shape",
+                    "type": "string"
+                  }
+                ]
+              }
             },
             {
               "slug": "disclaimer",
@@ -493,23 +553,68 @@
               "_key": "bp-home-1",
               "heading": "Fixture prose heading",
               "body": "Fixture prose body.",
-              "content": "Fixture prose content."
+              "blocks": [
+                {
+                  "heading": "Fixture sub-block heading",
+                  "content": "Fixture prose content.",
+                  "shape": "paragraphs"
+                }
+              ]
+            },
+            {
+              "_type": "faq",
+              "_key": "faq-home-1",
+              "heading": "Fixture FAQ",
+              "items": [
+                {
+                  "question": "First fixture question?",
+                  "answer": "First fixture answer."
+                },
+                {
+                  "question": "Second fixture question?",
+                  "answer": "Second fixture answer."
+                }
+              ]
             },
             {
               "_type": "client_gallery",
               "_key": "cg-home-1",
-              "slot": "logo-grid",
-              "media_path": {
-                "$media": {
-                  "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
-                  "alt": "Fixture dice",
-                  "filename": "dice.png"
+              "images": [
+                {
+                  "slot": "logo",
+                  "media_path": {
+                    "$media": {
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                      "alt": "Fixture dice",
+                      "filename": "dice.png"
+                    }
+                  },
+                  "media_path_alt": "Fixture dice"
+                },
+                {
+                  "slot": "card",
+                  "media_path": {
+                    "$media": {
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                      "alt": "Fixture dice two",
+                      "filename": "dice-two.png"
+                    }
+                  },
+                  "media_path_alt": "Fixture dice two"
                 }
-              },
-              "media_path_alt": "Fixture dice",
-              "title": "Fixture clients",
-              "description": "Fixture client logos.",
-              "content": "Fixture client gallery content.",
+              ],
+              "items": [
+                {
+                  "title": "Fixture clients",
+                  "description": "Fixture client logos."
+                }
+              ],
+              "blocks": [
+                {
+                  "content": "Fixture client gallery content.",
+                  "shape": "cards"
+                }
+              ],
               "disclaimer": "Fixture disclaimer."
             }
           ]
@@ -531,7 +636,12 @@
               "_key": "bp-about-1",
               "heading": "About heading",
               "body": "About body.",
-              "content": "About content."
+              "blocks": [
+                {
+                  "content": "About content.",
+                  "shape": "paragraphs"
+                }
+              ]
             }
           ]
         }
@@ -550,8 +660,12 @@
               "_type": "faq",
               "_key": "faq-north-1",
               "heading": "North Town FAQ",
-              "question": "Does the fixture serve north town?",
-              "answer": "Yes, at /locations/north-town."
+              "items": [
+                {
+                  "question": "Does the fixture serve north town?",
+                  "answer": "Yes, at /locations/north-town."
+                }
+              ]
             }
           ]
         }
@@ -569,7 +683,12 @@
               "_key": "bp-south-1",
               "heading": "South Town heading",
               "body": "South Town body.",
-              "content": "South Town content."
+              "blocks": [
+                {
+                  "content": "South Town content.",
+                  "shape": "paragraphs"
+                }
+              ]
             }
           ]
         }
