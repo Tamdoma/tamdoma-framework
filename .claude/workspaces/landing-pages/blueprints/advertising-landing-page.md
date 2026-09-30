@@ -273,6 +273,8 @@ COMPLETED
 
 One advertising-landing-page walk is bound to one offer through the `offer_slug` binding. To build a landing package for a later offer, run `/admin-select-blueprint advertising-landing-page` again and answer the binding prompt with the new `offer_slug`, or enter directly with `bun .claude/workflow/scripts/enter-blueprint.ts advertising-landing-page --bind offer_slug=<slug>`.
 
+A bound offer joins the client site the hub record points at: development outputs are offer-scoped, and the deployment phases run in join mode per the join notes in each deployment phase below.
+
 ## Architecture
 
 Orchestrator-managed workflow. Manual phases collect or confirm inputs, skill phases generate artifacts, and internal validation gates enforce readiness before deployment and analytics apply.
@@ -697,7 +699,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 
 ### Development Group (Phases 4a-4c)
 
-Phase group with fork/join parallelism. Data extraction and page assembly are each prep/execution/finalize triples; component build runs parallel with data-extraction execution. All development sub-phases must use the shared execution-log convention at `/.claude/skills/_shared/subroutines/logging/execution-log.md`. Logs are written last and passed forward with each handoff.
+Phase group with fork/join parallelism. Data extraction and page assembly are each prep/execution/finalize triples; component build runs parallel with data-extraction execution. When `offer_slug` is bound, outputs are offer-scoped: Astro source under `src/offers/<slug>/` and static assets under `public/offers/<slug>/`. All development sub-phases must use the shared execution-log convention at `/.claude/skills/_shared/subroutines/logging/execution-log.md`. Logs are written last and passed forward with each handoff.
 
 #### Phase 4a: Development Data Extraction
 - **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
@@ -778,7 +780,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 2. Emit static route variants such as `/v/a`, `/v/b`, and `/v/c` when approved variants exist; root `/` may be omitted for an intentionally index-less package.
 3. Enforce the max-3-variant cap.
 4. Produce `variant-manifest.json` documenting route, variant identity, headline, CTA, and enough structure for pre-deploy validation to detect drift. The exact JSON schema is implementation-owned by `dev-build-astro`.
-5. Implement analytics hooks from `analytics-config.yaml` and `implementation-guide.md`.
+5. Implement analytics hooks from `analytics-config.yaml` and `implementation-guide.md`. When `offer_slug` is bound, place a per-offer privacy page when the offer's vendors or purposes differ from the shared one.
 6. Write the execution log using the shared execution-log convention and include the log path in the task output.
 
 ### Phase 5: Pre-Deploy Validation
@@ -817,10 +819,18 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - **Checkpoint:** Yes
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository.
 
-**Actions:**
+There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is bound and a recorded hub (repo, Worker, domain) verifies live; an unbound walk or a bound offer without a verifying hub runs create mode.
+
+**Actions (create mode):**
 1. Skill writes `wrangler.jsonc` with Workers static assets config only.
 2. Skill writes `.spec/workspaces/[workspace]/infrastructure/deploy.yaml`.
 3. Operator reviews the generated config, confirms required form env such as `FORM_ACCESS_KEY`, and pushes the repository to GitHub.
+
+**Actions (join mode):**
+1. Skill runs the hub check: the recorded repo, Worker, and domain must verify live.
+2. Skill runs the unchanged-output gate: it builds the candidate, compares every existing route's HTML (asset references normalized to content digests) and every loaded asset against the build at the recorded `live_commit_sha`, and only additions declared in the offer's `offers.yaml` entry may differ.
+3. Skill confirms the offer's form intake artifact `/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt` exists.
+4. Skill makes no `wrangler.jsonc` write and no hub-field writes to `deploy.yaml`. It records the candidate head sha and `prep_at`, then the operator pushes the merged repository to GitHub under the same push checkpoint as create mode.
 
 **Hard gate:** Operator confirms the repo push before deployment bring-up.
 
@@ -830,14 +840,20 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - **Checkpoint:** No
 - **Purpose:** Establish the Worker, wire Workers Builds, poll the first build, and verify `workers.dev`.
 
-**Actions:**
+**Actions (create mode):**
 1. Skill validates env, registry, deploy config, and Wrangler version.
 2. Skill runs `wrangler deploy` with explicit Cloudflare env.
 3. Skill connects the pushed GitHub repository to Workers Builds.
 4. Skill triggers and polls the first production build.
 5. Skill verifies the `workers.dev` preview URL.
 
-**Output:** `website_url` for Analytics Apply is the verified `workers.dev` URL.
+**Actions (join mode):**
+1. Skill makes no local deploy or trigger call. The push drives Builds on the existing Worker.
+2. Skill verifies the pushed branch head equals the candidate sha prep recorded (head-equality gate).
+3. Skill polls the Cloudflare deployments list for a deployment created after `prep_at` and records it.
+4. Skill runs full route checks: every declared new offer route plus every running route.
+
+**Output:** `website_url` for Analytics Apply is the verified `workers.dev` URL in create mode, the recorded hub domain in join mode.
 
 ### Phase 6-go-live: Deployment Go-Live
 - **Skill:** dev-cf-workers-deploy
@@ -845,10 +861,15 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - **Checkpoint:** No
 - **Purpose:** Operator-invoked custom-domain cutover after the config-sync durability model is settled.
 
-**Actions:**
+**Actions (create mode):**
 1. Skill previews DNS and custom-domain actions.
 2. Operator confirms cutover intent.
 3. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host.
+
+**Actions (join mode):**
+1. Skill makes no DNS, certificate, custom-domain, or redirect calls. The hub domain and Worker already serve.
+2. Skill checks every declared new offer route plus every running offer route.
+3. Skill writes `go_live.completed_at` only on a full route-check pass.
 
 **Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
 
@@ -1295,9 +1316,10 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 - **Analytics:** GTM, GA4, optional Clarity via analytics config
 
 ### Pages Required
-1. **Landing Page** (served by declared static route variants; root `/` is optional)
-2. **Disclaimer** (`/disclaimer`)
-3. **Privacy Policy** (`/privacy`)
+1. **Landing Page** (served by declared static route variants; root `/` is optional). When `offer_slug` is bound the offer routes are `/<slug>` plus its variants at `/<slug>/v/<variant>`.
+2. **Disclaimer** (`/disclaimer`; per offer `/<slug>/disclaimer`)
+3. **Privacy Policy** (`/privacy`). Per offer when its vendors or purposes differ from the shared one.
+4. **Thank You** (form confirmation target; per offer `/<slug>/thank-you`)
 
 ### A/B Variant Requirements
 - Copy execution may produce up to 3 route variants.
@@ -1309,7 +1331,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ### Form Requirements
 - All forms submit through the configured form provider, wired via the shared `forms/formspark` subroutine (provider rules live in `.claude/skills/_shared/libraries/formspark/INDEX.md`).
 - Every provider-backed form is declared in `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml` (`forms-config-v1`) with `source_ref` resolving to the operator intake artifact (`form-access-key.txt`).
-- `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration.
+- `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration. When `offer_slug` is bound, the provider key's env name is declared in `forms.yaml` as `key_env` and the key itself comes from the offer's intake artifact `/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt`.
 - Field names and user-facing labels are documented in `field-mapping.md`.
 - Form validation, confirmation, and error states must be implemented before deployment.
 
