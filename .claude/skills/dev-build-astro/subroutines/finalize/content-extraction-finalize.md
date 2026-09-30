@@ -29,6 +29,9 @@ inputs:
     - key: team_data_path
       type: path
       description: "Structured team JSON"
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). When present, all writes resolve under src/offers/<slug>/data/ and public/offers/<slug>/; when absent, paths are unchanged."
 outputs:
   - key: log_path
     type: path
@@ -55,8 +58,20 @@ Invoke after all `dev-extract-batch` workers have completed. The manifest should
 | `media_manifest_mode` | enum | No | `auto` (default), `require`, or `skip` |
 | `media_path` | path | No | User photos directory |
 | `team_data_path` | path | No | Structured team JSON |
+| `offer_slug` | string | No | Bound offer slug (join mode). When present, all writes resolve under `src/offers/<slug>/data/` and `public/offers/<slug>/`. |
 
 ## Process
+
+### Offer-Scoped Writes
+
+When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and the offer public root is `public/offers/<slug>/`. Every write below resolves under those roots:
+
+- Step 2 executes `phases/media-asset-integration` with `offer_slug` forwarded, so its writes follow the bound scoping in that subroutine.
+- Step 3 writes `src/offers/<slug>/data/team-directory.json` and maps providers to location data files under `src/offers/<slug>/data/locations/`. `src/data/shared/team-directory.json` stays read-only.
+- Step 4.1 searches `src/offers/<slug>/data/` for the page data file, using the same ordered candidates (`pages/<slug>.json`, `<page_type>s/<slug>.json`, `<page_type>/<slug>.json`) with `homepage` still aliasing to `home`.
+- Brand delivery inside the media call (media-asset-integration Step 1C) writes nothing shared: offer-specific brand variants land under `public/offers/<slug>/images/brand/`, and bytes under `public/images/` are read-only inputs (shared assets already deployed).
+
+When `offer_slug` is absent, every path below resolves exactly as written.
 
 ### Step 1: Verify Batch Completion
 
@@ -148,4 +163,5 @@ After finalize completes, `src/data/` is fully populated:
 - [ ] Per-service/per-location data files updated atomically
 - [ ] Content coverage verified across all pages
 - [ ] Per-page-type hero field gate applied to every `status: complete` page (§G table; `HERO_REQUIRED_ABSENT` / `SECTION_FIELD_EMPTY` halts)
+- [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, brand delivery wrote only under `public/offers/<slug>/`, and `src/data/shared/` plus `public/images/` are byte-identical before and after the run
 - [ ] Log written, return is `DONE\nLog: [path]`

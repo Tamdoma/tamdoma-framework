@@ -56,6 +56,16 @@ const DOC_CONTRACTS: Record<string, string[]> = {
     'offer_slug',
     'per-offer',
   ],
+  'subroutines/finalize/content-extraction-finalize.md': [
+    'offer_slug',
+    'src/offers/<slug>/data/',
+    'public/offers/<slug>/',
+  ],
+  'subroutines/phases/media-asset-integration.md': [
+    'offer_slug',
+    'src/offers/<slug>/data/',
+    'public/offers/<slug>/',
+  ],
 };
 
 interface OfferLeg {
@@ -69,6 +79,7 @@ interface Fixture {
   seeds?: Record<string, string>;
   offers?: OfferLeg[];
   unbound?: boolean;
+  media?: boolean;
 }
 
 function assert(condition: boolean, message: string): void {
@@ -123,7 +134,7 @@ function sameSnapshot(a: Map<string, string>, b: Map<string, string>): boolean {
  * Minimal executable model of the documented chain for one run.
  * slug === null is the unbound leg; every path then matches the unbound docs.
  */
-function runChain(projectRoot: string, workspaceRoot: string, slug: string | null): void {
+function runChain(projectRoot: string, workspaceRoot: string, slug: string | null, media: boolean): void {
   const scoped = slug !== null;
   const project = slug ?? 'site';
   // prep/shared-data-prepass outputs (single-writer)
@@ -136,6 +147,11 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
   const pagesDir = scoped ? dataDir : 'src/data';
   const pageFile = scoped ? 'landing' : 'home';
   plant(projectRoot, `${pagesDir}/pages/${pageFile}.json`, JSON.stringify({ sections: {} }));
+  if (media && scoped) {
+    // The offer's own home.json written by extraction; the hub file of the same
+    // name under src/data/ must stay untouched by the media step below.
+    plant(projectRoot, `${dataDir}/pages/home.json`, JSON.stringify({ sections: {} }));
+  }
   // phases/component-build output
   const componentPath = scoped
     ? `src/offers/${slug}/components/sections/SectionHero.astro`
@@ -178,6 +194,33 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
         '',
       ].join('\n')
     );
+  }
+  // finalize/content-extraction-finalize -> phases/media-asset-integration.
+  // Manifest seeded at project/media-manifest.json; bound runs resolve data
+  // files under the offer data root and copy assets under the offer public
+  // root, leaving src/data/ and public/images/ untouched.
+  const mediaManifestPath = join(projectRoot, 'media-manifest.json');
+  if (media && existsSync(mediaManifestPath)) {
+    const mm = JSON.parse(readFileSync(mediaManifestPath, 'utf8')) as {
+      pages?: Record<string, { hero?: string; gallery?: string[] }>;
+    };
+    const publicRoot = scoped ? `public/offers/${slug}` : 'public';
+    const urlPrefix = scoped ? `/offers/${slug}` : '';
+    for (const [key, entry] of Object.entries(mm.pages ?? {})) {
+      const [family, entrySlug] = key.split('/');
+      const rel = `${scoped ? `src/offers/${slug}/data` : 'src/data'}/${family}/${entrySlug}.json`;
+      const data = JSON.parse(readFileSync(join(projectRoot, rel), 'utf8')) as Record<string, unknown>;
+      const heroField = family === 'pages' ? 'backgroundImage' : 'heroImage';
+      if (entry.hero) data[heroField] = `${urlPrefix}${entry.hero}`;
+      data.galleryImages = (entry.gallery ?? []).map((p) => `${urlPrefix}${p}`);
+      plant(projectRoot, rel, JSON.stringify(data));
+      for (const p of [entry.hero, ...(entry.gallery ?? [])].filter((v): v is string => Boolean(v))) {
+        plant(projectRoot, `${publicRoot}${p}`, `photo-bytes:${p}`);
+      }
+    }
+    // Step 1C brand copy: bound runs write only under the offer public root;
+    // shared brand bytes under public/images/brand/ are read-only.
+    plant(projectRoot, `${publicRoot}/images/brand/logo.svg`, 'brand-bytes');
   }
   // prep/compute-content-batch-assignments outputs
   const ctxDir = join(workspaceRoot, 'context', 'development', project);
@@ -262,7 +305,7 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
     });
     assert(result.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(result)}`);
 
-    runChain(projectRoot, workspaceRoot, leg.slug);
+    runChain(projectRoot, workspaceRoot, leg.slug, fixture.media === true);
 
     const projectChanged = changedPaths(projectBefore, snapshot(projectRoot));
     const outside = projectChanged.filter(
@@ -326,6 +369,40 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
       );
     }
     assert(!existsSync(join(projectRoot, 'manifest.yaml')), `${name}: ${leg.slug} manifest.yaml must not land at project root`);
+
+    if (fixture.media) {
+      // Colliding key: manifest "pages/home" must update the offer file only.
+      const offerPage = JSON.parse(
+        readFileSync(join(projectRoot, 'src', 'offers', leg.slug, 'data', 'pages', 'home.json'), 'utf8')
+      ) as Record<string, unknown>;
+      assert(
+        offerPage.backgroundImage === `/offers/${leg.slug}/images/home-hero.webp`,
+        `${name}: ${leg.slug} offer home.json missing offer-scoped backgroundImage`
+      );
+      assert(
+        JSON.stringify(offerPage.galleryImages) === JSON.stringify([`/offers/${leg.slug}/images/home-gallery.webp`]),
+        `${name}: ${leg.slug} offer home.json missing offer-scoped galleryImages`
+      );
+      for (const rel of [
+        `public/offers/${leg.slug}/images/home-hero.webp`,
+        `public/offers/${leg.slug}/images/home-gallery.webp`,
+        `public/offers/${leg.slug}/images/brand/logo.svg`,
+      ]) {
+        assert(existsSync(join(projectRoot, rel)), `${name}: ${leg.slug} missing ${rel}`);
+      }
+      // Named byte-identical asserts for criterion 3 (the outside-filter above
+      // covers every other path): hub data file and shared brand asset.
+      const seed = fixture.seeds ?? {};
+      for (const rel of ['src/data/pages/home.json', 'public/images/brand/logo.svg']) {
+        const seeded = seed[`project/${rel}`];
+        if (seeded !== undefined) {
+          assert(
+            readFileSync(join(projectRoot, rel), 'utf8') === seeded,
+            `${name}: ${leg.slug} modified shared file ${rel}`
+          );
+        }
+      }
+    }
   }
 
   if ((fixture.offers ?? []).length > 1) {
@@ -339,7 +416,7 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
   }
 
   if (fixture.unbound) {
-    runChain(projectRoot, workspaceRoot, null);
+    runChain(projectRoot, workspaceRoot, null, fixture.media === true);
     for (const rel of [
       'src/data/shared/navigation.json',
       'src/data/shared/site-chrome.json',

@@ -23,6 +23,9 @@ inputs:
     - key: design_system_path
       type: path
       description: "Path to design system directory (contains tokens.yaml). Used for photo treatment token precedence. Its recorded logo path overrides the brand-assets lane."
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). When present, data files resolve under src/offers/<slug>/data/ and photo/brand outputs land under public/offers/<slug>/; when absent, paths are unchanged."
 outputs:
   - key: service_data_files
     type: array
@@ -57,8 +60,21 @@ Invoke during content extraction or as a standalone subroutine dispatch. Control
 | `component_library_path` | string | No | Path to component library directory (contains `_component-map.json`). Required for Step 0.5 image variant selection. Inherited from the parent dev-build-astro handoff. |
 | `media_path` | string | No | Path to user-provided photos directory. Used by Step 0.5 to determine which sections get image variants. Inherited from the parent dev-build-astro handoff. |
 | `design_system_path` | string | No | Path to design system directory (contains `tokens.yaml`). Used by Step 3C for photo treatment token precedence. Its recorded logo path overrides the brand-assets lane in Step 1C. Inherited from the parent dev-build-astro handoff. |
+| `offer_slug` | string | No | Bound offer slug (join mode). When present, data files resolve under `src/offers/<slug>/data/` and photo/brand outputs land under `public/offers/<slug>/`. |
 
 ## Process
+
+### Offer-Scoped Outputs
+
+When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and the offer public root is `public/offers/<slug>/`. Consequences for the steps below:
+
+- Every data-file resolution that would be `src/data/<family>/<slug>` resolves to `src/offers/<slug>/data/<family>/<slug>` instead. A manifest key that collides with a hub file of the same name updates the offer file only; the hub file stays byte-identical.
+- Manifest `hero`, `gallery`, and `src` values are recorded in offer data files prefixed with `/offers/<slug>` (for example `/images/x.webp` becomes `/offers/<slug>/images/x.webp`), and the corresponding bytes are copied under `public/offers/<slug>/`.
+- Step 6 asset existence checks resolve under `public/offers/<slug>/`.
+- Step 1C delivers offer-specific brand variants to `public/offers/<slug>/images/brand/` only. Bytes under `public/images/` are read-only inputs (shared brand assets already deployed).
+- `src/data/` and `public/images/` are byte-identical before and after the run; read them as inputs, never write them.
+
+When `offer_slug` is absent, every path resolves exactly as written.
 
 ### Step 0.5: Image Variant Selection (when `_component-map.json` has image variants)
 
@@ -318,6 +334,7 @@ Status: [PASS / FAIL]
 - [ ] General page data files have `galleryImages` and hero/background image fields where `manifest.pages` had entries
 - [ ] Existing manifests without `pages` remain valid
 - [ ] Validation report emitted with accurate counts
+- [ ] When `offer_slug` is bound, data-file matches land under `src/offers/<slug>/data/`, photo and brand bytes land under `public/offers/<slug>/`, and `src/data/` plus `public/images/` are byte-identical before and after the run
 
 ## Schema Reference
 
