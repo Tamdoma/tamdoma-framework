@@ -229,6 +229,10 @@ function assertOfferImportWiringDocs(): void {
   expect(preflight.includes('--offer-slug'), 'preflight serializer must pass --offer-slug').toBe(true);
   expect(preflight.includes('--before-export'), 'preflight serializer must pass --before-export').toBe(true);
   expect(preflight.includes('import_path'), 'preflight must define import_path output').toBe(true);
+  expect(preflight.includes('prepare-offer-import.js'), 'preflight must run prepare-offer-import.js').toBe(true);
+  expect(preflight.includes('--deliverable-dir'), 'preflight prepare must pass --deliverable-dir').toBe(true);
+  expect(preflight.includes('--integrations'), 'preflight prepare must pass --integrations').toBe(true);
+  expect(preflight.includes('plan_backup_path'), 'preflight must define plan_backup_path output').toBe(true);
   expect(!preflight.includes('already holds gtm-container-import.json'), 'preflight must drop the already-holds import precondition').toBe(true);
   const verifyPath = '.claude/skills/arch-create-analytics-config/subroutines/apply/offer-import-verify.md';
   const verifyDoc = readText(verifyPath);
@@ -249,6 +253,8 @@ function assertOfferImportWiringDocs(): void {
   expect(phase6a.includes('--offer-slug'), 'blueprint Phase 6a must carry --offer-slug').toBe(true);
   expect(phase6a.includes('--before-export'), 'blueprint Phase 6a must carry --before-export').toBe(true);
   expect(phase6a.includes('gtm-container-import.json'), 'blueprint Phase 6a must list the import output').toBe(true);
+  expect(phase6a.includes('prepare-offer-import.js'), 'blueprint Phase 6a must reference the prepare run').toBe(true);
+  expect(phase6a.includes('gtm-desired-state.plan.json'), 'blueprint Phase 6a must list the plan backup output').toBe(true);
   const phase6cStart = blueprint.indexOf('#### Phase 6c');
   expect(phase6cStart >= 0, 'landing blueprint must define Phase 6c').toBe(true);
   const phase6c = blueprint.slice(phase6cStart);
@@ -257,6 +263,7 @@ function assertOfferImportWiringDocs(): void {
   expect(phase6c.includes('offer-tracking/'), 'blueprint Phase 6c must list the offer-tracking outputs').toBe(true);
   const skill = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
   expect(skill.includes('import_path'), 'SKILL.md preflight row must gain import_path').toBe(true);
+  expect(skill.includes('plan_backup_path'), 'SKILL.md preflight row must gain plan_backup_path').toBe(true);
   expect(skill.includes('tracking_path'), 'SKILL.md verify row must gain tracking_path').toBe(true);
 }
 

@@ -886,7 +886,7 @@ There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is
 
 ### Analytics Apply Group (Phases 6a-6c)
 
-These three phases are a continuous post-build handoff. Preflight records the offer-import branch, collects the before-export, and serializes the offer import; execute runs the operator Merge import checkpoint and collects the preview screenshot and after-export; verify runs the offer-import-verify gate over that evidence, then runs the live tracking check.
+These three phases are a continuous post-build handoff. Preflight records the offer-import branch, collects the before-export, prepares the plan import inputs, and serializes the offer import; execute runs the operator Merge import checkpoint and collects the preview screenshot and after-export; verify runs the offer-import-verify gate over that evidence, then runs the live tracking check.
 
 #### Phase 6a: Analytics Apply Preflight
 - **Skill:** arch-create-analytics-config
@@ -894,7 +894,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - **Route:** `offer-import-preflight`
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Record the offer-import branch decision, collect the operator-saved before-export of the shared container, and serialize the offer import against that before-export.
+- **Purpose:** Record the offer-import branch decision, collect the operator-saved before-export of the shared container, prepare the plan import inputs, and serialize the offer import against that before-export.
 
 **Input:**
 - `offer_slug` from project context
@@ -904,13 +904,15 @@ These three phases are a continuous post-build handoff. Preflight records the of
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json` (`decision: "offer-import"`)
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-before.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.plan.json`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
 
 **Actions:**
 1. Write the branch artifact with `decision: "offer-import"` and the bound `offer_slug`.
 2. Checkpoint: the operator exports the shared container and saves it as `gtm-export-before.json`.
 3. Confirm the before-export exists and parses as JSON.
-4. Run the serializer (`node scripts/serialize-gtm-import.js --desired-state {deliverable_dir}/gtm-desired-state.json --output {deliverable_dir}/gtm-container-import.json --offer-slug {offer_slug} --before-export {deliverable_dir}/gtm-export-before.json`) to write `gtm-container-import.json` against the before-export.
+4. Run the preparation (`node scripts/prepare-offer-import.js --deliverable-dir {deliverable_dir} --offer-slug {offer_slug} --integrations /.spec/shared/business/integrations/google-analytics.yaml`) to back up the plan output to `gtm-desired-state.plan.json` and write the prepared `gtm-desired-state.json` in place.
+5. Run the serializer (`node scripts/serialize-gtm-import.js --desired-state {deliverable_dir}/gtm-desired-state.json --output {deliverable_dir}/gtm-container-import.json --offer-slug {offer_slug} --before-export {deliverable_dir}/gtm-export-before.json`) to write `gtm-container-import.json` against the before-export from the prepared state.
 
 #### Phase 6b: Analytics Apply Execute
 - **Skill:** arch-create-analytics-config

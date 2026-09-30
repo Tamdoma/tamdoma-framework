@@ -4,7 +4,8 @@ parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
   Records the offer-import branch decision, collects the operator-saved
-  before-export of the shared container, and serializes the offer import.
+  before-export of the shared container, prepares the plan import inputs,
+  and serializes the offer import.
 inputs:
   required:
     - key: deliverable_dir
@@ -24,6 +25,9 @@ outputs:
   - key: before_export_path
     type: string
     description: "Path to the operator-saved gtm-export-before.json"
+  - key: plan_backup_path
+    type: string
+    description: "Path to gtm-desired-state.plan.json (original plan output backup)"
   - key: import_path
     type: string
     description: "Path to the serialized gtm-container-import.json"
@@ -34,8 +38,8 @@ outputs:
 ## Purpose
 
 Records the `offer-import` branch decision for a landing offer, collects the
-operator-saved before-export of the shared container, and serializes the offer
-import against that before-export. Everything on this route
+operator-saved before-export of the shared container, prepares the plan import
+inputs, and serializes the offer import against that before-export. Everything on this route
 happens through files and operator checkpoints: no `outputs.json` is written
 here, and nothing produced here satisfies the apply-elected shape of the
 `analytics-apply-output` gate.
@@ -114,15 +118,34 @@ IF parse fails:
 Log: "Before-export collected: {before_export_path}"
 ```
 
-### Step 4: Serialize the Offer Import
+### Step 4: Prepare the Offer Import Inputs
+
+```
+Run: node scripts/prepare-offer-import.js --deliverable-dir {deliverable_dir} --offer-slug {offer_slug} --integrations /.spec/shared/business/integrations/google-analytics.yaml
+```
+
+The preparation backs up the plan output to `gtm-desired-state.plan.json` only
+if absent, then writes the prepared `gtm-desired-state.json` in place with
+`measurement_id` and `_metadata.import_requirements`. It halts
+`OFFER_IMPORT_MISSING_MEASUREMENT`, `OFFER_IMPORT_MISSING_PUBLIC_ID`, or
+`OFFER_IMPORT_MISSING_CLARITY` (naming the `--clarity-project-id` operator action).
+
+```
+plan_backup_path = "{deliverable_dir}/gtm-desired-state.plan.json"
+IF prepare exit status != 0:
+  HALT: OFFER_IMPORT_PREPARE_FAILED: {prepare findings}; fix the inputs, then re-run this subroutine
+Log: "Offer import inputs prepared: {deliverable_dir}/gtm-desired-state.json (backup {plan_backup_path})"
+```
+
+### Step 5: Serialize the Offer Import
 
 ```
 Run: node scripts/serialize-gtm-import.js --desired-state {deliverable_dir}/gtm-desired-state.json --output {deliverable_dir}/gtm-container-import.json --offer-slug {offer_slug} --before-export {deliverable_dir}/gtm-export-before.json
 ```
 
-The serializer allocates per-kind IDs after the before-export max, drops
-unchanged shared resources, and resolves offer references against the emitted
-set plus retained before-export shared resources.
+The serializer reads the prepared state, allocates per-kind IDs after the
+before-export max, drops unchanged shared resources, and resolves offer
+references against the emitted set plus retained before-export shared resources.
 
 ```
 import_path = "{deliverable_dir}/gtm-container-import.json"
@@ -137,4 +160,5 @@ Log: "Offer import serialized: {import_path}"
 |-------|------|-------------|
 | `branch_artifact_path` | path | Path to `analytics-apply-branch.json` (decision `offer-import`) |
 | `before_export_path` | path | Path to `gtm-export-before.json` |
+| `plan_backup_path` | path | Path to `gtm-desired-state.plan.json` |
 | `import_path` | path | Path to `gtm-container-import.json` |

@@ -1117,6 +1117,20 @@ function assertRulesSourceParity() {
   return 0;
 }
 
+function verifyPrepareSelfTest() {
+  const result = spawnSync(process.execPath, [
+    path.join(__dirname, 'prepare-offer-import.js'),
+    '--self-test'
+  ], { encoding: 'utf8' });
+  if (result.status !== 0) {
+    console.error('prepare-offer-import self-test failed');
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    return 1;
+  }
+  return 0;
+}
+
 function selfTest() {
   const cases = [
     ['structural-pass', 0],
@@ -1148,7 +1162,7 @@ function selfTest() {
     console.error('real-export fixture must validate against schema gates');
     return 1;
   }
-  if (verifySerializerFixtures() !== 0 || verifyOfferImportSerializerFixtures() !== 0 || verifyOfferImportGateFixtures() !== 0 || assertRulesSourceParity() !== 0) return 1;
+  if (verifySerializerFixtures() !== 0 || verifyOfferImportSerializerFixtures() !== 0 || verifyOfferImportGateFixtures() !== 0 || verifyPrepareSelfTest() !== 0 || assertRulesSourceParity() !== 0) return 1;
   console.log('[PASS] GTM import structural and fidelity fixtures verified');
   return 0;
 }
