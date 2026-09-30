@@ -1650,6 +1650,7 @@ export type BringUpDependencies = {
   createCfRestClient?: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
   commitExactFiles?: typeof commitExactFiles;
   pushProductionBranch?: typeof pushProductionBranch;
+  resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
 };
 
@@ -1903,7 +1904,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   }
   const remote: TransportRemote = dryRun
     ? { mode: "configured", name: "origin" }
-    : await resolveTransportRemote({
+    : await (deps.resolveTransportRemote ?? resolveTransportRemote)({
       account,
       owner: config.repo.owner,
       name: config.repo.name,
