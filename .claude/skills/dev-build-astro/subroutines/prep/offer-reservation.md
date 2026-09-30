@@ -63,13 +63,13 @@ Run `scripts/reserve-offer.ts` once with the inputs above. The script:
 
 1. Builds the offer entry:
    - `folders`: `src/offers/<slug>/` and `public/offers/<slug>/`
-   - `routes`: `/<slug>`, `/<slug>/v/<variant>` per variant, `/<slug>/disclaimer`, `/<slug>/thank-you`
+   - `routes`: `/<slug>`, `/<slug>/v/<variant>` per variant, `/<slug>/disclaimer`, `/<slug>/thank-you`, `/<slug>/privacy`
    - `sitemap_urls`: all of the above except `/<slug>/thank-you`
    - `form_entries`: `[<slug>-lead]` placeholder; `finalize/forms-declaration` replaces it with the form keys it writes
    - `forms_key_env`: `formsKeyEnvFor(slug)` — `FORM_ACCESS_KEY_<SLUG>`, slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.
    - `forms_source_ref`: `form_intake_path`
 2. Refuses when the slug, any folder, or any route is already reserved by another offer's entry in `offers.yaml`.
-3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` (built-site collision).
+3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` (built-site collision). A route resolves when `<route>.<ext>` or `<route>/index.<ext>` exists for `astro`, `md`, `mdx`, `ts`, `js`, `mts`, `mjs`, or `cjs`, covering both page files and endpoint sources.
 4. On success, appends the entry to `offers.yaml` at `/.spec/workspaces/<workspace>/deliverables/development/offers.yaml`, creating the file and directory when absent.
 
 ## Collision Halts
@@ -78,7 +78,7 @@ Every refusal names the colliding value and its owner, and leaves `offers.yaml` 
 
 - `HALT: OFFER_SLUG_COLLISION` — slug already reserved by another offer.
 - `HALT: OFFER_FOLDER_COLLISION` — a reserved folder is already claimed by another offer or already exists in the project (e.g. `src/offers/<slug>/`, `public/offers/<slug>/`).
-- `HALT: OFFER_ROUTE_COLLISION` — a reserved route is already claimed by another offer or already resolves to a page under `src/pages/`.
+- `HALT: OFFER_ROUTE_COLLISION` — a reserved route is already claimed by another offer or already resolves to a page or endpoint source under `src/pages/`.
 
 ## Output
 
@@ -90,8 +90,8 @@ offers:
   - slug: offer-b
     reserved_at: "2026-10-01T09:00:00Z"
     folders: [src/offers/offer-b/, public/offers/offer-b/]
-    routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you]
-    sitemap_urls: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer]
+    routes: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/thank-you, /offer-b/privacy]
+    sitemap_urls: [/offer-b, /offer-b/v/a, /offer-b/v/b, /offer-b/disclaimer, /offer-b/privacy]
     form_entries: [offer-b-lead]
     forms_key_env: FORM_ACCESS_KEY_OFFER_B
     forms_source_ref: /.spec/shared/business/integrations/offers/offer-b/form-access-key.txt

@@ -1,0 +1,21 @@
+{
+  "input": {
+    "slug": "offer-b",
+    "variants": [
+      "a"
+    ],
+    "intakePath": "/.spec/shared/business/integrations/offers/offer-b/form-access-key.txt",
+    "reservedAt": "2026-10-01T09:00:00Z"
+  },
+  "seeds": {
+    "project/src/pages/index.astro": "---\n---\n<html>home</html>\n",
+    "project/src/pages/offer-b.ts": "export const prerender = true;\nexport function GET() {\n  return new Response('ok');\n}\n"
+  },
+  "expect": {
+    "ok": false,
+    "kind": "route",
+    "value": "/offer-b",
+    "owner": "built-site",
+    "messageIncludes": "OFFER_ROUTE_COLLISION"
+  }
+}

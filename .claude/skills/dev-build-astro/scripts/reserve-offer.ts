@@ -75,23 +75,23 @@ function buildEntry(input: ReserveOfferInput): OfferEntry {
     slug,
     reserved_at: input.reservedAt ?? new Date().toISOString(),
     folders: [`src/offers/${slug}/`, `public/offers/${slug}/`],
-    routes: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/thank-you`],
-    sitemap_urls: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`],
+    routes: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/thank-you`, `/${slug}/privacy`],
+    sitemap_urls: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/privacy`],
     form_entries: [`${slug}-lead`],
     forms_key_env: formsKeyEnvFor(slug),
     forms_source_ref: input.intakePath,
   };
 }
 
+/** Extensions Astro file-based routing routes under src/pages: page and endpoint source forms. */
+const ROUTED_EXTENSIONS = ['astro', 'md', 'mdx', 'ts', 'js', 'mts', 'mjs', 'cjs'];
+
 /** True when route already resolves to a page in the built site (src/pages file or directory route). */
 function routeInBuiltSite(projectRoot: string, route: string): boolean {
   const rel = route.replace(/^\/+/, '').replace(/\/+$/, '');
   const pagesDir = join(projectRoot, 'src', 'pages');
-  return (
-    existsSync(join(pagesDir, `${rel}.astro`)) ||
-    existsSync(join(pagesDir, `${rel}.md`)) ||
-    existsSync(join(pagesDir, rel, 'index.astro')) ||
-    existsSync(join(pagesDir, rel, 'index.md'))
+  return ROUTED_EXTENSIONS.some(
+    (ext) => existsSync(join(pagesDir, `${rel}.${ext}`)) || existsSync(join(pagesDir, rel, `index.${ext}`))
   );
 }
 
