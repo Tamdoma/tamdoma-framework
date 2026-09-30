@@ -20,7 +20,8 @@
     "@astrojs/cloudflare": "14.3.3",
     "@astrojs/react": "7.0.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "marked": "17.0.6"
   },
   "devDependencies": {
     "wrangler": "4.143.1"

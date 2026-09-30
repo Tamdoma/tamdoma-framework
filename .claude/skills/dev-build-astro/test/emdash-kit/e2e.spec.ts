@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
@@ -27,9 +27,16 @@ bunGlobal.Bun ??= {
 
 const HERE = __dirname;
 const SITE = path.join(HERE, "site");
-const entryIds = JSON.parse(
-  readFileSync(path.join(SITE, "src/emdash/entry-ids.json"), "utf8"),
-) as { home: string; site: string; offers: Record<string, string> };
+const ENTRY_IDS_PATH = path.join(SITE, "src/emdash/entry-ids.json");
+// The committed bytes hold placeholders; seed-apply gives slugged entries
+// fresh persisted ULIDs, so beforeAll rewrites this file with the recorded
+// IDs and afterAll restores these exact bytes.
+const COMMITTED_ENTRY_IDS = readFileSync(ENTRY_IDS_PATH);
+const committedEntryIds = JSON.parse(COMMITTED_ENTRY_IDS.toString("utf8")) as {
+  home: string;
+  site: string;
+  offers: Record<string, string>;
+};
 const securityHeaders = JSON.parse(
   readFileSync(path.join(SITE, "src/emdash/security-headers.json"), "utf8"),
 ) as Record<string, string>;
@@ -50,6 +57,8 @@ const COLLECTION_SITEMAP_404S = [
 let token = "";
 let server: { origin: string; stop: () => Promise<void> } | undefined;
 let wranglerHashBefore = "";
+// Persisted IDs recorded after the seed fill, for the entry-ids assertions.
+let recordedEntryIds: { home: string; site: string; offers: Record<string, string> } | undefined;
 
 const authHeaders = () => ({
   Authorization: `Bearer ${token}`,
@@ -108,6 +117,10 @@ async function sitemapLocs(origin: string): Promise<string[]> {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
 }
 
+async function sitemapPaths(origin: string): Promise<string[]> {
+  return (await sitemapLocs(origin)).map((loc) => new URL(loc).pathname);
+}
+
 async function contentGet(collection: string, id: string): Promise<{ id: string }> {
   const res = await fetch(`${originOf()}/_emdash/api/content/${collection}/${id}`, {
     headers: authHeaders(),
@@ -117,6 +130,41 @@ async function contentGet(collection: string, id: string): Promise<{ id: string 
     throw new Error(`GET ${collection}/${id} -> ${res.status}`);
   }
   return { id: body.data.item.id };
+}
+
+async function seoPut(collection: string, id: string, seo: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`${originOf()}/_emdash/api/content/${collection}/${id}`, {
+    method: "PUT",
+    headers: authHeaders(),
+    body: JSON.stringify({ seo }),
+  });
+  expect(res.status).toBe(200);
+}
+
+async function createPost(slug: string, seo?: Record<string, unknown>): Promise<string> {
+  const res = await fetch(`${originOf()}/_emdash/api/content/blog`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({
+      data: { title: "E2E " + slug, excerpt: "e2e" },
+      slug,
+      ...(seo === undefined ? {} : { seo }),
+    }),
+  });
+  const body = (await res.json()) as { data?: { item?: { id?: string } } };
+  expect(res.status).toBe(201);
+  const id = body.data?.item?.id;
+  expect(typeof id).toBe("string");
+  return id!;
+}
+
+async function publishEntry(collection: string, id: string): Promise<void> {
+  const res = await fetch(`${originOf()}/_emdash/api/content/${collection}/${id}/publish`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
 }
 
 if (!underBun) {
@@ -138,7 +186,8 @@ if (!underBun) {
         port: await freePort(),
         localId: "e2e-kit-1",
       });
-      // Server up = the origin answers at all; "/" 500s until setup is filled.
+      // Server up = the origin answers at all; "/" 500s until setup is
+      // filled and the recorded entry IDs land in entry-ids.json.
       await pollUntil(`${server.origin}/`, () => true);
       const bypass = await fetch(`${server.origin}/_emdash/api/setup/dev-bypass?token=1`);
       const body = (await bypass.json()) as { data?: { token?: string } };
@@ -146,6 +195,33 @@ if (!underBun) {
         throw new Error(`dev-bypass fill failed: HTTP ${bypass.status}`);
       }
       token = body.data.token;
+
+      // Record the persisted IDs: slugged seed entries get fresh ULIDs, so
+      // the committed placeholders are replaced with what the API reports.
+      const [homeItem, offerItem, siteItem] = await Promise.all([
+        contentGet("pages", "home"),
+        contentGet("spring_sale", "spring-sale"),
+        contentGet("site", "site:main"),
+      ]);
+      recordedEntryIds = {
+        home: homeItem.id,
+        site: siteItem.id,
+        offers: { spring_sale: offerItem.id },
+      };
+      writeFileSync(ENTRY_IDS_PATH, JSON.stringify(recordedEntryIds, null, 2) + "\n");
+
+      // Restart on the SAME localId so the seeded local D1 carries over
+      // (stable D1), now serving against the recorded IDs.
+      {
+        const running = server;
+        server = undefined;
+        await running.stop();
+        server = await startLocalEmDash({
+          projectPath: SITE,
+          port: await freePort(),
+          localId: "e2e-kit-1",
+        });
+      }
       // Poll "/" until the seeded site serves a real 200.
       await pollUntil(
         `${server.origin}/`,
@@ -157,6 +233,13 @@ if (!underBun) {
       const running = server;
       server = undefined;
       await running?.stop();
+      // The committed file holds placeholders; restore its exact bytes and
+      // prove git sees no modification.
+      writeFileSync(ENTRY_IDS_PATH, COMMITTED_ENTRY_IDS);
+      const status = execFileSync("git", ["status", "--porcelain", "--", ENTRY_IDS_PATH], {
+        cwd: SITE,
+      }).toString("utf8");
+      expect(status).toBe("");
     });
 
     test("routing and SEO head", async ({ request }) => {
@@ -207,24 +290,25 @@ if (!underBun) {
       const res = await request.get(`${originOf()}/`);
       const html = await res.text();
       const tags = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]!);
-      expect(tags.length).toBe(2);
+      // Hero image plus the two client-gallery repeater images.
+      expect(tags.length).toBe(3);
 
       const attr = (tag: string, name: string): string | undefined =>
         new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
       const hero = tags.find((t) => attr(t, "fetchpriority") === "high");
-      const gallery = tags.find((t) => attr(t, "fetchpriority") !== "high");
+      const gallery = tags.filter((t) => attr(t, "fetchpriority") !== "high");
       expect(hero).toBeTruthy();
-      expect(gallery).toBeTruthy();
+      expect(gallery.length).toBe(2);
       for (const [tag, label] of [
         [hero!, "hero"],
-        [gallery!, "gallery"],
+        ...gallery.map((t, i) => [t, `gallery-${i}`] as const),
       ] as const) {
         for (const name of ["srcset", "sizes", "width", "height", "alt"]) {
           expect(attr(tag, name), `${label} missing ${name}`).toBeTruthy();
         }
       }
       expect(attr(hero!, "loading")).toBe("eager");
-      expect(attr(gallery!, "loading")).toBe("lazy");
+      for (const tag of gallery) expect(attr(tag, "loading")).toBe("lazy");
 
       // Media responses carry the fixed cache header and no SWR, on both the
       // resized /_image URL and the internal media-file route it wraps.
@@ -246,8 +330,7 @@ if (!underBun) {
       const xml = await res.text();
       expect(xml).toContain("<urlset");
       expect(xml).not.toContain("<sitemapindex");
-      const locs = await sitemapLocs(originOf());
-      const paths = locs.map((loc) => new URL(loc).pathname);
+      const paths = await sitemapPaths(originOf());
       expect(paths).toContain("/");
       expect(paths).not.toContain("/home");
       expect(paths).toEqual(
@@ -265,37 +348,76 @@ if (!underBun) {
       }
     });
 
+    test("entry pages render the entry hero", async ({ request }) => {
+      const about = await request.get(`${originOf()}/about`);
+      expect(about.status()).toBe(200);
+      const aboutHtml = await about.text();
+      // The pages entry's heading lands in the hero's <h1>, the locations
+      // entry has no hero heading and renders no <h1>.
+      const h1 = /<h1[^>]*>([^<]*)<\/h1>/.exec(aboutHtml);
+      expect(h1?.[1]).toBe("About the fixture");
+      const home = await (await request.get(`${originOf()}/`)).text();
+      expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(home)?.[1]).toBe("Fixture Site heading");
+      const offer = await (await request.get(`${originOf()}/spring-sale`)).text();
+      expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(offer)?.[1]).toBe("Spring Sale headline");
+      const location = await (await request.get(`${originOf()}/locations/north-town`)).text();
+      expect(location).not.toContain("<h1");
+    });
+
+    test("home renders the repeater block content", async ({ request }) => {
+      const html = await (await request.get(`${originOf()}/`)).text();
+      // faq items[question, answer] repeater: both stored items render.
+      expect(html).toContain("First fixture question?");
+      expect(html).toContain("Second fixture question?");
+      expect(html).toContain("First fixture answer.");
+      expect(html).toContain("Second fixture answer.");
+      // client_gallery images repeater: both stored media rows render.
+      expect(html).toContain('alt="Fixture dice"');
+      expect(html).toContain('alt="Fixture dice two"');
+      // Nested body_prose blocks and gallery items/blocks repeaters render.
+      expect(html).toContain("Fixture prose content.");
+      expect(html).toContain("Fixture client logos.");
+      expect(html).toContain("Fixture client gallery content.");
+      expect(html).toContain("Fixture disclaimer.");
+    });
+
     test("publish into the empty collection lands in the sitemap", async () => {
-      const created = await fetch(`${originOf()}/_emdash/api/content/blog`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ data: { title: "E2E Post", excerpt: "e2e" }, slug: "e2e-post" }),
+      const id = await createPost("e2e-post");
+      await publishEntry("blog", id);
+      expect(await sitemapPaths(originOf())).toContain("/blog/e2e-post");
+    });
+
+    test("elsewhere-canonical post drops out; self-canonical post stays", async () => {
+      const origin = originOf();
+      const canonicalId = await createPost("e2e-canonical", {
+        canonical: "https://elsewhere.example/blog/e2e-canonical",
       });
-      const createdBody = (await created.json()) as { data?: { item?: { id?: string } } };
-      expect(created.status).toBe(201);
-      const id = createdBody.data?.item?.id;
-      expect(typeof id).toBe("string");
-      const publish = await fetch(`${originOf()}/_emdash/api/content/blog/${id}/publish`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: "{}",
+      await publishEntry("blog", canonicalId);
+      const selfId = await createPost("e2e-self", {
+        canonical: `${origin}/blog/e2e-self`,
       });
-      expect(publish.status).toBe(200);
-      expect((await sitemapLocs(originOf())).map((loc) => new URL(loc).pathname)).toContain(
-        "/blog/e2e-post",
+      await publishEntry("blog", selfId);
+
+      const paths = await sitemapPaths(origin);
+      expect(paths).not.toContain("/blog/e2e-canonical");
+      expect(paths).toContain("/blog/e2e-self");
+      expect(paths).toContain("/blog/e2e-post");
+
+      // Both pages still serve; each head names its explicit canonical.
+      const canonicalPage = await (await fetch(`${origin}/blog/e2e-canonical`)).text();
+      expect(canonicalPage).toContain(
+        '<link rel="canonical" href="https://elsewhere.example/blog/e2e-canonical"',
       );
+      const selfPage = await (await fetch(`${origin}/blog/e2e-self`)).text();
+      expect(selfPage).toContain(`<link rel="canonical" href="${origin}/blog/e2e-self"`);
     });
 
     test("noindex write and family-entry delete update the sitemap", async () => {
       const northTown = await contentGet("locations", "north-town");
-      const put = await fetch(`${originOf()}/_emdash/api/content/locations/${northTown.id}`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          seo: { noIndex: true, canonical: `${originOf()}/locations/north-town` },
-        }),
+      await seoPut("locations", northTown.id, {
+        noIndex: true,
+        canonical: `${originOf()}/locations/north-town`,
       });
-      expect(put.status).toBe(200);
 
       const southTown = await contentGet("locations", "south-town");
       const del = await fetch(`${originOf()}/_emdash/api/content/locations/${southTown.id}`, {
@@ -310,23 +432,46 @@ if (!underBun) {
       expect(page).toContain('<meta name="robots" content="noindex, nofollow"');
       expect(page).toContain(`<link rel="canonical" href="${originOf()}/locations/north-town"`);
 
-      const paths = (await sitemapLocs(originOf())).map((loc) => new URL(loc).pathname);
+      const paths = await sitemapPaths(originOf());
       expect(paths).toContain("/blog/e2e-post");
       expect(paths).not.toContain("/locations/south-town");
       expect(paths).not.toContain("/locations/north-town");
     });
 
+    test("noindex on about and home drops them from the sitemap", async () => {
+      const about = await contentGet("pages", "about");
+      await seoPut("pages", about.id, { noIndex: true });
+      const home = await contentGet("pages", "home");
+      await seoPut("pages", home.id, { noIndex: true });
+
+      // The pages still serve; noindex only removes them from the map.
+      expect((await fetch(`${originOf()}/about`)).status).toBe(200);
+      expect((await fetch(`${originOf()}/`)).status).toBe(200);
+
+      const paths = await sitemapPaths(originOf());
+      expect(paths).not.toContain("/about");
+      expect(paths).not.toContain("/");
+      expect(paths).toContain("/spring-sale");
+      expect(paths).toContain("/blog/e2e-post");
+    });
+
     test("hyphenated offer slug resolves through entryIds", async ({ request }) => {
       expect(toSchemaSlug("spring-sale")).toBe("spring_sale");
-      const offers = entryIds.offers;
-      expect(offers[toSchemaSlug("spring-sale")]).toBe("offer:spring-sale");
+      // The committed file holds placeholders; the run recorded the real IDs.
+      expect(committedEntryIds.home).toContain("ULID_RECORDED_AFTER_SETUP");
+      expect(committedEntryIds.offers[toSchemaSlug("spring-sale")]).toContain(
+        "ULID_RECORDED_AFTER_SETUP",
+      );
+      expect(recordedEntryIds?.offers[toSchemaSlug("spring-sale")]).toMatch(/^[0-9A-Z]{26}$/);
+      expect(recordedEntryIds?.home).toMatch(/^[0-9A-Z]{26}$/);
+      expect(recordedEntryIds?.site).toBe("site:main");
       const res = await request.get(`${originOf()}/spring-sale`);
       expect(res.status()).toBe(200);
       expect(await res.text()).toContain("Spring Sale headline");
     });
 
     test("unknown URLs return real 404", async ({ request }) => {
-      for (const route of ["/no-such-page", "/locations/nowhere", "/spring-sale/v/nope"]) {
+      for (const route of ["/no-such-page", "/locations/nowhere", "/spring-sale/v/nope", "/home"]) {
         const res = await request.get(`${originOf()}${route}`);
         expect(res.status(), route).toBe(404);
       }

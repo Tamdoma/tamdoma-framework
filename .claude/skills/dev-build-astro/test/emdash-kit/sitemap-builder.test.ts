@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   buildSitemapUrls,
+  isCanonicalLocal,
   renderUrlset,
   sitemapCacheHint,
   type CollectionPage,
@@ -86,6 +87,31 @@ test("static code routes are appended", () => {
   const urls = buildSitemapUrls(pages, resolver, ["/products", "/categories/x"], "x");
   expect(urls).toEqual(["/pages/about", "/products", "/categories/x"]);
 });
+
+test("isCanonicalLocal: a canonical that names the rendered URL stays", () => {
+  const origin = "http://127.0.0.1:4321";
+  expect(isCanonicalLocal("http://127.0.0.1:4321/blog/a", origin, "/blog/a")).toBe(true);
+  expect(isCanonicalLocal("http://127.0.0.1:4321/", origin, "/")).toBe(true);
+});
+
+test("isCanonicalLocal: trailing-slash variants compare equal", () => {
+  const origin = "http://127.0.0.1:4321";
+  expect(isCanonicalLocal("http://127.0.0.1:4321/blog/a/", origin, "/blog/a")).toBe(true);
+  expect(isCanonicalLocal("http://127.0.0.1:4321/blog/a", origin, "/blog/a/")).toBe(true);
+  expect(isCanonicalLocal("http://127.0.0.1:4321/", origin, "/")).toBe(true);
+});
+
+test("isCanonicalLocal: a canonical pointing elsewhere drops", () => {
+  const origin = "http://127.0.0.1:4321";
+  // different path, different origin, different scheme, malformed value
+  expect(isCanonicalLocal("http://127.0.0.1:4321/blog/b", origin, "/blog/a")).toBe(false);
+  expect(isCanonicalLocal("https://elsewhere.example/blog/a", origin, "/blog/a")).toBe(false);
+  expect(isCanonicalLocal("https://127.0.0.1:4321/blog/a", origin, "/blog/a")).toBe(false);
+  expect(isCanonicalLocal(":::bad", origin, "/blog/a")).toBe(false);
+});
+
+// Entries with no canonical never reach isCanonicalLocal: the route's
+// _emdash_seo map has no row for them, so they stay (e2e-proven).
 
 test("sitemapCacheHint unions every collection hint, empty ones included", () => {
   const pages: CollectionPage[] = [

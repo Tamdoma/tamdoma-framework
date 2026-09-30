@@ -78,6 +78,30 @@ export function buildSitemapUrls(
   return urls;
 }
 
+const stripTrailingSlash = (pathname: string): string =>
+  pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+
+/**
+ * True when the entry's explicit canonical names the URL this sitemap
+ * renders for it: same origin and same path, compared
+ * trailing-slash-insensitively on the pathname. A canonical pointing
+ * elsewhere (another origin or path, or an unparseable value) returns
+ * false and the route drops the walked entry. Entries with no canonical
+ * never reach this check.
+ */
+export function isCanonicalLocal(canonical: string, origin: string, path: string): boolean {
+  let canonicalUrl: URL;
+  try {
+    canonicalUrl = new URL(canonical, origin);
+  } catch {
+    return false;
+  }
+  return (
+    canonicalUrl.origin === origin &&
+    stripTrailingSlash(canonicalUrl.pathname) === stripTrailingSlash(path)
+  );
+}
+
 /** Union of every walked collection's tags, empty collections included. */
 export function sitemapCacheHint(pages: readonly CollectionPage[]): SitemapCacheHint {
   const tags = new Set<string>();

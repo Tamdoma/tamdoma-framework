@@ -12,9 +12,12 @@
  * an _emdash_seo ID lookup batched with the counts: the list loader
  * never selects _emdash_seo (the SEO fold runs on the single-entry path
  * only), so walked data.seo is always absent and the builder's own
- * noindex check cannot fire. The response is tagged with every walked
- * collection's cache hint, empty ones included, so a first publish
- * purges the sitemap.
+ * noindex check cannot fire. The same lookup carries seo_canonical, and
+ * walked entries whose explicit canonical names a URL different from
+ * the one rendered here drop out too (trailing-slash-insensitive on
+ * origin+pathname; self-canonical entries stay). The response is tagged
+ * with every walked collection's cache hint, empty ones included, so a
+ * first publish purges the sitemap.
  */
 
 import type { APIRoute } from "astro";
@@ -25,6 +28,7 @@ import { sql } from "kysely";
 import entryIds from "../emdash/entry-ids.json";
 import {
   buildSitemapUrls,
+  isCanonicalLocal,
   renderUrlset,
   sitemapCacheHint,
   type CollectionPage,
@@ -96,22 +100,29 @@ export const GET: APIRoute = async (context) => {
   // is the only noindex signal the sitemap can act on.
   const counts = await Promise.all(
     collections.map(async (col) => {
-      const [countResult, noindexResult] = await Promise.all([
+      const [countResult, seoResult] = await Promise.all([
         sql<{ total: number }>`
           SELECT COUNT(*) AS total
           FROM ${sql.ref(`ec_${col.slug}`)} AS c
           WHERE c.status = 'published'
           AND c.deleted_at IS NULL
         `.execute(db),
-        sql<{ content_id: string }>`
-          SELECT content_id FROM _emdash_seo
-          WHERE collection = ${col.slug} AND seo_no_index = 1
+        sql<{ content_id: string; seo_no_index: number; seo_canonical: string | null }>`
+          SELECT content_id, seo_no_index, seo_canonical FROM _emdash_seo
+          WHERE collection = ${col.slug}
         `.execute(db),
       ]);
       return {
         slug: col.slug,
         total: Number(countResult.rows[0]?.total ?? 0),
-        noindexIds: new Set(noindexResult.rows.map((row) => row.content_id)),
+        noindexIds: new Set(
+          seoResult.rows.filter((row) => row.seo_no_index === 1).map((row) => row.content_id),
+        ),
+        canonicalById: new Map(
+          seoResult.rows
+            .filter((row) => row.seo_canonical !== null)
+            .map((row) => [row.content_id, row.seo_canonical as string]),
+        ),
       };
     }),
   );
@@ -130,14 +141,37 @@ export const GET: APIRoute = async (context) => {
     collections.map((col) => [col.slug, col.url_pattern] as const),
   );
 
-  // Drop noindex entries before buildSitemapUrls and subtract each
-  // collection's dropped count from its pages' expectedCount so
-  // SITEMAP_PARTIAL_WALK still compares walked entries against the
-  // indexable published total.
+  const origin = context.site?.origin;
+  if (!origin) {
+    // astro.config.mjs always sets site via site-url.cjs; a missing value
+    // means the config pattern was edited.
+    throw new Error("sitemap.xml: Astro.site is unset");
+  }
+
+  // Drop noindex and canonical-divergent entries before buildSitemapUrls
+  // and subtract each collection's dropped count from its pages'
+  // expectedCount so SITEMAP_PARTIAL_WALK still compares walked entries
+  // against the indexable published total. An explicit canonical that
+  // does not name the URL this sitemap renders (home mapped to "/", the
+  // resolved pattern path otherwise) drops the entry; self-canonical and
+  // canonical-free entries stay.
   const dropped = new Map<string, number>();
   for (const page of pages) {
-    const ids = counts.find((row) => row.slug === page.collection)?.noindexIds;
-    const kept = page.entries.filter((entry) => !ids?.has(entry.data.id));
+    const row = counts.find((r) => r.slug === page.collection);
+    const kept = page.entries.filter((entry) => {
+      if (row?.noindexIds.has(entry.data.id)) return false;
+      const canonical = row?.canonicalById.get(entry.data.id);
+      if (canonical === undefined) return true;
+      const rendered =
+        entry.data.id === entryIds.home
+          ? "/"
+          : resolveEntryPath(
+              patterns.get(page.collection) ?? null,
+              page.collection,
+              entry,
+            );
+      return rendered !== null && isCanonicalLocal(canonical, origin, rendered);
+    });
     dropped.set(
       page.collection,
       (dropped.get(page.collection) ?? 0) + page.entries.length - kept.length,
@@ -157,13 +191,6 @@ export const GET: APIRoute = async (context) => {
   );
 
   context.cache.set(sitemapCacheHint(pages));
-
-  const origin = context.site?.origin;
-  if (!origin) {
-    // astro.config.mjs always sets site via site-url.cjs; a missing value
-    // means the config pattern was edited.
-    throw new Error("sitemap.xml: Astro.site is unset");
-  }
 
   return new Response(renderUrlset(urls, origin), {
     headers: { "Content-Type": "application/xml" },

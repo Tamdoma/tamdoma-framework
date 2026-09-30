@@ -16,7 +16,7 @@
       "slug": "pages",
       "label": "Pages",
       "labelSingular": "Page",
-      "routable": false,
+      "urlPattern": "/{slug}",
       "supports": [
         "seo"
       ],
@@ -135,7 +135,7 @@
       "slug": "spring_sale",
       "label": "Spring Sale",
       "labelSingular": "Spring Sale Offer",
-      "routable": false,
+      "urlPattern": "/{slug}",
       "supports": [
         "seo"
       ],
@@ -529,6 +529,7 @@
     "pages": [
       {
         "id": "page:home",
+        "slug": "home",
         "status": "published",
         "data": {
           "title": "Fixture Site",
@@ -697,6 +698,7 @@
     "spring_sale": [
       {
         "id": "offer:spring-sale",
+        "slug": "spring-sale",
         "status": "published",
         "data": {
           "title": "Spring Sale",

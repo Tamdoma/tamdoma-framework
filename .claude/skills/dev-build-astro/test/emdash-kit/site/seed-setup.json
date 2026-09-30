@@ -16,7 +16,7 @@
       "slug": "pages",
       "label": "Pages",
       "labelSingular": "Page",
-      "routable": false,
+      "urlPattern": "/{slug}",
       "supports": [
         "seo"
       ],
@@ -135,7 +135,7 @@
       "slug": "spring_sale",
       "label": "Spring Sale",
       "labelSingular": "Spring Sale Offer",
-      "routable": false,
+      "urlPattern": "/{slug}",
       "supports": [
         "seo"
       ],

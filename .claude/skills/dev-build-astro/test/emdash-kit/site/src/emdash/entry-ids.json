@@ -1,7 +1,7 @@
 {
-  "home": "page:home",
+  "home": "ULID_RECORDED_AFTER_SETUP",
   "site": "site:main",
   "offers": {
-    "spring_sale": "offer:spring-sale"
+    "spring_sale": "ULID_RECORDED_AFTER_SETUP"
   }
 }

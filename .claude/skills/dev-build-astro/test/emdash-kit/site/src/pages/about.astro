@@ -15,6 +15,7 @@ import {
 } from "emdash";
 
 import {
+  heroFromEntry,
   menuToNavigation,
   siteEntryToChrome,
   type NavPanels,
@@ -62,9 +63,10 @@ const seo = getSeoMeta(entry, {
 const nav = primary.data ? menuToNavigation(primary.data, NAV_PANELS) : undefined;
 const footerNav = footer.data ? menuToNavigation(footer.data, {}) : undefined;
 const chrome = siteEntryToChrome(site.entry);
+const hero = heroFromEntry(entry);
 const blocks = entry.data.blocks as StoredBlockValue[] | undefined;
 ---
 
 <Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
-  <Sections blocks={blocks} />
+  <Sections hero={hero} blocks={blocks} />
 </Layout>

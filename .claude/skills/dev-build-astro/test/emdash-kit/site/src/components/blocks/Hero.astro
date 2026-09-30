@@ -25,7 +25,7 @@ const alt = typeof mediaPath?.alt === "string" ? mediaPath.alt : "";
 
 <section class="hero">
   {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-  <h1>{heading}</h1>
+  {heading && <h1>{heading}</h1>}
   {subheadline && <p class="subheadline">{subheadline}</p>}
   {body && <p class="hero-body">{body}</p>}
   {ctaText && ctaHref && <a class="hero-cta" href={ctaHref}>{ctaText}</a>}
