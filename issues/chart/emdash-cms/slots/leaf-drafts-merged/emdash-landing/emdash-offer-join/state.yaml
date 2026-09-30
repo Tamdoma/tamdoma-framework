@@ -1,0 +1,7 @@
+slug: emdash-offer-join
+phase: plan.synthesis
+created: '2026-09-30'
+repo: framework
+debate: 'no'
+blocked-by: [offer-join-deploy, emdash-launch]
+sources: []

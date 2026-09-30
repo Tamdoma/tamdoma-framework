@@ -1,0 +1,32 @@
+slug: emdash-deploy-profile
+phase: implement
+created: 2026-09-30
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  A: 2026-09-30T05:38:21.646Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t7Z
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-deploy-profile
+pane: 
+  A: wA:pFF
+  B: wA:pFG
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-deploy-profile--/2026-09-30T05-18-27-105Z_01a0f0bf-f521-73fd-be8c-b0adc5ccfbcb.jsonl
+prompted_at: 
+  A: 2026-09-30T05:38:21.646Z
+delivery_error: 
+  {}

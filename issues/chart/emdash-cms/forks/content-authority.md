@@ -27,3 +27,9 @@ Operator 2026-09-29, verbatim: "1a |"
   - `GET .../{id}/compare`: `hasChanges: true` with live and draft data.
   - `POST .../{id}/publish` with `{_rev}`: 200, draft becomes live.
   - Limits: lock conflict, pending client draft, SEO write and served-page cache refresh are proven only on the deployed site (S3).
+- S2 REST edits. Local (2026-09-30). Identity: dev admin session and API tokens on copies of the probe fixture served by `astro dev` on 127.0.0.1, and `wrangler dev --local` for the built Worker. Versions: emdash 1.0.1, @emdash-cms/cloudflare 1.0.1, astro 7.3.5, wrangler 4.143.1, bun 1.4.2, Playwright 1.63.0. All tokens were revoked afterwards (list read-back empty) and the servers stopped. Deployed counterparts are in verification S6.
+  - An SEO-only `PUT` on a published entry changes the live page with no publish step, because SEO is not revisioned.
+  - With an Editor holding `POST .../{id}/lock` (7-minute lease), `PUT`, SEO-only `PUT` and publish from an admin token returned 409 `ENTRY_LOCKED` with `{userId, userName, acquiredAt, expiresAt}`. `overrideLock: true` returned 200.
+  - `DELETE .../{id}` 200 moves the entry to trash, and `DELETE .../{id}/permanent` 200 then removes it. `permanent` on an untrashed entry returns 404.
+  - `markdownToPortableText` and `portableTextToMarkdown` from `emdash/client` round-trip headings, lists and links identically apart from a trailing newline.
+  - Rule for L9: fixes never pass `overrideLock`. `ENTRY_LOCKED` returns the fix for review. An SEO fix is live on save, so it runs only after approval.

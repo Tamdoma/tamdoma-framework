@@ -1,0 +1,7 @@
+slug: emdash-health-run
+phase: plan.synthesis
+created: '2026-09-30'
+repo: framework
+debate: 'no'
+blocked-by: [emdash-deploy-profile, emdash-fleet-backup]
+sources: []

@@ -40,3 +40,37 @@ None.
 - Sandboxed plugins, including `@emdash-cms/plugin-forms`: they need `LOADER` and `PluginBridge`, and forms stay in code (A,B,C).
 - Syncing EmDash edits back to `src/data`: operator agreed EmDash is truth after import.
 - Inserted-phase route resolution: its own chart, `issues/chart/extension-routing/`, which this chart depends on.
+
+## Spine
+
+Command: `bun run spine:emdash`. It runs `.claude/skills/dev-build-emdash/scripts/spine.ts` on the kit fixture project with local EmDash only. It exits non-zero on any failed stage and writes `spine-report.json`, which names each stage as real or recorded and gives each recording's source, date, deployed version and capture command. It runs in the blocking checks of L7, L8 and L9.
+
+| # | Stage | Owner | Runs real | Replays recorded | Output to next stage |
+|---|---|---|---|---|---|
+| 1 | Conversion | L7 `emdash-conversion` | `write-profile`, `build-seed`, `fill-local` (local ID `emdash-src`), `crawl-compare`, `run-gates`, `export` | none | site package, `entry-ids.json`, `page-entry-map.json`, conversion receipt with `written_paths` |
+| 2 | Gated launch | L8 `emdash-launch` | `runLaunch` against a second local EmDash (new local ID): `claimSetup` in headless Chromium with a virtual passkey, the users and manifest guards, `runSiteImport` | L4 `runEmdashPreflight`, `runPrep`, `runBringUp` and L5 `openGate`, `proveGate`, `closeGate` outputs from L8 criterion 8 | imported site, `EMDASH_TOKEN` in memory, import receipt, `launch.json` |
+| 3 | Content fixes | L9 `emdash-content-fixes` | `run-content-fix-plan`, `run-content-fix-apply` for one `data` fix and one SEO fix, `writeMenuItem`, `writeSiteSetting`, `verify-content-fix-receipt`, `proveServedPage` | none | content-fix receipt, changed site |
+| 4 | Launch checks | L8 `emdash-launch` | `verify-first-boot.ts` checks 1, 4, 5 and the admin sign-in of check 6 on the stage 2 site, with `openAdminSession` | check 2 crawl and check 3 `cf-cache-status` responses from L8 criterion 8 | `first-boot.json` |
+
+Build order and stand-ins:
+- L7 creates `spine.ts` with stage 1 and a stage 2 that is L7's own real local import (criterion 9). No stand-in exists before it.
+- L9 adds stage 3 on the site that stage 2 imported. It is blocked-by L7.
+- L8 replaces stage 2 with the gated launch, deletes the ungated import stage, and adds stage 4. It is blocked-by L7 and L9.
+
+Rule owners where writer and checker sit in different leaves:
+- Seed and select-option rule: L6 `checkSeed` and `checkSelectOptions`. L7 writes seeds, L10 writes REST fields.
+- Schema slug rule: L6 `toSchemaSlug`. L7 and L10 write slugs, L6's offer route reads them.
+- Mapping and compare rules: L7 `mapSectionsToSchema`, `capturePage` and `comparePages`. L10 calls them unchanged.
+- Entry ID map: L7 writes `entry-ids.json`, L10 adds offer keys, L8 first-boot check 1 resolves every ID.
+- Content-fix receipt rule: L9 `verify-content-fix-receipt.ts`. L8 check 4 and `test-verify` call it.
+- Sitemap rule: L6's sitemap builder. L7's `verify-sitemap.js --runtime emdash` and L8's warm-sitemap check read it.
+- Gate rule: L5 `workerGatePlan`, read by both `openGate` and `proveGate`.
+
+L8 criterion 8 and L10 criterion 10 state their repair scope and final-proof rule. The L4 and L5 live runs are checked by their own merge.
+
+Partial handoff: `landing-multi-offer` (offer-walk-binding, offer-join-deploy, offer-analytics-join) written to `issues/open/landing-multi-offer/` on 2026-09-30. Operations proof: [operations/landing-multi-offer.md](operations/landing-multi-offer.md).
+Epic `emdash-cms` held: emdash-deploy-profile needs the Billing Read probe of `GET /accounts/{id}/subscriptions`, which returns 403 with the only Cloudflare token in env. Every other epic leaf depends on it or shares its index.
+Epic drafts ready for handoff once that probe passes: [slots/leaf-drafts-merged/](slots/leaf-drafts-merged/). They merge B and C reviews ([B](slots/leaf-review-B.md), [C](slots/leaf-review-C.md)) and the disagreement-only checks ([B](slots/merge-check-B.md), [C](slots/merge-check-C.md)), all applied. Every other named operation cites a fork probe or a stated local or operator-checkpoint proof. All cloud probe resources are deleted except `emdash-probe-backup`, whose locked object frees after 2026-09-30T20:49Z (operations S10).
+Held 2026-09-30
+Epic handed off after Billing Read passed (deploy-runtime S11). Operations proof: [operations/](operations/). The operator answered "Yes, to all" on 2026-09-30, accepting the choices already written into the leaves: D1 the agent does the first passkey setup, D2 no Settings > Email step, D3 the throwaway Editor runs in client acceptance, D4 wrangler pinned at 4.143.1, D5 wrangler added to the static kit devDependencies, D6 recovery is placeholder redeploy, gate close, rerun, and R1 accepted (`GITHUB_SECOND_USER` halts the launch). Linger is on (2026-09-30).
+Handed off 2026-09-30

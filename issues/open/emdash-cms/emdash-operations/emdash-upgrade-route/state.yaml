@@ -1,0 +1,7 @@
+slug: emdash-upgrade-route
+phase: plan.synthesis
+created: '2026-09-30'
+repo: framework
+debate: 'no'
+blocked-by: [emdash-deploy-profile, emdash-access-gate, emdash-conversion, emdash-launch, emdash-fleet-backup]
+sources: []
