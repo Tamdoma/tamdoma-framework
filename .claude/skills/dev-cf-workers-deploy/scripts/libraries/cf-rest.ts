@@ -54,8 +54,7 @@ export type BuildTriggerInput = {
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
 
 type WorkerSettingsResponse = {
-  vars?: Record<string, string>;
-  bindings?: Array<{ type: string; name: string }>;
+  bindings?: Array<{ type: string; name: string; text?: string }>;
 };
 
 type BuildGetResponse = {
@@ -309,9 +308,14 @@ export const createCfRestClient = (
         `/workers/scripts/${encodeURIComponent(scriptName)}/settings`,
         { method: "GET" },
         "validation/emdash-preflight",
-        { vars: {}, bindings: [] },
+        { bindings: [] },
       );
-      return { vars: response.result.vars ?? {}, bindings: response.result.bindings ?? [] };
+      const bindings = response.result.bindings ?? [];
+      const vars: Record<string, string> = {};
+      for (const binding of bindings) {
+        if (binding.type === "plain_text") vars[binding.name] = binding.text ?? "";
+      }
+      return { vars, bindings: bindings.map(({ type, name }) => ({ type, name })) };
     },
 
     async zoneByName(name: string): Promise<string | null> {

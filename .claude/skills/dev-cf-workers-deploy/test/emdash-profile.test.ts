@@ -636,20 +636,27 @@ test("wrangler runner exportToFile writes raw output and records the placeholder
 
 const restClient = (): CfRestClient => createCfRestClient(REST_ACCOUNT, false);
 
-test("cf-rest workerSettings GETs the settings path and returns vars plus bindings", async () => {
+test("cf-rest workerSettings derives vars from plain_text bindings", async () => {
   const calls: FetchCall[] = [];
   installFetchStub(calls, () => ({
-    vars: { EMDASH_SITE_URL: "https://emdash-fixture.tamdoma.workers.dev" },
-    bindings: [{ type: "send_email", name: "EMAIL" }],
+    bindings: [
+      { type: "plain_text", name: "EMDASH_SITE_URL", text: "https://eddprobe-0930-01.withered-silence-050f.workers.dev" },
+      { type: "send_email", name: "EMAIL" },
+      { type: "secret_text", name: "EMDASH_OAUTH_GITHUB_CLIENT_ID" },
+    ],
   }));
-  const settings = await restClient().workerSettings("emdash-fixture");
+  const settings = await restClient().workerSettings("eddprobe-0930-01");
   expect(settings).toEqual({
-    vars: { EMDASH_SITE_URL: "https://emdash-fixture.tamdoma.workers.dev" },
-    bindings: [{ type: "send_email", name: "EMAIL" }],
+    vars: { EMDASH_SITE_URL: "https://eddprobe-0930-01.withered-silence-050f.workers.dev" },
+    bindings: [
+      { type: "plain_text", name: "EMDASH_SITE_URL" },
+      { type: "send_email", name: "EMAIL" },
+      { type: "secret_text", name: "EMDASH_OAUTH_GITHUB_CLIENT_ID" },
+    ],
   });
   expect(calls).toEqual([{
     method: "GET",
-    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/workers/scripts/emdash-fixture/settings",
+    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/workers/scripts/eddprobe-0930-01/settings",
     body: null,
   }]);
 });
