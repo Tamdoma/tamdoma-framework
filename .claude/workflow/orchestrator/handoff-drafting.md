@@ -33,6 +33,10 @@ The handoff carries no `subroutines` field; the `--subroutines` flag is removed 
 
 `RESOLVED` means the draft has a deterministic value. It does not mean the path was verified on disk. Invoke-contract Step 3 still runs before the handoff is written.
 
+## Outputs
+
+Missing output keys return in `missing_fields` with one `provide_output` next step per key. The orchestrator supplies them via the existing handoff or overlay per invoke-contract Step 5, asking the user only when no authorized destination exists.
+
 ## Operator Invariant Refs
 
 When root state selects an active workspace, the resolver loads `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`, filters applicable declarations for the current phase, skill, and scope, and writes the ids into `draft_handoff.operator_invariant_refs`.

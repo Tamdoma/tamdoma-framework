@@ -201,7 +201,7 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
     "composition_maps_path": "/.spec/workspaces/[workspace]/deliverables/design/compositions/project/"
   },
   "outputs": {
-    "deliverable_path": "/.spec/[category]/deliverables/[skill-name]/[name].md",
+    "deliverable_dir": "/.spec/[category]/deliverables/[skill-name]/[name]/",
     "log_path": "/.spec/[category]/logs/[skill-name]/[date]-[name].md"
   },
   "user_confirmation": {
