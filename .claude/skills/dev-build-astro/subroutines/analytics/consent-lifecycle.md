@@ -164,7 +164,7 @@ from `default: granted`.
 | Mode | Required closure |
 |---|---|
 | `none` | Emits only the configured default. Valid with `default: granted` only when consent is not required. `default: denied` with no opener is not a closed lifecycle. |
-| `simple_banner` | Emits deny-first default, visible accept/reject controls, consent persistence, and `gtag('consent', 'update', ...)` when the user accepts. |
+| `simple_banner` | Emits deny-first default, visible accept/reject controls, consent persistence, and `gtag('consent', 'update', ...)` when the user accepts. The accept control carries `data-consent-accept`. |
 | `external_cmp` | Emits deny-first default and a bridge that listens for a CMP/dataLayer `consent_update` event and forwards it to `gtag('consent', 'update', ...)`. |
 
 ### 4. Provider Integration
