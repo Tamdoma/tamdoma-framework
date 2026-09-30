@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "result": [
+    {
+      "subdomain": "mail.emdash-fixture.test",
+      "enabled": true,
+      "destination_address": "deploy@emdash-fixture.test"
+    },
+    {
+      "subdomain": "other.emdash-fixture.test",
+      "enabled": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,6 @@
+ ⛅️ wrangler 4.143.1
+-------------------
+Total Upload: 48.11 KiB / gzip: 12.34 KiB
+Your worker has access to the following bindings:
+- D1: emdash-fixture-emdash (d1-id-1)
+--dry-run: exiting now.

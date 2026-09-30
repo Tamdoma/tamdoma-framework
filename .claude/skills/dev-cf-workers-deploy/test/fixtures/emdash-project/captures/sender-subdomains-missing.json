@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "result": [
+    {
+      "subdomain": "other.emdash-fixture.test",
+      "enabled": true
+    }
+  ],
+  "errors": []
+}

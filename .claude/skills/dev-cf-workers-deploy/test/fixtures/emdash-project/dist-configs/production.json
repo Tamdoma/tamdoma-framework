@@ -1,0 +1,44 @@
+{
+  "name": "emdash-fixture",
+  "main": "dist/server/entry.mjs",
+  "compatibility_date": "2026-06-11",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "emdash-fixture-emdash",
+      "database_id": "d1-id-1"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSION",
+      "id": "kv-id-1"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "emdash-fixture-emdash-media"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "vars": {
+    "EMDASH_SITE_URL": "https://emdash-fixture.tamdoma.workers.dev"
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "workers_dev": true,
+  "routes": []
+}

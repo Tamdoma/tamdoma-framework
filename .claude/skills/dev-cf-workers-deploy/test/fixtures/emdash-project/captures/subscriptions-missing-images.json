@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "result": [
+    {
+      "id": "sub-workers-paid",
+      "rate_plan": { "id": "workers_paid", "currency": "USD", "scope": "account", "publicly_visible": false },
+      "product": { "name": "workers_paid" },
+      "state": "Paid",
+      "currency": "USD"
+    },
+    {
+      "id": "sub-images-free",
+      "rate_plan": { "id": "images_free", "currency": "USD", "scope": "account", "publicly_visible": false },
+      "product": { "name": "prod_cdn" },
+      "state": "Paid",
+      "currency": "USD"
+    }
+  ],
+  "errors": []
+}
