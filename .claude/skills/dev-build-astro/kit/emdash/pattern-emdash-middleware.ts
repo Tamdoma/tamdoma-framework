@@ -4,8 +4,9 @@
  * Two jobs, both response-side:
  * 1. Merge the security headers from src/emdash/security-headers.json (the
  *    same map the static pipeline writes to _headers) into every response
- *    that does not already carry them. Responses that set their own values
- *    — EmDash admin CSP and baseline headers — are left unchanged.
+ *    that does not already carry them, except EmDash-owned /_emdash/*
+ *    responses: the admin SPA needs inline scripts and the API sets its own
+ *    baseline headers, so a strict site CSP must not apply there.
  * 2. Media files and resized images get Cache-Control: public,
  *    max-age=3600 (no stale-while-revalidate) when the response
  *    Content-Type starts with image/ and the path is under
@@ -22,9 +23,12 @@ const MEDIA_CACHE_CONTROL = "public, max-age=3600";
 export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
 
-  for (const [name, value] of Object.entries(securityHeaders)) {
-    if (!response.headers.has(name)) {
-      response.headers.set(name, value);
+  const emdashOwned = context.url.pathname === "/_emdash" || context.url.pathname.startsWith("/_emdash/");
+  if (!emdashOwned) {
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      if (!response.headers.has(name)) {
+        response.headers.set(name, value);
+      }
     }
   }
 
