@@ -86,7 +86,10 @@ import { redact } from "../../_shared/libraries/secret-env";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
 import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
-import { commitExactFiles, pushProductionBranch, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
+import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
+import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
+import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, type DeclaredAdditions, type GateResult } from "./libraries/unchanged-output";
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
@@ -1276,10 +1279,498 @@ const writePublicHeaders = async (projectRoot: string, headers: Record<string, s
   await writeFile(headersPath, mergePublicHeaders(existing, headers));
 };
 
-export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
+type OfferSlugInputs = { offer_slug?: string };
+
+const offerSlugOf = (inputs: object): string | undefined => (inputs as OfferSlugInputs).offer_slug;
+
+export type JoinRouteStatus = { url: string; status: number };
+
+export type JoinPrepEvidence = {
+  _schema_version: "3.0.0";
+  _deploy_run_id: string;
+  deploy_action: "prep";
+  offer_slug: string;
+  candidate_sha: string;
+  prep_at: string;
+  hub_check_path: string;
+  gate_result_path: string;
+  branch_head_read: boolean;
+  iso_timestamp: string;
+};
+
+export type JoinBringUpEvidence = {
+  _schema_version: "2.0.0";
+  _deploy_run_id: string;
+  deploy_action: "bring_up";
+  worker_name: string;
+  offer_slug: string;
+  deployment_id: string;
+  candidate_sha: string;
+  prep_at: string;
+  route_statuses: JoinRouteStatus[];
+  correlation_limit: string;
+  iso_timestamp: string;
+};
+
+export type JoinGoLiveEvidence = {
+  _schema_version: "2.0.0";
+  _deploy_run_id: string;
+  deploy_action: "go_live";
+  worker_name: string;
+  offer_slug: string;
+  route_statuses: JoinRouteStatus[];
+  iso_timestamp: string;
+};
+
+export type OfferEntry = {
+  slug: string;
+  folders: string[];
+  routes: string[];
+  sitemap_urls?: string[];
+  form_entries?: string[];
+  forms_key_env?: string;
+  forms_source_ref?: string;
+};
+
+export type OffersFile = {
+  $schema: "offers-v1";
+  offers: OfferEntry[];
+};
+
+const offersFileSchema = {
+  type: "object",
+  required: ["$schema", "offers"],
+  properties: {
+    $schema: { const: "offers-v1" },
+    offers: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["slug", "folders", "routes"],
+        properties: {
+          slug: { type: "string" },
+          folders: { type: "array", items: { type: "string" } },
+          routes: { type: "array", items: { type: "string" } },
+          sitemap_urls: { type: "array", items: { type: "string" } },
+          form_entries: { type: "array", items: { type: "string" } },
+          forms_key_env: { type: "string" },
+          forms_source_ref: { type: "string" },
+        },
+      },
+    },
+  },
+} as const;
+
+const gateResultSchema = {
+  type: "object",
+  required: ["pass", "routesCompared", "notBuilt", "diffs"],
+  properties: {
+    pass: { type: "boolean" },
+    routesCompared: { type: "integer" },
+    notBuilt: { type: "array", items: { type: "string" } },
+    diffs: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["route", "kind", "detail"],
+        properties: {
+          route: { type: "string" },
+          kind: { enum: ["html", "asset", "missing", "undeclared"] },
+          detail: { type: "string" },
+        },
+      },
+    },
+  },
+} as const;
+
+const UNCHANGED_OUTPUT_NAME = "unchanged-output.json";
+const JOIN_CORRELATION_LIMIT = "no proven read ties a deployment id to a commit sha; a manual deploy or rollback after prep_at is not detected";
+
+const specRootForConfig = (configPath: string): string => path.dirname(path.dirname(path.dirname(configPath)));
+
+const joinRegistryPath = (configPath: string): string =>
+  path.join(specRootForConfig(configPath), "shared", "infrastructure", "deploy-accounts.yaml");
+
+const offersYamlPathFor = (configPath: string): string =>
+  path.join(path.dirname(path.dirname(configPath)), "deliverables", "development", "offers.yaml");
+
+export const readJoinOffersFile = async (configPath: string): Promise<OffersFile> => {
+  const offersPath = offersYamlPathFor(configPath);
+  let artifact: unknown;
+  try {
+    artifact = load(await readFile(offersPath, "utf8"));
+  } catch (error) {
+    if (error instanceof YAMLException) {
+      halt("INVALID_CONFIG", `offers.yaml is not valid YAML: ${error.message}`, "validation/join-prep", { offers_path: offersPath });
+    }
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      halt("INVALID_CONFIG", "join mode requires the offer's offers.yaml entry", "validation/join-prep", { offers_path: offersPath });
+    }
+    throw error;
+  }
+  const validation = validateForHalt(offersFileSchema, artifact);
+  if (!validation.ok) {
+    halt("INVALID_CONFIG", `offers.yaml validation failed: ${validation.errors}`, "validation/join-prep", { offers_path: offersPath });
+  }
+  return artifact as OffersFile;
+};
+
+const offerEntryFor = (offers: OffersFile, offerSlug: string, configPath: string): OfferEntry =>
+  offers.offers.find((entry) => entry.slug === offerSlug)
+    ?? halt("INVALID_CONFIG", `offers.yaml has no entry for offer ${offerSlug}`, "validation/join-prep", {
+      offers_path: offersYamlPathFor(configPath),
+      offer_slug: offerSlug,
+    });
+
+export const declaredAdditionsFor = (entry: OfferEntry): DeclaredAdditions => ({
+  routes: entry.routes,
+  folders: entry.folders,
+  sitemapUrls: entry.sitemap_urls ?? [],
+  formEntries: entry.form_entries ?? [],
+});
+
+const joinRoutesFor = (config: ProjectDeployConfig, offers: OffersFile, offerSlug: string, configPath: string): string[] => [
+  ...new Set([
+    ...offerEntryFor(offers, offerSlug, configPath).routes,
+    ...offers.offers.filter((entry) => entry.slug !== offerSlug).flatMap((entry) => entry.routes),
+    ...(config.worker.liveness_routes ?? []),
+  ]),
+];
+
+export const fetchJoinRouteStatuses = async (hostnames: string[], routes: string[], phase: string): Promise<JoinRouteStatus[]> => {
+  const urls = hostnames.flatMap((hostname) =>
+    routes.map((route) => new URL(route, `https://${hostname}`).toString()));
+  const statuses: JoinRouteStatus[] = [];
+  for (const url of urls) {
+    let status = 0;
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+        status = response.status;
+        if (status === 200) break;
+      } catch {
+        status = 0;
+      }
+      if (attempt < 5) await Bun.sleep(15000);
+    }
+    statuses.push({ url, status });
+    if (status !== 200) {
+      console.warn(JSON.stringify({ event: "join_route_check_failed", url, status, phase }));
+    }
+  }
+  return statuses;
+};
+
+const specRootedInputPath = (ref: string, projectRoot: string, configPath: string): string => {
+  const normalized = normalizePath(ref);
+  return normalized.startsWith("/.spec/")
+    ? path.join(specRootForConfig(configPath), ...normalized.replace(/^\/+/, "").split("/").slice(1))
+    : path.join(projectRoot, ...normalized.replace(/^\/+/, "").split("/"));
+};
+
+const localHeadSha = async (projectRoot: string, phase: string): Promise<string> => {
+  const proc = Bun.spawn({ cmd: ["git", "rev-parse", "HEAD"], cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  if (exitCode !== 0) halt("SOURCE_COMMIT_FAILED", "failed to read the candidate HEAD sha", phase, { stderr });
+  return stdout.trim();
+};
+
+const persistLiveCommit = async (
+  configPath: string,
+  config: ProjectDeployConfig,
+  liveCommitSha: string,
+  liveCommitAt: string,
+): Promise<ProjectDeployConfig> => {
+  const nextConfig: ProjectDeployConfig = { ...config, live_commit_sha: liveCommitSha, live_commit_at: liveCommitAt };
+  await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);
+  return nextConfig;
+};
+
+type JoinContext = {
+  config: ProjectDeployConfig;
+  account: ResolvedCloudflareAccount;
+  cfClient: CfRestClient;
+  githubClient: GithubRestClient;
+  hubCheck: HubCheckResult;
+};
+
+const joinConfigOrNull = async (projectConfigPath: string): Promise<ProjectDeployConfig | null> => {
+  let artifact: unknown;
+  try {
+    artifact = await parseProjectConfigYaml(projectConfigPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  const recorded = artifact as Pick<ProjectDeployConfig, "go_live"> | null;
+  if (typeof recorded !== "object" || recorded === null || recorded.go_live?.completed_at === undefined) return null;
+  return await readProjectConfig(projectConfigPath);
+};
+
+const joinContextFor = async (projectConfigPath: string, evidenceDir: string, dryRun: boolean): Promise<JoinContext | null> => {
+  const config = await joinConfigOrNull(projectConfigPath);
+  if (config === null) return null;
+  const registry = await readRegistry(joinRegistryPath(projectConfigPath));
+  const account = resolveAccount(registry, config);
+  const githubToken = resolveGithubToken(account)
+    ?? (dryRun
+      ? "dry-run"
+      : halt("MISSING_ENV", "join mode requires github_token_env on the deploy registry account", "validation/preflight", { env_var: "github_token_env" }));
+  const githubClient = createGithubRestClient(githubToken, dryRun);
+  const cfClient = createCfRestClient(account, dryRun);
+  const hubCheck = await runHubCheck(config, account, cfClient, githubClient);
+  await writeHubCheck(path.join(evidenceDir, HUB_CHECK_FILE_NAME), hubCheck);
+  return { config, account, cfClient, githubClient, hubCheck };
+};
+
+const recordedHubCheckAt = async (evidenceDir: string): Promise<HubCheckResult | null> => {
+  const filePath = path.join(evidenceDir, HUB_CHECK_FILE_NAME);
+  if (!existsSync(filePath)) return null;
+  return await readJsonFile<HubCheckResult>(filePath);
+};
+
+type JoinGoLiveContext = {
+  config: ProjectDeployConfig;
+  hubCheck: HubCheckResult;
+};
+
+// Join go-live mutates nothing, so it reuses the hub check recorded at prep
+// when present and only calls the Cloudflare or GitHub APIs when it is absent.
+const joinGoLiveContextFor = async (projectConfigPath: string, evidenceDir: string, dryRun: boolean): Promise<JoinGoLiveContext | null> => {
+  const config = await joinConfigOrNull(projectConfigPath);
+  if (config === null) return null;
+  const recorded = await recordedHubCheckAt(evidenceDir);
+  if (recorded !== null) return { config, hubCheck: recorded };
+  return await joinContextFor(projectConfigPath, evidenceDir, dryRun);
+};
+
+export const runJoinPrep = async (
+  runId: string,
+  handoff: PrepHandoff,
+  offerSlug: string,
+  join: JoinContext,
+): Promise<JoinPrepEvidence> => {
+  const evidenceDir = path.dirname(handoff.outputs.log_path);
+  const hubCheckPath = path.join(evidenceDir, HUB_CHECK_FILE_NAME);
+  const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
+  const offer = offerEntryFor(offers, offerSlug, handoff.inputs.project_config_path);
+  const intakeRef = offer.forms_source_ref ?? `/.spec/shared/business/integrations/offers/${offerSlug}/form-access-key.txt`;
+  const intakePaths = [specRootedInputPath(intakeRef, handoff.inputs.project_root, handoff.inputs.project_config_path)];
+  const missing = intakePaths.filter((candidate) => !existsSync(candidate));
+  if (missing.length > 0) {
+    halt("FORM_INTAKE_MISSING", `offer form intake artifact missing: ${missing.join(", ")}`, "validation/join-prep", {
+      missing: missing.join(","),
+      offer_slug: offerSlug,
+    });
+  }
+  const config = join.config;
+  const branchHeadRead = config.live_commit_sha === undefined;
+  const liveCommitSha = config.live_commit_sha ?? await join.githubClient.getBranchHead(config.repo.owner, config.repo.name, config.worker.production_branch);
+  if (branchHeadRead) {
+    await persistLiveCommit(handoff.inputs.project_config_path, config, liveCommitSha, new Date().toISOString());
+  }
+  const candidateSha = await localHeadSha(handoff.inputs.project_root, "validation/join-prep");
+  const gateResultPath = path.join(evidenceDir, UNCHANGED_OUTPUT_NAME);
+  let liveDist: string | null = null;
+  let candidateDist: string | null = null;
+  let gate: GateResult;
+  try {
+    liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
+    candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
+    const live = await captureSite({ distDir: liveDist });
+    const candidate = await captureSite({ distDir: candidateDist });
+    gate = compareSites(live, candidate, declaredAdditionsFor(offer));
+  } finally {
+    if (candidateDist !== null) await discardBuildTree(candidateDist);
+    if (liveDist !== null) await discardBuildTree(liveDist);
+  }
+  await writeJsonAtomic(gateResultPath, gate, gateResultSchema);
+  if (!gate.pass) {
+    halt("UNCHANGED_OUTPUT_FAILED", "candidate build changed running-offer output beyond the declared additions", "validation/unchanged-output", {
+      gate_result_path: gateResultPath,
+      diffs: gate.diffs.length,
+    });
+  }
+  const prepAt = new Date().toISOString();
+  const evidence: JoinPrepEvidence = {
+    _schema_version: "3.0.0",
+    _deploy_run_id: runId,
+    deploy_action: "prep",
+    offer_slug: offerSlug,
+    candidate_sha: candidateSha,
+    prep_at: prepAt,
+    hub_check_path: hubCheckPath,
+    gate_result_path: gateResultPath,
+    branch_head_read: branchHeadRead,
+    iso_timestamp: prepAt,
+  };
+  const evidencePath = path.join(evidenceDir, PREP_EVIDENCE_NAME);
+  await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+  await writeDone(handoff.outputs.log_path, evidencePath);
+  return evidence;
+};
+
+const readJoinPrepEvidence = async (evidenceDir: string): Promise<{ candidate_sha: string; prep_at: string }> => {
+  const evidencePath = path.join(evidenceDir, PREP_EVIDENCE_NAME);
+  let artifact: unknown;
+  try {
+    artifact = await readJsonFile(evidencePath);
+  } catch (error) {
+    halt("INVALID_CONFIG", `join bring_up requires join prep evidence: ${error instanceof Error ? error.message : String(error)}`, "validation/join-bring-up", {
+      prep_evidence_path: evidencePath,
+    });
+  }
+  const candidateSha = (artifact as { candidate_sha?: unknown }).candidate_sha;
+  const prepAt = (artifact as { prep_at?: unknown }).prep_at;
+  if (typeof candidateSha !== "string" || typeof prepAt !== "string") {
+    halt("INVALID_CONFIG", "join prep evidence lacks candidate_sha or prep_at", "validation/join-bring-up", {
+      prep_evidence_path: evidencePath,
+    });
+  }
+  return { candidate_sha: candidateSha, prep_at: prepAt };
+};
+
+const deploymentPollIntervalSeconds = 15;
+
+const pollJoinDeployment = async (
+  client: CfRestClient,
+  workerName: string,
+  prepAt: string,
+  budgetSeconds: number,
+  dryRun: boolean,
+): Promise<{ id: string; created_on: string }> => {
+  let deployments: Array<{ id: string; created_on: string }> = [];
+  for (let attempt = 0; attempt <= Math.ceil(budgetSeconds / deploymentPollIntervalSeconds); attempt += 1) {
+    deployments = await client.listDeployments(workerName);
+    const arrived = deployments.filter((deployment) => dryRun || deployment.created_on > prepAt);
+    if (arrived.length > 0) {
+      return arrived.reduce((latest, deployment) => (deployment.created_on > latest.created_on ? deployment : latest));
+    }
+    await Bun.sleep(deploymentPollIntervalSeconds * 1000);
+  }
+  halt("BUILD_POLL_FAILED", "no Worker deployment created after prep_at before the poll budget elapsed", "validation/deployment-poll", {
+    worker_name: workerName,
+    prep_at: prepAt,
+    last_deployments: JSON.stringify(deployments),
+  });
+};
+
+export const runJoinBringUp = async (
+  runId: string,
+  handoff: BringUpHandoff,
+  offerSlug: string,
+  join: JoinContext,
+): Promise<JoinBringUpEvidence> => {
+  const dryRun = handoff.inputs.dry_run === true;
+  const evidenceDir = path.dirname(handoff.outputs.log_path);
+  const { candidate_sha: candidateSha, prep_at: prepAt } = await readJoinPrepEvidence(evidenceDir);
+  const head = dryRun
+    ? candidateSha
+    : await join.githubClient.getBranchHead(join.config.repo.owner, join.config.repo.name, join.config.worker.production_branch);
+  if (head !== candidateSha) {
+    halt("JOIN_HEAD_MOVED", "production branch head differs from the candidate sha join prep recorded", "validation/join-bring-up", {
+      candidate_sha: candidateSha,
+      branch_head: head,
+      production_branch: join.config.worker.production_branch,
+    });
+  }
+  const deployment = await pollJoinDeployment(
+    join.cfClient,
+    join.config.worker.name,
+    prepAt,
+    join.config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds,
+    dryRun,
+  );
+  const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
+  const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
+  const routeStatuses = dryRun
+    ? []
+    : await fetchJoinRouteStatuses([join.config.worker.canonical_host], routes, "validation/join-bring-up");
+  const failing = routeStatuses.filter((status) => status.status !== 200);
+  const evidence: JoinBringUpEvidence = {
+    _schema_version: "2.0.0",
+    _deploy_run_id: runId,
+    deploy_action: "bring_up",
+    worker_name: join.config.worker.name,
+    offer_slug: offerSlug,
+    deployment_id: deployment.id,
+    candidate_sha: candidateSha,
+    prep_at: prepAt,
+    route_statuses: routeStatuses,
+    correlation_limit: JOIN_CORRELATION_LIMIT,
+    iso_timestamp: new Date().toISOString(),
+  };
+  const evidencePath = path.join(evidenceDir, BRING_UP_EVIDENCE_NAME);
+  await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+  if (!dryRun) {
+    await persistLiveCommit(handoff.inputs.project_config_path, join.config, candidateSha, deployment.created_on);
+  }
+  if (failing.length > 0) {
+    halt("CUSTOM_DOMAIN_HTTP_FAILED", "join bring_up route checks failed on the custom domain", "validation/join-bring-up", {
+      failed_routes: failing.map((entry) => `${entry.url} -> ${entry.status}`).join(", "),
+    });
+  }
+  await writeDone(handoff.outputs.log_path, evidencePath);
+  return evidence;
+};
+
+export const runJoinGoLive = async (
+  runId: string,
+  handoff: GoLiveHandoff,
+  offerSlug: string,
+  join: JoinGoLiveContext,
+): Promise<JoinGoLiveEvidence> => {
+  const dryRun = handoff.inputs.dry_run === true;
+  const confirmed = handoff.inputs.confirm_cutover === true;
+  const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
+  const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
+  const routeStatuses = dryRun
+    ? []
+    : await fetchJoinRouteStatuses(join.config.worker.custom_domains, routes, "validation/join-go-live");
+  const failing = routeStatuses.filter((status) => status.status !== 200);
+  const evidence: JoinGoLiveEvidence = {
+    _schema_version: "2.0.0",
+    _deploy_run_id: runId,
+    deploy_action: "go_live",
+    worker_name: join.config.worker.name,
+    offer_slug: offerSlug,
+    route_statuses: routeStatuses,
+    iso_timestamp: new Date().toISOString(),
+  };
+  const evidenceDir = path.dirname(handoff.outputs.log_path);
+  const evidencePath = path.join(evidenceDir, GO_LIVE_EVIDENCE_NAME);
+  await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+  if (confirmed && !dryRun && failing.length === 0) {
+    const nextConfig: ProjectDeployConfig = {
+      ...join.config,
+      go_live: { ...join.config.go_live, completed_at: new Date().toISOString() },
+    };
+    await writeYamlAtomic(handoff.inputs.project_config_path, nextConfig, projectDeploySchema);
+  }
+  await writeDone(handoff.outputs.log_path, evidencePath);
+  if (confirmed && failing.length > 0) {
+    halt("CUSTOM_DOMAIN_HTTP_FAILED", "join go-live route checks failed on the custom domains", "validation/join-go-live", {
+      failed_routes: failing.map((entry) => `${entry.url} -> ${entry.status}`).join(", "),
+    });
+  }
+  return evidence;
+};
+
+export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinPrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
   try {
+    const offerSlug = offerSlugOf(handoff.inputs);
+    const join = offerSlug === undefined
+      ? null
+      : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
+    if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
+      return await runJoinPrep(runId, handoff, offerSlug, join);
+    }
     const emdash = handoff.inputs.runtime === "emdash";
     const noindex = emdash
       ? { allNoindex: false, pageCount: 0 }
@@ -2005,11 +2496,18 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
 export const runBringUp = async (
   handoffPath: string,
   deps: BringUpDependencies = {},
-): Promise<BringUpEvidence> => {
+): Promise<BringUpEvidence | JoinBringUpEvidence> => {
   const runId = deployRunId("bring-up");
   const handoff = await requireBringUpHandoff(handoffPath);
   const recovery: RecoveryResources = { readback_status: "not_attempted_recorded_state_primary" };
   try {
+    const offerSlug = offerSlugOf(handoff.inputs);
+    const join = offerSlug === undefined
+      ? null
+      : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
+    if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
+      return await runJoinBringUp(runId, handoff, offerSlug, join);
+    }
     let config = await readProjectConfig(handoff.inputs.project_config_path);
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
@@ -2074,6 +2572,9 @@ export const runBringUp = async (
     recovery.first_build_uuid = firstBuildUuid;
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
+    if (!dryRun) {
+      config = await persistLiveCommit(handoff.inputs.project_config_path, config, await localHeadSha(handoff.inputs.project_root, "phases/bring-up"), new Date().toISOString());
+    }
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
     const sitemapVerification = dryRun
       ? { skipped: true as const, reason: "dry_run" }
@@ -2251,9 +2752,9 @@ const proveReviewOffDeployment = async (
   };
 };
 
-const turnReviewModeOff = async (context: ReviewOffContext): Promise<ProjectDeployConfig> => {
+const turnReviewModeOff = async (context: ReviewOffContext): Promise<{ config: ProjectDeployConfig; commitSha?: string }> => {
   const { handoff, config, account, evidenceDir } = context;
-  if (config.review?.mode !== "on") return config;
+  if (config.review?.mode !== "on") return { config };
   const remote = await (context.dependencies.resolveTransportRemote ?? resolveTransportRemote)({
     account,
     owner: config.repo.owner,
@@ -2263,6 +2764,7 @@ const turnReviewModeOff = async (context: ReviewOffContext): Promise<ProjectDepl
   });
   const staticConfig = staticReviewOffConfig(config);
   const sourceEvidence = await persistReviewOffSource({ context, staticConfig, remote });
+  const commitSha = sourceEvidence.commitSha;
   const evidence = await proveReviewOffDeployment(context, sourceEvidence);
   const proofPath = path.join(evidenceDir, REVIEW_OFF_EVIDENCE_NAME);
   await writeJsonAtomic(proofPath, evidence, deployLogSchema);
@@ -2276,7 +2778,7 @@ const turnReviewModeOff = async (context: ReviewOffContext): Promise<ProjectDepl
     },
   };
   await writeYamlAtomic(handoff.inputs.project_config_path, nextConfig, projectDeploySchema);
-  return nextConfig;
+  return { config: nextConfig, commitSha };
 };
 
 const readBackEmdashSiteUrl = async (client: CfRestClient, workerName: string, expected: string): Promise<string> => {
@@ -2372,12 +2874,19 @@ export const runGoLive = async (
   handoffPath: string,
   readinessDependencies?: CustomDomainReadinessDependencies,
   dependencies: GoLiveDependencies = defaultGoLiveDependencies,
-): Promise<GoLiveEvidence> => {
+): Promise<GoLiveEvidence | JoinGoLiveEvidence> => {
   const runId = deployRunId("go-live");
   const handoff = await requireGoLiveHandoff(handoffPath);
   let rollbackState: RollbackState = { status: "not_started" };
   const wranglerInvocations: BringUpEvidence["wrangler_invocations"] = [];
   try {
+    const offerSlug = offerSlugOf(handoff.inputs);
+    const join = offerSlug === undefined
+      ? null
+      : await joinGoLiveContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
+    if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
+      return await runJoinGoLive(runId, handoff, offerSlug, join);
+    }
     let config = await readProjectConfig(handoff.inputs.project_config_path);
     const dryRun = handoff.inputs.dry_run === true;
     const confirmed = handoff.inputs.confirm_cutover === true;
@@ -2446,7 +2955,8 @@ export const runGoLive = async (
         [],
       );
     }
-    config = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
+    const reviewOff = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
+    config = reviewOff.config;
     const precutoverSnapshotPath = plannedDeletedRecords.length === 0
       ? undefined
       : await writePrecutoverSnapshot(evidenceDir, config.worker.zone_id, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());
@@ -2500,6 +3010,13 @@ export const runGoLive = async (
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
+    const liveCommitSha = reviewOff.commitSha ?? config.live_commit_sha;
+    config = {
+      ...config,
+      ...(liveCommitSha === undefined ? {} : { live_commit_sha: liveCommitSha, live_commit_at: new Date().toISOString() }),
+      go_live: { ...config.go_live, completed_at: new Date().toISOString() },
+    };
+    await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
     return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath, emdashSiteUrl);
   } catch (error) {
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
