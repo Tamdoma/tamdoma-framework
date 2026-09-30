@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/access-gate-record.schema.json",
+  "type": "object",
+  "required": ["plan", "app_ids", "token_id", "created_at", "proofs", "closed_at"],
+  "properties": {
+    "plan": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["kind", "workerTag", "adminEmail", "baseUrl"],
+          "properties": {
+            "kind": { "const": "worker" },
+            "workerTag": { "type": "string" },
+            "adminEmail": { "type": "string" },
+            "baseUrl": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "host", "allowPaths", "bypassPaths", "adminEmail", "publicProbes"],
+          "properties": {
+            "kind": { "const": "paths" },
+            "host": { "type": "string" },
+            "allowPaths": { "type": "array", "items": { "type": "string" } },
+            "bypassPaths": { "type": "array", "items": { "type": "string" } },
+            "adminEmail": { "type": "string" },
+            "publicProbes": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "app_ids": { "type": "array", "items": { "type": "string" } },
+    "token_id": { "type": "string" },
+    "created_at": { "type": "string" },
+    "proofs": {
+      "type": "object",
+      "required": ["prove", "close"],
+      "properties": {
+        "prove": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["checks", "proved_at"],
+              "properties": {
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["url", "method", "authed", "status", "location_host", "verdict"],
+                    "properties": {
+                      "url": { "type": "string" },
+                      "method": { "type": "string" },
+                      "authed": { "type": "boolean" },
+                      "status": { "type": "integer" },
+                      "location_host": { "type": ["string", "null"] },
+                      "verdict": { "enum": ["gated", "passed"] }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "proved_at": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "close": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["app_ids_absent", "token_absent", "closed_at"],
+              "properties": {
+                "app_ids_absent": { "type": "array", "items": { "type": "string" } },
+                "token_absent": { "type": "boolean" },
+                "closed_at": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "closed_at": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

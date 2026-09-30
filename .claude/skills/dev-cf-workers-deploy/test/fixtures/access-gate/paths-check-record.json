@@ -1,0 +1,129 @@
+{
+  "plan": {
+    "kind": "paths",
+    "host": "emdash-gate-proof.tamdoma.ai",
+    "allowPaths": [
+      "/_emdash/admin",
+      "/_emdash/api"
+    ],
+    "bypassPaths": [
+      "/_emdash/api/media/file"
+    ],
+    "adminEmail": "hello@tamdoma.ai",
+    "publicProbes": [
+      "/"
+    ]
+  },
+  "app_ids": [
+    "3863b0e5-083a-4a2d-a8aa-d184f6e6f6c7",
+    "699651a1-b617-440a-a319-797efbb9dd83",
+    "67161f21-4d38-4199-9519-317e40ceac47"
+  ],
+  "token_id": "c3f67b02-79e2-45c8-8e47-9d41223a114a",
+  "created_at": "2026-09-30T12:26:27.956Z",
+  "proofs": {
+    "prove": {
+      "checks": [
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/admin",
+          "method": "GET",
+          "authed": false,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/admin",
+          "method": "GET",
+          "authed": false,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/admin",
+          "method": "GET",
+          "authed": false,
+          "status": 302,
+          "location_host": "tamdoma.cloudflareaccess.com",
+          "verdict": "gated"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/api",
+          "method": "GET",
+          "authed": false,
+          "status": 302,
+          "location_host": "tamdoma.cloudflareaccess.com",
+          "verdict": "gated"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/api/media/file",
+          "method": "GET",
+          "authed": false,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/api/media/file/x",
+          "method": "GET",
+          "authed": false,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/",
+          "method": "GET",
+          "authed": false,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/api/manifest",
+          "method": "GET",
+          "authed": false,
+          "status": 302,
+          "location_host": "tamdoma.cloudflareaccess.com",
+          "verdict": "gated"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/api/content/pages",
+          "method": "POST",
+          "authed": false,
+          "status": 302,
+          "location_host": "tamdoma.cloudflareaccess.com",
+          "verdict": "gated"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/admin",
+          "method": "GET",
+          "authed": true,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        },
+        {
+          "url": "https://emdash-gate-proof.tamdoma.ai/_emdash/api",
+          "method": "GET",
+          "authed": true,
+          "status": 200,
+          "location_host": null,
+          "verdict": "passed"
+        }
+      ],
+      "proved_at": "2026-09-30T12:27:05.850Z"
+    },
+    "close": {
+      "app_ids_absent": [
+        "3863b0e5-083a-4a2d-a8aa-d184f6e6f6c7",
+        "699651a1-b617-440a-a319-797efbb9dd83",
+        "67161f21-4d38-4199-9519-317e40ceac47"
+      ],
+      "token_absent": true,
+      "closed_at": "2026-09-30T12:27:12.149Z"
+    }
+  },
+  "closed_at": "2026-09-30T12:27:12.149Z"
+}

@@ -56,7 +56,13 @@
         "EMDASH_RESOURCE_CREATE_FAILED",
         "EMDASH_BUILD_FAILED",
         "EMDASH_SITE_URL_MISMATCH",
-        "WRANGLER_NOT_INSTALLED"
+        "WRANGLER_NOT_INSTALLED",
+        "ACCESS_CREATE_FAILED",
+        "ACCESS_READBACK_MISMATCH",
+        "ACCESS_PROOF_FAILED",
+        "ACCESS_DELETE_UNPROVEN",
+        "ACCESS_GATE_ALREADY_OPEN",
+        "ACCESS_FREEZE_WORKERS_DEV_ENABLED"
       ]
     },
     "error_message": { "type": "string" },

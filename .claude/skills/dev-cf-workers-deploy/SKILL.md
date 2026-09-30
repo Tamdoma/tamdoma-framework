@@ -263,6 +263,16 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - `runtime: emdash` changes `prep`: `emdash_placement` and `emdash_alert_inbox` become required (`INVALID_CONFIG` names the missing key), prep requires `src/worker.ts`, skips the finalizer pair, the `public/_headers` write, and the review wrapper, and renders no config.
 - `runtime: emdash` changes `bring_up`: it audits Builds triggers and deletes previews instead of creating them, may gain `wrangler.jsonc` at the project root mid-run, and skips the served-sitemap check. Wrangler pins are per profile: `static` asserts `data/wrangler-version.txt`, `emdash` asserts `data/wrangler-emdash-version.txt` (both currently 4.143.1), and the binary is project-local `node_modules/.bin/wrangler`. Emdash profile halts are `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, and `WRANGLER_NOT_INSTALLED`.
 
+## Access gate
+
+Zero Trust Access front-end gating for emdash surfaces: one self-destructing service token plus Access applications that force anonymous visitors through cloudflareaccess.com while service-token callers reach the Worker.
+
+- `scripts/libraries/access-gate.ts` builds gate plans (`workerGatePlan`, `pathFreezePlan`) and runs the gate lifecycle: `openGate` creates apps and token, `proveGate` polls anonymous and service-token probes until they read gated/passed, `closeGate` deletes apps then token and requires absent-by-ID list proof. It also emits `CF-Access-Client-Id`/`CF-Access-Client-Secret` header helpers for downstream callers.
+- `scripts/run-access-gate.ts` is the operator entry. `check` runs open, prove, and close in one process against a throwaway gate surface; `close` recovers a crashed run from the gate record without credentials.
+- The gate record lives at `<dirname(project-config)>/access-gate.json`. Service-token credentials stay in memory only: they are redacted by construction and never written to the record, evidence, or logs.
+- An open record without `closed_at` blocks reopening; recover with `close`, never by deleting resources through the dashboard.
+- Halt codes: `ACCESS_CREATE_FAILED`, `ACCESS_READBACK_MISMATCH`, `ACCESS_PROOF_FAILED`, `ACCESS_DELETE_UNPROVEN`, `ACCESS_GATE_ALREADY_OPEN`, `ACCESS_FREEZE_WORKERS_DEV_ENABLED`.
+
 ## Validation Checklist
 
 - [ ] Handoff is loaded before dispatch.
