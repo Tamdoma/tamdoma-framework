@@ -287,6 +287,25 @@ const readSurface = async <T>(permission: string, read: () => Promise<T>): Promi
 const emdashWranglerPin = async (): Promise<string> =>
   (await readFile(new URL("../../data/wrangler-emdash-version.txt", import.meta.url), "utf8")).trim();
 
+const senderZoneCandidates = (senderDomain: string): string[] => {
+  const labels = senderDomain.split(".");
+  const candidates: string[] = [];
+  for (let drop = 0; drop <= labels.length - 2; drop += 1) {
+    candidates.push(labels.slice(drop).join("."));
+  }
+  return candidates;
+};
+
+export const resolveSenderZoneId = async (client: CfRestClient, senderDomain: string): Promise<string> => {
+  for (const candidate of senderZoneCandidates(senderDomain)) {
+    const zoneId = await readSurface("Zone Read", () => client.zoneByName(candidate));
+    if (zoneId !== null) return zoneId;
+  }
+  halt("EMDASH_SENDER_DOMAIN_INVALID", "Cloudflare zone not found for the sender domain", "validation/emdash-preflight", {
+    sender_domain: senderDomain,
+  });
+};
+
 export const runEmdashPreflight = async (
   client: CfRestClient,
   account: ResolvedEmdashAccount,
@@ -308,7 +327,7 @@ export const runEmdashPreflight = async (
   await readSurface("Access: Apps and Policies Edit", () => client.listAccessApps());
   await readSurface("Access: Service Tokens Edit", () => client.listAccessServiceTokens());
 
-  const senderZoneId = await readSurface("Zone Read", () => client.zoneByName(account.senderDomain));
+  const senderZoneId = await resolveSenderZoneId(client, account.senderDomain);
   const subdomains = await readSurface("Email Sending Edit", () => client.listEmailSendingSubdomains(senderZoneId));
   const senderEnabled = subdomains.some((entry) => entry.subdomain === account.senderDomain && entry.enabled === true);
   if (!senderEnabled) {

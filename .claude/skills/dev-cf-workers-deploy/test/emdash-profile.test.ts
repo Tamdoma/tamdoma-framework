@@ -497,6 +497,37 @@ test("emdash preflight maps Cloudflare code 10000 reads to permission halts nami
   }
 });
 
+test("emdash preflight strips a subdomain sender to its parent zone", async () => {
+  const zoneCalls: string[] = [];
+  const subdomainCalls: string[] = [];
+  const client = happyPreflightClient({
+    zoneByName: async (name: string) => {
+      zoneCalls.push(name);
+      return name === SENDER_DOMAIN ? null : "zone-1";
+    },
+    listEmailSendingSubdomains: async (zoneId: string) => {
+      subdomainCalls.push(zoneId);
+      return SUBDOMAINS_OK;
+    },
+  });
+  const projectRoot = await copyFixtureTree("preflight-subdomain-sender");
+  const wranglerBin = await installWranglerShim(projectRoot);
+  const pin = (await readFile(EMDASH_WRANGLER_PIN_PATH, "utf8")).trim();
+  installSpawnStub([], () => ({ stdout: `${pin}\n` }));
+  const evidence = await runEmdashPreflight(client, preflightAccount(), projectRoot);
+  expect(evidence.sender_domain).toBe(SENDER_DOMAIN);
+  expect(zoneCalls).toEqual([SENDER_DOMAIN, "emdash-fixture.test"]);
+  expect(subdomainCalls).toEqual(["zone-1"]);
+  expect(wranglerBin.endsWith("wrangler")).toBe(true);
+});
+
+test("emdash preflight halts when no parent zone matches the sender", async () => {
+  const client = happyPreflightClient({ zoneByName: async () => null });
+  const halt = await captureHalt(() => runEmdashPreflight(client, preflightAccount(), "/unused"));
+  expect(halt.code).toBe("EMDASH_SENDER_DOMAIN_INVALID");
+  expect(halt.context.sender_domain).toBe(SENDER_DOMAIN);
+});
+
 test("emdash preflight halts on empty sender, missing sender subdomain and disabled sender", async () => {
   const empty = await captureHalt(() =>
     runEmdashPreflight(happyPreflightClient(), preflightAccount({ senderDomain: "" }), "/unused"));
@@ -701,14 +732,13 @@ test("cf-rest account read methods hit their exact paths and map results", async
   ]);
 });
 
-test("cf-rest zoneByName GETs zones?name and halts on an empty result", async () => {
+test("cf-rest zoneByName GETs zones?name and returns null on an empty result", async () => {
   const calls: FetchCall[] = [];
   installFetchStub(calls, () => [{ id: "zone-1" }]);
   expect(await restClient().zoneByName(SENDER_DOMAIN)).toBe("zone-1");
   expect(calls).toEqual([{ method: "GET", url: `https://api.cloudflare.com/client/v4/zones?name=${encodeURIComponent(SENDER_DOMAIN)}`, body: null }]);
   installFetchStub([], () => []);
-  const halt = await captureHalt(() => restClient().zoneByName(SENDER_DOMAIN));
-  expect(halt.code).toBe("EMDASH_SENDER_DOMAIN_INVALID");
+  expect(await restClient().zoneByName(SENDER_DOMAIN)).toBeNull();
 });
 
 test("cf-rest listEmailSendingSubdomains GETs the zone subdomains path", async () => {

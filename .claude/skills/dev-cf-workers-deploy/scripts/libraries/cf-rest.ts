@@ -19,7 +19,7 @@ export type CfRestClient = {
   listAccessApps(): Promise<Array<{ id: string }>>;
   listAccessServiceTokens(): Promise<Array<{ id: string }>>;
   workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }>;
-  zoneByName(name: string): Promise<string>;
+  zoneByName(name: string): Promise<string | null>;
   listEmailSendingSubdomains(zoneId: string): Promise<Array<{ subdomain: string; enabled: boolean }>>;
   accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>;
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
@@ -336,7 +336,7 @@ export const createCfRestClient = (
       return { vars: response.result.vars ?? {}, bindings: response.result.bindings ?? [] };
     },
 
-    async zoneByName(name: string): Promise<string> {
+    async zoneByName(name: string): Promise<string | null> {
       const response = await request<Array<{ id: string }>>(
         "https://api.cloudflare.com/client/v4",
         `/zones?name=${encodeURIComponent(name)}`,
@@ -344,11 +344,7 @@ export const createCfRestClient = (
         "validation/emdash-preflight",
         [{ id: "dry-run-zone" }],
       );
-      const zone = response.result[0];
-      if (zone === undefined) {
-        halt("EMDASH_SENDER_DOMAIN_INVALID", `Cloudflare zone not found for ${name}`, "validation/emdash-preflight", { name });
-      }
-      return zone.id;
+      return response.result[0]?.id ?? null;
     },
 
     async listEmailSendingSubdomains(zoneId: string): Promise<Array<{ subdomain: string; enabled: boolean }>> {
