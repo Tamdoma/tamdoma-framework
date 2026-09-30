@@ -520,6 +520,21 @@ const createRollbackClient = (
   listAccessServiceTokens: async () => {
     throw new Error("unexpected listAccessServiceTokens");
   },
+  createAccessServiceToken: async () => {
+    throw new Error("unexpected createAccessServiceToken");
+  },
+  deleteAccessServiceToken: async () => {
+    throw new Error("unexpected deleteAccessServiceToken");
+  },
+  createAccessApp: async () => {
+    throw new Error("unexpected createAccessApp");
+  },
+  getAccessApp: async () => {
+    throw new Error("unexpected getAccessApp");
+  },
+  deleteAccessApp: async () => {
+    throw new Error("unexpected deleteAccessApp");
+  },
   workerSettings: async () => {
     throw new Error("unexpected workerSettings");
   },

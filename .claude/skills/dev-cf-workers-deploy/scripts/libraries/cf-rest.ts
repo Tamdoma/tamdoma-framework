@@ -17,6 +17,11 @@ export type CfRestClient = {
   listKvNamespaces(): Promise<Array<{ id: string; title: string }>>;
   listAccessApps(): Promise<Array<{ id: string }>>;
   listAccessServiceTokens(): Promise<Array<{ id: string }>>;
+  createAccessServiceToken(name: string, duration: string): Promise<AccessServiceTokenCreated>;
+  deleteAccessServiceToken(id: string): Promise<void>;
+  createAccessApp(input: AccessAppInput): Promise<{ id: string }>;
+  getAccessApp(id: string): Promise<AccessAppReadback>;
+  deleteAccessApp(id: string): Promise<void>;
   workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }>;
   zoneByName(name: string): Promise<string | null>;
   listEmailSendingSubdomains(zoneId: string): Promise<Array<{ name: string; enabled: boolean }>>;
@@ -53,6 +58,15 @@ export type BuildTriggerInput = {
 
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
 
+export type AccessDestination = { type: "worker"; worker_id: string } | { type: "public"; uri: string };
+export type AccessInlinePolicy =
+  | { name: string; decision: "allow"; include: [{ email: { email: string } }] }
+  | { name: string; decision: "non_identity"; include: [{ service_token: { token_id: string } }] }
+  | { name: string; decision: "bypass"; include: [{ everyone: {} }] };
+export type AccessAppInput = { name: string; destinations: AccessDestination[]; policies: AccessInlinePolicy[]; session_duration: string };
+export type AccessServiceTokenCreated = { id: string; client_id: string; client_secret: string };
+export type AccessAppReadback = { id: string; destinations: AccessDestination[]; policies: Array<{ decision: string }> };
+
 type WorkerSettingsResponse = {
   bindings?: Array<{ type: string; name: string; text?: string }>;
 };
@@ -77,7 +91,13 @@ const haltCodeForPhase = (phase: string): "BUILDS_CONNECTION_FAILED" | "CF_CUSTO
         ? "CF_CUSTOM_DOMAIN_FAILED"
         : "BUILDS_CONNECTION_FAILED";
 
-type RestFailureCode = ReturnType<typeof haltCodeForPhase> | "GITHUB_APP_NOT_CONNECTED" | "BUILDS_TRIGGER_FAILED" | "BUILD_POLL_FAILED";
+type RestFailureCode =
+  | ReturnType<typeof haltCodeForPhase>
+  | "GITHUB_APP_NOT_CONNECTED"
+  | "BUILDS_TRIGGER_FAILED"
+  | "BUILD_POLL_FAILED"
+  | "ACCESS_CREATE_FAILED"
+  | "ACCESS_DELETE_UNPROVEN";
 
 const githubAppDisconnected = (value: string): boolean =>
   /github app|app not installed|installation|repository not connected/i.test(value);
@@ -298,6 +318,64 @@ export const createCfRestClient = (
         [],
       );
       return response.result;
+    },
+
+    async createAccessServiceToken(name: string, duration: string): Promise<AccessServiceTokenCreated> {
+      const response = await request<AccessServiceTokenCreated>(
+        accountBase,
+        "/access/service_tokens",
+        { method: "POST", body: JSON.stringify({ name, duration }) },
+        "access-gate",
+        { id: "dry-run-token", client_id: "dry-run-id", client_secret: "dry-run-secret" },
+        "ACCESS_CREATE_FAILED",
+      );
+      return response.result;
+    },
+
+    async deleteAccessServiceToken(id: string): Promise<void> {
+      await request<Record<string, never>>(
+        accountBase,
+        `/access/service_tokens/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "access-gate",
+        {},
+        "ACCESS_DELETE_UNPROVEN",
+      );
+    },
+
+    async createAccessApp(input: AccessAppInput): Promise<{ id: string }> {
+      const response = await request<{ id?: string }>(
+        accountBase,
+        "/access/apps",
+        { method: "POST", body: JSON.stringify(input) },
+        "access-gate",
+        { id: "dry-run-app" },
+        "ACCESS_CREATE_FAILED",
+      );
+      return { id: response.result.id ?? halt("ACCESS_CREATE_FAILED", "Cloudflare response missing access app id", "access-gate") };
+    },
+
+    async getAccessApp(id: string): Promise<AccessAppReadback> {
+      const response = await request<AccessAppReadback>(
+        accountBase,
+        `/access/apps/${encodeURIComponent(id)}`,
+        { method: "GET" },
+        "access-gate",
+        { id, destinations: [], policies: [] },
+        "ACCESS_CREATE_FAILED",
+      );
+      return response.result;
+    },
+
+    async deleteAccessApp(id: string): Promise<void> {
+      await request<Record<string, never>>(
+        accountBase,
+        `/access/apps/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "access-gate",
+        {},
+        "ACCESS_DELETE_UNPROVEN",
+      );
     },
 
     async workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }> {
