@@ -111,7 +111,7 @@ const runUrlEquality = async (dir: string): Promise<string[]> => {
     if (JSON.stringify(d.responses.map(sig).sort()) !== JSON.stringify(u.responses.map(sig).sort())) {
       problems.push(`${route}: response digests differ`);
     }
-    if (JSON.stringify(d.formActions) !== JSON.stringify(u.formActions)) problems.push(`${route}: formActions differ`);
+    if (JSON.stringify(d.formKeys) !== JSON.stringify(u.formKeys)) problems.push(`${route}: formKeys differ`);
   }
   if (JSON.stringify(byDist.sitemaps) !== JSON.stringify(byUrl.sitemaps)) problems.push("sitemaps differ");
   return problems;

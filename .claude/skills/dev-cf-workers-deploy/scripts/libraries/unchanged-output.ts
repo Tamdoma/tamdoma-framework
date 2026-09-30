@@ -10,10 +10,16 @@
  * reference with `sha256:<digest>` and nothing else.
  * compareSites passes only when every non-declared route and asset matches;
  * only reserved routes, files under reserved folders, declared sitemap_urls
- * and declared form_entries may differ. Routes the live capture has but the
- * candidate build does not emit are listed as notBuilt (request-time routes
- * on an EmDash hub), never failed — except when the candidate capture comes
- * from a closed dist route set, where a dropped live route is a real deletion.
+ * and declared form_entries may differ. Sitemap locs compare as full URLs,
+ * origin included; a new loc needs a declared pathname and, when the live
+ * build has that sitemap file, an origin the live file already uses. Form
+ * entries are forms.yaml keys captured from each route's _redirect ?form=
+ * values. Routes the live capture has but the candidate build does not emit
+ * are listed as notBuilt (request-time routes on an EmDash hub), never
+ * failed — except when the candidate capture comes from a closed dist route
+ * set, where a dropped live route is a real deletion. knownRoutes lists
+ * routes the hub serves that a static dist can legitimately lack; known
+ * routes absent from both captures and undeclared join notBuilt.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -41,7 +47,7 @@ export type CapturedResponse = {
 export type RouteCapture = {
   htmlNormalized: string;
   responses: CapturedResponse[];
-  formActions: string[];
+  formKeys: string[];
 };
 
 export type SiteCapture = {
@@ -142,14 +148,15 @@ export const discoverDistRoutes = (distDir: string): string[] => {
 };
 
 const parseSitemapLocs = (xml: string): string[] =>
-  [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => {
-    try {
-      const u = new URL(m[1]);
-      return u.pathname + u.search;
-    } catch {
-      return m[1];
-    }
-  });
+  [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
+
+const locPathname = (loc: string): string => {
+  try {
+    return new URL(loc).pathname;
+  } catch {
+    return loc;
+  }
+};
 
 const sitemapsFromDist = (distDir: string): Record<string, string[]> => {
   const root = path.resolve(distDir);
@@ -182,7 +189,7 @@ const sitemapsFromBaseUrl = async (baseUrl: string): Promise<Record<string, stri
     if (xml === null) continue;
     const locs = parseSitemapLocs(xml);
     out[p] = locs;
-    for (const loc of locs) if (/^\/sitemap[^/]*\.xml$/.test(loc)) queue.push(loc);
+    for (const loc of locs) if (/^\/sitemap[^/]*\.xml$/.test(locPathname(loc))) queue.push(locPathname(loc));
   }
   return out;
 };
@@ -190,9 +197,11 @@ const sitemapsFromBaseUrl = async (baseUrl: string): Promise<Record<string, stri
 type Chromium = Awaited<ReturnType<(typeof import("@playwright/test"))["chromium"]["launch"]>>;
 type Page = Awaited<ReturnType<Chromium["newPage"]>>;
 
-const FORM_ACTION_RE = /<form\b[^>]*?\baction=["']([^"']+)["']/gi;
+// Per-route form keys: the ?form=<key> value carried on a form's _redirect
+// hidden input (forms.yaml entry keys per R4b), matched over the raw HTML.
+const FORM_KEY_RE = /[?&]form=([^&"']+)/g;
 
-const captureRoute = async (page: Page, url: string): Promise<RouteCapture> => {
+const captureRoute = async (page: Page, url: string, route: string): Promise<RouteCapture> => {
   const responses: CapturedResponse[] = [];
   const seen = new Set<string>();
   const documentUrls = new Set<string>();
@@ -226,13 +235,23 @@ const captureRoute = async (page: Page, url: string): Promise<RouteCapture> => {
   }
   await Promise.all(pending);
 
+  // Relative needles cover refs written relative to the route URL under both
+  // base interpretations (route-as-file and route-as-directory), query
+  // preserved. ponytail: refs written with ../ stay literal — a resolved path
+  // outside the route subtree produces no relative needle, so those must be
+  // written absolute to normalize.
+  const baseFile = route === "/" ? "/" : route.slice(0, route.lastIndexOf("/") + 1) || "/";
+  const baseDir = route === "/" ? "/" : `${route}/`;
   const loadedRefs: Array<{ needle: string; replacement: string }> = [];
   for (const r of responses) {
     if (documentUrls.has(r.url)) continue;
     const u = new URL(r.url);
-    loadedRefs.push({ needle: r.url, replacement: `sha256:${r.sha256}` });
-    const localRef = u.pathname + u.search;
-    if (localRef !== r.url) loadedRefs.push({ needle: localRef, replacement: `sha256:${r.sha256}` });
+    const needles = new Set<string>([r.url, u.pathname + u.search]);
+    for (const base of [baseFile, baseDir]) {
+      const rel = path.posix.relative(base, u.pathname);
+      if (rel !== "" && !rel.startsWith(".")) needles.add(rel + u.search);
+    }
+    for (const needle of needles) loadedRefs.push({ needle, replacement: `sha256:${r.sha256}` });
   }
   loadedRefs.sort((a, b) => b.needle.length - a.needle.length);
   let htmlNormalized = html;
@@ -241,7 +260,7 @@ const captureRoute = async (page: Page, url: string): Promise<RouteCapture> => {
   return {
     htmlNormalized,
     responses,
-    formActions: [...html.matchAll(FORM_ACTION_RE)].map((m) => m[1]).sort(),
+    formKeys: [...html.matchAll(FORM_KEY_RE)].map((m) => m[1]).sort(),
   };
 };
 
@@ -271,7 +290,7 @@ export const captureSite = async (source: CaptureSource): Promise<SiteCapture> =
     const page = await context.newPage();
     const captured: Record<string, RouteCapture> = {};
     for (const route of routes) {
-      captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`);
+      captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route);
     }
     await context.close();
     return { routes: captured, sitemaps, closedRouteSet: distMode };
@@ -300,9 +319,11 @@ const urlKey = (url: string): string => {
 const isAllowedAsset = (key: string, folderPrefixes: string[], routePrefixes: string[]): boolean =>
   folderPrefixes.some((p) => key.startsWith(p)) || routePrefixes.some((p) => key === p.slice(0, -1) || key.startsWith(p));
 
-export const compareSites = (live: SiteCapture, candidate: SiteCapture, declared: DeclaredAdditions): GateResult => {
+export const compareSites = (live: SiteCapture, candidate: SiteCapture, declared: DeclaredAdditions, knownRoutes: string[] = []): GateResult => {
   const declaredRoutes = new Set(declared.routes.map(normalizeRoute));
   const declaredSitemapUrls = new Set(declared.sitemapUrls.map(normalizeRoute));
+  const declaredFormKeys = new Set(declared.formEntries);
+  const knownRouteSet = new Set(knownRoutes.map(normalizeRoute));
   const folderPrefixes = folderUrlPrefixes(declared.folders);
   const routePrefixes = [...declaredRoutes].map((r) => `${r === "/" ? "" : r}/`);
   const diffs: GateDiff[] = [];
@@ -313,6 +334,24 @@ export const compareSites = (live: SiteCapture, candidate: SiteCapture, declared
   for (const route of allRoutes) {
     const l = live.routes[route];
     const c = candidate.routes[route];
+    // Form-key checks apply to every route the candidate built, including
+    // declared routes: a key absent live must be a declared form_entries key,
+    // and a dropped live key fails unless the candidate route carries a
+    // declared key.
+    if (c !== undefined) {
+      const liveKeys = l?.formKeys ?? [];
+      const routeDeclaresKey = c.formKeys.some((key) => declaredFormKeys.has(key));
+      for (const key of c.formKeys) {
+        if (!liveKeys.includes(key) && !declaredFormKeys.has(key)) {
+          diffs.push({ route, kind: "undeclared", detail: `form key ${key} not in declared form_entries` });
+        }
+      }
+      for (const key of liveKeys) {
+        if (!c.formKeys.includes(key) && !routeDeclaresKey) {
+          diffs.push({ route, kind: "missing", detail: `form key ${key} removed` });
+        }
+      }
+    }
     if (declaredRoutes.has(route)) continue;
     if (l && !c) {
       if (live.closedRouteSet) diffs.push({ route, kind: "missing", detail: "route built at live commit but absent from candidate build" });
@@ -358,30 +397,47 @@ export const compareSites = (live: SiteCapture, candidate: SiteCapture, declared
       diffs.push({ route, kind: "html", detail: "normalized markup differs" });
     }
 
-    const declaredFormHit = (action: string): boolean => declared.formEntries.some((e) => action.includes(e));
-    const routeDeclaresForm = c.formActions.some(declaredFormHit);
-    for (const action of c.formActions) {
-      if (l.formActions.includes(action) || declaredFormHit(action)) continue;
-      diffs.push({ route, kind: "undeclared", detail: `form action ${action} not in declared form_entries` });
-    }
-    for (const action of l.formActions) {
-      if (!c.formActions.includes(action) && !routeDeclaresForm) {
-        diffs.push({ route, kind: "missing", detail: `form action ${action} removed` });
-      }
-    }
   }
+
+  for (const known of knownRouteSet) {
+    if (!(known in live.routes) && !(known in candidate.routes) && !declaredRoutes.has(known)) notBuilt.push(known);
+  }
+  notBuilt.sort();
 
   const allSitemaps = [...new Set([...Object.keys(live.sitemaps), ...Object.keys(candidate.sitemaps)])].sort();
   for (const file of allSitemaps) {
-    const liveLocs = live.sitemaps[file] ?? [];
+    const liveLocs = live.sitemaps[file];
     const candidateLocs = candidate.sitemaps[file] ?? [];
-    for (const loc of liveLocs) {
+    const liveOrigins = liveLocs === undefined ? undefined : new Set(
+      liveLocs.map((loc) => {
+        try {
+          return new URL(loc).origin;
+        } catch {
+          return "";
+        }
+      }),
+    );
+    for (const loc of liveLocs ?? []) {
       if (!candidateLocs.includes(loc)) diffs.push({ route: file, kind: "missing", detail: `sitemap loc ${loc} dropped` });
     }
     for (const loc of candidateLocs) {
-      if (liveLocs.includes(loc)) continue;
-      if (declaredSitemapUrls.has(normalizeRoute(loc))) continue;
-      diffs.push({ route: file, kind: "undeclared", detail: `sitemap loc ${loc} not in declared sitemap_urls` });
+      if ((liveLocs ?? []).includes(loc)) continue;
+      let pathname = loc;
+      let origin: string | undefined;
+      try {
+        const u = new URL(loc);
+        pathname = u.pathname;
+        origin = u.origin;
+      } catch {
+        // Non-URL loc: pathname is the raw string and there is no origin.
+      }
+      if (!declaredSitemapUrls.has(normalizeRoute(pathname))) {
+        diffs.push({ route: file, kind: "undeclared", detail: `sitemap loc ${loc} not in declared sitemap_urls` });
+        continue;
+      }
+      if (liveOrigins !== undefined && (origin === undefined || !liveOrigins.has(origin))) {
+        diffs.push({ route: file, kind: "undeclared", detail: `sitemap loc ${loc} origin not among live origins for ${file}` });
+      }
     }
   }
 
