@@ -7,7 +7,9 @@
  * headless Chromium at 390px and 1440px, recording the URL and sha256 of every
  * response loaded at network level — which covers srcset picks, fonts and
  * files fetched by scripts. HTML normalization replaces each loaded-URL
- * reference with `sha256:<digest>` and nothing else.
+ * reference with `sha256:<digest>` and nothing else; substitution is scoped
+ * to URL attributes (href, src, srcset, action, poster) and script/style
+ * element text, so prose is never rewritten.
  * compareSites passes only when every non-declared route and asset matches;
  * only reserved routes, files under reserved folders, declared sitemap_urls
  * and declared form_entries may differ. Sitemap locs compare as full URLs,
@@ -198,8 +200,141 @@ type Chromium = Awaited<ReturnType<(typeof import("@playwright/test"))["chromium
 type Page = Awaited<ReturnType<Chromium["newPage"]>>;
 
 // Per-route form keys: the ?form=<key> value carried on a form's _redirect
-// hidden input (forms.yaml entry keys per R4b), matched over the raw HTML.
-const FORM_KEY_RE = /[?&]form=([^&"']+)/g;
+// hidden input (forms.yaml entry keys per R4b). Only input controls named
+// _redirect yield keys; unrelated links carrying a form= query do not.
+
+// Normalization substitutes only inside URL-bearing attributes and
+// script/style element text, so prose equal to a loaded reference is
+// untouched.
+const URL_ATTRS = new Set(["action", "href", "poster", "src", "srcset"]);
+const RAW_TEXT_TAGS = new Set(["script", "style"]);
+const TAG_NAME_RE = /^\/?([a-zA-Z][^\s/>]*)/;
+const ATTR_NAME_RE = /^[^\s=\/>]+/;
+
+type HtmlTag = {
+  name: string;
+  closing: boolean;
+  start: number;
+  innerStart: number;
+  end: number;
+  textEnd: number | null;
+};
+
+type AttrValue = { name: string; value: string; start: number; end: number };
+
+// Tag-end scan honoring > inside quoted attribute values.
+const tagEnd = (html: string, from: number): number => {
+  let quote = "";
+  for (let i = from; i < html.length; i += 1) {
+    const ch = html[i];
+    if (quote !== "") {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return html.length;
+};
+
+// Yields start tags and end tags; comments, doctype and markup inside
+// script/style raw text are not tags.
+function* eachTag(html: string): Generator<HtmlTag> {
+  let cursor = 0;
+  while (true) {
+    const lt = html.indexOf("<", cursor);
+    if (lt === -1) return;
+    const m = html.slice(lt + 1, lt + 64).match(TAG_NAME_RE);
+    if (m === null) {
+      cursor = lt + 1;
+      continue;
+    }
+    const end = tagEnd(html, lt + 1);
+    const name = m[1].toLowerCase();
+    const closing = m[0].startsWith("/");
+    const textEnd = !closing && RAW_TEXT_TAGS.has(name) ? html.toLowerCase().indexOf(`</${name}`, end + 1) : null;
+    yield { name, closing, start: lt, innerStart: lt + 1 + m[0].length, end, textEnd };
+    cursor = textEnd === null || textEnd === -1 ? end : textEnd;
+  }
+}
+
+const isHtmlSpace = (ch: string): boolean => ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+
+const tagAttrs = (html: string, tag: HtmlTag): AttrValue[] => {
+  const attrs: AttrValue[] = [];
+  let i = tag.innerStart;
+  while (i < tag.end) {
+    const ch = html[i];
+    if (isHtmlSpace(ch) || ch === "/") {
+      i += 1;
+      continue;
+    }
+    const m = html.slice(i, tag.end).match(ATTR_NAME_RE);
+    if (m === null) {
+      i += 1;
+      continue;
+    }
+    const name = m[0].toLowerCase();
+    i += m[0].length;
+    let j = i;
+    while (j < tag.end && isHtmlSpace(html[j])) j += 1;
+    if (j >= tag.end || html[j] !== "=") {
+      attrs.push({ name, value: "", start: i, end: i });
+      continue;
+    }
+    i = j + 1;
+    while (i < tag.end && isHtmlSpace(html[i])) i += 1;
+    if (i >= tag.end) {
+      attrs.push({ name, value: "", start: i, end: i });
+      break;
+    }
+    const q = html[i];
+    if (q === '"' || q === "'") {
+      const close = html.indexOf(q, i + 1);
+      const valueEnd = close === -1 || close > tag.end ? tag.end : close;
+      attrs.push({ name, value: html.slice(i + 1, valueEnd), start: i + 1, end: valueEnd });
+      i = valueEnd + 1;
+    } else {
+      const vStart = i;
+      while (i < tag.end && !isHtmlSpace(html[i]) && html[i] !== ">") i += 1;
+      attrs.push({ name, value: html.slice(vStart, i), start: vStart, end: i });
+    }
+  }
+  return attrs;
+};
+
+const substitutableSpans = (html: string): Array<{ start: number; end: number }> => {
+  const spans: Array<{ start: number; end: number }> = [];
+  for (const tag of eachTag(html)) {
+    if (!tag.closing) {
+      for (const attr of tagAttrs(html, tag)) {
+        if (URL_ATTRS.has(attr.name)) spans.push({ start: attr.start, end: attr.end });
+      }
+      if (tag.textEnd !== null) spans.push({ start: tag.end + 1, end: tag.textEnd === -1 ? html.length : tag.textEnd });
+    }
+  }
+  return spans.sort((a, b) => a.start - b.start);
+};
+
+const FORM_KEY_RE = /[?&]form=([^&]+)/;
+
+const formKeysFromHtml = (html: string): string[] => {
+  const keys: string[] = [];
+  for (const tag of eachTag(html)) {
+    if (tag.name !== "input" || tag.closing) continue;
+    let isRedirect = false;
+    let redirectValue: string | null = null;
+    for (const attr of tagAttrs(html, tag)) {
+      if (attr.name === "name" && attr.value.toLowerCase() === "_redirect") isRedirect = true;
+      if (attr.name === "value") redirectValue = attr.value;
+    }
+    if (!isRedirect || redirectValue === null) continue;
+    const m = redirectValue.replaceAll("&amp;", "&").match(FORM_KEY_RE);
+    if (m) keys.push(m[1]);
+  }
+  return keys.sort();
+};
 
 const captureRoute = async (page: Page, url: string, route: string): Promise<RouteCapture> => {
   const responses: CapturedResponse[] = [];
@@ -237,9 +372,8 @@ const captureRoute = async (page: Page, url: string, route: string): Promise<Rou
 
   // Relative needles cover refs written relative to the route URL under both
   // base interpretations (route-as-file and route-as-directory), query
-  // preserved. ponytail: refs written with ../ stay literal — a resolved path
-  // outside the route subtree produces no relative needle, so those must be
-  // written absolute to normalize.
+  // preserved, including ../ forms whose resolved path sits outside the route
+  // subtree.
   const baseFile = route === "/" ? "/" : route.slice(0, route.lastIndexOf("/") + 1) || "/";
   const baseDir = route === "/" ? "/" : `${route}/`;
   const loadedRefs: Array<{ needle: string; replacement: string }> = [];
@@ -249,18 +383,28 @@ const captureRoute = async (page: Page, url: string, route: string): Promise<Rou
     const needles = new Set<string>([r.url, u.pathname + u.search]);
     for (const base of [baseFile, baseDir]) {
       const rel = path.posix.relative(base, u.pathname);
-      if (rel !== "" && !rel.startsWith(".")) needles.add(rel + u.search);
+      if (rel !== "") needles.add(rel + u.search);
     }
     for (const needle of needles) loadedRefs.push({ needle, replacement: `sha256:${r.sha256}` });
   }
   loadedRefs.sort((a, b) => b.needle.length - a.needle.length);
-  let htmlNormalized = html;
-  for (const { needle, replacement } of loadedRefs) htmlNormalized = htmlNormalized.split(needle).join(replacement);
+  const spans = substitutableSpans(html);
+  const parts: string[] = [];
+  let pos = 0;
+  for (const span of spans) {
+    parts.push(html.slice(pos, span.start));
+    let spanText = html.slice(span.start, span.end);
+    for (const { needle, replacement } of loadedRefs) spanText = spanText.split(needle).join(replacement);
+    parts.push(spanText);
+    pos = span.end;
+  }
+  parts.push(html.slice(pos));
+  const htmlNormalized = parts.join("");
 
   return {
     htmlNormalized,
     responses,
-    formKeys: [...html.matchAll(FORM_KEY_RE)].map((m) => m[1]).sort(),
+    formKeys: formKeysFromHtml(html),
   };
 };
 
