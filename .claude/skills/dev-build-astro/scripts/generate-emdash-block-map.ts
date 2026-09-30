@@ -25,7 +25,7 @@
  * Notes: drop patterns match the leaf name by suffix (`*href` = leaf ends
  * with `href`, case-insensitive). `hero` gets `blockType: null` and its
  * fields in `pageFields`; every other role keeps the plain role string as
- * `blockType` (N1) with an empty `pageFields`. No slug derivation here —
+ * `blockType` (N1) with `pageFields: null`. No slug derivation here —
  * collection slugs come from toSchemaSlug.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ export interface BlockMapField {
 export interface BlockMapRow {
   role: string;
   blockType: string | null;
-  pageFields: BlockMapField[];
+  pageFields: BlockMapField[] | null;
   fields: BlockMapField[];
 }
 
@@ -110,7 +110,7 @@ export function buildBlockMap(): BlockMapRow[] {
     return {
       role: entry.role,
       blockType: entry.role === 'hero' ? null : entry.role,
-      pageFields: entry.role === 'hero' ? fields : [],
+      pageFields: entry.role === 'hero' ? fields : null,
       fields: entry.role === 'hero' ? [] : fields,
     };
   });

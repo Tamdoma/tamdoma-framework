@@ -2,7 +2,7 @@
   {
     "role": "body-prose",
     "blockType": "body-prose",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "heading",
@@ -26,7 +26,7 @@
   {
     "role": "list-items",
     "blockType": "list-items",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "title",
@@ -44,7 +44,7 @@
   {
     "role": "callout",
     "blockType": "callout",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "quote",
@@ -61,7 +61,7 @@
   {
     "role": "section-intro",
     "blockType": "section-intro",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "heading",
@@ -85,7 +85,7 @@
   {
     "role": "faq",
     "blockType": "faq",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "heading",
@@ -108,7 +108,7 @@
   {
     "role": "stats",
     "blockType": "stats",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "value",
@@ -125,7 +125,7 @@
   {
     "role": "process-steps",
     "blockType": "process-steps",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "step",
@@ -148,7 +148,7 @@
   {
     "role": "cta",
     "blockType": "cta",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "headline",
@@ -176,7 +176,7 @@
   {
     "role": "related-links",
     "blockType": "related-links",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "label",
@@ -188,7 +188,7 @@
   {
     "role": "child-listing",
     "blockType": "child-listing",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "title",
@@ -211,7 +211,7 @@
   {
     "role": "client-gallery",
     "blockType": "client-gallery",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "slot",
@@ -255,7 +255,7 @@
   {
     "role": "service-area-grid",
     "blockType": "service-area-grid",
-    "pageFields": [],
+    "pageFields": null,
     "fields": [
       {
         "name": "county",

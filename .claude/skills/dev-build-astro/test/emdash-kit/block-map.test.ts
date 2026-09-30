@@ -10,7 +10,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "body-prose",
     blockType: "body-prose",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "body", type: "text", required: false, markdown: true },
@@ -20,7 +20,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "list-items",
     blockType: "list-items",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "title", type: "string", required: false },
       { name: "description", type: "text", required: false, markdown: true },
@@ -29,7 +29,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "callout",
     blockType: "callout",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "quote", type: "string", required: false },
       { name: "attribution", type: "string", required: false },
@@ -38,7 +38,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "section-intro",
     blockType: "section-intro",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "body", type: "text", required: false, markdown: true },
@@ -48,7 +48,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "faq",
     blockType: "faq",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "question", type: "string", required: false },
@@ -58,7 +58,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "stats",
     blockType: "stats",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "value", type: "string", required: true },
       { name: "label", type: "string", required: true },
@@ -67,7 +67,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "process-steps",
     blockType: "process-steps",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "step", type: "string", required: false },
       { name: "title", type: "string", required: false },
@@ -77,7 +77,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "cta",
     blockType: "cta",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "headline", type: "string", required: false },
       { name: "body", type: "text", required: false, markdown: true },
@@ -88,13 +88,13 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "related-links",
     blockType: "related-links",
-    pageFields: [],
+    pageFields: null,
     fields: [{ name: "label", type: "string", required: true }],
   },
   {
     role: "child-listing",
     blockType: "child-listing",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "title", type: "string", required: true },
       { name: "description", type: "text", required: true, markdown: true },
@@ -104,7 +104,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "client-gallery",
     blockType: "client-gallery",
-    pageFields: [],
+    pageFields: null,
     fields: [
       { name: "slot", type: "string", required: false },
       { name: "media_path", type: "image", required: false },
@@ -118,7 +118,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
   {
     role: "service-area-grid",
     blockType: "service-area-grid",
-    pageFields: [],
+    pageFields: null,
     fields: [{ name: "county", type: "string", required: false }],
   },
   {
@@ -218,7 +218,7 @@ test("labels: en and hr catalogs cover every blockType and field slug", () => {
   for (const row of map) {
     if (row.blockType !== null) slugs.add(row.blockType);
     for (const field of row.fields) slugs.add(field.name);
-    for (const field of row.pageFields) slugs.add(field.name);
+    for (const field of row.pageFields ?? []) slugs.add(field.name);
   }
 
   for (const lang of ["en", "hr"]) {
