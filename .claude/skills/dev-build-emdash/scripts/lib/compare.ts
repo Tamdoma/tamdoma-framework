@@ -1,0 +1,386 @@
+/**
+ * Page capture and comparison for the EmDash crawl (verification 1a).
+ * capturePage fetches one page plus sha1 and size of each img it references.
+ * comparePages is pure and applies the normalizer plus the equality set:
+ * status, title, meta description, canonical, robots, JSON-LD, heading
+ * order, ordered section text, section structure and classes, image sha1,
+ * alt, dimensions, crop via style, per-image size budget, links,
+ * navigation, forms, scripts by source, and bidirectional prose check.
+ * Every issue names route and aspect. Prose only on EmDash is
+ * TEXT_NOT_ON_STATIC, all other diffs are COMPARE_MISMATCH.
+ * Images are matched by order. Only img src is fetched, not srcset,
+ * picture source, or data URLs.
+ */
+
+import { parse, type HTMLElement } from "node-html-parser";
+import { createHash } from "node:crypto";
+import { normalizeHtml } from "./normalize";
+
+export const IMAGE_SIZE_BUDGET = 20 * 1024 * 1024;
+
+export type CompareCode = "COMPARE_MISMATCH" | "TEXT_NOT_ON_STATIC";
+
+export interface CapturedImage {
+  src: string;
+  alt: string | null;
+  width: string | null;
+  height: string | null;
+  style: string | null;
+  sha1: string | null;
+  size: number | null;
+}
+
+export interface CapturedPage {
+  route: string;
+  url: string;
+  status: number;
+  html: string;
+  images: CapturedImage[];
+}
+
+export interface CompareIssue {
+  route: string;
+  aspect: string;
+  code: CompareCode;
+  detail: string;
+}
+
+export interface CompareOptions {
+  mediaMap?: Readonly<Record<string, string>>;
+  assetMap?: Readonly<Record<string, string>>;
+}
+
+function sha1Hex(bytes: ArrayBuffer): string {
+  return createHash("sha1").update(Buffer.from(bytes)).digest("hex");
+}
+
+function attr(node: HTMLElement, name: string): string | null {
+  const value = node.getAttribute(name);
+  return value === undefined ? null : value;
+}
+
+function collapsedText(value: string): string {
+  return value.trim();
+}
+
+function elementText(node: HTMLElement): string {
+  return collapsedText(node.text);
+}
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+export async function capturePage(url: URL): Promise<CapturedPage> {
+  const href = url.href;
+  const route = url.pathname;
+  let status = 0;
+  let html = "";
+  try {
+    const res = await fetch(href);
+    status = res.status;
+    html = await res.text();
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error("CAPTURE_FETCH_FAILED: GET " + JSON.stringify(href) + ": " + message);
+  }
+  const root = parse(html);
+  const nodes = root.querySelectorAll("img");
+  const images: CapturedImage[] = [];
+  for (const node of nodes) {
+    const src = attr(node, "src") === null ? "" : (attr(node, "src") as string);
+    const alt = attr(node, "alt");
+    const width = attr(node, "width");
+    const height = attr(node, "height");
+    const style = attr(node, "style");
+    let sha1: string | null = null;
+    let size: number | null = null;
+    if (src.length > 0 && src.toLowerCase().slice(0, 5) !== "data:") {
+      let absolute: string | null = null;
+      try {
+        absolute = new URL(src, href).href;
+      } catch {
+        absolute = null;
+      }
+      if (absolute !== null) {
+        try {
+          const res = await fetch(absolute);
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            sha1 = sha1Hex(buf);
+            size = buf.byteLength;
+          }
+        } catch {
+          sha1 = null;
+          size = null;
+        }
+      }
+    }
+    images.push({ src: src, alt: alt, width: width, height: height, style: style, sha1: sha1, size: size });
+  }
+  return { route: route, url: href, status: status, html: html, images: images };
+}
+
+function issue(route: string, aspect: string, code: CompareCode, detail: string): CompareIssue {
+  return { route: route, aspect: aspect, code: code, detail: detail };
+}
+
+function compareStatus(route: string, a: CapturedPage, b: CapturedPage): CompareIssue[] {
+  if (a.status === b.status) return [];
+  return [issue(route, "status", "COMPARE_MISMATCH", "status " + String(a.status) + " != " + String(b.status))];
+}
+
+function singleText(root: HTMLElement, selector: string): string | null {
+  const node = root.querySelector(selector);
+  if (node === null) return null;
+  return elementText(node);
+}
+
+function metaContent(root: HTMLElement, name: string): string | null {
+  const nodes = root.querySelectorAll("meta");
+  for (const node of nodes) {
+    const hit = attr(node, "name");
+    if (hit !== null && hit.toLowerCase() === name) {
+      return attr(node, "content");
+    }
+  }
+  return null;
+}
+
+function canonicalHref(root: HTMLElement): string | null {
+  const nodes = root.querySelectorAll("link");
+  for (const node of nodes) {
+    const rel = attr(node, "rel");
+    if (rel !== null && rel.toLowerCase() === "canonical") {
+      return attr(node, "href");
+    }
+  }
+  return null;
+}
+
+function jsonLdBlocks(root: HTMLElement): string[] {
+  const nodes = root.querySelectorAll("script");
+  const out: string[] = [];
+  for (const node of nodes) {
+    const type = attr(node, "type");
+    if (type !== null && type.toLowerCase() === "application/ld+json") {
+      out.push(node.innerHTML);
+    }
+  }
+  return out;
+}
+
+function headings(root: HTMLElement): string[] {
+  const nodes = root.querySelectorAll("h1,h2,h3,h4,h5,h6");
+  return nodes.map(function (node: HTMLElement): string {
+    return node.tagName.toLowerCase() + ":" + elementText(node);
+  });
+}
+
+function sectionTexts(root: HTMLElement): string[] {
+  return root.querySelectorAll("section").map(function (node: HTMLElement): string {
+    return elementText(node);
+  });
+}
+
+function sectionStructure(root: HTMLElement): string[] {
+  return root.querySelectorAll("section").map(function (node: HTMLElement): string {
+    const id = attr(node, "id") === null ? "" : (attr(node, "id") as string);
+    const cls = attr(node, "class") === null ? "" : (attr(node, "class") as string);
+    const kids = node.querySelectorAll("*").map(function (kid: HTMLElement): string {
+      const tag = kid.tagName.toLowerCase();
+      const c = attr(kid, "class") === null ? "" : (attr(kid, "class") as string);
+      return tag + "." + c;
+    });
+    return "section#" + id + "." + cls + "|" + kids.join(",");
+  });
+}
+
+function links(root: HTMLElement): string[] {
+  return root.querySelectorAll("a").map(function (node: HTMLElement): string {
+    const href = attr(node, "href") === null ? "" : (attr(node, "href") as string);
+    return href + "|" + elementText(node);
+  });
+}
+
+function navHtml(root: HTMLElement): string[] {
+  return root.querySelectorAll("nav").map(function (node: HTMLElement): string {
+    return node.outerHTML;
+  });
+}
+
+function formSignatures(root: HTMLElement): string[] {
+  return root.querySelectorAll("form").map(function (node: HTMLElement): string {
+    const action = attr(node, "action") === null ? "" : (attr(node, "action") as string);
+    const method = attr(node, "method") === null ? "" : (attr(node, "method") as string).toLowerCase();
+    const fields = node.querySelectorAll("input,select,textarea,button").map(function (kid: HTMLElement): string {
+      const tag = kid.tagName.toLowerCase();
+      const type = attr(kid, "type") === null ? "" : (attr(kid, "type") as string);
+      const name = attr(kid, "name") === null ? "" : (attr(kid, "name") as string);
+      const required = attr(kid, "required") === null ? "" : "required";
+      return tag + ":" + type + ":" + name + ":" + required;
+    });
+    return action + "|" + method + "|" + fields.join(",");
+  });
+}
+
+function scriptSources(root: HTMLElement): string[] {
+  const out: string[] = [];
+  for (const node of root.querySelectorAll("script")) {
+    const src = attr(node, "src");
+    if (src !== null) {
+      out.push("src:" + src);
+    } else {
+      const body = node.innerHTML.trim();
+      if (body.length > 0) out.push("inline:" + collapsedText(body));
+    }
+  }
+  return out;
+}
+
+function proseBlocks(root: HTMLElement): string[] {
+  const out: string[] = [];
+  for (const node of root.querySelectorAll("p")) {
+    const text = elementText(node);
+    if (text.length > 0) out.push(text);
+  }
+  return out;
+}
+
+function equalLists(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function compareImages(route: string, a: CapturedPage, b: CapturedPage): CompareIssue[] {
+  const out: CompareIssue[] = [];
+  if (a.images.length !== b.images.length) {
+    out.push(issue(route, "images", "COMPARE_MISMATCH", "image count " + String(a.images.length) + " != " + String(b.images.length)));
+  }
+  const count = Math.min(a.images.length, b.images.length);
+  for (let i = 0; i < count; i++) {
+    const ea = a.images[i] as CapturedImage;
+    const ab = b.images[i] as CapturedImage;
+    const label = "image[" + String(i) + "] src " + JSON.stringify(ea.src);
+    if (ea.sha1 !== ab.sha1) {
+      out.push(issue(route, "image-digest", "COMPARE_MISMATCH", label + " digest " + JSON.stringify(ea.sha1) + " != " + JSON.stringify(ab.sha1)));
+    }
+    if (ea.alt !== ab.alt) {
+      out.push(issue(route, "image-alt", "COMPARE_MISMATCH", label + " alt " + JSON.stringify(ea.alt) + " != " + JSON.stringify(ab.alt)));
+    }
+    const da = (ea.width === null ? "" : ea.width) + "x" + (ea.height === null ? "" : ea.height);
+    const db = (ab.width === null ? "" : ab.width) + "x" + (ab.height === null ? "" : ab.height);
+    if (da !== db) {
+      out.push(issue(route, "image-dimensions", "COMPARE_MISMATCH", label + " dimensions " + JSON.stringify(da) + " != " + JSON.stringify(db)));
+    }
+    const sa = ea.style === null ? "" : ea.style;
+    const sb = ab.style === null ? "" : ab.style;
+    if (sa !== sb) {
+      out.push(issue(route, "image-crop", "COMPARE_MISMATCH", label + " style " + JSON.stringify(sa) + " != " + JSON.stringify(sb)));
+    }
+    if (ea.size !== null && ea.size > IMAGE_SIZE_BUDGET) {
+      out.push(issue(route, "image-size-budget", "COMPARE_MISMATCH", label + " size " + String(ea.size) + " exceeds budget " + String(IMAGE_SIZE_BUDGET)));
+    }
+    if (ab.size !== null && ab.size > IMAGE_SIZE_BUDGET) {
+      out.push(issue(route, "image-size-budget", "COMPARE_MISMATCH", label + " approved size " + String(ab.size) + " exceeds budget " + String(IMAGE_SIZE_BUDGET)));
+    }
+  }
+  return out;
+}
+
+export function comparePages(emdash: CapturedPage, approved: CapturedPage, options?: CompareOptions): CompareIssue[] {
+  const route = emdash.route;
+  const origins: string[] = [];
+  const eo = originOf(emdash.url);
+  const ao = originOf(approved.url);
+  if (eo !== null) origins.push(eo);
+  if (ao !== null && ao !== eo) origins.push(ao);
+  const eHtml = normalizeHtml(emdash.html, { origins: origins, mediaMap: options === undefined ? undefined : options.mediaMap, assetMap: options === undefined ? undefined : options.assetMap });
+  const aHtml = normalizeHtml(approved.html, { origins: origins, mediaMap: options === undefined ? undefined : options.mediaMap, assetMap: options === undefined ? undefined : options.assetMap });
+  const eRoot = parse(eHtml);
+  const aRoot = parse(aHtml);
+  const out: CompareIssue[] = [];
+  out.push.apply(out, compareStatus(route, emdash, approved));
+
+  const eTitle = singleText(eRoot, "title");
+  const aTitle = singleText(aRoot, "title");
+  if (eTitle !== aTitle) {
+    out.push(issue(route, "title", "COMPARE_MISMATCH", "title " + JSON.stringify(eTitle) + " != " + JSON.stringify(aTitle)));
+  }
+
+  const eDesc = metaContent(eRoot, "description");
+  const aDesc = metaContent(aRoot, "description");
+  if (eDesc !== aDesc) {
+    out.push(issue(route, "meta-description", "COMPARE_MISMATCH", "meta description " + JSON.stringify(eDesc) + " != " + JSON.stringify(aDesc)));
+  }
+
+  const eCanon = canonicalHref(eRoot);
+  const aCanon = canonicalHref(aRoot);
+  if (eCanon !== aCanon) {
+    out.push(issue(route, "canonical", "COMPARE_MISMATCH", "canonical " + JSON.stringify(eCanon) + " != " + JSON.stringify(aCanon)));
+  }
+
+  const eRobots = metaContent(eRoot, "robots");
+  const aRobots = metaContent(aRoot, "robots");
+  if (eRobots !== aRobots) {
+    out.push(issue(route, "robots", "COMPARE_MISMATCH", "robots " + JSON.stringify(eRobots) + " != " + JSON.stringify(aRobots)));
+  }
+
+  if (!equalLists(jsonLdBlocks(eRoot), jsonLdBlocks(aRoot))) {
+    out.push(issue(route, "json-ld", "COMPARE_MISMATCH", "JSON-LD blocks differ"));
+  }
+
+  if (!equalLists(headings(eRoot), headings(aRoot))) {
+    out.push(issue(route, "headings", "COMPARE_MISMATCH", "heading order or text differs: " + JSON.stringify(headings(eRoot)) + " != " + JSON.stringify(headings(aRoot))));
+  }
+
+  if (!equalLists(sectionTexts(eRoot), sectionTexts(aRoot))) {
+    out.push(issue(route, "section-text", "COMPARE_MISMATCH", "ordered section text differs"));
+  }
+
+  if (!equalLists(sectionStructure(eRoot), sectionStructure(aRoot))) {
+    out.push(issue(route, "section-structure", "COMPARE_MISMATCH", "section structure or classes differ"));
+  }
+
+  out.push.apply(out, compareImages(route, emdash, approved));
+
+  if (!equalLists(links(eRoot), links(aRoot))) {
+    out.push(issue(route, "links", "COMPARE_MISMATCH", "links differ: " + JSON.stringify(links(eRoot)) + " != " + JSON.stringify(links(aRoot))));
+  }
+
+  if (!equalLists(navHtml(eRoot), navHtml(aRoot))) {
+    out.push(issue(route, "navigation", "COMPARE_MISMATCH", "navigation differs"));
+  }
+
+  if (!equalLists(formSignatures(eRoot), formSignatures(aRoot))) {
+    out.push(issue(route, "forms", "COMPARE_MISMATCH", "forms differ"));
+  }
+
+  if (!equalLists(scriptSources(eRoot), scriptSources(aRoot))) {
+    out.push(issue(route, "scripts", "COMPARE_MISMATCH", "scripts differ: " + JSON.stringify(scriptSources(eRoot)) + " != " + JSON.stringify(scriptSources(aRoot))));
+  }
+
+  const eProse = proseBlocks(eRoot);
+  const aProse = proseBlocks(aRoot);
+  const aSet = new Set<string>(aProse);
+  const eSet = new Set<string>(eProse);
+  for (const text of eProse) {
+    if (!aSet.has(text)) {
+      out.push(issue(route, "text", "TEXT_NOT_ON_STATIC", "prose only on EmDash: " + JSON.stringify(text)));
+    }
+  }
+  for (const text of aProse) {
+    if (!eSet.has(text)) {
+      out.push(issue(route, "text", "COMPARE_MISMATCH", "prose missing from EmDash: " + JSON.stringify(text)));
+    }
+  }
+
+  return out;
+}
