@@ -11,6 +11,7 @@
  * falls through to the EmDash (Astro) handler.
  */
 
+import type { ExportedHandler } from "@cloudflare/workers-types";
 import emdashHandler, {
   createScheduledHandler,
   PluginBridge,

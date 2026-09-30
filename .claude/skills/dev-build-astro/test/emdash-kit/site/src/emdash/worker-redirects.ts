@@ -24,13 +24,19 @@ export interface WorkerRedirect {
 /**
  * Match the request path against the table. One trailing slash is stripped
  * before lookup (except the root), so "/legacy-about/" hits the rule stored
- * as "/legacy-about". The request query string is appended to the
- * destination verbatim; EmDash matching is exact, and so is this.
+ * as "/legacy-about". The returned destination is always absolute: it is
+ * resolved against the request URL, then the request query params are
+ * appended via URL ops (workerd Response.redirect rejects relative targets).
+ * A malformed rule destination throws from the URL constructor.
  */
 export function matchWorkerRedirect(url: URL, table: WorkerRedirectTable): WorkerRedirect | null {
   const path = url.pathname;
   const source = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
   const rule = table.rules.find((candidate) => candidate.source === source);
   if (!rule) return null;
-  return { destination: rule.destination + url.search, status: rule.status };
+  const destination = new URL(rule.destination, url);
+  for (const [name, value] of url.searchParams) {
+    destination.searchParams.append(name, value);
+  }
+  return { destination: destination.href, status: rule.status };
 }
