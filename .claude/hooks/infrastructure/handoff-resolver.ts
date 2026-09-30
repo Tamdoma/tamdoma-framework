@@ -70,6 +70,7 @@ export interface ResolverInput {
   phase?: string;
   workspace?: string;
   project?: string;
+  boundProject?: string;
   scope?: string;
   phaseInputs?: Record<string, unknown>;
   blueprintPhases?: ParsedPhase[];
@@ -255,7 +256,7 @@ function expandWildcardCandidate(candidate: string): string[] {
 
 function interpolatePattern(pattern: string, input: ResolverInput): string {
   const project = input.project || input.scope || input.blueprint || 'project';
-  const projectSlug = project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const projectSlug = input.boundProject ?? project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const workspace = input.workspace || 'global';
   return pattern
     .replace(/\[workspace\]/g, workspace)
@@ -735,17 +736,6 @@ function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionCon
   }
   const bound = context.boundProject;
   if (bound !== undefined && PROJECT_BOUND_KEYS.has(entry.key)) {
-    const conflictingSources: unknown[] = [
-      context.existing.inputs?.[entry.key],
-      overlayInputValue(context.overlay, entry.key),
-      context.blueprintBindings[entry.key],
-      context.draftHandoff.inputs?.[entry.key]
-    ];
-    for (const candidate of conflictingSources) {
-      if (hasValue(candidate)) {
-        assertProjectBindingAgrees(entry.key, candidate, bound);
-      }
-    }
     context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: bound };
     context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'project_binding', verificationRequired, { value: bound }));
     return true;
@@ -893,7 +883,22 @@ export function draft(input: ResolverInput): ResolverReport {
   if (bound !== undefined && hasValue(resolvedInput.project)) {
     assertProjectBindingAgrees('project', resolvedInput.project, bound);
   }
-  const projectInput = bound === undefined ? resolvedInput : { ...resolvedInput, project: bound };
+  if (bound !== undefined) {
+    const phaseInputs = effectivePhaseInputs(input, blueprintContext);
+    for (const key of PROJECT_BOUND_KEYS) {
+      for (const candidate of [
+        input.existingHandoff?.inputs?.[key],
+        input.userOverlay?.inputs?.[key],
+        phaseInputs[key],
+        blueprintContext?.blueprintBindings[key]
+      ]) {
+        if (hasValue(candidate)) {
+          assertProjectBindingAgrees(key, candidate, bound);
+        }
+      }
+    }
+  }
+  const projectInput = bound === undefined ? resolvedInput : { ...resolvedInput, project: bound, boundProject: bound };
   const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
   applyOperatorInvariantRefs(projectInput, draftHandoff, blueprintContext);
   const context = createDraftContext(projectInput, draftHandoff, blueprintContext);

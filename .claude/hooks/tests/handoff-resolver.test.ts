@@ -1702,6 +1702,119 @@ describe('project-binding', () => {
       restoreWorkspace();
     }
   });
+
+  test('bound slugs with consecutive or trailing hyphens resolve placeholders byte-exact', () => {
+    const manifest: InputManifest = {
+      required: [
+        { key: 'ia_path', type: 'path', description: 'IA' },
+        { key: 'slug_dir', type: 'path', description: 'Slug dir' }
+      ]
+    };
+    for (const slug of ['offer--a', 'offer-a-']) {
+      const report = draft({
+        skillName: 'dev-build-astro',
+        mode: 'blueprint',
+        blueprint: 'explicit-context',
+        blueprintPhases: [],
+        blueprintBindings: { offer_slug: slug },
+        projectBinding: 'offer_slug',
+        workspace: 'landing-pages',
+        manifest,
+        dependencyRegistry,
+        fileExists: existsFromSet([
+          '.spec/workspaces/landing-pages/deliverables/architecture/ia/' + slug + '.md',
+          '.spec/workspaces/landing-pages/deliverables/testing/slug-dir/' + slug + '/'
+        ])
+      });
+
+      expect(report.status, 'Bound slug ' + slug + ' should resolve').toBe('RESOLVED');
+      expect(report.draft_handoff.inputs?.ia_path, '[project] should preserve ' + slug).toBe('/.spec/workspaces/landing-pages/deliverables/architecture/ia/' + slug + '.md');
+      expect(report.draft_handoff.inputs?.slug_dir, '[project_slug] should preserve ' + slug).toBe('/.spec/workspaces/landing-pages/deliverables/testing/slug-dir/' + slug + '/');
+    }
+  });
+
+  test('an agreeing existing project value does not mask a conflicting phase input', () => {
+    try {
+      boundLandingState('development-component-build', 'offer-a');
+      assertThrowsWith(() => draft({
+        skillName: 'dev-build-astro',
+        mode: 'blueprint',
+        blueprint: 'advertising-landing-page',
+        phase: 'development-component-build',
+        scope: 'component-build',
+        workspace: 'landing-pages',
+        manifest: { required: [{ key: 'project_name', type: 'string', description: 'Project name' }] },
+        dependencyRegistry,
+        phaseInputs: { project_name: 'offer-b' },
+        existingHandoff: { inputs: { project_name: 'offer-a' } }
+      }), 'PROJECT_BINDING_CONFLICT', 'A conflicting phase input masked by an agreeing existing value must be refused');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('supplied non-required project keys still enforce the binding conflict', () => {
+    const conflictingCases: Array<{ label: string; manifest: InputManifest; extra: Record<string, unknown> }> = [
+      {
+        label: 'overlay on optional key',
+        manifest: { optional: [{ key: 'project_slug', type: 'string', description: 'Optional slug' }] },
+        extra: { userOverlay: { inputs: { project_slug: 'offer-b' } } }
+      },
+      {
+        label: 'existing handoff on optional key',
+        manifest: { optional: [{ key: 'project_name', type: 'string', description: 'Optional name' }] },
+        extra: { existingHandoff: { inputs: { project_name: 'offer-b' } } }
+      },
+      {
+        label: 'phase input on undeclared key',
+        manifest: { required: [] },
+        extra: { phaseInputs: { project_name: 'offer-b' } }
+      },
+      {
+        label: 'overlay on undeclared key',
+        manifest: { required: [] },
+        extra: { userOverlay: { inputs: { project_slug: 'offer-b' } } }
+      }
+    ];
+    try {
+      for (const testCase of conflictingCases) {
+        boundLandingState('development-component-build', 'offer-a');
+        assertThrowsWith(() => draft({
+          skillName: 'dev-build-astro',
+          mode: 'blueprint',
+          blueprint: 'advertising-landing-page',
+          phase: 'development-component-build',
+          scope: 'component-build',
+          workspace: 'landing-pages',
+          manifest: testCase.manifest,
+          dependencyRegistry,
+          ...testCase.extra
+        }), 'PROJECT_BINDING_CONFLICT', 'A conflicting ' + testCase.label + ' must be refused');
+      }
+
+      boundLandingState('development-component-build', 'offer-a');
+      const report = draft({
+        skillName: 'dev-build-astro',
+        mode: 'blueprint',
+        blueprint: 'advertising-landing-page',
+        phase: 'development-component-build',
+        scope: 'component-build',
+        workspace: 'landing-pages',
+        manifest: { optional: [
+          { key: 'project_name', type: 'string', description: 'Optional name' },
+          { key: 'project_slug', type: 'string', description: 'Optional slug' }
+        ] },
+        dependencyRegistry,
+        existingHandoff: { inputs: { project_name: 'offer-a' } },
+        userOverlay: { inputs: { project_slug: 'offer-a' } }
+      });
+      expect(report.status, 'Agreeing non-required project values should pass through').toBe('RESOLVED');
+      expect(report.draft_handoff.inputs?.project_name, 'Agreeing existing value should stay').toBe('offer-a');
+      expect(report.draft_handoff.inputs?.project_slug, 'Agreeing overlay value should stay').toBe('offer-a');
+    } finally {
+      restoreWorkspace();
+    }
+  });
 });
 
 afterAll(() => {
