@@ -5913,7 +5913,7 @@ const installJoinFetch = (options: JoinFetchOptions = {}): CloudflareRequest[] =
         return new Response(JSON.stringify({ success: true, result: workerScripts }), { status: 200 });
       }
       if (url.endsWith("/deployments")) {
-        return new Response(JSON.stringify({ success: true, result: deployments }), { status: 200 });
+        return new Response(JSON.stringify({ success: true, result: { deployments } }), { status: 200 });
       }
       if (url.endsWith("/workers/domains")) {
         return new Response(JSON.stringify({ success: true, result: workerDomains }), { status: 200 });
@@ -6304,6 +6304,23 @@ test("join bring_up times out with the last deployment list when nothing lands",
   };
   expect(deployError.error_code).toBe("BUILD_POLL_FAILED");
   expect(deployError.context?.last_deployments).toBe("[]");
+});
+
+test("listDeployments parses the recorded real deployments response", async () => {
+  const replay = JSON.parse(await readFile(
+    path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "workers-deployments", "response-2026-09-30.json"),
+    "utf8",
+  )) as { envelope: unknown };
+  globalThis.fetch = fixtureFetch(async () => new Response(JSON.stringify(replay.envelope), { status: 200 }));
+  const client = createCfRestClient({
+    ...hubFixtureAccount,
+    resolved_account_id: "account-1",
+    resolved_api_token: "token",
+    resolved_build_token_uuid: null,
+  }, false);
+  const deployments = await client.listDeployments("offer-test-hub");
+  expect(deployments.length).toBe(8);
+  expect(deployments[0]).toEqual({ id: "957e155c-b08d-4c4f-9599-328df5299ff3", created_on: "2026-09-30T06:19:43.949528Z" });
 });
 
 test("join go-live checks every offer route on each custom domain with no mutation calls", async () => {
