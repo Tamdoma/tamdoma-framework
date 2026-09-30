@@ -183,9 +183,67 @@
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "offer_slug", "candidate_sha", "prep_at", "hub_check_path", "gate_result_path", "branch_head_read", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "3.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "prep" },
+        "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+        "candidate_sha": { "type": "string" },
+        "prep_at": { "type": "string" },
+        "hub_check_path": { "type": "string" },
+        "gate_result_path": { "type": "string" },
+        "branch_head_read": { "type": "boolean" },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "worker_name", "offer_slug", "deployment_id", "candidate_sha", "prep_at", "route_statuses", "correlation_limit", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "2.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "bring_up" },
+        "worker_name": { "type": "string" },
+        "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+        "deployment_id": { "type": "string" },
+        "candidate_sha": { "type": "string" },
+        "prep_at": { "type": "string" },
+        "route_statuses": { "type": "array", "items": { "$ref": "#/$defs/routeStatus" } },
+        "correlation_limit": { "type": "string" },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "worker_name", "offer_slug", "route_statuses", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "2.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "go_live" },
+        "worker_name": { "type": "string" },
+        "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+        "route_statuses": { "type": "array", "items": { "$ref": "#/$defs/routeStatus" } },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
     }
   ],
   "$defs": {
+    "routeStatus": {
+      "type": "object",
+      "required": ["url", "status"],
+      "properties": {
+        "url": { "type": "string" },
+        "status": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "verifiedReviewProbe": {
       "type": "object",
       "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
