@@ -1,0 +1,8 @@
+slug: resolver-missing-outputs
+phase: plan.synthesis
+created: '2026-09-30'
+repo: framework
+debate: 'no'
+blocked-by: []
+sources:
+  - Tamdoma/tamdoma-framework#108

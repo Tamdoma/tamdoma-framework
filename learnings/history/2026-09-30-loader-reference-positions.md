@@ -59,3 +59,7 @@ fetch(window.matchMedia("(min-width: 768px)").matches ? "/wide.json" : "/narrow.
 Renaming the genuine fetched JSON resources to `/desktop.json` and `/mobile.json` retains each payload's bytes and updates only the corresponding URL literals. Browser captures load both at 390px and 1440px. Separate DOM reads show identical `Offer details` text and mobile/desktop layout values on both versions. The new reader rejects the built output with a normalized-markup diff; the unmodified parent reader passes the same directories.
 
 The AST visitor only passes each complete argument to a direct-string helper, so conditional arguments lose their static URL leaves. Its `.src` branch already uses a subtree collector and preserves analogous expression coverage. Correct parsing does not by itself preserve a caller's working reference coverage. Verify parser replacements with real emitted builds and genuine resource selection, and reserve crafted content-mimic cases for nonblocking follow-ups under the operator's rule.
+
+## Operator-assisted F18 closure
+
+Re-check at `9075ee8dfec1f11120dbfcbd036533382fd0d7b7` confirms F18 is resolved by reusing `collectStrings(node.arguments)` for loader calls and constructors. Fixture 29 passes through the real join reader. The same two actual Astro 7.3.3 builds now pass current-head capture/comparison and fail with the previous library, while independent browser reads retain the expected content and layout at 390px and 1440px. This closes the realistic parser-coverage regression without reopening crafted content cases.

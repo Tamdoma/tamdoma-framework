@@ -687,3 +687,298 @@ Preserve the preceding argument-expression coverage using the real AST: collect 
 - V49. No changed `AREA.md` requires a path inventory. Followed the normalization behavior documentation and updated repair notes; F18 violates the existing resource-rename contract with real emitted Astro output. The worktree remains clean at the reviewed head. Removed all owned scratch, real-build projects, dependency symlinks and prior-library copies. Updated the loader-reference lesson/history under the registered checkout, left uncommitted for the operator.
 
 Request: `check.fix` for F18 only. F17 does not open repair. No physical operator blocker and no unresolved question. The lifecycle command owns the repair-limit/state outcome.
+
+## Operator-assisted F18 repair re-check, 2026-09-30
+
+Verdict: **ready**. F18 is resolved. No new realistic defect was found in the repair.
+
+Repair base (previous reviewed head): `e4a452b75b9ba980069002df03b0b0372fef4834`
+Reviewed repair head: `9075ee8dfec1f11120dbfcbd036533382fd0d7b7`
+
+Read the authoritative plan, design and report before inspecting only this repair diff. The report stops at the preceding head, so current-head verification is recorded below. The repair reuses the existing AST subtree collector for loader call and constructor arguments and adds fixture 29. No peer review was read or peer contacted. No implementation code was edited.
+
+### F18 resolved
+
+`scriptRefSpans` now calls `collectStrings(node.arguments)` for recognized loader calls and constructors. Static URL leaves in conditional expressions are selected through the same helper already used for `.src` expressions. The real responsive Astro 7.3.3 reproduction from F18 now passes with no declared additions:
+
+```json
+{"pass":true,"routesCompared":1,"notBuilt":[],"diffs":[]}
+```
+
+The unmodified previous-head library rejects those exact built directories with a normalized-markup difference. Both builds exit 0. Chromium captures both mobile and desktop JSON payloads, whose paired digests remain `601bdbbf087b191ce06f17be72723d02c0d0b02cded065e88a1b8b9acd125e5e` and `d2208b671942e607485ad1c4c2550859b3fbcea431921b9ad0e2aa2b63469518`. Independent DOM reads show `Offer details` and the expected mobile/desktop layout in both versions at 390px and 1440px. The builder, browser capture and comparison were not mocked.
+
+### Deferred follow-ups
+
+- F17 (Nit, resolved): the historical crafted regex/template content case remains nonblocking under the operator's realism rule. Fixture 28 still rejects it. No repair is requested for it.
+
+### Verification
+
+- V50. New regression fixture through the real join declaration reader: `bun --no-env-file test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t 'gate wiring: 29-'` passed, 1/0, one assertion, 222 filtered out, 5.46 seconds. It also passed in the full suite.
+- V51. Rebuilt the two isolated responsive projects using the already-installed Astro 7.3.3 dependency declared in their manifests. Current and unmodified previous libraries compared the same actual output, with the opposite verdicts recorded above. Separate rendered-DOM reads verified both viewport branches. No dependency installation occurred.
+- V52. Full deploy-core run: 222 pass, one browser timeout, one consequent browser-closed error, 1,023 assertions, 223 tests in 478.37 seconds. The sole timeout was fixture 04 at `page.setViewportSize`, before script normalization. An isolated rerun of that exact case passed, 1/0 in 5.49 seconds. Every case therefore has passing current-head evidence, including fixture 28, fixture 29, URL/dist capture equality and real build-at-commit. The preceding report also records intermittent browser timeouts followed by green isolated reruns. A redundant gate-only probe stalled in its first browser case and was stopped without counting it as passing evidence.
+- V53. Configured test/test_changed bodies passed with the original `AKROGON_BASE`: parity 17/17 and contracts ok, with only the existing unrelated backlink-portfolio warnings. Reused V42's configured selftest evidence, 1,974 pass and zero fail. `git diff --quiet e4a452b..HEAD -- .claude/hooks package.json bun.lock` confirms that tree is unchanged.
+- V54. Strict TypeScript checking of the changed gate library passed using the registered checkout's installed compiler. Skill scan passed: 90 compliant, zero failures, shape findings, regressions or orphans.
+- V55. Public HTTP GETs returned 200 for all ten previously verified routes on `https://offer-test-hub.tamdoma.ai`: hub and privacy, plus index, variant, disclaimer and thank-you for both offers. No form submission or cloud mutation occurred. The prior real AC13 deployment and prep evidence remain applicable to the unchanged integration mechanics. Current-head gate behavior was independently verified with real emitted Astro builds.
+- V56. No changed `AREA.md` requires a path inventory. Followed the existing D11 normalization contract and repair notes. No documented behavior changed. The worktree remains clean at the reviewed head. Removed owned review scratch, prior-library copy, dependency symlinks, isolated projects and test fixture directories. Recorded the F18 closure in the existing lesson history under the registered checkout, left uncommitted.
+
+Request: `merge` with verdict `ready`. No blocking finding, physical operator prerequisite or unresolved question remains.
+
+## Merge rebase, 2026-09-30
+
+Prior reviewed head: `9075ee8dfec1f11120dbfcbd036533382fd0d7b7`
+Old AKROGON_BASE: `37ca7c8d231cb6d030451097d692de0b79b553c5`
+Rebase target and refreshed AKROGON_BASE: `499729fb2e64f43d8c4cc766a3690e1dcc2206c6` (origin/main)
+Resolved head: `9889edc6e81caf3a69ee62de71ed40bfe973535f`
+
+Resolved additive halt-code, quick-reference, skill-input and handoff-schema conflicts by preserving both branches' entries. In deploy-core, retained join dispatch before create-profile handling, main's EmDash dependencies/logic and the join evidence return type, plus live-commit/completion recording with EmDash go-live evidence. Kept both EmDash and join test blocks and their imports. No unrelated edits or outstanding scoped changes. Both reviews permit merge. Completion-owner context gathered from all three landing-multi-offer leaf briefs before any folder move.
+
+Range comparison: `git range-diff 37ca7c8d231cb6d030451097d692de0b79b553c5..9075ee8dfec1f11120dbfcbd036533382fd0d7b7 499729fb2e64f43d8c4cc766a3690e1dcc2206c6..9889edc6e81caf3a69ee62de71ed40bfe973535f`
+
+```text
+ 1:  33d66b7a1 !  1:  515fd8879 offer-join-deploy U1: deploy foundations (halt codes, REST reads, live-commit regions)
+    @@ Commit message
+     
+      ## .claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json ##
+     @@
+    -         "CUSTOM_DOMAIN_CONNECT_FAILED",
+    -         "CUSTOM_DOMAIN_CERTIFICATE_FAILED",
+    -         "CUSTOM_DOMAIN_HTTP_FAILED",
+    --        "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE"
+    -+        "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE",
+    +         "ACCESS_PROOF_FAILED",
+    +         "ACCESS_DELETE_UNPROVEN",
+    +         "ACCESS_GATE_ALREADY_OPEN",
+    +-        "ACCESS_FREEZE_WORKERS_DEV_ENABLED"
+    ++        "ACCESS_FREEZE_WORKERS_DEV_ENABLED",
+     +        "HUB_CHECK_FAILED",
+     +        "JOIN_HEAD_MOVED",
+     +        "FORM_INTAKE_MISSING",
+    @@ .claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json
+     
+      ## .claude/skills/dev-cf-workers-deploy/kit/quickref.md ##
+     @@ .claude/skills/dev-cf-workers-deploy/kit/quickref.md: go_live:
+    - - `CUSTOM_DOMAIN_CERTIFICATE_FAILED`
+    - - `CUSTOM_DOMAIN_HTTP_FAILED`
+    - - `CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE`
+    + - `ACCESS_DELETE_UNPROVEN`
+    + - `ACCESS_GATE_ALREADY_OPEN`
+    + - `ACCESS_FREEZE_WORKERS_DEV_ENABLED`
+     +- `HUB_CHECK_FAILED`
+     +- `JOIN_HEAD_MOVED`
+     +- `FORM_INTAKE_MISSING`
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts: export type C
+     +  listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string }>>;
+     +  listWorkerDomains(): Promise<Array<{ hostname: string; service: string }>>;
+        createBuildTrigger(input: BuildTriggerInput): Promise<string>;
+    +   setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
+        setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
+    -   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
+     @@ .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts: export const createCfRestClient = (
+            return response.result;
+          },
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts: export const
+     
+      ## .claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts ##
+     @@ .claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts: export type ProjectDeployConfig = {
+    -     build_poll_budget_seconds?: number;
+    +     emdash?: EmdashConfig;
+        };
+        builds: ProjectDeployBuilds;
+     +  live_commit_sha?: string;
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/libraries/github-rest.ts: export co
+     
+      ## .claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts ##
+     @@ .claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts: export const HALT_CODES = [
+    -   "CUSTOM_DOMAIN_CERTIFICATE_FAILED",
+    -   "CUSTOM_DOMAIN_HTTP_FAILED",
+    -   "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE",
+    +   "ACCESS_DELETE_UNPROVEN",
+    +   "ACCESS_GATE_ALREADY_OPEN",
+    +   "ACCESS_FREEZE_WORKERS_DEV_ENABLED",
+     +  "HUB_CHECK_FAILED",
+     +  "JOIN_HEAD_MOVED",
+     +  "FORM_INTAKE_MISSING",
+ 2:  7c52b8f2b =  2:  44df5917f offer-join-deploy U3: unchanged-output gate library plus fixtures
+ 3:  b35f680b8 =  3:  c81fdfe78 offer-join-deploy U5: reserve-offer script, subroutine, route, fixtures
+ 4:  c81b1b898 !  4:  2c017fc84 offer-join-deploy U2: hub-check library, join-mode schemas and SKILL docs
+    @@ Commit message
+     
+      ## .claude/skills/dev-cf-workers-deploy/SKILL.md ##
+     @@ .claude/skills/dev-cf-workers-deploy/SKILL.md: inputs:
+    -     - key: analytics_config_path
+    -       type: path
+    -       description: "Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`."
+    +     - key: emdash_alert_inbox
+    +       type: string
+    +       description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
+     +    - key: offer_slug
+     +      type: string
+     +      description: "Bound offer slug on prep, bring_up or go_live. Runs join mode on the recorded hub; absent runs today's create flow."
+    @@ .claude/skills/dev-cf-workers-deploy/SKILL.md: When the resolved route carries n
+     
+      ## .claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json ##
+     @@
+    -               "canonical_host": { "type": "string" },
+    -               "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
+    -               "analytics_config_path": { "type": "string" },
+    +                 "additionalProperties": false
+    +               },
+    +               "emdash_alert_inbox": { "type": "string" },
+     +              "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+                    "dry_run": { "type": "boolean" }
+                  },
+ 5:  7df3b4da9 =  5:  9f074c049 offer-join-deploy U6: offer-scoped build docs plus chain fixture
+ 6:  9a167ddda =  6:  f3a5f7a47 offer-join-deploy U8: join-mode notes in landing blueprint deployment phases, offer routes in Pages Required
+ 7:  bfd3ac33d !  7:  30a8c8290 offer-join-deploy U4: join-mode branches in deploy-core plus live-commit recording
+    @@ Commit message
+         offer-join-deploy U4: join-mode branches in deploy-core plus live-commit recording
+     
+      ## .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts ##
+    -@@
+    - import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
+    --import type { Dirent } from "fs";
+    -+import { existsSync, type Dirent } from "fs";
+    - import { createRequire } from "module";
+    - import path from "path";
+    - import { XMLValidator } from "fast-xml-parser";
+    -@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: import { assertWranglerVersion, createWranglerRunner } from "./libraries/wrangle
+    +@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: import { redact } from "../../_shared/libraries/secret-env";
+      import registrySchema from "../data/deploy-accounts.schema.json";
+      import projectDeploySchema from "../data/project-deploy.schema.json";
+      import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: const writePublicHe
+     +    if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
+     +      return await runJoinPrep(runId, handoff, offerSlug, join);
+     +    }
+    -     const noindex = await detectAllNoindexDist(path.join(handoff.inputs.project_root, handoff.inputs.output_dir), "validation/preflight");
+    -     if (!noindex.allNoindex) assertSitemapFinalizerPair(handoff);
+    -     await assertAstroBuildScript(handoff);
+    -@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: export const runReviewDeploy = async (
+    -   }
+    - };
+    - 
+    --export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> => {
+    -+export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence | JoinBringUpEvidence> => {
+    +     const emdash = handoff.inputs.runtime === "emdash";
+    +     const noindex = emdash
+    +       ? { allNoindex: false, pageCount: 0 }
+    +@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
+    + export const runBringUp = async (
+    +   handoffPath: string,
+    +   deps: BringUpDependencies = {},
+    +-): Promise<BringUpEvidence> => {
+    ++): Promise<BringUpEvidence | JoinBringUpEvidence> => {
+        const runId = deployRunId("bring-up");
+        const handoff = await requireBringUpHandoff(handoffPath);
+        const recovery: RecoveryResources = { readback_status: "not_attempted_recorded_state_primary" };
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: export const runRev
+          let config = await readProjectConfig(handoff.inputs.project_config_path);
+          const registry = await readRegistry(handoff.inputs.registry_path);
+          const account = resolveAccount(registry, config);
+    -@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence>
+    +@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: export const runBringUp = async (
+          recovery.first_build_uuid = firstBuildUuid;
+          const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
+          if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: const turnReviewMod
+     +  return { config: nextConfig, commitSha };
+      };
+      
+    - export const runGoLive = async (
+    + const readBackEmdashSiteUrl = async (client: CfRestClient, workerName: string, expected: string): Promise<string> => {
+    +@@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: export const runGoLive = async (
+        handoffPath: string,
+        readinessDependencies?: CustomDomainReadinessDependencies,
+        dependencies: GoLiveDependencies = defaultGoLiveDependencies,
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: export const runGoL
+     +      go_live: { ...config.go_live, completed_at: new Date().toISOString() },
+     +    };
+     +    await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
+    -     return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath);
+    +     return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath, emdashSiteUrl);
+        } catch (error) {
+          if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
+ 8:  e1e0a4057 =  8:  6664941aa offer-join-deploy U7: offer-scoped page assembly, variant _redirect, key_env merge, forms/privacy fixtures
+ 9:  3894ea57d !  9:  55396f652 offer-join-deploy U9: consolidate deploy-core tests, add join/hub/gate coverage
+    @@ Commit message
+     
+      ## .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts ##
+     @@
+    - import { afterEach, beforeEach, expect, test } from "bun:test";
+    --import { existsSync } from "fs";
+    + import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+    +-import { existsSync, readFileSync } from "fs";
+     +import { existsSync, readdirSync, readFileSync } from "fs";
+      import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
+      import path from "path";
+    @@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: import deployLogS
+      import { DeployHalt } from "../scripts/libraries/halt-codes";
+      import { PROJECT_DEPLOY_OWNED_REGIONS } from "../scripts/libraries/contracts";
+      import type {
+    +   DeployAccountsRegistry,
+     +  DeployAccount,
+        DnsRecord,
+        DryRunReviewProbe,
+    -   ProjectDeployConfig,
+    +   EmdashConfig,
+     @@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: type ReadinessDependencyOptions = {
+        route_calls?: string[];
+        cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
+    @@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: test("missing acc
+        const client = createCfRestClient({
+          label: "primary",
+          cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    -@@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: test("REST dry run performs no fetch for mutating methods", async () => {
+    +@@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: test("REST attach custom domain uses the PUT workers/domains endpoint", async ()
+      
+      test("REST production trigger build environment sends SITE as a non-secret variable", async () => {
+        const requests: Array<{ method: string; url: string; body: string | null }> = [];
+    @@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: test("repo provis
+      
+        await expect(provisionRepository({
+          owner: "tamdoma",
+    -@@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: test("prep rejects native absolute project_root as INVALID_HANDOFF", async () =>
+    - 
+    -   await expect(runPrep(quotedFixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    +@@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: describe("emdash go-live", () => {
+    +     expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+    +   });
+      });
+    -+
+     +// ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
+     +// specRootForConfig derives the spec root three levels under the project config
+     +// path, so join-mode side inputs live under <root>/.spec/workspaces/... and the
+10:  6ce316beb = 10:  306294a9f offer-join-deploy: register offer-reservation in vocabulary allowlist and context-loading targets
+11:  80362589a ! 11:  50eb79276 offer-join-deploy: fix specRootForConfig depth so join reads the shared registry (AC13 slow-run repair)
+    @@ .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: const gateResultSch
+        path.join(specRootForConfig(configPath), "shared", "infrastructure", "deploy-accounts.yaml");
+     
+      ## .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts ##
+    -@@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: test("prep rejects native absolute project_root as INVALID_HANDOFF", async () =>
+    +@@ .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: describe("emdash go-live", () => {
+    +   });
+      });
+    - 
+      // ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
+     -// specRootForConfig derives the spec root three levels under the project config
+     -// path, so join-mode side inputs live under <root>/.spec/workspaces/... and the
+12:  62e214d46 = 12:  74d74306b offer-join-deploy: parse workers deployments envelope and replay the recorded response (AC13 slow-run repair)
+13:  295e41f57 = 13:  39ef160fc offer-reservation: reserve privacy route and detect endpoint source collisions (R1)
+14:  879a4efb9 = 14:  d883b6542 offer-join-deploy: correct blueprint key_env and join-mode contract sentences (R5)
+15:  1cfad73f6 = 15:  36c475e22 offer-join-deploy: declare form_entries as entry keys in forms-declaration doc and fixtures (R4b)
+16:  78d10a4d0 = 16:  a3f5d3f81 offer-join-deploy: gate full sitemap origins, relative needles, form keys, knownRoutes (G1)
+17:  de628ae58 = 17:  1d71f4193 offer-join-deploy: scope font-delivery note lookup by offer slug (R7)
+18:  a220cec34 = 18:  4fd64330b offer-join-deploy: recheck production head after deploy poll and feed join routes to the prep gate (D1)
+19:  3700a59e1 = 19:  4dbab1604 offer-join-deploy: scope finalize and media-asset-integration writes by offer slug (R6)
+20:  f23aeb881 = 20:  1cf59b5bb offer-join-deploy: scope normalization to URL refs, _redirect form keys, parent-relative needles (G2)
+21:  190683bae = 21:  df254d349 offer-join-deploy: merge root and scoped font inventories for bound runs (R7b)
+22:  e3bfbc63f = 22:  eeb6d15bd offer-join-deploy: split reserved routes into required and optional privacy routes (D2)
+23:  7f5abdcc4 = 23:  215222bff offer-join-deploy: thread offer_slug through delegated photo provisioning (R6b)
+24:  6908d25f4 = 24:  aa91247b6 offer-join-deploy: merge optional_routes in the gate fixture runner (A direct repair)
+25:  1fb1934dc = 25:  8de2a9b23 offer-join-deploy: round-3 self-repair for F3, F12, F13, F14, F15
+26:  ec7d2a3f4 = 26:  161ed5ede offer-join-deploy: operator-assisted repair for F12, F15, F16
+27:  346c91933 = 27:  58c8283b1 offer-join-deploy: repair G3 — mask strings/comments in script scan, all-literal loader args
+28:  741503e84 = 28:  623706b97 dev-cf-workers-deploy: nesting-aware script masker + fixture 27
+29:  e4a452b75 = 29:  374594bc4 offer-join-deploy: script spans from babel AST nodes instead of text masking
+30:  9075ee8df = 30:  9889edc6e offer-join-deploy: operator-assisted repair for F18, collect static strings across loader argument subtrees + fixture 29
+```

@@ -61,3 +61,29 @@ New review cycle with both seats prompted; fix_rounds reset; no verdicts recorde
 ### Verdict
 
 `nits` — leaf is correct and fully proven; the two carried nits are non-blocking polish.
+
+## Fresh review at 9075ee8df (2026-09-30)
+
+New review cycle with both seats prompted; fix_rounds reset; no verdicts recorded. Prior A sections stand for their heads. This section judges the current head. Peer's current-cycle review not read or awaited.
+
+### Scope inspected
+
+- Operator commit `9075ee8df` (the only code no seat has reviewed) in full: `scriptRefSpans` now collects static strings across loader-argument subtrees (conditional branches included); fixture 29 mirrors the responsive matchMedia fetch rename.
+- Re-verified the AST span reader end to end: import/export specifiers, loader calls (incl. member, optional-chain, and dynamic-import callees), `.src` subtree collection, comment/loc/extra exclusion, unparseable-input fail-safe. Over-selection is needle-gated (harmless); under-selection fails safe. No spelling heuristics remain.
+- Confirmed the delta since the last A verdict touches only the gate lib plus fixtures 25-29 (no AREA.md anywhere in the leaf, no `issues/`/`learnings/` paths on the branch, no index drift, no new skills/subroutines).
+- Applied the operator's realism rule (crafted cases without plausible real input are Nits): no new findings to classify under it.
+
+### Own evidence at reviewed head 9075ee8df
+
+- `deploy-core.test.ts` 223/0 (3m03s); gate fixtures 29/29; offer-reservation/scoping/forms/privacy runners green; `test:font-delivery` green; `hooks:verify` green (incl. selftest and parity 17/17); `skills:scan` compliant=90; `hooks:typecheck` clean; `contracts:verify` ok.
+- Live hub re-fetched, all 10 routes 200, no submission sent. Original A-F1 fix confirmed still in place.
+
+### Findings carried forward
+
+- N1 (Nit, still open): `go_live.completed_at` ownership metadata names `bring_up`. Runtime-inert, plan-prescribed. Cosmetic.
+- N2 (Nit, still open): hub-check liveness is single-attempt while join route checks retry. Diagnosable, prep idempotent. Low priority.
+- No Fixes.
+
+### Verdict
+
+`nits` — leaf is correct and fully proven; the two carried nits are non-blocking polish.

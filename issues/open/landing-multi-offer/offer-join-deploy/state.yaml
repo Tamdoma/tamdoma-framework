@@ -1,5 +1,5 @@
 slug: offer-join-deploy
-phase: check.review
+phase: merge
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -8,8 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-09-30T16:53:36.125Z
-  B: 2026-09-30T16:53:36.536Z
+  B: 2026-09-30T17:11:27.451Z
 busy_notified: 
   {}
 attempts: 
@@ -26,10 +25,8 @@ pane:
   A: wA:pFD
   B: wA:pFE
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-offer-join-deploy--/2026-09-30T01-30-04-539Z_01a0efee-df7b-7584-979d-5f8a92e41f24.jsonl
   B: 01a0f10b-f2fd-7882-a93f-b7cca2273a16
 prompted_at: 
-  A: 2026-09-30T16:53:36.125Z
-  B: 2026-09-30T16:53:36.537Z
+  B: 2026-09-30T17:11:27.451Z
 delivery_error: 
   {}

@@ -19,3 +19,5 @@ None.
 
 ## Territory map
 See ../legacy-update-adoption/slots/map-merged.md F4.
+
+Handed off 2026-09-30

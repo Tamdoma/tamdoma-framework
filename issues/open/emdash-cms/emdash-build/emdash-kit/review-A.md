@@ -35,3 +35,33 @@ One Fix (unimported type breaks client typecheck), one Nit (silent value drop on
 
 - `framework:verify` as one command stays red on the base-proven set above; the leaf diff (dev-build-astro + `package.json` only) cannot cause any of it.
 - No reusable framework lesson found here; the EmDash-specific discoveries (list loader skips `_emdash_seo`, routable requires slugs) are recorded in-plan and in-code for sibling leaves.
+
+## Review round 3 (2026-09-30) — F9 delta under operator decision D1=O1
+
+Base: `384c2599f50283875587ec62d9128e34dddadc17`
+Reviewed head: `7ba3588b7e0a56dce296ba4e4fa615f90f6479bc` (unchanged since B's recheck 2; blind to B's current-round review)
+Operator rule: AC8 is satisfied when `framework:verify` shows no new errors versus base; any new error from this leaf is still a Fix.
+
+### Base-vs-head failure delta (each component run at both, outputs normalized)
+
+| Check | Base | Head | Error-line delta |
+|---|---|---|---|
+| hooks:selftest | pass (flaky pair green this run) | pass | none |
+| lint | 17 errors | 17 errors, byte-identical error-level list | none (head adds 20 warnings + 38 infos on new files; gate fails on errors only) |
+| validators:verify-secret-env-index | fail (.env.example drift) | fail, identical output | none |
+| test:cf-workers-deploy | 1 fail | 1 fail, identical test name | none |
+| test:satellite-vocabulary-enums | fail | fail, identical output | none |
+| test:render-satellite | 2 fail | 2 fail, identical test names (random tmp suffixes only) | none |
+| test:renderer-colour | fail | fail, identical output | none |
+| test:audit-satellite-network | 2 fail | 2 fail, identical test names (ports only) | none |
+| test:satellite-update-discard | fail | fail, identical output | none |
+| all other 64 chain components | pass | pass (full sweep re-run) | none |
+
+Delta: EMPTY. No new error from this leaf. (Machine `/tmp` inode pressure required `TMPDIR` redirect for the runs; unrelated to the leaf.)
+
+### Verdict: ready
+
+- F9/AC8 satisfied under D1=O1 by the empty delta above.
+- Round-1 A findings both repaired and verified: ExportedHandler import (R-A, tsc-clean with negative control) and withAlt null passthrough (R-B, goldens).
+- B's recheck 2 (prior round) verified all code repairs: unit 111 pass (reconfirmed this round), e2e 15 pass with traces, checkers exit 0, byte-identical kit/fixture copies, `git diff --check` clean.
+- No new defect found this round; no AREA.md in the cumulative diff.
