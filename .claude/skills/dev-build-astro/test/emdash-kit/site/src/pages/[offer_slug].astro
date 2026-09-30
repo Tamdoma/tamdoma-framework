@@ -1,10 +1,12 @@
 ---
 /**
- * Offer route (copied per offer to src/pages/<offer-slug>.astro; the
- * conversion fills spring-sale with the hyphenated URL slug).
+ * Offer route (src/pages/[offer_slug].astro; one parametric route serves
+ * every offer collection).
  *
- * The offer's EmDash collection is named toSchemaSlug(<offer-slug>), and
- * entry-ids.json records its single entry under that collection slug.
+ * The URL slug names the offer's EmDash collection through toSchemaSlug
+ * (hyphens become underscores), and entry-ids.json records each offer's
+ * single entry under that collection slug. Params that fail the
+ * schema-slug rule or map to no recorded entry return 404.
  */
 
 import {
@@ -31,10 +33,21 @@ import Sections from "../components/Sections.astro";
 // plain link or dropdown).
 const NAV_PANELS: NavPanels = {};
 
-const collectionSlug = toSchemaSlug("spring-sale");
-const entryId = (entryIds.offers as Record<string, string>)[collectionSlug];
+// toSchemaSlug throws SCHEMA_SLUG_INVALID on params that cannot name a
+// collection; those are unmapped offer routes and 404 like any other.
+const collectionSlug = (() => {
+  try {
+    return toSchemaSlug(Astro.params.offer_slug ?? "");
+  } catch {
+    return undefined;
+  }
+})();
+const entryId =
+  collectionSlug === undefined
+    ? undefined
+    : (entryIds.offers as Record<string, string>)[collectionSlug];
 const [result, site, primary, footer, settings] = await Promise.all([
-  entryId === undefined
+  collectionSlug === undefined || entryId === undefined
     ? Promise.resolve(null)
     : getEmDashEntry(collectionSlug, entryId),
   getEmDashEntry("site", entryIds.site),

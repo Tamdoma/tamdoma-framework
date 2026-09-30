@@ -109,7 +109,7 @@ test("siteEntryToChrome returns exactly the four chrome keys", () => {
   });
 });
 
-test("blockToSectionProps copies fields and folds <field>_alt into the image alt", () => {
+test("blockToSectionProps folds <field>_alt into the image alt and emits camelCase props", () => {
   const block = {
     _type: "pages_client_gallery",
     heading: "Work",
@@ -119,7 +119,7 @@ test("blockToSectionProps copies fields and folds <field>_alt into the image alt
   };
   expect(blockToSectionProps(block)).toEqual({
     heading: "Work",
-    media_path: {
+    mediaPath: {
       provider: "cloudflare-images",
       id: "med_1",
       width: 800,
@@ -130,15 +130,15 @@ test("blockToSectionProps copies fields and folds <field>_alt into the image alt
   });
 });
 
-test("blockToSectionProps leaves a bare string image value untouched", () => {
+test("blockToSectionProps translates a bare string image value under its camelCase key", () => {
   const block = { _type: "cta", headline: "Hi", media_path: "/x.png", media_path_alt: "X" };
   expect(blockToSectionProps(block)).toEqual({
     headline: "Hi",
-    media_path: { alt: "X", src: "/x.png" },
+    mediaPath: { alt: "X", src: "/x.png" },
   });
 });
 
-test("heroFromEntry reads the fixed hero fields", () => {
+test("heroFromEntry reads the fixed hero fields under their snake_case field slugs", () => {
   const entry = {
     id: "home",
     data: {
@@ -148,10 +148,10 @@ test("heroFromEntry reads the fixed hero fields", () => {
       heading: "Fixture Site",
       subheadline: "Sub",
       body: "Body copy",
-      ctaText: "Call us",
-      ctaHref: "/contact",
-      heroImage: { id: "med_9" },
-      heroImage_alt: "Storefront",
+      cta_text: "Call us",
+      cta_href: "/contact",
+      media_path: { id: "med_9" },
+      media_path_alt: "Storefront",
       blocks: [{ _type: "x" }],
     },
   };
@@ -160,6 +160,23 @@ test("heroFromEntry reads the fixed hero fields", () => {
     heading: "Fixture Site",
     subheadline: "Sub",
     body: "Body copy",
+    ctaText: "Call us",
+    ctaHref: "/contact",
+    mediaPath: { id: "med_9", alt: "Storefront" },
+  });
+});
+
+test("heroFromEntry accepts camelCase hero fields and folds the matching _alt sibling", () => {
+  const entry = {
+    id: "home",
+    data: {
+      ctaText: "Call us",
+      ctaHref: "/contact",
+      heroImage: { id: "med_9" },
+      heroImage_alt: "Storefront",
+    },
+  };
+  expect(heroFromEntry(entry)).toEqual({
     ctaText: "Call us",
     ctaHref: "/contact",
     heroImage: { id: "med_9", alt: "Storefront" },

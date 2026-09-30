@@ -1,8 +1,9 @@
 ---
 /**
  * Fixture client-gallery renderer (block-map fields: slot, media_path,
- * media_path_alt, title, description, content, disclaimer). media_path
- * arrives folded to {MediaValue..., alt} by blockToSectionProps.
+ * media_path_alt, title, description, content, disclaimer). The media
+ * value arrives as mediaPath folded to {ImageValue..., alt} by
+ * blockToSectionProps.
  */
 
 import type { ImageValue } from "emdash";
@@ -10,7 +11,7 @@ import EmDashImage from "../EmDashImage.astro";
 
 interface Props {
   slot?: string;
-  media_path?: (ImageValue & { alt?: string }) | undefined;
+  mediaPath?: ImageValue & { alt?: string };
   title?: string;
   description?: string;
   content?: string;
@@ -18,14 +19,14 @@ interface Props {
   [key: string]: unknown;
 }
 
-const { slot, media_path: media, title, description, content, disclaimer } = Astro.props;
-const alt = typeof media?.alt === "string" ? media.alt : "";
+const { slot, mediaPath, title, description, content, disclaimer } = Astro.props;
+const alt = typeof mediaPath?.alt === "string" ? mediaPath.alt : "";
 ---
 
 <section class="client-gallery py-8 px-4" data-slot={slot} data-animate>
   <div class="max-w-[1200px] mx-auto">
     {title && <h2>{title}</h2>}
-    {media && <EmDashImage image={media} alt={alt} size={{ width: 640, height: 360 }} sizes="(min-width: 640px) 640px, 100vw" />}
+    {mediaPath && <EmDashImage image={mediaPath} alt={alt} size={{ width: 640, height: 360 }} sizes="(min-width: 640px) 640px, 100vw" />}
     {description && <p>{description}</p>}
     {content && <p>{content}</p>}
     {disclaimer && <p class="disclaimer">{disclaimer}</p>}

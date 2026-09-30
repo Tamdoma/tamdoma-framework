@@ -6,8 +6,19 @@ import { ASTRO_BASELINE, EMDASH_BASELINE } from '../../kit/astro-baseline.mjs';
 const SITE_ROOT = path.resolve(import.meta.dir, 'site');
 const PACKAGE_PATH = path.join(SITE_ROOT, 'package.json');
 const LOCK_PATH = path.join(SITE_ROOT, 'bun.lock');
+const SEED_FILL_PATH = path.join(SITE_ROOT, 'seed-fill.json');
+const APPLIED_SEED_PATH = path.join(SITE_ROOT, 'seed', 'seed.json');
 
 const pkg = JSON.parse(readFileSync(PACKAGE_PATH, 'utf8'));
+
+const seedFill = JSON.parse(readFileSync(SEED_FILL_PATH, 'utf8'));
+const appliedSeed = JSON.parse(readFileSync(APPLIED_SEED_PATH, 'utf8'));
+
+describe('applied seed', () => {
+  test('seed/seed.json deep-equals seed-fill.json', () => {
+    expect(appliedSeed).toEqual(seedFill);
+  });
+});
 
 // The dependency block the fixture pins: the EmDash baseline plus the astro
 // core and the svelte pair the config pattern's svelte() integration needs.

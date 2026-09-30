@@ -1,8 +1,8 @@
 ---
 /**
- * Fixture cta renderer (block-map fields: headline, body, ctaText/ctaHref).
- * Seeded block data carries the EmDash slugs cta_text/cta_href; both
- * spellings resolve to the same CTA.
+ * Fixture cta renderer (block-map fields: headline, body, cta_text,
+ * cta_href). blockToSectionProps translates output keys to camelCase, so
+ * this component takes camelCase-only props.
  */
 
 export interface Props {
@@ -10,13 +10,9 @@ export interface Props {
   body?: string;
   ctaText?: string;
   ctaHref?: string;
-  cta_text?: string;
-  cta_href?: string;
 }
 
-const { headline, body } = Astro.props;
-const ctaText = Astro.props.ctaText ?? Astro.props.cta_text;
-const ctaHref = Astro.props.ctaHref ?? Astro.props.cta_href;
+const { headline, body, ctaText, ctaHref } = Astro.props;
 ---
 
 <section class="cta">

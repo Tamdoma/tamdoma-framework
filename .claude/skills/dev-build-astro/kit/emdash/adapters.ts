@@ -143,6 +143,17 @@ export function siteEntryToChrome(entry: EmdashEntry): SiteChrome {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/**
+ * EmDash field slugs are snake_case while composition-data-v1 section props
+ * are camelCase; output keys translate ("cta_text" -> "ctaText").
+ */
+const toCamelCase = (key: string): string =>
+  key.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+
+/** camelCase prop name to snake_case field slug ("ctaText" -> "cta_text"). */
+const toFieldSlug = (key: string): string =>
+  key.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
+
 const withAlt = (value: unknown, alt: unknown): unknown => {
   if (isRecord(value)) return { ...value, alt };
   if (typeof value === "string") return { src: value, alt };
@@ -150,16 +161,17 @@ const withAlt = (value: unknown, alt: unknown): unknown => {
 };
 
 /**
- * One block's props for its registry component. _type/_key are dropped and
+ * One block's props for its registry component. _type/_key are dropped,
  * every "<field>_alt" sibling folds into <field> as image alt (a stored
- * object gains alt; a bare string becomes { src, alt }).
+ * object gains alt; a bare string becomes { src, alt }), and each output
+ * key translates to camelCase.
  */
 export function blockToSectionProps(block: Record<string, unknown>): SectionProps {
   const props: SectionProps = {};
   for (const [key, value] of Object.entries(block)) {
     if (key === "_type" || key === "_key" || key.endsWith("_alt")) continue;
     const alt = block[`${key}_alt`];
-    props[key] = alt !== undefined ? withAlt(value, alt) : value;
+    props[toCamelCase(key)] = alt !== undefined ? withAlt(value, alt) : value;
   }
   return props;
 }
@@ -173,21 +185,28 @@ const HERO_FIELDS = [
   "ctaHref",
 ] as const;
 
+/** Both spellings a fixed hero field may carry in entry data. */
+const HERO_FIELD_KEYS = new Set<string>(
+  HERO_FIELDS.flatMap((field) => [field, toFieldSlug(field)]),
+);
+
 /**
- * The fixed hero fields off a pages entry. Other *_suffixed image fields on
- * the entry data pass through with their _alt sibling folded in.
+ * The fixed hero fields off a pages entry, read under either spelling
+ * (snake_case field slug or camelCase prop name). Other *_suffixed image
+ * fields on the entry data pass through with their _alt sibling folded in
+ * and the key translated to camelCase.
  */
 export function heroFromEntry(entry: EmdashEntry): HeroProps {
   const hero: HeroProps = {};
   for (const field of HERO_FIELDS) {
-    const value = entry.data[field];
+    const value = entry.data[field] ?? entry.data[toFieldSlug(field)];
     if (value !== undefined) hero[field] = value as string;
   }
   for (const [key, value] of Object.entries(entry.data)) {
     if (key.endsWith("_alt")) continue;
     const alt = entry.data[`${key}_alt`];
-    if (alt === undefined || (HERO_FIELDS as readonly string[]).includes(key)) continue;
-    hero[key] = withAlt(value, alt);
+    if (alt === undefined || HERO_FIELD_KEYS.has(key)) continue;
+    hero[toCamelCase(key)] = withAlt(value, alt);
   }
   return hero;
 }

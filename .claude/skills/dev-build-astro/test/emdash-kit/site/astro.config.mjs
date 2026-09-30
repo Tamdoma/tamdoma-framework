@@ -46,12 +46,13 @@ export default defineConfig({
     // maxAge 300 / swr 86400, for example:
     //   '/[slug]': { maxAge: 300, swr: 86400 },        // pages
     //   '/locations/[slug]': { maxAge: 300, swr: 86400 }, // family collection
-    //   '/spring-sale': { maxAge: 300, swr: 86400 },   // offer
+    //   '/[offer_slug]': { maxAge: 300, swr: 86400 },  // offers
     //   '/spring-sale/v/[variant]': { maxAge: 300, swr: 86400 },
     // Fixture routeRules, one per routable pattern:
+    '/about': { maxAge: 300, swr: 86400 },
     '/locations/[slug]': { maxAge: 300, swr: 86400 },
     '/blog/[slug]': { maxAge: 300, swr: 86400 },
-    '/spring-sale': { maxAge: 300, swr: 86400 },
+    '/[offer_slug]': { maxAge: 300, swr: 86400 },
     '/spring-sale/v/[variant]': { maxAge: 300, swr: 86400 },
   },
 
