@@ -19,7 +19,22 @@
           "github_provider_account_id": { "type": "string" },
           "workers_dev_subdomain": { "type": "string" },
           "build_token_uuid_env": { "type": "string" },
-          "github_token_env": { "type": "string" }
+          "github_token_env": { "type": "string" },
+          "emdash": {
+            "type": "object",
+            "required": ["email_sender_domain_env"],
+            "properties": {
+              "email_sender_domain_env": { "type": "string" },
+              "admin_email_env": { "type": "string" },
+              "footer_label_env": { "type": "string" },
+              "backup_bucket_env": { "type": "string" },
+              "worker_secret_envs": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "additionalProperties": false
+          }
         },
         "additionalProperties": false
       }

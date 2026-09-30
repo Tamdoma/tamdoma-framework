@@ -12,6 +12,56 @@ export type DeployAccount = {
   workers_dev_subdomain: string;
   build_token_uuid_env?: string;
   github_token_env?: string;
+  emdash?: {
+    email_sender_domain_env: string;
+    admin_email_env?: string;
+    footer_label_env?: string;
+    backup_bucket_env?: string;
+    worker_secret_envs?: string[];
+  };
+};
+
+export type EmdashPlacement =
+  | { region: string; host?: never; hostname?: never }
+  | { host: string; region?: never; hostname?: never }
+  | { hostname: string; region?: never; host?: never };
+
+export type EmdashResources = {
+  d1_database_id?: string;
+  session_kv_id?: string;
+  worker_tag?: string;
+};
+
+export type EmdashConfig = {
+  d1_database_name: string;
+  media_bucket_name: string;
+  session_kv_title: string;
+  placement: EmdashPlacement;
+  site_url: string;
+  bun_version: string;
+  alert_inbox: string;
+  resources?: EmdashResources;
+};
+
+export type EmdashEntryProof = {
+  config_path: string;
+  main: string;
+  bindings: string[];
+};
+
+export type EmdashPreflightEvidence = {
+  workers_paid: true;
+  images_paid: true;
+  sender_domain: string;
+  secret_envs: string[];
+  wrangler_version: string;
+  d1_count: number;
+  trigger_count: number;
+};
+
+export type ResolvedEmdashAccount = {
+  senderDomain: string;
+  workerSecretEnvs: string[];
 };
 
 export type DeployAccountsRegistry = {
@@ -56,6 +106,8 @@ export type ProjectDeployConfig = {
     canonical_host: string;
     workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
     build_poll_budget_seconds?: number;
+    runtime?: "static" | "emdash";
+    emdash?: EmdashConfig;
   };
   builds: ProjectDeployBuilds;
   go_live: {
@@ -110,6 +162,12 @@ export const PROJECT_DEPLOY_OWNED_REGIONS = {
     presence: "optional",
     owner: "review_deploy",
     writers: ["review_deploy", "go_live"],
+  },
+  emdash_resources: {
+    path: ["worker", "emdash", "resources"],
+    presence: "optional",
+    owner: "bring_up",
+    writers: ["bring_up"],
   },
 } as const satisfies Record<string, ProjectDeployOwnedRegionDefinition>;
 
@@ -195,6 +253,9 @@ export type PrepHandoff = BaseHandoff & {
     canonical_host: string;
     build_poll_budget_seconds?: number;
     analytics_config_path?: string;
+    runtime?: "static" | "emdash";
+    emdash_placement?: EmdashPlacement;
+    emdash_alert_inbox?: string;
     dry_run?: boolean;
   };
 };
@@ -349,7 +410,7 @@ export type PrepEvidence = {
   _deploy_run_id: string;
   deploy_action: "prep";
   dry_run: boolean;
-  wrangler_config_path: string;
+  wrangler_config_path?: string;
   project_config_path: string;
   worker_name: string;
   forbidden_routing_keys_present: string[];
@@ -372,9 +433,19 @@ export type BringUpEvidence = {
   worker_tag: string;
   repo_connection_uuid: string;
   production_trigger_uuid: string;
-  preview_trigger_uuid: string;
+  preview_trigger_uuid?: string;
   first_build_uuid: string;
   first_build_status: string;
+  emdash_resources?: {
+    d1_database_id?: string;
+    session_kv_id?: string;
+  };
+  emdash_secret_names?: string[];
+  emdash_bun_version?: string;
+  preview_trigger_removed?: boolean;
+  first_response_seconds?: number;
+  emdash_entry_proof?: EmdashEntryProof;
+  emdash_preflight?: EmdashPreflightEvidence;
   workers_dev_url: string;
   liveness_check: HttpLivenessCheck;
   sitemap_verification: SitemapVerification;
@@ -402,6 +473,7 @@ export type GoLiveEvidence = {
   canonical_redirect_status: string;
   liveness_check: HttpLivenessCheck;
   custom_domain_readiness?: CustomDomainReadiness;
+  emdash_site_url?: string;
   wrangler_invocations?: WranglerInvocation[];
   iso_timestamp: string;
 };

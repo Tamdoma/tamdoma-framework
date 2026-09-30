@@ -7,3 +7,11 @@ accounts:
     github_provider_account_id: "224952403"
     workers_dev_subdomain: withered-silence-050f
     github_token_env: TAMDOMA_GITHUB_REPO_TOKEN
+    # emdash:
+    #   email_sender_domain_env: TAMDOMA_EMAIL_SENDER_DOMAIN
+    #   admin_email_env: TAMDOMA_EMDASH_ADMIN_EMAIL
+    #   footer_label_env: TAMDOMA_EMDASH_FOOTER_LABEL
+    #   backup_bucket_env: TAMDOMA_EMDASH_BACKUP_BUCKET
+    #   worker_secret_envs:
+    #     - EMDASH_OAUTH_GITHUB_CLIENT_ID
+    #     - EMDASH_OAUTH_GITHUB_CLIENT_SECRET

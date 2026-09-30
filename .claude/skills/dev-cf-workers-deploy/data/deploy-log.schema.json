@@ -62,7 +62,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "wrangler_config_path", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -87,7 +87,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -103,6 +103,42 @@
         "preview_trigger_uuid": { "type": "string" },
         "first_build_uuid": { "type": "string" },
         "first_build_status": { "type": "string" },
+        "emdash_resources": {
+          "type": "object",
+          "properties": {
+            "d1_database_id": { "type": "string" },
+            "session_kv_id": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "emdash_secret_names": { "type": "array", "items": { "type": "string" } },
+        "emdash_bun_version": { "type": "string" },
+        "preview_trigger_removed": { "type": "boolean" },
+        "first_response_seconds": { "type": "number" },
+        "emdash_entry_proof": {
+          "type": "object",
+          "required": ["config_path", "main", "bindings"],
+          "properties": {
+            "config_path": { "type": "string" },
+            "main": { "type": "string" },
+            "bindings": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "emdash_preflight": {
+          "type": "object",
+          "required": ["workers_paid", "images_paid", "sender_domain", "secret_envs", "wrangler_version", "d1_count", "trigger_count"],
+          "properties": {
+            "workers_paid": { "const": true },
+            "images_paid": { "const": true },
+            "sender_domain": { "type": "string" },
+            "secret_envs": { "type": "array", "items": { "type": "string" } },
+            "wrangler_version": { "type": "string" },
+            "d1_count": { "type": "integer" },
+            "trigger_count": { "type": "integer" }
+          },
+          "additionalProperties": false
+        },
         "workers_dev_url": { "type": "string" },
         "liveness_check": { "$ref": "#/$defs/liveness" },
         "sitemap_verification": { "$ref": "#/$defs/sitemapVerification" },
@@ -142,6 +178,7 @@
         "canonical_redirect_status": { "type": "string" },
         "liveness_check": { "$ref": "#/$defs/liveness" },
         "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
+        "emdash_site_url": { "type": "string" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
         "iso_timestamp": { "type": "string" }
       },

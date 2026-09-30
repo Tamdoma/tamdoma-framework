@@ -1,0 +1,26 @@
+_schema_version: 4.0.0
+account_label: primary
+repo:
+  owner: tamdoma
+  name: fixture-site
+  id: '987654'
+worker:
+  name: fixture-site
+  production_branch: main
+  compatibility_date: '2026-06-11'
+  build_command: bun run build
+  output_dir: ./dist
+  repo_subdirectory: /
+  artifact_authority:
+    mode: canonical_build_closure
+    finalizer_contract_version: 1.0.0
+  workers_dev_url: https://fixture-site.tamdoma.workers.dev/
+  zone_id: zone-1
+  custom_domains:
+    - www.example.test
+    - example.test
+  canonical_host: www.example.test
+  workers_dev_post_go_live: disable_after_config_sync
+builds: {}
+go_live:
+  durability_model: config_declared
