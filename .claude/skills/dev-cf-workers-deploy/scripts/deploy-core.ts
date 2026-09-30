@@ -1215,7 +1215,7 @@ const analyticsSecurityHeaders = (artifact: unknown, configPath: string): Record
   return headers as Record<string, string>;
 };
 
-const loadAnalyticsHeaders = async (configPath: string): Promise<Record<string, string> | null> => {
+export const loadAnalyticsHeaders = async (configPath: string): Promise<Record<string, string> | null> => {
   let artifact: unknown;
   try {
     artifact = load(await readFile(configPath, "utf8"));
