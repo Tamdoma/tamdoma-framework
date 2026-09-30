@@ -819,7 +819,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - **Checkpoint:** Yes
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository.
 
-There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is bound and a recorded hub (repo, Worker, domain) verifies live; an unbound walk or a bound offer without a verifying hub runs create mode.
+There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is bound and a recorded hub (repo, Worker, domain) verifies live; an unbound walk, or a bound offer with no recorded hub, runs create mode; a recorded hub that fails verification halts `HUB_CHECK_FAILED` and never falls back to create.
 
 **Actions (create mode):**
 1. Skill writes `wrangler.jsonc` with Workers static assets config only.
@@ -1331,7 +1331,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ### Form Requirements
 - All forms submit through the configured form provider, wired via the shared `forms/formspark` subroutine (provider rules live in `.claude/skills/_shared/libraries/formspark/INDEX.md`).
 - Every provider-backed form is declared in `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml` (`forms-config-v1`) with `source_ref` resolving to the operator intake artifact (`form-access-key.txt`).
-- `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration. When `offer_slug` is bound, the provider key's env name is declared in `forms.yaml` as `key_env` and the key itself comes from the offer's intake artifact `/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt`.
+- `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration. When `offer_slug` is bound, the provider key's env name is declared in `forms.yaml` as `key_env` (a declared name only — nothing reads the env value) and each offer's form ID comes from its intake artifact `/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt`.
 - Field names and user-facing labels are documented in `field-mapping.md`.
 - Form validation, confirmation, and error states must be implemented before deployment.
 
