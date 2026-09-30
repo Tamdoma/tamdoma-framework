@@ -189,7 +189,7 @@ export function checkProject(projectRoot: string): string[] {
       if (ts.isArrayLiteralExpression(node)) return true;
       if (ts.isIdentifier(node)) return resolvesToArray(node.text, node);
       if (ts.isPropertyAssignment(node)) return containsProhibitedArray(node.initializer);
-      if (ts.isPropertyAccessExpression(node)) return false;
+      if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) return false;
       let found = false;
       ts.forEachChild(node, (child) => {
         if (!found) found = containsProhibitedArray(child);
