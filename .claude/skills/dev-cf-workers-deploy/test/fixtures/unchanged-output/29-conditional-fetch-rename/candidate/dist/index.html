@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Base</title><link rel="stylesheet" href="/assets/site.css"></head>
+<body><nav><a href="/">Home</a><a href="/about">About</a></nav>
+<h1>Hub</h1><p id="details"></p><script>fetch(window.matchMedia("(min-width: 768px)").matches ? "/desktop.json" : "/mobile.json").then(r=>r.json()).then(d=>{document.querySelector("#details").textContent=d.headline;document.body.dataset.layout=d.layout;});</script>
+<script src="/assets/main.js"></script></body></html>

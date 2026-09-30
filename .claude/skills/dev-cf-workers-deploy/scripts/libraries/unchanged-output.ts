@@ -366,8 +366,9 @@ const LOADER_CLASSES = new Set(["URL", "WebSocket", "EventSource", "Worker", "Sh
 
 // String-literal spans in resource-reference positions inside script text,
 // read from real AST nodes (@babel/parser with error recovery): every
-// string-literal argument of a loader call, static import/export module
-// specifiers, and string literals under a .src assignment value. Regex,
+// static string inside a loader call argument (conditional branches included),
+// static import/export module specifiers, and string literals under a .src
+// assignment value. Regex,
 // string and template content is never code, so it never yields spans.
 // Unparseable scripts yield no spans and compare literally (fail-safe).
 const scriptRefSpans = (text: string, base: number): TextSpan[] => {
@@ -435,12 +436,12 @@ const scriptRefSpans = (text: string, base: number): TextSpan[] => {
     } else if (node.type === "CallExpression" || node.type === "OptionalCallExpression") {
       const name = calleeName(node.callee);
       if (name !== null && LOADER_CALLS.has(name)) {
-        for (const arg of Array.isArray(node.arguments) ? node.arguments : []) pushStaticText(arg);
+        collectStrings(node.arguments);
       }
     } else if (node.type === "NewExpression") {
       const name = calleeName(node.callee);
       if (name !== null && LOADER_CLASSES.has(name)) {
-        for (const arg of Array.isArray(node.arguments) ? node.arguments : []) pushStaticText(arg);
+        collectStrings(node.arguments);
       }
     } else if (node.type === "AssignmentExpression" && node.operator === "=" && memberName(node.left) === "src") {
       collectStrings(node.right);
