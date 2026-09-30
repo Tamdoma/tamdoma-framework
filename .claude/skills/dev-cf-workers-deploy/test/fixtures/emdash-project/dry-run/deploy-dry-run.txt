@@ -1,0 +1,12 @@
+Total Upload: 16249.72 KiB / gzip: 4197.78 KiB
+Your Worker has access to the following bindings:
+Binding                                                              Resource                  
+env.SESSION (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)                       KV Namespace              
+env.EMAIL (unrestricted)                                             Send Email                
+env.DB (shape-probe-emdash)                                          D1 Database               
+env.MEDIA (shape-probe-emdash-media)                                 R2 Bucket                 
+env.IMAGES                                                           Images                    
+env.ASSETS                                                           Assets                    
+env.EMDASH_SITE_URL ("https://shape-probe.example.workers.dev")      Environment Variable      
+
+--dry-run: exiting now.

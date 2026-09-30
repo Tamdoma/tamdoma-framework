@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "result": [
+    {
+      "id": "sub-workers-paid",
+      "rate_plan": { "id": "workers_paid", "currency": "USD", "scope": "account", "publicly_visible": false },
+      "product": { "name": "prod_workers" },
+      "state": "Paid",
+      "currency": "USD",
+      "current_period_start": "2026-09-01T00:00:00Z",
+      "current_period_end": "2026-10-01T00:00:00Z"
+    },
+    {
+      "id": "sub-images-paid",
+      "rate_plan": { "id": "images_v2_basic", "currency": "USD", "scope": "account", "publicly_visible": false },
+      "product": { "name": "prod_stream" },
+      "state": "Paid",
+      "currency": "USD",
+      "current_period_start": "2026-09-01T00:00:00Z",
+      "current_period_end": "2026-10-01T00:00:00Z"
+    }
+  ],
+  "errors": []
+}

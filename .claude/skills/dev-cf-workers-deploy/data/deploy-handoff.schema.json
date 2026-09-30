@@ -86,6 +86,16 @@
               "canonical_host": { "type": "string" },
               "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
               "analytics_config_path": { "type": "string" },
+              "runtime": { "enum": ["static", "emdash"] },
+              "emdash_placement": {
+                "type": "object",
+                "required": ["mode"],
+                "properties": {
+                  "mode": { "const": "smart" }
+                },
+                "additionalProperties": false
+              },
+              "emdash_alert_inbox": { "type": "string" },
               "dry_run": { "type": "boolean" }
             },
             "unevaluatedProperties": false

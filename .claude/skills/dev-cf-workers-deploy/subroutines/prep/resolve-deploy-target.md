@@ -27,6 +27,18 @@ inputs:
   - key: analytics_config_path
     type: path
     description: Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`.
+  - key: runtime
+    type: enum
+    values:
+    - static
+    - emdash
+    description: Prep-only runtime profile; `static` default unchanged, `emdash` selects the CMS profile.
+  - key: emdash_placement
+    type: object
+    description: "Prep-only Worker placement; `{mode: smart}` Smart Placement near D1. Required when `runtime: emdash`."
+  - key: emdash_alert_inbox
+    type: string
+    description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
   variants:
   - when:
       deploy_action: prep
@@ -129,4 +141,4 @@ inputs:
 
 # Resolve Deploy Target
 
-Validate that the prep handoff names the intended Cloudflare account label, GitHub repository identity, Worker name, project config path, and static output directory. Do not infer missing repository ids or account labels. Return the resolved fields to `prep/emit-deploy-config`.
+Validate that the prep handoff names the intended Cloudflare account label, GitHub repository identity, Worker name, project config path, and static output directory. Do not infer missing repository ids or account labels. Return the resolved fields to `prep/emit-deploy-config`. Analytics headers are ignored under `runtime: emdash`.

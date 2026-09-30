@@ -1,6 +1,6 @@
 import { DnsRecord, ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
 import type { CertificatePackLookup } from "./domain-readiness";
-import { halt } from "./halt-codes";
+import { DeployHalt, halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
 import { CfTransportError, quotaExhausted, requestCf } from "../../../_shared/libraries/cf-transport";
 
@@ -9,7 +9,18 @@ export type CfRestClient = {
   listBuildTokens(): Promise<Array<{ build_token_uuid: string; build_token_name?: string }>>;
   listWorkerScripts(): Promise<Array<{ id: string; tag: string }>>;
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
+  setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
   setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
+  deleteBuildTrigger(triggerUuid: string): Promise<void>;
+  listD1Databases(): Promise<Array<{ uuid: string; name: string }>>;
+  listR2Buckets(): Promise<Array<{ name: string }>>;
+  listKvNamespaces(): Promise<Array<{ id: string; title: string }>>;
+  listAccessApps(): Promise<Array<{ id: string }>>;
+  listAccessServiceTokens(): Promise<Array<{ id: string }>>;
+  workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }>;
+  zoneByName(name: string): Promise<string | null>;
+  listEmailSendingSubdomains(zoneId: string): Promise<Array<{ name: string; enabled: boolean }>>;
+  accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>;
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
   dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]>;
@@ -41,6 +52,10 @@ export type BuildTriggerInput = {
 };
 
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
+
+type WorkerSettingsResponse = {
+  bindings?: Array<{ type: string; name: string; text?: string }>;
+};
 
 type BuildGetResponse = {
   build_outcome?: "success" | "fail" | "skipped" | "cancelled" | "terminated" | null;
@@ -130,6 +145,43 @@ export const createCfRestClient = (
     }
   };
 
+  const listPaginated = async <T>(listPath: string, phase: string, dryRunResult: T[]): Promise<T[]> => {
+    // Continue while a page arrives full (per_page=100), stop at the first short page.
+    const items: T[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await request<T[]>(accountBase, listPath + "?per_page=100&page=" + page, { method: "GET" }, phase, dryRunResult);
+      items.push(...response.result);
+      if (response.result.length < 100) return items;
+    }
+    return items;
+  };
+
+  const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>> => {
+    const envVarsPath = `/builds/triggers/${triggerUuid}/environment_variables`;
+    await request<Record<string, never>>(
+      accountBase,
+      envVarsPath,
+      {
+        method: "PATCH",
+        body: JSON.stringify(
+          Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value, is_secret: false }])),
+        ),
+      },
+      "connectors/builds-wiring",
+      {},
+      "BUILDS_TRIGGER_FAILED",
+    );
+    const response = await request<Record<string, { value: string }>>(
+      accountBase,
+      envVarsPath,
+      { method: "GET" },
+      "connectors/builds-wiring",
+      {},
+      "BUILDS_TRIGGER_FAILED",
+    );
+    return response.result;
+  };
+
   return {
     async connectRepository(config: ProjectDeployConfig): Promise<string> {
       const response = await request<{ repo_connection_uuid?: string }>(
@@ -184,19 +236,110 @@ export const createCfRestClient = (
       return response.result.trigger_uuid ?? response.result.uuid ?? halt("BUILDS_CONNECTION_FAILED", "Cloudflare response missing trigger_uuid", "connectors/builds-wiring");
     },
 
+    setTriggerBuildVariables,
+
     async setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void> {
-      await request<Record<string, never>>(
+      await setTriggerBuildVariables(triggerUuid, { SITE: site });
+    },
+
+    async deleteBuildTrigger(triggerUuid: string): Promise<void> {
+      try {
+        await request<Record<string, never>>(
+          accountBase,
+          `/builds/triggers/${triggerUuid}`,
+          { method: "DELETE" },
+          "connectors/builds-wiring",
+          {},
+          "BUILDS_TRIGGER_FAILED",
+        );
+      } catch (error) {
+        if (error instanceof DeployHalt && error.code === "BUILDS_TRIGGER_FAILED" && /12019/.test(error.message)) return;
+        throw error;
+      }
+    },
+
+    async listD1Databases(): Promise<Array<{ uuid: string; name: string }>> {
+      return listPaginated<{ uuid: string; name: string }>("/d1/database", "validation/emdash-preflight", []);
+    },
+
+    // Single page: the R2 bucket list envelope does not expose per_page pagination here.
+    async listR2Buckets(): Promise<Array<{ name: string }>> {
+      const response = await request<{ buckets: Array<{ name: string }> }>(
         accountBase,
-        `/builds/triggers/${triggerUuid}/environment_variables`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            SITE: { value: site, is_secret: false },
-          }),
-        },
-        "connectors/builds-wiring",
-        {},
+        "/r2/buckets",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        { buckets: [] },
       );
+      return response.result.buckets ?? [];
+    },
+
+    async listKvNamespaces(): Promise<Array<{ id: string; title: string }>> {
+      return listPaginated<{ id: string; title: string }>("/storage/kv/namespaces", "validation/emdash-preflight", []);
+    },
+
+    async listAccessApps(): Promise<Array<{ id: string }>> {
+      const response = await request<Array<{ id: string }>>(
+        accountBase,
+        "/access/apps",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async listAccessServiceTokens(): Promise<Array<{ id: string }>> {
+      const response = await request<Array<{ id: string }>>(
+        accountBase,
+        "/access/service_tokens",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }> {
+      const response = await request<WorkerSettingsResponse>(
+        accountBase,
+        `/workers/scripts/${encodeURIComponent(scriptName)}/settings`,
+        { method: "GET" },
+        "validation/emdash-preflight",
+        { bindings: [] },
+      );
+      const bindings = response.result.bindings ?? [];
+      const vars: Record<string, string> = {};
+      for (const binding of bindings) {
+        if (binding.type === "plain_text") vars[binding.name] = binding.text ?? "";
+      }
+      return { vars, bindings: bindings.map(({ type, name }) => ({ type, name })) };
+    },
+
+    async zoneByName(name: string): Promise<string | null> {
+      const response = await request<Array<{ id: string }>>(
+        "https://api.cloudflare.com/client/v4",
+        `/zones?name=${encodeURIComponent(name)}`,
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [{ id: "dry-run-zone" }],
+      );
+      return response.result[0]?.id ?? null;
+    },
+
+    async listEmailSendingSubdomains(zoneId: string): Promise<Array<{ name: string; enabled: boolean }>> {
+      const response = await request<Array<{ name: string; enabled: boolean }>>(
+        zoneBase(zoneId),
+        "/email/sending/subdomains",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>> {
+      return listPaginated<{ rate_plan: { id: string }; product: { name: string }; state: string }>("/subscriptions", "validation/emdash-preflight", []);
     },
 
     async triggerBuild(triggerUuid: string, branch: string): Promise<string> {

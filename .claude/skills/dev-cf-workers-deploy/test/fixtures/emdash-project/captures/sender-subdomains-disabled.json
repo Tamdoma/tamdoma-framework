@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "result": [
+    {
+      "id": "sub-disabled-1",
+      "name": "mail.emdash-fixture.test",
+      "enabled": false,
+      "preview_enabled": true,
+      "dkim_selector": "cf-bounce"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "result": [
+    {
+      "id": "sub-ok-1",
+      "name": "mail.emdash-fixture.test",
+      "enabled": true,
+      "preview_enabled": true,
+      "dkim_selector": "cf-bounce"
+    },
+    {
+      "id": "sub-ok-2",
+      "name": "other.emdash-fixture.test",
+      "enabled": true,
+      "preview_enabled": true,
+      "dkim_selector": "cf-bounce"
+    }
+  ],
+  "errors": []
+}

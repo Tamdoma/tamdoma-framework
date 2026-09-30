@@ -132,6 +132,16 @@ inputs:
     - key: analytics_config_path
       type: path
       description: "Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`."
+    - key: runtime
+      type: enum
+      values: [static, emdash]
+      description: "Prep-only runtime profile; `static` default unchanged, `emdash` selects the CMS profile."
+    - key: emdash_placement
+      type: object
+      description: "Prep-only Worker placement; `{mode: smart}` Smart Placement near D1. Required when `runtime: emdash`."
+    - key: emdash_alert_inbox
+      type: string
+      description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -244,12 +254,14 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - Mutating `go_live` is operator-invoked and requires `confirm_cutover: true`; unconfirmed go-live emits the cutover plan without mutation.
 - Confirmed `go_live` with review mode on must commit/push the static-only config, await its source build, structurally prove no wrapper/assets binding, probe widget absence, and persist dedicated schema-valid review-off evidence before writing the pre-cutover snapshot or deleting DNS records.
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, classifies occupied-zone apex web records, writes a secret-free pre-cutover snapshot before the first delete, deletes only confirmed exact-host `A`/`AAAA`/`CNAME` conflicts, and restores deleted records if the attach fails.
-- `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds.
+- `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds. Under `runtime: emdash` the canonical config is instead written, committed and pushed before the source build, so a build failure can leave the canonical config saved and possibly pushed.
 - `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.
 - Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, DoH resolver-set public resolution with per-address TLS verification for dns, connect, certificate, http outcomes, and route HTTP; cert-pack introspection runs only on the terminal certificate branch.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls and repository provisioning use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
+- `runtime: emdash` changes `prep`: `emdash_placement` and `emdash_alert_inbox` become required (`INVALID_CONFIG` names the missing key), prep requires `src/worker.ts`, skips the finalizer pair, the `public/_headers` write, and the review wrapper, and renders no config.
+- `runtime: emdash` changes `bring_up`: it audits Builds triggers and deletes previews instead of creating them, may gain `wrangler.jsonc` at the project root mid-run, and skips the served-sitemap check. Wrangler pins are per profile: `static` asserts `data/wrangler-version.txt`, `emdash` asserts `data/wrangler-emdash-version.txt` (both currently 4.143.1), and the binary is project-local `node_modules/.bin/wrangler`. Emdash profile halts are `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, and `WRANGLER_NOT_INSTALLED`.
 
 ## Validation Checklist
 
@@ -257,7 +269,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - [ ] `deploy_action` branch is explicit.
 - [ ] Project deploy config and shared account registry validate against schema.
 - [ ] Wrangler config contains no premature `routes`, `custom_domains`, or `workers_dev`.
-- [ ] Wrangler version matches `data/wrangler-version.txt`.
+- [ ] Wrangler version matches the per-profile pin: `data/wrangler-version.txt` for `static`, `data/wrangler-emdash-version.txt` for `emdash`; both are currently 4.143.1 and the binary is project-local `node_modules/.bin/wrangler`.
 - [ ] Dry run writes shaped evidence and performs zero external mutation.
 - [ ] Go-live emits an unconfirmed/dry-run cutover plan without mutation, blocks external mutation until config-sync smoke evidence is recorded, snapshots confirmed occupied records before deletion, restores deleted records on attach failure, and follows the settled durability model.
 - [ ] Review deploy uses only declared source paths, verifies remote commit equality before build trigger, and records an exactly-once widget probe.

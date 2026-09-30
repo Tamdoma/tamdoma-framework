@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "result": [
+    {
+      "id": "sub-missing-1",
+      "name": "other.emdash-fixture.test",
+      "enabled": true,
+      "preview_enabled": true,
+      "dkim_selector": "cf-bounce"
+    }
+  ],
+  "errors": []
+}

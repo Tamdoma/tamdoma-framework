@@ -41,9 +41,63 @@
         "custom_domains": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "canonical_host": { "type": "string" },
         "workers_dev_post_go_live": { "enum": ["keep_enabled", "disable_after_config_sync"] },
-        "build_poll_budget_seconds": { "type": "integer", "minimum": 15 }
+        "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
+        "runtime": { "enum": ["static", "emdash"] },
+        "emdash": {
+          "type": "object",
+          "required": ["d1_database_name", "media_bucket_name", "session_kv_title", "placement", "site_url", "bun_version", "alert_inbox"],
+          "properties": {
+            "d1_database_name": { "type": "string" },
+            "media_bucket_name": { "type": "string" },
+            "session_kv_title": { "type": "string" },
+            "placement": {
+              "type": "object",
+              "required": ["mode"],
+              "properties": {
+                "mode": { "const": "smart" }
+              },
+              "additionalProperties": false
+            },
+            "site_url": { "type": "string" },
+            "bun_version": { "type": "string" },
+            "alert_inbox": { "type": "string" },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "d1_database_id": { "type": "string" },
+                "session_kv_id": { "type": "string" },
+                "worker_tag": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "runtime": { "const": "emdash" } }, "required": ["runtime"] },
+          "then": {
+            "required": ["name", "production_branch", "compatibility_date", "build_command", "output_dir", "repo_subdirectory", "artifact_authority", "workers_dev_url", "zone_id", "custom_domains", "canonical_host", "workers_dev_post_go_live", "emdash"],
+            "properties": {
+              "name": true,
+              "production_branch": true,
+              "compatibility_date": true,
+              "build_command": true,
+              "output_dir": true,
+              "repo_subdirectory": true,
+              "artifact_authority": true,
+              "workers_dev_url": true,
+              "zone_id": true,
+              "custom_domains": true,
+              "canonical_host": true,
+              "workers_dev_post_go_live": true,
+              "emdash": true
+            }
+          }
+        }
+      ]
     },
     "builds": {
       "type": "object",

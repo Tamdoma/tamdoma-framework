@@ -1,6 +1,7 @@
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
-import type { Dirent } from "fs";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
+import { existsSync, type Dirent } from "fs";
 import { createRequire } from "module";
+import os from "os";
 import path from "path";
 import { XMLValidator } from "fast-xml-parser";
 import { load, YAMLException } from "js-yaml";
@@ -30,6 +31,10 @@ import {
   DeployError,
   CustomDomainReadiness,
   DnsRecord,
+  EmdashConfig,
+  EmdashEntryProof,
+  EmdashPreflightEvidence,
+  EmdashResources,
   GoLiveEvidence,
   GoLiveHandoff,
   HttpLivenessCheck,
@@ -66,7 +71,18 @@ import {
 } from "./libraries/domain-readiness";
 import { resolveAccount } from "./libraries/env-resolver";
 import { DeployHalt, ReadinessHalt, halt } from "./libraries/halt-codes";
-import { assertWranglerVersion, createWranglerRunner } from "./libraries/wrangler-runner";
+import { assertWranglerVersion, createWranglerRunner, type WranglerRunner } from "./libraries/wrangler-runner";
+import {
+  assertEmdashDeployedConfig,
+  assertNoSiteUrlRefusal,
+  EMDASH_REQUIRED_BINDINGS,
+  parseDryRunGzipSize,
+  renderEmdashWranglerConfig,
+  resolveEmdashAccount,
+  runEmdashPreflight,
+  translateAllocationFailure,
+} from "./libraries/emdash-profile";
+import { redact } from "../../_shared/libraries/secret-env";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
 import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
@@ -112,8 +128,11 @@ const packageScriptsSchema = {
   },
 };
 
-const requiredWranglerVersion = async (): Promise<string> =>
-  (await readFile(new URL("../data/wrangler-version.txt", import.meta.url), "utf8")).trim();
+const requiredWranglerVersion = async (runtime: "static" | "emdash"): Promise<string> =>
+  (await readFile(
+    new URL(runtime === "emdash" ? "../data/wrangler-emdash-version.txt" : "../data/wrangler-version.txt", import.meta.url),
+    "utf8",
+  )).trim();
 
 const deployRunId = (action: string): string => `${action}-${Date.now()}-${process.pid}`;
 
@@ -325,46 +344,71 @@ const assetsDirectoryFor = (worker: ProjectDeployConfig["worker"]): string => {
   return relative;
 };
 
-const projectConfigFromPrep = (
+const projectConfigFromPrep = async (
   handoff: PrepHandoff,
   preserved: ProjectDeployOwnedProjection,
   allNoindex: boolean,
-): ProjectDeployConfig => ({
-  _schema_version: "4.0.0",
-  account_label: handoff.inputs.account_label,
-  repo: {
-    owner: handoff.inputs.repo_owner,
-    name: handoff.inputs.repo_name,
-    id: handoff.inputs.repo_id,
-  },
-  worker: {
-    name: handoff.inputs.worker_name,
-    production_branch: handoff.inputs.production_branch,
-    compatibility_date: handoff.inputs.compatibility_date,
-    build_command: handoff.inputs.build_command,
-    output_dir: handoff.inputs.output_dir,
-    repo_subdirectory: normalizeRepoSubdirectory(handoff.inputs.repo_subdirectory),
-    artifact_authority: {
-      mode: "canonical_build_closure",
-      ...(allNoindex ? {} : { finalizer_contract_version: finalizerContractVersion }),
+): Promise<ProjectDeployConfig> => {
+  const emdash: EmdashConfig | undefined = handoff.inputs.runtime === "emdash"
+    ? {
+      d1_database_name: `${handoff.inputs.worker_name}-emdash`,
+      media_bucket_name: `${handoff.inputs.worker_name}-emdash-media`,
+      session_kv_title: `${handoff.inputs.worker_name}-emdash-session`,
+      placement: handoff.inputs.emdash_placement ?? halt(
+        "INVALID_CONFIG",
+        "emdash prep requires handoff input emdash_placement",
+        "validation/preflight",
+        { member: "emdash_placement" },
+      ),
+      site_url: handoff.inputs.workers_dev_url.replace(/\/+$/, ""),
+      bun_version: await resolvePrepBunVersion(handoff.inputs.project_root),
+      alert_inbox: handoff.inputs.emdash_alert_inbox ?? halt(
+        "INVALID_CONFIG",
+        "emdash prep requires handoff input emdash_alert_inbox",
+        "validation/preflight",
+        { member: "emdash_alert_inbox" },
+      ),
+      ...(preserved.emdash_resources === undefined ? {} : { resources: preserved.emdash_resources }),
+    }
+    : undefined;
+  return {
+    _schema_version: "4.0.0",
+    account_label: handoff.inputs.account_label,
+    repo: {
+      owner: handoff.inputs.repo_owner,
+      name: handoff.inputs.repo_name,
+      id: handoff.inputs.repo_id,
     },
-    workers_dev_url: handoff.inputs.workers_dev_url,
-    ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
-    zone_id: handoff.inputs.zone_id,
-    custom_domains: handoff.inputs.custom_domains,
-    canonical_host: handoff.inputs.canonical_host,
-    workers_dev_post_go_live: "disable_after_config_sync",
-    ...(handoff.inputs.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: handoff.inputs.build_poll_budget_seconds }),
-  },
-  builds: preserved.builds ?? {},
-  go_live: {
-    durability_model: "config_declared",
-    ...(preserved["go_live.config_sync_smoke"] === undefined
-      ? {}
-      : { config_sync_smoke: preserved["go_live.config_sync_smoke"] }),
-  },
-  ...(preserved.review === undefined ? {} : { review: preserved.review }),
-});
+    worker: {
+      name: handoff.inputs.worker_name,
+      production_branch: handoff.inputs.production_branch,
+      compatibility_date: handoff.inputs.compatibility_date,
+      build_command: handoff.inputs.build_command,
+      output_dir: handoff.inputs.output_dir,
+      repo_subdirectory: normalizeRepoSubdirectory(handoff.inputs.repo_subdirectory),
+      artifact_authority: {
+        mode: "canonical_build_closure",
+        ...(allNoindex ? {} : { finalizer_contract_version: finalizerContractVersion }),
+      },
+      workers_dev_url: handoff.inputs.workers_dev_url,
+      ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
+      zone_id: handoff.inputs.zone_id,
+      custom_domains: handoff.inputs.custom_domains,
+      canonical_host: handoff.inputs.canonical_host,
+      workers_dev_post_go_live: "disable_after_config_sync",
+      ...(handoff.inputs.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: handoff.inputs.build_poll_budget_seconds }),
+      ...(emdash === undefined ? {} : { runtime: "emdash" as const, emdash }),
+    },
+    builds: preserved.builds ?? {},
+    go_live: {
+      durability_model: "config_declared",
+      ...(preserved["go_live.config_sync_smoke"] === undefined
+        ? {}
+        : { config_sync_smoke: preserved["go_live.config_sync_smoke"] }),
+    },
+    ...(preserved.review === undefined ? {} : { review: preserved.review }),
+  };
+};
 
 const reviewWrapperPath = (projectRoot: string): string =>
   path.join(projectRoot, reviewWrapperName);
@@ -409,12 +453,19 @@ const installReviewWrapper = async (projectRoot: string): Promise<string> => {
   return wrapperPath;
 };
 
-const packageScriptName = (buildCommand: string): string => {
-  const match = /^(?:bun|npm) run ([A-Za-z0-9:_-]+)$/.exec(buildCommand.trim());
-  return match?.[1] ?? halt("INVALID_CONFIG", "build_command must be `bun run <script>` or `npm run <script>` for artifact-authority proof", "validation/preflight", {
-    build_command: buildCommand,
-  });
+const buildCommandMatch = /^((?:bun|npm)) run ([A-Za-z0-9:_-]+)$/;
+
+const buildCommandParts = (buildCommand: string): readonly [tool: "bun" | "npm", script: string] => {
+  const match = buildCommandMatch.exec(buildCommand.trim());
+  if (match === null) {
+    halt("INVALID_CONFIG", "build_command must be `bun run <script>` or `npm run <script>` for artifact-authority proof", "validation/preflight", {
+      build_command: buildCommand,
+    });
+  }
+  return [match[1] as "bun" | "npm", match[2]!];
 };
+
+const packageScriptName = (buildCommand: string): string => buildCommandParts(buildCommand)[1];
 
 const readPackageScripts = async (buildRoot: string): Promise<PackageScripts> => {
   const packagePath = path.join(buildRoot, "package.json");
@@ -467,6 +518,53 @@ const assertAstroBuildScript = async (handoff: PrepHandoff): Promise<void> => {
       build_command: handoff.inputs.build_command,
       package_script: scriptName,
       resolved_script: script ?? null,
+    });
+  }
+};
+
+const packageManagerBunVersion = async (projectRoot: string): Promise<string | null> => {
+  const source = await readFile(path.join(projectRoot, "package.json"), "utf8");
+  const parsed = JSON.parse(source) as { packageManager?: string };
+  return /^bun@([0-9]+\.[0-9]+\.[0-9]+)/.exec(parsed.packageManager ?? "")?.[1] ?? null;
+};
+
+const runningBunVersion = async (): Promise<string | null> => {
+  try {
+    const proc = Bun.spawn({ cmd: ["bun", "--version"], stdout: "pipe", stderr: "pipe" });
+    const [stdout, , exitCode] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    if (exitCode !== 0) return null;
+    const version = stdout.trim();
+    return /^\d+\.\d+\.\d+$/.test(version) ? version : null;
+  } catch {
+    return null;
+  }
+};
+
+const resolvePrepBunVersion = async (projectRoot: string): Promise<string> => {
+  const declared = await packageManagerBunVersion(projectRoot);
+  const running = await runningBunVersion();
+  if (declared !== null && running !== null && declared !== running) {
+    halt("INVALID_CONFIG", "package.json packageManager bun version does not match the running bun", "validation/preflight", {
+      declared_bun_version: declared,
+      running_bun_version: running,
+    });
+  }
+  return declared ?? running ?? halt(
+    "INVALID_CONFIG",
+    "emdash bun_version requires a bun@<version> packageManager field or a runnable bun binary",
+    "validation/preflight",
+  );
+};
+
+const assertEmdashWorkerEntry = (projectRoot: string): void => {
+  const workerEntry = path.join(projectRoot, "src", "worker.ts");
+  if (!existsSync(workerEntry)) {
+    halt("EMDASH_ENTRY_PROOF_FAILED", "emdash prep requires src/worker.ts", "validation/emdash-entry-proof", {
+      worker_entry: workerEntry,
     });
   }
 };
@@ -700,15 +798,28 @@ type LivenessProbeEvidence = LivenessRouteEvidence & {
   url: string;
 };
 
-export const checkLiveness = async (baseUrl: string, routes: string[], phase: string): Promise<BringUpEvidence["liveness_check"]> => {
+type LivenessOptions = {
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+  attempts?: number;
+};
+
+export const checkLiveness = async (
+  baseUrl: string,
+  routes: string[],
+  phase: string,
+  opts: LivenessOptions = {},
+): Promise<BringUpEvidence["liveness_check"]> => {
+  const timeoutMs = opts.timeoutMs ?? 30000;
+  const maxAttempts = opts.attempts ?? 5;
   const routeEvidence: LivenessProbeEvidence[] = [];
   for (const route of routes) {
     const url = new URL(route, baseUrl).toString();
     const routeEvidenceCount = routeEvidence.length;
-    for (let attempt = 1; attempt <= 5; attempt += 1) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       const started = performance.now();
       try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+        const response = await fetch(url, { headers: opts.headers, signal: AbortSignal.timeout(timeoutMs) });
         const contentType = response.headers.get("content-type") ?? "";
         if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, phase, { status_code: response.status, url, path: route });
         if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, phase, { status_code: response.status, url, path: route });
@@ -722,7 +833,7 @@ export const checkLiveness = async (baseUrl: string, routes: string[], phase: st
         break;
       } catch (error) {
         if (error instanceof DeployHalt) throw error;
-        if (attempt < 5) await Bun.sleep(15000);
+        if (attempt < maxAttempts) await Bun.sleep(15000);
       }
     }
     if (routeEvidence.length === routeEvidenceCount) halt("WORKERS_DEV_LIVENESS_FAILED", `failed to fetch ${url}`, phase, { url, path: route });
@@ -1070,7 +1181,14 @@ export type ReviewDeployDependencies = {
 };
 
 const shouldRestoreAfter = (error: DeployHalt): boolean =>
-  error.code === "WRANGLER_DEPLOY_FAILED" || error.code === "CF_CUSTOM_DOMAIN_FAILED";
+  error.code === "WRANGLER_DEPLOY_FAILED"
+  || error.code === "CF_CUSTOM_DOMAIN_FAILED"
+  || error.code === "EMDASH_BUILD_FAILED"
+  || error.code === "SOURCE_COMMIT_FAILED"
+  || error.code === "GITHUB_PUSH_FAILED"
+  || error.code === "REMOTE_COMMIT_MISMATCH"
+  || error.code === "BUILDS_TRIGGER_FAILED"
+  || error.code === "BUILD_POLL_FAILED";
 
 const restoreDeletedRecords = async (state: RollbackState): Promise<void> => {
   if (state.status !== "active") return;
@@ -1162,10 +1280,17 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
   try {
-    const noindex = await detectAllNoindexDist(path.join(handoff.inputs.project_root, handoff.inputs.output_dir), "validation/preflight");
-    if (!noindex.allNoindex) assertSitemapFinalizerPair(handoff);
+    const emdash = handoff.inputs.runtime === "emdash";
+    const noindex = emdash
+      ? { allNoindex: false, pageCount: 0 }
+      : await detectAllNoindexDist(path.join(handoff.inputs.project_root, handoff.inputs.output_dir), "validation/preflight");
+    if (emdash) {
+      assertEmdashWorkerEntry(handoff.inputs.project_root);
+    } else if (!noindex.allNoindex) {
+      assertSitemapFinalizerPair(handoff);
+    }
     await assertAstroBuildScript(handoff);
-    if (handoff.inputs.analytics_config_path !== undefined) {
+    if (!emdash && handoff.inputs.analytics_config_path !== undefined) {
       const headers = await loadAnalyticsHeaders(handoff.inputs.analytics_config_path);
       if (headers === null) {
         console.warn(JSON.stringify({
@@ -1177,20 +1302,26 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
       }
     }
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
-    const projectConfig = projectConfigFromPrep(handoff, preserved, noindex.allNoindex);
-    await installReviewWrapper(handoff.inputs.project_root);
-    const wranglerConfig = wranglerConfigFromProject(projectConfig);
-    assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
-    const forbiddenKeys = forbiddenRoutingKeys(wranglerConfig);
-    const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
-    await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
+    const projectConfig = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash);
+    let wranglerConfigPath: string | undefined;
+    let forbiddenKeys: string[] = [];
+    if (emdash) {
+      assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
+    } else {
+      await installReviewWrapper(handoff.inputs.project_root);
+      const wranglerConfig = wranglerConfigFromProject(projectConfig);
+      assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
+      forbiddenKeys = forbiddenRoutingKeys(wranglerConfig);
+      wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
+      await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
+    }
     await writeYamlAtomic(handoff.inputs.project_config_path, projectConfig, projectDeploySchema);
     const evidence: PrepEvidence = {
       _schema_version: "3.0.0",
       _deploy_run_id: runId,
       deploy_action: "prep",
       dry_run: handoff.inputs.dry_run === true,
-      wrangler_config_path: wranglerConfigPath,
+      ...(wranglerConfigPath === undefined ? {} : { wrangler_config_path: wranglerConfigPath }),
       project_config_path: handoff.inputs.project_config_path,
       worker_name: projectConfig.worker.name,
       forbidden_routing_keys_present: forbiddenKeys,
@@ -1516,7 +1647,365 @@ export const runReviewDeploy = async (
   }
 };
 
-export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> => {
+export type BringUpDependencies = {
+  accessHeaders?: Record<string, string>;
+  createCfRestClient?: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
+  commitExactFiles?: typeof commitExactFiles;
+  pushProductionBranch?: typeof pushProductionBranch;
+  resolveTransportRemote?: typeof resolveTransportRemote;
+  verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
+};
+
+const EMDASH_CRON = "* * * * *";
+const EMDASH_LIVENESS_TIMEOUT_MS = 120000;
+const EMDASH_LIVENESS_ATTEMPTS = 2;
+const EMDASH_SITE_URL_POLL_BUDGET_MS = 180000;
+const EMDASH_SITE_URL_POLL_INTERVAL_MS = 10000;
+
+const emdashWorker = (config: ProjectDeployConfig): EmdashConfig =>
+  config.worker.emdash ?? halt(
+    "INVALID_CONFIG",
+    "worker.runtime is emdash but the project deploy config has no worker.emdash block",
+    "validation/preflight",
+    { config_path_hint: "worker.emdash" },
+  );
+
+const runAllocationCommand = async (wrangler: WranglerRunner, args: string[], surface: string): Promise<void> => {
+  try {
+    await wrangler.text(args, "bring_up/allocation", "EMDASH_RESOURCE_CREATE_FAILED");
+  } catch (error) {
+    translateAllocationFailure(error, surface);
+  }
+};
+
+const allocateEmdashResources = async (
+  client: CfRestClient,
+  wrangler: WranglerRunner,
+  emdash: EmdashConfig,
+  dryRun: boolean,
+): Promise<EmdashResources> => {
+  const persisted = emdash.resources ?? {};
+
+  const listedD1 = await client.listD1Databases();
+  const persistedD1 = persisted.d1_database_id;
+  let d1DatabaseId = persistedD1 !== undefined && listedD1.some((entry) => entry.uuid === persistedD1)
+    ? persistedD1
+    : undefined;
+  if (d1DatabaseId === undefined) {
+    if (dryRun && persistedD1 !== undefined) {
+      d1DatabaseId = persistedD1;
+    } else {
+      if (!listedD1.some((entry) => entry.name === emdash.d1_database_name)) {
+        await runAllocationCommand(wrangler, ["d1", "create", emdash.d1_database_name], "d1");
+      }
+      d1DatabaseId = (await client.listD1Databases())
+        .find((entry) => entry.name === emdash.d1_database_name)?.uuid
+        ?? (dryRun ? `dry-run-d1-${emdash.d1_database_name}` : undefined);
+      if (d1DatabaseId === undefined) {
+        halt("EMDASH_RESOURCE_CREATE_FAILED", "d1 database was not found after create", "bring_up/allocation", { surface: "d1" });
+      }
+    }
+  }
+
+  const listedKv = await client.listKvNamespaces();
+  const persistedKv = persisted.session_kv_id;
+  let sessionKvId = persistedKv !== undefined && listedKv.some((entry) => entry.id === persistedKv)
+    ? persistedKv
+    : undefined;
+  if (sessionKvId === undefined) {
+    if (dryRun && persistedKv !== undefined) {
+      sessionKvId = persistedKv;
+    } else {
+      if (!listedKv.some((entry) => entry.title === emdash.session_kv_title)) {
+        await runAllocationCommand(wrangler, ["kv", "namespace", "create", emdash.session_kv_title], "kv");
+      }
+      sessionKvId = (await client.listKvNamespaces())
+        .find((entry) => entry.title === emdash.session_kv_title)?.id
+        ?? (dryRun ? `dry-run-kv-${emdash.session_kv_title}` : undefined);
+      if (sessionKvId === undefined) {
+        halt("EMDASH_RESOURCE_CREATE_FAILED", "kv namespace was not found after create", "bring_up/allocation", { surface: "kv" });
+      }
+    }
+  }
+
+  let r2Buckets = await client.listR2Buckets();
+  if (!r2Buckets.some((bucket) => bucket.name === emdash.media_bucket_name)) {
+    await runAllocationCommand(wrangler, ["r2", "bucket", "create", emdash.media_bucket_name], "r2");
+    r2Buckets = await client.listR2Buckets();
+  }
+  if (!dryRun && !r2Buckets.some((bucket) => bucket.name === emdash.media_bucket_name)) {
+    halt("EMDASH_RESOURCE_CREATE_FAILED", "r2 bucket was not found after create", "bring_up/allocation", { surface: "r2" });
+  }
+
+  return { d1_database_id: d1DatabaseId, session_kv_id: sessionKvId };
+};
+
+const persistEmdashResources = async (
+  configPath: string,
+  config: ProjectDeployConfig,
+  emdash: EmdashConfig,
+  resources: EmdashResources,
+): Promise<ProjectDeployConfig> => {
+  const nextConfig: ProjectDeployConfig = {
+    ...config,
+    worker: { ...config.worker, emdash: { ...emdash, resources } },
+  };
+  await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);
+  return nextConfig;
+};
+
+const buildEmdashProject = async (projectRoot: string, buildCommand: string): Promise<void> => {
+  const [tool, script] = buildCommandParts(buildCommand);
+  const proc = Bun.spawn({ cmd: [tool, "run", script], cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  if (exitCode !== 0) {
+    halt("EMDASH_BUILD_FAILED", `project build failed with exit code ${exitCode}: ${redact(stderr.length > 0 ? stderr : stdout)}`, "bring_up/build", { exit_code: exitCode });
+  }
+};
+
+const assertEmdashBundleSize = async (wrangler: WranglerRunner, projectRoot: string): Promise<void> => {
+  const outdir = await mkdtemp(path.join(os.tmpdir(), "emdash-dry-run-"));
+  try {
+    const stdout = await wrangler.text(["deploy", "--dry-run", "--outdir", outdir], "validation/emdash-preflight", "EMDASH_BUILD_FAILED");
+    const size = parseDryRunGzipSize(stdout);
+    if (!size.withinCap) {
+      halt("EMDASH_BUILD_FAILED", `worker bundle gzip size ${size.gzipKib} KiB exceeds the 10 MiB cap`, "validation/emdash-preflight", { gzip_kib: size.gzipKib });
+    }
+  } finally {
+    await rm(outdir, { recursive: true, force: true });
+  }
+};
+
+// The Builds API exposes no trigger list or read, only delete. The audit deletes
+// the persisted preview trigger and trusts the persisted production trigger,
+// whose pipeline is proven by the successful first build below.
+const auditEmdashTriggers = async (
+  client: CfRestClient,
+  config: ProjectDeployConfig,
+): Promise<{ productionTriggerUuid: string; previewRemoved: boolean }> => {
+  const productionTriggerUuid = config.builds.production_trigger_uuid;
+  if (productionTriggerUuid === undefined) {
+    halt("INVALID_CONFIG", "emdash bring_up requires the persisted production trigger uuid", "connectors/builds-wiring", {});
+  }
+  const previewTriggerUuid = config.builds.preview_trigger_uuid;
+  if (previewTriggerUuid !== undefined) await client.deleteBuildTrigger(previewTriggerUuid);
+  return { productionTriggerUuid, previewRemoved: previewTriggerUuid !== undefined };
+};
+
+const assertEmdashTriggerVars = async (
+  client: CfRestClient,
+  productionTriggerUuid: string,
+  siteUrl: string,
+  bunVersion: string,
+): Promise<void> => {
+  const expected: Record<string, string> = { SITE: siteUrl, BUN_VERSION: bunVersion };
+  const readBack = await client.setTriggerBuildVariables(productionTriggerUuid, expected);
+  for (const [key, value] of Object.entries(expected)) {
+    if (readBack[key]?.value !== value) {
+      halt("BUILDS_TRIGGER_FAILED", `production trigger env var ${key} did not read back the deployed value`, "connectors/builds-wiring", { env_var: key });
+    }
+  }
+};
+
+const proveEmdashEmailBinding = async (client: CfRestClient, workerName: string): Promise<void> => {
+  const hasEmail = async (): Promise<boolean> =>
+    (await client.workerSettings(workerName)).bindings.some(
+      (binding) => binding.type === "send_email" && binding.name === "EMAIL",
+    );
+  if (await hasEmail()) return;
+  await Bun.sleep(15000);
+  if (!(await hasEmail())) {
+    halt("EMDASH_ENTRY_PROOF_FAILED", "deployed worker settings do not declare the send_email binding EMAIL", "validation/emdash-entry-proof", {
+      binding: "EMAIL",
+    });
+  }
+};
+
+const assertEmdashSetupReachable = async (
+  siteUrl: string,
+  headers: Record<string, string> | undefined,
+): Promise<void> => {
+  const url = new URL("/_emdash/admin/setup", siteUrl).toString();
+  let response: Response;
+  try {
+    response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+  } catch (error) {
+    halt("EMDASH_ENTRY_PROOF_FAILED", `setup page request failed: ${error instanceof Error ? error.message : String(error)}`, "validation/emdash-entry-proof", { url });
+  }
+  if (response.status !== 200) {
+    halt("EMDASH_ENTRY_PROOF_FAILED", `setup page returned HTTP ${response.status}`, "validation/emdash-entry-proof", {
+      url,
+      status_code: response.status,
+    });
+  }
+  assertNoSiteUrlRefusal(await response.text());
+};
+
+type EmdashBringUpContext = {
+  runId: string;
+  handoff: BringUpHandoff;
+  config: ProjectDeployConfig;
+  registry: DeployAccountsRegistry;
+  account: ResolvedCloudflareAccount;
+  dryRun: boolean;
+  wranglerVersion: string;
+  deps: BringUpDependencies;
+  recovery: RecoveryResources;
+};
+
+const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpEvidence> => {
+  const { runId, handoff, registry, account, dryRun, wranglerVersion, deps, recovery } = context;
+  const projectRoot = handoff.inputs.project_root;
+  let config = context.config;
+  const emdash = emdashWorker(config);
+  const client = (deps.createCfRestClient ?? createCfRestClient)(account, dryRun);
+  const emdashAccount = dryRun ? null : resolveEmdashAccount(registry, config);
+  const preflight: EmdashPreflightEvidence | null = emdashAccount === null
+    ? null
+    : await runEmdashPreflight(client, emdashAccount, projectRoot);
+  const workerTag = dryRun ? "dry-run-worker-tag" : workerTagFor(await client.listWorkerScripts(), config.worker.name);
+  recovery.worker_tag = workerTag;
+  const wrangler = createWranglerRunner(account, dryRun, projectRoot);
+  const resources = await allocateEmdashResources(client, wrangler, emdash, dryRun);
+  config = await persistEmdashResources(handoff.inputs.project_config_path, config, emdash, { ...resources, worker_tag: workerTag });
+  const wranglerConfig = renderEmdashWranglerConfig({
+    name: config.worker.name,
+    compatibilityDate: config.worker.compatibility_date,
+    d1Name: emdash.d1_database_name,
+    d1Id: resources.d1_database_id!,
+    mediaBucket: emdash.media_bucket_name,
+    kvId: resources.session_kv_id!,
+    placement: emdash.placement,
+    siteUrl: emdash.site_url,
+    crons: [EMDASH_CRON],
+    workersDev: true,
+    routes: [],
+  });
+  await writeFile(path.join(projectRoot, WRANGLER_CONFIG_NAME), `${JSON.stringify(wranglerConfig, null, 2)}\n`);
+  let entryProof: EmdashEntryProof | null = null;
+  if (!dryRun) {
+    await buildEmdashProject(projectRoot, config.worker.build_command);
+    entryProof = await assertEmdashDeployedConfig(projectRoot, EMDASH_REQUIRED_BINDINGS);
+    await assertEmdashBundleSize(wrangler, projectRoot);
+  }
+  await wrangler.text(["deploy"], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
+  if (emdashAccount !== null) {
+    for (const secretName of emdashAccount.workerSecretEnvs) {
+      await wrangler.secretPut(secretName, secretName);
+    }
+  }
+  const remote: TransportRemote = dryRun
+    ? { mode: "configured", name: "origin" }
+    : await (deps.resolveTransportRemote ?? resolveTransportRemote)({
+      account,
+      owner: config.repo.owner,
+      name: config.repo.name,
+      project_root: projectRoot,
+      production_branch: config.worker.production_branch,
+    });
+  const configCommitSha = await (deps.commitExactFiles ?? commitExactFiles)({
+    project_root: projectRoot,
+    files: [WRANGLER_CONFIG_NAME],
+    message: "chore(deploy): emdash worker config",
+    dry_run: dryRun,
+  });
+  await (deps.pushProductionBranch ?? pushProductionBranch)({
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+    remote,
+    dry_run: dryRun,
+  });
+  await (deps.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+    remote,
+    expected_commit: configCommitSha,
+    dry_run: dryRun,
+  });
+  const repoConnectionUuid = config.builds.repo_connection_uuid
+    ?? (dryRun
+      ? "dry-run-repo-connection"
+      : halt("INVALID_CONFIG", "emdash bring_up requires the recorded repo connection from the earlier static bring_up", "connectors/builds-wiring"));
+  recovery.repo_connection_uuid = repoConnectionUuid;
+  let productionTriggerUuid: string | null = null;
+  let previewTriggerRemoved = false;
+  if (!dryRun) {
+    const audit = await auditEmdashTriggers(client, config);
+    productionTriggerUuid = audit.productionTriggerUuid;
+    previewTriggerRemoved = audit.previewRemoved;
+    if (preflight !== null) preflight.trigger_count = 1;
+    await assertEmdashTriggerVars(client, productionTriggerUuid, emdash.site_url, emdash.bun_version);
+  }
+  const resolvedProductionTrigger = productionTriggerUuid ?? config.builds.production_trigger_uuid ?? "dry-run-trigger";
+  recovery.production_trigger_uuid = resolvedProductionTrigger;
+  const firstBuildUuid = await client.triggerBuild(resolvedProductionTrigger, config.worker.production_branch);
+  recovery.first_build_uuid = firstBuildUuid;
+  const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
+  if (firstBuildStatus !== "success") {
+    halt("EMDASH_BUILD_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", {
+      build_uuid: firstBuildUuid,
+      status: firstBuildStatus,
+    });
+  }
+  if (!dryRun) await proveEmdashEmailBinding(client, config.worker.name);
+  const livenessCheck = dryRun
+    ? { skipped: true as const, reason: "dry_run" }
+    : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness", {
+      headers: deps.accessHeaders,
+      timeoutMs: EMDASH_LIVENESS_TIMEOUT_MS,
+      attempts: EMDASH_LIVENESS_ATTEMPTS,
+    });
+  if (!dryRun) await assertEmdashSetupReachable(emdash.site_url, deps.accessHeaders);
+  const livenessObservedAt = new Date().toISOString();
+  if (!livenessCheck.skipped) {
+    config = await persistConfigSyncSmoke(handoff.inputs.project_config_path, config, {
+      durability_model: config.go_live.durability_model,
+      workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+      smoke_target: livenessCheck.url,
+      observed_at: livenessObservedAt,
+    });
+  }
+  const evidence: BringUpEvidence = {
+    _schema_version: "2.0.0",
+    _deploy_run_id: runId,
+    deploy_action: "bring_up",
+    dry_run: dryRun,
+    _wrangler_version: wranglerVersion,
+    account_label: account.label,
+    cf_account_id: account.resolved_account_id,
+    worker_name: config.worker.name,
+    worker_tag: workerTag,
+    repo_connection_uuid: repoConnectionUuid,
+    production_trigger_uuid: resolvedProductionTrigger,
+    first_build_uuid: firstBuildUuid,
+    first_build_status: firstBuildStatus,
+    emdash_resources: { d1_database_id: resources.d1_database_id, session_kv_id: resources.session_kv_id },
+    ...(emdashAccount === null ? {} : { emdash_secret_names: emdashAccount.workerSecretEnvs }),
+    emdash_bun_version: emdash.bun_version,
+    ...(productionTriggerUuid === null ? {} : { preview_trigger_removed: previewTriggerRemoved }),
+    ...(livenessCheck.skipped ? {} : { first_response_seconds: livenessCheck.duration_seconds }),
+    ...(entryProof === null ? {} : { emdash_entry_proof: entryProof }),
+    ...(preflight === null ? {} : { emdash_preflight: preflight }),
+    workers_dev_url: config.worker.workers_dev_url,
+    liveness_check: livenessCheck,
+    sitemap_verification: { skipped: true, reason: "emdash_profile" },
+    wrangler_invocations: wrangler.invocations,
+    iso_timestamp: livenessObservedAt,
+  };
+  const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
+  await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+  await writeDone(handoff.outputs.log_path, evidencePath);
+  return evidence;
+};
+
+export const runBringUp = async (
+  handoffPath: string,
+  deps: BringUpDependencies = {},
+): Promise<BringUpEvidence> => {
   const runId = deployRunId("bring-up");
   const handoff = await requireBringUpHandoff(handoffPath);
   const recovery: RecoveryResources = { readback_status: "not_attempted_recorded_state_primary" };
@@ -1525,11 +2014,15 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const dryRun = handoff.inputs.dry_run === true;
-    const wranglerVersion = await requiredWranglerVersion();
-    if (!dryRun) await assertWranglerVersion(wranglerVersion);
-    const wrangler = createWranglerRunner(account, dryRun);
+    const runtime = config.worker.runtime ?? "static";
+    const wranglerVersion = await requiredWranglerVersion(runtime);
+    if (runtime === "emdash") {
+      return await runEmdashBringUp({ runId, handoff, config, registry, account, dryRun, wranglerVersion, deps, recovery });
+    }
+    if (!dryRun) await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
+    const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
     await wrangler.text(["deploy", "--config", path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME)], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
-    const client = createCfRestClient(account, dryRun);
+    const client = (deps.createCfRestClient ?? createCfRestClient)(account, dryRun);
     const workerTag = dryRun ? "dry-run-worker-tag" : workerTagFor(await client.listWorkerScripts(), config.worker.name);
     recovery.worker_tag = workerTag;
     const repoConnectionUuid = config.builds.repo_connection_uuid ?? await client.connectRepository(config);
@@ -1786,6 +2279,95 @@ const turnReviewModeOff = async (context: ReviewOffContext): Promise<ProjectDepl
   return nextConfig;
 };
 
+const readBackEmdashSiteUrl = async (client: CfRestClient, workerName: string, expected: string): Promise<string> => {
+  const deadline = Date.now() + EMDASH_SITE_URL_POLL_BUDGET_MS;
+  let observed: string | undefined;
+  for (;;) {
+    const settings = await client.workerSettings(workerName);
+    observed = settings.vars.EMDASH_SITE_URL;
+    if (observed === expected) return observed;
+    if (Date.now() >= deadline) {
+      halt("EMDASH_SITE_URL_MISMATCH", "worker settings did not report the expected EMDASH_SITE_URL within the poll budget", "validation/emdash-site-url", {
+        expected_site_url: expected,
+        observed_site_url: observed ?? null,
+      });
+    }
+    await Bun.sleep(EMDASH_SITE_URL_POLL_INTERVAL_MS);
+  }
+};
+
+type EmdashGoLiveContext = {
+  config: ProjectDeployConfig;
+  handoff: GoLiveHandoff;
+  account: ResolvedCloudflareAccount;
+  client: CfRestClient;
+  dependencies: GoLiveDependencies;
+};
+
+const attachEmdashGoLiveConfig = async ({
+  config,
+  handoff,
+  account,
+  client,
+  dependencies,
+}: EmdashGoLiveContext): Promise<string> => {
+  const projectRoot = handoff.inputs.project_root;
+  const emdash = emdashWorker(config);
+  const resources = emdash.resources ?? {};
+  const siteUrl = `https://${config.worker.canonical_host}`;
+  const wranglerConfig = renderEmdashWranglerConfig({
+    name: config.worker.name,
+    compatibilityDate: config.worker.compatibility_date,
+    d1Name: emdash.d1_database_name,
+    d1Id: resources.d1_database_id ?? halt("INVALID_CONFIG", "emdash go-live requires the allocated D1 database id", "validation/preflight", { member: "d1_database_id" }),
+    mediaBucket: emdash.media_bucket_name,
+    kvId: resources.session_kv_id ?? halt("INVALID_CONFIG", "emdash go-live requires the allocated session KV namespace id", "validation/preflight", { member: "session_kv_id" }),
+    placement: emdash.placement,
+    siteUrl,
+    crons: [EMDASH_CRON],
+    workersDev: config.worker.workers_dev_post_go_live === "keep_enabled",
+    routes: config.worker.custom_domains,
+  });
+  await writeFile(path.join(projectRoot, WRANGLER_CONFIG_NAME), `${JSON.stringify(wranglerConfig, null, 2)}\n`);
+  const remote = await (dependencies.resolveTransportRemote ?? resolveTransportRemote)({
+    account,
+    owner: config.repo.owner,
+    name: config.repo.name,
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+  });
+  const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
+    project_root: projectRoot,
+    files: [WRANGLER_CONFIG_NAME],
+    message: "chore(deploy): emdash worker config",
+    dry_run: false,
+  });
+  await (dependencies.pushProductionBranch ?? pushProductionBranch)({
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+    remote,
+    dry_run: false,
+  });
+  await (dependencies.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+    remote,
+    expected_commit: commitSha,
+    dry_run: false,
+  });
+  const productionTriggerUuid = config.builds.production_trigger_uuid
+    ?? halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "connectors/builds-wiring");
+  const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+  const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
+  if (buildStatus !== "success") {
+    halt("EMDASH_BUILD_FAILED", "emdash go-live Workers Build reached a non-success terminal state", "validation/build-poll", {
+      build_uuid: buildUuid,
+      status: buildStatus,
+    });
+  }
+  return await readBackEmdashSiteUrl(client, config.worker.name, siteUrl);
+};
+
 export const runGoLive = async (
   handoffPath: string,
   readinessDependencies?: CustomDomainReadinessDependencies,
@@ -1824,6 +2406,7 @@ export const runGoLive = async (
       customDomainReadiness: CustomDomainReadiness | undefined,
       wranglerInvocations: BringUpEvidence["wrangler_invocations"],
       precutoverSnapshotPath?: string,
+      emdashSiteUrl?: string,
     ): Promise<GoLiveEvidence> => {
       const evidence: GoLiveEvidence = {
         _schema_version: "2.0.0",
@@ -1842,6 +2425,7 @@ export const runGoLive = async (
         canonical_redirect_status: canonicalRedirectStatus,
         liveness_check: livenessCheck,
         ...(customDomainReadiness === undefined ? {} : { custom_domain_readiness: customDomainReadiness }),
+        ...(emdashSiteUrl === undefined ? {} : { emdash_site_url: emdashSiteUrl }),
         ...(wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
         iso_timestamp: new Date().toISOString(),
       };
@@ -1876,13 +2460,20 @@ export const runGoLive = async (
       }
     }
     let customDomainResults: GoLiveEvidence["custom_domain_results"];
-    if (config.go_live.durability_model === "config_declared") {
+    let emdashSiteUrl: string | undefined;
+    if (config.go_live.durability_model === "config_declared" && config.worker.runtime === "emdash") {
+      emdashSiteUrl = await attachEmdashGoLiveConfig({ config, handoff, account, client, dependencies });
+      customDomainResults = config.worker.custom_domains.map((hostname) => ({
+        hostname,
+        status: "declared_in_wrangler_config",
+      }));
+    } else if (config.go_live.durability_model === "config_declared") {
       const tempWranglerConfigPath = path.join(handoff.inputs.project_root, `wrangler.go-live.${runId}.jsonc`);
-      const wrangler = createWranglerRunner(account, dryRun);
+      const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
       try {
         await writeFile(tempWranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
-        const wranglerVersion = await requiredWranglerVersion();
-        await assertWranglerVersion(wranglerVersion);
+        const wranglerVersion = await requiredWranglerVersion(config.worker.runtime ?? "static");
+        await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
         await wrangler.text(["deploy", "--config", tempWranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
         await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
       } finally {
@@ -1909,7 +2500,7 @@ export const runGoLive = async (
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
-    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath);
+    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath, emdashSiteUrl);
   } catch (error) {
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync } from "fs";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "fs";
 import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { pathToFileURL } from "url";
@@ -21,8 +21,10 @@ import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { PROJECT_DEPLOY_OWNED_REGIONS } from "../scripts/libraries/contracts";
 import type {
+  DeployAccountsRegistry,
   DnsRecord,
   DryRunReviewProbe,
+  EmdashConfig,
   ProjectDeployConfig,
   ReviewAbsentProbe,
   VerifiedReviewProbe,
@@ -497,6 +499,39 @@ const createRollbackClient = (
   setTriggerBuildEnvironment: async () => {
     throw new Error("unexpected setTriggerBuildEnvironment");
   },
+  setTriggerBuildVariables: async () => {
+    throw new Error("unexpected setTriggerBuildVariables");
+  },
+  deleteBuildTrigger: async () => {
+    throw new Error("unexpected deleteBuildTrigger");
+  },
+  listD1Databases: async () => {
+    throw new Error("unexpected listD1Databases");
+  },
+  listR2Buckets: async () => {
+    throw new Error("unexpected listR2Buckets");
+  },
+  listKvNamespaces: async () => {
+    throw new Error("unexpected listKvNamespaces");
+  },
+  listAccessApps: async () => {
+    throw new Error("unexpected listAccessApps");
+  },
+  listAccessServiceTokens: async () => {
+    throw new Error("unexpected listAccessServiceTokens");
+  },
+  workerSettings: async () => {
+    throw new Error("unexpected workerSettings");
+  },
+  zoneByName: async () => {
+    throw new Error("unexpected zoneByName");
+  },
+  listEmailSendingSubdomains: async () => {
+    throw new Error("unexpected listEmailSendingSubdomains");
+  },
+  accountSubscriptions: async () => {
+    throw new Error("unexpected accountSubscriptions");
+  },
   triggerBuild: async () => {
     throw new Error("unexpected triggerBuild");
   },
@@ -571,6 +606,9 @@ const installLiveBringUpStubs = async (
     }
     if (request.url.endsWith("/builds/triggers/production-trigger-1/environment_variables") && request.method === "PATCH") {
       return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
+    }
+    if (request.url.endsWith("/builds/triggers/production-trigger-1/environment_variables") && request.method === "GET") {
+      return new Response(JSON.stringify({ success: true, result: { SITE: { value: "https://www.example.test", is_secret: false } } }), { status: 200 });
     }
     if (request.url.endsWith("/builds/triggers/production-trigger-1/builds")) {
       return new Response(JSON.stringify({ success: true, result: { build_uuid: "build-1" } }), { status: 200 });
@@ -735,6 +773,10 @@ const createFixture = async (name: string): Promise<Fixture> => {
   const fixture = fixturePaths(name);
   await rm(fixture.root, { recursive: true, force: true });
   await materializeArtifactAuthorityProject(fixture.projectRoot);
+  const wranglerShimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
+  await mkdir(path.dirname(wranglerShimPath), { recursive: true });
+  await writeFile(wranglerShimPath, "#!/bin/sh\nexit 0\n");
+  await chmod(wranglerShimPath, 0o755);
   await writeFixtureRegistry(fixture.registryPath);
   await writePrepFixtureHandoff(fixture);
   await writeBringUpFixtureHandoff(fixture);
@@ -1049,6 +1091,12 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       presence: "optional",
       owner: "review_deploy",
       writers: ["review_deploy", "go_live"],
+    },
+    emdash_resources: {
+      path: ["worker", "emdash", "resources"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up"],
     },
   });
   for (const definition of Object.values(PROJECT_DEPLOY_OWNED_REGIONS)) {
@@ -4048,11 +4096,18 @@ test("REST production trigger build environment sends SITE as a non-secret varia
 
   await client.setTriggerBuildEnvironment("production-trigger-1", "https://www.example.test");
 
-  expect(requests).toEqual([{
-    method: "PATCH",
-    url: "https://api.cloudflare.com/client/v4/accounts/account-1/builds/triggers/production-trigger-1/environment_variables",
-    body: JSON.stringify({ SITE: { value: "https://www.example.test", is_secret: false } }),
-  }]);
+  expect(requests).toEqual([
+    {
+      method: "PATCH",
+      url: "https://api.cloudflare.com/client/v4/accounts/account-1/builds/triggers/production-trigger-1/environment_variables",
+      body: JSON.stringify({ SITE: { value: "https://www.example.test", is_secret: false } }),
+    },
+    {
+      method: "GET",
+      url: "https://api.cloudflare.com/client/v4/accounts/account-1/builds/triggers/production-trigger-1/environment_variables",
+      body: null,
+    },
+  ]);
 });
 
 test("REST DNS record primitives preserve ttl and use typed mutation endpoints", async () => {
@@ -4907,4 +4962,645 @@ test("prep rejects native absolute project_root as INVALID_HANDOFF", async () =>
   await writeJson(quotedFixture.prepHandoffPath, quotedHandoff);
 
   await expect(runPrep(quotedFixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+});
+
+type EmdashFakeState = { d1Created: boolean; kvCreated: boolean; r2Created: boolean };
+
+const EMDASH_FIXTURE_IDS = {
+  d1_database_id: "d1-uuid-1",
+  session_kv_id: "kv-id-1",
+  worker_tag: "worker-tag-1",
+  media_bucket_name: "fixture-site-emdash-media",
+} as const;
+
+type EmdashSpawnCall = { cmd: string[]; cwd: string };
+
+const writeEmdashPrepHandoff = async (fixture: Fixture): Promise<void> => {
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as {
+    inputs: Record<string, unknown>;
+  };
+  handoff.inputs.runtime = "emdash";
+  handoff.inputs.emdash_placement = { mode: "smart" };
+  handoff.inputs.emdash_alert_inbox = "alerts@example.test";
+  await writeJson(fixture.prepHandoffPath, handoff);
+};
+
+const writeEmdashWorkerEntry = async (projectRoot: string): Promise<void> => {
+  await mkdir(path.join(projectRoot, "src"), { recursive: true });
+  await writeFile(path.join(projectRoot, "src", "worker.ts"), "export default { fetch: () => new Response('ok') };\n");
+};
+
+const writeEmdashDeployedReceipt = async (projectRoot: string): Promise<void> => {
+  await mkdir(path.join(projectRoot, ".wrangler", "deploy"), { recursive: true });
+  await writeFile(
+    path.join(projectRoot, ".wrangler", "deploy", "config.json"),
+    JSON.stringify({ configPath: "../../dist/server/wrangler.json" }),
+  );
+  await mkdir(path.join(projectRoot, "dist", "server"), { recursive: true });
+  await writeFile(path.join(projectRoot, "dist", "server", "wrangler.json"), JSON.stringify({
+    main: "entry.mjs",
+    d1_databases: [{ binding: "DB", database_id: EMDASH_FIXTURE_IDS.d1_database_id }],
+    kv_namespaces: [{ binding: "SESSION", id: EMDASH_FIXTURE_IDS.session_kv_id }],
+    r2_buckets: [{ binding: "MEDIA", bucket_name: EMDASH_FIXTURE_IDS.media_bucket_name }],
+    images: { binding: "IMAGES" },
+    send_email: [{ name: "EMAIL" }],
+  }));
+  await writeFile(path.join(projectRoot, "dist", "server", "entry.mjs"), "export default {};\n");
+};
+
+const writeEmdashRegistry = async (fixture: Fixture): Promise<void> => {
+  const registry = load(await readFile(fixture.registryPath, "utf8")) as DeployAccountsRegistry;
+  registry.accounts[0].emdash = {
+    email_sender_domain_env: "EMDASH_FIXTURE_SENDER_DOMAIN",
+    worker_secret_envs: ["EMDASH_FIXTURE_CLIENT_ID", "EMDASH_FIXTURE_CLIENT_SECRET"],
+  };
+  await writeYaml(fixture.registryPath, registry);
+};
+
+const setEmdashEnv = (): void => {
+  process.env.EMDASH_FIXTURE_SENDER_DOMAIN = "mail.example.test";
+  process.env.EMDASH_FIXTURE_CLIENT_ID = "emdash-client-id-fixture";
+  process.env.EMDASH_FIXTURE_CLIENT_SECRET = "emdash-client-secret-fixture";
+};
+
+const prepareEmdashBringUpFixture = async (fixture: Fixture): Promise<void> => {
+  await writeEmdashPrepHandoff(fixture);
+  await writeEmdashWorkerEntry(fixture.projectRoot);
+  await runPrep(fixture.prepHandoffPath);
+  await writeEmdashDeployedReceipt(fixture.projectRoot);
+  await writeEmdashRegistry(fixture);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.builds = { ...config.builds, repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1", preview_trigger_uuid: "preview-trigger-1" };
+  await writeYaml(fixture.projectConfigPath, config);
+  const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete bringUpHandoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
+};
+
+const emdashBringUpClient = (state: EmdashFakeState, events: string[]): CfRestClient => ({
+  ...createRollbackClient([], [], [], "active"),
+  accountSubscriptions: async () => {
+    events.push("subscriptions");
+    return [
+      { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+      { rate_plan: { id: "images_5m" }, product: { name: "prod_stream" }, state: "Paid" },
+    ];
+  },
+  listWorkerScripts: async () => {
+    events.push("scripts");
+    return [{ id: "fixture-site", tag: EMDASH_FIXTURE_IDS.worker_tag }];
+  },
+  listD1Databases: async () => {
+    events.push("list-d1");
+    return state.d1Created
+      ? [{ uuid: EMDASH_FIXTURE_IDS.d1_database_id, name: "fixture-site-emdash" }]
+      : [];
+  },
+  listKvNamespaces: async () => {
+    events.push("list-kv");
+    return state.kvCreated
+      ? [{ id: EMDASH_FIXTURE_IDS.session_kv_id, title: "fixture-site-emdash-session" }]
+      : [];
+  },
+  listR2Buckets: async () => {
+    events.push("list-r2");
+    return state.r2Created ? [{ name: EMDASH_FIXTURE_IDS.media_bucket_name }] : [];
+  },
+  listAccessApps: async () => {
+    events.push("list-access-apps");
+    return [];
+  },
+  listAccessServiceTokens: async () => {
+    events.push("list-access-tokens");
+    return [];
+  },
+  zoneByName: async (name) => {
+    events.push("zone:" + name);
+    return "zone-sender-1";
+  },
+  listEmailSendingSubdomains: async () => {
+    events.push("email-subdomains");
+    return [{ name: "mail.example.test", enabled: true }];
+  },
+  deleteBuildTrigger: async (uuid) => {
+    events.push("delete-trigger:" + uuid);
+  },
+  setTriggerBuildVariables: async (_uuid, vars) => {
+    events.push("set-vars:" + Object.keys(vars).sort().join(","));
+    return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
+  },
+  workerSettings: async () => {
+    events.push("settings");
+    return {
+      vars: { EMDASH_SITE_URL: "https://fixture-site.tamdoma.workers.dev" },
+      bindings: [{ type: "send_email", name: "EMAIL" }],
+    };
+  },
+  triggerBuild: async () => {
+    events.push("trigger-build");
+    return "build-1";
+  },
+  buildStatus: async () => {
+    events.push("build-status");
+    return "success";
+  },
+});
+
+const installEmdashSpawnStub = async (
+  state: EmdashFakeState,
+  calls: EmdashSpawnCall[],
+  onCall?: (call: EmdashSpawnCall) => void,
+): Promise<void> => {
+  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-emdash-version.txt"), "utf8")).trim();
+  Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
+    const cmd = Array.isArray(input) ? [...input] : [...input.cmd];
+    const cwd = Array.isArray(input) ? "" : String(input.cwd ?? "");
+    const call = { cmd, cwd };
+    calls.push(call);
+    onCall?.(call);
+    const isWrangler = (cmd[0] ?? "").endsWith("wrangler");
+    const args = isWrangler ? cmd.slice(1).join(" ") : "";
+    if (isWrangler && args === "d1 create fixture-site-emdash") state.d1Created = true;
+    if (isWrangler && args === "kv namespace create fixture-site-emdash-session") state.kvCreated = true;
+    if (isWrangler && args === "r2 bucket create fixture-site-emdash-media") state.r2Created = true;
+    const stdout = cmd.includes("--version")
+      ? wranglerVersion + "\n"
+      : cmd.includes("--dry-run")
+        ? "Total Upload: 6144.00 KiB / gzip: 4087.16 KiB\n"
+        : "{}";
+    return {
+      stdout: streamFrom(stdout),
+      stderr: streamFrom(""),
+      exited: Promise.resolve(0),
+    } as ReturnType<typeof Bun.spawn>;
+  }) as typeof Bun.spawn;
+};
+
+const installEmdashFetchStub = (): void => {
+  globalThis.fetch = fixtureFetch(async (input) => {
+    const url = String(input);
+    if (url === "https://fixture-site.tamdoma.workers.dev/") {
+      return new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } });
+    }
+    if (url === "https://fixture-site.tamdoma.workers.dev/_emdash/admin/setup") {
+      return new Response("<html><title>emdash setup</title></html>", { status: 200 });
+    }
+    throw new Error("unexpected fetch " + url);
+  });
+};
+
+describe("emdash prep", () => {
+  test("halts EMDASH_ENTRY_PROOF_FAILED when src/worker.ts is missing", async () => {
+    const fixture = await createFixture("emdash-prep-missing-entry");
+    await writeEmdashPrepHandoff(fixture);
+
+    await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+      code: "EMDASH_ENTRY_PROOF_FAILED",
+      phase: "validation/emdash-entry-proof",
+    });
+    expect(existsSync(fixture.projectConfigPath)).toBe(false);
+    expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+    expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+  });
+
+  test("passes on a no-finalizer tree writing no _headers and no wrangler.jsonc", async () => {
+    const fixture = await createFixture("emdash-prep");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await rm(path.join(fixture.projectRoot, "astro.config.mjs"));
+    await rm(path.join(fixture.projectRoot, "sitemap-finalizer.cjs"));
+
+    const evidence = await runPrep(fixture.prepHandoffPath);
+
+    expect(evidence.wrangler_config_path).toBeUndefined();
+    expect(evidence.forbidden_routing_keys_present).toEqual([]);
+    expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+    expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+    expect(config.worker.runtime).toBe("emdash");
+    expect(config.worker.emdash?.placement).toEqual({ mode: "smart" });
+    expect(config.worker.emdash?.alert_inbox).toBe("alerts@example.test");
+    expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure" });
+    expect(config.worker.emdash?.resources).toBeUndefined();
+    expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
+  });
+
+  test("project schema rejects runtime emdash without worker.emdash", async () => {
+    const fixture = await createFixture("emdash-prep-schema-block");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(fixture.prepHandoffPath);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const { emdash: _dropped, ...workerWithoutEmdash } = config.worker;
+    expect(validateWithSchema(projectDeploySchema, { ...config, worker: workerWithoutEmdash })).toBe(false);
+  });
+
+  const installPrepVersionSpawnStub = async (): Promise<void> => {
+    const wranglerPin = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-emdash-version.txt"), "utf8")).trim();
+    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
+      const cmd = Array.isArray(input) ? input : input.cmd;
+      return {
+        stdout: streamFrom(cmd[0] === "bun" ? "0.0.0\n" : wranglerPin + "\n"),
+        stderr: streamFrom(""),
+        exited: Promise.resolve(0),
+      } as ReturnType<typeof Bun.spawn>;
+    }) as typeof Bun.spawn;
+  };
+
+  test("halts INVALID_CONFIG naming a missing emdash_placement and a missing emdash_alert_inbox", async () => {
+    for (const member of ["emdash_placement", "emdash_alert_inbox"]) {
+      const fixture = await createFixture("emdash-prep-missing-" + member);
+      await writeEmdashPrepHandoff(fixture);
+      await writeEmdashWorkerEntry(fixture.projectRoot);
+      const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+      delete handoff.inputs[member];
+      await writeJson(fixture.prepHandoffPath, handoff);
+      await installPrepVersionSpawnStub();
+
+      const error = await runPrep(fixture.prepHandoffPath).then(
+        () => { throw new Error("expected invalid config halt"); },
+        (reason) => reason as DeployHalt,
+      );
+      expect(error).toBeInstanceOf(DeployHalt);
+      expect(error).toMatchObject({ code: "INVALID_CONFIG", phase: "validation/preflight" });
+      expect(error.context.member).toBe(member);
+    }
+  });
+
+  test("halts INVALID_CONFIG when packageManager bun does not match the running bun", async () => {
+    const fixture = await createFixture("emdash-prep-bun-mismatch");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    const packageJson = JSON.parse(await readFile(path.join(fixture.projectRoot, "package.json"), "utf8")) as Record<string, unknown>;
+    await writeJson(path.join(fixture.projectRoot, "package.json"), { ...packageJson, packageManager: "bun@9.9.9" });
+    await installPrepVersionSpawnStub();
+
+    const error = await runPrep(fixture.prepHandoffPath).then(
+      () => { throw new Error("expected invalid config halt"); },
+      (reason) => reason as DeployHalt,
+    );
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error).toMatchObject({ code: "INVALID_CONFIG", phase: "validation/preflight" });
+    expect(error.context.declared_bun_version).toBe("9.9.9");
+    expect(error.context.running_bun_version).toBe("0.0.0");
+  });
+});
+
+describe("static parity", () => {
+  const baselineDir = path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "static-baseline");
+  for (const runtime of [undefined, "static"] as const) {
+    const label = runtime === undefined ? "runtime-absent" : "runtime-static";
+    test(label + " prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline", async () => {
+      const fixture = await createFixture("parity-" + label);
+      if (runtime !== undefined) {
+        const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+        handoff.inputs.runtime = runtime;
+        await writeJson(fixture.prepHandoffPath, handoff);
+      }
+      await runPrep(fixture.prepHandoffPath);
+      expect(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8"))
+        .toBe(await readFile(path.join(baselineDir, "wrangler.jsonc"), "utf8"));
+      expect(await readFile(fixture.projectConfigPath, "utf8"))
+        .toBe(await readFile(path.join(baselineDir, "deploy.yaml"), "utf8"));
+    });
+  }
+});
+
+describe("pins", () => {
+  const skillDir = path.join(".claude", "skills", "dev-cf-workers-deploy");
+
+  test("pattern-package wrangler equals the emdash pin file and both pin files are equal", async () => {
+    const staticPin = (await readFile(path.join(skillDir, "data", "wrangler-version.txt"), "utf8")).trim();
+    const emdashPin = (await readFile(path.join(skillDir, "data", "wrangler-emdash-version.txt"), "utf8")).trim();
+    const pattern = JSON.parse(
+      await readFile(path.join(".claude", "skills", "dev-build-astro", "kit", "pattern-package.json"), "utf8"),
+    ) as { devDependencies: Record<string, string> };
+    expect(emdashPin).toBe(staticPin);
+    expect(pattern.devDependencies.wrangler).toBe(emdashPin);
+  });
+
+  test("emdash env template carries all eight env names", async () => {
+    const template = await readFile(path.join(skillDir, "data", "emdash-env.template"), "utf8");
+    for (const name of [
+      "<LABEL>_EMAIL_SENDER_DOMAIN",
+      "<LABEL>_EMDASH_ADMIN_EMAIL",
+      "<LABEL>_EMDASH_FOOTER_LABEL",
+      "<LABEL>_EMDASH_BACKUP_BUCKET",
+      "TAMDOMA_EMAIL_SENDER_DOMAIN",
+      "EMDASH_OAUTH_GITHUB_CLIENT_ID",
+      "EMDASH_OAUTH_GITHUB_CLIENT_SECRET",
+      "EMDASH_TOKEN",
+    ]) {
+      expect(template).toContain(name);
+    }
+  });
+});
+
+describe("emdash bring_up", () => {
+  const emdashBringUpDeps = (client: CfRestClient, gitCalls: string[]): Parameters<typeof runBringUp>[1] => ({
+    accessHeaders: { "CF-Access-Client-Id": "fixture-access-id" },
+    createCfRestClient: () => client,
+    resolveTransportRemote: async () => {
+      gitCalls.push("resolve-remote");
+      return { mode: "configured", name: "origin" };
+    },
+    commitExactFiles: async (input) => {
+      gitCalls.push("commit:" + input.files.join(","));
+      return "commit-sha-1";
+    },
+    pushProductionBranch: async () => {
+      gitCalls.push("push");
+      return true;
+    },
+    verifyRemoteProductionCommit: async () => {
+      gitCalls.push("verify");
+      return true;
+    },
+  });
+
+  test("creates resources then persists read-back IDs before first render and records emdash evidence", async () => {
+    const fixture = await createFixture("emdash-bring-up");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: false, kvCreated: false, r2Created: false };
+    const calls: EmdashSpawnCall[] = [];
+    const events: string[] = [];
+    const snapshots: Array<{ at: string; resources: EmdashConfig["resources"] | undefined }> = [];
+    const client = emdashBringUpClient(state, events);
+    await installEmdashSpawnStub(state, calls, (call) => {
+      const config = load(readFileSync(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      snapshots.push({ at: call.cmd.slice(1).join(" "), resources: config.worker.emdash?.resources });
+    });
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+    const gitCalls: string[] = [];
+
+    const evidence = await runBringUp(fixture.bringUpHandoffPath, emdashBringUpDeps(client, gitCalls));
+
+    const dryRunCall = calls.find((call) => call.cmd.includes("--dry-run"));
+    expect(dryRunCall).toBeDefined();
+    expect(calls.map((call) => call.cmd.slice(1).join(" "))).toEqual([
+      "--version",
+      "d1 create fixture-site-emdash",
+      "kv namespace create fixture-site-emdash-session",
+      "r2 bucket create fixture-site-emdash-media",
+      "run build",
+      `deploy --dry-run --outdir ${dryRunCall?.cmd.at(-1) ?? ""}`,
+      "deploy",
+      "secret put EMDASH_FIXTURE_CLIENT_ID",
+      "secret put EMDASH_FIXTURE_CLIENT_SECRET",
+    ]);
+    for (const call of calls) expect(path.resolve(call.cwd)).toBe(path.resolve(fixture.projectRoot));
+    const dryRunSnapshot = snapshots.find((snap) => snap.at.startsWith("deploy --dry-run"));
+    expect(dryRunSnapshot?.resources).toEqual({
+      d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
+      session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
+      worker_tag: EMDASH_FIXTURE_IDS.worker_tag,
+    });
+    const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as {
+      d1_databases: Array<{ binding: string; database_id: string }>;
+      kv_namespaces: Array<{ binding: string; id: string }>;
+      send_email: Array<{ name: string }>;
+      workers_dev: boolean;
+    };
+    expect(wranglerConfig.d1_databases[0].database_id).toBe(EMDASH_FIXTURE_IDS.d1_database_id);
+    expect(wranglerConfig.kv_namespaces[0].id).toBe(EMDASH_FIXTURE_IDS.session_kv_id);
+    expect(wranglerConfig.send_email).toEqual([{ name: "EMAIL" }]);
+    expect(wranglerConfig.workers_dev).toBe(true);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+    expect(config.worker.emdash?.resources).toEqual({
+      d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
+      session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
+      worker_tag: EMDASH_FIXTURE_IDS.worker_tag,
+    });
+    expect(gitCalls).toEqual(["resolve-remote", "commit:wrangler.jsonc", "push", "verify"]);
+    expect(events).toContain("delete-trigger:preview-trigger-1");
+    expect(events).toContain("set-vars:BUN_VERSION,SITE");
+    expect(evidence.emdash_entry_proof?.bindings).toEqual(["DB", "MEDIA", "SESSION", "IMAGES", "EMAIL"]);
+    expect(evidence.emdash_preflight?.workers_paid).toBe(true);
+    expect(evidence.emdash_preflight?.images_paid).toBe(true);
+    expect(evidence.emdash_preflight?.trigger_count).toBe(1);
+    expect(evidence.emdash_secret_names).toEqual(["EMDASH_FIXTURE_CLIENT_ID", "EMDASH_FIXTURE_CLIENT_SECRET"]);
+    expect(evidence.preview_trigger_removed).toBe(true);
+    expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "emdash_profile" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+    expect(JSON.stringify(evidence)).not.toContain("emdash-client-secret-fixture");
+  });
+
+  test("rerun reuses persisted IDs with no create calls", async () => {
+    const fixture = await createFixture("emdash-bring-up-rerun");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: false, kvCreated: false, r2Created: false };
+    const firstCalls: EmdashSpawnCall[] = [];
+    const events: string[] = [];
+    const client = emdashBringUpClient(state, events);
+    await installEmdashSpawnStub(state, firstCalls);
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+    await runBringUp(fixture.bringUpHandoffPath, emdashBringUpDeps(client, []));
+    const persistedConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(persistedConfig.worker.emdash?.resources?.d1_database_id).toBe(EMDASH_FIXTURE_IDS.d1_database_id);
+
+    const secondCalls: EmdashSpawnCall[] = [];
+    await installEmdashSpawnStub(state, secondCalls);
+    const secondEvidence = await runBringUp(fixture.bringUpHandoffPath, emdashBringUpDeps(client, []));
+
+    const createCalls = secondCalls.filter((call) => call.cmd.slice(1).includes("create"));
+    expect(createCalls).toEqual([]);
+    const secondDryRun = secondCalls.find((call) => call.cmd.includes("--dry-run"));
+    expect(secondDryRun).toBeDefined();
+    expect(secondCalls.map((call) => call.cmd.slice(1).join(" "))).toEqual([
+      "--version",
+      "run build",
+      `deploy --dry-run --outdir ${secondDryRun?.cmd.at(-1) ?? ""}`,
+      "deploy",
+      "secret put EMDASH_FIXTURE_CLIENT_ID",
+      "secret put EMDASH_FIXTURE_CLIENT_SECRET",
+    ]);
+    expect(secondEvidence.emdash_resources).toEqual({
+      d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
+      session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
+    });
+    expect(validateWithSchema(deployLogSchema, secondEvidence)).toBe(true);
+  });
+});
+
+describe("emdash go-live", () => {
+  const prepareEmdashGoLiveFixture = async (fixture: Fixture, workersDevPostGoLive: ProjectDeployConfig["worker"]["workers_dev_post_go_live"]): Promise<void> => {
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(fixture.prepHandoffPath);
+    await writeEmdashRegistry(fixture);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const emdash = config.worker.emdash ?? (() => { throw new Error("emdash prep wrote no worker.emdash"); })();
+    config.worker.emdash = {
+      ...emdash,
+      resources: {
+        d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
+        session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
+        worker_tag: EMDASH_FIXTURE_IDS.worker_tag,
+      },
+    };
+    config.builds = { repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1" };
+    config.worker.workers_dev_post_go_live = workersDevPostGoLive;
+    config.go_live = {
+      durability_model: "config_declared",
+      config_sync_smoke: {
+        durability_model: "config_declared",
+        workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+        smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+        observed_at: "2026-06-11T00:00:00.000Z",
+      },
+    };
+    await writeYaml(fixture.projectConfigPath, config);
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+  };
+
+  const emdashGoLiveClient = (): CfRestClient => ({
+    ...createRollbackClient([], [], [], "active"),
+    workerSettings: async () => ({
+      vars: { EMDASH_SITE_URL: "https://www.example.test" },
+      bindings: [{ type: "send_email", name: "EMAIL" }],
+    }),
+    triggerBuild: async () => "build-9",
+    buildStatus: async () => "success",
+    createCanonicalRedirect: async () => "redirect-1",
+  });
+
+  for (const workersDevPostGoLive of ["disable_after_config_sync", "keep_enabled"] as const) {
+    test("injected deps render canonical config and record emdash_site_url with workers_dev " + workersDevPostGoLive, async () => {
+      const fixture = await createFixture("emdash-go-live-" + workersDevPostGoLive);
+      await prepareEmdashGoLiveFixture(fixture, workersDevPostGoLive);
+      const gitCalls: string[] = [];
+      const client = emdashGoLiveClient();
+
+      const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+        createCfRestClient: () => client,
+        resolveTransportRemote: async () => {
+          gitCalls.push("resolve-remote");
+          return { mode: "configured", name: "origin" };
+        },
+        commitExactFiles: async (input) => {
+          gitCalls.push("commit:" + input.files.join(","));
+          return "commit-sha-9";
+        },
+        pushProductionBranch: async () => {
+          gitCalls.push("push");
+          return true;
+        },
+        verifyRemoteProductionCommit: async () => {
+          gitCalls.push("verify");
+          return true;
+        },
+      });
+
+      const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as {
+        main: string;
+        vars: Record<string, string>;
+        routes: Array<{ pattern: string; custom_domain: boolean }>;
+        workers_dev: boolean;
+        triggers: { crons: string[] };
+        send_email: Array<{ name: string }>;
+      };
+      expect(wranglerConfig.main).toBe("./src/worker.ts");
+      expect(wranglerConfig.vars).toEqual({ EMDASH_SITE_URL: "https://www.example.test" });
+      expect(wranglerConfig.routes).toEqual([
+        { pattern: "www.example.test", custom_domain: true },
+        { pattern: "example.test", custom_domain: true },
+      ]);
+      expect(wranglerConfig.workers_dev).toBe(workersDevPostGoLive === "keep_enabled");
+      expect(wranglerConfig.send_email).toEqual([{ name: "EMAIL" }]);
+      expect(wranglerConfig.triggers.crons).toEqual(["* * * * *"]);
+      expect(evidence.emdash_site_url).toBe("https://www.example.test");
+      expect(evidence.custom_domain_results).toEqual([
+        { hostname: "www.example.test", status: "declared_in_wrangler_config" },
+        { hostname: "example.test", status: "declared_in_wrangler_config" },
+      ]);
+      expect(gitCalls).toEqual(["resolve-remote", "commit:wrangler.jsonc", "push", "verify"]);
+      expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+    });
+  }
+
+  const emdashGoLiveGitFakes = (): NonNullable<Parameters<typeof runGoLive>[2]> => ({
+    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+    commitExactFiles: async () => "commit-sha-9",
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+  });
+
+  const emdashGoLiveOccupiedClient = (
+    occupiedRecord: DnsRecord,
+    deletedRecordIds: string[],
+    restoredRecords: DnsRecord[],
+    overrides: Partial<CfRestClient>,
+  ): CfRestClient => ({
+    ...emdashGoLiveClient(),
+    dnsRecords: async () => [occupiedRecord],
+    deleteDnsRecord: async (_zoneId, recordId) => {
+      deletedRecordIds.push(recordId);
+      return recordId;
+    },
+    createDnsRecord: async (_zoneId, record) => {
+      restoredRecords.push(record);
+      return record;
+    },
+    ...overrides,
+  });
+
+  const emdashOccupiedRecord: DnsRecord = {
+    id: "old-a",
+    name: "www.example.test",
+    type: "A",
+    content: "203.0.113.10",
+    proxied: true,
+    ttl: 300,
+  };
+
+  test("restores the deleted occupied record when the production build trigger fails", async () => {
+    const fixture = await createFixture("emdash-go-live-trigger-restore");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    const deletedRecordIds: string[] = [];
+    const restoredRecords: DnsRecord[] = [];
+    const client = emdashGoLiveOccupiedClient(emdashOccupiedRecord, deletedRecordIds, restoredRecords, {
+      triggerBuild: async () => {
+        throw new DeployHalt("BUILDS_TRIGGER_FAILED", "fixture trigger refusal", "validation/build-poll");
+      },
+    });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+      createCfRestClient: () => client,
+      ...emdashGoLiveGitFakes(),
+    })).rejects.toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+
+    expect(deletedRecordIds).toEqual(["old-a"]);
+    expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+  });
+
+  test("restores the deleted occupied record when the production build poll exhausts its budget", async () => {
+    const fixture = await createFixture("emdash-go-live-poll-restore");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.worker.build_poll_budget_seconds = 15;
+    await writeYaml(fixture.projectConfigPath, config);
+    const deletedRecordIds: string[] = [];
+    const restoredRecords: DnsRecord[] = [];
+    const client = emdashGoLiveOccupiedClient(emdashOccupiedRecord, deletedRecordIds, restoredRecords, {
+      buildStatus: async () => "pending",
+    });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+      createCfRestClient: () => client,
+      ...emdashGoLiveGitFakes(),
+    })).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
+
+    expect(deletedRecordIds).toEqual(["old-a"]);
+    expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+  });
 });
