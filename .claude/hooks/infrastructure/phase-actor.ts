@@ -342,6 +342,14 @@ export function parseBlueprintBindings(blueprintName: string): string[] {
   return frontmatter ? stringValues(frontmatter.bindings) : [];
 }
 
+export const PROJECT_BINDING_VALUE_PATTERN: RegExp = /^[a-z][a-z0-9-]*$/;
+
+export function parseBlueprintProjectBinding(blueprintName: string): string | null {
+  const frontmatter = readBlueprintFrontmatter(blueprintName);
+  const value = frontmatter?.project_binding;
+  return typeof value === 'string' ? value : null;
+}
+
 export function parseBlueprintEntryPhases(blueprintName: string): string[] {
   const frontmatter = readBlueprintFrontmatter(blueprintName);
   return frontmatter ? stringValues(frontmatter.entry_phases) : [];

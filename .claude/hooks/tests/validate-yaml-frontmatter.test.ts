@@ -5,6 +5,7 @@
  * the validateYamlFrontmatter boundary.
  */
 
+import * as fs from 'fs';
 import * as path from 'path';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 import { test, expect } from 'bun:test';
@@ -116,4 +117,63 @@ extension_points:
 });
 
 // Bad id format, unknown after_phase, duplicate after_phase, and empty extension_ids are 06s framework:verify cases.
+
+test('project_binding naming an undeclared binding is rejected', () => {
+  const result = validateBlueprint(`---
+name: extension-points-fixture
+version: "1.0.0"
+type: blueprint
+_schema_version: "1.0.0"
+phases:
+  - name: build
+    skill: dev-build-astro
+    checkpoint: false
+bindings:
+  - network_id
+project_binding: offer_slug
+---
+
+# Binding Fixture
+`);
+
+  assertEqual(result.allowed, false, 'project_binding naming an undeclared binding should be rejected');
+  expect(result.message, 'Error should name the offending key').toContain('offer_slug');
+});
+
+test('project_binding without bindings is rejected', () => {
+  const result = validateBlueprint(`---
+name: extension-points-fixture
+version: "1.0.0"
+type: blueprint
+_schema_version: "1.0.0"
+phases:
+  - name: build
+    skill: dev-build-astro
+    checkpoint: false
+project_binding: offer_slug
+---
+
+# Binding Fixture
+`);
+
+  assertEqual(result.allowed, false, 'project_binding without bindings should be rejected');
+  expect(result.message, 'Error should name the offending key').toContain('offer_slug');
+});
+
+test('bound advertising-landing-page frontmatter validates', () => {
+  const advertisingPath = path.join(
+    process.cwd(),
+    '.claude',
+    'workspaces',
+    'landing-pages',
+    'blueprints',
+    'advertising-landing-page.md'
+  );
+  const content = fs.readFileSync(advertisingPath, 'utf8');
+
+  expect(content, 'advertising-landing-page should declare the offer_slug project binding').toContain('project_binding: offer_slug');
+
+  const result = validateYamlFrontmatter(advertisingPath, content);
+  assertEqual(result.allowed, true, 'Bound advertising-landing-page frontmatter should validate');
+});
 

@@ -2,7 +2,8 @@
 /**
  * enter-blueprint.ts - checked blueprint selection. Runs the shared entry
  * function inside withProgression: it refuses while any blueprint-mode record
- * is unfinished (naming each), deletes the previous blueprint's records, writes
+ * is unfinished (naming each), writes the leaving walk's receipt, deletes the
+ * previous blueprint's records, writes
  * the admin-select-blueprint step 5 fields plus blueprint_bindings with index 0
  * or the declared entry phase's index and a fresh phase_entered_at, and clears
  * checkpoint_gate plus the pending-checkpoint lines in one callback.
@@ -77,6 +78,9 @@ function main(): void {
     process.stdout.write(
       `enter-blueprint: entered ${result.blueprint} at ${result.phase} (index ${result.phaseIndex}, entered_at ${result.enteredAt})\n`
     );
+    if (result.receiptPath !== null) {
+      process.stdout.write(`receipt: ${result.receiptPath}\n`);
+    }
     process.exit(0);
   }
   process.stderr.write(`enter-blueprint: refused: ${result.message}\n`);

@@ -161,7 +161,8 @@ export type ResolverSource =
   | 'skill_dependencies'
   | 'canonical_path'
   | 'shared_business'
-  | 'resolver_skip';
+  | 'resolver_skip'
+  | 'project_binding';
 
 export type ResolverAmbiguityReason =
   | 'multiple_candidates'

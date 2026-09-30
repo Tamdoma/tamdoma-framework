@@ -7,7 +7,7 @@ import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
 import { activeWorkspace, repoRoot, resolveRepoPathField } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
-import { formatInvalidSelection, readEffectivePhaseSnapshot, type ParsedPhase } from './phase-actor';
+import { formatInvalidSelection, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
 import type {
@@ -56,6 +56,7 @@ interface EffectiveBlueprintContext {
   phases: ParsedPhase[];
   activePhase: ParsedPhase | null;
   blueprintBindings: Record<string, string>;
+  projectBinding: string | null;
 }
 
 function blueprintNamesMatch(requested: string, resolved: string): boolean {
@@ -69,10 +70,12 @@ export interface ResolverInput {
   phase?: string;
   workspace?: string;
   project?: string;
+  boundProject?: string;
   scope?: string;
   phaseInputs?: Record<string, unknown>;
   blueprintPhases?: ParsedPhase[];
   blueprintBindings?: Record<string, string>;
+  projectBinding?: string | null;
   manifest?: InputManifest | null;
   dependencyRegistry?: DependencyRegistry;
   userOverlay?: UserOverlay;
@@ -94,6 +97,19 @@ const OVERLAY_KEYS: Set<string> = new Set([
   'delta'
 ]);
 const PAGE_ASSEMBLY_SCOPE = 'page-assembly';
+const PROJECT_BOUND_KEYS: ReadonlySet<string> = new Set(['project_name', 'project_slug']);
+
+function assertProjectBindingAgrees(key: string, value: unknown, bound: string): void {
+  if (value !== bound) {
+    throw new Error(`PROJECT_BINDING_CONFLICT: input "${key}" value ${JSON.stringify(value)} does not match bound project "${bound}"`);
+  }
+}
+
+function boundProjectValue(input: ResolverInput, blueprintContext: EffectiveBlueprintContext | undefined): string | undefined {
+  const bindingKey = input.projectBinding ?? (blueprintContext ? parseBlueprintProjectBinding(blueprintContext.blueprint) : null);
+  const bound = bindingKey ? blueprintContext?.blueprintBindings[bindingKey] : undefined;
+  return bound !== undefined && bound !== '' ? bound : undefined;
+}
 const CHOSEN_VARIANT_KEY = 'chosen_variant_path';
 const PAGE_ASSEMBLY_FIDELITY_KEY = 'fidelity_sources';
 const HOME_PAGE_ID = 'homepage';
@@ -240,7 +256,7 @@ function expandWildcardCandidate(candidate: string): string[] {
 
 function interpolatePattern(pattern: string, input: ResolverInput): string {
   const project = input.project || input.scope || input.blueprint || 'project';
-  const projectSlug = project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const projectSlug = input.boundProject ?? project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const workspace = input.workspace || 'global';
   return pattern
     .replace(/\[workspace\]/g, workspace)
@@ -478,10 +494,13 @@ function resolveDraftBlueprintContext(input: ResolverInput): EffectiveBlueprintC
     return undefined;
   }
   const context = input.blueprintPhases
-    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases, activePhase: null, blueprintBindings: input.blueprintBindings ?? {} }
+    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases, activePhase: null, blueprintBindings: input.blueprintBindings ?? {}, projectBinding: null }
     : loadEffectiveBlueprintContext();
   if (context && input.blueprint && !blueprintNamesMatch(input.blueprint, context.blueprint)) {
     throw new Error(`Handoff blueprint mismatch: requested "${input.blueprint}" but active workspace resolves "${context.blueprint}"`);
+  }
+  if (context) {
+    context.projectBinding = input.projectBinding ?? parseBlueprintProjectBinding(context.blueprint) ?? null;
   }
   return context;
 }
@@ -577,6 +596,7 @@ interface DraftResolutionContext {
   existing: Partial<HandoffObject>;
   phaseInputKeys: Set<string>;
   blueprintBindings: Record<string, string>;
+  boundProject: string | undefined;
   dependencies: Record<string, DependencyEntry>;
   draftHandoff: HandoffObject;
   resolvedFields: ResolverField[];
@@ -649,6 +669,7 @@ function createDraftContext(
     existing: input.existingHandoff || {},
     phaseInputKeys: new Set(Object.keys(effectivePhaseInputs(input, blueprintContext))),
     blueprintBindings: blueprintContext?.blueprintBindings ?? {},
+    boundProject: boundProjectValue(input, blueprintContext),
     dependencies: input.dependencyRegistry?.input_producers || {},
     draftHandoff,
     resolvedFields: [],
@@ -711,6 +732,12 @@ function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolution
 function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionContext): boolean {
   const verificationRequired = requiresVerification(entry);
   if (resolveExcludedOrSkipped(entry, context)) {
+    return true;
+  }
+  const bound = context.boundProject;
+  if (bound !== undefined && PROJECT_BOUND_KEYS.has(entry.key)) {
+    context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: bound };
+    context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'project_binding', verificationRequired, { value: bound }));
     return true;
   }
   const existingValue = context.existing.inputs?.[entry.key];
@@ -849,15 +876,38 @@ function resolverReport(context: DraftResolutionContext): ResolverReport {
 export function draft(input: ResolverInput): ResolverReport {
   const blueprintContext = resolveDraftBlueprintContext(input);
   const resolvedInput = resolveDraftIdentity(input, blueprintContext);
-  const draftHandoff = createDraftHandoff(resolvedInput, blueprintContext);
-  applyOperatorInvariantRefs(resolvedInput, draftHandoff, blueprintContext);
-  const context = createDraftContext(resolvedInput, draftHandoff, blueprintContext);
-  const manifest = resolvedInput.manifest || null;
+  const bound = boundProjectValue(resolvedInput, blueprintContext);
+  if (bound !== undefined && !PROJECT_BINDING_VALUE_PATTERN.test(bound)) {
+    throw new Error(`PROJECT_BINDING_CONFLICT: bound project value ${JSON.stringify(bound)} does not match the required slug pattern`);
+  }
+  if (bound !== undefined && hasValue(resolvedInput.project)) {
+    assertProjectBindingAgrees('project', resolvedInput.project, bound);
+  }
+  if (bound !== undefined) {
+    const phaseInputs = effectivePhaseInputs(resolvedInput, blueprintContext);
+    for (const key of PROJECT_BOUND_KEYS) {
+      for (const candidate of [
+        resolvedInput.existingHandoff?.inputs?.[key],
+        resolvedInput.userOverlay?.inputs?.[key],
+        phaseInputs[key],
+        blueprintContext?.blueprintBindings[key]
+      ]) {
+        if (hasValue(candidate)) {
+          assertProjectBindingAgrees(key, candidate, bound);
+        }
+      }
+    }
+  }
+  const projectInput = bound === undefined ? resolvedInput : { ...resolvedInput, project: bound, boundProject: bound };
+  const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
+  applyOperatorInvariantRefs(projectInput, draftHandoff, blueprintContext);
+  const context = createDraftContext(projectInput, draftHandoff, blueprintContext);
+  const manifest = projectInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
     : draftHandoff);
   applyPageAssemblyFidelityDerivation({
-    input: resolvedInput,
+    input: projectInput,
     draftHandoff,
     dependencies: context.dependencies,
     resolvedFields: context.resolvedFields,
@@ -900,7 +950,8 @@ function loadEffectiveBlueprintContext(): EffectiveBlueprintContext | undefined 
     activePhase: activePhase && (!phaseRead.snapshot.phase || phaseRead.snapshot.phase === activePhase.name)
       ? activePhase
       : null,
-    blueprintBindings: phaseRead.snapshot.blueprintBindings
+    blueprintBindings: phaseRead.snapshot.blueprintBindings,
+    projectBinding: null
   };
 }
 

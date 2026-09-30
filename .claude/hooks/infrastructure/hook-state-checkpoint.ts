@@ -7,9 +7,10 @@
  */
 
 import * as fs from 'fs';
+import * as path from 'path';
 import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
+import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { commitStepOutputs, resolveStepOutputs } from './step-commit';
-import { parseHandoffFile } from './handoff';
 import {
   computePhaseSlots,
   getSlotForPhaseIndex,
@@ -17,6 +18,8 @@ import {
   parseEffectivePhases,
   resolveBlueprintEntryIndex,
   parseWorkspaceStateSnapshot,
+  PROJECT_BINDING_VALUE_PATTERN,
+  parseBlueprintProjectBinding,
   type EffectivePhasesResult,
   type ParsedPhase,
   type WorkspaceStateSnapshot
@@ -59,7 +62,7 @@ export interface BlueprintEntryInput {
 }
 
 export type BlueprintEntryResult =
-  | { status: 'entered'; blueprint: string; phase: string; phaseIndex: number; enteredAt: number }
+  | { status: 'entered'; blueprint: string; phase: string; phaseIndex: number; enteredAt: number; receiptPath: string | null }
   | { status: 'refused'; message: string };
 
 
@@ -314,7 +317,9 @@ function approveCheckpoint(): CheckpointResolutionResult {
     const commitOutputs = commitHandoff === null ? [] : resolveStepOutputs(commitHandoff);
     const commitKey = `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
 
-    deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, liveGate.phase);
+    if (advancement.to !== 'completed') {
+      deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, liveGate.phase);
+    }
     liveGate.status = 'approved';
     liveGate.resolvedAt = Date.now();
     delete state.checkpoint_gate;
@@ -557,11 +562,6 @@ function latestCompletedPhaseHandoff(
   return latest === null ? null : latest.handoff;
 }
 
-function blueprintHandoffForRecord(record: SkillDispatch): ParsedHandoff | null {
-  const parsed = parseHandoffFile(record.handoff_path);
-  return parsed && parsed.handoff.mode === 'blueprint' ? parsed.handoff : null;
-}
-
 /**
  * Delete blueprint-mode dispatch records for a phase the progression is
  * leaving. Runs inside the progression callback; returns deleted keys.
@@ -658,8 +658,10 @@ function renderBlueprintBindings(bindings: Record<string, string>): string {
 
 /**
  * Checked blueprint entry: refuses while any blueprint-mode record is
- * unfinished (naming each key), deletes the previous blueprint's records,
- * then requests one state.md rewrite carrying the admin-select-blueprint
+ * unfinished (naming each key), writes the leaving walk's receipt before
+ * deleting the previous blueprint's records (a failed write refuses with
+ * no state mutation), then requests one state.md rewrite carrying the
+ * admin-select-blueprint
  * step 5 fields plus blueprint_bindings, index 0 or the declared entry
  * phase's index, a fresh phase_entered_at, and the pending-checkpoint body
  * lines cleared. Clears checkpoint_gate as an inline state write.
@@ -692,6 +694,14 @@ export function enterBlueprintChecked(
     return refuse(`BLUEPRINT_BINDING_INVALID: blueprint "${input.blueprint}" binding mismatch (${invalidBindings.join(', ')})`);
   }
 
+  const projectBindingKey = parseBlueprintProjectBinding(input.blueprint);
+  if (projectBindingKey !== null) {
+    const projectValue: unknown = input.bindings[projectBindingKey];
+    if (typeof projectValue !== 'string' || !PROJECT_BINDING_VALUE_PATTERN.test(projectValue)) {
+      return refuse(`BLUEPRINT_BINDING_INVALID: blueprint "${input.blueprint}" project binding "${projectBindingKey}" has an invalid value ${JSON.stringify(projectValue)}`);
+    }
+  }
+
   if (entry.status === 'undeclared') {
     return refuse(`ENTRY_PHASE_NOT_DECLARED: "${input.atPhase}" is not a declared entry phase of blueprint "${input.blueprint}"`);
   }
@@ -705,6 +715,28 @@ export function enterBlueprintChecked(
     .map(([key]) => key);
   if (unfinishedKeys.length > 0) {
     return refuse(`Unfinished blueprint-mode records remain open: ${unfinishedKeys.join(', ')}`);
+  }
+
+  // Write the leaving walk's receipt before any record deletion: a failed
+  // write refuses with zero hook-state mutation (mutateHookStateStrict
+  // persists whatever this callback leaves behind).
+  const receipt = buildWalkReceipt(state, snapshot);
+  let receiptPath: string | null = null;
+  if (receipt !== null) {
+    const firstOpenedAt = Math.min(...receipt.dispatches.map((dispatch) => dispatch.opened_at));
+    receiptPath = walkReceiptPath(
+      path.dirname(snapshot.path),
+      receipt.blueprint,
+      receipt.bindings,
+      firstOpenedAt
+    );
+    try {
+      fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
+      fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}
+`);
+    } catch (error) {
+      return refuse(`WALK_RECEIPT_WRITE_FAILED: could not write walk receipt ${receiptPath}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   for (const key of Object.keys(records)) {
@@ -746,7 +778,7 @@ export function enterBlueprintChecked(
   ];
 
   return {
-    result: { status: 'entered', blueprint: input.blueprint, phase: entry.phase.name, phaseIndex: entry.phaseIndex, enteredAt },
+    result: { status: 'entered', blueprint: input.blueprint, phase: entry.phase.name, phaseIndex: entry.phaseIndex, enteredAt, receiptPath },
     write: (c: string) => {
       const split = splitFrontmatter(c);
       const frontmatter = split

@@ -2,6 +2,7 @@ import { test, expect, beforeAll, afterAll } from 'bun:test';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { load as loadYaml, dump as dumpYaml } from 'js-yaml';
 
 const SOURCE_ROOT = process.cwd();
 const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'phase-advance-replays-'));
@@ -13,7 +14,10 @@ delete process.env.CLAUDE_CODE_MODEL;
 
 const { readHookState } = require('../infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
+const { extractFrontmatter } = require('../infrastructure/frontmatter-utils');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
+const { readBlueprint } = require('../infrastructure/blueprint-resolution');
+const { readExtensionRegistry } = require('../infrastructure/extension-registry');
 // handoff-resolver is required lazily inside the bind test: its module
 // scope reads .claude/schemas from cwd, which only exists after beforeAll.
 
@@ -286,6 +290,46 @@ beforeAll(() => {
     '    skill: test-pa-worker',
     ''
   ].join('\n'));
+
+  // Offer-walk fixtures: one parallelizable phase closing to 'completed'.
+  writeBlueprint('test-adv-offer.md', [
+    'blueprint: test-adv-offer',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'bindings: [offer_slug]',
+    'project_binding: offer_slug',
+    'phases:',
+    '  - name: u1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-offer-ext.md', [
+    'blueprint: test-adv-offer-ext',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'bindings: [offer_slug]',
+    'project_binding: offer_slug',
+    'extension_points:',
+    '  - after_phase: u1',
+    '    extension_ids: [fixture-extension-proof]',
+    'phases:',
+    '  - name: u1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    ''
+  ].join('\n'));
+
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', 'extensions', 'fixture-extension-proof'),
+    path.join(TEMP_ROOT, '.claude', 'extensions', 'fixture-extension-proof'),
+    { recursive: true }
+  );
 });
 
 afterAll(() => {
@@ -308,6 +352,7 @@ function statePath(): string {
 function resetAll(): void {
   fs.rmSync(path.join(TEST_SPEC_ROOT), { recursive: true, force: true });
   fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
+  resetWorkspaceCache();
   fs.mkdirSync(orchestratorDir(), { recursive: true });
   // Without config.md the Write/Edit hook's ensureSpecExists copies the whole
   // spec template over state.md, silently discarding the phase tuple.
@@ -358,6 +403,7 @@ interface HandoffOpts {
   units?: string[];
   reportDir?: string;
   skillOverride?: string;
+  dir?: string;
 }
 
 function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
@@ -389,7 +435,7 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   if (opts.units) {
     handoff.work = { items: opts.units.map((unitId) => ({ unit_id: unitId })) };
   }
-  const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
+  const abs = path.join(opts.dir ?? orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
   return { abs, handoff };
 }
 
@@ -536,8 +582,8 @@ function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[],
   }, null, 2));
 }
 
-function setHookField(mutate: (state: any) => void): void {
-  const p = path.join(orchestratorDir(), '.hook-state.json');
+function setHookField(mutate: (state: any) => void, dir = orchestratorDir()): void {
+  const p = path.join(dir, '.hook-state.json');
   if (!fs.existsSync(p)) {
     fs.writeFileSync(p, '{}');
   }
@@ -1810,3 +1856,297 @@ test('effort: unverified fork evidence blocks progression at the completion itse
   expect(st.phase).toBe('q2');
   expect(st.currentPhaseIndex).toBe(1);
 }, 90000);
+
+// ============================================================================
+// Offer-walk replays (project binding + walk receipts, workspace-scoped)
+//
+// D11: the root .spec/orchestrator/state.md is only the workspace sentinel
+// (workspace: global); the blueprint walk lives in the workspace state at
+// .spec/workspaces/global/orchestrator/state.md, and hook-state, handoffs and
+// receipts resolve under that workspace orchestrator dir. The helpers below
+// mirror the root ones; resetWorkspaceCache() runs after each sentinel write.
+// ============================================================================
+
+function wsOrchestratorDir(): string {
+  return path.join(TEST_SPEC_ROOT, 'workspaces', 'global', 'orchestrator');
+}
+
+function wsStatePath(): string {
+  return path.join(wsOrchestratorDir(), 'state.md');
+}
+
+function wsHookStatePath(): string {
+  return path.join(wsOrchestratorDir(), '.hook-state.json');
+}
+
+// The root sentinel selects the workspace for specPath() in every spawned
+// hook and CLI; the cache must drop before the next spawn resolves it.
+function writeRootWorkspaceSentinel(workspace = 'global'): void {
+  writeState('workspace: ' + workspace);
+  resetWorkspaceCache();
+}
+
+function wsWriteState(fm: string): void {
+  fs.mkdirSync(wsOrchestratorDir(), { recursive: true });
+  fs.writeFileSync(wsStatePath(), '---\n' + fm + '\n---\n# state\n');
+}
+
+function wsBlueprintState(blueprintName: string, phase: string, index: number, extra = ''): void {
+  wsWriteState(
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'phase: ' + phase + '\n' +
+    'current_phase_index: ' + index + '\n' +
+    'phase_entered_at: ' + Date.now() + '\n' +
+    (extra ? extra + '\n' : '')
+  );
+}
+
+function wsReadState(): any {
+  return parseWorkspaceStateSnapshot(fs.readFileSync(wsStatePath(), 'utf8'), wsStatePath());
+}
+
+function wsHookState(): any {
+  const p = wsHookStatePath();
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+}
+
+function wsDispatches(): Record<string, any> {
+  return wsHookState().skill_dispatches ?? {};
+}
+
+function wsSetHookField(mutate: (state: any) => void): void {
+  setHookField(mutate, wsOrchestratorDir());
+}
+
+// A completed blueprint-mode dispatch record without deprecated fields,
+// seeded for refusal tests: opened_at defaults to just after phase_entered_at
+// so a finishing seed still sits inside the phase's admission window.
+function seedWsCompletedRecord(over: Record<string, unknown> = {}): { abs: string; handoff: Record<string, any>; key: string } {
+  const h = phaseHandoff('test-pa-worker', 'u1', 'test-adv-offer', { dir: wsOrchestratorDir() });
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = (wsReadState().phaseEnteredAt ?? 0) + 1;
+  wsSetHookField((s) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: SESSION,
+      skill: 'test-pa-worker',
+      handoff_path: handoffArg(h.abs),
+      log_path: h.handoff.outputs.log_path,
+      window_key: key,
+      opened_at: opened,
+      completed_at: opened + 1,
+      ...over
+    };
+  });
+  return { abs: h.abs, handoff: h.handoff, key };
+}
+
+// Step 8 of the extension-selection write recipe on the workspace runtime
+// state.md: the initial-selection caller writes only these two fields.
+function writeExtensionSelection(ids: string[], log: Array<Record<string, unknown>>): void {
+  const content = fs.readFileSync(wsStatePath(), 'utf8');
+  const match = content.match(/^---\n([\s\S]*?)\n---([\s\S]*)$/);
+  if (!match) throw new Error('no frontmatter in ' + wsStatePath());
+  const fm = loadYaml(match[1]) as Record<string, unknown>;
+  fm.selected_extension_ids = ids;
+  fm.extension_selection_log = log;
+  fs.writeFileSync(wsStatePath(), '---\n' + dumpYaml(fm) + '---' + match[2]);
+}
+
+test('offer-bind: invalid project binding values refuse with state unchanged', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  wsBlueprintState('test-adv-offer', 'u1', 0);
+  seedWsCompletedRecord();
+
+  for (const value of ['../x', 'Offer A', '']) {
+    const stateBytes = fs.readFileSync(wsStatePath(), 'utf8');
+    const rootBytes = fs.readFileSync(statePath(), 'utf8');
+    const hookBefore = wsHookState();
+
+    const r = enter(['test-adv-offer', '--bind', 'offer_slug=' + value]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('BLUEPRINT_BINDING_INVALID');
+
+    expect(fs.readFileSync(wsStatePath(), 'utf8')).toBe(stateBytes);
+    expect(fs.readFileSync(statePath(), 'utf8')).toBe(rootBytes);
+    expect(wsHookState()).toEqual(hookBefore);
+  }
+});
+
+test('offer-walk: a real walk to completed leaves a receipt with every dispatch path', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(enter(['test-adv-offer', '--bind', 'offer_slug=offer-a']).status).toBe(0);
+
+  const m = writeManifest('m-offer.json', [
+    { unit_id: 'w1', path: 'w1.txt' },
+    { unit_id: 'w2', path: 'w2.txt' }
+  ]);
+  const manifestRef = specRef(m);
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir() });
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w2'], dir: wsOrchestratorDir() });
+
+  // The close's step-commit key embeds the entry's phase_entered_at.
+  const enteredAt = wsReadState().phaseEnteredAt;
+  const close = advance(['--from', 'u1', '--manifest', manifestRef]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('u1 -> completed');
+  expect(wsReadState().phase).toBe('completed');
+  // Final-advance retention: the completed walk's records stay in hook state.
+  const preRecords = wsDispatches();
+  expect(Object.keys(preRecords).length).toBe(2);
+  const minOpened = Math.min(...(Object.values(preRecords) as Array<any>).map((d) => d.opened_at));
+  // Each completed dispatch and the manifest close each left a step commit.
+  const preStepCommits = (wsHookState().step_commits ?? []) as string[];
+  expect(preStepCommits).toContain('phase:test-adv-offer:u1:' + String(enteredAt));
+  expect(preStepCommits.filter((key) => key.startsWith('phase:'))).toHaveLength(1);
+
+  const reEntry = enter(['test-adv-offer', '--bind', 'offer_slug=offer-b']);
+  expect(reEntry.status).toBe(0);
+  const expectedPath = path.join(wsOrchestratorDir(), 'walks', 'test-adv-offer', 'offer-a', minOpened + '.json');
+  expect(reEntry.stdout).toContain('receipt: ' + expectedPath);
+  expect(fs.existsSync(expectedPath)).toBe(true);
+
+  const receipt = JSON.parse(fs.readFileSync(expectedPath, 'utf8'));
+  expect(receipt.schema).toBe('walk-receipt-v1');
+  expect(receipt.blueprint).toBe('test-adv-offer');
+  expect(receipt.bindings).toEqual({ offer_slug: 'offer-a' });
+  expect(receipt.phase).toBe('completed');
+  expect(receipt.workflow_state).toBe('ready');
+  expect(receipt.finished).toBe(true);
+  expect(receipt.step_commits).toEqual(preStepCommits);
+  expect(typeof receipt.written_at).toBe('string');
+  // The receipt was written before the records were deleted: it carries every
+  // retained record's handoff/log paths and opened/completed times, and the
+  // post-entry hook state holds none of them.
+  const receiptKeys = receipt.dispatches.map((d: any) => d.key).sort();
+  expect(receiptKeys).toEqual(Object.keys(preRecords).sort());
+  for (const [key, record] of Object.entries(preRecords) as Array<[string, any]>) {
+    const d = receipt.dispatches.find((x: any) => x.key === key);
+    expect(d).toBeDefined();
+    expect(d.skill).toBe(record.skill);
+    expect(d.handoff_path).toBe(record.handoff_path);
+    expect(d.log_path).toBe(record.log_path);
+    expect(d.opened_at).toBe(record.opened_at);
+    expect(d.completed_at).toBe(record.completed_at);
+  }
+  expect(wsDispatches()).toEqual({});
+
+  const st = wsReadState();
+  expect(st.blueprint).toBe('test-adv-offer');
+  expect(st.blueprintBindings.offer_slug).toBe('offer-b');
+});
+
+test('offer-walk: an unwritable walks dir refuses entry with state and hook-state unchanged', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  wsBlueprintState('test-adv-offer', 'u1', 0);
+  seedWsCompletedRecord();
+
+  const walksDir = path.join(wsOrchestratorDir(), 'walks');
+  fs.mkdirSync(walksDir, { recursive: true });
+  fs.chmodSync(walksDir, 0o555);
+  try {
+    const stateBytes = fs.readFileSync(wsStatePath(), 'utf8');
+    const rootBytes = fs.readFileSync(statePath(), 'utf8');
+    const hookBefore = wsHookState();
+
+    const r = enter(['test-adv-offer', '--bind', 'offer_slug=offer-b']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('refused:');
+    expect(r.stderr).toContain('WALK_RECEIPT_WRITE_FAILED');
+
+    expect(fs.readFileSync(wsStatePath(), 'utf8')).toBe(stateBytes);
+    expect(fs.readFileSync(statePath(), 'utf8')).toBe(rootBytes);
+    expect(wsHookState()).toEqual(hookBefore);
+    expect(fs.readdirSync(walksDir)).toEqual([]);
+  } finally {
+    fs.chmodSync(walksDir, 0o755);
+  }
+});
+
+test('offer-walk: walking the same slug twice writes a second receipt and keeps the first', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(enter(['test-adv-offer', '--bind', 'offer_slug=offer-a']).status).toBe(0);
+
+  const m = writeManifest('m-offer-twice.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  const manifestRef = specRef(m);
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir() });
+  expect(advance(['--from', 'u1', '--manifest', manifestRef]).status).toBe(0);
+  const pre1 = wsDispatches();
+  const firstOpened = Math.min(...(Object.values(pre1) as Array<any>).map((d) => d.opened_at));
+  const receipt1 = path.join(wsOrchestratorDir(), 'walks', 'test-adv-offer', 'offer-a', firstOpened + '.json');
+
+  // First walk out: receipt r1 under the offer-a binding dir.
+  expect(enter(['test-adv-offer', '--bind', 'offer_slug=offer-b']).status).toBe(0);
+  expect(fs.existsSync(receipt1)).toBe(true);
+  const bytes1 = fs.readFileSync(receipt1, 'utf8');
+  expect(wsDispatches()).toEqual({});
+
+  // offer-b leaves no records, so this re-entry writes no receipt.
+  expect(enter(['test-adv-offer', '--bind', 'offer_slug=offer-a']).status).toBe(0);
+
+  // Walk offer-a a second time through the same real path.
+  completeDispatch('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'], dir: wsOrchestratorDir() });
+  expect(advance(['--from', 'u1', '--manifest', manifestRef]).status).toBe(0);
+  const pre2 = wsDispatches();
+  const secondOpened = Math.min(...(Object.values(pre2) as Array<any>).map((d) => d.opened_at));
+  const receipt2 = path.join(wsOrchestratorDir(), 'walks', 'test-adv-offer', 'offer-a', secondOpened + '.json');
+  expect(receipt2).not.toBe(receipt1);
+
+  const out = enter(['test-adv-offer', '--bind', 'offer_slug=offer-b']);
+  expect(out.status).toBe(0);
+  expect(out.stdout).toContain('receipt: ' + receipt2);
+  expect(fs.existsSync(receipt2)).toBe(true);
+  expect(JSON.parse(fs.readFileSync(receipt2, 'utf8')).bindings).toEqual({ offer_slug: 'offer-a' });
+  // The first receipt's bytes are untouched.
+  expect(fs.readFileSync(receipt1, 'utf8')).toBe(bytes1);
+});
+
+test('offer-walk: re-entry clears extension selection while offers re-resolve unchanged', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(enter(['test-adv-offer-ext', '--bind', 'offer_slug=offer-a']).status).toBe(0);
+
+  // The initial-selection step-8 write selects the offered extension.
+  writeExtensionSelection(['fixture-extension-proof'], [
+    { action: 'add', extension_id: 'fixture-extension-proof', recorded_at: new Date().toISOString() }
+  ]);
+  const before = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(before.selected_extension_ids).toEqual(['fixture-extension-proof']);
+  expect(before.extension_selection_log).toHaveLength(1);
+
+  const re = enter(['test-adv-offer-ext', '--bind', 'offer_slug=offer-b']);
+  expect(re.status).toBe(0);
+  const after = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(after.selected_extension_ids).toEqual([]);
+  expect(after.extension_selection_log).toEqual([]);
+
+  // Re-resolution (steps 3-7 of Common Resolution): the allowlist plus the
+  // manifest description, unaffected by the selection write or re-entry.
+  const content = (readBlueprint('test-adv-offer-ext') as any).content;
+  const blueprintFm = extractFrontmatter(content) as any;
+  const registry = readExtensionRegistry(TEMP_ROOT);
+  expect(registry.findings).toEqual([]);
+  const descriptions = new Map<string, string>(
+    registry.extensions.map((e: any) => [e.id, e.manifest.description])
+  );
+  const offers = (blueprintFm.extension_points as Array<any>).map((point) => ({
+    after_phase: point.after_phase,
+    offers: (point.extension_ids as string[]).map((id) => ({
+      extension_id: id,
+      description: descriptions.get(id)
+    }))
+  }));
+  expect(offers).toEqual([{
+    after_phase: 'u1',
+    offers: [{
+      extension_id: 'fixture-extension-proof',
+      description: 'Fixture proof that an extension inserts a phase boundary and contributes to a target phase under framework:verify.'
+    }]
+  }]);
+});
