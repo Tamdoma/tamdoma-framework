@@ -1,0 +1,53 @@
+{
+  "version": "1",
+  "settings": { "title": "Fixture Site" },
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "supports": ["seo"],
+      "fields": [
+        { "slug": "title", "label": "Title", "type": "string" },
+        { "slug": "kind", "label": "Kind", "type": "select", "validation": { "options": ["standard", "landing"] } },
+        { "slug": "tags", "label": "Tags", "type": "multiSelect", "validation": { "options": ["a", "b"] } },
+        {
+          "slug": "body",
+          "label": "Body",
+          "type": "blocks",
+          "validation": { "allowedTypes": ["body-prose", "cta"] }
+        }
+      ]
+    },
+    {
+      "slug": "offers",
+      "label": "Offers",
+      "supports": ["seo"],
+      "fields": [{ "slug": "title", "label": "Title", "type": "string" }]
+    },
+    {
+      "slug": "site",
+      "label": "Site",
+      "routable": false,
+      "admin": { "quickCreate": false },
+      "fields": [{ "slug": "siteName", "label": "Site name", "type": "string" }]
+    }
+  ],
+  "blockTypes": [
+    {
+      "slug": "body-prose",
+      "label": "Body prose",
+      "currentVersion": 1,
+      "versions": [
+        { "version": 1, "fields": [{ "slug": "body", "label": "Body", "type": "text" }] }
+      ]
+    },
+    {
+      "slug": "cta",
+      "label": "CTA",
+      "currentVersion": 1,
+      "versions": [
+        { "version": 1, "fields": [{ "slug": "ctaText", "label": "CTA text", "type": "string" }] }
+      ]
+    }
+  ]
+}

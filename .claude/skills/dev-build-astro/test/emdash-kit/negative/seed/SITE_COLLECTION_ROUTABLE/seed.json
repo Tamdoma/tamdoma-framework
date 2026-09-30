@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "collections": [
+    {
+      "slug": "site",
+      "label": "Site",
+      "supports": ["seo"],
+      "fields": [{ "slug": "siteName", "label": "Site name", "type": "string" }]
+    }
+  ]
+}
