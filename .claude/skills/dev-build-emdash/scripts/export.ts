@@ -154,6 +154,7 @@ export function computeWrittenPaths(projectPath: string): string[] {
     path.join("src", "emdash", "static-routes.json"),
     path.join("src", "emdash", "worker-redirects.json"),
     path.join("src", "emdash", "block-registry.ts"),
+    path.join("src", "emdash", "redirect-sources.json"),
     path.join("src", "emdash", "entry-ids.json"),
     "page-entry-map.json",
   ];
