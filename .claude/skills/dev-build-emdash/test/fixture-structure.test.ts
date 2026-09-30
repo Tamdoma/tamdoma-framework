@@ -212,3 +212,67 @@ test('C6 page-map routes match src/pages', () => {
   const rootMap = JSON.parse(readFileSync(path.join(FIX, '.page-map.json'), 'utf8'));
   expect(rootMap).toEqual(JSON.parse(readFileSync(path.join(FIX, 'dist', '.page-map.json'), 'utf8')));
 });
+
+test('U10 fixture comp-* components are static-shaped and used by pages', () => {
+  const comps: string[] = [
+    'comp-hero.astro', 'comp-hero-location.astro', 'comp-section-intro.astro',
+    'comp-section-body.astro', 'comp-section-gallery.astro', 'comp-section-faq.astro',
+    'comp-contact-form.astro', 'comp-section-cta.astro'
+  ];
+  for (const file of comps) {
+    const abs: string = path.join(FIX, 'src', 'components', file);
+    expect(existsSync(abs)).toBe(true);
+    const source: string = readFileSync(abs, 'utf8');
+    expect(source.toLowerCase().includes('emdash')).toBe(false);
+    expect(source.includes('/data/')).toBe(false);
+    expect(source.includes('src/data')).toBe(false);
+    expect(source.includes('Astro.props')).toBe(true);
+  }
+  const index: string = readFileSync(path.join(FIX, 'src', 'pages', 'index.astro'), 'utf8');
+  for (const comp of ['comp-hero', 'comp-section-intro', 'comp-section-body', 'comp-section-gallery', 'comp-section-faq', 'comp-contact-form', 'comp-section-cta']) {
+    expect(index.includes(comp)).toBe(true);
+  }
+  expect(index.includes('../data/pages/home.json')).toBe(true);
+  const about: string = readFileSync(path.join(FIX, 'src', 'pages', 'about.astro'), 'utf8');
+  for (const comp of ['comp-hero', 'comp-section-body', 'comp-section-cta']) {
+    expect(about.includes(comp)).toBe(true);
+  }
+  expect(about.includes('../data/pages/about.json')).toBe(true);
+  const loc: string = readFileSync(path.join(FIX, 'src', 'pages', 'locations', '[slug].astro'), 'utf8');
+  for (const comp of ['comp-hero-location', 'comp-section-body', 'comp-section-faq']) {
+    expect(loc.includes(comp)).toBe(true);
+  }
+  expect(loc.includes('../../data/locations/')).toBe(true);
+});
+
+test('U10 landing comp-* components used by offer routes', () => {
+  for (const file of ['comp-hero.astro', 'comp-section-body.astro']) {
+    const abs: string = path.join(LAND, 'src', 'components', file);
+    expect(existsSync(abs)).toBe(true);
+    const source: string = readFileSync(abs, 'utf8');
+    expect(source.toLowerCase().includes('emdash')).toBe(false);
+    expect(source.includes('/data/')).toBe(false);
+    expect(source.includes('src/data')).toBe(false);
+  }
+  const offer: string = readFileSync(path.join(LAND, 'src', 'pages', 'spring-sale.astro'), 'utf8');
+  expect(offer.includes('comp-hero')).toBe(true);
+  expect(offer.includes('comp-section-body')).toBe(true);
+  const variant: string = readFileSync(path.join(LAND, 'src', 'pages', 'spring-sale', 'v', '[variant].astro'), 'utf8');
+  expect(variant.includes('comp-hero')).toBe(true);
+  expect(variant.includes('comp-section-body')).toBe(true);
+});
+
+test('U10 dist is a real build from components', () => {
+  const config: string = readFileSync(path.join(FIX, 'astro.config.mjs'), 'utf8');
+  expect(config.includes("format: 'file'")).toBe(true);
+  expect(config.includes("trailingSlash: 'never'")).toBe(true);
+  const index: string = readFileSync(path.join(FIX, 'dist', 'index.html'), 'utf8');
+  expect(index.includes('Frozen home output')).toBe(false);
+  for (const heading of ['Home hero heading', 'Intro heading', 'Story heading', 'Project one', 'FAQ heading', 'Contact us', 'CTA headline']) {
+    expect(index.includes(heading)).toBe(true);
+  }
+  const about: string = readFileSync(path.join(FIX, 'dist', 'about.html'), 'utf8');
+  expect(about.includes('About hero heading')).toBe(true);
+  expect(existsSync(path.join(FIX, 'dist', '.page-map.json'))).toBe(true);
+  expect(existsSync(path.join(FIX, 'dist', '.build-origin.json'))).toBe(true);
+});

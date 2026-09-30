@@ -1,0 +1,56 @@
+---
+/**
+ * Static client-gallery block. Props in, static-shaped, shared with registry routes.
+ * Images arrive folded as mediaPath { src, alt } from both static pages and adapters.
+ */
+interface GalleryImage {
+  slot?: string;
+  mediaPath?: string | { src?: string; alt?: string } | null;
+}
+interface GalleryItem {
+  title?: string;
+  description?: string;
+}
+interface GalleryBlock {
+  content?: string;
+  shape?: string;
+}
+interface Props {
+  images?: GalleryImage[];
+  items?: GalleryItem[];
+  blocks?: GalleryBlock[];
+  disclaimer?: string;
+  [key: string]: unknown;
+}
+const { images = [], items = [], blocks = [], disclaimer } = Astro.props;
+const srcOf = (value: GalleryImage["mediaPath"]): string => {
+  if (typeof value === "string") return value;
+  if (value !== null && typeof value === "object" && typeof value.src === "string") return value.src;
+  return "";
+};
+const altOf = (value: GalleryImage["mediaPath"]): string => {
+  if (value !== null && typeof value === "object" && typeof value.alt === "string") return value.alt;
+  return "";
+};
+---
+<section class="client-gallery py-8 px-4" data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {items.map((item) => (
+      <div class="gallery-item">
+        {item.title && <h2>{item.title}</h2>}
+        {item.description && <p>{item.description}</p>}
+      </div>
+    ))}
+    {images.map((image) => {
+      const src = srcOf(image.mediaPath);
+      const alt = altOf(image.mediaPath);
+      return src ? <img src={src} alt={alt} /> : null;
+    })}
+    {blocks.map((block) => (
+      <div class="gallery-block" data-shape={block.shape}>
+        {block.content && <p>{block.content}</p>}
+      </div>
+    ))}
+    {disclaimer && <p class="disclaimer">{disclaimer}</p>}
+  </div>
+</section>

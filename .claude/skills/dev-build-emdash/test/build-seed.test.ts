@@ -177,11 +177,23 @@ test("happy path builds setup and fill seeds", async () => {
 
   const registry = readFileSync(path.join(projectDir, "src", "emdash", "block-registry.ts"), "utf8");
   for (const slug of [...blockSlugs, "hero"]) expect(registry).toContain(slug + ":");
-  for (const slug of blockSlugs) {
-    const pascal = slug.split("_").map((p: string) => p[0]?.toUpperCase() + p.slice(1)).join("");
-    expect(existsSync(path.join(projectDir, "src", "components", "blocks", pascal + ".astro"))).toBe(true);
+  expect(registry).toContain("../components/comp-");
+  expect(registry).not.toContain("../components/blocks/");
+  expect(existsSync(path.join(projectDir, "src", "components", "blocks"))).toBe(false);
+  for (const comp of ["comp-hero", "comp-section-intro", "comp-section-body", "comp-section-gallery", "comp-section-faq", "comp-section-cta"]) {
+    expect(existsSync(path.join(projectDir, "src", "components", comp + ".astro"))).toBe(true);
   }
-  expect(existsSync(path.join(projectDir, "src", "components", "blocks", "Hero.astro"))).toBe(true);
+  expect(registry).toContain("body_prose:");
+  expect(registry).toContain("comp-section-body.astro");
+  expect(registry).toContain("comp-hero.astro");
+  const redirectSources = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "redirect-sources.json"), "utf8"));
+  expect(redirectSources.version).toBe(1);
+  expect(redirectSources.sources.map((s: { source: string }) => s.source)).toEqual(["/about", "/admin", "/old-about", "/old-services", "/old.html", "/partner"]);
+  const bySource = new Map<string, { disposition: string; target?: string; via: string }>(redirectSources.sources.map((s: { source: string; disposition: string; target?: string; via: string }) => [s.source, s]));
+  expect(bySource.get("/old-about")).toMatchObject({ disposition: "redirect", target: "/about", via: "seed" });
+  expect(bySource.get("/old.html")).toMatchObject({ via: "worker" });
+  expect(bySource.get("/about")).toMatchObject({ disposition: "live-route", via: "skipped" });
+  expect(bySource.get("/admin")).toMatchObject({ disposition: "excluded", via: "skipped" });
 }, 180000);
 
 test("offer slug builds a grouped offer collection", async () => {
@@ -200,21 +212,25 @@ test("offer slug builds a grouped offer collection", async () => {
   expect(fill.content.spring_sale[0].id).toBe("spring_sale:spring-sale");
   expect(fill.content.spring_sale[0].data.blocks[0]._type).toBe("spring_sale_body_prose");
   expect(fill.content.pages.map((e: { slug: string }) => e.slug)).not.toContain("spring-sale");
+  const registry = readFileSync(path.join(projectDir, "src", "emdash", "block-registry.ts"), "utf8");
+  expect(registry).toContain("spring_sale_body_prose:");
+  expect(registry).toContain("comp-section-body.astro");
+  expect(registry).not.toContain("../components/blocks/");
 }, 180000);
 
 test("an existing complete registry is kept, not overwritten", async () => {
   const projectDir = await setupProject();
   const registryRel = path.join("src", "emdash", "block-registry.ts");
   const kept = [
-    "import Hero from '../components/blocks/Hero.astro';",
-    "import BodyProse from '../components/blocks/BodyProse.astro';",
+    "import CompHero from '../components/comp-hero.astro';",
+    "import CompSectionBody from '../components/comp-section-body.astro';",
     "export default {",
-    "  body_prose: BodyProse,",
-    "  cta: BodyProse,",
-    "  section_intro: BodyProse,",
-    "  client_gallery: BodyProse,",
-    "  faq: BodyProse,",
-    "  hero: Hero,",
+    "  body_prose: CompSectionBody,",
+    "  cta: CompSectionBody,",
+    "  section_intro: CompSectionBody,",
+    "  client_gallery: CompSectionBody,",
+    "  faq: CompSectionBody,",
+    "  hero: CompHero,",
     "};",
     "",
   ].join("\n");
@@ -265,6 +281,8 @@ test("no redirect map means no seed redirects", async () => {
   expect("redirects" in fill).toBe(false);
   const worker = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "worker-redirects.json"), "utf8"));
   expect(worker.rules).toEqual([]);
+  const sources = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "redirect-sources.json"), "utf8"));
+  expect(sources).toEqual({ version: 1, sources: [] });
 }, 180000);
 
 test("SEED_OPTION_NOT_STRING for a non-string kind", async () => {
@@ -317,14 +335,16 @@ test("METADATA_IN_CONTENT for text past the boundary", async () => {
   expect(out).toContain("METADATA_IN_CONTENT");
 }, 120000);
 
-test("BLOCK_RENDERER_MISSING for a partial registry", async () => {
+test("BLOCK_RENDERER_MISSING for a missing component file", async () => {
   const projectDir = await setupProject();
   await applyNegative(projectDir, "BLOCK_RENDERER_MISSING");
-  const before = readFileSync(path.join(projectDir, "src", "emdash", "block-registry.ts"), "utf8");
+  expect(existsSync(path.join(projectDir, "src", "components", "comp-section-body.astro"))).toBe(false);
+  expect(existsSync(path.join(projectDir, "src", "emdash", "block-registry.ts"))).toBe(false);
   const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
   expect(exitCode).toBe(1);
   expect(out).toContain("BLOCK_RENDERER_MISSING");
-  expect(readFileSync(path.join(projectDir, "src", "emdash", "block-registry.ts"), "utf8")).toBe(before);
+  expect(out).toContain("comp-section-body.astro");
+  expect(existsSync(path.join(projectDir, "src", "emdash", "block-registry.ts"))).toBe(false);
   expect(existsSync(path.join(projectDir, "src", "components", "blocks"))).toBe(false);
 }, 120000);
 

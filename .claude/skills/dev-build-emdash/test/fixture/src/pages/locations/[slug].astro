@@ -2,6 +2,9 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import northTown from '../../data/locations/north-town.json';
 import southVille from '../../data/locations/south-ville.json';
+import CompHeroLocation from '../../components/comp-hero-location.astro';
+import CompSectionBody from '../../components/comp-section-body.astro';
+import CompSectionFaq from '../../components/comp-section-faq.astro';
 export function getStaticPaths() {
   return [{params: {slug: 'north-town'}}, {params: {slug: 'south-ville'}}];
 }
@@ -9,6 +12,7 @@ const slug = Astro.params.slug;
 const data = slug === 'south-ville' ? southVille : northTown;
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
-<h1>{data.hero.heading}</h1>
-<p>{data.story.body}</p>
+<CompHeroLocation eyebrow={data.hero.eyebrow} heading={data.hero.heading} subheadline={data.hero.subheadline} body={data.hero.body} ctaText={data.hero.ctaText} ctaHref={data.hero.ctaHref} />
+<CompSectionBody heading={data.story.heading} body={data.story.body} blocks={data.story.blocks} />
+<CompSectionFaq heading={data.faq.heading} items={data.faq.items} />
 </BaseLayout>
