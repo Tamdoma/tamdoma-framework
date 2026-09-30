@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { inspect } from "node:util";
+import { dump } from "js-yaml";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -17,6 +18,7 @@ import {
   type GateRecord,
 } from "../scripts/libraries/access-gate";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
+import { runCheck, runClose } from "../scripts/run-access-gate";
 import type { AccessAppInput, AccessInlinePolicy, CfRestClient } from "../scripts/libraries/cf-rest";
 import type { ProjectDeployConfig } from "../scripts/libraries/contracts";
 
@@ -563,3 +565,91 @@ test("credentials never leak into the record, proof, or captured logs", async ()
     process.stderr.write = originalStderrWrite;
   }
 });
+
+
+const originalEnv = { ...process.env };
+
+afterEach(() => {
+  process.env = { ...originalEnv };
+});
+
+const writeCliFixtures = async (dir: string): Promise<{ projectConfigPath: string; registryPath: string }> => {
+  const base = projectConfig("disable_after_config_sync");
+  const { runtime: _dropped, ...workerWithoutRuntime } = base.worker;
+  const schemaConfig = { ...base, worker: workerWithoutRuntime };
+  const projectConfigPath = path.join(dir, "deploy.yaml");
+  const registryPath = path.join(dir, "deploy-accounts.yaml");
+  await writeFile(projectConfigPath, dump(schemaConfig));
+  await writeFile(registryPath, dump({
+    _schema_version: "1.0.0",
+    accounts: [
+      {
+        label: "primary",
+        cf_account_id_env: "U4_CF_ACCOUNT_ID",
+        cf_api_token_env: "U4_CF_API_TOKEN",
+        github_owner: "tamdoma",
+        github_provider_account_id: "123456",
+        workers_dev_subdomain: "tamdoma",
+      },
+    ],
+  }));
+  return { projectConfigPath, registryPath };
+};
+
+test("runAccessGate close deletes the recorded ids, proves absence by list, and needs no credentials", async () => {
+  const calls = gateCalls();
+  const client = gateClient(calls);
+  const apiTokens: string[] = [];
+  const dir = await mkdtemp(path.join(tmpdir(), "access-gate-cli-"));
+  const { projectConfigPath, registryPath } = await writeCliFixtures(dir);
+  process.env.U4_CF_ACCOUNT_ID = "account-1";
+  process.env.U4_CF_API_TOKEN = "token-1";
+  const recordFile = path.join(dir, "access-gate.json");
+  await writeFile(recordFile, JSON.stringify(openRecord(WORKER_PLAN)));
+
+  const result = await runClose(
+    { projectConfigPath, registryPath },
+    { createClient: (account) => { apiTokens.push(account.resolved_api_token); return client; } },
+  );
+
+  expect(result.recordPath).toBe(recordFile);
+  expect(result.record.closed_at).not.toBeNull();
+  expect(calls.appDeletes).toEqual(["app-1", "app-2"]);
+  expect(calls.tokenDeletes).toEqual(["token-1"]);
+  expect(calls.appLists).toBe(1);
+  expect(calls.tokenLists).toBe(1);
+  expect(apiTokens).toEqual(["token-1"]);
+  const written = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
+  expect(written.closed_at).toBe(result.record.closed_at);
+  expect(written.proofs.close).toEqual(result.record.proofs.close);
+});
+
+test("runCheck halts on an empty --admin-email-env value before any fetch call", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "access-gate-cli-"));
+  const { projectConfigPath, registryPath } = await writeCliFixtures(dir);
+  process.env.U4_ADMIN_EMAIL = "";
+  const calls: ProbeCall[] = [];
+  const fetch = gateFetch(calls, () => ({ status: 200 }));
+
+  const error = await captureHalt(() =>
+    runCheck(
+      {
+        plan: "worker",
+        adminEmailEnv: "U4_ADMIN_EMAIL",
+        allow: [],
+        bypass: [],
+        projectRoot: dir,
+        projectConfigPath,
+        registryPath,
+      },
+      {
+        createClient: () => { throw new Error("unexpected client creation"); },
+        fetch,
+      },
+    ),
+  );
+
+  expect(error.code).toBe("INVALID_CONFIG");
+  expect(calls).toHaveLength(0);
+});
+
