@@ -1186,7 +1186,9 @@ const shouldRestoreAfter = (error: DeployHalt): boolean =>
   || error.code === "EMDASH_BUILD_FAILED"
   || error.code === "SOURCE_COMMIT_FAILED"
   || error.code === "GITHUB_PUSH_FAILED"
-  || error.code === "REMOTE_COMMIT_MISMATCH";
+  || error.code === "REMOTE_COMMIT_MISMATCH"
+  || error.code === "BUILDS_TRIGGER_FAILED"
+  || error.code === "BUILD_POLL_FAILED";
 
 const restoreDeletedRecords = async (state: RollbackState): Promise<void> => {
   if (state.status !== "active") return;

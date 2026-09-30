@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { existsSync } from "fs";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 import {
@@ -449,6 +450,7 @@ test("emdash account resolve halts on empty sender and missing sender env key", 
   const empty = await captureHalt(() => resolveEmdashAccount(registryWith({ email_sender_domain_env: "FIXTURE_SENDER_EMPTY" }), projectConfig()));
   expect(empty.code).toBe("EMDASH_SENDER_DOMAIN_INVALID");
   expect(empty.context.env_var).toBe("FIXTURE_SENDER_EMPTY");
+  expect(empty.message).toContain(" (values documented in .claude/skills/dev-cf-workers-deploy/data/emdash-env.template)");
   const missing = await captureHalt(() => resolveEmdashAccount(registryWith(), projectConfig()));
   expect(missing.code).toBe("INVALID_CONFIG");
 });
@@ -546,6 +548,7 @@ test("emdash preflight halts EMDASH_SECRET_ENV_MISSING on an empty secret value"
   const halt = await captureHalt(() => runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot));
   expect(halt.code).toBe("EMDASH_SECRET_ENV_MISSING");
   expect(halt.context.env_var).toBe(SECRET_ENV);
+  expect(halt.message).toContain(" (values documented in .claude/skills/dev-cf-workers-deploy/data/emdash-env.template)");
 });
 
 test("emdash preflight halts WRANGLER_VERSION_MISMATCH on the wrong project-local version", async () => {
@@ -621,17 +624,57 @@ test("wrangler runner secretPut pipes the secret on stdin and redacts it from ou
   expect(runner.invocations[0].args).toEqual(["secret", "put", "GITHUB_CLIENT_SECRET"]);
 });
 
-test("wrangler runner exportToFile writes raw output and records the placeholder", async () => {
+test("wrangler runner exportToFile leaves the wrangler-written file intact and records the placeholder", async () => {
   const projectRoot = await copyFixtureTree("runner-export");
-  await installWranglerShim(projectRoot);
-  installSpawnStub([], () => ({ stdout: "id,title\n1,one\n", stderr: "exported 1 row" }));
+  const bin = path.join(projectRoot, "node_modules", ".bin", "wrangler");
+  await mkdir(path.dirname(bin), { recursive: true });
+  const exportSql = "CREATE TABLE pages(id TEXT PRIMARY KEY, title TEXT);\nINSERT INTO pages VALUES('p1','home');\n";
+  const shim = "#!/bin/sh\n"
+    + 'out=""\n'
+    + 'while [ $# -gt 0 ]; do\n'
+    + '  if [ "$1" = "--output" ]; then\n'
+    + '    shift\n'
+    + '    out=$1\n'
+    + '  fi\n'
+    + '  shift\n'
+    + 'done\n'
+    + '[ -z "$out" ] && exit 2\n'
+    + 'cat > "$out" <<\'SQL\'\n'
+    + exportSql
+    + "SQL\n"
+    + 'echo "https://console.cloudflare.test/d1/download/signed-url"\n';
+  await writeFile(bin, shim);
+  await chmod(bin, 0o755);
   const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
   const outputPath = path.join(projectRoot, "export.sql");
-  await runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--local", "--output", outputPath], outputPath);
-  expect(await readFile(outputPath, "utf8")).toBe("id,title\n1,one\n");
+  await runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--output", outputPath], outputPath);
+  expect(await readFile(outputPath, "utf8")).toBe(exportSql);
   expect(runner.invocations).toHaveLength(1);
   expect(runner.invocations[0].stdout).toBe("[d1 export output discarded]");
   expect(runner.invocations[0].stderr).toBe("[d1 export output discarded]");
+});
+
+test("wrangler runner exportToFile halts EMDASH_RESOURCE_CREATE_FAILED when no output file appears", async () => {
+  const projectRoot = await copyFixtureTree("runner-export-missing");
+  await installWranglerShim(projectRoot);
+  installSpawnStub([], () => ({ stdout: "export ran without writing the file\n" }));
+  const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
+  const outputPath = path.join(projectRoot, "export.sql");
+  const haltErr = await captureHalt(() => runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--output", outputPath], outputPath));
+  expect(haltErr.code).toBe("EMDASH_RESOURCE_CREATE_FAILED");
+  expect(existsSync(outputPath)).toBe(false);
+  expect(runner.invocations).toHaveLength(1);
+  expect(runner.invocations[0].stdout).toBe("[d1 export output discarded]");
+});
+
+test("wrangler runner exportToFile dry run records the placeholder without requiring an output file", async () => {
+  const projectRoot = await copyFixtureTree("runner-export-dry");
+  const runner = createWranglerRunner(REST_ACCOUNT, true, projectRoot);
+  const outputPath = path.join(projectRoot, "export.sql");
+  await runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--output", outputPath], outputPath);
+  expect(runner.invocations).toHaveLength(1);
+  expect(runner.invocations[0].stdout).toBe("[d1 export output discarded]");
+  expect(existsSync(outputPath)).toBe(false);
 });
 
 const restClient = (): CfRestClient => createCfRestClient(REST_ACCOUNT, false);
@@ -724,13 +767,53 @@ test("cf-rest account read methods hit their exact paths and map results", async
   expect(await client.listAccessServiceTokens()).toEqual([{ id: "token-1" }]);
   expect(await client.accountSubscriptions()).toEqual(await SUBSCRIPTIONS_FULL);
   expect(calls.map((call) => ({ method: call.method, url: call.url }))).toEqual([
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database?per_page=100&page=1" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces?per_page=100&page=1" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions?per_page=100&page=1" },
   ]);
+});
+
+test("cf-rest paginated lists return a target on a later page", async () => {
+  const pageOne = Array.from({ length: 100 }, (_, index) => ({ filler: index }));
+  const cases: Array<{
+    call: (client: CfRestClient) => Promise<Array<Record<string, unknown>>>;
+    base: string;
+    target: Record<string, unknown>;
+  }> = [
+    {
+      call: (client) => client.listD1Databases() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database",
+      target: { uuid: "d1-page-two", name: "emdash-fixture-emdash" },
+    },
+    {
+      call: (client) => client.listKvNamespaces() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces",
+      target: { id: "kv-page-two", title: "emdash-fixture-emdash-session" },
+    },
+    {
+      call: (client) => client.accountSubscriptions() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions",
+      target: { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+    },
+  ];
+  for (const entry of cases) {
+    const calls: FetchCall[] = [];
+    installFetchStub(calls, (call) => {
+      expect(call.url.startsWith(entry.base + "?")).toBe(true);
+      const params = new URL(call.url).searchParams;
+      expect(params.get("per_page")).toBe("100");
+      const page = Number(params.get("page"));
+      return page === 1 ? pageOne : page === 2 ? [entry.target] : [];
+    });
+    const result = await entry.call(restClient());
+    expect(calls).toHaveLength(2);
+    expect(calls.map((call) => new URL(call.url).searchParams.get("page"))).toEqual(["1", "2"]);
+    expect(result).toHaveLength(101);
+    expect(result[result.length - 1]).toEqual(entry.target);
+  }
 });
 
 test("cf-rest zoneByName GETs zones?name and returns null on an empty result", async () => {

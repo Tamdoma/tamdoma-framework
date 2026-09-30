@@ -145,6 +145,17 @@ export const createCfRestClient = (
     }
   };
 
+  const listPaginated = async <T>(listPath: string, phase: string, dryRunResult: T[]): Promise<T[]> => {
+    // Continue while a page arrives full (per_page=100), stop at the first short page, cap 50 pages.
+    const items: T[] = [];
+    for (let page = 1; page <= 50; page += 1) {
+      const response = await request<T[]>(accountBase, listPath + "?per_page=100&page=" + page, { method: "GET" }, phase, dryRunResult);
+      items.push(...response.result);
+      if (response.result.length < 100) return items;
+    }
+    return items;
+  };
+
   const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>> => {
     const envVarsPath = `/builds/triggers/${triggerUuid}/environment_variables`;
     await request<Record<string, never>>(
@@ -248,16 +259,10 @@ export const createCfRestClient = (
     },
 
     async listD1Databases(): Promise<Array<{ uuid: string; name: string }>> {
-      const response = await request<Array<{ uuid: string; name: string }>>(
-        accountBase,
-        "/d1/database",
-        { method: "GET" },
-        "validation/emdash-preflight",
-        [],
-      );
-      return response.result;
+      return listPaginated<{ uuid: string; name: string }>("/d1/database", "validation/emdash-preflight", []);
     },
 
+    // Single page: the R2 bucket list envelope does not expose per_page pagination here.
     async listR2Buckets(): Promise<Array<{ name: string }>> {
       const response = await request<{ buckets: Array<{ name: string }> }>(
         accountBase,
@@ -270,14 +275,7 @@ export const createCfRestClient = (
     },
 
     async listKvNamespaces(): Promise<Array<{ id: string; title: string }>> {
-      const response = await request<Array<{ id: string; title: string }>>(
-        accountBase,
-        "/storage/kv/namespaces",
-        { method: "GET" },
-        "validation/emdash-preflight",
-        [],
-      );
-      return response.result;
+      return listPaginated<{ id: string; title: string }>("/storage/kv/namespaces", "validation/emdash-preflight", []);
     },
 
     async listAccessApps(): Promise<Array<{ id: string }>> {
@@ -341,14 +339,7 @@ export const createCfRestClient = (
     },
 
     async accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>> {
-      const response = await request<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>(
-        accountBase,
-        "/subscriptions",
-        { method: "GET" },
-        "validation/emdash-preflight",
-        [],
-      );
-      return response.result;
+      return listPaginated<{ rate_plan: { id: string }; product: { name: string }; state: string }>("/subscriptions", "validation/emdash-preflight", []);
     },
 
     async triggerBuild(triggerUuid: string, branch: string): Promise<string> {

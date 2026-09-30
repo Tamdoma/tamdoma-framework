@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ResolvedCloudflareAccount, WranglerInvocation } from "./contracts";
 import { HaltCode, halt } from "./halt-codes";
@@ -53,7 +52,6 @@ export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun:
       new Response(proc.stderr).text(),
       proc.exited,
     ]);
-    if (exportOutputPath !== undefined) await writeFile(exportOutputPath, stdout);
     const invocation = {
       args,
       exit_code: exitCode,
@@ -135,6 +133,9 @@ export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun:
     },
     async exportToFile(args: string[], outputPath: string): Promise<void> {
       await run(args, "bring_up/d1-export", "EMDASH_RESOURCE_CREATE_FAILED", undefined, undefined, outputPath);
+      if (!dryRun && !existsSync(outputPath)) {
+        halt("EMDASH_RESOURCE_CREATE_FAILED", "wrangler export produced no output file", "bring_up/d1-export", { output_path: outputPath });
+      }
     },
   };
 };

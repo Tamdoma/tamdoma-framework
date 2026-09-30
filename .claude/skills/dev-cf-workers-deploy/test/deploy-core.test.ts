@@ -5185,6 +5185,66 @@ describe("emdash prep", () => {
     expect(config.worker.emdash?.resources).toBeUndefined();
     expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
   });
+
+  test("project schema rejects runtime emdash without worker.emdash", async () => {
+    const fixture = await createFixture("emdash-prep-schema-block");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(fixture.prepHandoffPath);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const { emdash: _dropped, ...workerWithoutEmdash } = config.worker;
+    expect(validateWithSchema(projectDeploySchema, { ...config, worker: workerWithoutEmdash })).toBe(false);
+  });
+
+  const installPrepVersionSpawnStub = async (): Promise<void> => {
+    const wranglerPin = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-emdash-version.txt"), "utf8")).trim();
+    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
+      const cmd = Array.isArray(input) ? input : input.cmd;
+      return {
+        stdout: streamFrom(cmd[0] === "bun" ? "0.0.0\n" : wranglerPin + "\n"),
+        stderr: streamFrom(""),
+        exited: Promise.resolve(0),
+      } as ReturnType<typeof Bun.spawn>;
+    }) as typeof Bun.spawn;
+  };
+
+  test("halts INVALID_CONFIG naming a missing emdash_placement and a missing emdash_alert_inbox", async () => {
+    for (const member of ["emdash_placement", "emdash_alert_inbox"]) {
+      const fixture = await createFixture("emdash-prep-missing-" + member);
+      await writeEmdashPrepHandoff(fixture);
+      await writeEmdashWorkerEntry(fixture.projectRoot);
+      const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+      delete handoff.inputs[member];
+      await writeJson(fixture.prepHandoffPath, handoff);
+      await installPrepVersionSpawnStub();
+
+      const error = await runPrep(fixture.prepHandoffPath).then(
+        () => { throw new Error("expected invalid config halt"); },
+        (reason) => reason as DeployHalt,
+      );
+      expect(error).toBeInstanceOf(DeployHalt);
+      expect(error).toMatchObject({ code: "INVALID_CONFIG", phase: "validation/preflight" });
+      expect(error.context.member).toBe(member);
+    }
+  });
+
+  test("halts INVALID_CONFIG when packageManager bun does not match the running bun", async () => {
+    const fixture = await createFixture("emdash-prep-bun-mismatch");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    const packageJson = JSON.parse(await readFile(path.join(fixture.projectRoot, "package.json"), "utf8")) as Record<string, unknown>;
+    await writeJson(path.join(fixture.projectRoot, "package.json"), { ...packageJson, packageManager: "bun@9.9.9" });
+    await installPrepVersionSpawnStub();
+
+    const error = await runPrep(fixture.prepHandoffPath).then(
+      () => { throw new Error("expected invalid config halt"); },
+      (reason) => reason as DeployHalt,
+    );
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error).toMatchObject({ code: "INVALID_CONFIG", phase: "validation/preflight" });
+    expect(error.context.declared_bun_version).toBe("9.9.9");
+    expect(error.context.running_bun_version).toBe("0.0.0");
+  });
 });
 
 describe("static parity", () => {
@@ -5465,4 +5525,82 @@ describe("emdash go-live", () => {
       expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
     });
   }
+
+  const emdashGoLiveGitFakes = (): NonNullable<Parameters<typeof runGoLive>[2]> => ({
+    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+    commitExactFiles: async () => "commit-sha-9",
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+  });
+
+  const emdashGoLiveOccupiedClient = (
+    occupiedRecord: DnsRecord,
+    deletedRecordIds: string[],
+    restoredRecords: DnsRecord[],
+    overrides: Partial<CfRestClient>,
+  ): CfRestClient => ({
+    ...emdashGoLiveClient(),
+    dnsRecords: async () => [occupiedRecord],
+    deleteDnsRecord: async (_zoneId, recordId) => {
+      deletedRecordIds.push(recordId);
+      return recordId;
+    },
+    createDnsRecord: async (_zoneId, record) => {
+      restoredRecords.push(record);
+      return record;
+    },
+    ...overrides,
+  });
+
+  const emdashOccupiedRecord: DnsRecord = {
+    id: "old-a",
+    name: "www.example.test",
+    type: "A",
+    content: "203.0.113.10",
+    proxied: true,
+    ttl: 300,
+  };
+
+  test("restores the deleted occupied record when the production build trigger fails", async () => {
+    const fixture = await createFixture("emdash-go-live-trigger-restore");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    const deletedRecordIds: string[] = [];
+    const restoredRecords: DnsRecord[] = [];
+    const client = emdashGoLiveOccupiedClient(emdashOccupiedRecord, deletedRecordIds, restoredRecords, {
+      triggerBuild: async () => {
+        throw new DeployHalt("BUILDS_TRIGGER_FAILED", "fixture trigger refusal", "validation/build-poll");
+      },
+    });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+      createCfRestClient: () => client,
+      ...emdashGoLiveGitFakes(),
+    })).rejects.toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+
+    expect(deletedRecordIds).toEqual(["old-a"]);
+    expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+  });
+
+  test("restores the deleted occupied record when the production build poll exhausts its budget", async () => {
+    const fixture = await createFixture("emdash-go-live-poll-restore");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.worker.build_poll_budget_seconds = 15;
+    await writeYaml(fixture.projectConfigPath, config);
+    const deletedRecordIds: string[] = [];
+    const restoredRecords: DnsRecord[] = [];
+    const client = emdashGoLiveOccupiedClient(emdashOccupiedRecord, deletedRecordIds, restoredRecords, {
+      buildStatus: async () => "pending",
+    });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+      createCfRestClient: () => client,
+      ...emdashGoLiveGitFakes(),
+    })).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
+
+    expect(deletedRecordIds).toEqual(["old-a"]);
+    expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+  });
 });

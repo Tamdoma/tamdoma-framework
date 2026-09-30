@@ -136,6 +136,8 @@ export const renderEmdashDrillConfig = (input: EmdashDrillInput): EmdashWrangler
 
 const DEFAULT_WORKER_SECRET_ENVS = ["EMDASH_OAUTH_GITHUB_CLIENT_ID", "EMDASH_OAUTH_GITHUB_CLIENT_SECRET"] as const;
 
+const EMDASH_ENV_DOC_HINT = " (values documented in .claude/skills/dev-cf-workers-deploy/data/emdash-env.template)";
+
 export const resolveEmdashAccount = (
   registry: DeployAccountsRegistry,
   config: ProjectDeployConfig,
@@ -146,7 +148,7 @@ export const resolveEmdashAccount = (
     ?? halt("INVALID_CONFIG", "account registry entry has no emdash.email_sender_domain_env", "validation/preflight", { account_label: config.account_label });
   const senderDomain = readSecret(senderDomainEnv);
   if (!senderDomain.ok) {
-    halt("EMDASH_SENDER_DOMAIN_INVALID", `${senderDomainEnv} must hold the agency sender domain`, "validation/emdash-preflight", { env_var: senderDomainEnv });
+    halt("EMDASH_SENDER_DOMAIN_INVALID", `${senderDomainEnv} must hold the agency sender domain${EMDASH_ENV_DOC_HINT}`, "validation/emdash-preflight", { env_var: senderDomainEnv });
   }
   return {
     senderDomain: senderDomain.value,
@@ -337,7 +339,7 @@ export const runEmdashPreflight = async (
   for (const envName of account.workerSecretEnvs) {
     const secret = readSecret(envName);
     if (!secret.ok) {
-      halt("EMDASH_SECRET_ENV_MISSING", `${envName} must be set for the worker secret`, phase, { env_var: envName });
+      halt("EMDASH_SECRET_ENV_MISSING", `${envName} must be set for the worker secret${EMDASH_ENV_DOC_HINT}`, phase, { env_var: envName });
     }
   }
 
