@@ -97,6 +97,7 @@ const planAppInputs = (plan: GatePlan, tokenId: string): AccessAppInput[] => {
     return [
       {
         name: `emdash-gate-worker-${plan.workerTag}`,
+        type: "self_hosted",
         destinations: [{ type: "worker", worker_id: plan.workerTag }],
         policies: gatePolicies(plan.adminEmail, tokenId),
         session_duration: SESSION_DURATION,
@@ -105,12 +106,14 @@ const planAppInputs = (plan: GatePlan, tokenId: string): AccessAppInput[] => {
   }
   const allows: AccessAppInput[] = plan.allowPaths.map((allowPath) => ({
     name: `emdash-gate-allow-${plan.host}${allowPath}`,
+    type: "self_hosted",
     destinations: [{ type: "public", uri: `${plan.host}${allowPath}` }],
     policies: gatePolicies(plan.adminEmail, tokenId),
     session_duration: SESSION_DURATION,
   }));
   const bypasses: AccessAppInput[] = plan.bypassPaths.map((bypassPath) => ({
     name: `emdash-gate-bypass-${plan.host}${bypassPath}`,
+    type: "self_hosted",
     destinations: [{ type: "public", uri: `${plan.host}${bypassPath}` }],
     policies: [{ name: "gate-bypass", decision: "bypass", include: [{ everyone: {} }] }],
     session_duration: SESSION_DURATION,

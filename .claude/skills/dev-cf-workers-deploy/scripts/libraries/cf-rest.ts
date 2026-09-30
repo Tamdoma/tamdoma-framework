@@ -63,7 +63,7 @@ export type AccessInlinePolicy =
   | { name: string; decision: "allow"; include: [{ email: { email: string } }] }
   | { name: string; decision: "non_identity"; include: [{ service_token: { token_id: string } }] }
   | { name: string; decision: "bypass"; include: [{ everyone: {} }] };
-export type AccessAppInput = { name: string; destinations: AccessDestination[]; policies: AccessInlinePolicy[]; session_duration: string };
+export type AccessAppInput = { name: string; type: "self_hosted"; destinations: AccessDestination[]; policies: AccessInlinePolicy[]; session_duration: string };
 export type AccessServiceTokenCreated = { id: string; client_id: string; client_secret: string };
 export type AccessAppReadback = { id: string; destinations: AccessDestination[]; policies: Array<{ decision: string }> };
 
@@ -515,11 +515,11 @@ export const createCfRestClient = (
     },
 
     async attachCustomDomain(config: ProjectDeployConfig, hostname: string): Promise<string> {
-      const response = await request<{ id?: string; status?: string }>(
+      const response = await request<{ id?: string; hostname?: string }>(
         accountBase,
         "/workers/domains",
         {
-          method: "POST",
+          method: "PUT",
           body: JSON.stringify({
             hostname,
             service: config.worker.name,
@@ -528,12 +528,12 @@ export const createCfRestClient = (
           }),
         },
         "connectors/custom-domain-attach",
-        { id: `dry-run-domain-${hostname}`, status: "active" },
+        { id: `dry-run-domain-${hostname}`, hostname },
       );
       const errors = JSON.stringify(response.errors ?? []);
       if (quotaExhausted(errors)) halt("CF_ACCOUNT_QUOTA_EXHAUSTED", redact(errors), "connectors/custom-domain-attach");
       if (!response.success) halt("CF_CUSTOM_DOMAIN_FAILED", redact(errors), "connectors/custom-domain-attach");
-      return response.result.status ?? halt("CF_CUSTOM_DOMAIN_FAILED", "Cloudflare response missing custom domain status", "connectors/custom-domain-attach", { hostname });
+      return response.result.hostname ?? halt("CF_CUSTOM_DOMAIN_FAILED", "Cloudflare response missing custom domain hostname", "connectors/custom-domain-attach", { hostname });
     },
 
     async createCanonicalRedirect(config: ProjectDeployConfig): Promise<string> {

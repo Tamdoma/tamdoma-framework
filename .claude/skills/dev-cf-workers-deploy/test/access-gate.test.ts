@@ -298,6 +298,7 @@ test("openGate worker plan creates the token then one worker app and records eac
   expect(calls.tokenInputs).toEqual([{ name: expect.stringContaining("emdash"), duration: "24h" }]);
   expect(calls.appInputs).toHaveLength(1);
   const input = calls.appInputs[0];
+  expect(input.type).toBe("self_hosted");
   expect(input.session_duration).toBe("24h");
   expect(input.destinations).toEqual([{ type: "worker", worker_id: "worker-tag-1" }]);
   expect(input.policies).toEqual([allowPolicy(ADMIN_EMAIL), tokenPolicy("token-1")]);
@@ -319,6 +320,7 @@ test("openGate paths plan creates one allow app per path plus one bypass app per
   const { record } = await openGate(client, PATHS_PLAN, recordFile);
 
   expect(calls.appInputs).toHaveLength(3);
+  expect(calls.appInputs[0].type).toBe("self_hosted");
   expect(calls.appInputs[0].destinations).toEqual([{ type: "public", uri: "www.emdash-fixture.test/_emdash/admin" }]);
   expect(calls.appInputs[0].policies).toEqual([allowPolicy(ADMIN_EMAIL), tokenPolicy("token-1")]);
   expect(calls.appInputs[1].destinations).toEqual([{ type: "public", uri: "www.emdash-fixture.test/_emdash/api" }]);

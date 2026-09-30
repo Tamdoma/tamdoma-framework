@@ -417,7 +417,8 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
       }), { status: 200 });
     }
     if (request.url.endsWith("/workers/domains")) {
-      return new Response(JSON.stringify({ success: true, result: { id: "domain-1", status: "active" } }), { status: 200 });
+      const hostname = (JSON.parse(String(init?.body)) as { hostname: string }).hostname;
+      return new Response(JSON.stringify({ success: true, result: { id: "domain-1", hostname } }), { status: 200 });
     }
     if (request.url.endsWith("/rulesets/phases/http_request_dynamic_redirect/entrypoint")) {
       return new Response(JSON.stringify({ success: true, result: { id: "redirect-1" } }), { status: 200 });
@@ -4087,8 +4088,63 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     ttl: 300,
   });
   await expect(client.setTriggerBuildEnvironment("trigger-1", "https://www.example.test")).resolves.toBeUndefined();
-  expect(status).toBe("active");
+  expect(status).toBe("www.example.test");
   expect(fetches).toBe(0);
+});
+
+test("REST attach custom domain uses the PUT workers/domains endpoint", async () => {
+  const requests: Array<{ method: string; url: string; body: string | null }> = [];
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+    requests.push({ method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) });
+    return new Response(JSON.stringify({ success: true, result: { id: "domain-1", hostname: "www.example.test", service: "fixture-site", environment: "production", zone_id: "zone-1" } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+
+  const status = await client.attachCustomDomain({
+    _schema_version: "4.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  }, "www.example.test");
+
+  expect(status).toBe("www.example.test");
+  expect(requests).toEqual([
+    {
+      method: "PUT",
+      url: "https://api.cloudflare.com/client/v4/accounts/account-1/workers/domains",
+      body: JSON.stringify({
+        hostname: "www.example.test",
+        service: "fixture-site",
+        environment: "production",
+        zone_id: "zone-1",
+      }),
+    },
+  ]);
 });
 
 test("REST production trigger build environment sends SITE as a non-secret variable", async () => {
