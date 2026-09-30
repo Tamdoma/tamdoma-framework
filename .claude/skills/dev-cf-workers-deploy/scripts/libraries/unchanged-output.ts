@@ -333,8 +333,9 @@ const cssUrlSpans = (text: string, base: number): TextSpan[] => {
   return spans;
 };
 
-// A string literal starting at i (single, double, or interpolation-free
-// template quote). Returns its content span or null.
+// A string literal starting at i (single, double, or backtick quote).
+// Returns its content span or null; interpolated templates are rejected by
+// the caller against the original text.
 const stringLiteralAt = (text: string, i: number): TextSpan | null => {
   const q = text[i];
   if (q !== '"' && q !== "'" && q !== "`") return null;
@@ -344,49 +345,130 @@ const stringLiteralAt = (text: string, i: number): TextSpan | null => {
       j += 2;
       continue;
     }
-    if (text[j] === q) {
-      const content = text.slice(i + 1, j);
-      if (q === "`" && content.includes("${")) return null;
-      return { start: i + 1, end: j };
-    }
+    if (text[j] === q) return { start: i + 1, end: j };
     if (text[j] === "\n") return null;
     j += 1;
   }
   return null;
 };
 
+// Returns a copy of script text the same length where string-literal bodies
+// and comments are blanked to spaces. Quotes are kept so literals still open
+// and close in the masked text at identical offsets; newlines are preserved
+// so line boundaries (and single-line strings) end where they do in the
+// original. Template ${} holes stay masked, so dynamic content cannot match
+// a pattern or a loaded-reference needle — masking only ever fails safe.
+// A "/" starts a comment only as "//" or "/*"; regex literals containing
+// those sequences over-mask, which also fails safe.
+const maskScriptText = (text: string): string => {
+  const chars = text.split("");
+  const blank = (ch: string): string => (ch === "\n" || ch === "\r" ? ch : " ");
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i += 1;
+      while (i < text.length) {
+        if (text[i] === "\\") {
+          chars[i] = " ";
+          if (i + 1 < text.length) chars[i + 1] = " ";
+          i += 2;
+          continue;
+        }
+        if (text[i] === ch) break;
+        if ((text[i] === "\n" || text[i] === "\r") && ch !== "`") break;
+        chars[i] = blank(text[i]);
+        i += 1;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && text[i + 1] === "/") {
+      chars[i] = " ";
+      if (i + 1 < text.length) chars[i + 1] = " ";
+      i += 2;
+      while (i < text.length && text[i] !== "\n" && text[i] !== "\r") {
+        chars[i] = " ";
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "/" && text[i + 1] === "*") {
+      chars[i] = " ";
+      if (i + 1 < text.length) chars[i + 1] = " ";
+      i += 2;
+      while (i < text.length) {
+        if (text[i] === "*" && text[i + 1] === "/") {
+          chars[i] = " ";
+          if (i + 1 < text.length) chars[i + 1] = " ";
+          i += 2;
+          break;
+        }
+        chars[i] = blank(text[i]);
+        i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+  return chars.join("");
+};
+
 // String-literal spans in resource-reference positions inside script text:
-// loader-call URL arguments, static import/export module specifiers, and .src
-// assignments. All other code and content stays literal.
-const SCRIPT_CALL_RE = /\b(?:fetch|require|open|sendBeacon|importScripts)\s*\(|(?:^|[^\w$])import\s*\(|new\s+(?:URL|WebSocket|EventSource|Worker|SharedWorker)\s*\(|\.src\s*=\s*/g;
+// every string-literal argument of a loader call, static import/export
+// module specifiers, and every literal in a .src assignment up to the
+// statement end. All other code and content stays literal. Patterns run on a
+// masked copy (strings and comments blanked, quotes kept, length preserved)
+// so literals extract from the original text at identical offsets.
+const SCRIPT_CALL_RE = /\b(?:fetch|require|open|sendBeacon|importScripts)\s*\(|(?:^|[^\w$])import\s*\(|new\s+(?:URL|WebSocket|EventSource|Worker|SharedWorker|Request)\s*\(|\.src\s*=\s*/g;
 // A module specifier is the literal directly after a bare `import` or after
 // the `from` closing an import/export clause; export initializers are content.
 const SCRIPT_MODULE_RE = /(?:^|[^\w$.])import\s*(?=["'])|\b(?:import|export)\b[^;"'`]*?\bfrom\s*(?=["'])/g;
-// XHR open(method, url): the URL is the argument after the method.
-const HTTP_METHOD_RE = /^(?:GET|HEAD|POST|PUT|DELETE|PATCH|OPTIONS|CONNECT|TRACE)$/i;
-
-const skipSpace = (text: string, k: number): number => {
-  let i = k;
-  while (i < text.length && isHtmlSpace(text[i])) i += 1;
-  return i;
-};
-
-const loaderUrlLiteral = (text: string, callee: string, argStart: number): TextSpan | null => {
-  const first = stringLiteralAt(text, skipSpace(text, argStart));
-  if (first === null || !callee.startsWith("open") || !HTTP_METHOD_RE.test(text.slice(first.start, first.end))) return first;
-  const comma = skipSpace(text, first.end + 1);
-  return text[comma] === "," ? stringLiteralAt(text, skipSpace(text, comma + 1)) : null;
-};
 
 const scriptRefSpans = (text: string, base: number): TextSpan[] => {
+  const masked = maskScriptText(text);
   const spans: TextSpan[] = [];
-  for (const m of text.matchAll(SCRIPT_CALL_RE)) {
-    const literal = loaderUrlLiteral(text, m[0], (m.index ?? 0) + m[0].length);
-    if (literal !== null) spans.push({ start: base + literal.start, end: base + literal.end });
+  // A literal at i in the masked text becomes a span; content comes from the
+  // original. Interpolated templates are dynamic, so they never match a
+  // concrete needle and are left literal as before.
+  const pushLiteral = (i: number): number => {
+    const lit = stringLiteralAt(masked, i);
+    if (lit === null) return i;
+    if (!(masked[i] === "`" && text.slice(lit.start, lit.end).includes("${"))) {
+      spans.push({ start: base + lit.start, end: base + lit.end });
+    }
+    return lit.end; // closing quote; the scan loop's +1 moves past it
+  };
+  for (const m of masked.matchAll(SCRIPT_CALL_RE)) {
+    const end = (m.index ?? 0) + m[0].length;
+    if (m[0].endsWith("(")) {
+      // Loader call: every string literal in the argument list is a span.
+      // Nested calls re-match the regex, which only widens spans; spans only
+      // substitute loaded-reference needles, so over-selection is harmless.
+      let depth = 0;
+      for (let i = end - 1; i < masked.length; i += 1) {
+        const ch = masked[i];
+        if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+        else if (ch === ")" || ch === "]" || ch === "}") {
+          depth -= 1;
+          if (depth <= 0) break;
+        } else if (ch === '"' || ch === "'" || ch === "`") {
+          i = pushLiteral(i);
+        }
+      }
+    } else {
+      // .src= assignment: every literal up to the statement end (; or
+      // newline) is a span. Semicolons and raw newlines inside literals are
+      // masked, so the statement end sits at real code structure.
+      for (let i = end; i < masked.length; i += 1) {
+        const ch = masked[i];
+        if (ch === ";" || ch === "\n" || ch === "\r") break;
+        if (ch === '"' || ch === "'" || ch === "`") i = pushLiteral(i);
+      }
+    }
   }
-  for (const m of text.matchAll(SCRIPT_MODULE_RE)) {
-    const literal = stringLiteralAt(text, (m.index ?? 0) + m[0].length);
-    if (literal !== null) spans.push({ start: base + literal.start, end: base + literal.end });
+  for (const m of masked.matchAll(SCRIPT_MODULE_RE)) {
+    pushLiteral((m.index ?? 0) + m[0].length);
   }
   return spans;
 };
