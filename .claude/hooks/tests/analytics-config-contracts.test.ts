@@ -40,12 +40,13 @@ function expectAssertionFailure(fn: () => void, message: string): void {
   expect(threw, message).toBe(true);
 }
 
-const ANALYTICS_BEARING_BLUEPRINTS = [
+const WEBSITE_ANALYTICS_BLUEPRINTS = [
   '.claude/workspaces/website/blueprints/local-business-website.md',
   '.claude/workspaces/website/blueprints/national-brand-website.md',
-  '.claude/workspaces/website/blueprints/ecommerce-website.md',
-  '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md'
+  '.claude/workspaces/website/blueprints/ecommerce-website.md'
 ];
+
+const LANDING_BLUEPRINT = '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md';
 
 // Preflight must stay non-mutating: it checks credentials and records the
 // apply/decline branch, but never resolves a workspace, runs the create
@@ -60,6 +61,7 @@ interface BlueprintPhase {
   name: string;
   inputs?: { mode?: string };
   route?: string;
+  checkpoint?: boolean;
 }
 
 function parseBlueprintPhases(relPath: string): BlueprintPhase[] {
@@ -76,12 +78,13 @@ function findPhase(phases: BlueprintPhase[], name: string): BlueprintPhase | und
 }
 
 function assertApplyDefaultWiring(): void {
-  for (const relPath of ANALYTICS_BEARING_BLUEPRINTS) {
+  for (const relPath of WEBSITE_ANALYTICS_BLUEPRINTS) {
     const phases = parseBlueprintPhases(relPath);
 
     const execute = findPhase(phases, 'analytics-apply-execute');
     expect(Boolean(execute), `${relPath} must define an analytics-apply-execute phase`).toBe(true);
     expect(Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply', `${relPath} analytics-apply-execute must set inputs.mode: apply so programmatic apply is the reachable default`).toBe(true);
+    expect(execute!.route, `${relPath} analytics-apply-execute must stay on the programmatic route`).toBe('execute');
 
     const preflight = findPhase(phases, 'analytics-apply-preflight');
     expect(Boolean(preflight), `${relPath} must define an analytics-apply-preflight phase`).toBe(true);
@@ -93,10 +96,15 @@ function assertApplyDefaultWiring(): void {
       expect(!preflightEntries.includes(target), `${relPath} analytics-apply-preflight must stay non-mutating: route must not resolve ${target}`).toBe(true);
     }
 
+    const verify = findPhase(phases, 'analytics-apply-verify');
+    expect(!verify, `${relPath} must not define analytics-apply-verify (landing-only offer-import exception)`).toBe(true);
+
     const plan = findPhase(phases, 'analytics-config');
     expect(Boolean(plan), `${relPath} must define an analytics-config phase`).toBe(true);
     expect(!plan!.inputs || plan!.inputs.mode !== 'apply', `${relPath} analytics-config must remain plan-only (no inputs.mode: apply)`).toBe(true);
   }
+
+  assertLandingOfferImportWiring();
 
   // Negative case: the wiring predicate must reject an unwired execute phase.
   expectAssertionFailure(() => {
@@ -104,6 +112,94 @@ function assertApplyDefaultWiring(): void {
     const execute = findPhase(unwired, 'analytics-apply-execute');
     expect(Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply', 'unwired execute phase').toBe(true);
   }, 'wiring assertion must reject an analytics-apply-execute phase lacking inputs.mode: apply');
+  // Negative case: the landing exception must reject the legacy programmatic route.
+  expectAssertionFailure(() => {
+    const legacy: BlueprintPhase[] = [{ name: 'analytics-apply-preflight', route: 'preflight' }];
+    const preflight = findPhase(legacy, 'analytics-apply-preflight');
+    expect(preflight!.route, 'legacy landing preflight route').toBe('offer-import-preflight');
+  }, 'landing exception must reject analytics-apply-preflight still on route preflight');
+}
+
+function assertLandingOfferImportWiring(): void {
+  const relPath = LANDING_BLUEPRINT;
+  const phases = parseBlueprintPhases(relPath);
+  const phaseIndex = (name: string): number => phases.findIndex((phase) => phase?.name === name);
+
+  const preflight = findPhase(phases, 'analytics-apply-preflight');
+  expect(Boolean(preflight), `${relPath} must define an analytics-apply-preflight phase`).toBe(true);
+  expect(Boolean(preflight!.inputs) && preflight!.inputs!.mode === 'apply', `${relPath} analytics-apply-preflight must set inputs.mode: apply`).toBe(true);
+  expect(preflight!.route, `${relPath} analytics-apply-preflight must use the offer-import route`).toBe('offer-import-preflight');
+  expect(preflight!.checkpoint, `${relPath} analytics-apply-preflight must pause for the before-export checkpoint`).toBe(true);
+  const offerPreflightEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'offer-import-preflight' }).entries;
+  expect(offerPreflightEntries.length > 0, 'offer-import-preflight route must resolve to a bounded entry list').toBe(true);
+  for (const target of FORBIDDEN_PREFLIGHT_TARGETS) {
+    expect(!offerPreflightEntries.includes(target), `${relPath} analytics-apply-preflight must stay non-mutating: route must not resolve ${target}`).toBe(true);
+  }
+
+  const execute = findPhase(phases, 'analytics-apply-execute');
+  expect(Boolean(execute), `${relPath} must define an analytics-apply-execute phase`).toBe(true);
+  expect(Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply', `${relPath} analytics-apply-execute must set inputs.mode: apply`).toBe(true);
+  expect(execute!.route, `${relPath} analytics-apply-execute must use the offer-import route`).toBe('offer-import');
+  expect(execute!.checkpoint, `${relPath} analytics-apply-execute must pause for the import checkpoint`).toBe(true);
+  const offerImportEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'offer-import' }).entries;
+  expect(offerImportEntries.length > 0, 'offer-import route must resolve to a bounded entry list').toBe(true);
+
+  const verify = findPhase(phases, 'analytics-apply-verify');
+  expect(Boolean(verify), `${relPath} must define an analytics-apply-verify phase`).toBe(true);
+  expect(Boolean(verify!.inputs) && verify!.inputs!.mode === 'apply', `${relPath} analytics-apply-verify must set inputs.mode: apply`).toBe(true);
+  expect(verify!.route, `${relPath} analytics-apply-verify must use the offer-import-verify route`).toBe('offer-import-verify');
+  expect(verify!.checkpoint, `${relPath} analytics-apply-verify must not add an operator checkpoint`).toBe(false);
+  const offerVerifyEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'offer-import-verify' }).entries;
+  expect(offerVerifyEntries.length > 0, 'offer-import-verify route must resolve to a bounded entry list').toBe(true);
+
+  const golive = phaseIndex('deployment-go-live');
+  expect(golive > 0, `${relPath} must define deployment-go-live`).toBe(true);
+  expect(phaseIndex('analytics-apply-preflight') < phaseIndex('analytics-apply-execute'), 'landing preflight must precede execute').toBe(true);
+  expect(phaseIndex('analytics-apply-execute') < phaseIndex('analytics-apply-verify'), 'landing execute must precede verify').toBe(true);
+  expect(phaseIndex('analytics-apply-verify') < golive, 'landing analytics-apply-verify must run before deployment-go-live').toBe(true);
+
+  const blueprint = readText(relPath);
+  expect(!blueprint.includes('AAO-LAND-001'), 'landing blueprint must replace the AAO-LAND-001 gate row').toBe(true);
+  expect(!blueprint.includes('landing-analytics-apply-output'), 'landing blueprint must replace the landing-analytics-apply-output gate row').toBe(true);
+  expect(blueprint.includes('landing-offer-import-verify'), 'landing blueprint must define the landing-offer-import-verify gate row').toBe(true);
+  expect(blueprint.includes('OIV-LAND-001'), 'landing blueprint must carry failure code OIV-LAND-001').toBe(true);
+  expect(blueprint.includes('offer-import-verify'), 'landing blueprint must reference the offer-import-verify gate').toBe(true);
+  expect(blueprint.includes('verify-offer-import.js'), 'landing blueprint gate row must cite verify-offer-import.js').toBe(true);
+  const gateRow = blueprint.split('\n').find((line) => line.includes('landing-offer-import-verify')) ?? '';
+  expect(gateRow.includes('analytics-apply-verify'), 'offer-import-verify gate row must be produced by analytics-apply-verify').toBe(true);
+  expect(gateRow.includes('deployment-go-live'), 'offer-import-verify gate row must target deployment-go-live').toBe(true);
+  expect(blueprint.includes('landing-analytics-execute-verify-handoff'), 'landing blueprint must define the execute-verify handoff row').toBe(true);
+  expect(blueprint.includes('landing-analytics-verify-golive-handoff'), 'landing blueprint must define the verify-golive handoff row').toBe(true);
+  expect(blueprint.includes('`analytics-apply-verify`'), 'landing blueprint diagram table must list analytics-apply-verify').toBe(true);
+}
+
+function assertImplementationGuideOfferGate(): void {
+  const templatePath = '.claude/skills/arch-create-analytics-config/kit/templates/implementation-guide.md.j2';
+  const template = readText(templatePath);
+  const sectionStart = template.indexOf('## Loading gtm-container-import.json');
+  expect(sectionStart >= 0, `${templatePath} must keep the Loading gtm-container-import.json section`).toBe(true);
+  const nextSection = template.indexOf('## Consent Mode Setup', sectionStart);
+  const section = nextSection >= 0 ? template.slice(sectionStart, nextSection) : template.slice(sectionStart);
+  expect(section.includes('{offer_slug}'), 'guide template section must use the {offer_slug} placeholder in the gate lines').toBe(true);
+  const slug = 'summer-offer';
+  const rendered = section.split('{offer_slug}').join(slug).split('{deliverable_dir}').join(`/tmp/${slug}`);
+  const lines = rendered.split('\n');
+  const lineWith = (needle: string): string => lines.find((line) => line.includes(needle)) ?? '';
+  const exportLine = lineWith('exports the container first');
+  expect(exportLine.length > 0, 'guide gate must keep the export-first line').toBe(true);
+  expect(exportLine.includes(slug), 'export-first gate line must carry the offer slug').toBe(true);
+  expect(exportLine.includes('gtm-export-before.json'), 'export-first gate line must name gtm-export-before.json').toBe(true);
+  const previewLine = lineWith('no Deleted rows');
+  expect(previewLine.length > 0, 'guide gate must keep the no-Deleted-rows line').toBe(true);
+  expect(previewLine.includes(slug), 'no-Deleted-rows gate line must carry the offer slug').toBe(true);
+  expect(previewLine.includes(` - ${slug}`), 'overwrite rule must scope to ` - <slug>`').toBe(true);
+  const screenshotLine = lineWith('gtm-import-preview.png');
+  expect(screenshotLine.length > 0, 'guide gate must keep the preview-screenshot line').toBe(true);
+  expect(screenshotLine.includes(slug), 'preview-screenshot gate line must carry the offer slug').toBe(true);
+  const afterLine = lineWith('gtm-export-after.json');
+  expect(afterLine.length > 0, 'guide gate must keep the after-export line').toBe(true);
+  expect(afterLine.includes(slug), 'after-export gate line must carry the offer slug').toBe(true);
+  expect(afterLine.toLowerCase().includes('publish'), 'after-export gate line must require publish').toBe(true);
 }
 
 function assertClarityConsentContract(): void {
@@ -122,6 +218,53 @@ function assertClarityConsentContract(): void {
   expect(!hasRequiredClarityConsent({ consentStatus: 'notSet', consentType: ['analytics_storage'] }), 'Clarity consent assertion must reject a weakened consent status').toBe(true);
   expect(!hasRequiredClarityConsent({ consentStatus: 'required', consentType: [] }), 'Clarity consent assertion must reject a missing analytics_storage requirement').toBe(true);
   assertConditionalImportCleanup();
+}
+
+function assertOfferImportWiringDocs(): void {
+  const preflightPath = '.claude/skills/arch-create-analytics-config/subroutines/apply/offer-import-preflight.md';
+  const preflight = readText(preflightPath);
+  expect(preflight.includes('serialize-gtm-import.js'), 'preflight must run serialize-gtm-import.js').toBe(true);
+  expect(preflight.includes('--desired-state'), 'preflight serializer must pass --desired-state').toBe(true);
+  expect(preflight.includes('--output'), 'preflight serializer must pass --output').toBe(true);
+  expect(preflight.includes('--offer-slug'), 'preflight serializer must pass --offer-slug').toBe(true);
+  expect(preflight.includes('--before-export'), 'preflight serializer must pass --before-export').toBe(true);
+  expect(preflight.includes('import_path'), 'preflight must define import_path output').toBe(true);
+  expect(preflight.includes('prepare-offer-import.js'), 'preflight must run prepare-offer-import.js').toBe(true);
+  expect(preflight.includes('--deliverable-dir'), 'preflight prepare must pass --deliverable-dir').toBe(true);
+  expect(preflight.includes('--integrations'), 'preflight prepare must pass --integrations').toBe(true);
+  expect(preflight.includes('plan_backup_path'), 'preflight must define plan_backup_path output').toBe(true);
+  expect(!preflight.includes('already holds gtm-container-import.json'), 'preflight must drop the already-holds import precondition').toBe(true);
+  const verifyPath = '.claude/skills/arch-create-analytics-config/subroutines/apply/offer-import-verify.md';
+  const verifyDoc = readText(verifyPath);
+  expect(verifyDoc.includes('verify-offer-tracking.ts'), 'verify must run verify-offer-tracking.ts').toBe(true);
+  expect(verifyDoc.includes('--base-url'), 'verify tracker must pass --base-url').toBe(true);
+  expect(verifyDoc.includes('--offers-yaml'), 'verify tracker must pass --offers-yaml').toBe(true);
+  expect(verifyDoc.includes('--desired-state-dir'), 'verify tracker must pass --desired-state-dir').toBe(true);
+  expect(verifyDoc.includes('--analytics-config'), 'verify tracker must pass --analytics-config').toBe(true);
+  expect(verifyDoc.includes('--out'), 'verify tracker must pass --out').toBe(true);
+  expect(verifyDoc.includes('tracking_path'), 'verify must define tracking_path output').toBe(true);
+  expect(verifyDoc.includes('offer-tracking.json'), 'verify must name offer-tracking.json').toBe(true);
+  const blueprint = readText(LANDING_BLUEPRINT);
+  const phase6aStart = blueprint.indexOf('#### Phase 6a');
+  const phase6bStart = blueprint.indexOf('#### Phase 6b', phase6aStart);
+  expect(phase6aStart >= 0 && phase6bStart > phase6aStart, 'landing blueprint must define Phase 6a before 6b').toBe(true);
+  const phase6a = blueprint.slice(phase6aStart, phase6bStart);
+  expect(phase6a.includes('serialize-gtm-import.js'), 'blueprint Phase 6a must reference the serializer run').toBe(true);
+  expect(phase6a.includes('--offer-slug'), 'blueprint Phase 6a must carry --offer-slug').toBe(true);
+  expect(phase6a.includes('--before-export'), 'blueprint Phase 6a must carry --before-export').toBe(true);
+  expect(phase6a.includes('gtm-container-import.json'), 'blueprint Phase 6a must list the import output').toBe(true);
+  expect(phase6a.includes('prepare-offer-import.js'), 'blueprint Phase 6a must reference the prepare run').toBe(true);
+  expect(phase6a.includes('gtm-desired-state.plan.json'), 'blueprint Phase 6a must list the plan backup output').toBe(true);
+  const phase6cStart = blueprint.indexOf('#### Phase 6c');
+  expect(phase6cStart >= 0, 'landing blueprint must define Phase 6c').toBe(true);
+  const phase6c = blueprint.slice(phase6cStart);
+  expect(phase6c.includes('verify-offer-tracking.ts'), 'blueprint Phase 6c must reference the tracking run').toBe(true);
+  expect(phase6c.includes('offer-tracking.json'), 'blueprint Phase 6c must list offer-tracking.json').toBe(true);
+  expect(phase6c.includes('offer-tracking/'), 'blueprint Phase 6c must list the offer-tracking outputs').toBe(true);
+  const skill = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
+  expect(skill.includes('import_path'), 'SKILL.md preflight row must gain import_path').toBe(true);
+  expect(skill.includes('plan_backup_path'), 'SKILL.md preflight row must gain plan_backup_path').toBe(true);
+  expect(skill.includes('tracking_path'), 'SKILL.md verify row must gain tracking_path').toBe(true);
 }
 
 function assertConditionalImportCleanup(): void {
@@ -205,6 +348,8 @@ function run(): void {
   expect(ecommerceProps.transaction_id_variable, 'goals-schema.yaml must define ecommerce.transaction_id_variable').toBeTruthy();
 
   assertApplyDefaultWiring();
+  assertImplementationGuideOfferGate();
+  assertOfferImportWiringDocs();
 
   console.log('Analytics config contract tests passed.');
 }

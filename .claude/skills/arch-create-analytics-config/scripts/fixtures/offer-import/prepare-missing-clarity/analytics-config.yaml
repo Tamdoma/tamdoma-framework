@@ -1,0 +1,6 @@
+container:
+  type: gtm
+
+analytics:
+  clarity:
+    enabled: true

@@ -150,6 +150,10 @@ function hasCmpBridge(htmlFiles) {
   );
 }
 
+function hasConsentAcceptMarker(htmlFiles) {
+  return htmlFiles.some(({ content }) => content.includes('data-consent-accept'));
+}
+
 function hasSimpleBannerAcceptWiring(htmlFiles) {
   return hasListenerBlock(
     htmlFiles,
@@ -247,6 +251,9 @@ function verifyConsentLifecycle(projectPath, analyticsConfigPath) {
     if (!hasSimpleBannerAcceptWiring(htmlFiles)) {
       findings.push('CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring');
     }
+    if (!hasConsentAcceptMarker(htmlFiles)) {
+      findings.push('CONSENT_ACCEPT_MARKER_MISSING: simple_banner accept control must carry data-consent-accept');
+    }
   }
 
   if (mode === 'external_cmp') {
@@ -289,6 +296,7 @@ function runFixture(name, expected) {
 function selfTest() {
   const cases = [
     ['simple_banner-denied-pass', 0],
+    ['simple_banner-missing-marker-fail', 1],
     ['simple_banner-denied-fail', 1],
     ['simple_banner-cosmetic-marker-fail', 1],
     ['simple_banner-reject-only-fail', 1],

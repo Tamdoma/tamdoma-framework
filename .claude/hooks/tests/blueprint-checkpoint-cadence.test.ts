@@ -11,7 +11,9 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'lens-client-review',
     'mockups-refine',
     'pre-deploy-validation',
-    'deployment-prep'
+    'deployment-prep',
+    'analytics-apply-preflight',
+    'analytics-apply-execute'
   ],
   'pitch/client-pitch-presentation': ['outline', 'composition', 'render', 'assemble'],
   'seo/backlink-portfolio-audit': ['backlink-preflight', 'backlink-review'],

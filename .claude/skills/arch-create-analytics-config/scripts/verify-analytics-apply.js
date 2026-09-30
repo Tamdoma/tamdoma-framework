@@ -11,12 +11,15 @@
  * Pass conditions:
  * - decision "declined": the operator chose to ship un-configured; outputs.json
  *   is legitimately absent, so the gate passes.
+ * - decision "offer-import": the operator imports via the console; outputs.json
+ *   is legitimately absent, so the gate passes (fidelity is proven by
+ *   offer-import-verify instead).
  * - decision "apply-elected": outputs.json must exist with a real published
  *   version and non-empty created variables/triggers/tags.
  *
  * Fail conditions:
  * - branch artifact missing (preflight never recorded a decision)
- * - decision is neither "apply-elected" nor "declined"
+ * - decision is neither "apply-elected", "declined", nor "offer-import"
  * - apply elected but outputs.json missing, unpublished, or empty
  */
 
@@ -75,8 +78,13 @@ function verifyApplyOutput(deliverableDir) {
     return 0;
   }
 
+  if (decision === 'offer-import') {
+    console.log('analytics-apply-output: ok (offer-import — covered by offer-import-verify)');
+    return 0;
+  }
+
   if (decision !== 'apply-elected') {
-    console.error(`ANALYTICS_APPLY_BRANCH_INVALID: ${branchPath}: decision must be "apply-elected" or "declined", got ${JSON.stringify(decision)}`);
+    console.error(`ANALYTICS_APPLY_BRANCH_INVALID: ${branchPath}: decision must be "apply-elected", "declined", or "offer-import", got ${JSON.stringify(decision)}`);
     return 1;
   }
 
@@ -129,6 +137,7 @@ function selfTest() {
     ['empty-fail', 1],
     ['plan-only-pass', 0],
     ['declined-pass', 0],
+    ['offer-import-pass', 0],
     ['existing-incomplete-pass', 0]
   ];
 

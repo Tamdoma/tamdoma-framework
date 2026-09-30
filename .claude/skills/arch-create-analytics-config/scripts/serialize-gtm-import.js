@@ -16,7 +16,11 @@ const {
   importRequirementsOf,
   referencedVariableNames,
   normalizeResourceEnums,
-  builtinVariableEntries
+  builtinVariableEntries,
+  SHARED_RESOURCE_NAMES,
+  OFFER_NAME_SUFFIX,
+  offerPathRegex,
+  isOfferResource
 } = require('./gtm-import-rules.js');
 
 const RESOURCE_ID_KEYS = {
@@ -33,13 +37,19 @@ class GtmImportSerializationError extends Error {
 }
 
 function parseArgs(args) {
-  const parsed = { desiredStatePath: null, outputPath: null };
+  const parsed = { desiredStatePath: null, outputPath: null, offerSlug: null, beforeExportPath: null };
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === '--desired-state') {
       parsed.desiredStatePath = args[index + 1] || '';
       index += 1;
     } else if (args[index] === '--output') {
       parsed.outputPath = args[index + 1] || '';
+      index += 1;
+    } else if (args[index] === '--offer-slug') {
+      parsed.offerSlug = args[index + 1] || '';
+      index += 1;
+    } else if (args[index] === '--before-export') {
+      parsed.beforeExportPath = args[index + 1] || '';
       index += 1;
     }
   }
@@ -73,7 +83,7 @@ function compareResourceNames(left, right) {
   return 0;
 }
 
-function sortedResources(kind, resources) {
+function sortedResources(kind, resources, idStart) {
   rejectDuplicateNames(kind, resources);
   const idKey = RESOURCE_ID_KEYS[kind];
   return [...resources]
@@ -87,7 +97,8 @@ function sortedResources(kind, resources) {
         if (error instanceof GtmImportSerializationError) throw error;
         throw new GtmImportSerializationError('UNSUPPORTED_ENUM_VALUE', error.message);
       }
-      return Object.assign({}, normalized, { [idKey]: String(index + 1) });
+      const start = idStart === undefined || idStart === null ? 1 : idStart;
+      return Object.assign({}, normalized, { [idKey]: String(start + index) });
     });
 }
 
@@ -211,7 +222,249 @@ function builtinNamesFromReferences(resources, variables) {
   return [...candidates].sort();
 }
 
-function buildGtmImport(desiredState, desiredStatePath) {
+const VOLATILE_COMPARE_KEYS = new Set([
+  'tagId',
+  'triggerId',
+  'variableId',
+  'fingerprint',
+  'path',
+  'tagManagerUrl',
+  'parentFolderId',
+  'accountId',
+  'containerId',
+  'containerVersionId'
+]);
+
+const OFFER_CONDITION_LISTS = ['filter', 'customEventFilter', 'autoEventFilter'];
+
+function isSharedOfferName(name) {
+  return SHARED_RESOURCE_NAMES.includes(name);
+}
+
+function isClarityOfferName(name) {
+  return name === CLARITY_TAG_NAME || name === CLARITY_VARIABLE_NAME;
+}
+
+function isExemptFromOfferName(name) {
+  return isSharedOfferName(name) || isClarityOfferName(name);
+}
+
+function validateOfferNames(tags, triggers, variables, slug) {
+  const suffix = OFFER_NAME_SUFFIX(slug);
+  const kinds = [
+    ['tag', tags],
+    ['trigger', triggers],
+    ['variable', variables]
+  ];
+  for (const entry of kinds) {
+    const kind = entry[0];
+    const resources = entry[1];
+    for (const resource of resources) {
+      if (isExemptFromOfferName(resource.name)) continue;
+      if (typeof resource.name !== 'string' || !resource.name.endsWith(suffix)) {
+        throw new GtmImportSerializationError(
+          'OFFER_NAME_MISSING',
+          kind + ' ' + JSON.stringify(resource.name) + ' must end with ' + JSON.stringify(suffix)
+        );
+      }
+    }
+  }
+}
+
+function hasOfferPathCondition(trigger, slug) {
+  const expected = offerPathRegex(slug).source.replace(/\\\//g, '/');
+  for (const list of OFFER_CONDITION_LISTS) {
+    const conditions = Array.isArray(trigger[list]) ? trigger[list] : [];
+    for (const condition of conditions) {
+      if (!condition || (condition.type !== 'matchRegex' && condition.type !== 'MATCH_REGEX')) continue;
+      const params = Array.isArray(condition.parameter) ? condition.parameter : [];
+      const arg0 = params.find((entry) => entry && entry.key === 'arg0');
+      const arg1 = params.find((entry) => entry && entry.key === 'arg1');
+      if (arg0 && arg0.value === '{{Page Path}}' && arg1 && arg1.value === expected) return true;
+    }
+  }
+  return false;
+}
+
+function validateOfferTriggerPaths(triggers, slug) {
+  for (const trigger of triggers) {
+    if (!isOfferResource(trigger, slug)) continue;
+    if (!hasOfferPathCondition(trigger, slug)) {
+      const expected = offerPathRegex(slug).source.replace(/\\\//g, '/');
+      throw new GtmImportSerializationError(
+        'OFFER_PATH_MISSING',
+        'trigger ' + JSON.stringify(trigger.name) + ' must carry a {{Page Path}} matches-regex condition ' + JSON.stringify(expected)
+      );
+    }
+  }
+}
+
+function stripVolatileKeys(value) {
+  if (Array.isArray(value)) return value.map(stripVolatileKeys);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter((entry) => !VOLATILE_COMPARE_KEYS.has(entry[0]))
+    .map((entry) => [entry[0], stripVolatileKeys(entry[1])]));
+}
+
+function stableSortKeys(value) {
+  if (Array.isArray(value)) return value.map(stableSortKeys);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stableSortKeys(value[key])]));
+}
+
+function resolveDesiredTagTriggers(tag, desiredRefToName) {
+  if (!Array.isArray(tag.firingTriggerId)) return tag;
+  return Object.assign({}, tag, {
+    firingTriggerId: tag.firingTriggerId.map((ref) => {
+      const match = /^__TRIGGER_REF__(.+)__$/.exec(ref);
+      if (!match) return ref;
+      return desiredRefToName.get(match[1]) || ref;
+    })
+  });
+}
+
+function resolveBeforeTagTriggers(tag, beforeIdToName) {
+  if (!Array.isArray(tag.firingTriggerId)) return tag;
+  return Object.assign({}, tag, {
+    firingTriggerId: tag.firingTriggerId.map((id) => beforeIdToName.get(id) || id)
+  });
+}
+
+function normalizedDesiredForCompare(kind, resource, desiredRefToName) {
+  const stripped = stripVolatileKeys(stripInternalFields(resource));
+  let normalized;
+  try {
+    normalized = normalizeResourceEnums(kind, stripped);
+  } catch (error) {
+    if (error instanceof GtmImportSerializationError) throw error;
+    throw new GtmImportSerializationError('UNSUPPORTED_ENUM_VALUE', error.message);
+  }
+  const resolved = kind === 'tag' ? resolveDesiredTagTriggers(normalized, desiredRefToName) : normalized;
+  return JSON.stringify(stableSortKeys(resolved));
+}
+
+function normalizedBeforeForCompare(kind, resource, beforeIdToName) {
+  const stripped = stripVolatileKeys(stripInternalFields(resource));
+  const resolved = kind === 'tag' ? resolveBeforeTagTriggers(stripped, beforeIdToName) : stripped;
+  return JSON.stringify(stableSortKeys(resolved));
+}
+
+function maxBeforeId(resources, idKey) {
+  let max = 0;
+  for (const resource of resources) {
+    const parsed = parseInt(resource[idKey], 10);
+    if (!Number.isNaN(parsed) && parsed > max) max = parsed;
+  }
+  return max;
+}
+
+function beforeOfferMaps(beforeExport) {
+  const containerVersion = (beforeExport && beforeExport.containerVersion) || {};
+  const tags = Array.isArray(containerVersion.tag) ? containerVersion.tag : [];
+  const triggers = Array.isArray(containerVersion.trigger) ? containerVersion.trigger : [];
+  const variables = Array.isArray(containerVersion.variable) ? containerVersion.variable : [];
+  const builtIn = Array.isArray(containerVersion.builtInVariable) ? containerVersion.builtInVariable : [];
+  return {
+    tags: tags,
+    triggers: triggers,
+    variables: variables,
+    builtIn: builtIn,
+    tagsByName: new Map(tags.map((r) => [r.name, r])),
+    triggersByName: new Map(triggers.map((r) => [r.name, r])),
+    variablesByName: new Map(variables.map((r) => [r.name, r])),
+    triggerIdToName: new Map(triggers.map((r) => [r.triggerId, r.name])),
+    builtInNames: new Set(builtIn.map((r) => r.name))
+  };
+}
+
+function partitionOfferResources(kind, desiredResources, beforeByName, desiredRefToName, beforeIdToName) {
+  const emit = [];
+  const retained = [];
+  for (const resource of desiredResources) {
+    if (!isExemptFromOfferName(resource.name)) {
+      emit.push(resource);
+      continue;
+    }
+    const before = beforeByName.get(resource.name);
+    if (!before) {
+      emit.push(resource);
+      continue;
+    }
+    const desiredJson = normalizedDesiredForCompare(kind, resource, desiredRefToName);
+    const beforeJson = normalizedBeforeForCompare(kind, before, beforeIdToName);
+    if (desiredJson === beforeJson) {
+      retained.push(before);
+    } else {
+      throw new GtmImportSerializationError(
+        'SHARED_BASE_DRIFT',
+        kind + ' ' + JSON.stringify(resource.name) + ' differs from the before-export'
+      );
+    }
+  }
+  return { emit: emit, retained: retained };
+}
+
+function triggerIdsForOffer(desiredTriggers, importTriggers, beforeTriggersByName) {
+  const emittedByName = new Map(importTriggers.map((t) => [t.name, t.triggerId]));
+  return new Map(desiredTriggers.map((trigger) => {
+    if (emittedByName.has(trigger.name)) return [trigger._trigger_ref, emittedByName.get(trigger.name)];
+    const before = beforeTriggersByName.get(trigger.name);
+    return [trigger._trigger_ref, before ? before.triggerId : undefined];
+  }));
+}
+
+function buildOfferImport(desiredState, desiredStatePath, offer) {
+  const slug = offer.slug;
+  const beforeExport = offer.beforeExport;
+  const requirements = requiredImportValues(desiredState, desiredStatePath);
+  const desiredTags = requirements.clarity_enabled
+    ? desiredState.tags
+    : desiredState.tags.filter((tag) => tag.name !== CLARITY_TAG_NAME);
+  const desiredVariablesBase = requirements.clarity_enabled
+    ? desiredState.variables.concat([clarityVariable(requirements.clarity_project_id)])
+    : desiredState.variables.filter((variable) => variable.name !== CLARITY_VARIABLE_NAME);
+  validateOfferNames(desiredTags, desiredState.triggers, desiredVariablesBase, slug);
+  validateOfferTriggerPaths(desiredState.triggers, slug);
+  const before = beforeOfferMaps(beforeExport);
+  const desiredRefToName = new Map(desiredState.triggers.map((t) => [t._trigger_ref, t.name]));
+  const triggerPart = partitionOfferResources('trigger', desiredState.triggers, before.triggersByName, desiredRefToName, before.triggerIdToName);
+  const tagPart = partitionOfferResources('tag', desiredTags, before.tagsByName, desiredRefToName, before.triggerIdToName);
+  const variablePart = partitionOfferResources('variable', desiredVariablesBase, before.variablesByName, desiredRefToName, before.triggerIdToName);
+  const triggerStart = maxBeforeId(before.triggers, 'triggerId') + 1;
+  const tagStart = maxBeforeId(before.tags, 'tagId') + 1;
+  const variableStart = maxBeforeId(before.variables, 'variableId') + 1;
+  const importTriggers = sortedResources('trigger', triggerPart.emit, triggerStart);
+  const triggerIds = triggerIdsForOffer(desiredState.triggers, importTriggers, before.triggersByName);
+  const transformedTags = tagPart.emit.map((tag) => transformTag(tag, triggerIds, desiredState.measurement_id));
+  const importTags = sortedResources('tag', transformedTags, tagStart);
+  const importVariables = sortedResources('variable', variablePart.emit, variableStart);
+  const emittedResources = importTriggers.concat(importTags, importVariables);
+  const combinedVariables = importVariables.concat(variablePart.retained);
+  const builtinNames = builtinNamesFromReferences(emittedResources, combinedVariables);
+  assertVariableReferences(emittedResources, combinedVariables, builtinNames);
+  const newBuiltinNames = builtinNames.filter((name) => !before.builtInNames.has(name));
+  const builtInVariable = builtinVariableEntries(newBuiltinNames);
+  const containerVersion = {
+    path: CONTAINER_VERSION_PATH,
+    accountId: PLACEHOLDER_CONTAINER_ID,
+    containerId: PLACEHOLDER_CONTAINER_ID,
+    containerVersionId: PLACEHOLDER_CONTAINER_ID,
+    container: containerDescriptor(requirements.public_id),
+    tag: importTags,
+    trigger: importTriggers,
+    variable: importVariables
+  };
+  if (builtInVariable.length > 0) containerVersion.builtInVariable = builtInVariable;
+  return {
+    exportFormatVersion: SUPPORTED_EXPORT_FORMAT_VERSION,
+    exportTime: desiredState.generated,
+    containerVersion: containerVersion
+  };
+}
+
+function buildGtmImport(desiredState, desiredStatePath, offer) {
+  if (offer) return buildOfferImport(desiredState, desiredStatePath, offer);
   const requirements = requiredImportValues(desiredState, desiredStatePath);
   const desiredTags = requirements.clarity_enabled
     ? desiredState.tags
@@ -256,6 +509,20 @@ function runCli(args) {
       'usage: serialize-gtm-import.js --desired-state <path> --output <path>'
     );
   }
+  const hasOfferSlugFlag = args.includes('--offer-slug');
+  const hasBeforeExportFlag = args.includes('--before-export');
+  if (hasOfferSlugFlag !== hasBeforeExportFlag) {
+    throw new GtmImportSerializationError(
+      'INVALID_ARGUMENTS',
+      'usage: serialize-gtm-import.js --desired-state <path> --output <path> [--offer-slug <slug> --before-export <path>] (both offer flags required together)'
+    );
+  }
+  if ((hasOfferSlugFlag && !parsed.offerSlug) || (hasBeforeExportFlag && !parsed.beforeExportPath)) {
+    throw new GtmImportSerializationError(
+      'INVALID_ARGUMENTS',
+      'usage: serialize-gtm-import.js --desired-state <path> --output <path> [--offer-slug <slug> --before-export <path>]'
+    );
+  }
   const desiredStatePath = path.resolve(parsed.desiredStatePath);
   const outputPath = path.resolve(parsed.outputPath);
   fs.rmSync(outputPath, { force: true });
@@ -270,7 +537,23 @@ function runCli(args) {
       `${desiredStatePath}: ${error.message}`
     );
   }
-  const serialized = `${JSON.stringify(buildGtmImport(desiredState, desiredStatePath), null, 2)}\n`;
+  let offer;
+  if (hasOfferSlugFlag && hasBeforeExportFlag) {
+    const beforeExportPath = path.resolve(parsed.beforeExportPath);
+    const beforeSource = fs.readFileSync(beforeExportPath, 'utf8');
+    let beforeExport;
+    try {
+      beforeExport = JSON.parse(beforeSource);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw new GtmImportSerializationError(
+        'BEFORE_EXPORT_PARSE_ERROR',
+        beforeExportPath + ': ' + error.message
+      );
+    }
+    offer = { slug: parsed.offerSlug, beforeExport: beforeExport };
+  }
+  const serialized = `${JSON.stringify(buildGtmImport(desiredState, desiredStatePath, offer), null, 2)}\n`;
   fs.writeFileSync(outputPath, serialized, 'utf8');
   console.log(`gtm-container-import: written ${outputPath}`);
 }

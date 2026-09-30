@@ -61,6 +61,12 @@ context_loading:
         libraries: []
       apply/execute-api-sequence:
         libraries: []
+      apply/offer-import:
+        libraries: []
+      apply/offer-import-preflight:
+        libraries: []
+      apply/offer-import-verify:
+        libraries: []
       decisions/clarity-decision:
         libraries: []
       decisions/container-type:
@@ -166,6 +172,12 @@ routes:
     - apply/execute-api-sequence
   targeted:
     - targeted/apply-change
+  offer-import-preflight:
+    - apply/offer-import-preflight
+  offer-import:
+    - apply/offer-import
+  offer-import-verify:
+    - apply/offer-import-verify
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-analytics-config "$ARGUMENTS"`
@@ -183,6 +195,9 @@ routes:
 | `api/resolve-target` | Resolves the GTM container and GA4 property/stream to operate on: greenfield creates new resources, configure-existing resolves operator public IDs to canonical paths. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, target_mode, container_path, property_name, measurement_id | -- |
 | `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
 | `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
+| `apply/offer-import` | Runs the operator Merge import checkpoint and collects the preview screenshot and after-export. | Landing offer-import execute step - After the before-export is saved | yes | deliverable_dir, offer_slug | preview_path, after_export_path |
+| `apply/offer-import-preflight` | Records the offer-import branch decision, collects the operator-saved before-export, prepares the plan import inputs, and serializes the offer import. | Landing offer-import preflight step - Before the import checkpoint | yes | deliverable_dir, offer_slug, gtm_container_public_id | branch_artifact_path, before_export_path, plan_backup_path, import_path |
+| `apply/offer-import-verify` | Runs the offer-import-verify gate over the operator import evidence and the live tracking check. | Landing offer-import verify step - After the import checkpoint | yes | deliverable_dir | verify_path, tracking_path |
 | `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
 | `decisions/container-type` | Determines the analytics container type and generates the container configuration. | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_id_sink.path, container.public_id_sink.key, container.load.strategy, container.load.inject | -- |
 | `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. | Only when `clarity_enabled == true` - After Clarity decision is made | yes | clarity_enabled, clarity_source, config_yaml, gtm_tag, guide_section | -- |

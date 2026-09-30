@@ -267,14 +267,17 @@ is an explicit operator decision, not a silent skip.
 ### Branch Artifact (`analytics-apply-branch.json`)
 
 `api/check-credentials` writes this file into `deliverable_dir` on every apply-mode
-run, on BOTH the apply-elected and declined branches. It is the source of truth
-for the `analytics-apply-output` gate and must exist even when `outputs.json` does
-not (declined/plan-only runs never produce `outputs.json`).
+run on the apply-elected and declined branches, and `apply/offer-import-preflight`
+writes it on the `offer-import` branch. It is the source of truth
+for the `analytics-apply-output` and `offer-import-verify` gates and must exist
+even when `outputs.json` does not (declined/plan-only/offer-import runs never
+produce `outputs.json`).
 
 ```json
 {
   "$schema": "analytics-apply-branch-v1",
-  "decision": "apply-elected | declined",
+  "decision": "apply-elected | declined | offer-import",
+  "offer_slug": "string | null",
   "mode": "apply",
   "api_mode": "enabled | disabled",
   "target_mode": "greenfield | existing",
@@ -301,6 +304,7 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 | enabled | (automatic) | `apply-elected` → resolve target, create/configure, publish, write `outputs.json` |
 | disabled | apply | `HALT: MISSING_CREDENTIALS` with the missing names; configure and re-run preflight |
 | disabled | decline | `declined` → ship un-configured; build stays green; gate passes |
+| any | landing offer walk | `offer-import` → operator Merge import; gates pass via `offer-import-verify` |
 
 ### Declined GTM Import Matrix
 
