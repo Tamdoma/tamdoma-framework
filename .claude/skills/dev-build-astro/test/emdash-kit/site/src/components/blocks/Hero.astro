@@ -1,0 +1,35 @@
+---
+/**
+ * Fixture hero renderer (block-map fields: eyebrow, heading, subheadline,
+ * body, ctaText/ctaHref, media_path). The variant overlay supplies camelCase
+ * ctaText/ctaHref; seeded entry data stores the EmDash field slugs
+ * cta_text/cta_href. Both spellings resolve to the same CTA.
+ */
+import EmDashImage from '../EmDashImage.astro';
+
+export interface Props {
+  eyebrow?: string;
+  heading?: string;
+  subheadline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+  cta_text?: string;
+  cta_href?: string;
+  media_path?: unknown;
+  media_path_alt?: string;
+}
+
+const { eyebrow, heading, subheadline, body, media_path: media } = Astro.props;
+const ctaText = Astro.props.ctaText ?? Astro.props.cta_text;
+const ctaHref = Astro.props.ctaHref ?? Astro.props.cta_href;
+---
+
+<section class="hero">
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <h1>{heading}</h1>
+  {subheadline && <p class="subheadline">{subheadline}</p>}
+  {body && <p class="hero-body">{body}</p>}
+  {ctaText && ctaHref && <a class="hero-cta" href={ctaHref}>{ctaText}</a>}
+  <EmDashImage src={media} />
+</section>

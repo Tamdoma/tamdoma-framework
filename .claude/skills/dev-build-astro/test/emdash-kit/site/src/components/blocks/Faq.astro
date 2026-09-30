@@ -1,0 +1,22 @@
+---
+/**
+ * Fixture faq renderer (block-map fields: heading, question, answer).
+ */
+
+interface Props {
+  heading?: string;
+  question?: string;
+  answer?: string;
+  [key: string]: unknown;
+}
+
+const { heading, question, answer } = Astro.props;
+---
+
+<section class="faq py-8 px-4" data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {heading && <h2>{heading}</h2>}
+    {question && <h3 class="faq-question">{question}</h3>}
+    {answer && <p class="faq-answer">{answer}</p>}
+  </div>
+</section>

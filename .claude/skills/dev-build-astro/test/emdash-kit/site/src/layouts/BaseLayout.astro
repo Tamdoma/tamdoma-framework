@@ -1,0 +1,159 @@
+---
+/**
+ * EmDash base layout (src/layouts/BaseLayout.astro).
+ *
+ * Takes the route-resolved SeoMeta and renders <title>/meta from it:
+ * canonical, og:url and twitter:url appear only when seo.canonical is
+ * set (noindex routes pass canonical: null). The framework @graph
+ * JSON-LD is SITE_GRAPH below — the conversion pastes the site's
+ * existing object literal there — and is the only JSON-LD emitted.
+ * EmDash's EmDashHead/EmDashBodyStart/EmDashBodyEnd are never imported.
+ * Favicons are the project's /images/brand/ files.
+ *
+ * Cache tags are set by route frontmatter only; tags set outside
+ * src/pages are lost, so this file never touches the route cache.
+ */
+
+import "../styles/app.css";
+import type { SeoMeta } from "emdash";
+
+import type { NavigationSpec, SiteChrome } from "../emdash/adapters";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+  seo: SeoMeta;
+  /** Site title for og:site_name and the footer. */
+  siteName: string;
+  /** Primary navigation spec (menuToNavigation output). */
+  nav?: NavigationSpec | undefined;
+  /** Footer navigation spec. */
+  footerNav?: NavigationSpec | undefined;
+  /** Site entry chrome (siteEntryToChrome output). */
+  chrome: SiteChrome;
+  lang?: string;
+}
+
+const { seo, siteName, nav, footerNav, chrome, lang = "en" } = Astro.props;
+
+// The framework @graph JSON-LD. The conversion pastes the site's object
+// literal here (kit seo-structured-data.md shape); routes never supply it.
+const SITE_GRAPH: unknown = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://fixture-e2e.example.com/#org",
+      name: "Fixture Site",
+      url: "https://fixture-e2e.example.com/",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://fixture-e2e.example.com/images/brand/logo.svg",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://fixture-e2e.example.com/#website",
+      url: "https://fixture-e2e.example.com/",
+      name: "Fixture Site",
+      publisher: { "@id": "https://fixture-e2e.example.com/#org" },
+    },
+  ],
+};
+---
+
+<!DOCTYPE html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {seo.description && <meta name="description" content={seo.description} />}
+
+    {seo.robots && <meta name="robots" content={seo.robots} />}
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
+    <link rel="icon" type="image/png" href="/images/brand/favicon.png" />
+    <link rel="apple-touch-icon" href="/images/brand/apple-touch-icon.png" />
+
+    <!-- Canonical URL (absent when the route passes canonical: null) -->
+    {seo.canonical && <link rel="canonical" href={seo.canonical} />}
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={seo.ogTitle} />
+    {seo.ogDescription && <meta property="og:description" content={seo.ogDescription} />}
+    {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+    {seo.canonical && <meta property="og:url" content={seo.canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={seo.ogTitle} />
+    {seo.ogDescription && <meta name="twitter:description" content={seo.ogDescription} />}
+    {seo.ogImage && <meta name="twitter:image" content={seo.ogImage} />}
+    {seo.canonical && <meta name="twitter:url" content={seo.canonical} />}
+
+    <title>{seo.title}</title>
+
+    <script type="application/ld+json" set:html={JSON.stringify(SITE_GRAPH)} />
+
+    <!-- Head slot for route-level preloads (LCP images). -->
+    <slot name="head" />
+  </head>
+
+  <body class="min-h-screen flex flex-col bg-surface-base text-role-body">
+    <!-- Skip link for accessibility -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:bg-surface-elevated focus:text-role-inverse focus:p-4"
+    >
+      Skip to main content
+    </a>
+
+    <!-- Header with navigation -->
+    <header class="site-header">
+      <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Header nav={nav} />
+      </nav>
+    </header>
+
+    <!-- Main content -->
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer bg-surface-card text-role-body py-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Footer chrome={chrome} nav={footerNav} siteName={siteName} />
+      </div>
+    </footer>
+
+    <!--
+      INLINE SCRIPT COMPLIANCE (MPA):
+
+      Scripts must:
+      1. Initialize on 'DOMContentLoaded'
+      2. Re-run on 'pageshow' when event.persisted is true (bfcache restore)
+      3. Tear down on 'pagehide'
+      4. Re-query DOM nodes (no stale references)
+      5. Use event delegation or prevent duplicate listeners
+    -->
+    <script>
+      import { initMotion, teardownMotion } from "../scripts/motion-observer.js";
+
+      function init() {
+        initMotion();
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+      document.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          init();
+        }
+      });
+      document.addEventListener("pagehide", teardownMotion);
+    </script>
+  </body>
+</html>

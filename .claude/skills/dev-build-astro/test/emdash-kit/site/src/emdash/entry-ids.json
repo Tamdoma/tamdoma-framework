@@ -1,0 +1,7 @@
+{
+  "home": "page:home",
+  "site": "site:main",
+  "offers": {
+    "spring_sale": "offer:spring-sale"
+  }
+}

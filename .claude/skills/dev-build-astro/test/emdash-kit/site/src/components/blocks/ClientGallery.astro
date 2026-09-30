@@ -1,0 +1,33 @@
+---
+/**
+ * Fixture client-gallery renderer (block-map fields: slot, media_path,
+ * media_path_alt, title, description, content, disclaimer). media_path
+ * arrives folded to {MediaValue..., alt} by blockToSectionProps.
+ */
+
+import type { ImageValue } from "emdash";
+import EmDashImage from "../EmDashImage.astro";
+
+interface Props {
+  slot?: string;
+  media_path?: (ImageValue & { alt?: string }) | undefined;
+  title?: string;
+  description?: string;
+  content?: string;
+  disclaimer?: string;
+  [key: string]: unknown;
+}
+
+const { slot, media_path: media, title, description, content, disclaimer } = Astro.props;
+const alt = typeof media?.alt === "string" ? media.alt : "";
+---
+
+<section class="client-gallery py-8 px-4" data-slot={slot} data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {title && <h2>{title}</h2>}
+    {media && <EmDashImage image={media} alt={alt} size={{ width: 640, height: 360 }} sizes="(min-width: 640px) 640px, 100vw" />}
+    {description && <p>{description}</p>}
+    {content && <p>{content}</p>}
+    {disclaimer && <p class="disclaimer">{disclaimer}</p>}
+  </div>
+</section>

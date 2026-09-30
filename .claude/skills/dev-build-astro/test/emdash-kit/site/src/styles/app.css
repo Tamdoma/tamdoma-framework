@@ -1,0 +1,34 @@
+/* Fixture stylesheet: the token and utility classes the layout copy
+   * references. Deliberately minimal — no assertions depend on styling. */
+
+:root {
+  --surface-base: #ffffff;
+  --surface-card: #f7f7f8;
+  --surface-elevated: #eeeeef;
+  --text-body: #1a1a1b;
+  --text-inverse: #ffffff;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--text-body);
+  background: var(--surface-base);
+}
+
+.site-footer {
+  background: var(--surface-card);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+[data-animate] {
+  opacity: 1;
+}

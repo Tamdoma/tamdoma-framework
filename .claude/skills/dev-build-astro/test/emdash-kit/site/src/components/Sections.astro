@@ -1,0 +1,44 @@
+---
+/**
+ * Sections renderer (src/components/Sections.astro).
+ *
+ * Renders an entry's blocks field: each item's _type is looked up in the
+ * generated src/emdash/block-registry.ts and rendered with
+ * blockToSectionProps(block). An unknown _type throws during rendering —
+ * an unmapped block must fail loudly, not render nothing.
+ *
+ * When the hero prop is set (page fields, hero role has no blockType),
+ * the registry's "hero" entry renders it.
+ */
+
+import type { AstroComponentFactory } from "astro/runtime/server/index.js";
+import type { StoredBlockValue } from "emdash";
+
+import { blockToSectionProps, type HeroProps } from "../emdash/adapters";
+import registry from "../emdash/block-registry";
+
+interface Props {
+  blocks?: StoredBlockValue[];
+  hero?: HeroProps;
+}
+
+const { blocks = [], hero } = Astro.props;
+
+const rendererFor = (type: string): AstroComponentFactory => {
+  const component = (registry as Record<string, AstroComponentFactory>)[type];
+  if (component === undefined) {
+    throw new Error(`Sections: no component registered for block type "${type}"`);
+  }
+  return component;
+};
+
+const Hero = hero === undefined ? undefined : rendererFor("hero");
+---
+
+{Hero && <Hero {...hero} />}
+{
+  blocks.map((block) => {
+    const Component = rendererFor(block._type);
+    return <Component {...blockToSectionProps(block)} />;
+  })
+}

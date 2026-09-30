@@ -1,0 +1,24 @@
+---
+/**
+ * Fixture body-prose renderer (block-map fields: heading, body, content).
+ * Markdown fields render as preformatted text; the fixture never asserts
+ * rich-text rendering.
+ */
+
+interface Props {
+  heading?: string;
+  body?: string;
+  content?: string;
+  [key: string]: unknown;
+}
+
+const { heading, body, content } = Astro.props;
+---
+
+<section class="body-prose py-8 px-4" data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {heading && <h2>{heading}</h2>}
+    {body && <p class="prose-body">{body}</p>}
+    {content && <p class="prose-content">{content}</p>}
+  </div>
+</section>

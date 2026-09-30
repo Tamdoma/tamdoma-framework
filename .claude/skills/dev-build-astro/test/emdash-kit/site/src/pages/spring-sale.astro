@@ -1,0 +1,76 @@
+---
+/**
+ * Offer route (copied per offer to src/pages/<offer-slug>.astro; the
+ * conversion fills spring-sale with the hyphenated URL slug).
+ *
+ * The offer's EmDash collection is named toSchemaSlug(<offer-slug>), and
+ * entry-ids.json records its single entry under that collection slug.
+ */
+
+import {
+  getEmDashEntry,
+  getMenuWithCacheHint,
+  getSeoMeta,
+  type StoredBlockValue,
+} from "emdash";
+
+import {
+  heroFromEntry,
+  menuToNavigation,
+  siteEntryToChrome,
+  type NavPanels,
+} from "../emdash/adapters";
+import entryIds from "../emdash/entry-ids.json";
+import { toSchemaSlug } from "../emdash/schema-slug";
+import { loadSiteSettings } from "../emdash/site-settings";
+import Layout from "../layouts/BaseLayout.astro";
+import Sections from "../components/Sections.astro";
+
+// Recorded rendering intent per menu item ID; the conversion fills this
+// from the source navigation spec (empty map renders every item as a
+// plain link or dropdown).
+const NAV_PANELS: NavPanels = {};
+
+const collectionSlug = toSchemaSlug("spring-sale");
+const entryId = (entryIds.offers as Record<string, string>)[collectionSlug];
+const [result, site, primary, footer, settings] = await Promise.all([
+  entryId === undefined
+    ? Promise.resolve(null)
+    : getEmDashEntry(collectionSlug, entryId),
+  getEmDashEntry("site", entryIds.site),
+  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
+  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  loadSiteSettings(["title", "seo"]),
+]);
+
+Astro.cache.set(result?.cacheHint ?? {});
+Astro.cache.set(site.cacheHint);
+Astro.cache.set(primary.cacheHint);
+Astro.cache.set(footer.cacheHint);
+Astro.cache.set(settings.cacheHint);
+
+if (result?.error) throw result.error;
+if (site.error) throw site.error;
+if (!site.entry) throw new Error("offer route: no site entry for entryIds.site");
+if (!result?.entry) {
+  return new Response("Not Found", { status: 404 });
+}
+const entry = result.entry;
+
+const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
+const seo = getSeoMeta(entry, {
+  siteTitle: settings.values.title,
+  path: Astro.url.pathname,
+  ...(defaultOgImage === undefined ? {} : { defaultOgImage }),
+});
+
+const nav = primary.data ? menuToNavigation(primary.data, NAV_PANELS) : undefined;
+const footerNav = footer.data ? menuToNavigation(footer.data, {}) : undefined;
+const chrome = siteEntryToChrome(site.entry);
+const hero = heroFromEntry(entry);
+const blocks = entry.data.blocks as StoredBlockValue[] | undefined;
+---
+
+<Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
+  <Sections hero={hero} blocks={blocks} />
+</Layout>

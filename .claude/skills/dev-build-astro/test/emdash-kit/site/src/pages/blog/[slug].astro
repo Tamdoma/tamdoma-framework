@@ -1,0 +1,76 @@
+---
+/**
+ * Entry route (one copy per routable collection, placed at the
+ * collection's URL pattern — the file lives two levels deep, e.g.
+ * src/pages/<prefix>/[slug].astro for /<prefix>/<slug>; place it one
+ * level deep as src/pages/[slug].astro and drop one ../ when the
+ * pattern is /{slug}).
+ *
+ * blog is filled by the conversion with the schema slug.
+ * Loads one entry by slug, 404 when missing or when the entry is the
+ * recorded home entry, then renders blocks through the registry.
+ */
+
+import {
+  getEmDashEntry,
+  getMenuWithCacheHint,
+  getSeoMeta,
+  type StoredBlockValue,
+} from "emdash";
+
+import {
+  menuToNavigation,
+  siteEntryToChrome,
+  type NavPanels,
+} from "../../emdash/adapters";
+import entryIds from "../../emdash/entry-ids.json";
+import { loadSiteSettings } from "../../emdash/site-settings";
+import Layout from "../../layouts/BaseLayout.astro";
+import Sections from "../../components/Sections.astro";
+
+// Recorded rendering intent per menu item ID; the conversion fills this
+// from the source navigation spec (empty map renders every item as a
+// plain link or dropdown).
+const NAV_PANELS: NavPanels = {};
+
+const slug = Astro.params.slug;
+const [result, site, primary, footer, settings] = await Promise.all([
+  slug === undefined
+    ? Promise.resolve(null)
+    : getEmDashEntry("blog", slug),
+  getEmDashEntry("site", entryIds.site),
+  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
+  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  loadSiteSettings(["title", "seo"]),
+]);
+
+Astro.cache.set(result?.cacheHint ?? {});
+Astro.cache.set(site.cacheHint);
+Astro.cache.set(primary.cacheHint);
+Astro.cache.set(footer.cacheHint);
+Astro.cache.set(settings.cacheHint);
+
+if (result?.error) throw result.error;
+if (site.error) throw site.error;
+if (!site.entry) throw new Error("entry route: no site entry for entryIds.site");
+const entry = result?.entry;
+if (!entry || entry.data.id === entryIds.home) {
+  return new Response("Not Found", { status: 404 });
+}
+
+const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
+const seo = getSeoMeta(entry, {
+  siteTitle: settings.values.title,
+  path: Astro.url.pathname,
+  ...(defaultOgImage === undefined ? {} : { defaultOgImage }),
+});
+
+const nav = primary.data ? menuToNavigation(primary.data, NAV_PANELS) : undefined;
+const footerNav = footer.data ? menuToNavigation(footer.data, {}) : undefined;
+const chrome = siteEntryToChrome(site.entry);
+const blocks = entry.data.blocks as StoredBlockValue[] | undefined;
+---
+
+<Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
+  <Sections blocks={blocks} />
+</Layout>

@@ -1,0 +1,401 @@
+{
+  "$schema": "https://emdash.dev/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "fixture-site-setup",
+    "description": "Fixture schema seed for emdash-kit e2e"
+  },
+  "settings": {
+    "title": "Fixture Site",
+    "seo": {
+      "titleSeparator": " | "
+    }
+  },
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "routable": false,
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "eyebrow",
+          "label": "Eyebrow",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "heading",
+          "label": "Heading",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "subheadline",
+          "label": "Subheadline",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "body",
+          "label": "Body",
+          "type": "text"
+        },
+        {
+          "slug": "cta_text",
+          "label": "CTA text",
+          "type": "string"
+        },
+        {
+          "slug": "cta_href",
+          "label": "CTA link",
+          "type": "string"
+        },
+        {
+          "slug": "media_path",
+          "label": "Image",
+          "type": "image"
+        },
+        {
+          "slug": "media_path_alt",
+          "label": "Image alt text",
+          "type": "string"
+        },
+        {
+          "slug": "kind",
+          "label": "Kind",
+          "type": "select",
+          "validation": {
+            "options": [
+              "standard",
+              "landing"
+            ]
+          }
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq",
+              "client_gallery"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "locations",
+      "label": "Locations",
+      "labelSingular": "Location",
+      "urlPattern": "/locations/{slug}",
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text"
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq",
+              "client_gallery"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "spring_sale",
+      "label": "Spring Sale",
+      "labelSingular": "Spring Sale Offer",
+      "routable": false,
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "eyebrow",
+          "label": "Eyebrow",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "heading",
+          "label": "Heading",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "subheadline",
+          "label": "Subheadline",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "body",
+          "label": "Body",
+          "type": "text"
+        },
+        {
+          "slug": "cta_text",
+          "label": "CTA text",
+          "type": "string"
+        },
+        {
+          "slug": "cta_href",
+          "label": "CTA link",
+          "type": "string"
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "blog",
+      "label": "Blog",
+      "labelSingular": "Post",
+      "urlPattern": "/blog/{slug}",
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text"
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "site",
+      "label": "Site",
+      "routable": false,
+      "admin": {
+        "quickCreate": false
+      },
+      "fields": [
+        {
+          "slug": "site_name",
+          "label": "Site name",
+          "type": "string"
+        },
+        {
+          "slug": "header",
+          "label": "Header",
+          "type": "json"
+        },
+        {
+          "slug": "footer",
+          "label": "Footer",
+          "type": "json"
+        },
+        {
+          "slug": "logo",
+          "label": "Logo",
+          "type": "json"
+        },
+        {
+          "slug": "contact",
+          "label": "Contact",
+          "type": "json"
+        }
+      ]
+    }
+  ],
+  "blockTypes": [
+    {
+      "slug": "body_prose",
+      "label": "Body prose",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "text"
+            },
+            {
+              "slug": "body",
+              "label": "Body",
+              "type": "text"
+            },
+            {
+              "slug": "content",
+              "label": "Content",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cta",
+      "label": "Call to action",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "headline",
+              "label": "Headline",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Body",
+              "type": "text"
+            },
+            {
+              "slug": "cta_text",
+              "label": "CTA text",
+              "type": "string"
+            },
+            {
+              "slug": "cta_href",
+              "label": "CTA link",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "faq",
+      "label": "FAQ",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "text"
+            },
+            {
+              "slug": "question",
+              "label": "Question",
+              "type": "string"
+            },
+            {
+              "slug": "answer",
+              "label": "Answer",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "client_gallery",
+      "label": "Client gallery",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "slot",
+              "label": "Slot",
+              "type": "string"
+            },
+            {
+              "slug": "media_path",
+              "label": "Image",
+              "type": "image"
+            },
+            {
+              "slug": "media_path_alt",
+              "label": "Image alt text",
+              "type": "string"
+            },
+            {
+              "slug": "title",
+              "label": "Title",
+              "type": "string"
+            },
+            {
+              "slug": "description",
+              "label": "Description",
+              "type": "text"
+            },
+            {
+              "slug": "content",
+              "label": "Content",
+              "type": "text"
+            },
+            {
+              "slug": "disclaimer",
+              "label": "Disclaimer",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

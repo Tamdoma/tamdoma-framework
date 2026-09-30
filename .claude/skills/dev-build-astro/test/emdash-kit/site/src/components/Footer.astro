@@ -1,0 +1,41 @@
+---
+/**
+ * Fixture footer: renders footerNav plus the site chrome's contact email
+ * and footer tagline from the site entry.
+ */
+
+import type { NavigationSpec, SiteChrome } from "../emdash/adapters";
+
+interface Props {
+  chrome: SiteChrome;
+  nav?: NavigationSpec | undefined;
+  siteName: string;
+}
+
+const { chrome, nav, siteName } = Astro.props;
+const items = nav?.desktop.items ?? [];
+const contact = chrome.contact as { email?: string } | undefined;
+const footer = chrome.footer as { tagline?: string } | undefined;
+const mailto = contact?.email === undefined ? undefined : "mailto:" + contact.email;
+---
+
+{footer?.tagline && <p class="footer-tagline">{footer.tagline}</p>}
+{mailto && <p class="footer-contact"><a href={mailto}>{contact?.email}</a></p>}
+<nav aria-label="Footer">
+  <ul>
+    {
+      items.map((item) =>
+        item.type === "link" || item.type === "cta" ? (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ) : (
+          <li>
+            <span>{item.label}</span>
+          </li>
+        ),
+      )
+    }
+  </ul>
+</nav>
+<p class="footer-name">{siteName}</p>
