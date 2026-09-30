@@ -1,0 +1,8 @@
+---
+const ids = ["a", "b"];
+const items = [];
+for (const id of ids) {
+  items.push(await getEmDashEntry("offers", id));
+}
+---
+<ul>{items.map((item) => <li>{item.title}</li>)}</ul>

@@ -1,0 +1,5 @@
+---
+const db = Astro.locals.emdash.db;
+const { results } = await db.prepare("SELECT id FROM pages").all();
+---
+<ul>{results.map((row) => <li>{row.id}</li>)}</ul>
