@@ -17,12 +17,12 @@ inputs:
   optional:
     - key: offer_slug
       type: string
-      description: "Bound offer slug (join mode). Collected entries are the offer's; key_env is stamped via formsKeyEnvFor(slug) and the offer's form_entries in offers.yaml are replaced with the form ids written."
+      description: "Bound offer slug (join mode). Collected entries are the offer's; key_env is stamped via formsKeyEnvFor(slug) and the offer's form_entries in offers.yaml are replaced with the entry keys written."
 outputs_written:
   - path: "/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml"
     description: "Per-project form declaration file merged from collected form entries"
   - path: "/.spec/workspaces/[workspace]/deliverables/development/offers.yaml"
-    description: "Reservation registry; only the bound offer's form_entries is replaced with the form ids written (join mode)"
+    description: "Reservation registry; only the bound offer's form_entries is replaced with the entry keys written (join mode)"
 outputs:
   - key: log_path
     type: path
@@ -73,7 +73,7 @@ This finalize pass is the single writer of `forms.yaml`; page batches only hand 
 When `offer_slug` is bound and entries were merged:
 
 1. Read `/.spec/workspaces/[workspace]/deliverables/development/offers.yaml`.
-2. In the bound offer's entry, replace `form_entries` with the form ids just written (each entry's `form_id`, the token that terminates its `action` URL) — this supersedes the `[<slug>-lead]` placeholder reservation wrote.
+2. In the bound offer's entry, replace `form_entries` with the entry keys just written (each written form's key, the `?form=<key>` value in its `_redirect`, e.g., `offer-b-lead`) — this supersedes the `[<slug>-lead]` placeholder reservation wrote.
 3. Leave every other offer's entry, `forms_key_env`, `forms_source_ref`, and all other fields untouched; write the file once.
 
 When `offer_slug` is absent, `offers.yaml` is untouched.
@@ -98,7 +98,7 @@ After finalize completes, `forms.yaml` declares every provider-backed form merge
 - [ ] No entries for pages outside this run were dropped.
 - [ ] `generated` was updated and the file was written once.
 - [ ] When `offer_slug` is bound, each merged offer entry carries `key_env` from `formsKeyEnvFor(slug)`, `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the offer intake artifact.
-- [ ] When `offer_slug` is bound, the offer's `form_entries` in `offers.yaml` were replaced with the form ids written, and every other offer entry is untouched.
+- [ ] When `offer_slug` is bound, the offer's `form_entries` in `offers.yaml` were replaced with the entry keys written, and every other offer entry is untouched.
 - [ ] No env value was read at build or request time; `key_env` is a declared name only.
 - [ ] Finalization ran once in a single-writer context.
 - [ ] Log written, return is `DONE\nLog: [path]`

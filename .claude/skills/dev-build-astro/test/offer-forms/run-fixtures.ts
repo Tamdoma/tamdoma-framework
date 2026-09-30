@@ -18,8 +18,9 @@
  * POST to the library-rule endpoint shape, emit _redirect with form key and
  * variant, merge forms-config-v1 entries keyed by (action, source), stamp
  * key_env via formsKeyEnvFor, and rewrite the offer's form_entries in
- * offers.yaml. ponytail: the subroutine docs are agent-executed; DOC_CONTRACTS
- * greps them for the literals the model relies on so doc drift fails here.
+ * offers.yaml with the entry keys written (the `?form=<key>` values).
+ * ponytail: the subroutine docs are agent-executed; DOC_CONTRACTS greps
+ * them for the literals the model relies on so doc drift fails here.
  * No env value is read anywhere; key_env is a declared name only.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -186,14 +187,14 @@ function wireOfferForms(
   );
 
   // finalize/forms-declaration Step 3: replace the offer's form_entries with
-  // the form ids written; every other offer's entry is untouched.
+  // the entry keys written; every other offer's entry is untouched.
   const offersPath = join(workspaceRoot, OFFERS_REL);
   const offersDoc = yaml.load(readFileSync(offersPath, 'utf8')) as {
     offers: Array<{ slug: string; form_entries: string[] }>;
   };
   for (const offer of offersDoc.offers) {
     if (offer.slug === leg.slug) {
-      offer.form_entries = [...new Set(stamped.map((e) => e.form_id))];
+      offer.form_entries = [...new Set(stamped.map((e) => formKeyFor(e.name)))];
     }
   }
   writeFileSync(offersPath, yaml.dump({ $schema: 'offers-v1', ...offersDoc }, { lineWidth: -1 }));
@@ -299,11 +300,11 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
       offers: Array<{ slug: string; form_entries: string[]; forms_source_ref: string }>;
     };
     for (const leg of fixture.offers ?? []) {
-      const formId = readFileSync(specPath(root, intakeArtifactPath(leg.slug)), 'utf8').trim();
+      const formKey = formKeyFor(leg.formName);
       const entry = offersDoc.offers.find((o) => o.slug === leg.slug)!;
       assert(
-        JSON.stringify(entry.form_entries) === JSON.stringify([formId]),
-        `${name}: ${leg.slug} form_entries ${entry.form_entries.join(',')} !== [${formId}]`
+        JSON.stringify(entry.form_entries) === JSON.stringify([formKey]),
+        `${name}: ${leg.slug} form_entries ${entry.form_entries.join(',')} !== [${formKey}]`
       );
       assert(
         entry.forms_source_ref === intakeArtifactPath(leg.slug),
