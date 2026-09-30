@@ -356,61 +356,107 @@ const stringLiteralAt = (text: string, i: number): TextSpan | null => {
 // and comments are blanked to spaces. Quotes are kept so literals still open
 // and close in the masked text at identical offsets; newlines are preserved
 // so line boundaries (and single-line strings) end where they do in the
-// original. Template ${} holes stay masked, so dynamic content cannot match
-// a pattern or a loaded-reference needle — masking only ever fails safe.
-// A "/" starts a comment only as "//" or "/*"; regex literals containing
-// those sequences over-mask, which also fails safe.
+// original. Template literals are nesting-aware: ${} holes scan as code
+// with brace-depth tracking (strings, comments and nested templates inside
+// them still mask), so a loader call inside a hole still matches while
+// content inside nested template text never does. A "/" starts a comment
+// only as "//" or "/*"; regex literals containing those sequences
+// over-mask, which also fails safe.
 const maskScriptText = (text: string): string => {
   const chars = text.split("");
   const blank = (ch: string): string => (ch === "\n" || ch === "\r" ? ch : " ");
-  let i = 0;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '"' || ch === "'" || ch === "`") {
-      i += 1;
-      while (i < text.length) {
-        if (text[i] === "\\") {
-          chars[i] = " ";
-          if (i + 1 < text.length) chars[i + 1] = " ";
-          i += 2;
-          continue;
+  const space2 = (j: number): void => {
+    chars[j] = " ";
+    if (j + 1 < text.length) chars[j + 1] = " ";
+  };
+  // Masks a ' or " literal starting at j. Returns the index after the
+  // closing quote, or at the newline/EOF that ends an unterminated literal.
+  const scanString = (j: number): number => {
+    const q = text[j];
+    j += 1;
+    while (j < text.length) {
+      if (text[j] === "\\") {
+        space2(j);
+        j += 2;
+        continue;
+      }
+      if (text[j] === q) return j + 1;
+      if (text[j] === "\n" || text[j] === "\r") return j;
+      chars[j] = blank(text[j]);
+      j += 1;
+    }
+    return j;
+  };
+  // Scans code from j, masking strings, comments and template literals.
+  // With inHole, the } at brace depth 0 closes a ${} hole (returns at its
+  // index); otherwise the run ends only at EOF.
+  const scanCode = (j: number, inHole: boolean): number => {
+    let depth = 0;
+    while (j < text.length) {
+      const ch = text[j];
+      if (ch === '"' || ch === "'") {
+        j = scanString(j);
+        continue;
+      }
+      if (ch === "`") {
+        j = scanTemplate(j);
+        continue;
+      }
+      if (ch === "/" && text[j + 1] === "/") {
+        space2(j);
+        j += 2;
+        while (j < text.length && text[j] !== "\n" && text[j] !== "\r") {
+          chars[j] = " ";
+          j += 1;
         }
-        if (text[i] === ch) break;
-        if ((text[i] === "\n" || text[i] === "\r") && ch !== "`") break;
-        chars[i] = blank(text[i]);
-        i += 1;
+        continue;
       }
-      i += 1;
-      continue;
-    }
-    if (ch === "/" && text[i + 1] === "/") {
-      chars[i] = " ";
-      if (i + 1 < text.length) chars[i + 1] = " ";
-      i += 2;
-      while (i < text.length && text[i] !== "\n" && text[i] !== "\r") {
-        chars[i] = " ";
-        i += 1;
-      }
-      continue;
-    }
-    if (ch === "/" && text[i + 1] === "*") {
-      chars[i] = " ";
-      if (i + 1 < text.length) chars[i + 1] = " ";
-      i += 2;
-      while (i < text.length) {
-        if (text[i] === "*" && text[i + 1] === "/") {
-          chars[i] = " ";
-          if (i + 1 < text.length) chars[i + 1] = " ";
-          i += 2;
-          break;
+      if (ch === "/" && text[j + 1] === "*") {
+        space2(j);
+        j += 2;
+        while (j < text.length) {
+          if (text[j] === "*" && text[j + 1] === "/") {
+            space2(j);
+            j += 2;
+            break;
+          }
+          chars[j] = blank(text[j]);
+          j += 1;
         }
-        chars[i] = blank(text[i]);
-        i += 1;
+        continue;
       }
-      continue;
+      if (ch === "{") depth += 1;
+      else if (ch === "}") {
+        if (depth === 0 && inHole) return j;
+        depth = Math.max(depth - 1, 0);
+      }
+      j += 1;
     }
-    i += 1;
-  }
+    return j;
+  };
+  // Masks a template literal starting at j. Raw text masks; ${ stays
+  // literal and its hole scans as code (strings, comments and nested
+  // templates inside still mask); the } closing a hole returns to template
+  // text. Returns the index after the closing backtick, or EOF.
+  const scanTemplate = (j: number): number => {
+    j += 1;
+    while (j < text.length) {
+      if (text[j] === "\\") {
+        space2(j);
+        j += 2;
+        continue;
+      }
+      if (text[j] === "`") return j + 1;
+      if (text[j] === "$" && text[j + 1] === "{") {
+        j = scanCode(j + 2, true);
+        continue;
+      }
+      chars[j] = blank(text[j]);
+      j += 1;
+    }
+    return j;
+  };
+  scanCode(0, false);
   return chars.join("");
 };
 
