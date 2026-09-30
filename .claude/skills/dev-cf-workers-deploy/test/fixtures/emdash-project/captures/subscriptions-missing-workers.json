@@ -10,7 +10,7 @@
     },
     {
       "id": "sub-images-paid",
-      "rate_plan": { "id": "images_starter", "currency": "USD", "scope": "account", "publicly_visible": false },
+      "rate_plan": { "id": "images_v2_basic", "currency": "USD", "scope": "account", "publicly_visible": false },
       "product": { "name": "prod_stream" },
       "state": "Paid",
       "currency": "USD"

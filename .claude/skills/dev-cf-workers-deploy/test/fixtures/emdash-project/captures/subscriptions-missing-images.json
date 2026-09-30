@@ -4,7 +4,7 @@
     {
       "id": "sub-workers-paid",
       "rate_plan": { "id": "workers_paid", "currency": "USD", "scope": "account", "publicly_visible": false },
-      "product": { "name": "workers_paid" },
+      "product": { "name": "prod_workers" },
       "state": "Paid",
       "currency": "USD"
     },
