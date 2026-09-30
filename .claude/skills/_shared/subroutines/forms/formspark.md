@@ -31,6 +31,7 @@ emit Formspark form wiring.
 | `botpoison_public_key` | string | No | Input for library rule `botpoison`, used only when the operator confirms Botpoison is enabled for the dashboard form |
 | `site_url` | string | Yes | Site origin (e.g., `https://example.com`). Used to build `_redirect`/`_error` URLs per library rule `control-fields`. |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page (e.g., `/thank-you/contact/`). `_redirect` uses it instead of `/thank-you/` when supplied. |
+| `variant` | string | No | Offer page variant id (e.g., `a`, `main`). When supplied, `_redirect` gains `&variant=<variant>`; when absent, the `_redirect` output is unchanged. |
 
 ## Process
 
@@ -69,6 +70,9 @@ lowercased, runs of non-`[a-z0-9]` collapsed to `-`, leading/trailing `-`
 trimmed. Emit hidden inputs `_redirect` = `<site_url>/thank-you/?form=<form-key>`
 (or `<site_url><thank_you_path>?form=<form-key>` when `thank_you_path` is
 supplied), `_error` = `<site_url>/form-error/`, `_append` = `"false"`.
+When `variant` is supplied, append `&variant=<variant>` to the `_redirect`
+value (e.g., `<site_url>/<slug>/thank-you?form=<form-key>&variant=<variant>`
+for an offer page); when `variant` is absent, emit the value above unchanged.
 
 ### Step 4: Hand Off the Declaration Entry
 

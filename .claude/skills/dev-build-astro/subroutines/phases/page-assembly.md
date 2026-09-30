@@ -30,6 +30,9 @@ inputs:
     - key: thank_you_path
       type: string
       description: "Per-form thank-you route passed through to forms/formspark"
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring reads form_id from the offer's intake artifact (offers.yaml forms_source_ref) and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
 outputs:
   - key: page_files
     type: array
@@ -59,8 +62,65 @@ Invoke during sub-phase 5.3 of dev-build-astro. Runs after the barrier (both 5.1
 | `design_system_path` | string | Yes | Path to design system tokens |
 | `site_url` | string | No | Site origin, forwarded to `forms/formspark` (required there) |
 | `thank_you_path` | string | No | Per-form thank-you route, forwarded to `forms/formspark` |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes pages to `src/pages/<slug>/...` and wires the offer's own form per Offer-Scoped Paths below |
 
 ## Process
+
+### Offer-Scoped Paths
+
+When `offer_slug` is bound, this phase runs inside the offer run after
+`prep/offer-reservation` has reserved the slug. All page writes go under the
+offer route namespace and nothing else:
+
+- Landing page: `src/pages/<slug>/index.astro` (the `main` variant)
+- Each reserved variant: `src/pages/<slug>/v/<variant>.astro`
+- Disclaimer: `src/pages/<slug>/disclaimer.astro`
+- Thank-you: `src/pages/<slug>/thank-you.astro` (the offer's `thank_you_path`;
+  `finalize/page-assembly-finalize` skips the shared `/thank-you` emission
+  because every collected entry declares it)
+- Privacy: `src/pages/<slug>/privacy.astro` only when the privacy split below
+  resolves to per-offer
+
+Every offer page file declares `export const prerender = true` so offer routes
+build identically on a static hub and on an EmDash hub. Components, page data,
+tokens and fonts are imported only from `src/offers/<slug>/` (for example
+`src/offers/<slug>/data/`, `src/offers/<slug>/components/`,
+`src/offers/<slug>/styles/offer.css`) and `public/offers/<slug>/`; an offer run
+never imports `src/components/`, `src/data/shared/` for writes, or another
+offer's folders.
+
+**Offer form wiring:** read the offer's `form_id` from the intake artifact
+recorded as `forms_source_ref` in `offers.yaml`
+(`/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt`);
+when the artifact is absent, `HALT: MISSING_INPUT` naming the artifact path —
+never fall back to a shared intake artifact or invent an ID. Invoke
+`forms/formspark` per form-bearing offer page with:
+
+- `form_id`: the ID from the offer's intake artifact
+- `source_ref`: the intake artifact path
+- `thank_you_path`: `/<slug>/thank-you`
+- `variant`: `main` on `src/pages/<slug>/index.astro`, the variant id on each
+  `src/pages/<slug>/v/<variant>.astro`
+- `source` in the returned entry: the page's route under `/<slug>`
+
+Do not pass `key_env` — `finalize/forms-declaration` stamps it from
+`formsKeyEnvFor(slug)` at merge time. No code reads an env value at build or
+request time; the env name is a declared string only.
+
+**Privacy split:** compare the offer's declared vendors and each vendor's
+purposes — the `vendors` list (each `name` + `purposes`) in the offer's
+extracted privacy data at `src/offers/<slug>/data/pages/privacy.json` —
+against the `vendors` the shared `/privacy` page lists in
+`src/data/pages/privacy.json`. When both the vendor set and every vendor's
+purposes are equal, offer pages link the shared `/privacy` and the offer uses
+the shared consent config. When any vendor or any vendor's purposes differ,
+the offer gets `src/pages/<slug>/privacy.astro` rendered from the offer's own
+privacy data, its pages link `/<slug>/privacy`, and they load the offer's own
+consent config at `src/offers/<slug>/consent.json` instead of the shared
+config.
+
+When `offer_slug` is absent, every path and flow in this document applies
+unchanged.
 
 ### Page File Strategy Gate (BLOCKING)
 
@@ -352,3 +412,6 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] When handoff-level `fidelity_sources` is present, render verification receives built-output-normalized `approved_image_sources` derived from the canonical source
 - [ ] All `blocks[]` arrays are iterated fully (not just `blocks[0]`)
 - [ ] Markdown content is parsed before rendering via `set:html` or equivalent
+- [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
+- [ ] When `offer_slug` is bound, every `forms/formspark` invocation carried the offer's own `form_id`, `source_ref` naming the offer intake artifact, `thank_you_path: /<slug>/thank-you`, and `variant` (`main` on the index page)
+- [ ] When `offer_slug` is bound, the privacy split was evaluated: shared `/privacy` and shared consent only when vendors and per-vendor purposes equal the shared page, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
