@@ -25,9 +25,14 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+
+const { parse: parseScript } = createRequire(import.meta.url)("@babel/parser") as {
+  parse: (text: string, options?: Record<string, unknown>) => unknown;
+};
 
 // Bound at module load so test stubs installed later never see these spawns.
 // See learnings/history/2026-09-18-real-subprocess-spawn-capture.md.
@@ -333,189 +338,119 @@ const cssUrlSpans = (text: string, base: number): TextSpan[] => {
   return spans;
 };
 
-// A string literal starting at i (single, double, or backtick quote).
-// Returns its content span or null; interpolated templates are rejected by
-// the caller against the original text.
-const stringLiteralAt = (text: string, i: number): TextSpan | null => {
-  const q = text[i];
-  if (q !== '"' && q !== "'" && q !== "`") return null;
-  let j = i + 1;
-  while (j < text.length) {
-    if (text[j] === "\\") {
-      j += 2;
-      continue;
-    }
-    if (text[j] === q) return { start: i + 1, end: j };
-    if (text[j] === "\n") return null;
-    j += 1;
-  }
-  return null;
+type BabelNode = {
+  type: string;
+  start?: number | null;
+  end?: number | null;
+  name?: unknown;
+  value?: unknown;
+  operator?: unknown;
+  computed?: unknown;
+  callee?: unknown;
+  object?: unknown;
+  property?: unknown;
+  arguments?: unknown;
+  source?: unknown;
+  left?: unknown;
+  right?: unknown;
+  quasis?: unknown;
+  expressions?: unknown;
+  [key: string]: unknown;
 };
 
-// Returns a copy of script text the same length where string-literal bodies
-// and comments are blanked to spaces. Quotes are kept so literals still open
-// and close in the masked text at identical offsets; newlines are preserved
-// so line boundaries (and single-line strings) end where they do in the
-// original. Template literals are nesting-aware: ${} holes scan as code
-// with brace-depth tracking (strings, comments and nested templates inside
-// them still mask), so a loader call inside a hole still matches while
-// content inside nested template text never does. A "/" starts a comment
-// only as "//" or "/*"; regex literals containing those sequences
-// over-mask, which also fails safe.
-const maskScriptText = (text: string): string => {
-  const chars = text.split("");
-  const blank = (ch: string): string => (ch === "\n" || ch === "\r" ? ch : " ");
-  const space2 = (j: number): void => {
-    chars[j] = " ";
-    if (j + 1 < text.length) chars[j + 1] = " ";
-  };
-  // Masks a ' or " literal starting at j. Returns the index after the
-  // closing quote, or at the newline/EOF that ends an unterminated literal.
-  const scanString = (j: number): number => {
-    const q = text[j];
-    j += 1;
-    while (j < text.length) {
-      if (text[j] === "\\") {
-        space2(j);
-        j += 2;
-        continue;
-      }
-      if (text[j] === q) return j + 1;
-      if (text[j] === "\n" || text[j] === "\r") return j;
-      chars[j] = blank(text[j]);
-      j += 1;
-    }
-    return j;
-  };
-  // Scans code from j, masking strings, comments and template literals.
-  // With inHole, the } at brace depth 0 closes a ${} hole (returns at its
-  // index); otherwise the run ends only at EOF.
-  const scanCode = (j: number, inHole: boolean): number => {
-    let depth = 0;
-    while (j < text.length) {
-      const ch = text[j];
-      if (ch === '"' || ch === "'") {
-        j = scanString(j);
-        continue;
-      }
-      if (ch === "`") {
-        j = scanTemplate(j);
-        continue;
-      }
-      if (ch === "/" && text[j + 1] === "/") {
-        space2(j);
-        j += 2;
-        while (j < text.length && text[j] !== "\n" && text[j] !== "\r") {
-          chars[j] = " ";
-          j += 1;
-        }
-        continue;
-      }
-      if (ch === "/" && text[j + 1] === "*") {
-        space2(j);
-        j += 2;
-        while (j < text.length) {
-          if (text[j] === "*" && text[j + 1] === "/") {
-            space2(j);
-            j += 2;
-            break;
-          }
-          chars[j] = blank(text[j]);
-          j += 1;
-        }
-        continue;
-      }
-      if (ch === "{") depth += 1;
-      else if (ch === "}") {
-        if (depth === 0 && inHole) return j;
-        depth = Math.max(depth - 1, 0);
-      }
-      j += 1;
-    }
-    return j;
-  };
-  // Masks a template literal starting at j. Raw text masks; ${ stays
-  // literal and its hole scans as code (strings, comments and nested
-  // templates inside still mask); the } closing a hole returns to template
-  // text. Returns the index after the closing backtick, or EOF.
-  const scanTemplate = (j: number): number => {
-    j += 1;
-    while (j < text.length) {
-      if (text[j] === "\\") {
-        space2(j);
-        j += 2;
-        continue;
-      }
-      if (text[j] === "`") return j + 1;
-      if (text[j] === "$" && text[j + 1] === "{") {
-        j = scanCode(j + 2, true);
-        continue;
-      }
-      chars[j] = blank(text[j]);
-      j += 1;
-    }
-    return j;
-  };
-  scanCode(0, false);
-  return chars.join("");
-};
+const isBabelNode = (value: unknown): value is BabelNode =>
+  typeof value === "object" && value !== null && typeof (value as { type?: unknown }).type === "string";
 
-// String-literal spans in resource-reference positions inside script text:
-// every string-literal argument of a loader call, static import/export
-// module specifiers, and every literal in a .src assignment up to the
-// statement end. All other code and content stays literal. Patterns run on a
-// masked copy (strings and comments blanked, quotes kept, length preserved)
-// so literals extract from the original text at identical offsets.
-const SCRIPT_CALL_RE = /\b(?:fetch|require|open|sendBeacon|importScripts)\s*\(|(?:^|[^\w$])import\s*\(|new\s+(?:URL|WebSocket|EventSource|Worker|SharedWorker|Request)\s*\(|\.src\s*=\s*/g;
-// A module specifier is the literal directly after a bare `import` or after
-// the `from` closing an import/export clause; export initializers are content.
-const SCRIPT_MODULE_RE = /(?:^|[^\w$.])import\s*(?=["'])|\b(?:import|export)\b[^;"'`]*?\bfrom\s*(?=["'])/g;
+const LOADER_CALLS = new Set(["fetch", "require", "open", "sendBeacon", "importScripts", "import"]);
+const LOADER_CLASSES = new Set(["URL", "WebSocket", "EventSource", "Worker", "SharedWorker", "Request"]);
 
+// String-literal spans in resource-reference positions inside script text,
+// read from real AST nodes (@babel/parser with error recovery): every
+// string-literal argument of a loader call, static import/export module
+// specifiers, and string literals under a .src assignment value. Regex,
+// string and template content is never code, so it never yields spans.
+// Unparseable scripts yield no spans and compare literally (fail-safe).
 const scriptRefSpans = (text: string, base: number): TextSpan[] => {
-  const masked = maskScriptText(text);
   const spans: TextSpan[] = [];
-  // A literal at i in the masked text becomes a span; content comes from the
-  // original. Interpolated templates are dynamic, so they never match a
-  // concrete needle and are left literal as before.
-  const pushLiteral = (i: number): number => {
-    const lit = stringLiteralAt(masked, i);
-    if (lit === null) return i;
-    if (!(masked[i] === "`" && text.slice(lit.start, lit.end).includes("${"))) {
-      spans.push({ start: base + lit.start, end: base + lit.end });
+  let program: unknown;
+  try {
+    program = (parseScript(text, { sourceType: "module", errorRecovery: true }) as { program?: unknown }).program;
+  } catch {
+    return [];
+  }
+  // Content span of a static string: single/double quotes, or a template
+  // with no interpolations (dynamic templates cannot match concrete needles).
+  const pushStaticText = (node: unknown): void => {
+    if (!isBabelNode(node)) return;
+    if (node.type === "StringLiteral" && typeof node.start === "number" && typeof node.end === "number") {
+      spans.push({ start: base + node.start + 1, end: base + node.end - 1 });
+      return;
     }
-    return lit.end; // closing quote; the scan loop's +1 moves past it
+    if (node.type === "TemplateLiteral" && Array.isArray(node.expressions) && node.expressions.length === 0
+      && Array.isArray(node.quasis) && node.quasis.length === 1) {
+      const quasi = node.quasis[0];
+      if (isBabelNode(quasi) && typeof quasi.start === "number" && typeof quasi.end === "number") {
+        spans.push({ start: base + quasi.start, end: base + quasi.end });
+      }
+    }
   };
-  for (const m of masked.matchAll(SCRIPT_CALL_RE)) {
-    const end = (m.index ?? 0) + m[0].length;
-    if (m[0].endsWith("(")) {
-      // Loader call: every string literal in the argument list is a span.
-      // Nested calls re-match the regex, which only widens spans; spans only
-      // substitute loaded-reference needles, so over-selection is harmless.
-      let depth = 0;
-      for (let i = end - 1; i < masked.length; i += 1) {
-        const ch = masked[i];
-        if (ch === "(" || ch === "[" || ch === "{") depth += 1;
-        else if (ch === ")" || ch === "]" || ch === "}") {
-          depth -= 1;
-          if (depth <= 0) break;
-        } else if (ch === '"' || ch === "'" || ch === "`") {
-          i = pushLiteral(i);
-        }
-      }
-    } else {
-      // .src= assignment: every literal up to the statement end (; or
-      // newline) is a span. Semicolons and raw newlines inside literals are
-      // masked, so the statement end sits at real code structure.
-      for (let i = end; i < masked.length; i += 1) {
-        const ch = masked[i];
-        if (ch === ";" || ch === "\n" || ch === "\r") break;
-        if (ch === '"' || ch === "'" || ch === "`") i = pushLiteral(i);
-      }
+  const memberName = (member: unknown): string | null => {
+    if (!isBabelNode(member)) return null;
+    if (member.type !== "MemberExpression" && member.type !== "OptionalMemberExpression") return null;
+    if (!isBabelNode(member.property)) return null;
+    if (!member.computed && member.property.type === "Identifier" && typeof member.property.name === "string") {
+      return member.property.name;
     }
-  }
-  for (const m of masked.matchAll(SCRIPT_MODULE_RE)) {
-    pushLiteral((m.index ?? 0) + m[0].length);
-  }
+    if (member.computed === true && member.property.type === "StringLiteral" && typeof member.property.value === "string") {
+      return member.property.value;
+    }
+    return null;
+  };
+  const calleeName = (callee: unknown): string | null => {
+    if (!isBabelNode(callee)) return null;
+    if (callee.type === "Identifier" && typeof callee.name === "string") return callee.name;
+    if (callee.type === "Import") return "import";
+    return memberName(callee);
+  };
+  const collectStrings = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const el of node) collectStrings(el);
+      return;
+    }
+    if (!isBabelNode(node)) return;
+    pushStaticText(node);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments" || key === "extra") continue;
+      if (value !== null && typeof value === "object") collectStrings(value);
+    }
+  };
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const el of node) visit(el);
+      return;
+    }
+    if (!isBabelNode(node)) return;
+    if ((node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") && "source" in node) {
+      pushStaticText(node.source);
+    } else if (node.type === "CallExpression" || node.type === "OptionalCallExpression") {
+      const name = calleeName(node.callee);
+      if (name !== null && LOADER_CALLS.has(name)) {
+        for (const arg of Array.isArray(node.arguments) ? node.arguments : []) pushStaticText(arg);
+      }
+    } else if (node.type === "NewExpression") {
+      const name = calleeName(node.callee);
+      if (name !== null && LOADER_CLASSES.has(name)) {
+        for (const arg of Array.isArray(node.arguments) ? node.arguments : []) pushStaticText(arg);
+      }
+    } else if (node.type === "AssignmentExpression" && node.operator === "=" && memberName(node.left) === "src") {
+      collectStrings(node.right);
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments" || key === "extra") continue;
+      if (value !== null && typeof value === "object") visit(value);
+    }
+  };
+  visit(program);
   return spans;
 };
 
