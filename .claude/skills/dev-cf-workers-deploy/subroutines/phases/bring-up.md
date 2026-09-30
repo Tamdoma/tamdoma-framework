@@ -33,4 +33,4 @@ inputs:
 
 # Bring Up
 
-Run `scripts/run-bring-up.ts` for the full Phase A pipeline: preflight, Worker establish, Builds wiring, first build poll, and `workers.dev` liveness. This phase produces the preview URL for downstream analytics handoff.
+Run `scripts/run-bring-up.ts` for the full Phase A pipeline: preflight, Worker establish, Builds wiring, first build poll, and `workers.dev` liveness. This phase produces the preview URL for downstream analytics handoff. Under `runtime: emdash`, the project root may gain `wrangler.jsonc` mid-run.

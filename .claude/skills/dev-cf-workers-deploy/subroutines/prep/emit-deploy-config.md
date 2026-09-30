@@ -30,6 +30,20 @@ inputs:
     type: path
     description: Analytics config carrying `security.headers`; prep copies the header
       set into `public/_headers`.
+  - key: runtime
+    type: enum
+    values:
+    - static
+    - emdash
+    description: Prep-only runtime profile; `static` default unchanged, `emdash`
+      selects the CMS profile.
+  - key: emdash_placement
+    type: object
+    description: Prep-only Worker placement; exactly one of `region`, `host`,
+      `hostname`. Required when `runtime: emdash`.
+  - key: emdash_alert_inbox
+    type: string
+    description: Prep-only per-project alert inbox. Required when `runtime: emdash`.
   variants:
   - when:
       deploy_action: prep
@@ -102,3 +116,5 @@ Run `scripts/run-prep.ts` for production behavior.
 7. Write `wrangler.jsonc`, then atomically replace `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` through the schema-validating YAML writer.
 
 The Phase A Wrangler config contains no `routes`, `custom_domains`, or `workers_dev` keys.
+
+Under `runtime: emdash`, prep skips the finalizer, headers and wrapper and renders no config.

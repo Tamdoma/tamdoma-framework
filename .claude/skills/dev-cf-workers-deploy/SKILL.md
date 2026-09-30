@@ -132,6 +132,16 @@ inputs:
     - key: analytics_config_path
       type: path
       description: "Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`."
+    - key: runtime
+      type: enum
+      values: [static, emdash]
+      description: "Prep-only runtime profile; `static` default unchanged, `emdash` selects the CMS profile."
+    - key: emdash_placement
+      type: object
+      description: "Prep-only Worker placement; exactly one of `region`, `host`, `hostname`. Required when `runtime: emdash`."
+    - key: emdash_alert_inbox
+      type: string
+      description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -250,6 +260,8 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls and repository provisioning use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
+- `runtime: emdash` changes `prep`: `emdash_placement` and `emdash_alert_inbox` become required (`INVALID_CONFIG` names the missing key), prep requires `src/worker.ts`, skips the finalizer pair, the `public/_headers` write, and the review wrapper, and renders no config.
+- `runtime: emdash` changes `bring_up`: it audits Builds triggers and deletes previews instead of creating them, may gain `wrangler.jsonc` at the project root mid-run, and skips the served-sitemap check. Wrangler pins are per profile: `static` asserts `data/wrangler-version.txt`, `emdash` asserts `data/wrangler-emdash-version.txt` (both currently 4.143.1), and the binary is project-local `node_modules/.bin/wrangler`. Emdash profile halts are `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, and `WRANGLER_NOT_INSTALLED`.
 
 ## Validation Checklist
 
@@ -257,7 +269,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - [ ] `deploy_action` branch is explicit.
 - [ ] Project deploy config and shared account registry validate against schema.
 - [ ] Wrangler config contains no premature `routes`, `custom_domains`, or `workers_dev`.
-- [ ] Wrangler version matches `data/wrangler-version.txt`.
+- [ ] Wrangler version matches the per-profile pin: `data/wrangler-version.txt` for `static`, `data/wrangler-emdash-version.txt` for `emdash`; both are currently 4.143.1 and the binary is project-local `node_modules/.bin/wrangler`.
 - [ ] Dry run writes shaped evidence and performs zero external mutation.
 - [ ] Go-live emits an unconfirmed/dry-run cutover plan without mutation, blocks external mutation until config-sync smoke evidence is recorded, snapshots confirmed occupied records before deletion, restores deleted records on attach failure, and follows the settled durability model.
 - [ ] Review deploy uses only declared source paths, verifies remote commit equality before build trigger, and records an exactly-once widget probe.

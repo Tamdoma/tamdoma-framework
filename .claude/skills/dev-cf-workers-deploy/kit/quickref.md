@@ -7,6 +7,8 @@
 - `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget placement plus final effective CSP permission on eligible HTML at the requested staging origin.
 - `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness.
 
+The `prep`, `bring_up` and `go_live` claims above describe the default `static` profile; `runtime: emdash` renders no config at prep, audits triggers and deletes previews at bring_up, and can halt with `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, or `WRANGLER_NOT_INSTALLED`.
+
 ## Required Shared Config
 
 Run `dev-cf-workers-setup` first when account env names, GitHub App access, Cloudflare token permissions, zone discovery, or disposable smoke handoffs are not already verified.
