@@ -225,6 +225,18 @@ function runPrepare(options) {
   }
 
   desiredState.measurement_id = measurementId;
+  // Keep planned GA4 config tags consistent with the resolved ID (mirrors the
+  // serializer's gaawc substitution): without this, an ID resolved from flags
+  // or integrations disagrees with the planning tag value and the import gate
+  // rejects the emitted tag as shared-base drift.
+  if (Array.isArray(desiredState.tags)) {
+    for (const tag of desiredState.tags) {
+      if (!tag || tag.type !== 'gaawc' || !Array.isArray(tag.parameter)) continue;
+      for (const entry of tag.parameter) {
+        if (entry && entry.key === 'measurementId') entry.value = measurementId;
+      }
+    }
+  }
   if (!desiredState._metadata || typeof desiredState._metadata !== 'object' || Array.isArray(desiredState._metadata)) {
     desiredState._metadata = {};
   }
@@ -355,6 +367,15 @@ function assertPreparedShape(preparedData, fixtureName) {
   if (!requirements.clarity_enabled && requirements.clarity_project_id !== undefined) {
     console.error('fixture ' + fixtureName + ' disabled clarity must omit clarity_project_id');
     return 1;
+  }
+  for (const tag of Array.isArray(preparedData.tags) ? preparedData.tags : []) {
+    if (!tag || tag.type !== 'gaawc' || !Array.isArray(tag.parameter)) continue;
+    for (const entry of tag.parameter) {
+      if (entry && entry.key === 'measurementId' && entry.value !== preparedData.measurement_id) {
+        console.error('fixture ' + fixtureName + ' tag ' + JSON.stringify(tag.name) + ' measurementId must equal the resolved top-level measurement_id');
+        return 1;
+      }
+    }
   }
   return 0;
 }
@@ -512,6 +533,17 @@ function verifyFlagPrecedence(fixtureRoot) {
     }
     if (prepared._metadata.import_requirements.public_id !== 'GTM-FLAG123') {
       console.error('flag --public-id must win over integrations');
+      return 1;
+    }
+    const flagImportPath = path.join(tempDir, 'gtm-container-import.json');
+    const flagSerialized = runSerializeCli(path.join(tempDir, DESIRED_FILE), flagImportPath, slug, path.join(tempDir, BEFORE_FILE));
+    if (flagSerialized.status !== 0) {
+      console.error('flag precedence serialize must pass, got ' + flagSerialized.stderr);
+      return 1;
+    }
+    const flagGated = runGateCli(tempDir);
+    if (flagGated.status !== 0) {
+      console.error('flag precedence gate must pass for the overridden ID, got ' + flagGated.stderr);
       return 1;
     }
   } finally {
