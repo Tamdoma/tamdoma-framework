@@ -44,6 +44,14 @@ for (const code of NEGATIVE_CODES) {
   });
 }
 
+test("identifier-backed ID array fails with ID_ARRAY_FILTER", () => {
+  const { status, output } = run("ID_ARRAY_FILTER");
+  expect(status).toBe(1);
+  expect(findings(output).some((line) => line.startsWith("ID_ARRAY_FILTER:src/pages/locations.astro:"))).toBe(
+    true
+  );
+});
+
 test("valid fixture exits 0 with no findings", () => {
   const { status, output } = run("_valid");
   expect(status).toBe(0);

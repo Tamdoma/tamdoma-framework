@@ -3,8 +3,9 @@
  * EmDash base layout (src/layouts/BaseLayout.astro).
  *
  * Takes the route-resolved SeoMeta and renders <title>/meta from it:
- * canonical, og:url and twitter:url appear only when seo.canonical is
- * set (noindex routes pass canonical: null). The framework @graph
+ * canonical, og:url and twitter:url appear whenever seo.canonical is
+ * set, including noindex entries; only the 404 route passes
+ * canonical: null. The framework @graph
  * JSON-LD is SITE_GRAPH below — the conversion pastes the site's
  * existing object literal there — and is the only JSON-LD emitted.
  * EmDash's EmDashHead/EmDashBodyStart/EmDashBodyEnd are never imported.

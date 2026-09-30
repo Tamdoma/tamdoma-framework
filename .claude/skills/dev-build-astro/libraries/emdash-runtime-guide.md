@@ -29,7 +29,7 @@ Every route frontmatter loads the entry/site/menus/settings, calls `Astro.cache.
 - `pattern-emdash-offer-variant-route.astro` — `src/pages/<offer-slug>/v/[variant].astro`: same entry plus approved copy from `src/offers/<slug>/variants`; unknown variants 404.
 - `pattern-emdash-404.astro` — `src/pages/404.astro`: real 404 with chrome, noindex, no canonical.
 - `pattern-emdash-sitemap-collection-route.ts` — `src/pages/sitemap-[collection].xml.ts`: exists only to 404 EmDash's per-collection sitemap index.
-- `pattern-emdash-layout.astro` — renders the route's `SeoMeta`; canonical/og:url/twitter:url appear only when the route resolved a canonical, so noindex routes emit none. Never touches the cache.
+- `pattern-emdash-layout.astro` — renders the route's `SeoMeta`; canonical/og:url/twitter:url are SeoMeta-driven and emit whenever `seo.canonical` resolves (explicit canonical or `siteUrl + path`), including noindex entries. Only the 404 route, which passes `canonical: null`, emits none. Never touches the cache.
 - `pattern-emdash-sections.astro` — renders `blocks[]` (and `hero`) through the generated `block-registry.ts`; an unmapped block type fails the render loudly.
 - `pattern-emdash-image.astro` — the only way sections emit images: stored `ImageValue`, required alt, paired dimensions, `priority` on the hero image only.
 - `pattern-emdash-sitemap-route.ts` — `/sitemap.xml` on request: walks every routable SEO collection through `getDb()` in cursor pages, emits one flat urlset, tags the response with every walked collection's hint so a first publish purges it.

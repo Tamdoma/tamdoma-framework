@@ -1,0 +1,9 @@
+---
+const ids = ["a", "b"];
+const result = await getEmDashCollection("locations", {
+  limit: 200,
+  where: { id: ids },
+});
+Astro.cache.set(result.cacheHint);
+---
+<ul></ul>

@@ -21,6 +21,7 @@
  *   UNBOUNDED_LISTING          getEmDashCollection( without a second argument
  *                              carrying a literal `limit` property
  *   ID_ARRAY_FILTER            a where: initializer containing an array literal
+ *                              or an identifier bound to one in the same file
  *   FETCH_IN_LOOP              getEmDash* call inside a loop or a forEach/map
  *                              callback (checked via AST ancestors)
  */
@@ -117,14 +118,10 @@ const hasLiteralLimit = (node: ts.CallExpression): boolean => {
   );
 };
 
-const containsArrayLiteral = (node: ts.Node): boolean => {
-  if (ts.isArrayLiteralExpression(node)) return true;
-  let found = false;
-  ts.forEachChild(node, (child) => {
-    if (!found) found = containsArrayLiteral(child);
-  });
-  return found;
-};
+const unwrap = (node: ts.Expression): ts.Expression =>
+  ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)
+    ? unwrap(node.expression)
+    : node;
 
 export function checkProject(projectRoot: string): string[] {
   const srcDir = join(projectRoot, 'src');
@@ -139,6 +136,66 @@ export function checkProject(projectRoot: string): string[] {
     const { code, offset } = source;
 
     const sf = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+    // ponytail: array bindings are only in-file const/let declarations whose
+    // initializer unwraps (as/satisfies/non-null) to an array literal.
+    // Imported arrays, call returns and member access are out of static reach;
+    // upgrade path is a type-checker pass instead of name resolution.
+    const bindings = new Map<ts.Node, Map<string, boolean>>();
+    const enclosingScope = (node: ts.Node): ts.Node => {
+      let current: ts.Node | undefined = node === sf ? sf : node.parent;
+      while (current && current !== sf && !ts.isFunctionLike(current)) current = current.parent;
+      return current ?? sf;
+    };
+    const recordName = (scope: ts.Node, name: string, arrayInit: boolean): void => {
+      const map = bindings.get(scope) ?? new Map<string, boolean>();
+      map.set(name, arrayInit);
+      bindings.set(scope, map);
+    };
+    const collect = (node: ts.Node): void => {
+      if (ts.isVariableDeclaration(node) && node.initializer) {
+        const scope = enclosingScope(node);
+        if (ts.isIdentifier(node.name)) {
+          const blockScoped =
+            (ts.getCombinedNodeFlags(node.parent) & ts.NodeFlags.BlockScoped) !== 0;
+          recordName(scope, node.name.text, blockScoped && ts.isArrayLiteralExpression(unwrap(node.initializer)));
+        } else {
+          for (const element of node.name.elements) {
+            if (ts.isBindingElement(element) && ts.isIdentifier(element.name)) {
+              recordName(scope, element.name.text, false);
+            }
+          }
+        }
+      }
+      if (ts.isFunctionLike(node)) {
+        const scope = enclosingScope(node);
+        for (const param of node.parameters) {
+          if (ts.isIdentifier(param.name)) recordName(scope, param.name.text, false);
+        }
+      }
+      ts.forEachChild(node, collect);
+    };
+    collect(sf);
+
+    const resolvesToArray = (name: string, from: ts.Node): boolean => {
+      for (let scope = enclosingScope(from); ; scope = enclosingScope(scope.parent ?? sf)) {
+        const map = bindings.get(scope);
+        if (map?.has(name)) return map.get(name) ?? false;
+        if (scope === sf) return false;
+      }
+    };
+
+    const containsProhibitedArray = (node: ts.Node): boolean => {
+      if (ts.isArrayLiteralExpression(node)) return true;
+      if (ts.isIdentifier(node)) return resolvesToArray(node.text, node);
+      if (ts.isPropertyAssignment(node)) return containsProhibitedArray(node.initializer);
+      if (ts.isPropertyAccessExpression(node)) return false;
+      let found = false;
+      ts.forEachChild(node, (child) => {
+        if (!found) found = containsProhibitedArray(child);
+      });
+      return found;
+    };
     const lineOf = (node: ts.Node): number => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 + offset;
     const report = (codeName: string, node: ts.Node): void => {
       findings.push(codeName + ':' + rel + ':' + lineOf(node));
@@ -189,7 +246,7 @@ export function checkProject(projectRoot: string): string[] {
         ts.isPropertyAssignment(node) &&
         (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
         node.name.text === 'where' &&
-        containsArrayLiteral(node.initializer)
+        containsProhibitedArray(node.initializer)
       ) {
         report('ID_ARRAY_FILTER', node);
       }
