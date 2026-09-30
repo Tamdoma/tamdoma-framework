@@ -171,6 +171,7 @@ if (!underBun) {
   test.describe.configure({ timeout: 300_000 });
 
   test.describe("emdash-kit e2e", () => {
+    // biome-ignore lint/correctness/noEmptyPattern: hook testInfo is the second parameter; no fixtures needed.
     test.beforeAll(async ({}, testInfo) => {
       // Cold runs install deps, boot twice (record IDs, restart same localId)
       // and fill: beyond Playwright's 30s hook default.
