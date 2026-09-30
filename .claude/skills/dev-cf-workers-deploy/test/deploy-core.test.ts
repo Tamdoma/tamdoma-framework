@@ -4983,7 +4983,7 @@ const writeEmdashPrepHandoff = async (fixture: Fixture): Promise<void> => {
     inputs: Record<string, unknown>;
   };
   handoff.inputs.runtime = "emdash";
-  handoff.inputs.emdash_placement = { region: "wnam" };
+  handoff.inputs.emdash_placement = { mode: "smart" };
   handoff.inputs.emdash_alert_inbox = "alerts@example.test";
   await writeJson(fixture.prepHandoffPath, handoff);
 };
@@ -4997,11 +4997,11 @@ const writeEmdashDeployedReceipt = async (projectRoot: string): Promise<void> =>
   await mkdir(path.join(projectRoot, ".wrangler", "deploy"), { recursive: true });
   await writeFile(
     path.join(projectRoot, ".wrangler", "deploy", "config.json"),
-    JSON.stringify({ configPath: "dist/server/wrangler.json" }),
+    JSON.stringify({ configPath: "../../dist/server/wrangler.json" }),
   );
   await mkdir(path.join(projectRoot, "dist", "server"), { recursive: true });
   await writeFile(path.join(projectRoot, "dist", "server", "wrangler.json"), JSON.stringify({
-    main: "dist/server/entry.mjs",
+    main: "entry.mjs",
     d1_databases: [{ binding: "DB", database_id: EMDASH_FIXTURE_IDS.d1_database_id }],
     kv_namespaces: [{ binding: "SESSION", id: EMDASH_FIXTURE_IDS.session_kv_id }],
     r2_buckets: [{ binding: "MEDIA", bucket_name: EMDASH_FIXTURE_IDS.media_bucket_name }],
@@ -5189,7 +5189,7 @@ describe("emdash prep", () => {
     const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
     expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
     expect(config.worker.runtime).toBe("emdash");
-    expect(config.worker.emdash?.placement).toEqual({ region: "wnam" });
+    expect(config.worker.emdash?.placement).toEqual({ mode: "smart" });
     expect(config.worker.emdash?.alert_inbox).toBe("alerts@example.test");
     expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure" });
     expect(config.worker.emdash?.resources).toBeUndefined();
@@ -5457,7 +5457,7 @@ describe("emdash go-live", () => {
         triggers: { crons: string[] };
         send_email: Array<{ name: string }>;
       };
-      expect(wranglerConfig.main).toBe("dist/server/entry.mjs");
+      expect(wranglerConfig.main).toBe("./src/worker.ts");
       expect(wranglerConfig.vars).toEqual({ EMDASH_SITE_URL: "https://www.example.test" });
       expect(wranglerConfig.routes).toEqual([
         { pattern: "www.example.test", custom_domain: true },

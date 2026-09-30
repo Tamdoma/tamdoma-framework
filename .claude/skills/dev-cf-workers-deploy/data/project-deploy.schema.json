@@ -52,18 +52,11 @@
             "session_kv_title": { "type": "string" },
             "placement": {
               "type": "object",
+              "required": ["mode"],
               "properties": {
-                "region": { "type": "string" },
-                "host": { "type": "string" },
-                "hostname": { "type": "string" }
+                "mode": { "const": "smart" }
               },
-              "additionalProperties": false,
-              "anyOf": [
-                { "required": ["region"], "properties": { "region": true } },
-                { "required": ["host"], "properties": { "host": true } },
-                { "required": ["hostname"], "properties": { "hostname": true } }
-              ],
-              "maxProperties": 1
+              "additionalProperties": false
             },
             "site_url": { "type": "string" },
             "bun_version": { "type": "string" },

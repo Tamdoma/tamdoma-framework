@@ -30,9 +30,12 @@ export const EMDASH_DRILL_BINDINGS: readonly EmdashBinding[] = EMDASH_REQUIRED_B
   (binding) => binding.name !== "EMAIL",
 );
 
+// Kit-fixed worker entry. The adapter overwrites main in its generated config,
+// so the project value is convention, not input. The kit owns src/worker.ts.
+export const EMDASH_WORKER_MAIN = "./src/worker.ts";
+
 export type EmdashWranglerInput = {
   name: string;
-  main: string;
   compatibilityDate: string;
   d1Name: string;
   d1Id: string;
@@ -47,7 +50,6 @@ export type EmdashWranglerInput = {
 
 export type EmdashDrillInput = {
   name: string;
-  main: string;
   compatibilityDate: string;
   d1Name: string;
   d1Id: string;
@@ -103,7 +105,7 @@ export const renderEmdashWranglerConfig = (input: EmdashWranglerInput): EmdashWr
   assertBindingIds(input);
   return {
     name: input.name,
-    main: input.main,
+    main: EMDASH_WORKER_MAIN,
     compatibility_date: input.compatibilityDate,
     ...bindingEntries(input, true),
     vars: { EMDASH_SITE_URL: input.siteUrl },
@@ -120,7 +122,7 @@ export const renderEmdashDrillConfig = (input: EmdashDrillInput): EmdashWrangler
   assertBindingIds(input);
   return {
     name: input.name,
-    main: input.main,
+    main: EMDASH_WORKER_MAIN,
     compatibility_date: input.compatibilityDate,
     ...bindingEntries(input, false),
     vars: { EMDASH_SITE_URL: input.siteUrl },
@@ -194,7 +196,7 @@ export const assertEmdashDeployedConfig = async (
   if (configPathField === undefined) {
     halt("EMDASH_ENTRY_PROOF_FAILED", "deploy receipt .wrangler/deploy/config.json missing configPath", phase, { receipt_path: receiptPath });
   }
-  const resolvedConfigPath = path.resolve(projectRoot, configPathField);
+  const resolvedConfigPath = path.resolve(path.dirname(receiptPath), configPathField);
   const expectedConfigPath = path.resolve(projectRoot, "dist/server/wrangler.json");
   if (resolvedConfigPath !== expectedConfigPath || !existsSync(resolvedConfigPath)) {
     halt("EMDASH_ENTRY_PROOF_FAILED", "deploy receipt configPath does not resolve to an existing dist/server/wrangler.json", phase, {
@@ -207,7 +209,7 @@ export const assertEmdashDeployedConfig = async (
     halt("EMDASH_ENTRY_PROOF_FAILED", "dist/server/wrangler.json missing main", phase, { config_path: resolvedConfigPath });
   }
   const mainField = deployed.main;
-  const resolvedMain = path.resolve(projectRoot, mainField);
+  const resolvedMain = path.resolve(path.dirname(resolvedConfigPath), mainField);
   if (!existsSync(resolvedMain)) {
     halt("EMDASH_ENTRY_PROOF_FAILED", "dist/server/wrangler.json main file does not exist", phase, { main: mainField });
   }

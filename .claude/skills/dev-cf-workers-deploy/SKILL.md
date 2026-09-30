@@ -138,7 +138,7 @@ inputs:
       description: "Prep-only runtime profile; `static` default unchanged, `emdash` selects the CMS profile."
     - key: emdash_placement
       type: object
-      description: "Prep-only Worker placement; exactly one of `region`, `host`, `hostname`. Required when `runtime: emdash`."
+      description: "Prep-only Worker placement; `{mode: smart}` Smart Placement near D1. Required when `runtime: emdash`."
     - key: emdash_alert_inbox
       type: string
       description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."

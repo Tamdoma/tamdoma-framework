@@ -166,13 +166,12 @@ const installFetchStub = (
 
 const RENDER_INPUT: EmdashWranglerInput = {
   name: "emdash-fixture",
-  main: "dist/server/entry.mjs",
   compatibilityDate: "2026-06-11",
   d1Name: "emdash-fixture-emdash",
   d1Id: "d1-id-1",
   mediaBucket: "emdash-fixture-emdash-media",
   kvId: "kv-id-1",
-  placement: { region: "weur" },
+  placement: { mode: "smart" },
   siteUrl: "https://emdash-fixture.tamdoma.workers.dev",
   crons: ["* * * * *"],
   workersDev: false,
@@ -181,7 +180,6 @@ const RENDER_INPUT: EmdashWranglerInput = {
 
 const DRILL_INPUT: EmdashDrillInput = {
   name: "emdash-fixture-drill",
-  main: "dist/server/entry.mjs",
   compatibilityDate: "2026-06-11",
   d1Name: "emdash-fixture-emdash",
   d1Id: "d1-id-1",
@@ -212,7 +210,7 @@ const projectConfig = (): ProjectDeployConfig => ({
       d1_database_name: "emdash-fixture-emdash",
       media_bucket_name: "emdash-fixture-emdash-media",
       session_kv_title: "emdash-fixture-emdash-session",
-      placement: { region: "weur" },
+      placement: { mode: "smart" },
       site_url: "https://emdash-fixture.tamdoma.workers.dev",
       bun_version: "1.3.4",
       alert_inbox: "alerts@emdash-fixture.test",
@@ -314,7 +312,7 @@ afterEach(() => {
 test("emdash production renderer emits bindings, cron, placement, flags, observability and vars", () => {
   const config = renderEmdashWranglerConfig(RENDER_INPUT);
   expect(config.name).toBe("emdash-fixture");
-  expect(config.main).toBe("dist/server/entry.mjs");
+  expect(config.main).toBe("./src/worker.ts");
   expect(config.compatibility_date).toBe("2026-06-11");
   expect(config.d1_databases).toEqual([{ binding: "DB", database_name: "emdash-fixture-emdash", database_id: "d1-id-1" }]);
   expect(config.r2_buckets).toEqual([{ binding: "MEDIA", bucket_name: "emdash-fixture-emdash-media" }]);
@@ -322,7 +320,7 @@ test("emdash production renderer emits bindings, cron, placement, flags, observa
   expect(config.images).toEqual({ binding: "IMAGES" });
   expect(config.send_email).toEqual([{ name: "EMAIL" }]);
   expect(config.triggers).toEqual({ crons: ["* * * * *"] });
-  expect(config.placement).toEqual({ region: "weur" });
+  expect(config.placement).toEqual({ mode: "smart" });
   expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
   expect(config.observability).toEqual({ enabled: true });
   expect(config.vars).toEqual({ EMDASH_SITE_URL: "https://emdash-fixture.tamdoma.workers.dev" });
@@ -378,12 +376,24 @@ test("emdash checker passes drill output with drill bindings and halts with requ
   expect(halt.context.binding).toBe("EMAIL");
 });
 
+test("emdash checker passes the real adapter receipt plus dist config", async () => {
+  const projectRoot = await copyFixtureTree("checker-adapter-real");
+  await writeReceipt(projectRoot, "adapter-real.json");
+  await writeDistConfig(projectRoot, "adapter-real.json");
+  const proof = await assertEmdashDeployedConfig(projectRoot, EMDASH_REQUIRED_BINDINGS);
+  expect(proof).toEqual({
+    config_path: path.resolve(projectRoot, "dist/server/wrangler.json"),
+    main: path.resolve(projectRoot, "dist/server/entry.mjs"),
+    bindings: ["DB", "MEDIA", "SESSION", "IMAGES", "EMAIL"],
+  });
+});
+
 test("emdash checker halts when the receipt configPath misses dist/server/wrangler.json", async () => {
   const projectRoot = await copyFixtureTree("checker-bad-receipt");
   await writeReceipt(projectRoot, "bad.json");
   const halt = await captureHalt(() => assertEmdashDeployedConfig(projectRoot, EMDASH_REQUIRED_BINDINGS));
   expect(halt.code).toBe("EMDASH_ENTRY_PROOF_FAILED");
-  expect(halt.context.config_path).toBe("dist/other/wrangler.json");
+  expect(halt.context.config_path).toBe("../../dist/other/wrangler.json");
 });
 
 test("emdash checker halts when the dist config has no main", async () => {
@@ -399,7 +409,7 @@ test("emdash checker halts when the main file is absent", async () => {
   await rm(path.join(projectRoot, "dist", "server", "entry.mjs"));
   const halt = await captureHalt(() => assertEmdashDeployedConfig(projectRoot, EMDASH_REQUIRED_BINDINGS));
   expect(halt.code).toBe("EMDASH_ENTRY_PROOF_FAILED");
-  expect(halt.context.main).toBe("dist/server/entry.mjs");
+  expect(halt.context.main).toBe("entry.mjs");
 });
 
 test("emdash checker halts when src/worker.ts is absent", async () => {
@@ -711,7 +721,7 @@ test("cf-rest listEmailSendingSubdomains GETs the zone subdomains path", async (
 
 test("parseDryRunGzipSize parses the fixture sample and halts without a figure", async () => {
   const sample = await readFile(path.join(FIXTURES, "dry-run", "deploy-dry-run.txt"), "utf8");
-  expect(parseDryRunGzipSize(sample)).toEqual({ gzipKib: 12.34, withinCap: true });
+  expect(parseDryRunGzipSize(sample)).toEqual({ gzipKib: 4197.78, withinCap: true });
   const halt = await captureHalt(() => parseDryRunGzipSize("no gzip figure here"));
   expect(halt.code).toBe("EMDASH_BUILD_FAILED");
 });

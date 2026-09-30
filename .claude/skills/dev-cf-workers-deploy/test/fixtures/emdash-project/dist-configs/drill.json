@@ -1,6 +1,6 @@
 {
   "name": "emdash-fixture-drill",
-  "main": "dist/server/entry.mjs",
+  "main": "entry.mjs",
   "compatibility_date": "2026-06-11",
   "d1_databases": [
     {

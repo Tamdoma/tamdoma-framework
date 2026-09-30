@@ -1,6 +1,12 @@
- ⛅️ wrangler 4.143.1
--------------------
-Total Upload: 48.11 KiB / gzip: 12.34 KiB
-Your worker has access to the following bindings:
-- D1: emdash-fixture-emdash (d1-id-1)
+Total Upload: 16249.72 KiB / gzip: 4197.78 KiB
+Your Worker has access to the following bindings:
+Binding                                                              Resource                  
+env.SESSION (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)                       KV Namespace              
+env.EMAIL (unrestricted)                                             Send Email                
+env.DB (shape-probe-emdash)                                          D1 Database               
+env.MEDIA (shape-probe-emdash-media)                                 R2 Bucket                 
+env.IMAGES                                                           Images                    
+env.ASSETS                                                           Assets                    
+env.EMDASH_SITE_URL ("https://shape-probe.example.workers.dev")      Environment Variable      
+
 --dry-run: exiting now.

@@ -1654,7 +1654,6 @@ export type BringUpDependencies = {
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
 };
 
-const EMDASH_MAIN_ENTRY = "dist/server/entry.mjs";
 const EMDASH_CRON = "* * * * *";
 const EMDASH_PRODUCTION_DEPLOY_COMMAND = "npx wrangler deploy";
 const EMDASH_LIVENESS_TIMEOUT_MS = 120000;
@@ -1877,7 +1876,6 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   config = await persistEmdashResources(handoff.inputs.project_config_path, config, emdash, { ...resources, worker_tag: workerTag });
   const wranglerConfig = renderEmdashWranglerConfig({
     name: config.worker.name,
-    main: EMDASH_MAIN_ENTRY,
     compatibilityDate: config.worker.compatibility_date,
     d1Name: emdash.d1_database_name,
     d1Id: resources.d1_database_id!,
@@ -2319,7 +2317,6 @@ const attachEmdashGoLiveConfig = async ({
   const siteUrl = `https://${config.worker.canonical_host}`;
   const wranglerConfig = renderEmdashWranglerConfig({
     name: config.worker.name,
-    main: EMDASH_MAIN_ENTRY,
     compatibilityDate: config.worker.compatibility_date,
     d1Name: emdash.d1_database_name,
     d1Id: resources.d1_database_id ?? halt("INVALID_CONFIG", "emdash go-live requires the allocated D1 database id", "validation/preflight", { member: "d1_database_id" }),

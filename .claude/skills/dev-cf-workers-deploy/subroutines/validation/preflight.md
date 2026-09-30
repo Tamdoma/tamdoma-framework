@@ -35,7 +35,7 @@ inputs:
     description: Prep-only runtime profile; `static` default unchanged, `emdash` selects the CMS profile.
   - key: emdash_placement
     type: object
-    description: Prep-only Worker placement; exactly one of `region`, `host`, `hostname`. Required when `runtime: emdash`.
+    description: Prep-only Worker placement; `{mode: smart}` Smart Placement near D1. Required when `runtime: emdash`.
   - key: emdash_alert_inbox
     type: string
     description: Prep-only per-project alert inbox. Required when `runtime: emdash`.
@@ -143,4 +143,4 @@ inputs:
 
 Validate the handoff, deploy registry, project deploy config, required environment variables, and pinned Wrangler version before external mutation. Workers Builds requires a user-scoped API token; missing env halts with `MISSING_ENV`.
 
-Under `runtime: emdash` prep also requires `emdash_placement` (exactly one of `region`, `host`, `hostname`) and `emdash_alert_inbox` (per-project alert inbox), and the version pin reads `data/wrangler-emdash-version.txt` (currently 4.143.1) against the project-local `node_modules/.bin/wrangler` instead of `data/wrangler-version.txt`. The emdash profile can halt with `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, or `WRANGLER_NOT_INSTALLED`.
+Under `runtime: emdash` prep also requires `emdash_placement` (`{mode: smart}` Smart Placement near D1) and `emdash_alert_inbox` (per-project alert inbox), and the version pin reads `data/wrangler-emdash-version.txt` (currently 4.143.1) against the project-local `node_modules/.bin/wrangler` instead of `data/wrangler-version.txt`. The emdash profile can halt with `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, or `WRANGLER_NOT_INSTALLED`.

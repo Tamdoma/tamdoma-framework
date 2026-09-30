@@ -21,10 +21,7 @@ export type DeployAccount = {
   };
 };
 
-export type EmdashPlacement =
-  | { region: string; host?: never; hostname?: never }
-  | { host: string; region?: never; hostname?: never }
-  | { hostname: string; region?: never; host?: never };
+export type EmdashPlacement = { mode: "smart" };
 
 export type EmdashResources = {
   d1_database_id?: string;
