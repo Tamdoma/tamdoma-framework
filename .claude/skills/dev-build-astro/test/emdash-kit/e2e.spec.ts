@@ -391,7 +391,7 @@ if (!underBun) {
       expect(await sitemapPaths(originOf())).toContain("/blog/e2e-post");
     });
 
-    test("elsewhere-canonical post drops out; self-canonical post stays", async () => {
+    test("non-self canonical posts drop out; self-canonical post stays", async () => {
       const origin = originOf();
       const canonicalId = await createPost("e2e-canonical", {
         canonical: "https://elsewhere.example/blog/e2e-canonical?view=print",
@@ -401,10 +401,15 @@ if (!underBun) {
         canonical: `${origin}/blog/e2e-self`,
       });
       await publishEntry("blog", selfId);
+      const queryId = await createPost("e2e-query", {
+        canonical: `${origin}/blog/e2e-query?view=print`,
+      });
+      await publishEntry("blog", queryId);
 
       const paths = await sitemapPaths(origin);
       expect(paths).not.toContain("/blog/e2e-canonical");
       expect(paths).toContain("/blog/e2e-self");
+      expect(paths).not.toContain("/blog/e2e-query");
       expect(paths).toContain("/blog/e2e-post");
 
       // Both pages still serve; each head names its explicit canonical.
@@ -414,6 +419,8 @@ if (!underBun) {
       );
       const selfPage = await (await fetch(`${origin}/blog/e2e-self`)).text();
       expect(selfPage).toContain(`<link rel="canonical" href="${origin}/blog/e2e-self"`);
+      const queryPage = await (await fetch(`${origin}/blog/e2e-query`)).text();
+      expect(queryPage).toContain(`<link rel="canonical" href="${origin}/blog/e2e-query?view=print"`);
     });
 
     test("noindex write and family-entry delete update the sitemap", async () => {
