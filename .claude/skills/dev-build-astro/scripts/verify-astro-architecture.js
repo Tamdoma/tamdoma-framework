@@ -215,10 +215,15 @@ function runFontDeliverySelfTest(offerSlug) {
     console.log((pass ? '[PASS] ' : '[FAIL] ') + name + (pass ? '' : ' got: ' + result.message));
   }
 
-  // Offer-scoped note cases: a bound run resolves src/offers/<slug>/font-delivery.json
-  // (font-setup.md Offer-Scoped Font Delivery); an unbound run ignores it.
+  // Offer-scoped note cases: a bound run validates against the merged
+  // root + src/offers/<slug>/font-delivery.json inventories
+  // (font-setup.md Offer-Scoped Font Delivery); an unbound run ignores the scoped note.
   const scopedPass = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-scoped-pass-'));
   fs.cpSync(path.join(fixtureRoot, 'missing-note'), scopedPass, { recursive: true });
+  fs.writeFileSync(
+    path.join(scopedPass, 'font-delivery.json'),
+    JSON.stringify({ assets_root: 'public/fonts', fonts: [] })
+  );
   fs.mkdirSync(path.join(scopedPass, 'src', 'offers', 'offer-b'), { recursive: true });
   fs.writeFileSync(
     path.join(scopedPass, 'src', 'offers', 'offer-b', 'font-delivery.json'),
@@ -229,8 +234,10 @@ function runFontDeliverySelfTest(offerSlug) {
     const pass = scoped.ok === true;
     if (!pass) failures++;
     console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-note' + (pass ? '' : ' got: ' + scoped.message));
+    // Corrupt the scoped file: an unbound run must still pass, proving it never reads it.
+    fs.writeFileSync(path.join(scopedPass, 'src', 'offers', 'offer-b', 'font-delivery.json'), '{');
     const unbound = checkFontDeliveryEvidence(scopedPass);
-    const unboundPass = unbound.ok === false && unbound.message.includes('font-delivery.json not found at project root');
+    const unboundPass = unbound.ok === true;
     if (!unboundPass) failures++;
     console.log((unboundPass ? '[PASS] ' : '[FAIL] ') + 'unbound-ignores-scoped' + (unboundPass ? '' : ' got: ' + unbound.message));
   }
@@ -238,6 +245,10 @@ function runFontDeliverySelfTest(offerSlug) {
 
   const scopedMissing = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-scoped-missing-'));
   fs.cpSync(path.join(fixtureRoot, 'missing-note'), scopedMissing, { recursive: true });
+  fs.writeFileSync(
+    path.join(scopedMissing, 'font-delivery.json'),
+    JSON.stringify({ assets_root: 'public/fonts', fonts: [] })
+  );
   {
     const scoped = checkFontDeliveryEvidence(scopedMissing, { offerSlug: 'offer-b' });
     const pass = scoped.ok === false && scoped.message.includes('src/offers/offer-b/font-delivery.json');
@@ -245,6 +256,82 @@ function runFontDeliverySelfTest(offerSlug) {
     console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-missing-note' + (pass ? '' : ' got: ' + scoped.message));
   }
   fs.rmSync(scopedMissing, { recursive: true, force: true });
+
+  // Merged inventory: root declares Hub Font, scoped declares Offer Font, both
+  // faces/files covered in dist. A bound run must pass; adding an undeclared
+  // third family to dist must fail.
+  const faceRule = (family, style, file) =>
+    "@font-face{font-family:'" + family + "';font-style:" + style + ";font-weight:400;src:url(/fonts/" + file + ") format('woff2')}\n";
+  const noteEntry = (family) => ({
+    family,
+    source: 'local',
+    faces: [
+      { weight_min: 400, weight_max: 400, style: 'normal' },
+      { weight_min: 400, weight_max: 400, style: 'italic' },
+    ],
+  });
+  const mergedPass = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-merged-pass-'));
+  fs.cpSync(path.join(fixtureRoot, 'missing-note'), mergedPass, { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedPass, 'font-delivery.json'),
+    JSON.stringify({ assets_root: 'public/fonts', fonts: [noteEntry('Hub Font')] })
+  );
+  fs.mkdirSync(path.join(mergedPass, 'src', 'offers', 'offer-b'), { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedPass, 'src', 'offers', 'offer-b', 'font-delivery.json'),
+    JSON.stringify({ assets_root: '/offers/offer-b/fonts', fonts: [noteEntry('Offer Font')] })
+  );
+  fs.mkdirSync(path.join(mergedPass, 'dist', '_astro'), { recursive: true });
+  fs.mkdirSync(path.join(mergedPass, 'dist', 'fonts'), { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedPass, 'dist', '_astro', 'app.css'),
+    faceRule('Hub Font', 'normal', 'hub-400.woff2') +
+    faceRule('Hub Font', 'italic', 'hub-400-italic.woff2') +
+    faceRule('Offer Font', 'normal', 'offer-400.woff2') +
+    faceRule('Offer Font', 'italic', 'offer-400-italic.woff2')
+  );
+  for (const file of ['hub-400.woff2', 'hub-400-italic.woff2', 'offer-400.woff2', 'offer-400-italic.woff2']) {
+    fs.writeFileSync(path.join(mergedPass, 'dist', 'fonts', file), 'x');
+  }
+  {
+    const scoped = checkFontDeliveryEvidence(mergedPass, { offerSlug: 'offer-b' });
+    const pass = scoped.ok === true;
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-merged-notes' + (pass ? '' : ' got: ' + scoped.message));
+  }
+  fs.rmSync(mergedPass, { recursive: true, force: true });
+
+  const mergedUndeclared = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-merged-undeclared-'));
+  fs.cpSync(path.join(fixtureRoot, 'missing-note'), mergedUndeclared, { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedUndeclared, 'font-delivery.json'),
+    JSON.stringify({ assets_root: 'public/fonts', fonts: [noteEntry('Hub Font')] })
+  );
+  fs.mkdirSync(path.join(mergedUndeclared, 'src', 'offers', 'offer-b'), { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedUndeclared, 'src', 'offers', 'offer-b', 'font-delivery.json'),
+    JSON.stringify({ assets_root: '/offers/offer-b/fonts', fonts: [noteEntry('Offer Font')] })
+  );
+  fs.mkdirSync(path.join(mergedUndeclared, 'dist', '_astro'), { recursive: true });
+  fs.mkdirSync(path.join(mergedUndeclared, 'dist', 'fonts'), { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedUndeclared, 'dist', '_astro', 'app.css'),
+    faceRule('Hub Font', 'normal', 'hub-400.woff2') +
+    faceRule('Hub Font', 'italic', 'hub-400-italic.woff2') +
+    faceRule('Offer Font', 'normal', 'offer-400.woff2') +
+    faceRule('Offer Font', 'italic', 'offer-400-italic.woff2') +
+    faceRule('Sneaky Sans', 'normal', 'sneaky.woff2')
+  );
+  for (const file of ['hub-400.woff2', 'hub-400-italic.woff2', 'offer-400.woff2', 'offer-400-italic.woff2', 'sneaky.woff2']) {
+    fs.writeFileSync(path.join(mergedUndeclared, 'dist', 'fonts', file), 'x');
+  }
+  {
+    const scoped = checkFontDeliveryEvidence(mergedUndeclared, { offerSlug: 'offer-b' });
+    const pass = scoped.ok === false && scoped.message.includes('undeclared');
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-merged-undeclared' + (pass ? '' : ' got: ' + scoped.message));
+  }
+  fs.rmSync(mergedUndeclared, { recursive: true, force: true });
 
   if (failures > 0) {
     console.error('font delivery: ' + failures + ' self-test case(s) failed');

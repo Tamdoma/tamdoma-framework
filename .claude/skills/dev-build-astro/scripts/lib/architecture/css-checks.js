@@ -167,28 +167,37 @@ function checkExternalFontImports(projectPath) {
 // a built HTML <link href> exactly equal to embed_url; system needs nothing.
 function checkFontDeliveryEvidence(projectPath, options) {
   const offerSlug = options && options.offerSlug;
-  const noteRelPath = offerSlug
-    ? 'src/offers/' + offerSlug + '/font-delivery.json'
-    : 'font-delivery.json';
-  const notePath = path.join(projectPath, noteRelPath);
-  if (!fs.existsSync(notePath)) {
-    return {
-      ok: false,
-      files: [],
-      message: offerSlug
-        ? 'Missing note: ' + noteRelPath + ' not found for offer "' + offerSlug + '"'
-        : 'Missing note: font-delivery.json not found at project root'
-    };
-  }
+  // A bound run validates against the merged inventories: the project-root note
+  // AND src/offers/<slug>/font-delivery.json. Fonts are concatenated, so the
+  // same family declared in both notes needs both declarations covered.
+  // Scoped path first so a missing scoped note is still named by its path.
+  const noteRelPaths = offerSlug
+    ? ['src/offers/' + offerSlug + '/font-delivery.json', 'font-delivery.json']
+    : ['font-delivery.json'];
 
-  let note;
-  try {
-    note = JSON.parse(fs.readFileSync(notePath, 'utf-8'));
-  } catch (_) {
-    return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — cannot parse' };
-  }
-  if (!note || !Array.isArray(note.fonts)) {
-    return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — needs fonts[]' };
+  const fonts = [];
+  for (const noteRelPath of noteRelPaths) {
+    const notePath = path.join(projectPath, noteRelPath);
+    if (!fs.existsSync(notePath)) {
+      return {
+        ok: false,
+        files: [],
+        message: noteRelPath === 'font-delivery.json'
+          ? 'Missing note: font-delivery.json not found at project root'
+          : 'Missing note: ' + noteRelPath + ' not found for offer "' + offerSlug + '"'
+      };
+    }
+
+    let note;
+    try {
+      note = JSON.parse(fs.readFileSync(notePath, 'utf-8'));
+    } catch (_) {
+      return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — cannot parse' };
+    }
+    if (!note || !Array.isArray(note.fonts)) {
+      return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — needs fonts[]' };
+    }
+    fonts.push(...note.fonts);
   }
 
   const distDir = path.join(projectPath, 'dist');
@@ -233,7 +242,7 @@ function checkFontDeliveryEvidence(projectPath, options) {
   const violations = [];
   const evidence = [];
 
-  for (const font of note.fonts) {
+  for (const font of fonts) {
     if (font.source === 'system') continue;
 
     const familyFaces = fontFaces.filter(
@@ -269,7 +278,7 @@ function checkFontDeliveryEvidence(projectPath, options) {
     }
   }
 
-  const declaredFamilies = new Set(note.fonts.map(f => String(f.family).toLowerCase()));
+  const declaredFamilies = new Set(fonts.map(f => String(f.family).toLowerCase()));
   const seenUndeclared = new Set();
   for (const f of fontFaces) {
     const key = f.family.toLowerCase();
