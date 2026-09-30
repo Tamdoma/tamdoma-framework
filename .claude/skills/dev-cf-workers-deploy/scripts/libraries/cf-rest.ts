@@ -1,6 +1,6 @@
 import { DnsRecord, ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
 import type { CertificatePackLookup } from "./domain-readiness";
-import { halt } from "./halt-codes";
+import { DeployHalt, halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
 import { CfTransportError, quotaExhausted, requestCf } from "../../../_shared/libraries/cf-transport";
 
@@ -11,7 +11,6 @@ export type CfRestClient = {
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
   setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
   setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
-  listWorkerTriggers(workerTag: string): Promise<Array<{ trigger_uuid: string; trigger_name: string; deploy_command: string }>>;
   deleteBuildTrigger(triggerUuid: string): Promise<void>;
   listD1Databases(): Promise<Array<{ uuid: string; name: string }>>;
   listR2Buckets(): Promise<Array<{ name: string }>>;
@@ -53,14 +52,6 @@ export type BuildTriggerInput = {
 };
 
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
-
-type WorkerTriggerEntry = {
-  trigger_uuid?: string;
-  uuid?: string;
-  trigger_name: string;
-  deploy_command: string;
-  external_script_id?: string;
-};
 
 type WorkerSettingsResponse = {
   vars?: Record<string, string>;
@@ -241,33 +232,20 @@ export const createCfRestClient = (
       await setTriggerBuildVariables(triggerUuid, { SITE: site });
     },
 
-    async listWorkerTriggers(workerTag: string): Promise<Array<{ trigger_uuid: string; trigger_name: string; deploy_command: string }>> {
-      const response = await request<WorkerTriggerEntry[]>(
-        accountBase,
-        "/builds/triggers",
-        { method: "GET" },
-        "connectors/builds-wiring",
-        [],
-        "BUILDS_TRIGGER_FAILED",
-      );
-      return response.result
-        .filter((trigger) => trigger.external_script_id === workerTag)
-        .map((trigger) => ({
-          trigger_uuid: trigger.trigger_uuid ?? trigger.uuid ?? "",
-          trigger_name: trigger.trigger_name,
-          deploy_command: trigger.deploy_command,
-        }));
-    },
-
     async deleteBuildTrigger(triggerUuid: string): Promise<void> {
-      await request<Record<string, never>>(
-        accountBase,
-        `/builds/triggers/${triggerUuid}`,
-        { method: "DELETE" },
-        "connectors/builds-wiring",
-        {},
-        "BUILDS_TRIGGER_FAILED",
-      );
+      try {
+        await request<Record<string, never>>(
+          accountBase,
+          `/builds/triggers/${triggerUuid}`,
+          { method: "DELETE" },
+          "connectors/builds-wiring",
+          {},
+          "BUILDS_TRIGGER_FAILED",
+        );
+      } catch (error) {
+        if (error instanceof DeployHalt && error.code === "BUILDS_TRIGGER_FAILED" && /12019/.test(error.message)) return;
+        throw error;
+      }
     },
 
     async listD1Databases(): Promise<Array<{ uuid: string; name: string }>> {
@@ -282,14 +260,14 @@ export const createCfRestClient = (
     },
 
     async listR2Buckets(): Promise<Array<{ name: string }>> {
-      const response = await request<Array<{ name: string }>>(
+      const response = await request<{ buckets: Array<{ name: string }> }>(
         accountBase,
         "/r2/buckets",
         { method: "GET" },
         "validation/emdash-preflight",
-        [],
+        { buckets: [] },
       );
-      return response.result;
+      return response.result.buckets ?? [];
     },
 
     async listKvNamespaces(): Promise<Array<{ id: string; title: string }>> {

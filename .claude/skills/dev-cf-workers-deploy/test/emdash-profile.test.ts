@@ -246,7 +246,6 @@ const baseClient = (): CfRestClient => ({
   createBuildTrigger: unexpectedCall("createBuildTrigger"),
   setTriggerBuildVariables: unexpectedCall("setTriggerBuildVariables"),
   setTriggerBuildEnvironment: unexpectedCall("setTriggerBuildEnvironment"),
-  listWorkerTriggers: unexpectedCall("listWorkerTriggers"),
   deleteBuildTrigger: unexpectedCall("deleteBuildTrigger"),
   listD1Databases: unexpectedCall("listD1Databases"),
   listR2Buckets: unexpectedCall("listR2Buckets"),
@@ -677,21 +676,6 @@ test("cf-rest setTriggerBuildEnvironment delegates with SITE only", async () => 
   expect(calls[0].body).toBe(JSON.stringify({ SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false } }));
 });
 
-test("cf-rest listWorkerTriggers GETs, filters by tag and maps uuid", async () => {
-  const calls: FetchCall[] = [];
-  installFetchStub(calls, () => [
-    { trigger_uuid: "t1", trigger_name: "production", deploy_command: "npx wrangler deploy", external_script_id: "worker-tag-1" },
-    { uuid: "t2", trigger_name: "preview", deploy_command: "npx wrangler versions upload", external_script_id: "worker-tag-1" },
-    { trigger_uuid: "t3", trigger_name: "other", deploy_command: "npx wrangler deploy", external_script_id: "other-tag" },
-  ]);
-  const triggers = await restClient().listWorkerTriggers("worker-tag-1");
-  expect(triggers).toEqual([
-    { trigger_uuid: "t1", trigger_name: "production", deploy_command: "npx wrangler deploy" },
-    { trigger_uuid: "t2", trigger_name: "preview", deploy_command: "npx wrangler versions upload" },
-  ]);
-  expect(calls).toEqual([{ method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/builds/triggers", body: null }]);
-});
-
 test("cf-rest deleteBuildTrigger DELETEs the trigger path", async () => {
   const calls: FetchCall[] = [];
   installFetchStub(calls, () => ({}));
@@ -699,11 +683,21 @@ test("cf-rest deleteBuildTrigger DELETEs the trigger path", async () => {
   expect(calls).toEqual([{ method: "DELETE", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/builds/triggers/trigger-1", body: null }]);
 });
 
+test("cf-rest deleteBuildTrigger resolves when the trigger is already absent", async () => {
+  const calls: FetchCall[] = [];
+  globalThis.fetch = Object.assign(async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+    calls.push({ method: init?.method ?? "GET", url: String(input), body: null });
+    return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 12019, message: "No trigger associated with that uuid was found for this account" }] }), { status: 404 });
+  }, { preconnect: originalFetch.preconnect });
+  await restClient().deleteBuildTrigger("trigger-gone");
+  expect(calls).toEqual([{ method: "DELETE", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/builds/triggers/trigger-gone", body: null }]);
+});
+
 test("cf-rest account read methods hit their exact paths and map results", async () => {
   const calls: FetchCall[] = [];
   const canned: Record<string, unknown> = {
     "/d1/database": [{ uuid: "d1-id-1", name: "emdash-fixture-emdash" }],
-    "/r2/buckets": [{ name: "emdash-fixture-emdash-media" }],
+    "/r2/buckets": { buckets: [{ name: "emdash-fixture-emdash-media" }] },
     "/storage/kv/namespaces": [{ id: "kv-id-1", title: "emdash-fixture-emdash-session" }],
     "/access/apps": [{ id: "app-1" }],
     "/access/service_tokens": [{ id: "token-1" }],

@@ -1655,7 +1655,6 @@ export type BringUpDependencies = {
 };
 
 const EMDASH_CRON = "* * * * *";
-const EMDASH_PRODUCTION_DEPLOY_COMMAND = "npx wrangler deploy";
 const EMDASH_LIVENESS_TIMEOUT_MS = 120000;
 const EMDASH_LIVENESS_ATTEMPTS = 2;
 const EMDASH_SITE_URL_POLL_BUDGET_MS = 180000;
@@ -1779,23 +1778,20 @@ const assertEmdashBundleSize = async (wrangler: WranglerRunner, projectRoot: str
   }
 };
 
+// The Builds API exposes no trigger list or read, only delete. The audit deletes
+// the persisted preview trigger and trusts the persisted production trigger,
+// whose pipeline is proven by the successful first build below.
 const auditEmdashTriggers = async (
   client: CfRestClient,
-  workerTag: string,
-): Promise<{ productionTriggerUuid: string; triggerCount: number }> => {
-  const triggers = await client.listWorkerTriggers(workerTag);
-  const production = triggers.filter((trigger) => trigger.deploy_command === EMDASH_PRODUCTION_DEPLOY_COMMAND);
-  if (production.length !== 1) {
-    halt("BUILDS_TRIGGER_FAILED", `expected exactly one trigger deploying with ${EMDASH_PRODUCTION_DEPLOY_COMMAND}, found ${production.length}`, "connectors/builds-wiring", {
-      worker_tag: workerTag,
-      matching_triggers: production.length,
-      trigger_count: triggers.length,
-    });
+  config: ProjectDeployConfig,
+): Promise<{ productionTriggerUuid: string; previewRemoved: boolean }> => {
+  const productionTriggerUuid = config.builds.production_trigger_uuid;
+  if (productionTriggerUuid === undefined) {
+    halt("INVALID_CONFIG", "emdash bring_up requires the persisted production trigger uuid", "connectors/builds-wiring", {});
   }
-  for (const trigger of triggers.filter((entry) => entry.trigger_uuid !== production[0]!.trigger_uuid)) {
-    await client.deleteBuildTrigger(trigger.trigger_uuid);
-  }
-  return { productionTriggerUuid: production[0]!.trigger_uuid, triggerCount: triggers.length };
+  const previewTriggerUuid = config.builds.preview_trigger_uuid;
+  if (previewTriggerUuid !== undefined) await client.deleteBuildTrigger(previewTriggerUuid);
+  return { productionTriggerUuid, previewRemoved: previewTriggerUuid !== undefined };
 };
 
 const assertEmdashTriggerVars = async (
@@ -1934,10 +1930,12 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
       : halt("INVALID_CONFIG", "emdash bring_up requires the recorded repo connection from the earlier static bring_up", "connectors/builds-wiring"));
   recovery.repo_connection_uuid = repoConnectionUuid;
   let productionTriggerUuid: string | null = null;
+  let previewTriggerRemoved = false;
   if (!dryRun) {
-    const audit = await auditEmdashTriggers(client, workerTag);
+    const audit = await auditEmdashTriggers(client, config);
     productionTriggerUuid = audit.productionTriggerUuid;
-    if (preflight !== null) preflight.trigger_count = audit.triggerCount;
+    previewTriggerRemoved = audit.previewRemoved;
+    if (preflight !== null) preflight.trigger_count = 1;
     await assertEmdashTriggerVars(client, productionTriggerUuid, emdash.site_url, emdash.bun_version);
   }
   const resolvedProductionTrigger = productionTriggerUuid ?? config.builds.production_trigger_uuid ?? "dry-run-trigger";
@@ -1986,7 +1984,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
     emdash_resources: { d1_database_id: resources.d1_database_id, session_kv_id: resources.session_kv_id },
     ...(emdashAccount === null ? {} : { emdash_secret_names: emdashAccount.workerSecretEnvs }),
     emdash_bun_version: emdash.bun_version,
-    ...(productionTriggerUuid === null ? {} : { preview_trigger_removed: true }),
+    ...(productionTriggerUuid === null ? {} : { preview_trigger_removed: previewTriggerRemoved }),
     ...(livenessCheck.skipped ? {} : { first_response_seconds: livenessCheck.duration_seconds }),
     ...(entryProof === null ? {} : { emdash_entry_proof: entryProof }),
     ...(preflight === null ? {} : { emdash_preflight: preflight }),

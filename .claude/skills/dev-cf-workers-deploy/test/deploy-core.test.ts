@@ -502,9 +502,6 @@ const createRollbackClient = (
   setTriggerBuildVariables: async () => {
     throw new Error("unexpected setTriggerBuildVariables");
   },
-  listWorkerTriggers: async () => {
-    throw new Error("unexpected listWorkerTriggers");
-  },
   deleteBuildTrigger: async () => {
     throw new Error("unexpected deleteBuildTrigger");
   },
@@ -5033,7 +5030,7 @@ const prepareEmdashBringUpFixture = async (fixture: Fixture): Promise<void> => {
   await writeEmdashDeployedReceipt(fixture.projectRoot);
   await writeEmdashRegistry(fixture);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-  config.builds = { ...config.builds, repo_connection_uuid: "repo-connection-1" };
+  config.builds = { ...config.builds, repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1", preview_trigger_uuid: "preview-trigger-1" };
   await writeYaml(fixture.projectConfigPath, config);
   const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete bringUpHandoff.inputs.dry_run;
@@ -5083,14 +5080,7 @@ const emdashBringUpClient = (state: EmdashFakeState, events: string[]): CfRestCl
   },
   listEmailSendingSubdomains: async () => {
     events.push("email-subdomains");
-    return [{ subdomain: "mail.example.test", enabled: true }];
-  },
-  listWorkerTriggers: async () => {
-    events.push("triggers");
-    return [
-      { trigger_uuid: "production-trigger-1", trigger_name: "Deploy production", deploy_command: "npx wrangler deploy" },
-      { trigger_uuid: "preview-trigger-1", trigger_name: "Deploy preview branches", deploy_command: "npx wrangler versions upload" },
-    ];
+    return [{ name: "mail.example.test", enabled: true }];
   },
   deleteBuildTrigger: async (uuid) => {
     events.push("delete-trigger:" + uuid);
@@ -5331,7 +5321,7 @@ describe("emdash bring_up", () => {
     expect(evidence.emdash_entry_proof?.bindings).toEqual(["DB", "MEDIA", "SESSION", "IMAGES", "EMAIL"]);
     expect(evidence.emdash_preflight?.workers_paid).toBe(true);
     expect(evidence.emdash_preflight?.images_paid).toBe(true);
-    expect(evidence.emdash_preflight?.trigger_count).toBe(2);
+    expect(evidence.emdash_preflight?.trigger_count).toBe(1);
     expect(evidence.emdash_secret_names).toEqual(["EMDASH_FIXTURE_CLIENT_ID", "EMDASH_FIXTURE_CLIENT_SECRET"]);
     expect(evidence.preview_trigger_removed).toBe(true);
     expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "emdash_profile" });
