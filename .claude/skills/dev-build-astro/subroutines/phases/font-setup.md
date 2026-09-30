@@ -15,6 +15,10 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Path to Astro project root"
+  optional:
+    - key: offer_slug
+      type: string
+      description: 'Bound offer slug (join mode). Font files write under public/offers/<slug>/fonts/ and tokens plus @font-face rules scope under [data-offer="<slug>"] in the offer stylesheet; when absent, paths are unchanged.'
 outputs:
   - key: delivery_method
     type: object
@@ -43,10 +47,22 @@ Invoke from Phase 5 (Tailwind Setup) after `@theme {}` token configuration.
 |-------|------|----------|-------------|
 | `font_delivery_path` | string | Yes | Path to the components-stage `_font-delivery.json` note |
 | `project_path` | string | Yes | Path to Astro project root |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes font output to `public/offers/<slug>/fonts/` and styles to `[data-offer="<slug>"]` |
 
 ## Process
 
 This subroutine loads each family per the `source` recorded in the note. The note is the source of truth: never hardcode weights, subsets, or package names. A family keeps exactly one delivery path.
+
+### Offer-Scoped Font Delivery
+
+When `offer_slug` is bound, fonts and tokens for the offer scope under `[data-offer="<slug>"]`, which page assembly stamps on the offer root element:
+
+- Copy `local` files into `public/offers/<slug>/fonts/` and write the project note copy to `src/offers/<slug>/font-delivery.json` with `assets_root` set to `/offers/<slug>/fonts`; verification resolves that scoped note for offer runs instead of `project_path/font-delivery.json`.
+- Write the offer stylesheet `src/offers/<slug>/styles/offer.css`; shared `src/styles/app.css` stays read-only.
+- Scope the offer's `--font-*` tokens inside a `[data-offer="<slug>"] { ... }` rule so they apply only to the offer subtree. Emit the offer's `@font-face` rules with `src` URLs pointing at `/offers/<slug>/fonts/...`; the toolchain does not allow `@font-face` nested inside a selector, so rules sit top-level in `offer.css` and only their family references live inside the scope — a `@font-face` the offer never references is not emitted.
+- Record preload links and `?url` imports for the offer's page/layout head, not shared `BaseLayout.astro`.
+
+When `offer_slug` is absent, `public/fonts/`, `font-delivery.json` at the project root, `src/styles/app.css`, and `BaseLayout.astro` apply exactly as the steps below describe.
 
 ### Step 1: Read the font delivery note
 
@@ -147,7 +163,7 @@ Reference: `libraries/tailwind-integration.md` section `External Font Stylesheet
 
 ## Verification
 
-Run `verify-astro-architecture.js` checks 20-21 after font setup. Check 21 reads `project_path/font-delivery.json` and fails when the note is missing.
+Run `verify-astro-architecture.js` checks 20-21 after font setup. Check 21 reads `project_path/font-delivery.json` and fails when the note is missing; offer runs resolve `src/offers/<slug>/font-delivery.json` for the same check.
 
 ## Output
 

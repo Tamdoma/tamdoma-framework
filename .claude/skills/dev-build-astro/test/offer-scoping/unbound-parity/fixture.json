@@ -1,0 +1,7 @@
+{
+  "seeds": {
+    "project/src/pages/index.astro": "---\n---\n<html>home</html>\n",
+    "project/src/data/shared/navigation.json": "{\"desktop\":{\"items\":[]}}\n"
+  },
+  "unbound": true
+}

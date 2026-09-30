@@ -16,6 +16,9 @@ inputs:
       path_class: workspace-artifact-root
       description: "Astro project root"
   optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Form entries are collected per-offer and emitted tagged with the slug; entries from other offers' runs are never dropped."
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory"
@@ -77,6 +80,7 @@ Invoke after all `dev-assemble-batch` workers have completed for the `page-assem
 | `composition_maps_path` | path | No | Path to composition maps directory |
 | `component_map` | path | No | Path to `_component-map.json` |
 | `schema_recommendations_path` | path | No | Path to schema-recommendations artifact, when bound |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes form-entry collection to this offer's batches |
 
 ## Process
 
@@ -153,10 +157,16 @@ Sitemap: <site>/sitemap.xml
 ### Step 6: Collect Form Declarations
 
 Collect the `forms-config-v1` entries returned by the page batches (pages that
-invoked `forms/formspark` during island wiring). Emit them in the execution log
-as a fenced yaml block:
+invoked `forms/formspark` during island wiring). When `offer_slug` is bound,
+collection is per-offer: gather only this offer's batches and tag the emitted
+block with a leading `# offer_slug: <slug>` comment so the run is attributable.
+Collection is additive across runs — an offer run emits its own entries and
+never rewrites or drops entries another offer's run collected;
+`finalize/forms-declaration` merges the blocks into `forms.yaml` keyed by
+(`action`, `source`), preserving prior runs' entries. Emit them in the execution log as a fenced yaml block:
 
 ```yaml
+# offer_slug: [slug]    # present only on offer-bound runs
 form_entries:
   - provider: formspark
     form_id: "[id]"
@@ -296,6 +306,7 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` and
 - [ ] Optional links are backed by existing route or navigation evidence.
 - [ ] No page-batch subroutine writes or coordinates the default 404 page.
 - [ ] `form_entries` are collected before the manifest write, emitted in the execution log as a fenced `form_entries:` block, and `forms.yaml` is never written here.
+- [ ] On offer-bound runs the emitted block is tagged with the `# offer_slug:` comment, covers only that offer's batches, and leaves other offers' collected entries untouched.
 - [ ] Nonindexable archetype routes are matched by exact terminal segment equality.
 - [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical, `og:url`, and `twitter:url`.
 - [ ] Project-authored indexability overrides are left unchanged.

@@ -1,0 +1,373 @@
+#!/usr/bin/env bun
+/**
+ * run-fixtures.ts — offer-scoping chain fixtures for dev-build-astro.
+ *
+ * Each case dir holds fixture.json:
+ *   seeds   — map of "<workspace|project>/<rel>" -> file content to plant
+ *   offers  — bound legs run in order: a real reserveOffer() call, then the
+ *             scoped chain below
+ *   unbound — when true, run one unbound chain leg afterwards
+ *
+ * The scoped chain models the contract the subroutine docs declare:
+ * prep/shared-data-prepass -> prep/compute-content-batch-assignments ->
+ * phases/{component-build, content-extraction, font-setup}. Those subroutines
+ * are agent-executed docs with no runnable implementation; the chain is their
+ * minimal executable form so isolation assertions run against real writes.
+ * ponytail: DOC_CONTRACTS greps the six docs for the literals the chain and
+ * downstream consumers (offer page assembly) rely on, so doc drift fails here.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import yaml from 'js-yaml';
+import { reserveOffer, type OfferEntry } from '../../scripts/reserve-offer';
+
+const FIXTURE_ROOT = join(import.meta.dir);
+const SKILL_ROOT = join(FIXTURE_ROOT, '..', '..');
+const OFFERS_REL = join('deliverables', 'development', 'offers.yaml');
+
+const DOC_CONTRACTS: Record<string, string[]> = {
+  'subroutines/prep/shared-data-prepass.md': [
+    'offer_slug',
+    'src/offers/<slug>/data/navigation.json',
+    'read-only',
+  ],
+  'subroutines/prep/compute-content-batch-assignments.md': [
+    'offer_slug',
+    'output_dir',
+    'src/offers/<slug>/data/',
+  ],
+  'subroutines/phases/component-build.md': [
+    'offer_slug',
+    'src/offers/<slug>/components/',
+  ],
+  'subroutines/phases/content-extraction.md': [
+    'offer_slug',
+    'src/offers/<slug>/data/',
+    'public/offers/<slug>/',
+  ],
+  'subroutines/phases/font-setup.md': [
+    'offer_slug',
+    '[data-offer="<slug>"]',
+    'public/offers/<slug>/fonts/',
+  ],
+  'subroutines/finalize/page-assembly-finalize.md': [
+    'offer_slug',
+    'per-offer',
+  ],
+};
+
+interface OfferLeg {
+  slug: string;
+  variants: string[];
+  intakePath: string;
+  reservedAt: string;
+}
+
+interface Fixture {
+  seeds?: Record<string, string>;
+  offers?: OfferLeg[];
+  unbound?: boolean;
+}
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) {
+    console.error(`[FAIL] ${message}`);
+    process.exit(1);
+  }
+}
+
+function plant(base: string, rel: string, content: string): void {
+  const target = join(base, rel);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, content);
+}
+
+function snapshot(root: string): Map<string, string> {
+  const files = new Map<string, string>();
+  if (!existsSync(root)) return files;
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) {
+        files.set(full.slice(root.length + 1), createHash('sha1').update(readFileSync(full)).digest('hex'));
+      }
+    }
+  };
+  walk(root);
+  return files;
+}
+
+function changedPaths(before: Map<string, string>, after: Map<string, string>): string[] {
+  const changed: string[] = [];
+  for (const [rel, hash] of after) {
+    if (before.get(rel) !== hash) changed.push(rel);
+  }
+  for (const rel of before.keys()) {
+    if (!after.has(rel)) changed.push(rel);
+  }
+  return changed.sort();
+}
+
+function sameSnapshot(a: Map<string, string>, b: Map<string, string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [rel, hash] of a) {
+    if (b.get(rel) !== hash) return false;
+  }
+  return true;
+}
+
+/**
+ * Minimal executable model of the documented chain for one run.
+ * slug === null is the unbound leg; every path then matches the unbound docs.
+ */
+function runChain(projectRoot: string, workspaceRoot: string, slug: string | null): void {
+  const scoped = slug !== null;
+  const project = slug ?? 'site';
+  // prep/shared-data-prepass outputs (single-writer)
+  const dataDir = scoped ? `src/offers/${slug}/data` : 'src/data/shared';
+  plant(projectRoot, `${dataDir}/navigation.json`, JSON.stringify({ desktop: { items: [] } }));
+  plant(projectRoot, `${dataDir}/site-chrome.json`, JSON.stringify({ header: {}, footer: {}, logo: {}, contact: {} }));
+  plant(projectRoot, `${dataDir}/service-family-routes.json`, JSON.stringify([]));
+  plant(projectRoot, `${dataDir}/meta-lookup.json`, JSON.stringify({}));
+  // phases/content-extraction page data
+  const pagesDir = scoped ? dataDir : 'src/data';
+  const pageFile = scoped ? 'landing' : 'home';
+  plant(projectRoot, `${pagesDir}/pages/${pageFile}.json`, JSON.stringify({ sections: {} }));
+  // phases/component-build output
+  const componentPath = scoped
+    ? `src/offers/${slug}/components/sections/SectionHero.astro`
+    : 'src/components/sections/SectionHero.astro';
+  plant(projectRoot, componentPath, '---\n---\n<section data-section="hero"></section>\n');
+  // phases/font-setup outputs
+  if (scoped) {
+    plant(projectRoot, `public/offers/${slug}/fonts/heading.woff2`, 'woff2-bytes');
+    plant(projectRoot, `src/offers/${slug}/font-delivery.json`, JSON.stringify({ assets_root: `/offers/${slug}/fonts`, fonts: [] }));
+    plant(
+      projectRoot,
+      `src/offers/${slug}/styles/offer.css`,
+      [
+        '@font-face {',
+        "  font-family: 'Offer Heading';",
+        `  src: url('/offers/${slug}/fonts/heading.woff2') format('woff2');`,
+        '  font-display: swap;',
+        '}',
+        '',
+        `[data-offer="${slug}"] {`,
+        "  --font-heading: 'Offer Heading', sans-serif;",
+        '}',
+        '',
+      ].join('\n')
+    );
+  } else {
+    plant(projectRoot, 'public/fonts/heading.woff2', 'woff2-bytes');
+    plant(projectRoot, 'font-delivery.json', JSON.stringify({ assets_root: 'public/fonts', fonts: [] }));
+    plant(
+      projectRoot,
+      'src/styles/app.css',
+      [
+        '@import "tailwindcss";',
+        '',
+        '@font-face {',
+        "  font-family: 'Site Heading';",
+        "  src: url('/fonts/heading.woff2') format('woff2');",
+        '  font-display: swap;',
+        '}',
+        '',
+      ].join('\n')
+    );
+  }
+  // prep/compute-content-batch-assignments outputs
+  const ctxDir = join(workspaceRoot, 'context', 'development', project);
+  const batch: Record<string, unknown> = {
+    batch_id: 1,
+    unit_ids: [pageFile],
+    page_ids: [pageFile],
+    page_count: 1,
+  };
+  if (scoped) batch.output_dir = `src/offers/${slug}/data`;
+  const assignments = {
+    config: { parallel_max: 5, units_per_agent_per_round: 8, total_pages: 1, total_agent_units: 1, total_batches: 1, phase: 'content-extraction' },
+    script_families: {},
+    batches: [batch],
+    rounds: [{ round_number: 1, batch_ids: [1], units_in_round: 1 }],
+  };
+  plant(ctxDir, '_content-batch-assignments.yaml', yaml.dump(assignments));
+  const manifest = {
+    blueprint: 'advertising-landing-page',
+    skill: 'dev-build-astro',
+    status: 'in_progress',
+    units: [{ unit_id: pageFile, unit_type: 'page', path: `${pagesDir}/pages/${pageFile}.json`, spec_path: 'spec.md', status: 'pending' }],
+  };
+  // Offer runs keep manifest.yaml beside the assignments file under .spec so
+  // sequential offers do not overwrite each other at the project root.
+  plant(scoped ? ctxDir : projectRoot, 'manifest.yaml', yaml.dump(manifest));
+}
+
+let docFailures = 0;
+for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
+  const body = readFileSync(join(SKILL_ROOT, doc), 'utf8');
+  const missing = literals.filter((lit) => !body.includes(lit));
+  if (missing.length > 0) {
+    docFailures += 1;
+    console.error(`[FAIL] doc-contract ${doc} missing: ${missing.map((m) => JSON.stringify(m)).join(', ')}`);
+  } else {
+    console.log(`[PASS] doc-contract ${doc}`);
+  }
+}
+if (docFailures > 0) process.exit(1);
+
+for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort()) {
+  const fixture = JSON.parse(readFileSync(join(FIXTURE_ROOT, name, 'fixture.json'), 'utf8')) as Fixture;
+  const root = mkdtempSync(join(tmpdir(), `offer-scoping-${name}-`));
+  const workspaceRoot = join(root, 'workspace');
+  const projectRoot = join(root, 'project');
+  mkdirSync(projectRoot, { recursive: true });
+
+  for (const [rel, content] of Object.entries(fixture.seeds ?? {})) {
+    plant(root, rel, content);
+  }
+
+  const sharedDir = join(projectRoot, 'src', 'data', 'shared');
+  const sharedBaseline = snapshot(sharedDir);
+
+  for (const leg of fixture.offers ?? []) {
+    const projectBefore = snapshot(projectRoot);
+    const workspaceBefore = snapshot(workspaceRoot);
+    const srcOffers = join(projectRoot, 'src', 'offers');
+    const pubOffers = join(projectRoot, 'public', 'offers');
+    const otherOfferRoots: Array<{ slug: string; base: string; snap: Map<string, string> }> = [];
+    for (const parent of [srcOffers, pubOffers]) {
+      if (!existsSync(parent)) continue;
+      for (const e of readdirSync(parent, { withFileTypes: true })) {
+        if (e.isDirectory() && e.name !== leg.slug) {
+          const base = join(parent, e.name);
+          otherOfferRoots.push({ slug: e.name, base, snap: snapshot(base) });
+        }
+      }
+    }
+
+    const result = reserveOffer({
+      workspaceRoot,
+      projectRoot,
+      slug: leg.slug,
+      variants: leg.variants,
+      intakePath: leg.intakePath,
+      reservedAt: leg.reservedAt,
+    });
+    assert(result.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(result)}`);
+
+    runChain(projectRoot, workspaceRoot, leg.slug);
+
+    const projectChanged = changedPaths(projectBefore, snapshot(projectRoot));
+    const outside = projectChanged.filter(
+      (rel) => !rel.startsWith(`src/offers/${leg.slug}/`) && !rel.startsWith(`public/offers/${leg.slug}/`)
+    );
+    assert(
+      outside.length === 0,
+      `${name}: ${leg.slug} chain wrote outside its folders: ${outside.join(', ')}`
+    );
+    const workspaceChanged = changedPaths(workspaceBefore, snapshot(workspaceRoot));
+    const wsOutside = workspaceChanged.filter(
+      (rel) => rel !== OFFERS_REL && !rel.startsWith(`context/development/${leg.slug}/`)
+    );
+    assert(
+      wsOutside.length === 0,
+      `${name}: ${leg.slug} chain wrote outside allowed workspace paths: ${wsOutside.join(', ')}`
+    );
+    for (const other of otherOfferRoots) {
+      assert(
+        sameSnapshot(other.snap, snapshot(other.base)),
+        `${name}: ${leg.slug} chain modified ${other.slug}'s folder ${other.base}`
+      );
+    }
+    assert(
+      sameSnapshot(sharedBaseline, snapshot(sharedDir)),
+      `${name}: ${leg.slug} chain modified src/data/shared/`
+    );
+
+    for (const rel of [
+      `src/offers/${leg.slug}/data/navigation.json`,
+      `src/offers/${leg.slug}/data/site-chrome.json`,
+      `src/offers/${leg.slug}/data/meta-lookup.json`,
+      `src/offers/${leg.slug}/data/pages/landing.json`,
+      `src/offers/${leg.slug}/components/sections/SectionHero.astro`,
+      `src/offers/${leg.slug}/styles/offer.css`,
+      `src/offers/${leg.slug}/font-delivery.json`,
+      `public/offers/${leg.slug}/fonts/heading.woff2`,
+    ]) {
+      assert(existsSync(join(projectRoot, rel)), `${name}: ${leg.slug} missing ${rel}`);
+    }
+    const css = readFileSync(join(projectRoot, 'src', 'offers', leg.slug, 'styles', 'offer.css'), 'utf8');
+    assert(css.includes(`[data-offer="${leg.slug}"]`), `${name}: ${leg.slug} offer.css missing scoped token block`);
+    assert(css.includes(`/offers/${leg.slug}/fonts/`), `${name}: ${leg.slug} offer.css font src not under offer public root`);
+
+    const assignmentsPath = join(workspaceRoot, 'context', 'development', leg.slug, '_content-batch-assignments.yaml');
+    assert(existsSync(assignmentsPath), `${name}: ${leg.slug} missing _content-batch-assignments.yaml`);
+    const assignments = yaml.load(readFileSync(assignmentsPath, 'utf8')) as { batches: Array<{ output_dir?: string }> };
+    for (const batch of assignments.batches) {
+      assert(
+        batch.output_dir === `src/offers/${leg.slug}/data`,
+        `${name}: ${leg.slug} batch output_dir ${batch.output_dir} !== src/offers/${leg.slug}/data`
+      );
+    }
+    const manifest = yaml.load(
+      readFileSync(join(workspaceRoot, 'context', 'development', leg.slug, 'manifest.yaml'), 'utf8')
+    ) as { units: Array<{ path: string }> };
+    for (const unit of manifest.units) {
+      assert(
+        unit.path.startsWith(`src/offers/${leg.slug}/data/`),
+        `${name}: ${leg.slug} manifest unit path ${unit.path} outside offer data root`
+      );
+    }
+    assert(!existsSync(join(projectRoot, 'manifest.yaml')), `${name}: ${leg.slug} manifest.yaml must not land at project root`);
+  }
+
+  if ((fixture.offers ?? []).length > 1) {
+    const doc = yaml.load(readFileSync(join(workspaceRoot, OFFERS_REL), 'utf8')) as { offers: OfferEntry[] };
+    const slugs = doc.offers.map((o) => o.slug).sort();
+    const expected = (fixture.offers ?? []).map((o) => o.slug).sort();
+    assert(
+      JSON.stringify(slugs) === JSON.stringify(expected),
+      `${name}: offers.yaml slugs ${slugs.join(',')} !== ${expected.join(',')}`
+    );
+  }
+
+  if (fixture.unbound) {
+    runChain(projectRoot, workspaceRoot, null);
+    for (const rel of [
+      'src/data/shared/navigation.json',
+      'src/data/shared/site-chrome.json',
+      'src/data/pages/home.json',
+      'src/components/sections/SectionHero.astro',
+      'public/fonts/heading.woff2',
+      'font-delivery.json',
+      'src/styles/app.css',
+      'manifest.yaml',
+    ]) {
+      assert(existsSync(join(projectRoot, rel)), `${name}: unbound run missing ${rel}`);
+    }
+    assert(
+      !existsSync(join(projectRoot, 'src', 'offers')) && !existsSync(join(projectRoot, 'public', 'offers')),
+      `${name}: unbound run created offer folders`
+    );
+    const css = readFileSync(join(projectRoot, 'src', 'styles', 'app.css'), 'utf8');
+    assert(!css.includes('data-offer'), `${name}: unbound app.css carries offer scoping`);
+    const assignments = yaml.load(
+      readFileSync(join(workspaceRoot, 'context', 'development', 'site', '_content-batch-assignments.yaml'), 'utf8')
+    ) as { batches: Array<Record<string, unknown>> };
+    for (const batch of assignments.batches) {
+      assert(!('output_dir' in batch), `${name}: unbound batch carries output_dir (unbound diff)`);
+    }
+  }
+
+  console.log(`[PASS] ${name}`);
+  rmSync(root, { recursive: true, force: true });
+}
+
+console.log('offer-scoping fixtures: all cases passed');
