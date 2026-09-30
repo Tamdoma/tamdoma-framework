@@ -8,6 +8,8 @@ export type CfRestClient = {
   connectRepository(config: ProjectDeployConfig): Promise<string>;
   listBuildTokens(): Promise<Array<{ build_token_uuid: string; build_token_name?: string }>>;
   listWorkerScripts(): Promise<Array<{ id: string; tag: string }>>;
+  listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string }>>;
+  listWorkerDomains(): Promise<Array<{ hostname: string; service: string }>>;
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
   setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
   setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
@@ -241,6 +243,30 @@ export const createCfRestClient = (
         { method: "GET" },
         "connectors/worker-establish",
         [{ id: "dry-run-worker", tag: "dry-run-worker-tag" }],
+      );
+      return response.result;
+    },
+
+    async listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string }>> {
+      const response = await request<Array<{ id: string; created_on: string }>>(
+        accountBase,
+        `/workers/scripts/${encodeURIComponent(scriptName)}/deployments`,
+        { method: "GET" },
+        "validation/hub-check",
+        [{ id: "dry-run-deployment", created_on: "1970-01-01T00:00:00.000Z" }],
+        "BUILD_POLL_FAILED",
+      );
+      return response.result;
+    },
+
+    async listWorkerDomains(): Promise<Array<{ hostname: string; service: string }>> {
+      const response = await request<Array<{ hostname: string; service: string }>>(
+        accountBase,
+        "/workers/domains",
+        { method: "GET" },
+        "validation/hub-check",
+        [{ hostname: "dry-run.example.com", service: "dry-run-worker" }],
+        "CF_CUSTOM_DOMAIN_FAILED",
       );
       return response.result;
     },

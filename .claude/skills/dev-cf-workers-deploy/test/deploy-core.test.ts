@@ -1096,11 +1096,29 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       owner: "bring_up",
       writers: ["bring_up"],
     },
+    live_commit_sha: {
+      path: ["live_commit_sha"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up", "go_live"],
+    },
+    live_commit_at: {
+      path: ["live_commit_at"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up", "go_live"],
+    },
     "go_live.config_sync_smoke": {
       path: ["go_live", "config_sync_smoke"],
       presence: "optional",
       owner: "bring_up",
       writers: ["bring_up"],
+    },
+    "go_live.completed_at": {
+      path: ["go_live", "completed_at"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up", "go_live"],
     },
     review: {
       path: ["review"],
