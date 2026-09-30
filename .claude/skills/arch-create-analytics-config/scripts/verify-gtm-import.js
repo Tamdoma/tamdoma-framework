@@ -11,13 +11,19 @@ const {
   CLARITY_VARIABLE_NAME,
   INTERNAL_KEYS,
   INTRINSIC_VARIABLE_NAMES,
+  BUILTIN_VARIABLE_TYPES,
   CONTAINER_PUBLIC_ID,
   hasRequiredClarityConsent,
   hasSupportedImportConsentType,
   isNonEmptyRequiredValue,
   importRequirementsOf,
   referencedVariableNames,
-  nonCanonicalEnums
+  normalizeResourceEnums,
+  nonCanonicalEnums,
+  SHARED_RESOURCE_NAMES,
+  OFFER_NAME_SUFFIX,
+  offerPathRegex,
+  isOfferResource
 } = require('./gtm-import-rules.js');
 
 const BRANCH_FILE = 'analytics-apply-branch.json';
@@ -356,6 +362,264 @@ function validateFidelity(containerVersion, desiredState, importPath) {
   return findings;
 }
 
+const OFFER_CONDITION_LISTS = ['filter', 'customEventFilter', 'autoEventFilter'];
+const OFFER_DRIFT_VOLATILE_KEYS = new Set([
+  'tagId',
+  'triggerId',
+  'variableId',
+  'fingerprint',
+  'path',
+  'tagManagerUrl',
+  'parentFolderId',
+  'accountId',
+  'containerId',
+  'containerVersionId'
+]);
+
+function resolveOfferSlug(branchSlug, desiredState) {
+  if (typeof branchSlug === 'string' && branchSlug.trim() !== '') return branchSlug.trim();
+  if (desiredState && typeof desiredState.project_slug === 'string' && desiredState.project_slug.trim() !== '') return desiredState.project_slug.trim();
+  return null;
+}
+
+function isExemptOfferName(name) {
+  if (typeof name !== 'string') return true;
+  if (SHARED_RESOURCE_NAMES.includes(name)) return true;
+  if (name === CLARITY_TAG_NAME || name === CLARITY_VARIABLE_NAME) return true;
+  if (Object.prototype.hasOwnProperty.call(BUILTIN_VARIABLE_TYPES, name)) return true;
+  if (INTRINSIC_VARIABLE_NAMES.has(name)) return true;
+  return false;
+}
+
+function validateOfferNames(containerVersion, slug, importPath) {
+  const suffix = OFFER_NAME_SUFFIX(slug);
+  const findings = [];
+  for (const entry of RESOURCE_TYPES) {
+    const kind = entry.kind;
+    const resources = containerVersion[kind] || [];
+    for (const resource of resources) {
+      if (isExemptOfferName(resource.name)) continue;
+      if (typeof resource.name !== 'string' || !resource.name.endsWith(suffix)) {
+        findings.push(diagnostic('GTM_IMPORT_OFFER_NAME_MISSING', importPath, kind + ' ' + JSON.stringify(resource.name) + ' must end with ' + JSON.stringify(suffix)));
+      }
+    }
+  }
+  return findings;
+}
+
+function offerPathExpectedValue(slug) {
+  return offerPathRegex(slug).source.replace(/\\\//g, '/');
+}
+
+function triggerHasOfferPathCondition(trigger, expected) {
+  for (const list of OFFER_CONDITION_LISTS) {
+    const conditions = Array.isArray(trigger[list]) ? trigger[list] : [];
+    for (const condition of conditions) {
+      if (!condition || (condition.type !== 'MATCH_REGEX' && condition.type !== 'matchRegex')) continue;
+      const params = Array.isArray(condition.parameter) ? condition.parameter : [];
+      const arg0 = params.find((entry) => entry && entry.key === 'arg0');
+      const arg1 = params.find((entry) => entry && entry.key === 'arg1');
+      if (arg0 && arg0.value === '{{Page Path}}' && arg1 && arg1.value === expected) return true;
+    }
+  }
+  return false;
+}
+
+function validateOfferTriggerPaths(containerVersion, slug, importPath) {
+  const expected = offerPathExpectedValue(slug);
+  const findings = [];
+  for (const trigger of containerVersion.trigger || []) {
+    if (!isOfferResource(trigger, slug)) continue;
+    if (!triggerHasOfferPathCondition(trigger, expected)) {
+      findings.push(diagnostic('GTM_IMPORT_OFFER_PATH_MISSING', importPath, 'trigger ' + JSON.stringify(trigger.name) + ' must carry a {{Page Path}} matches-regex condition ' + JSON.stringify(expected)));
+    }
+  }
+  return findings;
+}
+
+function validateOfferEventParams(containerVersion, slug, importPath) {
+  const findings = [];
+  for (const tag of containerVersion.tag || []) {
+    if (!isOfferResource(tag, slug)) continue;
+    if (tag.type !== 'gaawe') continue;
+    const eventParams = (tag.parameter || []).find((entry) => entry && entry.key === 'eventParameters');
+    const list = eventParams && Array.isArray(eventParams.list) ? eventParams.list : [];
+    const values = new Map();
+    for (const entry of list) {
+      if (!entry || !Array.isArray(entry.map)) continue;
+      const nameEntry = entry.map.find((item) => item && item.key === 'name');
+      const valueEntry = entry.map.find((item) => item && item.key === 'value');
+      if (nameEntry && typeof nameEntry.value === 'string') values.set(nameEntry.value, valueEntry ? valueEntry.value : undefined);
+    }
+    const missing = [];
+    if (values.get('offer_slug') !== slug) missing.push('offer_slug');
+    const variant = values.get('variant');
+    if (typeof variant !== 'string' || variant.trim() === '') missing.push('variant');
+    if (missing.length > 0) {
+      findings.push(diagnostic('GTM_IMPORT_OFFER_PARAMS_MISSING', importPath, 'tag ' + JSON.stringify(tag.name) + ' must carry eventParameters ' + missing.join(' and ') + ' (offer_slug=' + JSON.stringify(slug) + ')'));
+    }
+  }
+  return findings;
+}
+
+function stripOfferDriftInternal(value) {
+  if (Array.isArray(value)) return value.map(stripOfferDriftInternal);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter((entry) => !entry[0].startsWith('$') && !INTERNAL_KEYS.has(entry[0]))
+    .map((entry) => [entry[0], stripOfferDriftInternal(entry[1])]));
+}
+
+function stripOfferDriftVolatile(value) {
+  if (Array.isArray(value)) return value.map(stripOfferDriftVolatile);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter((entry) => !OFFER_DRIFT_VOLATILE_KEYS.has(entry[0]))
+    .map((entry) => [entry[0], stripOfferDriftVolatile(entry[1])]));
+}
+
+function sortOfferDriftKeys(value) {
+  if (Array.isArray(value)) return value.map(sortOfferDriftKeys);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortOfferDriftKeys(value[key])]));
+}
+
+function normalizeDesiredSharedForCompare(kind, resource, refToName) {
+  const stripped = stripOfferDriftVolatile(stripOfferDriftInternal(resource));
+  const normalized = normalizeResourceEnums(kind, stripped);
+  const resolved = kind === 'tag' && Array.isArray(normalized.firingTriggerId)
+    ? Object.assign({}, normalized, { firingTriggerId: normalized.firingTriggerId.map((ref) => {
+      const match = /^__TRIGGER_REF__(.+)__$/.exec(ref);
+      if (!match) return ref;
+      return refToName.get(match[1]) || ref;
+    }) })
+    : normalized;
+  return JSON.stringify(sortOfferDriftKeys(resolved));
+}
+
+function normalizeImportSharedForCompare(kind, resource, idToName) {
+  const stripped = stripOfferDriftVolatile(stripOfferDriftInternal(resource));
+  const normalized = normalizeResourceEnums(kind, stripped);
+  const resolved = kind === 'tag' && Array.isArray(normalized.firingTriggerId)
+    ? Object.assign({}, normalized, { firingTriggerId: normalized.firingTriggerId.map((id) => idToName.get(id) || id) })
+    : normalized;
+  return JSON.stringify(sortOfferDriftKeys(resolved));
+}
+
+function validateOfferSharedDrift(containerVersion, desiredState, importPath) {
+  const findings = [];
+  const desiredByKindAndName = {
+    tag: new Map((desiredState.tags || []).map((resource) => [resource.name, resource])),
+    trigger: new Map((desiredState.triggers || []).map((resource) => [resource.name, resource])),
+    variable: new Map((desiredState.variables || []).map((resource) => [resource.name, resource]))
+  };
+  const desiredRefToName = new Map((desiredState.triggers || []).map((trigger) => [trigger._trigger_ref, trigger.name]));
+  const importIdToName = new Map((containerVersion.trigger || []).map((trigger) => [trigger.triggerId, trigger.name]));
+  for (const entry of RESOURCE_TYPES) {
+    const kind = entry.kind;
+    for (const resource of containerVersion[kind] || []) {
+      if (!SHARED_RESOURCE_NAMES.includes(resource.name)) continue;
+      const desired = desiredByKindAndName[kind].get(resource.name);
+      if (!desired) continue;
+      let desiredJson;
+      let importJson;
+      try {
+        desiredJson = normalizeDesiredSharedForCompare(kind, desired, desiredRefToName);
+        importJson = normalizeImportSharedForCompare(kind, resource, importIdToName);
+      } catch (error) {
+        continue;
+      }
+      if (desiredJson !== importJson) {
+        findings.push(diagnostic('GTM_IMPORT_SHARED_BASE_DRIFT', importPath, kind + ' ' + JSON.stringify(resource.name) + ' differs from desired-state shared definition'));
+      }
+    }
+  }
+  return findings;
+}
+
+function validateOfferFidelity(containerVersion, desiredState, importPath) {
+  const findings = [];
+  const expected = expectedResources(desiredState);
+  const allowedMissing = new Set([...SHARED_RESOURCE_NAMES, CLARITY_TAG_NAME, CLARITY_VARIABLE_NAME]);
+  for (const entry of RESOURCE_TYPES) {
+    const kind = entry.kind;
+    const expectedNames = expected[kind].map((resource) => resource.name).sort();
+    const actualNames = (containerVersion[kind] || []).map((resource) => resource.name).sort();
+    const actualSet = new Set(actualNames);
+    const expectedSet = new Set(expectedNames);
+    const missing = expectedNames.filter((name) => !actualSet.has(name) && !allowedMissing.has(name));
+    const added = actualNames.filter((name) => !expectedSet.has(name));
+    if (missing.length > 0 || added.length > 0) {
+      findings.push(diagnostic('GTM_IMPORT_FIDELITY_MISMATCH', importPath, kind + ' names differ; missing=' + JSON.stringify(missing) + ' added=' + JSON.stringify(added)));
+    }
+  }
+  return findings;
+}
+
+function validateOfferReferences(containerVersion, importPath) {
+  const findings = [];
+  const triggerIds = new Set((containerVersion.trigger || []).map((trigger) => trigger.triggerId));
+  const variableNames = new Set([...(containerVersion.variable || []).map((variable) => variable.name), ...(containerVersion.builtInVariable || []).map((variable) => variable.name), ...INTRINSIC_VARIABLE_NAMES, ...Object.keys(BUILTIN_VARIABLE_TYPES), ...SHARED_RESOURCE_NAMES, CLARITY_VARIABLE_NAME]);
+  const tagNames = new Set([...(containerVersion.tag || []).map((tag) => tag.name), ...SHARED_RESOURCE_NAMES]);
+  for (const tag of containerVersion.tag || []) {
+    for (const triggerId of tag.firingTriggerId || []) {
+      if (typeof triggerId === 'string' && triggerId.includes('__TRIGGER_REF__')) {
+        findings.push(diagnostic('GTM_IMPORT_TRIGGER_UNRESOLVED', importPath, 'tag ' + JSON.stringify(tag.name) + ' references ' + JSON.stringify(triggerId)));
+      } else if (!triggerIds.has(triggerId)) {
+        continue;
+      }
+    }
+  }
+  for (const resource of RESOURCE_TYPES.flatMap((entry) => containerVersion[entry.kind] || [])) {
+    for (const variableName of referencedVariableNames(resource)) {
+      if (!variableNames.has(variableName)) {
+        findings.push(diagnostic('GTM_IMPORT_VARIABLE_UNRESOLVED', importPath, 'resource ' + JSON.stringify(resource.name) + ' references ' + JSON.stringify(variableName)));
+      }
+    }
+  }
+  for (const tag of containerVersion.tag || []) {
+    if (!Array.isArray(tag.parameter)) continue;
+    for (const parameter of tag.parameter) {
+      if (!parameter || typeof parameter !== 'object') continue;
+      if (parameter.type !== 'TAG_REFERENCE' && parameter.type !== 'tagReference') continue;
+      if (!tagNames.has(parameter.value)) {
+        findings.push(diagnostic('GTM_IMPORT_TAG_UNRESOLVED', importPath, 'tag ' + JSON.stringify(tag.name) + ' references missing tag ' + JSON.stringify(parameter.value)));
+      }
+    }
+  }
+  return findings;
+}
+
+function validateOfferRequiredValues(containerVersion, desiredState, importPath) {
+  const requirements = desiredState._metadata.import_requirements;
+  const findings = [];
+  const ga4Tag = (containerVersion.tag || []).find((tag) => tag.type === 'gaawc');
+  if (ga4Tag) {
+    const measurement = (ga4Tag.parameter || []).find((parameter) => parameter && parameter.key === 'measurementId');
+    if (!measurement || measurement.value !== desiredState.measurement_id) {
+      findings.push(diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, 'GA4 config tag measurementId must match desired-state measurement_id'));
+    }
+  }
+  if (requirements.clarity_enabled) {
+    const clarityTag = (containerVersion.tag || []).find((tag) => tag.name === CLARITY_TAG_NAME);
+    if (clarityTag) {
+      if (!hasRequiredClarityConsent(clarityTag.consentSettings)) {
+        findings.push(diagnostic('GTM_IMPORT_CLARITY_CONSENT_INVALID', importPath, CLARITY_TAG_NAME + ' must require the declared consent'));
+      } else if (!hasSupportedImportConsentType(clarityTag.consentSettings.consentType)) {
+        findings.push(diagnostic('GTM_IMPORT_CLARITY_CONSENT_INVALID', importPath, CLARITY_TAG_NAME + ' consentType must use the supported typed import parameter'));
+      }
+    }
+    const clarityVariable = (containerVersion.variable || []).find((variable) => variable.name === CLARITY_VARIABLE_NAME);
+    if (clarityVariable) {
+      const projectId = (clarityVariable.parameter || []).find((parameter) => parameter && parameter.key === 'value');
+      if (!projectId || !isNonEmptyRequiredValue(projectId.value) || projectId.value !== requirements.clarity_project_id) {
+        findings.push(diagnostic('GTM_IMPORT_CLARITY_VALUE_INVALID', importPath, CLARITY_VARIABLE_NAME + ' must equal desired-state clarity_project_id'));
+      }
+    }
+  }
+  return findings;
+}
+
 const CONDITION_LISTS = ['filter', 'customEventFilter', 'autoEventFilter'];
 const VARIABLE_REFERENCE = /^\{\{[^{}]+\}\}$/;
 const NAME_SHAPE = /^[^\s-][^-]* - \S.*$/;
@@ -466,6 +730,17 @@ function resolveApplicability(deliverableDir) {
       'apply-elected branch must not retain a GTM import'
     );
   }
+  if (branch.decision === 'offer-import') {
+    const configPath = path.join(deliverableDir, CONFIG_FILE);
+    if (!fs.existsSync(configPath)) return { findings: [diagnostic('GTM_IMPORT_CONFIG_MISSING', configPath, 'offer-import branch requires analytics-config.yaml')] };
+    const config = readConfig(configPath);
+    if (!config || !config.container || typeof config.container.type !== 'string') {
+      return { findings: [diagnostic('GTM_IMPORT_CONFIG_INVALID', configPath, 'container.type must be a string')] };
+    }
+    if (config.container.type !== 'gtm') return { findings: [diagnostic('GTM_IMPORT_CONFIG_INVALID', configPath, `unsupported container type ${JSON.stringify(config.container.type)}`)] };
+    const branchSlug = typeof branch.offer_slug === 'string' && branch.offer_slug.trim() !== '' ? branch.offer_slug.trim() : null;
+    return { offer: { branchSlug } };
+  }
   if (branch.decision !== 'declined') return { findings: [diagnostic('GTM_IMPORT_BRANCH_INVALID', branchPath, `unsupported decision ${JSON.stringify(branch.decision)}`)] };
   const configPath = path.join(deliverableDir, CONFIG_FILE);
   if (!fs.existsSync(configPath)) return { findings: [diagnostic('GTM_IMPORT_CONFIG_MISSING', configPath, 'declined branch requires analytics-config.yaml')] };
@@ -491,18 +766,41 @@ function verifyGtmImport(deliverableDir) {
     console.log(applicability.passMessage);
     return 0;
   }
+  const isOffer = Boolean(applicability.offer);
+  const branchLabel = isOffer ? 'offer-import' : 'declined';
   const desiredPath = path.join(deliverableDir, DESIRED_STATE_FILE);
-  if (!fs.existsSync(desiredPath)) return emitFindings([diagnostic('GTM_IMPORT_DESIRED_STATE_MISSING', desiredPath, 'declined GTM branch requires desired state')]);
+  if (!fs.existsSync(desiredPath)) return emitFindings([diagnostic('GTM_IMPORT_DESIRED_STATE_MISSING', desiredPath, branchLabel + ' GTM branch requires desired state')]);
   const desiredState = readJson(desiredPath);
   const desiredFindings = validateDesiredState(desiredState, desiredPath);
   if (desiredFindings.length > 0) return emitFindings(desiredFindings);
   const importPath = path.join(deliverableDir, IMPORT_FILE);
-  if (!fs.existsSync(importPath)) return emitFindings([diagnostic('GTM_IMPORT_FILE_MISSING', importPath, 'declined GTM branch requires the generated import')]);
+  if (!fs.existsSync(importPath)) return emitFindings([diagnostic('GTM_IMPORT_FILE_MISSING', importPath, branchLabel + ' GTM branch requires the generated import')]);
   const importData = readJson(importPath);
   const envelopeFindings = validateEnvelope(importData, importPath, desiredState);
   if (envelopeFindings.length > 0) return emitFindings(envelopeFindings);
   const resourceFindings = validateResources(importData.containerVersion, importPath);
   if (resourceFindings.length > 0) return emitFindings(resourceFindings);
+  if (isOffer) {
+    const slug = resolveOfferSlug(applicability.offer.branchSlug, desiredState);
+    if (!slug) return emitFindings([diagnostic('GTM_IMPORT_OFFER_SLUG_MISSING', desiredPath, 'offer-import branch requires offer_slug in analytics-apply-branch.json or project_slug in desired state')]);
+    const findings = [
+      ...internalFieldFindings(importData, importPath),
+      ...validateEnumFields(importData.containerVersion, importPath),
+      ...validateConditions(importData.containerVersion, importPath),
+      ...validateOfferReferences(importData.containerVersion, importPath),
+      ...validateOfferRequiredValues(importData.containerVersion, desiredState, importPath),
+      ...validateOfferFidelity(importData.containerVersion, desiredState, importPath),
+      ...validateOfferNames(importData.containerVersion, slug, importPath),
+      ...validateOfferTriggerPaths(importData.containerVersion, slug, importPath),
+      ...validateOfferEventParams(importData.containerVersion, slug, importPath),
+      ...validateOfferSharedDrift(importData.containerVersion, desiredState, importPath)
+    ];
+    const result = emitFindings(findings);
+    const warnings = warnOnNames(importData.containerVersion, importPath);
+    for (const warning of warnings) console.error(warning);
+    if (result === 0) console.log('gtm-container-import: ok (structural contract version ' + SUPPORTED_EXPORT_FORMAT_VERSION + ')');
+    return result;
+  }
   const findings = [
     ...internalFieldFindings(importData, importPath),
     ...validateEnumFields(importData.containerVersion, importPath),
@@ -773,11 +1071,48 @@ function verifyOfferImportSerializerFixtures() {
   }
 }
 
+function verifyOfferImportGateFixtures() {
+  const offerRoot = path.join(__dirname, 'fixtures', 'offer-import');
+  if (!fs.existsSync(offerRoot)) {
+    console.error('offer-import fixtures missing');
+    return 1;
+  }
+  const names = fs.readdirSync(offerRoot).filter((entry) => entry.startsWith('gate-')).sort();
+  if (names.length === 0) {
+    console.error('no gate-* fixtures found');
+    return 1;
+  }
+  for (const name of names) {
+    const dir = path.join(offerRoot, name);
+    const expectedErrorPath = path.join(dir, 'expected-error.txt');
+    const result = runGate(dir);
+    if (fs.existsSync(expectedErrorPath)) {
+      const expectedCode = fs.readFileSync(expectedErrorPath, 'utf8').trim();
+      if (result.status === 0 || !result.stderr.includes(expectedCode)) {
+        console.error('offer gate fixture ' + name + ' must fail with ' + expectedCode);
+        if (result.stderr) console.error(String(result.stderr).trim());
+        return 1;
+      }
+    } else if (result.status !== 0) {
+      console.error('offer gate fixture ' + name + ' must pass, got ' + result.stderr);
+      return 1;
+    }
+  }
+  return 0;
+}
+
 function assertRulesSourceParity() {
   const serializer = fs.readFileSync(path.join(__dirname, 'serialize-gtm-import.js'), 'utf8');
   if (!serializer.includes("require('./gtm-import-rules.js')")) {
     console.error('GTM_IMPORT_RULES_SOURCE_DRIFT: serializer must import scripts/gtm-import-rules.js');
     return 1;
+  }
+  const verifier = fs.readFileSync(path.join(__dirname, 'verify-gtm-import.js'), 'utf8');
+  for (const token of ['OFFER_NAME_SUFFIX', 'offerPathRegex', 'SHARED_RESOURCE_NAMES', 'isOfferResource']) {
+    if (!verifier.includes(token)) {
+      console.error('GTM_IMPORT_RULES_SOURCE_DRIFT: verifier must use ' + token + ' from scripts/gtm-import-rules.js');
+      return 1;
+    }
   }
   return 0;
 }
@@ -813,7 +1148,7 @@ function selfTest() {
     console.error('real-export fixture must validate against schema gates');
     return 1;
   }
-  if (verifySerializerFixtures() !== 0 || verifyOfferImportSerializerFixtures() !== 0 || assertRulesSourceParity() !== 0) return 1;
+  if (verifySerializerFixtures() !== 0 || verifyOfferImportSerializerFixtures() !== 0 || verifyOfferImportGateFixtures() !== 0 || assertRulesSourceParity() !== 0) return 1;
   console.log('[PASS] GTM import structural and fidelity fixtures verified');
   return 0;
 }
