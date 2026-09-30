@@ -187,7 +187,7 @@ function verifyOfferImport(before, after, importFile, slug) {
   const findings = [];
   const beforeTriggers = triggerIdToName(before);
   const afterTriggers = triggerIdToName(after);
-  const importTriggers = triggerIdToName(importFile);
+  const importTriggers = new Map([...beforeTriggers, ...triggerIdToName(importFile)]);
   const beforeByKind = new Map();
   const afterByKind = new Map();
   const importByKind = new Map();
@@ -474,6 +474,7 @@ function runDirectCliCase() {
 function selfTest() {
   const cases = [
     ['diff-clean-add-pass', 0, null],
+    ['diff-shared-ref-reuse-pass', 0, null],
     ['diff-other-offer-changed-fail', 1, 'GA4 - generate_lead - offer-a'],
     ['diff-resource-deleted-fail', 1, 'dlv - form_name - offer-a'],
     ['diff-undeclared-add-fail', 1, 'GA4 - generate_lead - offer-c'],
