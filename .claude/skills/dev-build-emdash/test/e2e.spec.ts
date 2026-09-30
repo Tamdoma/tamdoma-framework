@@ -46,8 +46,8 @@ const CROATIAN_BLOCK_LABELS = [
   "Galerija klijenata",
   "Uvod u odjeljak",
 ];
-const CROATIAN_FIELD_LABELS = ["Naslov", "Tekst", "Blokovi", "CTA tekst"];
-const SIDEBAR_COLLECTIONS = ["Locations", "Pages", "Site"];
+const CROATIAN_FIELD_LABELS = ["Naslov", "Vrsta", "Tekst", "Blokovi", "CTA tekst"];
+const SIDEBAR_COLLECTIONS = ["Lokacije", "Stranice", "Web mjesto"];
 
 // The dev-bypass token is a live admin credential: it stays in this variable
 // and is never printed or written.
@@ -264,11 +264,11 @@ if (!underBun) {
       for (const label of CROATIAN_FIELD_LABELS) {
         await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
       }
-      const combo = page.locator('button[role="combobox"][aria-label="Kind"]');
-      await expect(combo).toContainText("Standard");
+      const combo = page.locator('button[role="combobox"][aria-label="Vrsta"]');
+      await expect(combo).toContainText("Standardna");
       await combo.click();
       await expect(page.getByRole("option")).toHaveCount(2);
-      expect(await page.getByRole("option").allInnerTexts()).toEqual(["Standard", "Landing"]);
+      expect(await page.getByRole("option").allInnerTexts()).toEqual(["Standardna", "Odredišna"]);
       await page.keyboard.press("Escape");
       const before = new Map<string, number>();
       for (const label of CROATIAN_BLOCK_LABELS) before.set(label, await page.getByText(label, { exact: true }).count());
@@ -285,7 +285,7 @@ if (!underBun) {
       await signIn(page);
       const aside = page.locator("aside");
       for (const name of SIDEBAR_COLLECTIONS) {
-        // Exact: "Site" must not match the "Fixture Site" brand link.
+        // Exact: "Web mjesto" must not match the "Fixture Site" brand link.
         await expect(aside.getByRole("link", { name, exact: true })).toBeVisible();
       }
       await page.goto(`${originOf()}/_emdash/admin/content/pages`, { waitUntil: "domcontentloaded" });

@@ -129,7 +129,7 @@ test("happy path builds setup and fill seeds", async () => {
   expect(pagesCollection.fields[0].slug).toBe("title");
   expect(pagesCollection.fields[0].label).toBe("Naslov");
   expect(pagesCollection.fields[1].slug).toBe("kind");
-  expect(pagesCollection.fields[1].validation.options).toEqual(["standard", "landing"]);
+  expect(pagesCollection.fields[1].validation.options).toEqual(["standardna", "odredišna"]);
   expect(setup.settings.title).toBe("Fixture Site");
 
   expect(Object.keys(fill.content).sort()).toEqual(["locations", "pages", "site"]);
@@ -138,7 +138,7 @@ test("happy path builds setup and fill seeds", async () => {
   const home = fill.content.pages.find((e: { slug: string }) => e.slug === "home");
   expect(home.id).toBe("pages:home");
   expect(home.status).toBe("published");
-  expect(home.data.kind).toBe("standard");
+  expect(home.data.kind).toBe("standardna");
   expect(home.data.blocks.length).toBe(6);
   expect(home.data.blocks[0]._key).toBe("section_intro-home-1");
   const gallery = home.data.blocks.find((b: { _type: string }) => b._type === "client_gallery");

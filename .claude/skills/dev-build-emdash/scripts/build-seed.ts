@@ -165,6 +165,11 @@ function singularLabel(label: string): string {
   return label.endsWith("s") && label.length > 1 ? label.slice(0, -1) : label;
 }
 
+function singularFor(collection: string, pluralLabel: string, catalog: LabelCatalog): string {
+  const key = collection.endsWith("s") && collection.length > 1 ? collection.slice(0, -1) : collection;
+  return catalog[key] ?? singularLabel(pluralLabel);
+}
+
 function detectLang(projectDir: string): string {
   const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
   if (existsSync(layoutPath)) {
@@ -522,7 +527,7 @@ async function main(): Promise<void> {
   }
 
   const titleField: SeedField = { slug: "title", label: labelFor(labels, "title"), type: "string", required: true };
-  const kindOptions: unknown[] = ["standard", "landing"];
+  const kindOptions: unknown[] = ["standardna", "odredišna"];
   const pageDataDocs = new Map<string, Record<string, unknown>>();
   for (const { comp } of pageCustoms) {
     const dataFile = dataFileFor.get(comp.page);
@@ -545,19 +550,20 @@ async function main(): Promise<void> {
   });
 
   const collections: Record<string, unknown>[] = [];
-  collections.push(toCollection(pagePlan, singularLabel(pagePlan.collection.label), [kindField]));
-  for (const { plan } of familyPlans) collections.push(toCollection(plan, singularLabel(plan.collection.label), []));
-  if (offerPlan !== null) collections.push(toCollection(offerPlan, singularLabel(offerPlan.collection.label), []));
+  collections.push(toCollection(pagePlan, singularFor("pages", pagePlan.collection.label, labels), [kindField]));
+  for (const { name, plan } of familyPlans) collections.push(toCollection(plan, singularFor(name, plan.collection.label, labels), []));
+  if (offerPlan !== null && args.offerSlug !== null) collections.push(toCollection(offerPlan, singularFor(args.offerSlug, offerPlan.collection.label, labels), []));
   collections.push({
     slug: "site",
-    label: "Site",
+    label: labelFor(labels, "site"),
+    labelSingular: labelFor(labels, "site"),
     routable: false,
     admin: { quickCreate: false },
     fields: [
-      { slug: "site_name", label: "Site name", type: "string" },
-      { slug: "header", label: "Header", type: "json" },
-      { slug: "footer", label: "Footer", type: "json" },
-      { slug: "logo", label: "Logo", type: "json" },
+      { slug: "site_name", label: labelFor(labels, "site_name"), type: "string" },
+      { slug: "header", label: labelFor(labels, "header"), type: "json" },
+      { slug: "footer", label: labelFor(labels, "footer"), type: "json" },
+      { slug: "logo", label: labelFor(labels, "logo"), type: "json" },
       { slug: "contact", label: "Contact", type: "json" },
     ],
   });
@@ -583,7 +589,7 @@ async function main(): Promise<void> {
     const doc = pageDataDocs.get(comp.page) as Record<string, unknown>;
     const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
     const kindRaw = doc["kind"];
-    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : kindRaw === undefined ? "standard" : "standard");
+    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : kindRaw === undefined ? "standardna" : "standardna");
     if (kindRaw !== undefined && typeof kindRaw !== "string") {
       (entry.data as Record<string, unknown>)["kind"] = kindRaw;
     }
