@@ -886,7 +886,7 @@ There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is
 
 ### Analytics Apply Group (Phases 6a-6c)
 
-These three phases are a continuous post-build handoff. Preflight records the offer-import branch and collects the before-export; execute runs the operator Merge import checkpoint and collects the preview screenshot and after-export; verify runs the offer-import-verify gate over that evidence.
+These three phases are a continuous post-build handoff. Preflight records the offer-import branch, collects the before-export, and serializes the offer import; execute runs the operator Merge import checkpoint and collects the preview screenshot and after-export; verify runs the offer-import-verify gate over that evidence, then runs the live tracking check.
 
 #### Phase 6a: Analytics Apply Preflight
 - **Skill:** arch-create-analytics-config
@@ -894,21 +894,23 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - **Route:** `offer-import-preflight`
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Record the offer-import branch decision and collect the operator-saved before-export of the shared container.
+- **Purpose:** Record the offer-import branch decision, collect the operator-saved before-export of the shared container, and serialize the offer import against that before-export.
 
 **Input:**
 - `offer_slug` from project context
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
 - Shared container public ID from `/.spec/shared/business/integrations/google-analytics.yaml` (optional)
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json` (`decision: "offer-import"`)
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-before.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
 
 **Actions:**
 1. Write the branch artifact with `decision: "offer-import"` and the bound `offer_slug`.
 2. Checkpoint: the operator exports the shared container and saves it as `gtm-export-before.json`.
 3. Confirm the before-export exists and parses as JSON.
+4. Run the serializer (`node scripts/serialize-gtm-import.js --desired-state {deliverable_dir}/gtm-desired-state.json --output {deliverable_dir}/gtm-container-import.json --offer-slug {offer_slug} --before-export {deliverable_dir}/gtm-export-before.json`) to write `gtm-container-import.json` against the before-export.
 
 #### Phase 6b: Analytics Apply Execute
 - **Skill:** arch-create-analytics-config
@@ -938,7 +940,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - **Route:** `offer-import-verify`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Run the offer-import-verify gate over the operator import evidence.
+- **Purpose:** Run the offer-import-verify gate over the operator import evidence and the live tracking check.
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json`
@@ -946,13 +948,20 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-import-preview.png`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-after.json`
+- Live site URL (`live_url`) from project context
+- Offers list (`offers.yaml`) from project context
+- Desired-state directory (`analytics_config_dir`) from project context
+- Analytics config (`analytics-config.yaml`) from project context
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/offer-import-verify.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/offer-tracking/offer-tracking.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/offer-tracking/` (trace directory)
 
 **Actions:**
 1. Run the `offer-import-verify` gate over the before-export, import file, after-export, and preview screenshot.
-2. Pass only when the after-export equals the before-export plus exactly the planned import-file resources; otherwise block with the gate findings.
+2. Run the live tracking check (`bun scripts/verify-offer-tracking.ts --base-url {live_url} --offers-yaml {offers_yaml} --desired-state-dir {analytics_config_dir} --analytics-config {analytics_config_yaml} --out {deliverable_dir}/offer-tracking`); halt nonzero on failure, writing `offer-tracking.json` under `offer-tracking/`.
+3. Pass only when the after-export equals the before-export plus exactly the planned import-file resources and the tracking check passes; otherwise block with the gate findings.
 
 ## Skill Assignments
 

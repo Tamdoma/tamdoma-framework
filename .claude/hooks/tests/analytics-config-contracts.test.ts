@@ -220,6 +220,46 @@ function assertClarityConsentContract(): void {
   assertConditionalImportCleanup();
 }
 
+function assertOfferImportWiringDocs(): void {
+  const preflightPath = '.claude/skills/arch-create-analytics-config/subroutines/apply/offer-import-preflight.md';
+  const preflight = readText(preflightPath);
+  expect(preflight.includes('serialize-gtm-import.js'), 'preflight must run serialize-gtm-import.js').toBe(true);
+  expect(preflight.includes('--desired-state'), 'preflight serializer must pass --desired-state').toBe(true);
+  expect(preflight.includes('--output'), 'preflight serializer must pass --output').toBe(true);
+  expect(preflight.includes('--offer-slug'), 'preflight serializer must pass --offer-slug').toBe(true);
+  expect(preflight.includes('--before-export'), 'preflight serializer must pass --before-export').toBe(true);
+  expect(preflight.includes('import_path'), 'preflight must define import_path output').toBe(true);
+  expect(!preflight.includes('already holds gtm-container-import.json'), 'preflight must drop the already-holds import precondition').toBe(true);
+  const verifyPath = '.claude/skills/arch-create-analytics-config/subroutines/apply/offer-import-verify.md';
+  const verifyDoc = readText(verifyPath);
+  expect(verifyDoc.includes('verify-offer-tracking.ts'), 'verify must run verify-offer-tracking.ts').toBe(true);
+  expect(verifyDoc.includes('--base-url'), 'verify tracker must pass --base-url').toBe(true);
+  expect(verifyDoc.includes('--offers-yaml'), 'verify tracker must pass --offers-yaml').toBe(true);
+  expect(verifyDoc.includes('--desired-state-dir'), 'verify tracker must pass --desired-state-dir').toBe(true);
+  expect(verifyDoc.includes('--analytics-config'), 'verify tracker must pass --analytics-config').toBe(true);
+  expect(verifyDoc.includes('--out'), 'verify tracker must pass --out').toBe(true);
+  expect(verifyDoc.includes('tracking_path'), 'verify must define tracking_path output').toBe(true);
+  expect(verifyDoc.includes('offer-tracking.json'), 'verify must name offer-tracking.json').toBe(true);
+  const blueprint = readText(LANDING_BLUEPRINT);
+  const phase6aStart = blueprint.indexOf('#### Phase 6a');
+  const phase6bStart = blueprint.indexOf('#### Phase 6b', phase6aStart);
+  expect(phase6aStart >= 0 && phase6bStart > phase6aStart, 'landing blueprint must define Phase 6a before 6b').toBe(true);
+  const phase6a = blueprint.slice(phase6aStart, phase6bStart);
+  expect(phase6a.includes('serialize-gtm-import.js'), 'blueprint Phase 6a must reference the serializer run').toBe(true);
+  expect(phase6a.includes('--offer-slug'), 'blueprint Phase 6a must carry --offer-slug').toBe(true);
+  expect(phase6a.includes('--before-export'), 'blueprint Phase 6a must carry --before-export').toBe(true);
+  expect(phase6a.includes('gtm-container-import.json'), 'blueprint Phase 6a must list the import output').toBe(true);
+  const phase6cStart = blueprint.indexOf('#### Phase 6c');
+  expect(phase6cStart >= 0, 'landing blueprint must define Phase 6c').toBe(true);
+  const phase6c = blueprint.slice(phase6cStart);
+  expect(phase6c.includes('verify-offer-tracking.ts'), 'blueprint Phase 6c must reference the tracking run').toBe(true);
+  expect(phase6c.includes('offer-tracking.json'), 'blueprint Phase 6c must list offer-tracking.json').toBe(true);
+  expect(phase6c.includes('offer-tracking/'), 'blueprint Phase 6c must list the offer-tracking outputs').toBe(true);
+  const skill = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
+  expect(skill.includes('import_path'), 'SKILL.md preflight row must gain import_path').toBe(true);
+  expect(skill.includes('tracking_path'), 'SKILL.md verify row must gain tracking_path').toBe(true);
+}
+
 function assertConditionalImportCleanup(): void {
   const writer = readText(
     '.claude/skills/arch-create-analytics-config/subroutines/output/write-deliverables.md'
@@ -302,6 +342,7 @@ function run(): void {
 
   assertApplyDefaultWiring();
   assertImplementationGuideOfferGate();
+  assertOfferImportWiringDocs();
 
   console.log('Analytics config contract tests passed.');
 }

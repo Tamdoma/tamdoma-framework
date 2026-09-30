@@ -3,13 +3,13 @@ name: apply/offer-import-preflight
 parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
-  Records the offer-import branch decision and collects the operator-saved
-  before-export of the shared container.
+  Records the offer-import branch decision, collects the operator-saved
+  before-export of the shared container, and serializes the offer import.
 inputs:
   required:
     - key: deliverable_dir
       type: string
-      description: "Deliverable directory receiving analytics-apply-branch.json and the before-export"
+      description: "Deliverable directory receiving analytics-apply-branch.json, the before-export, and the serialized import"
     - key: offer_slug
       type: string
       description: "Offer slug scoping the import (kebab-case, matches offers.yaml)"
@@ -24,14 +24,18 @@ outputs:
   - key: before_export_path
     type: string
     description: "Path to the operator-saved gtm-export-before.json"
+  - key: import_path
+    type: string
+    description: "Path to the serialized gtm-container-import.json"
 ---
 
 # Offer Import Preflight
 
 ## Purpose
 
-Records the `offer-import` branch decision for a landing offer and collects the
-operator-saved before-export of the shared container. Everything on this route
+Records the `offer-import` branch decision for a landing offer, collects the
+operator-saved before-export of the shared container, and serializes the offer
+import against that before-export. Everything on this route
 happens through files and operator checkpoints: no `outputs.json` is written
 here, and nothing produced here satisfies the apply-elected shape of the
 `analytics-apply-output` gate.
@@ -40,7 +44,6 @@ here, and nothing produced here satisfies the apply-elected shape of the
 
 - Landing blueprint `analytics-apply-preflight` phase, route `offer-import-preflight`
 - Before `apply/offer-import`
-- The deliverable directory already holds `gtm-container-import.json` for this offer
 
 ## Skip Conditions
 
@@ -111,9 +114,27 @@ IF parse fails:
 Log: "Before-export collected: {before_export_path}"
 ```
 
+### Step 4: Serialize the Offer Import
+
+```
+Run: node scripts/serialize-gtm-import.js --desired-state {deliverable_dir}/gtm-desired-state.json --output {deliverable_dir}/gtm-container-import.json --offer-slug {offer_slug} --before-export {deliverable_dir}/gtm-export-before.json
+```
+
+The serializer allocates per-kind IDs after the before-export max, drops
+unchanged shared resources, and resolves offer references against the emitted
+set plus retained before-export shared resources.
+
+```
+import_path = "{deliverable_dir}/gtm-container-import.json"
+IF serializer exit status != 0:
+  HALT: OFFER_IMPORT_SERIALIZE_FAILED: {serializer findings}; fix the desired state or before-export, then re-run this subroutine
+Log: "Offer import serialized: {import_path}"
+```
+
 ## Output
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `branch_artifact_path` | path | Path to `analytics-apply-branch.json` (decision `offer-import`) |
 | `before_export_path` | path | Path to `gtm-export-before.json` |
+| `import_path` | path | Path to `gtm-container-import.json` |
