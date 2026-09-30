@@ -10,6 +10,7 @@ import { validateOutputPathPolicy, validatePathSecurity } from './path-security'
 import { formatInvalidSelection, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
+import { getRequiredOutputKeys } from '../validation/validate-handoff-schema';
 import type {
   HandoffObject,
   InputManifest,
@@ -924,6 +925,18 @@ export function draft(input: ResolverInput): ResolverReport {
   const outputError = outputOverlayError(draftHandoff.outputs);
   if (outputError) {
     throw new Error(outputError);
+  }
+  const requiredOutputKeys = getRequiredOutputKeys(draftHandoff);
+  for (const outputKey of requiredOutputKeys) {
+    const shortKey = outputKey === 'outputs.log_path' ? 'log_path' : 'deliverable_dir';
+    if (!draftHandoff.outputs?.[shortKey]) {
+      context.missingFields.push(makeField(outputKey, 'MISSING', 'handoff_contract', false));
+      addNextStep(context.nextSteps, {
+        type: 'provide_output',
+        field: outputKey,
+        message: `Supply ${outputKey} via --existing-handoff or --overlay per invoke-contract Step 5; the destination need not exist yet. Ask the user only when no authorized destination exists.`
+      });
+    }
   }
   return resolverReport(context);
 }
