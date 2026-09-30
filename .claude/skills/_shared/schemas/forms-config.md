@@ -43,6 +43,7 @@ entry → operator intake artifact (`source_ref`).
 | `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from. Must resolve to an existing file. |
 | `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page; `_redirect` uses it instead of `/thank-you/`. |
+| `key_env` | string | No | Declared environment-variable name for the provider key, matching `^[A-Z][A-Z0-9_]*$` (e.g., `FORM_ACCESS_KEY_OFFER_B`). Declared name only — nothing reads the env value at build or request time. |
 
 ## Example
 
@@ -74,6 +75,8 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
    value is a schema violation.
 5. An entry carrying a field not in the declared table is a schema violation
    reported as `UNKNOWN_FIELD: <name>`.
+6. When `key_env` is present, it must match `^[A-Z][A-Z0-9_]*$`; any other
+   value is a schema violation.
 
 ## Single-Writer Rule
 

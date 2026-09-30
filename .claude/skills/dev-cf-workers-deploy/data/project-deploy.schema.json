@@ -113,11 +113,14 @@
       },
       "additionalProperties": false
     },
+    "live_commit_sha": { "type": "string" },
+    "live_commit_at": { "type": "string" },
     "go_live": {
       "type": "object",
       "required": ["durability_model"],
       "properties": {
         "durability_model": { "enum": ["api_preserved", "config_declared"] },
+        "completed_at": { "type": "string" },
         "config_sync_smoke": {
           "type": "object",
           "required": ["durability_model", "workers_dev_post_go_live", "smoke_target", "observed_at"],

@@ -1,0 +1,320 @@
+#!/usr/bin/env bun
+/**
+ * run-fixtures.ts — per-offer forms wiring fixtures for dev-build-astro.
+ *
+ * Each case dir holds fixture.json:
+ *   seeds   — map of "<spec|workspace|project>/<rel>" -> file content to plant.
+ *             spec/ mirrors /.spec (intake artifacts live at
+ *             .spec/shared/business/integrations/offers/<slug>/form-access-key.txt).
+ *   offers  — legs run in order: a real reserveOffer() call, then the
+ *             offer-page form wiring model below
+ *   missingIntake — slug whose intake artifact is deleted before wiring; the
+ *                   model must halt naming that artifact path
+ *
+ * The wiring model is the minimal executable form of the contract in
+ * subroutines/phases/page-assembly.md (Offer-Scoped Paths) plus
+ * _shared/subroutines/forms/formspark.md Steps 3-4 and
+ * finalize/forms-declaration.md: read form_id from the offer intake artifact,
+ * POST to the library-rule endpoint shape, emit _redirect with form key and
+ * variant, merge forms-config-v1 entries keyed by (action, source), stamp
+ * key_env via formsKeyEnvFor, and rewrite the offer's form_entries in
+ * offers.yaml with the entry keys written (the `?form=<key>` values).
+ * ponytail: the subroutine docs are agent-executed; DOC_CONTRACTS greps
+ * them for the literals the model relies on so doc drift fails here.
+ * No env value is read anywhere; key_env is a declared name only.
+ */
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import yaml from 'js-yaml';
+import { formsKeyEnvFor, reserveOffer } from '../../scripts/reserve-offer';
+
+const FIXTURE_ROOT = join(import.meta.dir);
+const SKILL_ROOT = join(FIXTURE_ROOT, '..', '..');
+const OFFERS_REL = join('deliverables', 'development', 'offers.yaml');
+const FORMS_REL = join('deliverables', 'development', 'forms', 'forms.yaml');
+
+const DOC_CONTRACTS: Record<string, string[]> = {
+  'subroutines/phases/page-assembly.md': [
+    'offer_slug',
+    'src/pages/<slug>/index.astro',
+    'src/pages/<slug>/v/<variant>.astro',
+    'src/pages/<slug>/disclaimer.astro',
+    'src/pages/<slug>/thank-you.astro',
+    'src/pages/<slug>/privacy.astro',
+    'export const prerender = true',
+    '/.spec/shared/business/integrations/offers/<slug>/form-access-key.txt',
+    '/<slug>/thank-you',
+    'variant',
+  ],
+  'subroutines/finalize/forms-declaration.md': [
+    'offer_slug',
+    'formsKeyEnvFor',
+    'form_entries',
+    'offers.yaml',
+  ],
+};
+
+interface OfferLeg {
+  slug: string;
+  variants: string[];
+  formName: string;
+  reservedAt: string;
+}
+
+interface Fixture {
+  seeds?: Record<string, string>;
+  offers?: OfferLeg[];
+  missingIntake?: string;
+}
+
+interface FormEntry {
+  provider: string;
+  form_id: string;
+  name: string;
+  owner: string;
+  action: string;
+  source: string;
+  source_ref: string;
+  thank_you_path?: string;
+  key_env?: string;
+}
+
+function assert(condition: boolean, message: string): asserts condition {
+  if (!condition) {
+    console.error(`[FAIL] ${message}`);
+    process.exit(1);
+  }
+}
+
+function plant(base: string, rel: string, content: string): void {
+  const target = join(base, rel);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, content);
+}
+
+function intakeArtifactPath(slug: string): string {
+  return `/.spec/shared/business/integrations/offers/${slug}/form-access-key.txt`;
+}
+
+/** Resolve a /.spec absolute path against the fixture's spec/ tree. */
+function specPath(root: string, specAbs: string): string {
+  return join(root, specAbs.replace(/^\/\.spec\//, 'spec/'));
+}
+
+/** formspark Step 3 form-key rule: name lowercased, non-[a-z0-9] runs to '-', trimmed. */
+function formKeyFor(formName: string): string {
+  return formName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Minimal executable model of one offer's page-assembly form wiring plus the
+ * forms-declaration merge for that offer. Returns the emitted page files and
+ * the collected entry, or halts when the intake artifact is missing.
+ */
+function wireOfferForms(
+  root: string,
+  workspaceRoot: string,
+  projectRoot: string,
+  leg: OfferLeg
+): { ok: true; pages: Record<string, string>; entry: FormEntry } | { ok: false; halt: string } {
+  const intakeAbs = intakeArtifactPath(leg.slug);
+  const intakeFile = specPath(root, intakeAbs);
+  if (!existsSync(intakeFile)) {
+    return { ok: false, halt: `HALT: MISSING_INPUT ${intakeAbs}` };
+  }
+  const formId = readFileSync(intakeFile, 'utf8').trim();
+  const siteUrl = 'https://hub.example.com';
+  const thankYouPath = `/${leg.slug}/thank-you`;
+  const formKey = formKeyFor(leg.formName);
+  const action = `https://submit-form.com/${formId}`;
+
+  const pageRoutes = [`/${leg.slug}`, ...leg.variants.map((v) => `/${leg.slug}/v/${v}`)];
+  const pages: Record<string, string> = {};
+  const entries: FormEntry[] = [];
+  for (const route of pageRoutes) {
+    const variant = route === `/${leg.slug}` ? 'main' : route.split('/').pop()!;
+    const redirect = `${siteUrl}${thankYouPath}?form=${formKey}&variant=${variant}`;
+    const rel = route === `/${leg.slug}` ? `src/pages/${leg.slug}/index.astro` : `src/pages/${leg.slug}/v/${variant}.astro`;
+    pages[rel] = [
+      '---',
+      'export const prerender = true;',
+      '---',
+      `<form method="post" action="${action}" data-offer="${leg.slug}">`,
+      `  <input type="hidden" name="_redirect" value="${redirect}">`,
+      `  <input type="hidden" name="_error" value="${siteUrl}/form-error/">`,
+      `  <input type="hidden" name="_append" value="false">`,
+      `  <input name="email">`,
+      '</form>',
+      '',
+    ].join('\n');
+    entries.push({
+      provider: 'formspark',
+      form_id: formId,
+      name: leg.formName,
+      owner: 'fixture-client',
+      action,
+      source: route,
+      source_ref: intakeAbs,
+      thank_you_path: thankYouPath,
+    });
+  }
+  // Archetype pages the offer namespace owns.
+  for (const [rel] of [
+    [`src/pages/${leg.slug}/disclaimer.astro`],
+    [`src/pages/${leg.slug}/thank-you.astro`],
+  ] as Array<[string]>) {
+    pages[rel] = ['---', 'export const prerender = true;', '---', '<html></html>', ''].join('\n');
+  }
+
+  // finalize/forms-declaration merge: keyed by (action, source), other offers kept.
+  const formsPath = join(workspaceRoot, FORMS_REL);
+  const existing = existsSync(formsPath)
+    ? (yaml.load(readFileSync(formsPath, 'utf8')) as { forms: FormEntry[] }).forms
+    : [];
+  const keyEnv = formsKeyEnvFor(leg.slug);
+  const stamped = entries.map((e) => ({ ...e, key_env: keyEnv }));
+  const merged = [...existing];
+  for (const entry of stamped) {
+    const i = merged.findIndex((e) => e.action === entry.action && e.source === entry.source);
+    if (i >= 0) merged[i] = entry;
+    else merged.push(entry);
+  }
+  mkdirSync(dirname(formsPath), { recursive: true });
+  writeFileSync(
+    formsPath,
+    yaml.dump({ $schema: 'forms-config-v1', generated: '2026-10-15', forms: merged }, { lineWidth: -1 })
+  );
+
+  // finalize/forms-declaration Step 3: replace the offer's form_entries with
+  // the entry keys written; every other offer's entry is untouched.
+  const offersPath = join(workspaceRoot, OFFERS_REL);
+  const offersDoc = yaml.load(readFileSync(offersPath, 'utf8')) as {
+    offers: Array<{ slug: string; form_entries: string[] }>;
+  };
+  for (const offer of offersDoc.offers) {
+    if (offer.slug === leg.slug) {
+      offer.form_entries = [...new Set(stamped.map((e) => formKeyFor(e.name)))];
+    }
+  }
+  writeFileSync(offersPath, yaml.dump({ $schema: 'offers-v1', ...offersDoc }, { lineWidth: -1 }));
+
+  for (const [rel, content] of Object.entries(pages)) {
+    plant(projectRoot, rel, content);
+  }
+  return { ok: true, pages, entry: stamped[0] };
+}
+
+let docFailures = 0;
+for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
+  const body = readFileSync(join(SKILL_ROOT, doc), 'utf8');
+  const missing = literals.filter((lit) => !body.includes(lit));
+  if (missing.length > 0) {
+    docFailures += 1;
+    console.error(`[FAIL] doc-contract ${doc} missing: ${missing.map((m) => JSON.stringify(m)).join(', ')}`);
+  } else {
+    console.log(`[PASS] doc-contract ${doc}`);
+  }
+}
+if (docFailures > 0) process.exit(1);
+
+for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort()) {
+  const fixture = JSON.parse(readFileSync(join(FIXTURE_ROOT, name, 'fixture.json'), 'utf8')) as Fixture;
+  const root = mkdtempSync(join(tmpdir(), `offer-forms-${name}-`));
+  const workspaceRoot = join(root, 'workspace');
+  const projectRoot = join(root, 'project');
+  mkdirSync(projectRoot, { recursive: true });
+
+  for (const [rel, content] of Object.entries(fixture.seeds ?? {})) {
+    plant(root, rel, content);
+  }
+
+  for (const leg of fixture.offers ?? []) {
+    if (fixture.missingIntake === leg.slug) {
+      rmSync(specPath(root, intakeArtifactPath(leg.slug)), { force: true });
+    }
+    const reserve = reserveOffer({
+      workspaceRoot,
+      projectRoot,
+      slug: leg.slug,
+      variants: leg.variants,
+      intakePath: intakeArtifactPath(leg.slug),
+      reservedAt: leg.reservedAt,
+    });
+    assert(reserve.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(reserve)}`);
+
+    const result = wireOfferForms(root, workspaceRoot, projectRoot, leg);
+    if (fixture.missingIntake === leg.slug) {
+      assert(result.ok === false, `${name}: ${leg.slug} wiring should halt without intake`);
+      assert(
+        result.halt.includes(intakeArtifactPath(leg.slug)),
+        `${name}: halt must name the missing artifact, got ${result.halt}`
+      );
+      assert(
+        !existsSync(join(projectRoot, 'src', 'pages', leg.slug)),
+        `${name}: ${leg.slug} wrote pages despite missing intake`
+      );
+      continue;
+    }
+    assert(result.ok === true, `${name}: ${leg.slug} wiring failed`);
+
+    const formId = readFileSync(specPath(root, intakeArtifactPath(leg.slug)), 'utf8').trim();
+    const formKey = formKeyFor(leg.formName);
+    for (const [rel, content] of Object.entries(result.pages)) {
+      assert(content.includes('export const prerender = true'), `${name}: ${rel} missing prerender`);
+      if (!rel.endsWith('disclaimer.astro') && !rel.endsWith('thank-you.astro')) {
+        assert(
+          content.includes(`action="https://submit-form.com/${formId}"`),
+          `${name}: ${rel} action does not carry ${leg.slug}'s own form id`
+        );
+        const variant = rel.endsWith('index.astro') ? 'main' : rel.split('/').pop()!.replace('.astro', '');
+        assert(
+          content.includes(`/${leg.slug}/thank-you?form=${formKey}&variant=${variant}`),
+          `${name}: ${rel} _redirect missing form key or variant`
+        );
+      }
+    }
+  }
+
+  if ((fixture.offers ?? []).length > 0 && !fixture.missingIntake) {
+    const formsPath = join(workspaceRoot, FORMS_REL);
+    const formsDoc = yaml.load(readFileSync(formsPath, 'utf8')) as { forms: FormEntry[] };
+    for (const leg of fixture.offers ?? []) {
+      const formId = readFileSync(specPath(root, intakeArtifactPath(leg.slug)), 'utf8').trim();
+      const own = formsDoc.forms.filter((e) => e.source.startsWith(`/${leg.slug}`));
+      assert(own.length === 1 + leg.variants.length, `${name}: ${leg.slug} expected ${1 + leg.variants.length} entries, got ${own.length}`);
+      for (const e of own) {
+        assert(e.action === `https://submit-form.com/${formId}`, `${name}: ${leg.slug} entry action ${e.action} wrong`);
+        assert(e.key_env === formsKeyEnvFor(leg.slug), `${name}: ${leg.slug} entry key_env ${e.key_env} wrong`);
+        assert(e.thank_you_path === `/${leg.slug}/thank-you`, `${name}: ${leg.slug} entry thank_you_path wrong`);
+        assert(
+          existsSync(specPath(root, e.source_ref)),
+          `${name}: ${leg.slug} source_ref ${e.source_ref} does not resolve`
+        );
+      }
+    }
+    const offersDoc = yaml.load(readFileSync(join(workspaceRoot, OFFERS_REL), 'utf8')) as {
+      offers: Array<{ slug: string; form_entries: string[]; forms_source_ref: string }>;
+    };
+    for (const leg of fixture.offers ?? []) {
+      const formKey = formKeyFor(leg.formName);
+      const entry = offersDoc.offers.find((o) => o.slug === leg.slug)!;
+      assert(
+        JSON.stringify(entry.form_entries) === JSON.stringify([formKey]),
+        `${name}: ${leg.slug} form_entries ${entry.form_entries.join(',')} !== [${formKey}]`
+      );
+      assert(
+        entry.forms_source_ref === intakeArtifactPath(leg.slug),
+        `${name}: ${leg.slug} forms_source_ref drifted`
+      );
+    }
+  }
+
+  console.log(`[PASS] ${name}`);
+  rmSync(root, { recursive: true, force: true });
+}
+
+console.log('offer-forms fixtures: all cases passed');

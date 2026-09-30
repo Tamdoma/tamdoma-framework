@@ -21,6 +21,9 @@ inputs:
       type: array
       description: "Component IDs to build in this batch"
   optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Components write under src/offers/<slug>/components/ and data reads point at src/offers/<slug>/data/; when absent, paths are unchanged."
     - key: collection_types
       type: object
       description: "Collection type definitions from 5.1a (for template-type components)"
@@ -51,8 +54,13 @@ Invoke during sub-phase 5.2 of dev-build-astro. Runs in parallel with phases/con
 | `design_system_path` | string | Yes | Path to design system tokens |
 | `collection_types` | object | No | Collection type definitions from 5.1a (for template-type components) |
 | `batch` | array | Yes | Component IDs to build in this batch |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes writes to `src/offers/<slug>/` and `public/offers/<slug>/` |
 
 ## Process
+
+### Offer-Scoped Paths
+
+When `offer_slug` is bound, write every component file under `src/offers/<slug>/components/[category]/` instead of `src/components/[category]/`, and keep generated imports inside the offer root: shared data imports read `src/offers/<slug>/data/` (for example the header's navigation import), and emitted asset URLs resolve under `public/offers/<slug>/`. Nothing writes to `src/components/`, `src/data/shared/`, or another offer's folders. When `offer_slug` is absent, `src/components/[category]/[ComponentName].astro` and all other paths in this document apply unchanged.
 
 ### Step 1: Read Component Definitions
 
@@ -155,4 +163,5 @@ Astro component files in `src/components/` organized by taxonomy category.
 - [ ] OverflowContent wiring present where component map specifies it
 - [ ] `data-section` attributes match component IDs
 - [ ] Nav shell and mobile nav instantiate the typed kit templates; nav components carry `data-nav-panel-type`/`data-nav-panel-label` markers
+- [ ] When `offer_slug` is bound, every written file sits under `src/offers/<slug>/` or `public/offers/<slug>/` and no shared dirs were touched
 - [ ] When a parent component's scoped `<style>` targets CSS classes rendered by child components, those selectors use Astro's `:global()` wrapper because scoped styles do not cross component boundaries

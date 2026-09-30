@@ -1,0 +1,21 @@
+{
+  "input": {
+    "slug": "pricing",
+    "variants": [
+      "a"
+    ],
+    "intakePath": "/.spec/shared/business/integrations/offers/pricing/form-access-key.txt",
+    "reservedAt": "2026-10-01T09:00:00Z"
+  },
+  "seeds": {
+    "project/src/pages/index.astro": "---\n---\n<html>home</html>\n",
+    "project/src/pages/pricing/index.astro": "---\n---\n<html>pricing</html>\n"
+  },
+  "expect": {
+    "ok": false,
+    "kind": "route",
+    "value": "/pricing",
+    "owner": "built-site",
+    "messageIncludes": "OFFER_ROUTE_COLLISION"
+  }
+}

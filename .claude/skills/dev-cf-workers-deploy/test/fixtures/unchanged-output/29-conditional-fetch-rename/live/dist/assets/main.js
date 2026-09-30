@@ -1,0 +1,1 @@
+fetch('/assets/shared.json').then(r=>r.text()).then(()=>{document.body.dataset.loaded='1'});

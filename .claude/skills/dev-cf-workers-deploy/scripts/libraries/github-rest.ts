@@ -14,8 +14,15 @@ type GithubAuthenticatedUser = {
   login: string;
 };
 
+type GithubBranch = {
+  commit: {
+    sha: string;
+  };
+};
+
 export type GithubRestClient = {
   getRepo(owner: string, name: string): Promise<GithubRepo | null>;
+  getBranchHead(owner: string, name: string, branch: string): Promise<string>;
   resolveRepoId(owner: string, name: string): Promise<string>;
   createRepo(owner: string, name: string, visibility: RepoVisibility): Promise<string>;
 };
@@ -120,6 +127,21 @@ export const createGithubRestClient = (
         allowNotFound: true,
       });
       return response.found ? response.value : null;
+    },
+
+    async getBranchHead(owner: string, name: string, branch: string): Promise<string> {
+      const response = await request<GithubBranch>({
+        path: `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/branches/${encodeURIComponent(branch)}`,
+        init: { method: "GET" },
+        operation: "validation/hub-check",
+        failureCode: "GITHUB_REPO_RESOLVE_FAILED",
+        dryRunResult: { commit: { sha: "0000000000000000000000000000000000000000" } },
+        allowNotFound: true,
+      });
+      if (!response.found) {
+        halt("GITHUB_REPO_RESOLVE_FAILED", "GitHub branch was not found", "validation/hub-check", { owner, name, branch });
+      }
+      return response.value.commit.sha;
     },
 
     async resolveRepoId(owner: string, name: string): Promise<string> {

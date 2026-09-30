@@ -13,6 +13,9 @@ inputs:
       path_class: workspace-artifact-root
       description: "Astro project root"
   optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). When present, all outputs write under src/offers/<slug>/data/ and src/data/shared/ stays read-only; when absent, paths are unchanged."
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (JSON files from design-create-compositions)"
@@ -52,12 +55,17 @@ Invoke before any content-extraction batch, in a single-writer context. Page wor
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
 | `output_path` | path | Yes | Astro project root |
+| `offer_slug` | string | No | Bound offer slug (join mode). When present, all outputs write under `src/offers/<slug>/data/` and `src/data/shared/` stays read-only. |
 | `composition_maps_path` | path | No | Path to composition maps directory (JSON files from design-create-compositions) |
 | `ia_path` | path | No | Path to project IA document (fallback navigation source) |
 | `meta_mapping_path` | path | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `design_system_path` | path | No | Path to design system deliverable. Its recorded logo path overrides the brand-assets lane. |
 
 ## Process
+
+### Offer-Scoped Outputs
+
+When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and every output path below resolves under it: navigation goes to `src/offers/<slug>/data/navigation.json`, site chrome to `src/offers/<slug>/data/site-chrome.json`, canonical datasets to `src/offers/<slug>/data/<projection>.json` and `src/offers/<slug>/data/<projection>--<variant>.json`, and the meta lookup to `src/offers/<slug>/data/meta-lookup.json`. `src/data/shared/` is read-only for the offer run: read existing shared artifacts from it when needed, but write nothing there. When `offer_slug` is absent, every path below resolves under `src/data/shared/` exactly as written.
 
 ### Step 1: Navigation Structure Extraction
 
@@ -231,6 +239,8 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 
 ## Output
 
+Under `src/data/shared/` when unbound, under `src/offers/<slug>/data/` when `offer_slug` is bound:
+
 - `src/data/shared/navigation.json` — structured navigation
 - `src/data/shared/site-chrome.json` — header, footer, logo, contact chrome
 - `src/data/shared/<projection>.json` / `src/data/shared/<projection>--<variant>.json` — canonical datasets declared by `_vocabulary-manifest.json`
@@ -245,3 +255,4 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 - [ ] Logo src came from the design-system recorded path, the brand-assets lane, or the text-logo fallback — never a hardcoded literal
 - [ ] Contact chrome populated from `/.spec/shared/business/` with absent fields omitted
 - [ ] All writes happened in this single-writer pre-pass; no page worker rewrites shared artifacts
+- [ ] When `offer_slug` is bound, all outputs are under `src/offers/<slug>/data/` and `src/data/shared/` is byte-identical before and after the run

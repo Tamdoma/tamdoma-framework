@@ -142,6 +142,9 @@ inputs:
     - key: emdash_alert_inbox
       type: string
       description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug on prep, bring_up or go_live. Runs join mode on the recorded hub; absent runs today's create flow."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -197,6 +200,10 @@ When the resolved route carries no entries, use the resolved `deploy_action` to 
 ## Dispatch
 
 Run startup before dispatch. A resolved route with entries executes exact targets in order; never reorder, skip, substitute, or use a singular target field. A resolved route with no entries delegates local planning to this skill body.
+
+## Join Mode
+
+When the handoff binds `offer_slug`, the action joins an offer onto the workspace's recorded hub instead of creating a site. `deployModeFor` in `scripts/libraries/hub-check.ts` picks the mode: no recorded `go_live.completed_at` hub means create, a recorded hub that passes `runHubCheck` means join, and a recorded hub that fails halts `HUB_CHECK_FAILED`. The check passes only when GitHub returns the recorded repo id, `workers/scripts` lists the Worker, `workers/domains` attaches every recorded custom domain to it via `service`, and every `liveness_routes` path returns 200 on every domain; it writes `hub-check.json` with per-part results. A missing receipt or evidence file never selects create, and `go_live.durability_model` is configuration, never live proof.
 
 ## Startup
 

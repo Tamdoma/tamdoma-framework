@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readdirSync, readFileSync } from "fs";
 import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { pathToFileURL } from "url";
@@ -10,18 +10,20 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, detectAllNoindexDist, probeReviewWidget, resolveProjectDeploySchemaFragment, type ReviewDeployDependencies, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
-import { classifyReadiness, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
-import * as domainReadiness from "../scripts/libraries/domain-readiness";
-import { createGithubRestClient } from "../scripts/libraries/github-rest";
+import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
+import { createGithubRestClient, type GithubRestClient } from "../scripts/libraries/github-rest";
+import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "../scripts/libraries/hub-check";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { PROJECT_DEPLOY_OWNED_REGIONS } from "../scripts/libraries/contracts";
 import type {
   DeployAccountsRegistry,
+  DeployAccount,
   DnsRecord,
   DryRunReviewProbe,
   EmdashConfig,
@@ -46,6 +48,7 @@ import {
 import { REVIEW_CSP_CASES } from "./review-csp-cases";
 import { REVIEW_EVIDENCE_TYPE_ASSERTIONS } from "./review-evidence-types";
 import { redact, registerSecret } from "../../_shared/libraries/secret-env";
+import { reserveOffer } from "../../dev-build-astro/scripts/reserve-offer";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -101,6 +104,8 @@ type ReadinessDependencyOptions = {
   route_calls?: string[];
   cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
   cert_pack_calls?: { count: number };
+  probe_tls?: CustomDomainReadinessDependencies["probeTls"];
+  probe_routes?: CustomDomainReadinessDependencies["probeRoutes"];
   placeholder_backed?: boolean;
   authoritative_observed_target?: string;
   authoritative_matches_expected?: boolean;
@@ -265,6 +270,8 @@ const readinessDependencies = ({
   route_calls,
   cert_pack_status = { status: "available", hosts: ["www.example.test"] },
   cert_pack_calls,
+  probe_tls,
+  probe_routes,
   placeholder_backed = false,
   authoritative_observed_target,
   authoritative_matches_expected,
@@ -280,12 +287,12 @@ const readinessDependencies = ({
     resolve_calls?.push(input.hostname);
     return resolver_entries;
   },
-  probeTls: async (input: { hostname: string; address: string }) => {
+  probeTls: probe_tls ?? (async (input: { hostname: string; address: string }) => {
     probe_tls_calls?.push({ hostname: input.hostname, address: input.address });
     return probes.find((probe) => probe.address === input.address)
       ?? { address: input.address, reachable: false, verified: false, error: "no fixture probe for address" };
-  },
-  probeRoutes: async (input: { hostname: string; address: string; route_paths: string[]; resolveVerifiedAddress: (host: string) => Promise<string | null> }) => {
+  }),
+  probeRoutes: probe_routes ?? (async (input: { hostname: string; address: string; route_paths: string[]; resolveVerifiedAddress: (host: string) => Promise<string | null> }) => {
     probe_routes_calls?.push({ hostname: input.hostname, address: input.address, route_paths: input.route_paths });
     if (resolve_verified_address_hosts !== undefined && resolve_verified_address_calls !== undefined) {
       for (const host of resolve_verified_address_hosts) {
@@ -295,12 +302,12 @@ const readinessDependencies = ({
     }
     for (const routePath of input.route_paths) route_calls?.push(routePath);
     return input.route_paths.map((routePath) => ({ path: routePath, status: route_statuses?.[routePath] ?? route_status }));
-  },
+  }),
   certificatePacks: async () => {
     if (cert_pack_calls !== undefined) cert_pack_calls.count += 1;
     return cert_pack_status;
   },
-} as unknown as CustomDomainReadinessDependencies);
+});
 
 type TlsFixtureOptions = {
   hosts?: string[];
@@ -377,12 +384,6 @@ const tlsFixture = async (fixture: Fixture, options: TlsFixtureOptions = {}): Pr
   };
 };
 
-const requireReadinessFactory = <Factory extends (...args: never[]) => unknown>(name: string): Factory => {
-  const factory = (domainReadiness as unknown as Record<string, unknown>)[name];
-  if (typeof factory !== "function") throw new Error("missing export " + name + " (red: unit 2 not landed)");
-  return factory as Factory;
-};
-
 const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   await runPrep(fixture.prepHandoffPath);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
@@ -408,7 +409,7 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     if (request.url.includes("/dns_records?")) {
       return new Response(JSON.stringify({
@@ -424,7 +425,7 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
       return new Response(JSON.stringify({ success: true, result: { id: "redirect-1" } }), { status: 200 });
     }
     return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1000, message: request.url }] }), { status: 500 });
-  }) as unknown as typeof fetch;
+  });
 };
 
 const prepareConfirmedGoLiveConfig = async (fixture: Fixture, durabilityModel: "api_preserved" | "config_declared"): Promise<void> => {
@@ -493,6 +494,12 @@ const createRollbackClient = (
   },
   listWorkerScripts: async () => {
     throw new Error("unexpected listWorkerScripts");
+  },
+  listDeployments: async () => {
+    throw new Error("unexpected listDeployments");
+  },
+  listWorkerDomains: async () => {
+    throw new Error("unexpected listWorkerDomains");
   },
   createBuildTrigger: async () => {
     throw new Error("unexpected createBuildTrigger");
@@ -572,7 +579,7 @@ const createRollbackClient = (
 });
 
 const installDnsRecordsFetch = (recordsByHostname: Record<string, ProviderDnsRecord[]>, requests: CloudflareRequest[] = []): CloudflareRequest[] => {
-  globalThis.fetch = (async (url, init) => {
+  globalThis.fetch = fixtureFetch(async (url, init) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     requests.push(request);
     if (request.method === "GET" && request.url.includes("/dns_records?")) {
@@ -603,7 +610,7 @@ const installLiveBringUpStubs = async (
       exited: Promise.resolve(0),
     } as ReturnType<typeof Bun.spawn>;
   }) as typeof Bun.spawn;
-  globalThis.fetch = (async (url, init) => {
+  globalThis.fetch = fixtureFetch(async (url, init) => {
     const request = { method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) };
     requests.push(request);
     if (request.url === "https://fixture-site.tamdoma.workers.dev/") return livenessResponse();
@@ -890,9 +897,9 @@ beforeEach(() => {
   process.env.CF_WORKERS_API_TOKEN = "super-secret-workers-token";
   process.env.CF_WORKERS_BUILD_TOKEN_UUID = "build-token-1";
   process.env.GITHUB_REPO_TOKEN = "super-secret-github-token";
-  globalThis.fetch = (async () => {
+  globalThis.fetch = fixtureFetch(async () => {
     throw new Error("unexpected fetch in dry-run fixture");
-  }) as unknown as typeof fetch;
+  });
 });
 
 afterEach(() => {
@@ -1096,11 +1103,29 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       owner: "bring_up",
       writers: ["bring_up"],
     },
+    live_commit_sha: {
+      path: ["live_commit_sha"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up", "go_live"],
+    },
+    live_commit_at: {
+      path: ["live_commit_at"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up", "go_live"],
+    },
     "go_live.config_sync_smoke": {
       path: ["go_live", "config_sync_smoke"],
       presence: "optional",
       owner: "bring_up",
       writers: ["bring_up"],
+    },
+    "go_live.completed_at": {
+      path: ["go_live", "completed_at"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up", "go_live"],
     },
     review: {
       path: ["review"],
@@ -1610,7 +1635,7 @@ test("configured transport preserves non-fast-forward refusal and both helper dr
 });
 
 test("review widget probe accepts exactly-once scripts in their canonical elements", async () => {
-  globalThis.fetch = (async () => new Response(
+  globalThis.fetch = fixtureFetch(async () => new Response(
     '<html><head><script src="https://lens.tamdoma.ai/widget-runtime.js"></script></head><body><script src="https://lens.tamdoma.ai/widget.js"></script></body></html>',
     { status: 200, headers: { "content-type": "text/html" } },
   )) as typeof fetch;
@@ -1624,7 +1649,7 @@ test("review widget probe accepts exactly-once scripts in their canonical elemen
 
 test("review widget probe rejects deceptive URL text and wrong script placement", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
-  globalThis.fetch = (async () => new Response(
+  globalThis.fetch = fixtureFetch(async () => new Response(
     '<html><head><!-- https://lens.tamdoma.ai/widget-runtime.js --><script src="https://lens.tamdoma.ai/widget.js"></script></head><body>https://lens.tamdoma.ai/widget.js<script src="https://lens.tamdoma.ai/widget-runtime.js"></script></body></html>',
     { status: 200, headers: { "content-type": "text/html" } },
   )) as typeof fetch;
@@ -1684,7 +1709,7 @@ test("review widget probe classifies restrictive CSP only after response eligibi
 test("review widget probe retries transient observations before succeeding", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   let calls = 0;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = fixtureFetch(async () => {
     calls += 1;
     const body = calls < 3
       ? '<html><head></head><body>not ready</body></html>'
@@ -2181,10 +2206,10 @@ test("prep halts INVALID_CONFIG on malformed analytics security headers", async 
 
 test("liveness defaults to root route for workers.dev and canonical host origins", async () => {
   const requests: string[] = [];
-  globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {
+  globalThis.fetch = fixtureFetch(async (url: Parameters<typeof fetch>[0]) => {
     requests.push(String(url));
     return new Response("<html></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
-  }) as unknown as typeof fetch;
+  });
   const workersDev = await checkLiveness("https://fixture-site.tamdoma.workers.dev/", ["/"], "validation/workers-dev-liveness");
   const canonical = await checkLiveness("https://www.example.test", ["/"], "validation/custom-domain-liveness");
   expect(requests).toEqual(["https://fixture-site.tamdoma.workers.dev/", "https://www.example.test/"]);
@@ -2200,10 +2225,10 @@ test("liveness defaults to root route for workers.dev and canonical host origins
 
 test("liveness passes declared routes when root returns 404", async () => {
   const requests: string[] = [];
-  globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {
+  globalThis.fetch = fixtureFetch(async (url: Parameters<typeof fetch>[0]) => {
     requests.push(String(url));
     return new Response("<html></html>", { status: String(url).endsWith("/") ? 404 : 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   const evidence = await checkLiveness("https://fixture-site.tamdoma.workers.dev/", ["/v/a", "/v/b"], "validation/workers-dev-liveness");
   expect(requests).toEqual(["https://fixture-site.tamdoma.workers.dev/v/a", "https://fixture-site.tamdoma.workers.dev/v/b"]);
   expect(evidence.skipped).toBe(false);
@@ -2220,10 +2245,10 @@ test("liveness passes declared routes when root returns 404", async () => {
 
 test("liveness halts on the first failing route with path context", async () => {
   const requests: string[] = [];
-  globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {
+  globalThis.fetch = fixtureFetch(async (url: Parameters<typeof fetch>[0]) => {
     requests.push(String(url));
     return new Response("<html></html>", { status: String(url).endsWith("/v/b") ? 404 : 200, headers: { "content-type": "text/html" } });
-  }) as unknown as typeof fetch;
+  });
   try {
     await checkLiveness("https://fixture-site.tamdoma.workers.dev/", ["/v/a", "/v/b", "/v/c"], "validation/workers-dev-liveness");
   } catch (error) {
@@ -2238,13 +2263,13 @@ test("liveness halts on the first failing route with path context", async () => 
 
 test("sitemap verifier accepts the flat root and records expanded evidence", async () => {
   const requests: string[] = [];
-  globalThis.fetch = (async (input: FetchInput) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
     const url = String(input);
     requests.push(url);
     return url.endsWith("/sitemap.xml")
       ? new Response("<urlset><url><loc>https://www.example.test/</loc></url><url><loc>https://www.example.test/about</loc></url></urlset>", { status: 200 })
       : new Response("", { status: 404 });
-  }) as unknown as typeof fetch;
+  });
   await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host")).resolves.toEqual({
     skipped: false,
     shape: "flat",
@@ -2456,7 +2481,7 @@ test("bring_up dry run records the dry_run skip without reading the dist", async
 
 test("sitemap verifier resolves an index and fetches chunks from the deployed origin", async () => {
   const requests: string[] = [];
-  globalThis.fetch = (async (input: FetchInput) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
     const url = String(input);
     requests.push(url);
     const pathname = new URL(url).pathname;
@@ -2464,7 +2489,7 @@ test("sitemap verifier resolves an index and fetches chunks from the deployed or
     if (pathname === "/sitemap-index.xml") return new Response("<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap><sitemap><loc>https://www.example.test/sitemap-1.xml</loc></sitemap></sitemapindex>", { status: 200 });
     if (pathname === "/sitemap-0.xml") return new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", { status: 200 });
     return new Response("<urlset><url><loc>https://www.example.test/about</loc></url></urlset>", { status: 200 });
-  }) as unknown as typeof fetch;
+  });
   await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host")).resolves.toEqual({
     skipped: false,
     shape: "index",
@@ -2485,13 +2510,13 @@ test("sitemap verifier classifies root topology and does not retry 404", async (
   ];
   for (const fixture of fixtures) {
     const requests: string[] = [];
-    globalThis.fetch = (async (input: FetchInput) => {
+    globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
       const url = String(input);
       requests.push(url);
       return new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", {
         status: url.endsWith("/sitemap.xml") ? fixture.flat : fixture.index,
       });
-    }) as unknown as typeof fetch;
+    });
     try {
       await verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host");
     } catch (error) {
@@ -2514,9 +2539,9 @@ test("sitemap verifier separates malformed, empty, and host mismatch conditions"
     { body: "<urlset><url><loc>https://fixture-site.tamdoma.workers.dev/</loc></url></urlset>", code: "SITEMAP_HOST_MISMATCH" },
   ];
   for (const fixture of fixtures) {
-    globalThis.fetch = (async (input: FetchInput) => String(input).endsWith("/sitemap.xml")
+    globalThis.fetch = fixtureFetch(async (input: FetchInput) => String(input).endsWith("/sitemap.xml")
       ? new Response(fixture.body, { status: 200 })
-      : new Response("", { status: 404 })) as unknown as typeof fetch;
+      : new Response("", { status: 404 }));
     await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
       .rejects.toThrow(fixture.code);
   }
@@ -2530,12 +2555,12 @@ test("sitemap verifier validates index and leaf hosts and chunk retrieval", asyn
     { indexLoc: "https://www.example.test/sitemap-0.xml", chunkStatus: 404, chunkBody: "", code: "SITEMAP_HTTP_ERROR" },
   ];
   for (const fixture of fixtures) {
-    globalThis.fetch = (async (input: FetchInput) => {
+    globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
       const pathname = new URL(String(input)).pathname;
       if (pathname === "/sitemap.xml") return new Response("", { status: 404 });
       if (pathname === "/sitemap-index.xml") return new Response(`<sitemapindex><sitemap><loc>${fixture.indexLoc}</loc></sitemap></sitemapindex>`, { status: 200 });
       return new Response(fixture.chunkBody, { status: fixture.chunkStatus });
-    }) as unknown as typeof fetch;
+    });
     await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
       .rejects.toThrow(fixture.code);
   }
@@ -2544,25 +2569,25 @@ test("sitemap verifier validates index and leaf hosts and chunk retrieval", asyn
 test("sitemap verifier retries transient HTTP and transport failures with distinct halt codes", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   let flatHttpAttempts = 0;
-  globalThis.fetch = (async (input: FetchInput) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
     if (String(input).endsWith("/sitemap.xml")) {
       flatHttpAttempts += 1;
       return new Response("", { status: 500 });
     }
     return new Response("<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>", { status: 200 });
-  }) as unknown as typeof fetch;
+  });
   await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
     .rejects.toThrow("SITEMAP_HTTP_ERROR");
   expect(flatHttpAttempts).toBe(3);
 
   let flatTransportAttempts = 0;
-  globalThis.fetch = (async (input: FetchInput) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
     if (String(input).endsWith("/sitemap.xml")) {
       flatTransportAttempts += 1;
       throw new Error("fixture transport failure");
     }
     return new Response("", { status: 404 });
-  }) as unknown as typeof fetch;
+  });
   await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
     .rejects.toThrow("SITEMAP_FETCH_FAILED");
   expect(flatTransportAttempts).toBe(3);
@@ -2655,10 +2680,10 @@ test("project config schema rejects provisioned builds missing every identifier"
     spawnCalls += 1;
     throw new Error("unexpected spawned process");
   }) as typeof Bun.spawn;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = fixtureFetch(async () => {
     externalCalls += 1;
     throw new Error("unexpected external mutation");
-  }) as unknown as typeof fetch;
+  });
 
   const error = await runBringUp(fixture.bringUpHandoffPath).then(
     () => { throw new Error("expected invalid config halt"); },
@@ -2759,7 +2784,7 @@ test("bring_up persists provisioned completion before the first build trigger", 
   await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
   const fetchStub = globalThis.fetch;
   let markerObservedAtTrigger = false;
-  globalThis.fetch = (async (input: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
     if (String(input).endsWith("/builds/triggers/production-trigger-1/builds")) {
       const configAtTrigger = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
       markerObservedAtTrigger = configAtTrigger.builds.provisioned === true;
@@ -3309,10 +3334,10 @@ test("placeholder records stay informational when quorum is met", () => {
     sni: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA", covers_host: true },
     routes: [{ path: "/", status: 200 }],
     cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
-  } as unknown as Parameters<typeof classifyReadiness>[0]);
+  });
 
   expect(readiness.skipped).toBe(false);
-  if (!readiness.skipped) expect((readiness.verdict as unknown as string)).toBe("ready");
+  if (!readiness.skipped) expect(readiness.verdict).toBe("ready");
 });
 
 test("placeholder records stay informational while certificate failure still collects cert-pack evidence", async () => {
@@ -3392,9 +3417,9 @@ test("custom domain readiness classifies dns before certificate remediation", ()
     },
     routes: [{ path: "/", status: 200 }],
     cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
-  } as unknown as Parameters<typeof classifyReadiness>[0]);
+  });
   expect(readiness.skipped).toBe(false);
-  if (!readiness.skipped) expect((readiness.verdict as unknown as string)).toBe("dns");
+  if (!readiness.skipped) expect(readiness.verdict).toBe("dns");
 });
 
 test("custom domain readiness reports cert-pack permission only on terminal certificate branch", () => {
@@ -3430,7 +3455,7 @@ test("custom domain readiness reports cert-pack permission only on terminal cert
     },
     routes: [{ path: "/", status: 200 }],
     cert_pack_status: { status: "permission_missing" },
-  } as unknown as Parameters<typeof classifyReadiness>[0]);
+  });
   expect(readiness.skipped).toBe(false);
   if (!readiness.skipped) expect(readiness.verdict).toBe("cert_pack_scope_unavailable");
 });
@@ -3488,9 +3513,9 @@ test("custom domain readiness treats empty answers as no observation without err
     },
     routes: [{ path: "/", status: 200 }],
     cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
-  } as unknown as Parameters<typeof classifyReadiness>[0]);
+  });
   expect(readiness.skipped).toBe(false);
-  if (!readiness.skipped) expect((readiness.verdict as unknown as string)).toBe("ready");
+  if (!readiness.skipped) expect(readiness.verdict).toBe("ready");
 });
 
 test("custom domain readiness classifies authoritative DNS mismatch", () => {
@@ -3525,22 +3550,13 @@ test("custom domain readiness classifies authoritative DNS mismatch", () => {
     },
     routes: [{ path: "/", status: 200 }],
     cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
-  } as unknown as Parameters<typeof classifyReadiness>[0]);
+  });
   expect(readiness.skipped).toBe(false);
   if (!readiness.skipped) expect(readiness.verdict).toBe("authoritative_dns_mismatch");
 });
 
 test("custom domain public address resolver collects A and AAAA answers with error evidence", async () => {
-  const createPublicAddressResolver = requireReadinessFactory<
-    (fetcher: typeof fetch, systemResolver: unknown) => (input: {
-      hostname: string;
-      expected_target: string;
-      zone_id: string;
-      route_paths: string[];
-      dry_run: boolean;
-    }) => Promise<ResolverAddressObservation[]>
-  >("createPublicAddressResolver");
-  const fetcher: typeof fetch = async (input) => {
+  const fetcher = async (input: FetchInput): Promise<Response> => {
     const url = new URL(String(input));
     const host = url.hostname;
     const type = url.searchParams.get("type") ?? "";
@@ -3616,7 +3632,7 @@ test("go_live readiness halt writes structured failure evidence exactly once", a
     custom_domain_readiness: { skipped: false; verdict: string };
   };
   expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_FAILED");
-  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("dns");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("dns");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
@@ -3633,14 +3649,7 @@ test("go_live success records SNI evidence and derives legacy liveness from the 
   });
   expect(evidence.custom_domain_readiness?.skipped).toBe(false);
   if (evidence.custom_domain_readiness?.skipped === false) {
-    const readiness = evidence.custom_domain_readiness as unknown as {
-      verdict: string;
-      sni: { subject: string; san: string[]; issuer: string; covers_host: boolean };
-      routes: Array<{ path: string; status: number }>;
-      probes: Array<{ address: string; reachable: boolean; verified: boolean }>;
-      verified_address: string | null;
-      resolvers: Array<{ resolver_id: string; a: string[]; aaaa: string[]; working: boolean; local?: boolean; error?: string }>;
-    };
+    const readiness = evidence.custom_domain_readiness;
     expect(readiness.verdict).toBe("ready");
     expect(readiness.sni).toEqual({
       subject: "www.example.test",
@@ -3721,7 +3730,7 @@ test("go_live verified-address certificate miss halts after cert-pack introspect
   };
   expect(certPackCalls.count).toBe(1);
   expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
-  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("certificate");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("certificate");
   expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("missing");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
@@ -3748,7 +3757,7 @@ test("go_live all-empty resolver observations do not unlock cert-pack introspect
   };
   expect(certPackCalls.count).toBe(0);
   expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_FAILED");
-  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("dns");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("dns");
   expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("not_checked");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
@@ -3789,7 +3798,7 @@ test("go_live http failure uses the canonical route result for liveness and read
     custom_domain_readiness: { skipped: false; verdict: string; routes: Array<{ path: string; status: number }> };
   };
   expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
-  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("http");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("http");
   expect(errorPayload.custom_domain_readiness.routes).toEqual([{ path: "/", status: 503 }]);
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
@@ -3807,7 +3816,7 @@ test("public resolution passes with stale local resolver when public quorum is h
   }));
   expect(evidence.custom_domain_readiness?.skipped).toBe(false);
   if (evidence.custom_domain_readiness?.skipped === false) {
-    expect((evidence.custom_domain_readiness.verdict as unknown as string)).toBe("ready");
+    expect(evidence.custom_domain_readiness.verdict).toBe("ready");
   }
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
@@ -3828,7 +3837,7 @@ test("public resolution fails dns with one working one unreachable and one error
     custom_domain_readiness: { skipped: false; verdict: string };
   };
   expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_FAILED");
-  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("dns");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("dns");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
@@ -3845,14 +3854,12 @@ test("public resolution passes with two working resolvers and one failure", asyn
   }));
   expect(evidence.custom_domain_readiness?.skipped).toBe(false);
   if (evidence.custom_domain_readiness?.skipped === false) {
-    expect((evidence.custom_domain_readiness.verdict as unknown as string)).toBe("ready");
+    expect(evidence.custom_domain_readiness.verdict).toBe("ready");
   }
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
 test("public resolution fails certificate for expired and untrusted certs via real TLS", async () => {
-  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
-  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
   const localEntries: ResolverAddressObservation[] = [
     { resolver_id: "cloudflare", a: ["127.0.0.1"], aaaa: [], working: true },
     { resolver_id: "google", a: ["127.0.0.1"], aaaa: [], working: true },
@@ -3863,9 +3870,11 @@ test("public resolution fails certificate for expired and untrusted certs via re
   await prepareLiveGoLiveFixture(expiredFixture);
   const expiredTls = await tlsFixture(expiredFixture, { expired: true });
   try {
-    const expiredDeps = readinessDependencies({ resolver_entries: localEntries });
-    (expiredDeps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: expiredTls.ca, port: expiredTls.port });
-    (expiredDeps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: expiredTls.ca, port: expiredTls.port });
+    const expiredDeps: CustomDomainReadinessDependencies = {
+      ...readinessDependencies({ resolver_entries: localEntries }),
+      probeTls: createTlsProbe({ ca: expiredTls.ca, port: expiredTls.port }),
+      probeRoutes: createRouteProbe({ ca: expiredTls.ca, port: expiredTls.port }),
+    };
     await expect(runGoLive(expiredFixture.goLiveHandoffPath, expiredDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
   } finally {
     await expiredTls.close();
@@ -3874,9 +3883,11 @@ test("public resolution fails certificate for expired and untrusted certs via re
   await prepareLiveGoLiveFixture(untrustedFixture);
   const validTls = await tlsFixture(untrustedFixture, {});
   try {
-    const untrustedDeps = readinessDependencies({ resolver_entries: localEntries });
-    (untrustedDeps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ port: validTls.port });
-    (untrustedDeps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: validTls.ca, port: validTls.port });
+    const untrustedDeps: CustomDomainReadinessDependencies = {
+      ...readinessDependencies({ resolver_entries: localEntries }),
+      probeTls: createTlsProbe({ port: validTls.port }),
+      probeRoutes: createRouteProbe({ ca: validTls.ca, port: validTls.port }),
+    };
     await expect(runGoLive(untrustedFixture.goLiveHandoffPath, untrustedDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
   } finally {
     await validTls.close();
@@ -3884,8 +3895,6 @@ test("public resolution fails certificate for expired and untrusted certs via re
 });
 
 test("public resolution fails http when TLS verifies but a route fails", async () => {
-  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
-  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
   const fixture = await createFixture("go-live-tls-good-route-fail");
   await prepareLiveGoLiveFixture(fixture);
   const tls = await tlsFixture(fixture, {
@@ -3902,9 +3911,9 @@ test("public resolution fails http when TLS verifies but a route fails", async (
         { resolver_id: "quad9", a: ["127.0.0.1"], aaaa: [], working: true },
         { resolver_id: "system", a: ["127.0.0.1"], aaaa: [], local: true, working: true },
       ],
+      probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
+      probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port }),
     });
-    (deps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: tls.ca, port: tls.port });
-    (deps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: tls.ca, port: tls.port });
     await expect(runGoLive(fixture.goLiveHandoffPath, deps)).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
   } finally {
     await tls.close();
@@ -3912,8 +3921,6 @@ test("public resolution fails http when TLS verifies but a route fails", async (
 });
 
 test("public resolution fails authoritative mismatch with valid TLS and HTTP", async () => {
-  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
-  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
   const fixture = await createFixture("go-live-auth-mismatch-valid-tls");
   await prepareLiveGoLiveFixture(fixture);
   const tls = await tlsFixture(fixture, {});
@@ -3927,9 +3934,9 @@ test("public resolution fails authoritative mismatch with valid TLS and HTTP", a
       ],
       authoritative_observed_target: "wrong.example.net",
       authoritative_matches_expected: false,
+      probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
+      probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port }),
     });
-    (deps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: tls.ca, port: tls.port });
-    (deps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: tls.ca, port: tls.port });
     await expect(runGoLive(fixture.goLiveHandoffPath, deps)).rejects.toThrow("CUSTOM_DOMAIN_AUTH_DNS_MISMATCH");
   } finally {
     await tls.close();
@@ -3937,8 +3944,6 @@ test("public resolution fails authoritative mismatch with valid TLS and HTTP", a
 });
 
 test("public resolution re-resolves cross-host redirects through public addresses", async () => {
-  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
-  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
   const fixture = await createFixture("go-live-redirect-reresolve");
   await prepareLiveGoLiveFixture(fixture);
   const tls = await tlsFixture(fixture, {
@@ -3963,13 +3968,13 @@ test("public resolution re-resolves cross-host redirects through public addresse
         { resolver_id: "system", a: ["127.0.0.1"], aaaa: [], local: true, working: true },
       ],
       resolve_calls: resolveCalls,
+      probe_tls: createTlsProbe({ ca: tls.ca, port: tls.port }),
+      probe_routes: createRouteProbe({ ca: tls.ca, port: tls.port }),
     });
-    (deps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: tls.ca, port: tls.port });
-    (deps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: tls.ca, port: tls.port });
     const evidence = await runGoLive(fixture.goLiveHandoffPath, deps);
     expect(evidence.custom_domain_readiness?.skipped).toBe(false);
     if (evidence.custom_domain_readiness?.skipped === false) {
-      expect((evidence.custom_domain_readiness.verdict as unknown as string)).toBe("ready");
+      expect(evidence.custom_domain_readiness.verdict).toBe("ready");
     }
     expect(resolveCalls).toContain("other.example.test");
   } finally {
@@ -4035,10 +4040,10 @@ test("missing account token halts before external mutation", async () => {
 
 test("REST dry run performs no fetch for mutating methods", async () => {
   let fetches = 0;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = fixtureFetch(async () => {
     fetches += 1;
     return new Response("{}", { status: 500 });
-  }) as unknown as typeof fetch;
+  });
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4149,10 +4154,10 @@ test("REST attach custom domain uses the PUT workers/domains endpoint", async ()
 
 test("REST production trigger build environment sends SITE as a non-secret variable", async () => {
   const requests: Array<{ method: string; url: string; body: string | null }> = [];
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     requests.push({ method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) });
     return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
-  }) as unknown as typeof fetch;
+  });
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4183,7 +4188,7 @@ test("REST production trigger build environment sends SITE as a non-secret varia
 
 test("REST DNS record primitives preserve ttl and use typed mutation endpoints", async () => {
   const requests: Array<{ method: string; url: string; body: string | null }> = [];
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) };
     requests.push(request);
     if (request.url.includes("/dns_records?")) {
@@ -4200,7 +4205,7 @@ test("REST DNS record primitives preserve ttl and use typed mutation endpoints",
       }), { status: 200 });
     }
     return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: "unexpected request" }] }), { status: 500 });
-  }) as unknown as typeof fetch;
+  });
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4252,12 +4257,12 @@ test("REST DNS record primitives preserve ttl and use typed mutation endpoints",
 });
 
 test("REST DNS record mutation failures redact token-bearing response bodies", async () => {
-  globalThis.fetch = (async () =>
+  globalThis.fetch = fixtureFetch(async () =>
     new Response(JSON.stringify({
       success: false,
       result: {},
       errors: [{ code: 1000, message: "super-secret-workers-token rejected" }],
-    }), { status: 200 })) as unknown as typeof fetch;
+    }), { status: 200 }));
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4292,10 +4297,10 @@ test("REST DNS record mutation failures redact token-bearing response bodies", a
 
 test("REST canonical redirect skips mutation when only the canonical host exists", async () => {
   let fetches = 0;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = fixtureFetch(async () => {
     fetches += 1;
     return new Response("{}", { status: 500 });
-  }) as unknown as typeof fetch;
+  });
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4334,14 +4339,14 @@ test("REST canonical redirect skips mutation when only the canonical host exists
 
 test("REST canonical redirect sends only rules for populated redirect hosts", async () => {
   let canonicalRedirectBody = "";
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url), body: init?.body };
     if (request.url.endsWith("/rulesets/phases/http_request_dynamic_redirect/entrypoint")) {
       canonicalRedirectBody = request.body as string;
       return new Response(JSON.stringify({ success: true, result: { id: "redirect-1" } }), { status: 200 });
     }
     return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1000, message: request.url }] }), { status: 500 });
-  }) as unknown as typeof fetch;
+  });
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4407,8 +4412,8 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
 });
 
 test("REST cert-pack 403 returns terminal diagnostic without changing other REST failures", async () => {
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 9109, message: "permission denied" }] }), { status: 403 })) as unknown as typeof fetch;
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 9109, message: "permission denied" }] }), { status: 403 }));
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4425,12 +4430,12 @@ test("REST cert-pack 403 returns terminal diagnostic without changing other REST
 });
 
 test("REST live mode maps missing GitHub App setup to a prerequisite halt", async () => {
-  globalThis.fetch = (async () =>
+  globalThis.fetch = fixtureFetch(async () =>
     new Response(JSON.stringify({
       success: false,
       result: {},
       errors: [{ code: 1000, message: "repository not connected" }],
-    }), { status: 200 })) as unknown as typeof fetch;
+    }), { status: 200 }));
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4466,12 +4471,12 @@ test("REST live mode maps missing GitHub App setup to a prerequisite halt", asyn
 });
 
 test("REST trigger failures use the Builds trigger halt", async () => {
-  globalThis.fetch = (async () =>
+  globalThis.fetch = fixtureFetch(async () =>
     new Response(JSON.stringify({
       success: false,
       result: {},
       errors: [{ code: 2000, message: "trigger failed" }],
-    }), { status: 200 })) as unknown as typeof fetch;
+    }), { status: 200 }));
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4494,8 +4499,8 @@ test("REST build polling normalizes Cloudflare build_outcome", async () => {
     { success: true, result: { status: "stopped", build_outcome: "fail" } },
     { success: true, result: { status: "stopped", build_outcome: "cancelled" } },
   ];
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify(bodies.shift()), { status: 200 })) as unknown as typeof fetch;
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify(bodies.shift()), { status: 200 }));
   const client = createCfRestClient({
     label: "primary",
     cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
@@ -4516,11 +4521,11 @@ test("REST build polling normalizes Cloudflare build_outcome", async () => {
 
 test("GitHub REST resolves the REST numeric repo id, not the GraphQL node id", async () => {
   const requests: Array<{ url: string; version: string | null }> = [];
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const headers = new Headers(init?.headers);
     requests.push({ url: String(url), version: headers.get("X-GitHub-Api-Version") });
     return new Response(JSON.stringify({ id: 987654, node_id: "R_kgDOfixture", full_name: "tamdoma/fixture-site" }), { status: 200 });
-  }) as unknown as typeof fetch;
+  });
 
   const client = createGithubRestClient("super-secret-github-token", false, async () => {});
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).resolves.toBe("987654");
@@ -4528,8 +4533,8 @@ test("GitHub REST resolves the REST numeric repo id, not the GraphQL node id", a
 });
 
 test("GitHub REST resolve failures redact token-bearing response bodies", async () => {
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ message: "super-secret-github-token is invalid" }), { status: 401 })) as unknown as typeof fetch;
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify({ message: "super-secret-github-token is invalid" }), { status: 401 }));
 
   const client = createGithubRestClient("super-secret-github-token", false, async () => {});
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.toThrow("<redacted>");
@@ -4538,7 +4543,7 @@ test("GitHub REST resolve failures redact token-bearing response bodies", async 
 
 test("GitHub REST create returns the verified read-back repo id", async () => {
   const requests: Array<{ method: string; url: string }> = [];
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     requests.push(request);
     if (request.url === "https://api.github.com/users/tamdoma") {
@@ -4551,7 +4556,7 @@ test("GitHub REST create returns the verified read-back repo id", async () => {
       return new Response(JSON.stringify({ id: 987654, full_name: "tamdoma/fixture-site" }), { status: 200 });
     }
     return new Response(JSON.stringify({ message: "unexpected request" }), { status: 500 });
-  }) as unknown as typeof fetch;
+  });
 
   const client = createGithubRestClient("super-secret-github-token", false, async () => {});
   await expect(client.createRepo("tamdoma", "fixture-site", "private")).resolves.toBe("987654");
@@ -4693,10 +4698,10 @@ test("transport resolution reports both unavailable authority routes", async () 
 
 test("repo provisioning prefers matching ambient transport while REST keeps the API token", async () => {
   const requests: Array<{ authorization: string | null; url: string }> = [];
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     requests.push({ authorization: new Headers(init?.headers).get("authorization"), url: String(url) });
     return new Response(JSON.stringify({ id: 987654, full_name: "tamdoma/fixture-site" }), { status: 200 });
-  }) as unknown as typeof fetch;
+  });
   const gitCalls: string[][] = [];
   let remoteReads = 0;
   const result = await provisionRepository({
@@ -4747,7 +4752,7 @@ test("review_deploy transport preflight failure leaves configuration and commit 
 test("repo provisioning refuses user-owner create when the token user differs", async () => {
   const requests: Array<{ method: string; url: string }> = [];
   const gitArgs: string[][] = [];
-  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     requests.push(request);
     if (request.url === "https://api.github.com/repos/tamdoma/fixture-site") {
@@ -4760,7 +4765,7 @@ test("repo provisioning refuses user-owner create when the token user differs", 
       return new Response(JSON.stringify({ login: "different-user" }), { status: 200 });
     }
     return new Response(JSON.stringify({ message: "unexpected request" }), { status: 500 });
-  }) as unknown as typeof fetch;
+  });
 
   await expect(provisionRepository({
     owner: "tamdoma",
@@ -5675,3 +5680,1145 @@ describe("emdash go-live", () => {
     expect(restoredRecords).toEqual([emdashOccupiedRecord]);
   });
 });
+// ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
+// specRootForConfig derives the spec root four levels above the project config
+// (<spec>/workspaces/<ws>/infrastructure/deploy.yaml), so the join registry and
+// intake artifacts live under <root>/.spec/shared/... next to the create flow's
+// registry, while offers.yaml lives under <root>/.spec/workspaces/<ws>/....
+
+const joinSpecRootDir = (fixture: Fixture): string =>
+  path.join(fixture.root, ".spec");
+
+const joinSpecWorkspaceDir = (fixture: Fixture): string =>
+  path.join(joinSpecRootDir(fixture), "workspaces");
+
+const joinOffersDir = (fixture: Fixture): string =>
+  path.join(joinSpecWorkspaceDir(fixture), "website", "deliverables", "development");
+
+const joinRegistryPathFor = (fixture: Fixture): string =>
+  path.join(joinSpecRootDir(fixture), "shared", "infrastructure", "deploy-accounts.yaml");
+
+const joinIntakePathFor = (fixture: Fixture, slug: string): string =>
+  path.join(joinSpecRootDir(fixture), "shared", "business", "integrations", "offers", slug, "form-access-key.txt");
+
+const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number; liveness_routes?: string[] }): ProjectDeployConfig => ({
+  _schema_version: "4.0.0",
+  account_label: "primary",
+  repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+  worker: {
+    name: "fixture-site",
+    production_branch: "main",
+    compatibility_date: "2026-06-11",
+    build_command: "bun run build",
+    output_dir: "./dist",
+    repo_subdirectory: "/",
+    artifact_authority: { mode: "canonical_build_closure" },
+    workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+    liveness_routes: overrides?.liveness_routes ?? ["/"],
+    zone_id: "zone-1",
+    custom_domains: ["www.example.test", "example.test"],
+    canonical_host: "www.example.test",
+    workers_dev_post_go_live: "disable_after_config_sync",
+    ...(overrides?.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: overrides.build_poll_budget_seconds }),
+  },
+  builds: {},
+  ...(overrides?.live_commit_sha === undefined ? {} : { live_commit_sha: overrides.live_commit_sha, live_commit_at: "2026-10-01T09:00:00.000Z" }),
+  go_live: {
+    durability_model: "config_declared",
+    completed_at: "2026-09-30T00:00:00.000Z",
+  },
+});
+
+const gitInProject = async (projectRoot: string, args: string[]): Promise<string> => {
+  const proc = realSpawn(["git", "-C", projectRoot, ...args], { stdout: "pipe", stderr: "pipe" });
+  const [exitCode, stdout, stderr] = await Promise.all([
+    proc.exited,
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ]);
+  if (exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${stderr}`);
+  return stdout.trim();
+};
+
+// Candidate HEAD adds the offer-b routes and assets; the recorded live commit
+// holds the pre-offer tree. Both dist trees mirror unchanged-output fixture
+// 01-clean-added-offer so join prep runs the real gate on the real U3 pair.
+const UNCHANGED_FIXTURES_DIR = path.join(
+  ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "unchanged-output",
+);
+const JOIN_GATE_CASE = path.join(UNCHANGED_FIXTURES_DIR, "01-clean-added-offer");
+
+const materializeJoinRepo = async (projectRoot: string): Promise<{ liveSha: string; candidateSha: string }> => {
+  await mkdir(projectRoot, { recursive: true });
+  await gitInProject(projectRoot, ["init", "-q"]);
+  await gitInProject(projectRoot, ["config", "user.email", "fixture@example.test"]);
+  await gitInProject(projectRoot, ["config", "user.name", "fixture"]);
+  await writeFile(
+    path.join(projectRoot, "emit.mjs"),
+    [
+      'import { cpSync, mkdirSync } from "node:fs";',
+      'mkdirSync("dist", { recursive: true });',
+      'cpSync("src-site", "dist", { recursive: true });',
+      "",
+    ].join("\n"),
+  );
+  await writeFile(path.join(projectRoot, "package.json"), JSON.stringify({
+    name: "join-fixture-site",
+    scripts: { build: "bun emit.mjs" },
+  }));
+  await cp(path.join(JOIN_GATE_CASE, "live", "dist"), path.join(projectRoot, "src-site"), { recursive: true });
+  await gitInProject(projectRoot, ["add", "-A"]);
+  await gitInProject(projectRoot, ["commit", "-qm", "live"]);
+  const liveSha = await gitInProject(projectRoot, ["rev-parse", "HEAD"]);
+  await rm(path.join(projectRoot, "src-site"), { recursive: true, force: true });
+  await cp(path.join(JOIN_GATE_CASE, "candidate", "dist"), path.join(projectRoot, "src-site"), { recursive: true });
+  await gitInProject(projectRoot, ["add", "-A"]);
+  await gitInProject(projectRoot, ["commit", "-qm", "candidate adds offer-b"]);
+  const candidateSha = await gitInProject(projectRoot, ["rev-parse", "HEAD"]);
+  return { liveSha, candidateSha };
+};
+
+const writeJoinOffers = async (fixture: Fixture): Promise<void> => {
+  await writeYaml(path.join(joinOffersDir(fixture), "offers.yaml"), {
+    $schema: "offers-v1",
+    offers: [
+      {
+        slug: "offer-a",
+        folders: ["src/offers/offer-a/", "public/offers/offer-a/"],
+        routes: ["/offer-a"],
+        sitemap_urls: ["/offer-a"],
+        form_entries: ["offer-a-lead"],
+        forms_key_env: "FORM_ACCESS_KEY_OFFER_A",
+      },
+      {
+        slug: "offer-b",
+        folders: ["src/offers/offer-b/", "public/offers/offer-b/"],
+        routes: ["/offer-b"],
+        optional_routes: ["/offer-b/privacy"],
+        sitemap_urls: ["/offer-b"],
+        form_entries: ["offer-b-lead"],
+        forms_key_env: "FORM_ACCESS_KEY_OFFER_B",
+      },
+    ],
+  });
+};
+
+const writeJoinFixture = async (
+  fixture: Fixture,
+  overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number },
+): Promise<void> => {
+  await writeFixtureRegistry(fixture.registryPath);
+  await writeFixtureRegistry(joinRegistryPathFor(fixture));
+  await writeYaml(fixture.projectConfigPath, joinProjectConfig(overrides));
+  await writeJoinOffers(fixture);
+  await mkdir(path.dirname(joinIntakePathFor(fixture, "offer-b")), { recursive: true });
+  await writeFile(joinIntakePathFor(fixture, "offer-b"), "form-id-offer-b\n");
+  await writeJson(fixture.prepHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "join prep for offer-b",
+    inputs: {
+      deploy_action: "prep",
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
+      workspace: "website",
+      account_label: "primary",
+      repo_owner: "tamdoma",
+      repo_name: "fixture-site",
+      repo_id: "987654",
+      worker_name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      liveness_routes: ["/"],
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test", "example.test"],
+      canonical_host: "www.example.test",
+      offer_slug: "offer-b",
+    },
+    outputs: { log_path: path.join(fixture.logsDir, "prep.log") },
+  });
+  await writeJson(fixture.bringUpHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "join bring_up for offer-b",
+    inputs: {
+      deploy_action: "bring_up",
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
+      registry_path: fixture.registryPath,
+      offer_slug: "offer-b",
+    },
+    outputs: { log_path: path.join(fixture.logsDir, "bring-up.log") },
+  });
+  await writeJson(fixture.goLiveHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "join go-live for offer-b",
+    inputs: {
+      deploy_action: "go_live",
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
+      registry_path: fixture.registryPath,
+      confirm_cutover: true,
+      offer_slug: "offer-b",
+    },
+    outputs: { log_path: path.join(fixture.logsDir, "go-live.log") },
+  });
+};
+
+type JoinFetchOptions = {
+  repo?: { id: number; full_name: string } | null;
+  branchHead?: string | null;
+  branchHeads?: string[];
+  workerScripts?: Array<{ id: string; tag: string }>;
+  deployments?: Array<{ id: string; created_on: string }>;
+  workerDomains?: Array<{ hostname: string; service: string }>;
+  routeStatuses?: Record<string, number>;
+};
+
+// Real CfRestClient/GithubRestClient over a stubbed fetch: tests parsing and
+// flow, not auth. Route-status responses key on the URL pathname.
+const installJoinFetch = (options: JoinFetchOptions = {}): CloudflareRequest[] => {
+  const requests: CloudflareRequest[] = [];
+  const repo = options.repo === undefined
+    ? { id: 987654, full_name: "tamdoma/fixture-site" }
+    : options.repo;
+  const branchHead = options.branchHead === undefined
+    ? "a".repeat(40)
+    : options.branchHead;
+  const branchHeads = options.branchHeads;
+  let branchHeadReads = 0;
+  const workerScripts = options.workerScripts ?? [{ id: "fixture-site", tag: "worker-tag-1" }];
+  const deployments = options.deployments ?? [];
+  const workerDomains = options.workerDomains ?? [
+    { hostname: "www.example.test", service: "fixture-site" },
+    { hostname: "example.test", service: "fixture-site" },
+  ];
+  const routeStatuses = options.routeStatuses ?? {};
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
+    const url = String(input);
+    const request = { method: init?.method ?? "GET", url, body: init?.body === undefined ? null : String(init.body) };
+    requests.push(request);
+    if (url.startsWith("https://api.github.com/")) {
+      if (url.endsWith("/branches/main")) {
+        const head = branchHeads === undefined
+          ? branchHead
+          : branchHeads[Math.min(branchHeadReads, branchHeads.length - 1)] ?? null;
+        branchHeadReads += 1;
+        return head === null
+          ? new Response(JSON.stringify({ message: "Branch not found" }), { status: 404 })
+          : new Response(JSON.stringify({ commit: { sha: head } }), { status: 200 });
+      }
+      if (url.endsWith("/repos/tamdoma/fixture-site")) {
+        return repo === null
+          ? new Response(JSON.stringify({ message: "Not Found" }), { status: 404 })
+          : new Response(JSON.stringify(repo), { status: 200 });
+      }
+      return new Response(JSON.stringify({ message: `unexpected github request ${url}` }), { status: 500 });
+    }
+    if (url.startsWith("https://api.cloudflare.com/")) {
+      if (url.endsWith("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: true, result: workerScripts }), { status: 200 });
+      }
+      if (url.endsWith("/deployments")) {
+        return new Response(JSON.stringify({ success: true, result: { deployments } }), { status: 200 });
+      }
+      if (url.endsWith("/workers/domains")) {
+        return new Response(JSON.stringify({ success: true, result: workerDomains }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: `unexpected cloudflare request ${url}` }] }), { status: 500 });
+    }
+    if (url.startsWith("https://")) {
+      const pathname = new URL(url).pathname;
+      return new Response("<html><title>ok</title></html>", {
+        status: routeStatuses[pathname] ?? 200,
+        headers: { "content-type": "text/html" },
+      });
+    }
+    return new Response("not found", { status: 404 });
+  });
+  return requests;
+};
+
+const joinGithubClient = (options: JoinFetchOptions = {}): GithubRestClient => ({
+  getRepo: async (owner, name) => options.repo === undefined
+    ? { id: 987654, full_name: `${owner}/${name}` }
+    : options.repo,
+  getBranchHead: async () => options.branchHead ?? "a".repeat(40),
+  resolveRepoId: async () => "987654",
+  createRepo: async () => "987654",
+});
+
+const joinCfClient = (options: JoinFetchOptions = {}): CfRestClient => ({
+  ...createRollbackClient([], [], [], "active"),
+  listWorkerScripts: async () => options.workerScripts ?? [{ id: "fixture-site", tag: "worker-tag-1" }],
+  listDeployments: async () => options.deployments ?? [],
+  listWorkerDomains: async () => options.workerDomains ?? [
+    { hostname: "www.example.test", service: "fixture-site" },
+    { hostname: "example.test", service: "fixture-site" },
+  ],
+});
+
+const hubFixtureAccount: DeployAccount = {
+  label: "primary",
+  cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+  cf_api_token_env: "CF_WORKERS_API_TOKEN",
+  github_owner: "tamdoma",
+  github_provider_account_id: "123456",
+  workers_dev_subdomain: "tamdoma",
+  github_token_env: "GITHUB_REPO_TOKEN",
+};
+
+const passingHubCheck = (): HubCheckResult => ({
+  pass: true,
+  parts: {
+    recorded_hub: { pass: true, detail: "repo tamdoma/fixture-site worker fixture-site" },
+    github_repo: { pass: true, detail: "GitHub repo id 987654 matches recorded id" },
+    worker_script: { pass: true, detail: "Worker fixture-site is listed" },
+    worker_domains: { pass: true, detail: "2 domains attached to fixture-site" },
+    liveness_routes: { pass: true, detail: "2 route checks returned 200" },
+  },
+  checkedAt: "2026-10-01T09:00:00.000Z",
+});
+
+test("hub check passes on recorded repo, worker, domains and liveness", async () => {
+  globalThis.fetch = fixtureFetch(async () => new Response("<html></html>", { status: 200 }));
+  const result = await runHubCheck(joinProjectConfig({ live_commit_sha: "a".repeat(40) }), hubFixtureAccount, joinCfClient(), joinGithubClient());
+  expect(result.pass).toBe(true);
+  expect(Object.values(result.parts).every((part) => part.pass)).toBe(true);
+});
+
+test("hub check fails the recorded_hub part when the config lacks go-live completion", async () => {
+  const config = joinProjectConfig({ live_commit_sha: "a".repeat(40) });
+  const { completed_at, ...goLiveRest } = config.go_live;
+  const incomplete: ProjectDeployConfig = { ...config, go_live: goLiveRest };
+  const result = await runHubCheck(incomplete, hubFixtureAccount, joinCfClient(), joinGithubClient());
+  expect(result.pass).toBe(false);
+  expect(result.parts.recorded_hub.pass).toBe(false);
+  expect(result.parts.recorded_hub.detail).toContain("completed_at");
+});
+
+test("hub check fails the github_repo part when the repo id differs", async () => {
+  globalThis.fetch = fixtureFetch(async () => new Response("<html></html>", { status: 200 }));
+  const githubClient: GithubRestClient = { ...joinGithubClient(), getRepo: async () => ({ id: 111, full_name: "tamdoma/fixture-site" }) };
+  const result = await runHubCheck(joinProjectConfig({ live_commit_sha: "a".repeat(40) }), hubFixtureAccount, joinCfClient(), githubClient);
+  expect(result.pass).toBe(false);
+  expect(result.parts.github_repo.pass).toBe(false);
+  expect(result.parts.github_repo.detail).toContain("does not match recorded");
+  expect(result.parts.worker_script.pass).toBe(true);
+  expect(result.parts.liveness_routes.pass).toBe(true);
+});
+
+test("hub check fails the github_repo part when the repo is absent", async () => {
+  globalThis.fetch = fixtureFetch(async () => new Response("<html></html>", { status: 200 }));
+  const result = await runHubCheck(joinProjectConfig({ live_commit_sha: "a".repeat(40) }), hubFixtureAccount, joinCfClient(), joinGithubClient({ repo: null }));
+  expect(result.pass).toBe(false);
+  expect(result.parts.github_repo.pass).toBe(false);
+  expect(result.parts.github_repo.detail).toContain("was not found");
+});
+
+test("hub check fails the worker_script part when the worker is not listed", async () => {
+  globalThis.fetch = fixtureFetch(async () => new Response("<html></html>", { status: 200 }));
+  const result = await runHubCheck(
+    joinProjectConfig({ live_commit_sha: "a".repeat(40) }),
+    hubFixtureAccount,
+    joinCfClient({ workerScripts: [{ id: "other-worker", tag: "other-tag" }] }),
+    joinGithubClient(),
+  );
+  expect(result.pass).toBe(false);
+  expect(result.parts.worker_script.pass).toBe(false);
+  expect(result.parts.worker_script.detail).toContain("fixture-site");
+  expect(result.parts.worker_domains.pass).toBe(true);
+});
+
+test("hub check fails worker_domains when a domain hangs on another worker", async () => {
+  globalThis.fetch = fixtureFetch(async () => new Response("<html></html>", { status: 200 }));
+  const result = await runHubCheck(
+    joinProjectConfig({ live_commit_sha: "a".repeat(40) }),
+    hubFixtureAccount,
+    joinCfClient({
+      workerDomains: [
+        { hostname: "www.example.test", service: "fixture-site" },
+        { hostname: "example.test", service: "someone-elses-worker" },
+      ],
+    }),
+    joinGithubClient(),
+  );
+  expect(result.pass).toBe(false);
+  expect(result.parts.worker_domains.pass).toBe(false);
+  expect(result.parts.worker_domains.detail).toContain("example.test");
+  expect(result.parts.liveness_routes.pass).toBe(true);
+});
+
+test("hub check fails liveness_routes when a route does not answer 200", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => new Response("<html></html>", {
+    status: new URL(String(input)).hostname === "example.test" ? 503 : 200,
+  }));
+  const result = await runHubCheck(joinProjectConfig({ live_commit_sha: "a".repeat(40) }), hubFixtureAccount, joinCfClient(), joinGithubClient());
+  expect(result.pass).toBe(false);
+  expect(result.parts.liveness_routes.pass).toBe(false);
+  expect(result.parts.liveness_routes.detail).toContain("example.test");
+  expect(result.parts.worker_domains.pass).toBe(true);
+});
+
+test("deploy mode selects create without a recorded hub and join on a passing hub", () => {
+  const config = joinProjectConfig({ live_commit_sha: "a".repeat(40) });
+  expect(deployModeFor(null, null)).toBe("create");
+  const { completed_at, ...goLiveRest } = config.go_live;
+  const noHub: ProjectDeployConfig = { ...config, go_live: goLiveRest };
+  expect(deployModeFor(noHub, null)).toBe("create");
+  expect(deployModeFor(noHub, passingHubCheck())).toBe("create");
+  expect(deployModeFor(config, passingHubCheck())).toBe("join");
+});
+
+test("deploy mode halts HUB_CHECK_FAILED on a failing hub and on a missing receipt", () => {
+  const config = joinProjectConfig({ live_commit_sha: "a".repeat(40) });
+  const failing = passingHubCheck();
+  failing.pass = false;
+  failing.parts.worker_script = { pass: false, detail: "Worker fixture-site is not listed among 1 scripts" };
+  try {
+    deployModeFor(config, failing);
+    expect.unreachable("deployModeFor must halt on a failing hub");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("HUB_CHECK_FAILED");
+    expect((error as DeployHalt).context.failed_parts).toContain("worker_script");
+  }
+  try {
+    deployModeFor(config, null);
+    expect.unreachable("a recorded hub with no receipt must not select create");
+  } catch (error) {
+    expect((error as DeployHalt).code).toBe("HUB_CHECK_FAILED");
+    expect((error as DeployHalt).context.failed_parts).toBe("hub check absent");
+  }
+});
+
+test("prep handoff without offer_slug runs create unchanged on a recorded hub config", async () => {
+  const fixture = await createFixture("join-absent-slug-create");
+  await writeFixtureRegistry(joinRegistryPathFor(fixture));
+  await writeYaml(fixture.projectConfigPath, joinProjectConfig({ live_commit_sha: "a".repeat(40) }));
+  globalThis.fetch = fixtureFetch(async () => {
+    throw new Error("hub check must not run without offer_slug");
+  });
+  await runPrep(fixture.prepHandoffPath);
+  const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
+  expect(wranglerConfig.name).toBe("fixture-site");
+  expect(existsSync(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME))).toBe(false);
+});
+
+test("extension-phase prep handoff with offer_slug runs join", async () => {
+  const fixture = await createFixture("join-prep-extension-handoff");
+  await writeJoinFixture(fixture);
+  installJoinFetch();
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as {
+    subroutines?: string[];
+  };
+  handoff.subroutines = ["prep/emit-deploy-config"];
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await rm(joinIntakePathFor(fixture, "offer-b"));
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "FORM_INTAKE_MISSING" });
+
+  expect(existsSync(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME))).toBe(true);
+});
+
+test("extension-phase bring_up handoff with offer_slug runs join bring_up", async () => {
+  const fixture = await createFixture("join-bring-up-extension-handoff");
+  const { candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  installJoinFetch({ branchHead: candidateSha, deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }] });
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as {
+    subroutines?: string[];
+  };
+  handoff.subroutines = ["phases/bring-up"];
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+
+  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+
+  expect("deployment_id" in evidence).toBe(true);
+  if ("deployment_id" in evidence) {
+    expect(evidence.deployment_id).toBe("dep-join-1");
+    expect(evidence.offer_slug).toBe("offer-b");
+  }
+});
+
+test("join prep keeps wrangler.jsonc and hub fields byte-identical and records the candidate", async () => {
+  const fixture = await createFixture("join-prep-clean");
+  const { liveSha, candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  installJoinFetch();
+  const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+  await writeFile(wranglerPath, "// wrangler config predates join prep\n");
+  const configBefore = await readFile(fixture.projectConfigPath);
+  const wranglerBefore = await readFile(wranglerPath);
+
+  const evidence = await runPrep(fixture.prepHandoffPath);
+
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const joinEvidence = evidence as JoinPrepEvidence;
+  expect(joinEvidence.offer_slug).toBe("offer-b");
+  expect(joinEvidence.candidate_sha).toBe(candidateSha);
+  expect(joinEvidence.branch_head_read).toBe(false);
+  expect(typeof joinEvidence.prep_at).toBe("string");
+  expect(joinEvidence.emitted_optional_routes).toEqual([]);
+  expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
+  expect(await readFile(fixture.projectConfigPath)).toEqual(configBefore);
+  const hubCheck = JSON.parse(await readFile(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME), "utf8")) as HubCheckResult;
+  expect(hubCheck.pass).toBe(true);
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(true);
+  expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
+}, 300000);
+
+test("emittedOptionalRoutes intersects optional routes with the candidate capture", () => {
+  expect(emittedOptionalRoutes(["/offer-b/privacy"], ["/", "/offer-b", "/offer-b/privacy"])).toEqual(["/offer-b/privacy"]);
+  expect(emittedOptionalRoutes(["/offer-b/privacy"], ["/", "/offer-b"])).toEqual([]);
+  expect(emittedOptionalRoutes(["/offer-b/privacy/"], ["/offer-b/privacy"])).toEqual(["/offer-b/privacy/"]);
+  expect(emittedOptionalRoutes([], ["/offer-b/privacy"])).toEqual([]);
+});
+
+test("join prep reads the branch head as live commit when none is recorded", async () => {
+  const fixture = await createFixture("join-prep-branch-head");
+  const { liveSha, candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture);
+  installJoinFetch({ branchHead: liveSha });
+
+  const evidence = await runPrep(fixture.prepHandoffPath);
+
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const joinEvidence = evidence as JoinPrepEvidence;
+  expect(joinEvidence.branch_head_read).toBe(true);
+  expect(joinEvidence.candidate_sha).toBe(candidateSha);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.live_commit_sha).toBe(liveSha);
+  expect(typeof config.live_commit_at).toBe("string");
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(true);
+}, 300000);
+
+test("join prep records an unbuilt liveness route as notBuilt", async () => {
+  const fixture = await createFixture("join-prep-known-route-not-built");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
+  installJoinFetch();
+
+  const evidence = await runPrep(fixture.prepHandoffPath);
+
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(true);
+  expect(gate.notBuilt).toContain("/emdash-hub");
+  expect(gate.notBuilt).toContain("/offer-a");
+}, 300000);
+
+test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is dropped", async () => {
+  const fixture = await createFixture("join-prep-dropped-live-route");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await rm(path.join(fixture.projectRoot, "src-site", "about"), { recursive: true, force: true });
+  await gitInProject(fixture.projectRoot, ["add", "-A"]);
+  await gitInProject(fixture.projectRoot, ["commit", "-qm", "candidate drops about"]);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
+  installJoinFetch();
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
+
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(false);
+  expect(gate.diffs.some((diff) => diff.route === "/about" && diff.kind === "missing")).toBe(true);
+  expect(gate.notBuilt).toContain("/emdash-hub");
+}, 300000);
+
+test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async () => {
+  const fixture = await createFixture("join-prep-intake-missing");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  await rm(joinIntakePathFor(fixture, "offer-b"));
+  installJoinFetch();
+
+  let thrown: unknown;
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("FORM_INTAKE_MISSING");
+  expect(haltError.context.missing).toContain("form-access-key.txt");
+  expect(haltError.context.offer_slug).toBe("offer-b");
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("FORM_INTAKE_MISSING");
+  expect(existsSync(path.join(fixture.logsDir, "unchanged-output.json"))).toBe(false);
+});
+
+const installJoinBringUpStubs = async (
+  options: JoinFetchOptions = {},
+): Promise<{ requests: CloudflareRequest[]; stubRequests: CloudflareRequest[]; spawnedCmds: string[][] }> => {
+  const stubRequests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  const bringUpFetch = globalThis.fetch;
+  const spawnedCmds: string[][] = [];
+  const spawnStub = Bun.spawn;
+  Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]) => {
+    const cmd = Array.isArray(input) ? input : input.cmd;
+    spawnedCmds.push(cmd.map(String));
+    return spawnStub(input);
+  }) as typeof Bun.spawn;
+  const requests = installJoinFetch(options);
+  const joinAwareFetch = globalThis.fetch;
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
+    const url = String(input);
+    if (url.includes("api.github.com") || url.includes("api.cloudflare.com") || url.includes("example.test")) {
+      return await joinAwareFetch(input, init);
+    }
+    return await bringUpFetch(input, init);
+  });
+  return { requests, stubRequests, spawnedCmds };
+};
+
+test("join bring_up waits on deployments and forbids deploy, trigger and connection calls", async () => {
+  const fixture = await createFixture("join-bring-up-forbidden-calls");
+  const { candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  const { requests, stubRequests, spawnedCmds } = await installJoinBringUpStubs({
+    branchHead: candidateSha,
+    deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
+  });
+
+  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+
+  expect("deployment_id" in evidence).toBe(true);
+  if (!("deployment_id" in evidence)) return;
+  const joinEvidence = evidence as JoinBringUpEvidence;
+  expect(joinEvidence.deployment_id).toBe("dep-join-1");
+  expect(joinEvidence.candidate_sha).toBe(candidateSha);
+  expect(joinEvidence.prep_at).toBe("2026-10-01T09:00:00.000Z");
+  expect(joinEvidence.correlation_limit).toContain("no proven read ties a deployment id to a commit sha");
+  const seenRequests = [...requests, ...stubRequests];
+  expect(seenRequests.some((request) => request.url.includes("/deployments"))).toBe(true);
+  expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
+  expect(seenRequests.some((request) => request.url.includes("/builds/triggers"))).toBe(false);
+  expect(seenRequests.some((request) => request.url.includes("/builds/repos/connections"))).toBe(false);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.live_commit_sha).toBe(candidateSha);
+  expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
+});
+
+test("join bring_up halts JOIN_HEAD_MOVED when the production head moved after prep", async () => {
+  const fixture = await createFixture("join-bring-up-head-moved");
+  await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  const { requests, spawnedCmds } = await installJoinBringUpStubs({
+    branchHead: "c".repeat(40),
+    deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
+  });
+
+  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "JOIN_HEAD_MOVED" });
+
+  expect(requests.some((request) => request.url.includes("api.github.com"))).toBe(true);
+  expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
+  expect(requests.some((request) => request.url.includes("/deployments"))).toBe(false);
+});
+
+test("join bring_up halts JOIN_HEAD_MOVED when the production head moves during the deployment poll", async () => {
+  const fixture = await createFixture("join-bring-up-head-moved-during-poll");
+  const { candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  const movedSha = "d".repeat(40);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  const { requests } = await installJoinBringUpStubs({
+    branchHeads: [candidateSha, movedSha],
+    deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
+  });
+
+  let thrown: unknown;
+  try {
+    await runBringUp(fixture.bringUpHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("JOIN_HEAD_MOVED");
+  expect(haltError.context.candidate_sha).toBe(candidateSha);
+  expect(haltError.context.branch_head).toBe(movedSha);
+
+  expect(requests.filter((request) => request.url.endsWith("/branches/main")).length).toBe(2);
+  expect(requests.some((request) => request.url.includes("/deployments"))).toBe(true);
+  expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.live_commit_sha).toBe("a".repeat(40));
+});
+
+test("join bring_up times out with the last deployment list when nothing lands", async () => {
+  const fixture = await createFixture("join-bring-up-timeout");
+  const { candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), build_poll_budget_seconds: 15 });
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  await installJoinBringUpStubs({ branchHead: candidateSha, deployments: [] });
+
+  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
+
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    context?: Record<string, unknown>;
+  };
+  expect(deployError.error_code).toBe("BUILD_POLL_FAILED");
+  expect(deployError.context?.last_deployments).toBe("[]");
+});
+
+test("listDeployments parses the recorded real deployments response", async () => {
+  const replay = JSON.parse(await readFile(
+    path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "workers-deployments", "response-2026-09-30.json"),
+    "utf8",
+  )) as { envelope: unknown };
+  globalThis.fetch = fixtureFetch(async () => new Response(JSON.stringify(replay.envelope), { status: 200 }));
+  const client = createCfRestClient({
+    ...hubFixtureAccount,
+    resolved_account_id: "account-1",
+    resolved_api_token: "token",
+    resolved_build_token_uuid: null,
+  }, false);
+  const deployments = await client.listDeployments("offer-test-hub");
+  expect(deployments.length).toBe(8);
+  expect(deployments[0]).toEqual({ id: "957e155c-b08d-4c4f-9599-328df5299ff3", created_on: "2026-09-30T06:19:43.949528Z" });
+});
+
+test("join go-live checks every offer route on each custom domain with no mutation calls", async () => {
+  const fixture = await createFixture("join-go-live-clean");
+  await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  const configBefore = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(configBefore.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+  await writeJson(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME), passingHubCheck());
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  const requests = installJoinFetch();
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+
+  expect("offer_slug" in evidence).toBe(true);
+  if (!("offer_slug" in evidence)) return;
+  const joinEvidence = evidence as JoinGoLiveEvidence;
+  const expectedUrls = [
+    "https://www.example.test/offer-b", "https://www.example.test/offer-b/privacy", "https://www.example.test/offer-a", "https://www.example.test/",
+    "https://example.test/offer-b", "https://example.test/offer-b/privacy", "https://example.test/offer-a", "https://example.test/",
+  ].sort();
+  expect(joinEvidence.route_statuses.map((status) => status.url).sort()).toEqual(expectedUrls);
+  expect(joinEvidence.route_statuses.every((status) => status.status === 200)).toBe(true);
+  expect(requests.some((request) => request.url.includes("api.cloudflare.com") || request.url.includes("api.github.com"))).toBe(false);
+  expect(requests.some((request) => request.url.includes("dns_records") || request.url.includes("certificate_packs") || request.url.includes("workers/domains") && request.method !== "GET" || request.url.includes("rulesets"))).toBe(false);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.go_live.completed_at).not.toBe("2026-09-30T00:00:00.000Z");
+  expect(Date.parse(config.go_live.completed_at ?? "")).not.toBeNaN();
+  expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
+});
+
+test("join go-live fails a 500 route and leaves completed_at unset", async () => {
+  const fixture = await createFixture("join-go-live-route-500");
+  await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await writeJson(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME), passingHubCheck());
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
+  installJoinFetch({ routeStatuses: { "/offer-b": 500 } });
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+  await expect(runGoLive(fixture.goLiveHandoffPath)).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+  const evidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live.json"), "utf8")) as JoinGoLiveEvidence;
+  expect(evidence.route_statuses.some((status) => status.status === 500)).toBe(true);
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+});
+
+// Real reserveOffer writes offers.yaml, then the real join bring_up/go-live
+// phase readers consume it over a stubbed fetch. Shared privacy (offer page
+// absent) answers 404 on the optional route; split privacy (offer page built)
+// answers 200. Both pass; only a real failure status like 500 fails.
+const reserveJoinOffers = async (fixture: Fixture): Promise<void> => {
+  await rm(path.join(joinOffersDir(fixture), "offers.yaml"), { force: true });
+  for (const [slug, reservedAt] of [["offer-a", "2026-09-01T09:00:00Z"], ["offer-b", "2026-10-01T09:00:00Z"]] as const) {
+    const result = reserveOffer({
+      workspaceRoot: path.join(joinSpecWorkspaceDir(fixture), "website"),
+      projectRoot: fixture.projectRoot,
+      slug,
+      variants: ["a"],
+      intakePath: `/.spec/shared/business/integrations/offers/${slug}/form-access-key.txt`,
+      reservedAt,
+    });
+    if (!result.ok) throw new Error(`reserveOffer(${slug}) failed: ${result.message}`);
+  }
+};
+
+const joinPhaseContexts = async (fixture: Fixture, branchHead: string, deployments: Array<{ id: string; created_on: string }>) => {
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const bringUpJoin = {
+    config,
+    account: { ...hubFixtureAccount, resolved_account_id: "account-1", resolved_api_token: "token", resolved_build_token_uuid: null },
+    cfClient: joinCfClient({ deployments }),
+    githubClient: joinGithubClient({ branchHead }),
+    hubCheck: passingHubCheck(),
+  };
+  return { bringUpJoin };
+};
+
+const readHandoff = async (handoffPath: string): Promise<Parameters<typeof runJoinBringUp>[1]> =>
+  JSON.parse(await readFile(handoffPath, "utf8")) as Parameters<typeof runJoinBringUp>[1];
+
+const runJoinPhases = async (
+  fixture: Fixture,
+  options: JoinFetchOptions,
+  emittedOptional: string[] = [],
+): Promise<{ bringUp: JoinBringUpEvidence; goLive: JoinGoLiveEvidence }> => {
+  const candidateSha = "b".repeat(40);
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: emittedOptional,
+  });
+  installJoinFetch(options);
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const { bringUpJoin } = await joinPhaseContexts(fixture, candidateSha, [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+  const bringUp = await runJoinBringUp("d2-privacy-bring-up", await readHandoff(fixture.bringUpHandoffPath), "offer-b", bringUpJoin);
+  // Real go-live re-reads the project config after bring_up persisted the live commit.
+  const goLiveConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const goLive = await runJoinGoLive("d2-privacy-go-live", await readHandoff(fixture.goLiveHandoffPath) as Parameters<typeof runJoinGoLive>[1], "offer-b", { config: goLiveConfig, hubCheck: passingHubCheck() });
+  return { bringUp, goLive };
+};
+
+test("join phases pass with shared privacy (optional route 404) on real reserved offers", async () => {
+  const fixture = await createFixture("join-optional-privacy-shared");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+
+  const { bringUp, goLive } = await runJoinPhases(fixture, {
+    routeStatuses: { "/offer-a/privacy": 404, "/offer-b/privacy": 404 },
+  });
+
+  expect(bringUp.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(404);
+  expect(bringUp.route_statuses.filter((status) => status.status !== 200).every((status) => status.status === 404)).toBe(true);
+  expect(goLive.route_statuses.filter((status) => status.url.endsWith("/privacy")).map((status) => status.status)).toEqual([404, 404, 404, 404]);
+  expect(goLive.route_statuses.length).toBe(22);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.live_commit_sha).toBe("b".repeat(40));
+  expect(config.go_live.completed_at).not.toBe("2026-09-30T00:00:00.000Z");
+  expect(validateWithSchema(deployLogSchema, bringUp)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, goLive)).toBe(true);
+});
+
+test("join phases pass with split privacy (optional route 200) on real reserved offers", async () => {
+  const fixture = await createFixture("join-optional-privacy-split");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+
+  const { bringUp, goLive } = await runJoinPhases(fixture, {
+    routeStatuses: { "/offer-a/privacy": 404 },
+  });
+
+  expect(bringUp.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(200);
+  expect(bringUp.route_statuses.find((status) => status.url === "https://www.example.test/offer-a/privacy")?.status).toBe(404);
+  expect(bringUp.route_statuses.every((status) => status.status === 200 || status.status === 404)).toBe(true);
+  expect(goLive.route_statuses.filter((status) => status.url.endsWith("/offer-b/privacy")).map((status) => status.status)).toEqual([200, 200]);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.go_live.completed_at).not.toBe("2026-09-30T00:00:00.000Z");
+});
+
+test("join phases fail when an optional route answers 500", async () => {
+  const fixture = await createFixture("join-optional-route-500");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  const options: JoinFetchOptions = { routeStatuses: { "/offer-b/privacy": 500 } };
+
+  await expect(runJoinPhases(fixture, options)).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const evidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8")) as JoinBringUpEvidence;
+  expect(evidence.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(500);
+});
+
+test("join bring_up fails an emitted privacy page answering 404", async () => {
+  const fixture = await createFixture("join-emitted-privacy-404-bring-up");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+
+  await expect(runJoinPhases(fixture, { routeStatuses: { "/offer-b/privacy": 404 } }, ["/offer-b/privacy"]))
+    .rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const evidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8")) as JoinBringUpEvidence;
+  expect(evidence.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(404);
+});
+
+test("join go-live fails an emitted privacy page answering 404 without advancing completed_at", async () => {
+  const fixture = await createFixture("join-emitted-privacy-404-go-live");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  const candidateSha = "b".repeat(40);
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: ["/offer-b/privacy"],
+  });
+  installJoinFetch({ routeStatuses: { "/offer-b/privacy": 404 } });
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as Parameters<typeof runJoinGoLive>[1];
+
+  await expect(runJoinGoLive("f15-go-live", handoff, "offer-b", { config, hubCheck: passingHubCheck() }))
+    .rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const after = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(after.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+});
+
+test("join phases halt on prep evidence without an emission record before any emitted privacy 404 can pass", async () => {
+  const fixture = await createFixture("join-prep-evidence-without-emission");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+  });
+  installJoinFetch({ routeStatuses: { "/offer-b/privacy": 404 } });
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const { bringUpJoin } = await joinPhaseContexts(fixture, "b".repeat(40), [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as Parameters<typeof runJoinGoLive>[1];
+
+  await expect(runJoinBringUp("f15-old-prep-bring-up", await readHandoff(fixture.bringUpHandoffPath), "offer-b", bringUpJoin))
+    .rejects.toMatchObject({ code: "INVALID_CONFIG" });
+  await expect(runJoinGoLive("f15-old-prep-go-live", goLiveHandoff, "offer-b", { config, hubCheck: passingHubCheck() }))
+    .rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  await rm(path.join(fixture.logsDir, "workers-prep.json"));
+  await expect(runJoinGoLive("f15-no-prep-go-live", goLiveHandoff, "offer-b", { config, hubCheck: passingHubCheck() }))
+    .rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  const after = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(after.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+  expect(after.live_commit_sha).toBe("a".repeat(40));
+});
+
+test("create go-live with review-on records the review-off sha and the gate builds it", async () => {
+  const fixture = await createFixture("create-go-live-review-off-sha");
+  await gitInProject(fixture.projectRoot, ["init", "-q"]);
+  await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
+  await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
+  await mkdir(path.join(fixture.projectRoot, "node_modules", ".bin"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "node_modules", ".bin", "astro"), `#!/usr/bin/env bun
+import { cpSync, mkdirSync } from "node:fs";
+mkdirSync("dist", { recursive: true });
+cpSync("src-site", "dist", { recursive: true });
+`);
+  await chmod(path.join(fixture.projectRoot, "node_modules", ".bin", "astro"), 0o755);
+  await cp(path.join(JOIN_GATE_CASE, "live", "dist"), path.join(fixture.projectRoot, "src-site"), { recursive: true });
+  await gitInProject(fixture.projectRoot, ["add", "-A"]);
+  await gitInProject(fixture.projectRoot, ["commit", "-qm", "initial site"]);
+  const baseSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.builds = {
+    repo_connection_uuid: "repo-connection-1",
+    production_trigger_uuid: "production-trigger-1",
+    preview_trigger_uuid: "preview-trigger-1",
+    build_token_uuid: "build-token-1",
+    provisioned: true,
+  };
+  config.live_commit_sha = baseSha;
+  config.live_commit_at = "2026-10-01T00:00:00.000Z";
+  config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+  config.go_live = {
+    durability_model: "api_preserved",
+    config_sync_smoke: {
+      durability_model: "api_preserved",
+      workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+      smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+      observed_at: "2026-06-11T00:00:00.000Z",
+    },
+  };
+  await writeYaml(fixture.projectConfigPath, config);
+  const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete goLiveHandoff.inputs.dry_run;
+  await writeJson(fixture.goLiveHandoffPath, goLiveHandoff);
+  const client: CfRestClient = {
+    ...createRollbackClient([], [], [], "active"),
+    triggerBuild: async () => "review-off-build",
+    buildStatus: async () => "success",
+  };
+
+  await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: () => client,
+    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+    probeReviewWidget: successfulReviewOffProbe,
+  });
+
+  const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const headSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+  expect(headSha).not.toBe(baseSha);
+  expect(persisted.live_commit_sha).toBe(headSha);
+  expect(persisted.go_live.completed_at).toBeDefined();
+  const reviewOff = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8")) as { commit_sha: string };
+  expect(reviewOff.commit_sha).toBe(headSha);
+
+  const gateDist = await buildAtCommit(fixture.projectRoot, persisted.live_commit_sha ?? "");
+  try {
+    expect(existsSync(path.join(gateDist, "index.html"))).toBe(true);
+  } finally {
+    await discardBuildTree(gateDist);
+  }
+}, 300000);
+
+const declaredAdditionsForOffers = (entries: OfferEntry[]): DeclaredAdditions =>
+  entries.reduce<DeclaredAdditions>((merged, entry) => {
+    const additions = declaredAdditionsFor(entry);
+    return {
+      routes: [...merged.routes, ...additions.routes],
+      folders: [...merged.folders, ...additions.folders],
+      sitemapUrls: [...merged.sitemapUrls, ...additions.sitemapUrls],
+      formEntries: [...merged.formEntries, ...additions.formEntries],
+    };
+  }, { routes: [], folders: [], sitemapUrls: [], formEntries: [] });
+
+const loadFixtureDeclaredAdditions = async (fixtureCaseDir: string, scratchDir: string): Promise<DeclaredAdditions> => {
+  const offersSource = path.join(fixtureCaseDir, "offers.yaml");
+  if (!existsSync(offersSource)) return { routes: [], folders: [], sitemapUrls: [], formEntries: [] };
+  const configPath = path.join(scratchDir, "ws", "infrastructure", "deploy.yaml");
+  await cp(offersSource, path.join(scratchDir, "ws", "deliverables", "development", "offers.yaml"), { recursive: true });
+  const offers = await readJoinOffersFile(configPath);
+  return declaredAdditionsForOffers(offers.offers);
+};
+
+const captureFixtureSite = async (liveDir: string): Promise<SiteCapture> => {
+  const routesFile = path.join(liveDir, "routes.json");
+  const distDir = path.join(liveDir, "dist");
+  if (!existsSync(routesFile)) return await captureSite({ distDir });
+  const routes = JSON.parse(await readFile(routesFile, "utf8")) as string[];
+  const served = await serveDistDir(distDir);
+  try {
+    return await captureSite({ baseUrl: served.url, routes });
+  } finally {
+    served.close();
+  }
+};
+
+type UnchangedFixtureCase = { name: string; mode: string; pass?: boolean; notBuilt?: string[] };
+
+const unchangedFixtureCases = readdirSync(UNCHANGED_FIXTURES_DIR, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => {
+    const expectPath = path.join(UNCHANGED_FIXTURES_DIR, entry.name, "expect.json");
+    return { name: entry.name, ...JSON.parse(readFileSync(expectPath, "utf8")) } as UnchangedFixtureCase;
+  });
+
+for (const fixtureCase of unchangedFixtureCases.filter((entry) => entry.mode === "compare")) {
+  test(`gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader`, async () => {
+    const fixture = await createFixture(`gate-wiring-${fixtureCase.name}`);
+    const caseDir = path.join(UNCHANGED_FIXTURES_DIR, fixtureCase.name);
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+    const declared = await loadFixtureDeclaredAdditions(caseDir, fixture.root);
+    const live = await captureFixtureSite(path.join(caseDir, "live"));
+    const candidate = await captureSite({ distDir: path.join(caseDir, "candidate", "dist") });
+    const result = compareSites(live, candidate, declared);
+    expect(result.pass).toBe(fixtureCase.pass);
+    for (const route of fixtureCase.notBuilt ?? []) {
+      expect(result.notBuilt).toContain(route);
+    }
+  }, 300000);
+}
+
+test("gate wiring: URL capture equals dist capture", async () => {
+  const fixtureCase = unchangedFixtureCases.find((entry) => entry.mode === "url-equality");
+  if (fixtureCase === undefined) throw new Error("missing url-equality fixture");
+  const distDir = path.join(UNCHANGED_FIXTURES_DIR, fixtureCase.name, "live", "dist");
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const byDist = await captureSite({ distDir });
+  const served = await serveDistDir(distDir);
+  let byUrl: SiteCapture;
+  try {
+    byUrl = await captureSite({ baseUrl: served.url, routes: Object.keys(byDist.routes) });
+  } finally {
+    served.close();
+  }
+  expect(Object.keys(byUrl.routes).sort()).toEqual(Object.keys(byDist.routes).sort());
+  const signature = (response: { url: string; sha256: string }): string => `${new URL(response.url).pathname}=${response.sha256}`;
+  for (const route of Object.keys(byDist.routes)) {
+    const distRoute = byDist.routes[route];
+    const urlRoute = byUrl.routes[route];
+    expect(urlRoute).toBeDefined();
+    if (urlRoute === undefined) continue;
+    expect(urlRoute.htmlNormalized).toBe(distRoute.htmlNormalized);
+    expect(urlRoute.responses.map(signature).sort()).toEqual(distRoute.responses.map(signature).sort());
+    expect(urlRoute.formKeys).toEqual(distRoute.formKeys);
+  }
+  expect(byUrl.sitemaps).toEqual(byDist.sitemaps);
+}, 300000);
+
+test("gate wiring: buildAtCommit builds each recorded commit in its own worktree", async () => {
+  const repoDir = path.join(".temp", "dev-cf-workers-deploy-tests", `gate-build-at-commit-${process.pid}-${Date.now()}`, "repo");
+  await mkdir(path.join(repoDir, "src-site"), { recursive: true });
+  await gitInProject(repoDir, ["init", "-q"]);
+  await gitInProject(repoDir, ["config", "user.email", "fixture@example.test"]);
+  await gitInProject(repoDir, ["config", "user.name", "fixture"]);
+  await writeFile(path.join(repoDir, "package.json"), JSON.stringify({ name: "fixture-build", scripts: { build: "bun emit.mjs" } }));
+  await writeFile(
+    path.join(repoDir, "emit.mjs"),
+    'import { cpSync, mkdirSync } from "node:fs";\nmkdirSync("dist", { recursive: true });\ncpSync("src-site", "dist", { recursive: true });\n',
+  );
+  await writeFile(path.join(repoDir, "src-site", "index.html"), "<!doctype html><h1>v1</h1>\n");
+  await gitInProject(repoDir, ["add", "-A"]);
+  await gitInProject(repoDir, ["commit", "-qm", "v1"]);
+  const shaV1 = await gitInProject(repoDir, ["rev-parse", "HEAD"]);
+  await writeFile(path.join(repoDir, "src-site", "index.html"), "<!doctype html><h1>v2</h1>\n");
+  await gitInProject(repoDir, ["commit", "-qam", "v2"]);
+  const shaV2 = await gitInProject(repoDir, ["rev-parse", "HEAD"]);
+
+  let distV1 = "";
+  let distV2 = "";
+  try {
+    distV1 = await buildAtCommit(repoDir, shaV1);
+    distV2 = await buildAtCommit(repoDir, shaV2);
+    expect(await readFile(path.join(distV1, "index.html"), "utf8")).toContain("v1");
+    expect(await readFile(path.join(distV2, "index.html"), "utf8")).toContain("v2");
+  } finally {
+    if (distV1 !== "") await discardBuildTree(distV1);
+    if (distV2 !== "") await discardBuildTree(distV2);
+  }
+}, 300000);

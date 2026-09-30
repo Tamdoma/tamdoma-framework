@@ -17,6 +17,9 @@ inputs:
       type: path
       description: "Path to _component-map.json (design-create-components or mockup-analysis)"
   optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Batch outputs and reads scope to src/offers/<slug>/data/ and each batch carries output_dir; when absent, paths are unchanged."
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory"
@@ -44,11 +47,32 @@ This subroutine consumes prepass outputs; it does not gate on them. `src/data/sh
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
 | `output_path` | path | Yes | Astro project root |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes every offer batch output and read under `src/offers/<slug>/data/` |
 | `composition_maps_path` | path | No | Path to composition maps directory |
 | `writer_content_path` | path | No | Path to writer deliverables folder |
 | `component_map` | path | Yes | Path to _component-map.json |
 
 ## Process
+
+### Offer-Scoped Batches
+
+When `offer_slug` is bound:
+
+- The offer data root is `src/offers/<slug>/data/`. Every offer batch output and read resolves under it: prepass inputs are read from `src/offers/<slug>/data/navigation.json` and `src/offers/<slug>/data/site-chrome.json` (never `src/data/shared/`), every manifest `units[].path` starts with `src/offers/<slug>/data/`, and batch agents write only there.
+- Every batch in `_content-batch-assignments.yaml` carries `output_dir: src/offers/<slug>/data`:
+
+```yaml
+batches:
+  - batch_id: 1
+    output_dir: src/offers/<slug>/data
+    unit_ids: [offer-landing]
+    page_ids: [offer-landing]
+    page_count: 1
+```
+
+- `manifest.yaml` writes to the same `.spec` context directory as `_content-batch-assignments.yaml` (`/.spec/workspaces/[workspace]/context/development/[project]/`), not `output_path`, so sequential offers do not overwrite each other.
+
+When `offer_slug` is absent, `output_dir` is omitted, `manifest.yaml` writes to `output_path`, and every path in this document is unchanged.
 
 ### Step 1: Enumerate and Classify Page Routes
 
@@ -194,3 +218,4 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 - [ ] `script_families` script runs complete before agent batches dispatch
 - [ ] Batch sizes do not exceed `units_per_agent_per_round`
 - [ ] Zero-page case handled with HALT + diagnostics
+- [ ] When `offer_slug` is bound, every batch carries `output_dir: src/offers/<slug>/data`, every manifest unit path is under that root, prepass reads came from `src/offers/<slug>/data/`, and `manifest.yaml` wrote beside the assignments file under `.spec` — not at `output_path`

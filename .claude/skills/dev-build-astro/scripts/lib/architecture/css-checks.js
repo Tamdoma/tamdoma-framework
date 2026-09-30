@@ -165,20 +165,62 @@ function checkExternalFontImports(projectPath) {
 // or Fontsource google entry needs a covering @font-face in dist whose src
 // resolves to a file in dist; provider-embed and link-path google entries need
 // a built HTML <link href> exactly equal to embed_url; system needs nothing.
-function checkFontDeliveryEvidence(projectPath) {
-  const notePath = path.join(projectPath, 'font-delivery.json');
-  if (!fs.existsSync(notePath)) {
-    return { ok: false, files: [], message: 'Missing note: font-delivery.json not found at project root' };
-  }
-
-  let note;
+// font-delivery.json paths for every offer besides the checked one. Only
+// present notes are returned; an offer without fonts writes no note.
+function siblingOfferNotes(projectPath, offerSlug) {
+  const offersDir = path.join(projectPath, 'src', 'offers');
+  let entries;
   try {
-    note = JSON.parse(fs.readFileSync(notePath, 'utf-8'));
+    entries = fs.readdirSync(offersDir, { withFileTypes: true });
   } catch (_) {
-    return { ok: false, files: [notePath], message: 'Invalid font-delivery.json — cannot parse' };
+    return [];
   }
-  if (!note || !Array.isArray(note.fonts)) {
-    return { ok: false, files: [notePath], message: 'Invalid font-delivery.json — needs fonts[]' };
+  return entries
+    .filter((entry) => entry.isDirectory() && entry.name !== offerSlug)
+    .map((entry) => 'src/offers/' + entry.name + '/font-delivery.json')
+    .filter((rel) => fs.existsSync(path.join(projectPath, rel)))
+    .sort();
+}
+
+function checkFontDeliveryEvidence(projectPath, options) {
+  const offerSlug = options && options.offerSlug;
+  // A bound run validates against the merged inventories: the project-root note,
+  // the current offer's note, and every other present offer note. Fonts are
+  // concatenated, so the same family declared in two notes needs both
+  // declarations covered. The scoped and root paths stay required; sibling
+  // offer notes are optional (an offer without fonts writes no note).
+  const noteRelPaths = offerSlug
+    ? [
+      { rel: 'src/offers/' + offerSlug + '/font-delivery.json', required: true },
+      { rel: 'font-delivery.json', required: true },
+      ...siblingOfferNotes(projectPath, offerSlug).map((rel) => ({ rel, required: false })),
+    ]
+    : [{ rel: 'font-delivery.json', required: true }];
+
+  const fonts = [];
+  for (const { rel: noteRelPath, required } of noteRelPaths) {
+    const notePath = path.join(projectPath, noteRelPath);
+    if (!fs.existsSync(notePath)) {
+      if (!required) continue;
+      return {
+        ok: false,
+        files: [],
+        message: noteRelPath === 'font-delivery.json'
+          ? 'Missing note: font-delivery.json not found at project root'
+          : 'Missing note: ' + noteRelPath + ' not found for offer "' + offerSlug + '"'
+      };
+    }
+
+    let note;
+    try {
+      note = JSON.parse(fs.readFileSync(notePath, 'utf-8'));
+    } catch (_) {
+      return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — cannot parse' };
+    }
+    if (!note || !Array.isArray(note.fonts)) {
+      return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — needs fonts[]' };
+    }
+    fonts.push(...note.fonts);
   }
 
   const distDir = path.join(projectPath, 'dist');
@@ -223,7 +265,7 @@ function checkFontDeliveryEvidence(projectPath) {
   const violations = [];
   const evidence = [];
 
-  for (const font of note.fonts) {
+  for (const font of fonts) {
     if (font.source === 'system') continue;
 
     const familyFaces = fontFaces.filter(
@@ -259,7 +301,7 @@ function checkFontDeliveryEvidence(projectPath) {
     }
   }
 
-  const declaredFamilies = new Set(note.fonts.map(f => String(f.family).toLowerCase()));
+  const declaredFamilies = new Set(fonts.map(f => String(f.family).toLowerCase()));
   const seenUndeclared = new Set();
   for (const f of fontFaces) {
     const key = f.family.toLowerCase();
