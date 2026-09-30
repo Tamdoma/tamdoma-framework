@@ -162,7 +162,8 @@ export type ResolverSource =
   | 'canonical_path'
   | 'shared_business'
   | 'resolver_skip'
-  | 'project_binding';
+  | 'project_binding'
+  | 'handoff_contract';
 
 export type ResolverAmbiguityReason =
   | 'multiple_candidates'

@@ -1298,12 +1298,25 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   }
 }
 
+export function getRequiredOutputKeys(handoff: Pick<HandoffObject, 'skill' | 'work'>): Array<'outputs.log_path' | 'outputs.deliverable_dir'> {
+  const keys: Array<'outputs.log_path' | 'outputs.deliverable_dir'> = ['outputs.log_path'];
+  const outputType = handoff.skill ? getSkillByName(handoff.skill)?.outputType : undefined;
+  const needsDirForSkill = outputType !== 'log';
+  const items = handoff.work?.items;
+  const needsDirForBatch = Array.isArray(items) && items.length > 0;
+  if (needsDirForSkill || needsDirForBatch) {
+    keys.push('outputs.deliverable_dir');
+  }
+  return keys;
+}
+
 function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
-  if (!h.outputs?.log_path) {
+  const required = getRequiredOutputKeys(h);
+  if (required.includes('outputs.log_path') && !h.outputs?.log_path) {
     errors.push('Missing outputs.log_path (required for log enforcement)');
   }
   const logOnlySkill = h.skill ? getSkillByName(h.skill)?.outputType === 'log' : false;
-  if (!h.outputs?.deliverable_dir && !logOnlySkill) {
+  if (required.includes('outputs.deliverable_dir') && !h.outputs?.deliverable_dir && !logOnlySkill) {
     errors.push('Missing outputs.deliverable_dir (required unless the skill output-type is log)');
   }
   validateBatchOutputs(h, errors);
