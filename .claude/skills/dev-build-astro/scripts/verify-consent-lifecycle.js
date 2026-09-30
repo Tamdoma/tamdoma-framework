@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 const yaml = require('js-yaml');
 
 const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
@@ -23,6 +24,8 @@ function parseArgs(args) {
     } else if (arg === '--analytics-config-path') {
       parsed.analyticsConfigPath = args[index + 1] || '';
       index += 1;
+    } else if (arg === '--dist-dir') {
+      index += 1; // value read by parseDistDirName at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -43,8 +46,8 @@ function listHtmlFiles(root) {
   });
 }
 
-function readDistHtml(projectPath) {
-  const distPath = path.join(projectPath, 'dist');
+function readDistHtml(projectPath, distDir = 'dist') {
+  const distPath = resolveDistDir(distDir, projectPath);
   return listHtmlFiles(distPath).map((filePath) => ({
     filePath,
     content: fs.readFileSync(filePath, 'utf8')
@@ -201,8 +204,8 @@ function verifyDefaultBlocks(blocks, expectedDefault) {
   return findings;
 }
 
-function verifyConsentLifecycle(projectPath, analyticsConfigPath) {
-  const htmlFiles = readDistHtml(projectPath);
+function verifyConsentLifecycle(projectPath, analyticsConfigPath, distDir = 'dist') {
+  const htmlFiles = readDistHtml(projectPath, distDir);
   const analyticsPresent = hasAnalyticsOutput(htmlFiles);
   const findings = [];
 
@@ -327,4 +330,4 @@ if (parsed.selfTest) {
   process.exit(selfTest());
 }
 
-process.exit(verifyConsentLifecycle(path.resolve(parsed.projectPath || '.'), parsed.analyticsConfigPath || ''));
+process.exit(verifyConsentLifecycle(path.resolve(parsed.projectPath || '.'), parsed.analyticsConfigPath || '', parseDistDirName(process.argv.slice(2))));

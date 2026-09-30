@@ -10,6 +10,7 @@ const {
   readUrlset,
   sitemapArtifacts
 } = require('./sitemap-slice');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 function findLocProblems(locs, expected, noindex, expectedUrls) {
   const findings = [];
@@ -195,8 +196,8 @@ function expectedPageUrls(distPath, records, origin) {
   return urls;
 }
 
-function verifyDist(projectPath) {
-  const distPath = path.join(projectPath, 'dist');
+function verifyDist(projectPath, distDir = 'dist') {
+  const distPath = resolveDistDir(distDir, projectPath);
   let records;
   try {
     records = readBuiltRouteIndexability(distPath);
@@ -319,6 +320,180 @@ function selfTest() {
   return 0;
 }
 
+function flagValue(args, flag) {
+  const flagIndex = args.indexOf(flag);
+  if (flagIndex < 0) return undefined;
+  const value = args[flagIndex + 1];
+  if (typeof value !== 'string' || value === '' || value.startsWith('--')) return undefined;
+  return value;
+}
+
+function readJsonInput(filePath, missingCode, malformedCode, findings) {
+  if (!fs.existsSync(filePath)) {
+    findings.push(`${missingCode}:${filePath}`);
+    return undefined;
+  }
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    findings.push(`${malformedCode}:${filePath}:${detail}`);
+    return undefined;
+  }
+}
+
+function manifestRoute(entry) {
+  if (entry === null || typeof entry !== 'object') return null;
+  if (typeof entry.route === 'string' && entry.route !== '') return entry.route;
+  if (typeof entry.path === 'string' && entry.path !== '') return entry.path;
+  if (typeof entry.url === 'string' && entry.url !== '') {
+    try {
+      return new URL(entry.url).pathname;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function manifestStatus(entry) {
+  if (entry === null || typeof entry !== 'object') return null;
+  if (typeof entry.status === 'number') return entry.status;
+  if (typeof entry.statusCode === 'number') return entry.statusCode;
+  return null;
+}
+
+function verifyEmdashDist(projectPath, distDir = 'dist', pageEntryMapPath = undefined) {
+  const distPath = resolveDistDir(distDir, projectPath);
+  const findings = [];
+
+  if (!fs.existsSync(distPath)) {
+    console.error(`SITEMAP_MISSING:${distPath}`);
+    console.log('sitemap-shape: 1 findings');
+    return 1;
+  }
+
+  const artifacts = sitemapArtifacts(distPath);
+  let locs = [];
+  if (!artifacts.hasFlat) {
+    findings.push(`SITEMAP_MISSING:${artifacts.flatPath}`);
+  } else {
+    if (artifacts.hasIndex || artifacts.chunks.length > 0) {
+      findings.push('SITEMAP_MULTIPLE_ARTIFACTS:flat sitemap.xml must be the only sitemap artifact');
+    }
+    locs = readUrlset(artifacts.flatPath, findings);
+  }
+
+  const seenLocs = new Set();
+  const pathnames = [];
+  for (const loc of locs) {
+    let parsed;
+    try {
+      parsed = new URL(loc);
+    } catch {
+      findings.push(`SITEMAP_RELATIVE_LOC:${loc}`);
+      continue;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      findings.push(`SITEMAP_RELATIVE_LOC:${loc}`);
+      continue;
+    }
+    if (seenLocs.has(loc)) {
+      findings.push(`SITEMAP_DUPLICATE_LOC:${loc}`);
+    } else {
+      seenLocs.add(loc);
+    }
+    pathnames.push(normalizePathname(parsed.pathname));
+  }
+
+  const mapPath = pageEntryMapPath || path.join(projectPath, 'page-entry-map.json');
+  const pageMap = readJsonInput(mapPath, 'SITEMAP_PAGE_ENTRY_MAP_MISSING', 'SITEMAP_PAGE_ENTRY_MAP_MALFORMED', findings);
+  const staticRoutesPath = path.join(projectPath, 'src', 'emdash', 'static-routes.json');
+  const staticRoutesJson = readJsonInput(staticRoutesPath, 'SITEMAP_STATIC_ROUTES_MISSING', 'SITEMAP_STATIC_ROUTES_MALFORMED', findings);
+
+  if (pageMap !== undefined && staticRoutesJson !== undefined) {
+    if (!Array.isArray(pageMap)) {
+      findings.push(`SITEMAP_PAGE_ENTRY_MAP_MALFORMED:${mapPath}:expected an array of entries`);
+    } else {
+      const staticRoutes = Array.isArray(staticRoutesJson) ? staticRoutesJson : staticRoutesJson.routes;
+      if (!Array.isArray(staticRoutes) || staticRoutes.some((route) => typeof route !== 'string')) {
+        findings.push(`SITEMAP_STATIC_ROUTES_MALFORMED:${staticRoutesPath}:expected {routes: string[]}`);
+      } else {
+        const malformedEntry = pageMap.find((entry) => (
+          entry === null || typeof entry !== 'object' || typeof entry.route !== 'string' || typeof entry.collection !== 'string'
+        ));
+        if (malformedEntry !== undefined) {
+          findings.push(`SITEMAP_PAGE_ENTRY_MAP_MALFORMED:${mapPath}:entries require route and collection strings`);
+        } else {
+          const expectedByBucket = new Map();
+          const routeBucket = new Map();
+          for (const entry of pageMap) {
+            const route = normalizePathname(entry.route);
+            if (!expectedByBucket.has(entry.collection)) expectedByBucket.set(entry.collection, new Set());
+            expectedByBucket.get(entry.collection).add(route);
+            routeBucket.set(route, entry.collection);
+          }
+          const staticExclusive = new Set();
+          for (const route of staticRoutes) {
+            const normalized = normalizePathname(route);
+            if (!routeBucket.has(normalized)) {
+              staticExclusive.add(normalized);
+              routeBucket.set(normalized, 'static');
+            }
+          }
+          expectedByBucket.set('static', staticExclusive);
+
+          const actualByBucket = new Map();
+          for (const pathname of pathnames) {
+            const bucket = routeBucket.get(pathname);
+            if (bucket === undefined) {
+              findings.push(`SITEMAP_EXTRA_ROUTE:${pathname}`);
+            } else {
+              actualByBucket.set(bucket, (actualByBucket.get(bucket) || 0) + 1);
+            }
+          }
+          const locSet = new Set(pathnames);
+          for (const [bucket, expectedRoutes] of expectedByBucket) {
+            const actual = actualByBucket.get(bucket) || 0;
+            if (actual !== expectedRoutes.size) {
+              const missing = Array.from(expectedRoutes).sort().find((route) => !locSet.has(route));
+              findings.push(`SITEMAP_COLLECTION_COUNT_MISMATCH:${bucket}:expected=${expectedRoutes.size}:actual=${actual}${missing ? `:missing=${missing}` : ''}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const manifestPath = path.join(distPath, '.crawl-manifest.json');
+  const manifest = readJsonInput(manifestPath, 'SITEMAP_CRAWL_MANIFEST_MISSING', 'SITEMAP_CRAWL_MANIFEST_MALFORMED', findings);
+  if (manifest !== undefined) {
+    if (!Array.isArray(manifest)) {
+      findings.push(`SITEMAP_CRAWL_MANIFEST_MALFORMED:${manifestPath}:expected an array of entries`);
+    } else {
+      for (const entry of manifest) {
+        const route = manifestRoute(entry);
+        if (route === null || !/^\/sitemap-.+\.xml$/.test(route)) continue;
+        const status = manifestStatus(entry);
+        if (status !== 404) {
+          findings.push(`SITEMAP_COLLECTION_ROUTE_SERVED:${route}:status=${status === null ? 'unknown' : status}`);
+        }
+      }
+    }
+  }
+
+  for (const finding of findings) {
+    console.error(finding);
+  }
+  if (findings.length > 0) {
+    console.log(`sitemap-shape: ${findings.length} findings`);
+    return 1;
+  }
+
+  console.log('sitemap-shape: ok');
+  return 0;
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2);
   if (args.includes('--self-test')) {
@@ -326,10 +501,14 @@ if (require.main === module) {
   }
 
   const projectPath = path.resolve(args[0] || '.');
-  process.exit(verifyDist(projectPath));
+  if (flagValue(args, '--runtime') === 'emdash') {
+    process.exit(verifyEmdashDist(projectPath, parseDistDirName(args), flagValue(args, '--page-entry-map')));
+  }
+  process.exit(verifyDist(projectPath, parseDistDirName(args)));
 }
 
 module.exports = {
   normalizePathname,
-  verifyDist
+  verifyDist,
+  verifyEmdashDist
 };

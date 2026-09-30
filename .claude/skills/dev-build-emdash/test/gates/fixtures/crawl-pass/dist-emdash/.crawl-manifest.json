@@ -1,0 +1,9 @@
+[
+  { "route": "/", "status": 200 },
+  { "route": "/about", "status": 200 },
+  { "route": "/privacy", "status": 200 },
+  { "route": "/sitemap.xml", "status": 200 },
+  { "route": "/robots.txt", "status": 200 },
+  { "route": "/sitemap-pages.xml", "status": 404 },
+  { "route": "/sitemap-blog.xml", "status": 404 }
+]

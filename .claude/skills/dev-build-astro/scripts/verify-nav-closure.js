@@ -16,6 +16,7 @@ const {
   classifyNavigationHref,
   loadNavigationSpec
 } = require('./lib/navigation');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 function parseArgs(args) {
   const parsed = {
@@ -35,6 +36,8 @@ function parseArgs(args) {
     } else if (arg === '--navigation-closure-intent-path') {
       parsed.intentPath = args[index + 1];
       index++;
+    } else if (arg === '--dist-dir') {
+      index++; // value read by parseDistDirName at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -111,7 +114,7 @@ function normalizedIntentEntries(manifest) {
   }));
 }
 
-function verifyProject(projectPath, compositionMapsPath, intentRelativePath) {
+function verifyProject(projectPath, compositionMapsPath, intentRelativePath, distDir = 'dist') {
   const findings = [];
   const specPath = path.join(compositionMapsPath, '_navigation-spec.json');
   if (!fs.existsSync(specPath)) {
@@ -131,7 +134,7 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath) {
 
   let records;
   try {
-    records = extractMetaSlice(path.join(projectPath, 'dist'));
+    records = extractMetaSlice(resolveDistDir(distDir, projectPath));
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       findings.push(error.message);
@@ -270,7 +273,7 @@ if (parsed.projectPath === null || parsed.compositionMapsPath === null || parsed
   process.exit(1);
 }
 
-process.exit(verifyProject(path.resolve(parsed.projectPath), path.resolve(parsed.compositionMapsPath), parsed.intentPath));
+process.exit(verifyProject(path.resolve(parsed.projectPath), path.resolve(parsed.compositionMapsPath), parsed.intentPath, parseDistDirName(process.argv.slice(2))));
 
 module.exports = {
   verifyProject

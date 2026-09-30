@@ -8,6 +8,7 @@ const {
   GA4_ID_PATTERN,
   DENYLIST
 } = require('./analytics-id-rules.js');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 function parseArgs(args) {
   const parsed = {
@@ -23,6 +24,8 @@ function parseArgs(args) {
     } else if (arg === '--analytics-config-path') {
       parsed.analyticsConfigPath = args[index + 1] || '';
       index += 1;
+    } else if (arg === '--dist-dir') {
+      index += 1; // value read by parseDistDirName at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -43,8 +46,8 @@ function listHtmlFiles(root) {
   });
 }
 
-function readDistHtml(projectPath) {
-  const distPath = path.join(projectPath, 'dist');
+function readDistHtml(projectPath, distDir = 'dist') {
+  const distPath = resolveDistDir(distDir, projectPath);
   return listHtmlFiles(distPath).map((filePath) => ({
     filePath,
     content: fs.readFileSync(filePath, 'utf8')
@@ -96,8 +99,8 @@ function validateId(provider, id, filePath) {
   return null;
 }
 
-function verifyAnalyticsId(projectPath, analyticsConfigPath) {
-  const htmlFiles = readDistHtml(projectPath);
+function verifyAnalyticsId(projectPath, analyticsConfigPath, distDir = 'dist') {
+  const htmlFiles = readDistHtml(projectPath, distDir);
   const loaderIds = extractLoaderIds(htmlFiles);
   const analyticsPresent = hasAnalyticsOutput(loaderIds);
   const findings = [];
@@ -198,4 +201,4 @@ if (parsed.selfTest) {
   process.exit(selfTest());
 }
 
-process.exit(verifyAnalyticsId(path.resolve(parsed.projectPath || '.'), parsed.analyticsConfigPath || ''));
+process.exit(verifyAnalyticsId(path.resolve(parsed.projectPath || '.'), parsed.analyticsConfigPath || '', parseDistDirName(process.argv.slice(2))));

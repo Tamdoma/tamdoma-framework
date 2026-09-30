@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "collections": [
+    { "slug": "pages", "supports": ["seo"] },
+    { "slug": "site", "routable": false, "admin": { "quickCreate": false } }
+  ],
+  "blockTypes": []
+}

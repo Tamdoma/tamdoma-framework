@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const path = require('path');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 const {
   scanDist,
   formatFinding,
@@ -12,8 +13,8 @@ const skillRoot = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(skillRoot, '..', '..', '..');
 const writerContentAttributesPath = path.join(repoRoot, '.claude', 'skills', '_shared', 'constants', 'writer-content-attributes.json');
 
-function verifyDist(projectPath) {
-  const distPath = path.join(projectPath, 'dist');
+function verifyDist(projectPath, distDir = 'dist') {
+  const distPath = resolveDistDir(distDir, projectPath);
   let findings;
   try {
     findings = scanDist(distPath, { writerContentAttributesPath, shouldStripBlock });
@@ -64,4 +65,4 @@ if (args.includes('--self-test')) {
 }
 
 const projectPath = path.resolve(args[0] || '.');
-process.exit(verifyDist(projectPath));
+process.exit(verifyDist(projectPath, parseDistDirName(args)));
