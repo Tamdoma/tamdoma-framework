@@ -111,3 +111,5 @@
 - Active 2026-09-30: in-place rewrites can destroy the resource IDs needed for crash recovery. Preserve the last complete recovery record through atomic replacement and test failed writes. History: [access-gate record truncation](history/2026-09-30-access-gate-recovery-record-truncation.md).
 
 - Active 2026-09-30: a returned proof and an updated in-memory record are not durable evidence. State whether the library or caller owns persistence. History: [gate proof persistence owner](history/2026-09-30-gate-proof-persistence-owner.md).
+
+- 2026-09-30: Full-sentence guidance assertions couple behavioral tests to prose. Validate structured fields and guidance meaning, reserving exact text for executable commands and fixed references. [History](history/2026-09-30-resolver-guidance-prose-tests.md).
