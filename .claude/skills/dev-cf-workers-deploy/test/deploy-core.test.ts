@@ -6130,6 +6130,7 @@ test("extension-phase bring_up handoff with offer_slug runs join bring_up", asyn
   await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
     candidate_sha: candidateSha,
     prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
   });
   installJoinFetch({ branchHead: candidateSha, deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }] });
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
@@ -6291,6 +6292,7 @@ test("join bring_up waits on deployments and forbids deploy, trigger and connect
   await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
     candidate_sha: candidateSha,
     prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
   });
   const { requests, stubRequests, spawnedCmds } = await installJoinBringUpStubs({
     branchHead: candidateSha,
@@ -6323,6 +6325,7 @@ test("join bring_up halts JOIN_HEAD_MOVED when the production head moved after p
   await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
     candidate_sha: "b".repeat(40),
     prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
   });
   const { requests, spawnedCmds } = await installJoinBringUpStubs({
     branchHead: "c".repeat(40),
@@ -6344,6 +6347,7 @@ test("join bring_up halts JOIN_HEAD_MOVED when the production head moves during 
   await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
     candidate_sha: candidateSha,
     prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
   });
   const { requests } = await installJoinBringUpStubs({
     branchHeads: [candidateSha, movedSha],
@@ -6376,6 +6380,7 @@ test("join bring_up times out with the last deployment list when nothing lands",
   await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
     candidate_sha: candidateSha,
     prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
   });
   await installJoinBringUpStubs({ branchHead: candidateSha, deployments: [] });
 
@@ -6413,6 +6418,11 @@ test("join go-live checks every offer route on each custom domain with no mutati
   const configBefore = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(configBefore.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
   await writeJson(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME), passingHubCheck());
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
   const requests = installJoinFetch();
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
@@ -6440,6 +6450,11 @@ test("join go-live fails a 500 route and leaves completed_at unset", async () =>
   await materializeJoinRepo(fixture.projectRoot);
   await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
   await writeJson(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME), passingHubCheck());
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: [],
+  });
   installJoinFetch({ routeStatuses: { "/offer-b": 500 } });
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
@@ -6589,6 +6604,34 @@ test("join go-live fails an emitted privacy page answering 404 without advancing
 
   const after = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(after.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+});
+
+test("join phases halt on prep evidence without an emission record before any emitted privacy 404 can pass", async () => {
+  const fixture = await createFixture("join-prep-evidence-without-emission");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: "b".repeat(40),
+    prep_at: "2026-10-01T09:00:00.000Z",
+  });
+  installJoinFetch({ routeStatuses: { "/offer-b/privacy": 404 } });
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const { bringUpJoin } = await joinPhaseContexts(fixture, "b".repeat(40), [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as Parameters<typeof runJoinGoLive>[1];
+
+  await expect(runJoinBringUp("f15-old-prep-bring-up", await readHandoff(fixture.bringUpHandoffPath), "offer-b", bringUpJoin))
+    .rejects.toMatchObject({ code: "INVALID_CONFIG" });
+  await expect(runJoinGoLive("f15-old-prep-go-live", goLiveHandoff, "offer-b", { config, hubCheck: passingHubCheck() }))
+    .rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  await rm(path.join(fixture.logsDir, "workers-prep.json"));
+  await expect(runJoinGoLive("f15-no-prep-go-live", goLiveHandoff, "offer-b", { config, hubCheck: passingHubCheck() }))
+    .rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  const after = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(after.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+  expect(after.live_commit_sha).toBe("a".repeat(40));
 });
 
 test("create go-live with review-on records the review-off sha and the gate builds it", async () => {

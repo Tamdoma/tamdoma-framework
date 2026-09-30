@@ -356,26 +356,36 @@ const stringLiteralAt = (text: string, i: number): TextSpan | null => {
 };
 
 // String-literal spans in resource-reference positions inside script text:
-// loader-call arguments, static import/export module specifiers, and .src
+// loader-call URL arguments, static import/export module specifiers, and .src
 // assignments. All other code and content stays literal.
 const SCRIPT_CALL_RE = /\b(?:fetch|require|open|sendBeacon|importScripts)\s*\(|(?:^|[^\w$])import\s*\(|new\s+(?:URL|WebSocket|EventSource|Worker|SharedWorker)\s*\(|\.src\s*=\s*/g;
-const SCRIPT_MODULE_RE = /\bimport\b|\bexport\b/g;
+// A module specifier is the literal directly after a bare `import` or after
+// the `from` closing an import/export clause; export initializers are content.
+const SCRIPT_MODULE_RE = /(?:^|[^\w$.])import\s*(?=["'])|\b(?:import|export)\b[^;"'`]*?\bfrom\s*(?=["'])/g;
+// XHR open(method, url): the URL is the argument after the method.
+const HTTP_METHOD_RE = /^(?:GET|HEAD|POST|PUT|DELETE|PATCH|OPTIONS|CONNECT|TRACE)$/i;
+
+const skipSpace = (text: string, k: number): number => {
+  let i = k;
+  while (i < text.length && isHtmlSpace(text[i])) i += 1;
+  return i;
+};
+
+const loaderUrlLiteral = (text: string, callee: string, argStart: number): TextSpan | null => {
+  const first = stringLiteralAt(text, skipSpace(text, argStart));
+  if (first === null || !callee.startsWith("open") || !HTTP_METHOD_RE.test(text.slice(first.start, first.end))) return first;
+  const comma = skipSpace(text, first.end + 1);
+  return text[comma] === "," ? stringLiteralAt(text, skipSpace(text, comma + 1)) : null;
+};
 
 const scriptRefSpans = (text: string, base: number): TextSpan[] => {
   const spans: TextSpan[] = [];
   for (const m of text.matchAll(SCRIPT_CALL_RE)) {
-    const at = (m.index ?? 0) + m[0].length;
-    let k = at;
-    while (k < text.length && isHtmlSpace(text[k])) k += 1;
-    const literal = stringLiteralAt(text, k);
+    const literal = loaderUrlLiteral(text, m[0], (m.index ?? 0) + m[0].length);
     if (literal !== null) spans.push({ start: base + literal.start, end: base + literal.end });
   }
   for (const m of text.matchAll(SCRIPT_MODULE_RE)) {
-    const after = (m.index ?? 0) + m[0].length;
-    let k = after;
-    while (k < text.length && text[k] !== '"' && text[k] !== "'" && text[k] !== "`" && k - after < 1000) k += 1;
-    if (k - after >= 1000) continue;
-    const literal = stringLiteralAt(text, k);
+    const literal = stringLiteralAt(text, (m.index ?? 0) + m[0].length);
     if (literal !== null) spans.push({ start: base + literal.start, end: base + literal.end });
   }
   return spans;

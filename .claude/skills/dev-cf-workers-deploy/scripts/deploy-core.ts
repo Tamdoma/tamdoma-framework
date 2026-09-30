@@ -1456,8 +1456,8 @@ const joinRouteStatusFails = (status: number, optional: boolean): boolean =>
   optional ? status !== 200 && status !== 404 : status !== 200;
 
 // Optional routes the candidate emitted must be live (200); optional routes it
-// did not emit (shared-privacy case) may 404. Absent prep evidence of emission
-// (runs predating the field) tolerates every optional 404.
+// did not emit (shared-privacy case) may 404. Prep evidence without a valid
+// emission record halts, so unknown emission never tolerates a 404.
 
 const applyEmittedOptional = (routes: JoinRoutes, emittedOptional: string[]): JoinRoutes => {
   const emitted = new Set(emittedOptional.map(normalizeRoute));
@@ -1673,11 +1673,12 @@ const readJoinPrepEvidence = async (evidenceDir: string): Promise<{ candidate_sh
       prep_evidence_path: evidencePath,
     });
   }
-  return {
-    candidate_sha: candidateSha,
-    prep_at: prepAt,
-    emitted_optional_routes: Array.isArray(emittedRaw) ? emittedRaw.filter((entry): entry is string => typeof entry === "string") : [],
-  };
+  if (!Array.isArray(emittedRaw) || !emittedRaw.every((entry): entry is string => typeof entry === "string")) {
+    halt("INVALID_CONFIG", "join prep evidence lacks a valid emitted_optional_routes list; rerun join prep", "validation/join-bring-up", {
+      prep_evidence_path: evidencePath,
+    });
+  }
+  return { candidate_sha: candidateSha, prep_at: prepAt, emitted_optional_routes: emittedRaw };
 };
 
 const deploymentPollIntervalSeconds = 15;
@@ -1776,10 +1777,7 @@ export const runJoinGoLive = async (
   const dryRun = handoff.inputs.dry_run === true;
   const confirmed = handoff.inputs.confirm_cutover === true;
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
-  const prepEvidencePath = path.join(path.dirname(handoff.outputs.log_path), PREP_EVIDENCE_NAME);
-  const { emitted_optional_routes: emittedOptional } = existsSync(prepEvidencePath)
-    ? await readJoinPrepEvidence(path.dirname(handoff.outputs.log_path))
-    : { emitted_optional_routes: [] as string[] };
+  const { emitted_optional_routes: emittedOptional } = await readJoinPrepEvidence(path.dirname(handoff.outputs.log_path));
   const routes = applyEmittedOptional(joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path), emittedOptional);
   const { statuses: routeStatuses, failing } = dryRun
     ? { statuses: [] as JoinRouteStatus[], failing: [] as JoinRouteStatus[] }

@@ -186,7 +186,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "offer_slug", "candidate_sha", "prep_at", "hub_check_path", "gate_result_path", "branch_head_read", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "offer_slug", "candidate_sha", "prep_at", "hub_check_path", "gate_result_path", "branch_head_read", "emitted_optional_routes", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
