@@ -1,0 +1,193 @@
+/**
+ * Emdash-to-kit contract adapters (content-model 2a, composition-data-v1).
+ * Copied into consumer projects at src/emdash/adapters.ts.
+ * They rebuild the static src/data shapes the kit components already take:
+ * menu -> src/data/shared/navigation.json, site entry -> site-chrome.json,
+ * block -> section props, pages entry -> hero props.
+ */
+
+/** Menu item as getMenu/getMenuWithCacheHint returns it (resolved URL). */
+export interface EmdashMenuItem {
+  id: string;
+  label: string;
+  url: string;
+  children: EmdashMenuItem[];
+}
+
+export interface EmdashMenu {
+  id: string;
+  name: string;
+  label: string;
+  items: EmdashMenuItem[];
+  locale: string;
+  translationGroup: string | null;
+}
+
+/** Loader-shaped entry whose data carries the system fields. */
+export interface EmdashEntry {
+  id: string;
+  data: Record<string, unknown>;
+}
+
+export interface NavLink {
+  label: string;
+  href: string;
+}
+
+export interface DropdownGroup {
+  header: string;
+  headerClickable: boolean;
+  headerHref?: string;
+  items: NavLink[];
+}
+
+export interface MegaMenuCategory {
+  label: string;
+  featured: boolean;
+  items: NavLink[];
+}
+
+export type NavigationItem =
+  | { type: "link"; label: string; href: string }
+  | { type: "cta"; label: string; href: string }
+  | { type: "dropdown"; label: string; href?: string; groups: DropdownGroup[] }
+  | { type: "mega-menu"; label: string; href?: string; categories: MegaMenuCategory[] };
+
+/** The src/data/shared/navigation.json shape typed-header-template consumes. */
+export interface NavigationSpec {
+  logo?: { src?: string; alt: string; href?: string; text?: string };
+  desktop: { items: NavigationItem[] };
+}
+
+export interface SiteChrome {
+  header?: unknown;
+  footer?: unknown;
+  logo?: unknown;
+  contact?: unknown;
+}
+
+export type SectionProps = Record<string, unknown>;
+
+export interface HeroProps {
+  eyebrow?: string;
+  heading?: string;
+  subheadline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Recorded rendering intent per menu item ID. The conversion records which
+ * navigation.json item type an item came from ("cta", "dropdown" or
+ * "mega-menu"); dropdown groups and mega-menu categories are derived from
+ * the item's children, and panel content components (the comp-dropdown and
+ * comp-mega-menu family) render them as before.
+ */
+export type NavPanels = Record<string, { type: "cta" | "dropdown" | "mega-menu" }>;
+
+const toNavLink = (item: EmdashMenuItem): NavLink => ({ label: item.label, href: item.url });
+
+const toDropdownGroup = (item: EmdashMenuItem): DropdownGroup => ({
+  header: item.label,
+  headerClickable: item.url !== "#",
+  ...(item.url === "#" ? {} : { headerHref: item.url }),
+  items: item.children.map(toNavLink),
+});
+
+const toMegaMenuCategory = (item: EmdashMenuItem): MegaMenuCategory => ({
+  label: item.label,
+  featured: false,
+  items: item.children.map(toNavLink),
+});
+
+const toNavigationItem = (item: EmdashMenuItem, panels: NavPanels): NavigationItem => {
+  const panel = panels[item.id];
+  if (panel?.type === "cta") return { type: "cta", label: item.label, href: item.url };
+  const href = item.url === "#" ? {} : { href: item.url };
+  if (panel?.type === "mega-menu") {
+    return {
+      type: "mega-menu",
+      label: item.label,
+      ...href,
+      categories: item.children.map(toMegaMenuCategory),
+    };
+  }
+  if (panel?.type === "dropdown" || item.children.length > 0) {
+    return {
+      type: "dropdown",
+      label: item.label,
+      ...href,
+      groups: item.children.map(toDropdownGroup),
+    };
+  }
+  return { type: "link", label: item.label, href: item.url };
+};
+
+/** Rebuilds the src/data/shared/navigation.json shape from a resolved menu. */
+export function menuToNavigation(menu: EmdashMenu, panels: NavPanels): NavigationSpec {
+  return { desktop: { items: menu.items.map((item) => toNavigationItem(item, panels)) } };
+}
+
+/** The site entry's data fields, limited to the four site-chrome keys. */
+export function siteEntryToChrome(entry: EmdashEntry): SiteChrome {
+  const chrome: SiteChrome = {};
+  for (const key of ["header", "footer", "logo", "contact"] as const) {
+    const value = entry.data[key];
+    if (value !== undefined) chrome[key] = value;
+  }
+  return chrome;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const withAlt = (value: unknown, alt: unknown): unknown => {
+  if (isRecord(value)) return { ...value, alt };
+  if (typeof value === "string") return { src: value, alt };
+  return { alt };
+};
+
+/**
+ * One block's props for its registry component. _type/_key are dropped and
+ * every "<field>_alt" sibling folds into <field> as image alt (a stored
+ * object gains alt; a bare string becomes { src, alt }).
+ */
+export function blockToSectionProps(block: Record<string, unknown>): SectionProps {
+  const props: SectionProps = {};
+  for (const [key, value] of Object.entries(block)) {
+    if (key === "_type" || key === "_key" || key.endsWith("_alt")) continue;
+    const alt = block[`${key}_alt`];
+    props[key] = alt !== undefined ? withAlt(value, alt) : value;
+  }
+  return props;
+}
+
+const HERO_FIELDS = [
+  "eyebrow",
+  "heading",
+  "subheadline",
+  "body",
+  "ctaText",
+  "ctaHref",
+] as const;
+
+/**
+ * The fixed hero fields off a pages entry. Other *_suffixed image fields on
+ * the entry data pass through with their _alt sibling folded in.
+ */
+export function heroFromEntry(entry: EmdashEntry): HeroProps {
+  const hero: HeroProps = {};
+  for (const field of HERO_FIELDS) {
+    const value = entry.data[field];
+    if (value !== undefined) hero[field] = value as string;
+  }
+  for (const [key, value] of Object.entries(entry.data)) {
+    if (key.endsWith("_alt")) continue;
+    const alt = entry.data[`${key}_alt`];
+    if (alt === undefined || (HERO_FIELDS as readonly string[]).includes(key)) continue;
+    hero[key] = withAlt(value, alt);
+  }
+  return hero;
+}
