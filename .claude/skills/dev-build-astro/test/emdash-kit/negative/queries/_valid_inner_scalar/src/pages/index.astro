@@ -1,0 +1,11 @@
+---
+async function getOne(ids: string) {
+  return getEmDashCollection("news", { limit: 1, where: { id: ids } });
+}
+{
+  const ids = "scalar";
+  const one = await getEmDashCollection("news", { limit: 1, where: { id: ids } });
+}
+const two = await getOne("a");
+---
+<ul></ul>

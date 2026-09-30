@@ -57,3 +57,25 @@ test("valid fixture exits 0 with no findings", () => {
   expect(status).toBe(0);
   expect(findings(output)).toEqual([]);
 });
+
+test("unrelated function param does not silence outer ID array", () => {
+  const { status, output } = run("ID_ARRAY_FILTER_SCOPE_PARAM");
+  expect(status).toBe(1);
+  const found = findings(output);
+  expect(found.length).toBeGreaterThan(0);
+  expect(new Set(found.map((line) => line.split(":", 1)[0]))).toEqual(new Set(["ID_ARRAY_FILTER"]));
+});
+
+test("unrelated block const does not silence outer ID array", () => {
+  const { status, output } = run("ID_ARRAY_FILTER_SCOPE_BLOCK");
+  expect(status).toBe(1);
+  const found = findings(output);
+  expect(found.length).toBeGreaterThan(0);
+  expect(new Set(found.map((line) => line.split(":", 1)[0]))).toEqual(new Set(["ID_ARRAY_FILTER"]));
+});
+
+test("inner scalar shadow stays silent", () => {
+  const { status, output } = run("_valid_inner_scalar");
+  expect(status).toBe(0);
+  expect(findings(output)).toEqual([]);
+});

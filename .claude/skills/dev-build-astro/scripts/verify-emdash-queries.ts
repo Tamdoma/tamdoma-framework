@@ -142,10 +142,25 @@ export function checkProject(projectRoot: string): string[] {
     // Imported arrays, call returns and member access are out of static reach;
     // upgrade path is a type-checker pass instead of name resolution.
     const bindings = new Map<ts.Node, Map<string, boolean>>();
-    const enclosingScope = (node: ts.Node): ts.Node => {
-      let current: ts.Node | undefined = node === sf ? sf : node.parent;
-      while (current && current !== sf && !ts.isFunctionLike(current)) current = current.parent;
-      return current ?? sf;
+    const isScope = (node: ts.Node): boolean =>
+      ts.isSourceFile(node) ||
+      ts.isBlock(node) ||
+      ts.isModuleBlock(node) ||
+      ts.isCaseBlock(node) ||
+      ts.isFunctionLike(node) ||
+      ts.isForStatement(node) ||
+      ts.isForInStatement(node) ||
+      ts.isForOfStatement(node) ||
+      ts.isCatchClause(node);
+    const isFunctionScope = (node: ts.Node): boolean =>
+      ts.isSourceFile(node) || ts.isFunctionLike(node);
+    const scopeForDecl = (node: ts.Node, blockScoped: boolean): ts.Node => {
+      let current: ts.Node | undefined = node.parent;
+      while (current) {
+        if (blockScoped ? isScope(current) : isFunctionScope(current)) return current;
+        current = current.parent;
+      }
+      return sf;
     };
     const recordName = (scope: ts.Node, name: string, arrayInit: boolean): void => {
       const map = bindings.get(scope) ?? new Map<string, boolean>();
@@ -153,12 +168,18 @@ export function checkProject(projectRoot: string): string[] {
       bindings.set(scope, map);
     };
     const collect = (node: ts.Node): void => {
-      if (ts.isVariableDeclaration(node) && node.initializer) {
-        const scope = enclosingScope(node);
+      if (ts.isVariableDeclaration(node)) {
+        const blockScoped =
+          ts.isCatchClause(node.parent) ||
+          (ts.isVariableDeclarationList(node.parent) &&
+            (ts.getCombinedNodeFlags(node.parent) & ts.NodeFlags.BlockScoped) !== 0);
+        const scope = scopeForDecl(node, blockScoped);
         if (ts.isIdentifier(node.name)) {
-          const blockScoped =
-            (ts.getCombinedNodeFlags(node.parent) & ts.NodeFlags.BlockScoped) !== 0;
-          recordName(scope, node.name.text, blockScoped && ts.isArrayLiteralExpression(unwrap(node.initializer)));
+          const arrayInit =
+            node.initializer !== undefined &&
+            blockScoped &&
+            ts.isArrayLiteralExpression(unwrap(node.initializer));
+          recordName(scope, node.name.text, arrayInit);
         } else {
           for (const element of node.name.elements) {
             if (ts.isBindingElement(element) && ts.isIdentifier(element.name)) {
@@ -168,9 +189,16 @@ export function checkProject(projectRoot: string): string[] {
         }
       }
       if (ts.isFunctionLike(node)) {
-        const scope = enclosingScope(node);
         for (const param of node.parameters) {
-          if (ts.isIdentifier(param.name)) recordName(scope, param.name.text, false);
+          if (ts.isIdentifier(param.name)) {
+            recordName(node, param.name.text, false);
+          } else {
+            for (const element of param.name.elements) {
+              if (ts.isBindingElement(element) && ts.isIdentifier(element.name)) {
+                recordName(node, element.name.text, false);
+              }
+            }
+          }
         }
       }
       ts.forEachChild(node, collect);
@@ -178,11 +206,16 @@ export function checkProject(projectRoot: string): string[] {
     collect(sf);
 
     const resolvesToArray = (name: string, from: ts.Node): boolean => {
-      for (let scope = enclosingScope(from); ; scope = enclosingScope(scope.parent ?? sf)) {
-        const map = bindings.get(scope);
-        if (map?.has(name)) return map.get(name) ?? false;
-        if (scope === sf) return false;
+      let current: ts.Node | undefined = from;
+      while (current) {
+        if (isScope(current)) {
+          const map = bindings.get(current);
+          if (map?.has(name)) return map.get(name) ?? false;
+        }
+        if (current === sf) return false;
+        current = current.parent;
       }
+      return false;
     };
 
     const containsProhibitedArray = (node: ts.Node): boolean => {
