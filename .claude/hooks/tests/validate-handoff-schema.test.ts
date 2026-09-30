@@ -1800,6 +1800,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
     'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
     'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
+    'dev-build-astro/prep/offer-reservation.inputs.required.output_path',
     'dev-build-astro/prep/shared-data-prepass.inputs.required.output_path',
     'dev-build-astro/targeted/apply-change.inputs.required.output_path',
     'dev-build-astro/targeted/apply-site-annotations.inputs.required.output_path',

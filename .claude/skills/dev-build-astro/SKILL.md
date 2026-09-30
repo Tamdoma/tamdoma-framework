@@ -285,6 +285,8 @@ context_loading:
         libraries: []
       prep/compute-content-batch-assignments:
         libraries: []
+      prep/offer-reservation:
+        libraries: []
       prep/shared-data-prepass:
         libraries: []
       targeted/apply-change:
