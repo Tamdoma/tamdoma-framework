@@ -1,6 +1,6 @@
 # EmDash (per registry account label)
 #
-# Append this section to the project env file once per registry account label
+# Append this section to the root .env.example once per registry account label
 # in deploy-accounts.yaml, replacing <LABEL> with the account label in
 # UPPER_SNAKE_CASE (for example TAMDOMA), then fill in the values. Never put
 # real secrets in this file or in .env.example.
