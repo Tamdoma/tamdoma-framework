@@ -64,7 +64,7 @@ Run `scripts/reserve-offer.ts` once with the inputs above. The script:
 1. Builds the offer entry:
    - `folders`: `src/offers/<slug>/` and `public/offers/<slug>/`
    - `routes`: `/<slug>`, `/<slug>/v/<variant>` per variant, `/<slug>/disclaimer`, `/<slug>/thank-you`
-   - `optional_routes`: `/<slug>/privacy` — always reserved so a later per-offer privacy page cannot collide, but never smoke-asserted: join route checks require 200 on `routes` and tolerate 200 or 404 on `optional_routes` (5xx and transport errors still fail)
+   - `optional_routes`: `/<slug>/privacy` — always reserved so a later per-offer privacy page cannot collide. Join route checks require 200 on `routes`; on `optional_routes` they require 200 when the candidate emitted the page (prep records emitted optional routes) and tolerate 200 or 404 otherwise (5xx and transport errors still fail).
    - `sitemap_urls`: all of the above except `/<slug>/thank-you`; keeping `/<slug>/privacy` here is a pure allowance with no existence assertion
    - `form_entries`: `[<slug>-lead]` placeholder; `finalize/forms-declaration` replaces it with the form keys it writes
    - `forms_key_env`: `formsKeyEnvFor(slug)` — `FORM_ACCESS_KEY_<SLUG>`, slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.

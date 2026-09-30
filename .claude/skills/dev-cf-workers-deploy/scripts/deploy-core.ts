@@ -89,7 +89,7 @@ import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../.
 import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, type DeclaredAdditions, type GateResult } from "./libraries/unchanged-output";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult } from "./libraries/unchanged-output";
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
@@ -1295,6 +1295,7 @@ export type JoinPrepEvidence = {
   hub_check_path: string;
   gate_result_path: string;
   branch_head_read: boolean;
+  emitted_optional_routes: string[];
   iso_timestamp: string;
 };
 
@@ -1433,6 +1434,11 @@ export const declaredAdditionsFor = (entry: OfferEntry): DeclaredAdditions => ({
 
 type JoinRoutes = { required: string[]; optional: string[] };
 
+export const emittedOptionalRoutes = (optional: string[], candidateRoutes: string[]): string[] => {
+  const built = new Set(candidateRoutes.map(normalizeRoute));
+  return optional.filter((route) => built.has(normalizeRoute(route)));
+};
+
 const joinRoutesFor = (config: ProjectDeployConfig, offers: OffersFile, offerSlug: string, configPath: string): JoinRoutes => {
   const required = new Set([
     ...offerEntryFor(offers, offerSlug, configPath).routes,
@@ -1448,6 +1454,18 @@ const joinRoutesFor = (config: ProjectDeployConfig, offers: OffersFile, offerSlu
 
 const joinRouteStatusFails = (status: number, optional: boolean): boolean =>
   optional ? status !== 200 && status !== 404 : status !== 200;
+
+// Optional routes the candidate emitted must be live (200); optional routes it
+// did not emit (shared-privacy case) may 404. Absent prep evidence of emission
+// (runs predating the field) tolerates every optional 404.
+
+const applyEmittedOptional = (routes: JoinRoutes, emittedOptional: string[]): JoinRoutes => {
+  const emitted = new Set(emittedOptional.map(normalizeRoute));
+  return {
+    required: [...routes.required, ...routes.optional.filter((route) => emitted.has(normalizeRoute(route)))],
+    optional: routes.optional.filter((route) => !emitted.has(normalizeRoute(route))),
+  };
+};
 
 export const fetchJoinRouteStatuses = async (hostnames: string[], routes: JoinRoutes, phase: string): Promise<{ statuses: JoinRouteStatus[]; failing: JoinRouteStatus[] }> => {
   const checks = hostnames.flatMap((hostname) =>
@@ -1594,11 +1612,13 @@ export const runJoinPrep = async (
   let liveDist: string | null = null;
   let candidateDist: string | null = null;
   let gate: GateResult;
+  let candidateRoutes: string[] = [];
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
     const live = await captureSite({ distDir: liveDist });
     const candidate = await captureSite({ distDir: candidateDist });
+    candidateRoutes = Object.keys(candidate.routes);
     gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
   } finally {
     if (candidateDist !== null) await discardBuildTree(candidateDist);
@@ -1612,6 +1632,10 @@ export const runJoinPrep = async (
     });
   }
   const prepAt = new Date().toISOString();
+  const emitted_optional_routes = emittedOptionalRoutes(
+    joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).optional,
+    candidateRoutes,
+  );
   const evidence: JoinPrepEvidence = {
     _schema_version: "3.0.0",
     _deploy_run_id: runId,
@@ -1622,6 +1646,7 @@ export const runJoinPrep = async (
     hub_check_path: hubCheckPath,
     gate_result_path: gateResultPath,
     branch_head_read: branchHeadRead,
+    emitted_optional_routes,
     iso_timestamp: prepAt,
   };
   const evidencePath = path.join(evidenceDir, PREP_EVIDENCE_NAME);
@@ -1630,24 +1655,29 @@ export const runJoinPrep = async (
   return evidence;
 };
 
-const readJoinPrepEvidence = async (evidenceDir: string): Promise<{ candidate_sha: string; prep_at: string }> => {
+const readJoinPrepEvidence = async (evidenceDir: string): Promise<{ candidate_sha: string; prep_at: string; emitted_optional_routes: string[] }> => {
   const evidencePath = path.join(evidenceDir, PREP_EVIDENCE_NAME);
   let artifact: unknown;
   try {
     artifact = await readJsonFile(evidencePath);
   } catch (error) {
-    halt("INVALID_CONFIG", `join bring_up requires join prep evidence: ${error instanceof Error ? error.message : String(error)}`, "validation/join-bring-up", {
+    halt("INVALID_CONFIG", `join phase requires join prep evidence: ${error instanceof Error ? error.message : String(error)}`, "validation/join-bring-up", {
       prep_evidence_path: evidencePath,
     });
   }
   const candidateSha = (artifact as { candidate_sha?: unknown }).candidate_sha;
   const prepAt = (artifact as { prep_at?: unknown }).prep_at;
+  const emittedRaw = (artifact as { emitted_optional_routes?: unknown }).emitted_optional_routes;
   if (typeof candidateSha !== "string" || typeof prepAt !== "string") {
     halt("INVALID_CONFIG", "join prep evidence lacks candidate_sha or prep_at", "validation/join-bring-up", {
       prep_evidence_path: evidencePath,
     });
   }
-  return { candidate_sha: candidateSha, prep_at: prepAt };
+  return {
+    candidate_sha: candidateSha,
+    prep_at: prepAt,
+    emitted_optional_routes: Array.isArray(emittedRaw) ? emittedRaw.filter((entry): entry is string => typeof entry === "string") : [],
+  };
 };
 
 const deploymentPollIntervalSeconds = 15;
@@ -1683,7 +1713,7 @@ export const runJoinBringUp = async (
 ): Promise<JoinBringUpEvidence> => {
   const dryRun = handoff.inputs.dry_run === true;
   const evidenceDir = path.dirname(handoff.outputs.log_path);
-  const { candidate_sha: candidateSha, prep_at: prepAt } = await readJoinPrepEvidence(evidenceDir);
+  const { candidate_sha: candidateSha, prep_at: prepAt, emitted_optional_routes: emittedOptional } = await readJoinPrepEvidence(evidenceDir);
   const assertCandidateIsHead = async (): Promise<void> => {
     const head = dryRun
       ? candidateSha
@@ -1706,7 +1736,7 @@ export const runJoinBringUp = async (
   );
   await assertCandidateIsHead();
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
-  const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
+  const routes = applyEmittedOptional(joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path), emittedOptional);
   const { statuses: routeStatuses, failing } = dryRun
     ? { statuses: [] as JoinRouteStatus[], failing: [] as JoinRouteStatus[] }
     : await fetchJoinRouteStatuses([join.config.worker.canonical_host], routes, "validation/join-bring-up");
@@ -1746,7 +1776,11 @@ export const runJoinGoLive = async (
   const dryRun = handoff.inputs.dry_run === true;
   const confirmed = handoff.inputs.confirm_cutover === true;
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
-  const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
+  const prepEvidencePath = path.join(path.dirname(handoff.outputs.log_path), PREP_EVIDENCE_NAME);
+  const { emitted_optional_routes: emittedOptional } = existsSync(prepEvidencePath)
+    ? await readJoinPrepEvidence(path.dirname(handoff.outputs.log_path))
+    : { emitted_optional_routes: [] as string[] };
+  const routes = applyEmittedOptional(joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path), emittedOptional);
   const { statuses: routeStatuses, failing } = dryRun
     ? { statuses: [] as JoinRouteStatus[], failing: [] as JoinRouteStatus[] }
     : await fetchJoinRouteStatuses(join.config.worker.custom_domains, routes, "validation/join-go-live");

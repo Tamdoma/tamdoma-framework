@@ -197,6 +197,7 @@
         "hub_check_path": { "type": "string" },
         "gate_result_path": { "type": "string" },
         "branch_head_read": { "type": "boolean" },
+        "emitted_optional_routes": { "type": "array", "items": { "type": "string" } },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false

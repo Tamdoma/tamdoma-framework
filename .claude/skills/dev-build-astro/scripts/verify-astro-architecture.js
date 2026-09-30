@@ -257,9 +257,9 @@ function runFontDeliverySelfTest(offerSlug) {
   }
   fs.rmSync(scopedMissing, { recursive: true, force: true });
 
-  // Merged inventory: root declares Hub Font, scoped declares Offer Font, both
-  // faces/files covered in dist. A bound run must pass; adding an undeclared
-  // third family to dist must fail.
+  // Merged inventory: root declares Hub Font, prior offer-a and current offer-b
+  // declare their own fonts, all faces/files covered in dist. A bound run must
+  // pass; adding an undeclared third family to dist must fail.
   const faceRule = (family, style, file) =>
     "@font-face{font-family:'" + family + "';font-style:" + style + ";font-weight:400;src:url(/fonts/" + file + ") format('woff2')}\n";
   const noteEntry = (family) => ({
@@ -281,6 +281,11 @@ function runFontDeliverySelfTest(offerSlug) {
     path.join(mergedPass, 'src', 'offers', 'offer-b', 'font-delivery.json'),
     JSON.stringify({ assets_root: '/offers/offer-b/fonts', fonts: [noteEntry('Offer Font')] })
   );
+  fs.mkdirSync(path.join(mergedPass, 'src', 'offers', 'offer-a'), { recursive: true });
+  fs.writeFileSync(
+    path.join(mergedPass, 'src', 'offers', 'offer-a', 'font-delivery.json'),
+    JSON.stringify({ assets_root: '/offers/offer-a/fonts', fonts: [noteEntry('Prior Offer Font')] })
+  );
   fs.mkdirSync(path.join(mergedPass, 'dist', '_astro'), { recursive: true });
   fs.mkdirSync(path.join(mergedPass, 'dist', 'fonts'), { recursive: true });
   fs.writeFileSync(
@@ -288,9 +293,11 @@ function runFontDeliverySelfTest(offerSlug) {
     faceRule('Hub Font', 'normal', 'hub-400.woff2') +
     faceRule('Hub Font', 'italic', 'hub-400-italic.woff2') +
     faceRule('Offer Font', 'normal', 'offer-400.woff2') +
-    faceRule('Offer Font', 'italic', 'offer-400-italic.woff2')
+    faceRule('Offer Font', 'italic', 'offer-400-italic.woff2') +
+    faceRule('Prior Offer Font', 'normal', 'prior-400.woff2') +
+    faceRule('Prior Offer Font', 'italic', 'prior-400-italic.woff2')
   );
-  for (const file of ['hub-400.woff2', 'hub-400-italic.woff2', 'offer-400.woff2', 'offer-400-italic.woff2']) {
+  for (const file of ['hub-400.woff2', 'hub-400-italic.woff2', 'offer-400.woff2', 'offer-400-italic.woff2', 'prior-400.woff2', 'prior-400-italic.woff2']) {
     fs.writeFileSync(path.join(mergedPass, 'dist', 'fonts', file), 'x');
   }
   {

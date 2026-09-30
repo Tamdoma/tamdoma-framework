@@ -96,7 +96,7 @@ const MIME: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-const normalizeRoute = (route: string): string => {
+export const normalizeRoute = (route: string): string => {
   const withSlash = route.startsWith("/") ? route : `/${route}`;
   return withSlash.length > 1 && withSlash.endsWith("/") ? withSlash.slice(0, -1) : withSlash;
 };
@@ -203,9 +203,11 @@ type Page = Awaited<ReturnType<Chromium["newPage"]>>;
 // hidden input (forms.yaml entry keys per R4b). Only input controls named
 // _redirect yield keys; unrelated links carrying a form= query do not.
 
-// Normalization substitutes only inside URL-bearing attributes and
-// script/style element text, so prose equal to a loaded reference is
-// untouched.
+// Normalization substitutes only inside URL-bearing attribute values,
+// url(...) occurrences (style attributes and style element text), and
+// string literals in script resource-reference positions (loader calls,
+// module specifiers, .src assignments), so prose, code content, and
+// non-reference strings equal to a loaded reference are untouched.
 const URL_ATTRS = new Set(["action", "href", "poster", "src", "srcset"]);
 const RAW_TEXT_TAGS = new Set(["script", "style"]);
 const TAG_NAME_RE = /^\/?([a-zA-Z][^\s/>]*)/;
@@ -238,13 +240,24 @@ const tagEnd = (html: string, from: number): number => {
   return html.length;
 };
 
-// Yields start tags and end tags; comments, doctype and markup inside
-// script/style raw text are not tags.
+// Yields start tags and end tags; comments, doctype and other <!...>
+// declarations are consumed as units (never yielded), and markup inside
+// script/style raw text is not tags.
 function* eachTag(html: string): Generator<HtmlTag> {
   let cursor = 0;
   while (true) {
     const lt = html.indexOf("<", cursor);
     if (lt === -1) return;
+    if (html.startsWith("<!--", lt)) {
+      const close = html.indexOf("-->", lt + 4);
+      if (close === -1) return;
+      cursor = close + 3;
+      continue;
+    }
+    if (html.startsWith("<!", lt)) {
+      cursor = tagEnd(html, lt + 1) + 1;
+      continue;
+    }
     const m = html.slice(lt + 1, lt + 64).match(TAG_NAME_RE);
     if (m === null) {
       cursor = lt + 1;
@@ -304,17 +317,93 @@ const tagAttrs = (html: string, tag: HtmlTag): AttrValue[] => {
   return attrs;
 };
 
-const substitutableSpans = (html: string): Array<{ start: number; end: number }> => {
-  const spans: Array<{ start: number; end: number }> = [];
+type TextSpan = { start: number; end: number };
+
+// url(...) occurrences inside CSS text: only the inner URL is substitutable,
+// other declarations stay literal.
+const CSS_URL_RE = /url\(\s*(["']?)([^"')]*?)\s*\1\s*\)/gd;
+
+const cssUrlSpans = (text: string, base: number): TextSpan[] => {
+  const spans: TextSpan[] = [];
+  for (const m of text.matchAll(CSS_URL_RE)) {
+    const inner = m.indices?.[2];
+    if (inner === undefined) continue;
+    spans.push({ start: base + inner[0], end: base + inner[1] });
+  }
+  return spans;
+};
+
+// A string literal starting at i (single, double, or interpolation-free
+// template quote). Returns its content span or null.
+const stringLiteralAt = (text: string, i: number): TextSpan | null => {
+  const q = text[i];
+  if (q !== '"' && q !== "'" && q !== "`") return null;
+  let j = i + 1;
+  while (j < text.length) {
+    if (text[j] === "\\") {
+      j += 2;
+      continue;
+    }
+    if (text[j] === q) {
+      const content = text.slice(i + 1, j);
+      if (q === "`" && content.includes("${")) return null;
+      return { start: i + 1, end: j };
+    }
+    if (text[j] === "\n") return null;
+    j += 1;
+  }
+  return null;
+};
+
+// String-literal spans in resource-reference positions inside script text:
+// loader-call arguments, static import/export module specifiers, and .src
+// assignments. All other code and content stays literal.
+const SCRIPT_CALL_RE = /\b(?:fetch|require|open|sendBeacon|importScripts)\s*\(|(?:^|[^\w$])import\s*\(|new\s+(?:URL|WebSocket|EventSource|Worker|SharedWorker)\s*\(|\.src\s*=\s*/g;
+const SCRIPT_MODULE_RE = /\bimport\b|\bexport\b/g;
+
+const scriptRefSpans = (text: string, base: number): TextSpan[] => {
+  const spans: TextSpan[] = [];
+  for (const m of text.matchAll(SCRIPT_CALL_RE)) {
+    const at = (m.index ?? 0) + m[0].length;
+    let k = at;
+    while (k < text.length && isHtmlSpace(text[k])) k += 1;
+    const literal = stringLiteralAt(text, k);
+    if (literal !== null) spans.push({ start: base + literal.start, end: base + literal.end });
+  }
+  for (const m of text.matchAll(SCRIPT_MODULE_RE)) {
+    const after = (m.index ?? 0) + m[0].length;
+    let k = after;
+    while (k < text.length && text[k] !== '"' && text[k] !== "'" && text[k] !== "`" && k - after < 1000) k += 1;
+    if (k - after >= 1000) continue;
+    const literal = stringLiteralAt(text, k);
+    if (literal !== null) spans.push({ start: base + literal.start, end: base + literal.end });
+  }
+  return spans;
+};
+
+const substitutableSpans = (html: string): TextSpan[] => {
+  const spans: TextSpan[] = [];
   for (const tag of eachTag(html)) {
-    if (!tag.closing) {
-      for (const attr of tagAttrs(html, tag)) {
-        if (URL_ATTRS.has(attr.name)) spans.push({ start: attr.start, end: attr.end });
-      }
-      if (tag.textEnd !== null) spans.push({ start: tag.end + 1, end: tag.textEnd === -1 ? html.length : tag.textEnd });
+    if (tag.closing) continue;
+    for (const attr of tagAttrs(html, tag)) {
+      if (URL_ATTRS.has(attr.name)) spans.push({ start: attr.start, end: attr.end });
+      else if (attr.name === "style") spans.push(...cssUrlSpans(html.slice(attr.start, attr.end), attr.start));
+    }
+    if (tag.textEnd !== null) {
+      const bodyStart = tag.end + 1;
+      const bodyEnd = tag.textEnd === -1 ? html.length : tag.textEnd;
+      const body = html.slice(bodyStart, bodyEnd);
+      spans.push(...(tag.name === "style" ? cssUrlSpans(body, bodyStart) : scriptRefSpans(body, bodyStart)));
     }
   }
-  return spans.sort((a, b) => a.start - b.start);
+  const ordered = spans.sort((a, b) => a.start - b.start);
+  const merged: TextSpan[] = [];
+  for (const span of ordered) {
+    const last = merged[merged.length - 1];
+    if (last !== undefined && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else merged.push({ ...span });
+  }
+  return merged;
 };
 
 const FORM_KEY_RE = /[?&]form=([^&]+)/;

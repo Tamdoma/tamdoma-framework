@@ -10,7 +10,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
@@ -6167,6 +6167,7 @@ test("join prep keeps wrangler.jsonc and hub fields byte-identical and records t
   expect(joinEvidence.candidate_sha).toBe(candidateSha);
   expect(joinEvidence.branch_head_read).toBe(false);
   expect(typeof joinEvidence.prep_at).toBe("string");
+  expect(joinEvidence.emitted_optional_routes).toEqual([]);
   expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
   expect(await readFile(fixture.projectConfigPath)).toEqual(configBefore);
   const hubCheck = JSON.parse(await readFile(path.join(fixture.logsDir, HUB_CHECK_FILE_NAME), "utf8")) as HubCheckResult;
@@ -6175,6 +6176,13 @@ test("join prep keeps wrangler.jsonc and hub fields byte-identical and records t
   expect(gate.pass).toBe(true);
   expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
 }, 300000);
+
+test("emittedOptionalRoutes intersects optional routes with the candidate capture", () => {
+  expect(emittedOptionalRoutes(["/offer-b/privacy"], ["/", "/offer-b", "/offer-b/privacy"])).toEqual(["/offer-b/privacy"]);
+  expect(emittedOptionalRoutes(["/offer-b/privacy"], ["/", "/offer-b"])).toEqual([]);
+  expect(emittedOptionalRoutes(["/offer-b/privacy/"], ["/offer-b/privacy"])).toEqual(["/offer-b/privacy/"]);
+  expect(emittedOptionalRoutes([], ["/offer-b/privacy"])).toEqual([]);
+});
 
 test("join prep reads the branch head as live commit when none is recorded", async () => {
   const fixture = await createFixture("join-prep-branch-head");
@@ -6482,11 +6490,13 @@ const readHandoff = async (handoffPath: string): Promise<Parameters<typeof runJo
 const runJoinPhases = async (
   fixture: Fixture,
   options: JoinFetchOptions,
+  emittedOptional: string[] = [],
 ): Promise<{ bringUp: JoinBringUpEvidence; goLive: JoinGoLiveEvidence }> => {
   const candidateSha = "b".repeat(40);
   await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
     candidate_sha: candidateSha,
     prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: emittedOptional,
   });
   installJoinFetch(options);
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
@@ -6545,6 +6555,40 @@ test("join phases fail when an optional route answers 500", async () => {
 
   const evidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8")) as JoinBringUpEvidence;
   expect(evidence.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(500);
+});
+
+test("join bring_up fails an emitted privacy page answering 404", async () => {
+  const fixture = await createFixture("join-emitted-privacy-404-bring-up");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+
+  await expect(runJoinPhases(fixture, { routeStatuses: { "/offer-b/privacy": 404 } }, ["/offer-b/privacy"]))
+    .rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const evidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8")) as JoinBringUpEvidence;
+  expect(evidence.route_statuses.find((status) => status.url === "https://www.example.test/offer-b/privacy")?.status).toBe(404);
+});
+
+test("join go-live fails an emitted privacy page answering 404 without advancing completed_at", async () => {
+  const fixture = await createFixture("join-emitted-privacy-404-go-live");
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await reserveJoinOffers(fixture);
+  const candidateSha = "b".repeat(40);
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+    emitted_optional_routes: ["/offer-b/privacy"],
+  });
+  installJoinFetch({ routeStatuses: { "/offer-b/privacy": 404 } });
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as Parameters<typeof runJoinGoLive>[1];
+
+  await expect(runJoinGoLive("f15-go-live", handoff, "offer-b", { config, hubCheck: passingHubCheck() }))
+    .rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
+
+  const after = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(after.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
 });
 
 test("create go-live with review-on records the review-off sha and the gate builds it", async () => {

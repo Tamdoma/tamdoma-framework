@@ -165,20 +165,43 @@ function checkExternalFontImports(projectPath) {
 // or Fontsource google entry needs a covering @font-face in dist whose src
 // resolves to a file in dist; provider-embed and link-path google entries need
 // a built HTML <link href> exactly equal to embed_url; system needs nothing.
+// font-delivery.json paths for every offer besides the checked one. Only
+// present notes are returned; an offer without fonts writes no note.
+function siblingOfferNotes(projectPath, offerSlug) {
+  const offersDir = path.join(projectPath, 'src', 'offers');
+  let entries;
+  try {
+    entries = fs.readdirSync(offersDir, { withFileTypes: true });
+  } catch (_) {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry.isDirectory() && entry.name !== offerSlug)
+    .map((entry) => 'src/offers/' + entry.name + '/font-delivery.json')
+    .filter((rel) => fs.existsSync(path.join(projectPath, rel)))
+    .sort();
+}
+
 function checkFontDeliveryEvidence(projectPath, options) {
   const offerSlug = options && options.offerSlug;
-  // A bound run validates against the merged inventories: the project-root note
-  // AND src/offers/<slug>/font-delivery.json. Fonts are concatenated, so the
-  // same family declared in both notes needs both declarations covered.
-  // Scoped path first so a missing scoped note is still named by its path.
+  // A bound run validates against the merged inventories: the project-root note,
+  // the current offer's note, and every other present offer note. Fonts are
+  // concatenated, so the same family declared in two notes needs both
+  // declarations covered. The scoped and root paths stay required; sibling
+  // offer notes are optional (an offer without fonts writes no note).
   const noteRelPaths = offerSlug
-    ? ['src/offers/' + offerSlug + '/font-delivery.json', 'font-delivery.json']
-    : ['font-delivery.json'];
+    ? [
+      { rel: 'src/offers/' + offerSlug + '/font-delivery.json', required: true },
+      { rel: 'font-delivery.json', required: true },
+      ...siblingOfferNotes(projectPath, offerSlug).map((rel) => ({ rel, required: false })),
+    ]
+    : [{ rel: 'font-delivery.json', required: true }];
 
   const fonts = [];
-  for (const noteRelPath of noteRelPaths) {
+  for (const { rel: noteRelPath, required } of noteRelPaths) {
     const notePath = path.join(projectPath, noteRelPath);
     if (!fs.existsSync(notePath)) {
+      if (!required) continue;
       return {
         ok: false,
         files: [],
