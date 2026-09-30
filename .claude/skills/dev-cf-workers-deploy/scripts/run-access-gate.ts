@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 
-import { readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
 import { load } from "js-yaml";
-import { closeGate, openGate, pathFreezePlan, proveGate, workerGatePlan } from "./libraries/access-gate";
+import { closeGate, openGate, pathFreezePlan, proveGate, workerGatePlan, writeGateRecord } from "./libraries/access-gate";
 import type { GatePlan, GateRecord } from "./libraries/access-gate";
 import { createCfRestClient, type CfRestClient } from "./libraries/cf-rest";
 import type { DeployAccountsRegistry, ProjectDeployConfig } from "./libraries/contracts";
@@ -82,7 +82,7 @@ export const runCheck = async (options: CheckOptions, deps?: RunDeps): Promise<R
       : pathFreezePlan(config.worker.canonical_host, options.allow, options.bypass, adminEmail, config);
   const { record, credentials } = await openGate(client, plan, recordPath);
   await proveGate(record, credentials, { fetch: deps?.fetch ?? globalThis.fetch });
-  await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
+  await writeGateRecord(record, recordPath);
   await closeGate(client, record, recordPath);
   return { recordPath, record };
 };

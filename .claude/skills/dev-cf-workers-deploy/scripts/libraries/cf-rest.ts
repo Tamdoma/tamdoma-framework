@@ -65,7 +65,7 @@ export type AccessInlinePolicy =
   | { name: string; decision: "bypass"; include: [{ everyone: {} }] };
 export type AccessAppInput = { name: string; type: "self_hosted"; destinations: AccessDestination[]; policies: AccessInlinePolicy[]; session_duration: string };
 export type AccessServiceTokenCreated = { id: string; client_id: string; client_secret: string };
-export type AccessAppReadback = { id: string; destinations: AccessDestination[]; policies: Array<{ decision: string }> };
+export type AccessAppReadback = { id: string; destinations: AccessDestination[]; policies: AccessInlinePolicy[] };
 
 type WorkerSettingsResponse = {
   bindings?: Array<{ type: string; name: string; text?: string }>;
@@ -299,25 +299,11 @@ export const createCfRestClient = (
     },
 
     async listAccessApps(): Promise<Array<{ id: string }>> {
-      const response = await request<Array<{ id: string }>>(
-        accountBase,
-        "/access/apps",
-        { method: "GET" },
-        "validation/emdash-preflight",
-        [],
-      );
-      return response.result;
+      return listPaginated<{ id: string }>("/access/apps", "validation/emdash-preflight", []);
     },
 
     async listAccessServiceTokens(): Promise<Array<{ id: string }>> {
-      const response = await request<Array<{ id: string }>>(
-        accountBase,
-        "/access/service_tokens",
-        { method: "GET" },
-        "validation/emdash-preflight",
-        [],
-      );
-      return response.result;
+      return listPaginated<{ id: string }>("/access/service_tokens", "validation/emdash-preflight", []);
     },
 
     async createAccessServiceToken(name: string, duration: string): Promise<AccessServiceTokenCreated> {

@@ -1,7 +1,8 @@
 import { inspect } from "node:util";
-import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { registerSecret } from "../../../_shared/libraries/secret-env";
+import { writeJsonAtomic } from "../../../_shared/libraries/atomic-write";
 import type { AccessAppInput, AccessAppReadback, AccessDestination, AccessInlinePolicy, CfRestClient } from "./cf-rest";
 import type { ProjectDeployConfig } from "./contracts";
 import { DeployHalt, halt } from "./halt-codes";
@@ -38,6 +39,11 @@ export type ProveDeps = {
   fetch: typeof globalThis.fetch;
   sleep: (milliseconds: number) => Promise<void>;
 };
+
+const recordSchema = JSON.parse(
+  readFileSync(new URL("../../data/access-gate-record.schema.json", import.meta.url), "utf8"),
+) as Record<string, unknown>;
+delete recordSchema.$id;
 
 const PHASE = "access-gate";
 const SESSION_DURATION = "24h";
@@ -122,28 +128,49 @@ const planAppInputs = (plan: GatePlan, tokenId: string): AccessAppInput[] => {
 };
 
 const destinationMatches = (expected: AccessDestination, actual: AccessDestination): boolean =>
-  JSON.stringify(actual) === JSON.stringify(expected);
+  actual.type === expected.type &&
+  (expected.type === "worker"
+    ? (actual as { worker_id?: string }).worker_id === expected.worker_id
+    : (actual as { uri?: string }).uri === expected.uri);
+
+type IncludeEntry = { email?: { email: string }; service_token?: { token_id: string }; everyone?: Record<string, never> };
+
+// Only the known include fields count; extra API fields (policy ids, timestamps) never false-halt.
+const includeKey = (entry: IncludeEntry): string =>
+  entry.email !== undefined
+    ? `email:${entry.email.email}`
+    : entry.service_token !== undefined
+      ? `service_token:${entry.service_token.token_id}`
+      : entry.everyone !== undefined
+        ? "everyone"
+        : `unknown:${JSON.stringify(entry)}`;
+
+const policyKeys = (policies: AccessInlinePolicy[]): string[] =>
+  policies.map((policy) => `${policy.decision}[${policy.include.map((entry) => includeKey(entry)).join(",")}]`);
+
+const sameMultiset = (left: string[], right: string[]): boolean =>
+  left.length === right.length && left.every((value) => right.includes(value));
 
 const verifyReadback = (input: AccessAppInput, readback: AccessAppReadback): void => {
   const destinationsOk =
     input.destinations.length === readback.destinations.length &&
     input.destinations.every((destination, index) => destinationMatches(destination, readback.destinations[index]));
-  const decisionsOk =
-    input.policies.length === readback.policies.length &&
-    input.policies.every((policy) => readback.policies.some((readbackPolicy) => readbackPolicy.decision === policy.decision));
-  if (!destinationsOk || !decisionsOk) {
+  const policiesOk = sameMultiset(policyKeys(input.policies), policyKeys(readback.policies));
+  if (!destinationsOk || !policiesOk) {
     halt("ACCESS_READBACK_MISMATCH", "access app read-back does not match the created input", PHASE, {
       app_id: readback.id,
       expected_destinations: JSON.stringify(input.destinations),
       actual_destinations: JSON.stringify(readback.destinations),
-      expected_decisions: input.policies.map((policy) => policy.decision).join(","),
-      actual_decisions: readback.policies.map((policy) => policy.decision).join(","),
+      expected_policies: policyKeys(input.policies).join("|"),
+      actual_policies: policyKeys(readback.policies).join("|"),
     });
   }
 };
 
-const writeRecord = async (record: GateRecord, recordPath: string): Promise<void> => {
-  await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
+// Single atomic writer for every access-gate.json write; the rename keeps the last complete
+// record recoverable when a rewrite fails mid-flight.
+export const writeGateRecord = async (record: GateRecord, recordPath: string): Promise<void> => {
+  await writeJsonAtomic(recordPath, record, recordSchema);
 };
 
 export const openGate = async (
@@ -168,11 +195,11 @@ export const openGate = async (
     proofs: { prove: null, close: null },
     closed_at: null,
   };
-  await writeRecord(record, recordPath);
+  await writeGateRecord(record, recordPath);
   for (const input of planAppInputs(plan, token.id)) {
     const created = await client.createAccessApp(input);
     record.app_ids.push(created.id);
-    await writeRecord(record, recordPath);
+    await writeGateRecord(record, recordPath);
     verifyReadback(input, await client.getAccessApp(created.id));
   }
   return { record, credentials: redactableCredentials(token.client_id, token.client_secret) };
@@ -303,6 +330,6 @@ export const closeGate = async (client: CfRestClient, record: GateRecord, record
   const closure: GateClosure = { app_ids_absent: appIdsAbsent, token_absent: tokenAbsent, closed_at: new Date().toISOString() };
   record.proofs.close = closure;
   record.closed_at = closure.closed_at;
-  await writeRecord(record, recordPath);
+  await writeGateRecord(record, recordPath);
   return closure;
 };

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { inspect } from "node:util";
 import { dump } from "js-yaml";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -19,12 +19,26 @@ import {
 } from "../scripts/libraries/access-gate";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { runCheck, runClose } from "../scripts/run-access-gate";
-import type { AccessAppInput, AccessInlinePolicy, CfRestClient } from "../scripts/libraries/cf-rest";
-import type { ProjectDeployConfig } from "../scripts/libraries/contracts";
+import { createCfRestClient, type AccessAppInput, type AccessInlinePolicy, type CfRestClient } from "../scripts/libraries/cf-rest";
+import type { ProjectDeployConfig, ResolvedCloudflareAccount } from "../scripts/libraries/contracts";
+import { validateWithSchema } from "../scripts/libraries/json-schema";
 
 const originalFetch = globalThis.fetch;
 type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
+
+const SKILL_DIR = path.join(".claude", "skills", "dev-cf-workers-deploy");
+const REST_ACCOUNT: ResolvedCloudflareAccount = {
+  label: "primary",
+  cf_account_id_env: "CF_ACCOUNT_ID",
+  cf_api_token_env: "CF_API_TOKEN",
+  github_owner: "tamdoma",
+  github_provider_account_id: "123456",
+  workers_dev_subdomain: "tamdoma",
+  resolved_account_id: "acct-1",
+  resolved_api_token: "token-1",
+  resolved_build_token_uuid: "build-token-1",
+};
 
 const ADMIN_EMAIL = "admin@tamdoma.test";
 const FAKE_CLIENT_ID = "fake-client-id-00112233";
@@ -135,7 +149,7 @@ const gateClient = (
     return {
       id,
       destinations: created.input.destinations,
-      policies: created.input.policies.map((policy) => ({ decision: policy.decision })),
+      policies: created.input.policies,
     };
   },
   deleteAccessApp: async (id) => {
@@ -355,11 +369,25 @@ test("openGate proceeds when the existing record is closed", async () => {
 test("openGate halts ACCESS_READBACK_MISMATCH when a read-back differs", async () => {
   const calls = gateCalls();
   const client = gateClient(calls, {
-    getAccessApp: async (id) => ({ id, destinations: [{ type: "public", uri: "other.test" }], policies: [{ decision: "allow" }] }),
+    getAccessApp: async (id) => ({ id, destinations: [{ type: "public", uri: "other.test" }], policies: [bypassPolicy] }),
   });
   const recordFile = await recordPath();
   const error = await captureHalt(() => openGate(client, WORKER_PLAN, recordFile));
   expect(error.code).toBe("ACCESS_READBACK_MISMATCH");
+});
+
+test("openGate accepts a read-back destination with reordered keys and extra API fields", async () => {
+  const calls = gateCalls();
+  const client = gateClient(calls, {
+    getAccessApp: async (id) => ({
+      id,
+      destinations: [JSON.parse('{"worker_id":"worker-tag-1","type":"worker","status":"active"}')],
+      policies: [allowPolicy(ADMIN_EMAIL), tokenPolicy("token-1")],
+    }),
+  });
+  const recordFile = await recordPath();
+  const { record } = await openGate(client, WORKER_PLAN, recordFile);
+  expect(record.app_ids).toEqual(["app-1"]);
 });
 
 test("proveGate worker plan records the four N4 probes with manual redirects", async () => {
@@ -655,3 +683,152 @@ test("runCheck halts on an empty --admin-email-env value before any fetch call",
   expect(calls).toHaveLength(0);
 });
 
+
+type CfFetchCall = { method: string; url: string; body: string | null };
+
+const installCfFetchStub = (
+  calls: CfFetchCall[],
+  handler: (call: CfFetchCall) => unknown,
+): void => {
+  const implementation = async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+    const call: CfFetchCall = {
+      method: init?.method ?? "GET",
+      url: typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      body: init?.body === undefined ? null : String(init.body),
+    };
+    calls.push(call);
+    return new Response(JSON.stringify({ success: true, result: handler(call), errors: [] }), { status: 200 });
+  };
+  globalThis.fetch = Object.assign(implementation, { preconnect: originalFetch.preconnect });
+};
+
+const appEcho = (
+  mutate?: (result: { id: string; destinations: AccessAppInput["destinations"]; policies: unknown }) => void,
+): ((call: CfFetchCall) => unknown) => {
+  const inputs: AccessAppInput[] = [];
+  return (call) => {
+    if (call.method === "POST" && call.url.endsWith("/access/service_tokens")) {
+      return { id: "token-1", client_id: FAKE_CLIENT_ID, client_secret: FAKE_CLIENT_SECRET };
+    }
+    if (call.method === "POST" && call.url.endsWith("/access/apps")) {
+      inputs.push(JSON.parse(call.body ?? "{}") as AccessAppInput);
+      return { id: `app-${inputs.length}` };
+    }
+    if (call.method === "GET" && call.url.includes("/access/apps/")) {
+      const id = call.url.slice(call.url.lastIndexOf("/") + 1);
+      const input = inputs[Number(id.slice(4)) - 1];
+      const result: { id: string; destinations: AccessAppInput["destinations"]; policies: unknown } = {
+        id,
+        destinations: input.destinations,
+        policies: input.policies,
+      };
+      if (mutate !== undefined) mutate(result);
+      return result;
+    }
+    throw new Error(`unexpected ${call.method} ${call.url}`);
+  };
+};
+
+test("openGate accepts a read-back echo of the full authorization rules plus API metadata", async () => {
+  const calls: CfFetchCall[] = [];
+  installCfFetchStub(calls, appEcho((result) => {
+    result.policies = (result.policies as AccessInlinePolicy[]).map((policy) => ({ ...policy, id: "policy-meta", created_at: "2026-09-30T00:00:00Z" }));
+  }));
+  const client = createCfRestClient(REST_ACCOUNT, false);
+  const { record } = await openGate(client, WORKER_PLAN, await recordPath());
+  expect(record.app_ids).toEqual(["app-1"]);
+});
+
+test("openGate halts ACCESS_READBACK_MISMATCH when the echo allows a different email", async () => {
+  const calls: CfFetchCall[] = [];
+  installCfFetchStub(calls, appEcho((result) => {
+    const policies = result.policies as Array<{ decision: string; include: Array<{ email?: { email: string } }> }>;
+    const allow = policies.find((policy) => policy.decision === "allow");
+    if (allow !== undefined && allow.include[0].email !== undefined) allow.include[0].email.email = "intruder@tamdoma.test";
+  }));
+  const client = createCfRestClient(REST_ACCOUNT, false);
+  const recordFile = await recordPath();
+  const error = await captureHalt(() => openGate(client, WORKER_PLAN, recordFile));
+  expect(error.code).toBe("ACCESS_READBACK_MISMATCH");
+});
+
+test("openGate halts ACCESS_READBACK_MISMATCH when the echo references a different token id", async () => {
+  const calls: CfFetchCall[] = [];
+  installCfFetchStub(calls, appEcho((result) => {
+    const policies = result.policies as Array<{ decision: string; include: Array<{ service_token?: { token_id: string } }> }>;
+    const tokenRule = policies.find((policy) => policy.decision === "non_identity");
+    if (tokenRule !== undefined && tokenRule.include[0].service_token !== undefined) tokenRule.include[0].service_token.token_id = "token-impostor";
+  }));
+  const client = createCfRestClient(REST_ACCOUNT, false);
+  const recordFile = await recordPath();
+  const error = await captureHalt(() => openGate(client, WORKER_PLAN, recordFile));
+  expect(error.code).toBe("ACCESS_READBACK_MISMATCH");
+});
+
+test("closeGate halts ACCESS_DELETE_UNPROVEN when recorded ids surface on a later list page", async () => {
+  const pageOne = (prefix: string): Array<{ id: string }> =>
+    Array.from({ length: 100 }, (_, index) => ({ id: `${prefix}-filler-${index}` }));
+  const calls: CfFetchCall[] = [];
+  installCfFetchStub(calls, (call) => {
+    const url = new URL(call.url);
+    const page = Number(url.searchParams.get("page") ?? "1");
+    if (call.method === "DELETE") return {};
+    if (url.pathname.endsWith("/access/apps")) return page === 1 ? pageOne("app") : [{ id: "app-2" }];
+    if (url.pathname.endsWith("/access/service_tokens")) return page === 1 ? pageOne("token") : [{ id: "token-1" }];
+    throw new Error(`unexpected ${call.method} ${call.url}`);
+  });
+  const client = createCfRestClient(REST_ACCOUNT, false);
+  const recordFile = await recordPath();
+  const error = await captureHalt(() => closeGate(client, openRecord(WORKER_PLAN), recordFile));
+  expect(error.code).toBe("ACCESS_DELETE_UNPROVEN");
+  expect(calls.filter((call) => call.url.includes("/access/apps?"))).toHaveLength(2);
+  expect(calls.filter((call) => call.url.includes("/access/service_tokens?"))).toHaveLength(2);
+});
+
+test("a failed second app create leaves the token id and first app id in the record file", async () => {
+  const calls = gateCalls();
+  let appIndex = 0;
+  const client = gateClient(calls, {
+    createAccessApp: async (input) => {
+      calls.appInputs.push(input);
+      appIndex += 1;
+      if (appIndex === 2) throw new DeployHalt("ACCESS_CREATE_FAILED", "simulated second app create failure", "access-gate");
+      const created = { id: `app-${appIndex}`, input };
+      calls.createdApps.push(created);
+      return { id: created.id };
+    },
+  });
+  const recordFile = await recordPath();
+  const error = await captureHalt(() => openGate(client, PATHS_PLAN, recordFile));
+  expect(error.code).toBe("ACCESS_CREATE_FAILED");
+  const written = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
+  expect(written.token_id).toBe("token-1");
+  expect(written.app_ids).toEqual(["app-1"]);
+  expect(written.closed_at).toBeNull();
+});
+
+test("a failed record rewrite preserves the last complete record", async () => {
+  const calls = gateCalls();
+  const client = gateClient(calls);
+  const dir = await mkdtemp(path.join(tmpdir(), "access-gate-atomic-"));
+  const recordFile = path.join(dir, "access-gate.json");
+  const { record } = await openGate(client, WORKER_PLAN, recordFile);
+  try {
+    await chmod(dir, 0o500);
+    await expect(closeGate(client, record, recordFile)).rejects.toThrow();
+  } finally {
+    await chmod(dir, 0o700);
+  }
+  const preserved = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
+  expect(preserved.token_id).toBe("token-1");
+  expect(preserved.app_ids).toEqual(["app-1"]);
+  expect(preserved.closed_at).toBeNull();
+  expect(preserved.proofs).toEqual({ prove: null, close: null });
+});
+
+test("the committed live paths-check fixture validates against the record schema", async () => {
+  const schema = JSON.parse(await readFile(path.join(SKILL_DIR, "data", "access-gate-record.schema.json"), "utf8")) as Record<string, unknown>;
+  delete schema.$id;
+  const fixture = JSON.parse(await readFile(path.join(SKILL_DIR, "test", "fixtures", "access-gate", "paths-check-record.json"), "utf8")) as unknown;
+  expect(validateWithSchema(schema, fixture)).toBe(true);
+});

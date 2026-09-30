@@ -18,9 +18,9 @@ import {
   type EmdashDrillInput,
   type EmdashWranglerInput,
 } from "../scripts/libraries/emdash-profile";
-import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
+import { createCfRestClient, type AccessAppInput, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { createWranglerRunner } from "../scripts/libraries/wrangler-runner";
-import { DeployHalt } from "../scripts/libraries/halt-codes";
+import { DeployHalt, type HaltCode } from "../scripts/libraries/halt-codes";
 import type {
   DeployAccountsRegistry,
   ProjectDeployConfig,
@@ -804,8 +804,8 @@ test("cf-rest account read methods hit their exact paths and map results", async
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database?per_page=100&page=1" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces?per_page=100&page=1" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps?per_page=100&page=1" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens?per_page=100&page=1" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions?per_page=100&page=1" },
   ]);
 });
@@ -826,6 +826,16 @@ test("cf-rest paginated lists return a target on a later page", async () => {
       call: (client) => client.listKvNamespaces() as Promise<Array<Record<string, unknown>>>,
       base: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces",
       target: { id: "kv-page-two", title: "emdash-fixture-emdash-session" },
+    },
+    {
+      call: (client) => client.listAccessApps() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps",
+      target: { id: "app-page-two" },
+    },
+    {
+      call: (client) => client.listAccessServiceTokens() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens",
+      target: { id: "token-page-two" },
     },
     {
       call: (client) => client.accountSubscriptions() as Promise<Array<Record<string, unknown>>>,
@@ -886,6 +896,112 @@ test("cf-rest paginated lists return a target past the fiftieth page", async () 
     expect(calls).toHaveLength(51);
     expect(result).toHaveLength(5001);
     expect(result[result.length - 1]).toEqual(entry.target);
+  }
+});
+
+const ACCESS_APP_INPUT: AccessAppInput = {
+  name: "emdash-gate-app",
+  type: "self_hosted",
+  destinations: [{ type: "worker", worker_id: "worker-tag-1" }],
+  policies: [
+    { name: "gate-admin", decision: "allow", include: [{ email: { email: "admin@tamdoma.test" } }] },
+    { name: "gate-service-token", decision: "non_identity", include: [{ service_token: { token_id: "token-1" } }] },
+  ],
+  session_duration: "24h",
+};
+
+const installFailureStub = (calls: FetchCall[], status: number): void => {
+  const implementation = async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+    calls.push({
+      method: init?.method ?? "GET",
+      url: typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      body: init?.body === undefined ? null : String(init.body),
+    });
+    return new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 12130, message: "access denied" }] }), { status });
+  };
+  globalThis.fetch = Object.assign(implementation, { preconnect: originalFetch.preconnect });
+};
+
+test("cf-rest createAccessServiceToken POSTs name and duration and maps the created credentials", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({ id: "token-1", client_id: "cid-1", client_secret: "csec-1" }));
+  const created = await restClient().createAccessServiceToken("emdash-gate-test", "24h");
+  expect(created).toEqual({ id: "token-1", client_id: "cid-1", client_secret: "csec-1" });
+  expect(calls).toEqual([{
+    method: "POST",
+    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens",
+    body: JSON.stringify({ name: "emdash-gate-test", duration: "24h" }),
+  }]);
+});
+
+test("cf-rest createAccessApp POSTs the input and maps the created id", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({ id: "app-9" }));
+  const created = await restClient().createAccessApp(ACCESS_APP_INPUT);
+  expect(created).toEqual({ id: "app-9" });
+  expect(calls).toEqual([{
+    method: "POST",
+    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps",
+    body: JSON.stringify(ACCESS_APP_INPUT),
+  }]);
+});
+
+test("cf-rest getAccessApp GETs the encoded app path and maps destinations plus policies", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({
+    id: "app/odd",
+    destinations: [{ type: "worker", worker_id: "worker-tag-1" }],
+    policies: [{ name: "gate-admin", decision: "allow", include: [{ email: { email: "admin@tamdoma.test" } }] }],
+  }));
+  const readback = await restClient().getAccessApp("app/odd");
+  expect(readback).toEqual({
+    id: "app/odd",
+    destinations: [{ type: "worker", worker_id: "worker-tag-1" }],
+    policies: [{ name: "gate-admin", decision: "allow", include: [{ email: { email: "admin@tamdoma.test" } }] }],
+  });
+  expect(calls).toEqual([{
+    method: "GET",
+    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps/app%2Fodd",
+    body: null,
+  }]);
+});
+
+test("cf-rest deleteAccessApp DELETEs the encoded app path", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({}));
+  await restClient().deleteAccessApp("app/odd");
+  expect(calls).toEqual([{
+    method: "DELETE",
+    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps/app%2Fodd",
+    body: null,
+  }]);
+});
+
+test("cf-rest deleteAccessServiceToken DELETEs the encoded token path", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({}));
+  await restClient().deleteAccessServiceToken("tok/odd");
+  expect(calls).toEqual([{
+    method: "DELETE",
+    url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens/tok%2Fodd",
+    body: null,
+  }]);
+});
+
+test("cf-rest Access methods map API failures to their gate halt codes", async () => {
+  const createCases: Array<{ run: (client: CfRestClient) => Promise<unknown>; code: HaltCode }> = [
+    { run: (client) => client.createAccessServiceToken("emdash-gate-test", "24h"), code: "ACCESS_CREATE_FAILED" },
+    { run: (client) => client.createAccessApp(ACCESS_APP_INPUT), code: "ACCESS_CREATE_FAILED" },
+    { run: (client) => client.getAccessApp("app-1"), code: "ACCESS_CREATE_FAILED" },
+    { run: (client) => client.deleteAccessApp("app-1"), code: "ACCESS_DELETE_UNPROVEN" },
+    { run: (client) => client.deleteAccessServiceToken("token-1"), code: "ACCESS_DELETE_UNPROVEN" },
+  ];
+  for (const entry of createCases) {
+    const calls: FetchCall[] = [];
+    installFailureStub(calls, 400);
+    const error = await captureHalt(() => entry.run(restClient()));
+    expect(error.code).toBe(entry.code);
+    expect(calls).toHaveLength(1);
   }
 });
 
