@@ -1,0 +1,39 @@
+/**
+ * EmDash middleware (src/middleware.ts in the project).
+ *
+ * Two jobs, both response-side:
+ * 1. Merge the security headers from src/emdash/security-headers.json (the
+ *    same map the static pipeline writes to _headers) into every response
+ *    that does not already carry them. Responses that set their own values
+ *    — EmDash admin CSP and baseline headers — are left unchanged.
+ * 2. Media files and resized images get Cache-Control: public,
+ *    max-age=3600 (no stale-while-revalidate) when the response
+ *    Content-Type starts with image/ and the path is under
+ *    /_emdash/api/media/file/ or /_image.
+ */
+
+import { defineMiddleware } from "astro:middleware";
+
+import securityHeaders from "./emdash/security-headers.json";
+
+const MEDIA_PATH_PREFIXES = ["/_emdash/api/media/file/", "/_image"] as const;
+const MEDIA_CACHE_CONTROL = "public, max-age=3600";
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await next();
+
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    if (!response.headers.has(name)) {
+      response.headers.set(name, value);
+    }
+  }
+
+  const path = context.url.pathname;
+  const contentType = response.headers.get("Content-Type") ?? "";
+  const isMedia = MEDIA_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
+  if (isMedia && contentType.startsWith("image/")) {
+    response.headers.set("Cache-Control", MEDIA_CACHE_CONTROL);
+  }
+
+  return response;
+});

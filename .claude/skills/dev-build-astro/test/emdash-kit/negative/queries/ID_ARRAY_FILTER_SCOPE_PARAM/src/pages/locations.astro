@@ -1,0 +1,12 @@
+---
+const ids = ["a", "b"];
+function unrelated(ids: string) {
+  return ids.length;
+}
+const result = await getEmDashCollection("locations", {
+  limit: 200,
+  where: { id: ids },
+});
+Astro.cache.set(result.cacheHint);
+---
+<ul></ul>

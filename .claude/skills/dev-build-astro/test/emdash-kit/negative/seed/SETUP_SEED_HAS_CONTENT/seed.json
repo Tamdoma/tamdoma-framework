@@ -1,0 +1,14 @@
+{
+  "version": "1",
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "supports": ["seo"],
+      "fields": [{ "slug": "title", "label": "Title", "type": "string" }]
+    }
+  ],
+  "content": {
+    "pages": [{ "slug": "home", "fields": { "title": "Home" } }]
+  }
+}

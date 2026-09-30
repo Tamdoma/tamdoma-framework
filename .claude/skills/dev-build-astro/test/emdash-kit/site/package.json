@@ -1,0 +1,32 @@
+{
+  "name": "emdash-fixture-site",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "emdash": {
+    "seed": "seed/seed.json"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "7.3.3",
+    "@astrojs/svelte": "9.0.1",
+    "svelte": "5.57.0",
+    "emdash": "1.0.1",
+    "@emdash-cms/cloudflare": "1.0.1",
+    "@astrojs/cloudflare": "14.3.3",
+    "@astrojs/react": "7.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "marked": "17.0.6"
+  },
+  "devDependencies": {
+    "wrangler": "4.143.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

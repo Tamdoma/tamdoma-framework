@@ -1,0 +1,33 @@
+---
+/**
+ * Fixture hero renderer (block-map fields: eyebrow, heading, subheadline,
+ * body, cta_text/cta_href, media_path). blockToSectionProps and
+ * heroFromEntry fold *_alt siblings and translate output keys to
+ * camelCase, so this component takes camelCase-only props: the media
+ * value arrives as mediaPath carrying the folded alt.
+ */
+import type { ImageValue } from "emdash";
+import EmDashImage from '../EmDashImage.astro';
+
+export interface Props {
+  eyebrow?: string;
+  heading?: string;
+  subheadline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+  mediaPath?: ImageValue & { alt?: string };
+}
+
+const { eyebrow, heading, subheadline, body, ctaText, ctaHref, mediaPath } = Astro.props;
+const alt = typeof mediaPath?.alt === "string" ? mediaPath.alt : "";
+---
+
+<section class="hero">
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  {heading && <h1>{heading}</h1>}
+  {subheadline && <p class="subheadline">{subheadline}</p>}
+  {body && <p class="hero-body">{body}</p>}
+  {ctaText && ctaHref && <a class="hero-cta" href={ctaHref}>{ctaText}</a>}
+  {mediaPath && <EmDashImage image={mediaPath} alt={alt} sizes="100vw" priority />}
+</section>

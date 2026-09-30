@@ -1,0 +1,15 @@
+---
+const { values, cacheHint } = await loadSiteSettings(["title", "tagline"]);
+const home = await getEmDashEntry("home");
+const menu = await getMenuWithCacheHint("main");
+const posts = await getEmDashCollection("news", { limit: 10 });
+const ids = ["a", "b"];
+const one = await getEmDashCollection("news", { limit: 1, where: { id: ids[0] } });
+Astro.cache.set({ tags: cacheHint.tags });
+---
+<main>
+  <h1>{values.title}</h1>
+  <nav>{menu.items.length}</nav>
+  <ul>{posts.map((post) => <li>{post.title}</li>)}</ul>
+  <p>{home.title}</p>
+</main>

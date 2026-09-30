@@ -1,0 +1,354 @@
+import { expect, test } from "bun:test";
+import { SECTION_SHAPE_BY_ROLE } from "../../../_shared/schemas/section-shape-contract";
+import { buildBlockMap } from "../../scripts/generate-emdash-block-map";
+import {
+  blockToSectionProps,
+  heroFromEntry,
+  menuToNavigation,
+  siteEntryToChrome,
+  type EmdashMenu,
+  type NavPanels,
+} from "../../kit/emdash/adapters";
+
+const MENU: EmdashMenu = {
+  id: "menu-1",
+  name: "primary",
+  label: "Primary",
+  locale: "en",
+  translationGroup: null,
+  items: [
+    { id: "m1", label: "Home", url: "/", children: [] },
+    {
+      id: "m2",
+      label: "Services",
+      url: "/services/",
+      children: [
+        {
+          id: "m2a",
+          label: "Residential",
+          url: "/services/residential/",
+          children: [
+            { id: "m2a1", label: "Plumbing", url: "/services/plumbing/", children: [] },
+          ],
+        },
+      ],
+    },
+    { id: "m3", label: "Areas", url: "/areas/", children: [] },
+    { id: "m4", label: "Contact", url: "/contact/", children: [] },
+  ],
+};
+
+test("menuToNavigation rebuilds the navigation.json spec", () => {
+  const panels: NavPanels = {
+    m2: { type: "dropdown" },
+    m3: { type: "mega-menu" },
+    m4: { type: "cta" },
+  };
+  expect(menuToNavigation(MENU, panels)).toEqual({
+    desktop: {
+      items: [
+        { type: "link", label: "Home", href: "/" },
+        {
+          type: "dropdown",
+          label: "Services",
+          href: "/services/",
+          groups: [
+            {
+              header: "Residential",
+              headerClickable: true,
+              headerHref: "/services/residential/",
+              items: [{ label: "Plumbing", href: "/services/plumbing/" }],
+            },
+          ],
+        },
+        {
+          type: "mega-menu",
+          label: "Areas",
+          href: "/areas/",
+          categories: [],
+        },
+        { type: "cta", label: "Contact", href: "/contact/" },
+      ],
+    },
+  });
+});
+
+test("an item with children but no panel record becomes a dropdown of one group", () => {
+  const menu: EmdashMenu = { ...MENU, items: [MENU.items[1]!] };
+  const nav = menuToNavigation(menu, {});
+  expect(nav.desktop.items[0]).toEqual({
+    type: "dropdown",
+    label: "Services",
+    href: "/services/",
+    groups: [
+      {
+        header: "Residential",
+        headerClickable: true,
+        headerHref: "/services/residential/",
+        items: [{ label: "Plumbing", href: "/services/plumbing/" }],
+      },
+    ],
+  });
+});
+
+test("siteEntryToChrome returns exactly the four chrome keys", () => {
+  const entry = {
+    id: "site",
+    data: {
+      id: "site",
+      status: "published",
+      header: { logo: { src: "/images/brand/logo.svg", alt: "Fixture" }, items: [], cta: { text: "Call", href: "/contact" } },
+      footer: { columns: [], contact: { phone: "555" } },
+      logo: { src: "/images/brand/logo.svg", alt: "Fixture" },
+      contact: { phone: "555", email: "a@b.c", address: "1 St", hours: "9-5" },
+    },
+  };
+  expect(siteEntryToChrome(entry)).toEqual({
+    header: { logo: { src: "/images/brand/logo.svg", alt: "Fixture" }, items: [], cta: { text: "Call", href: "/contact" } },
+    footer: { columns: [], contact: { phone: "555" } },
+    logo: { src: "/images/brand/logo.svg", alt: "Fixture" },
+    contact: { phone: "555", email: "a@b.c", address: "1 St", hours: "9-5" },
+  });
+});
+
+test("blockToSectionProps folds <field>_alt into the image alt and emits camelCase props", () => {
+  const block = {
+    _type: "pages_client_gallery",
+    heading: "Work",
+    media_path: { provider: "cloudflare-images", id: "med_1", width: 800, height: 600 },
+    media_path_alt: "Kitchen remodel",
+    disclaimer: "Samples only",
+  };
+  expect(blockToSectionProps(block)).toEqual({
+    heading: "Work",
+    mediaPath: {
+      provider: "cloudflare-images",
+      id: "med_1",
+      width: 800,
+      height: 600,
+      alt: "Kitchen remodel",
+    },
+    disclaimer: "Samples only",
+  });
+});
+
+test("blockToSectionProps translates a bare string image value under its camelCase key", () => {
+  const block = { _type: "cta", headline: "Hi", media_path: "/x.png", media_path_alt: "X" };
+  expect(blockToSectionProps(block)).toEqual({
+    headline: "Hi",
+    mediaPath: { alt: "X", src: "/x.png" },
+  });
+});
+
+test("heroFromEntry reads the fixed hero fields under their snake_case field slugs", () => {
+  const entry = {
+    id: "home",
+    data: {
+      id: "ulid-home",
+      status: "published",
+      eyebrow: "Welcome",
+      heading: "Fixture Site",
+      subheadline: "Sub",
+      body: "Body copy",
+      cta_text: "Call us",
+      cta_href: "/contact",
+      media_path: { id: "med_9" },
+      media_path_alt: "Storefront",
+      blocks: [{ _type: "x" }],
+    },
+  };
+  expect(heroFromEntry(entry)).toEqual({
+    eyebrow: "Welcome",
+    heading: "Fixture Site",
+    subheadline: "Sub",
+    body: "Body copy",
+    ctaText: "Call us",
+    ctaHref: "/contact",
+    mediaPath: { id: "med_9", alt: "Storefront" },
+  });
+});
+
+test("heroFromEntry accepts camelCase hero fields and folds the matching _alt sibling", () => {
+  const entry = {
+    id: "home",
+    data: {
+      ctaText: "Call us",
+      ctaHref: "/contact",
+      heroImage: { id: "med_9" },
+      heroImage_alt: "Storefront",
+    },
+  };
+  expect(heroFromEntry(entry)).toEqual({
+    ctaText: "Call us",
+    ctaHref: "/contact",
+    heroImage: { id: "med_9", alt: "Storefront" },
+  });
+});
+
+test("blockToSectionProps folds _alt inside repeater rows and camelizes row keys", () => {
+  const block = {
+    _type: "client_gallery",
+    images: [
+      {
+        slot: "logo",
+        media_path: { provider: "cloudflare-images", id: "med_1", width: 800, height: 600 },
+        media_path_alt: "Kitchen remodel",
+      },
+      { slot: "card", media_path: "/b.png", media_path_alt: "B" },
+    ],
+  };
+  expect(blockToSectionProps(block)).toEqual({
+    images: [
+      {
+        slot: "logo",
+        mediaPath: {
+          provider: "cloudflare-images",
+          id: "med_1",
+          width: 800,
+          height: 600,
+          alt: "Kitchen remodel",
+        },
+      },
+      { slot: "card", mediaPath: { src: "/b.png", alt: "B" } },
+    ],
+  });
+});
+
+test("blockToSectionProps passes a null value through even when its _alt sibling exists", () => {
+  const block = { _type: "client_gallery", media_path: null, media_path_alt: "stale" };
+  expect(blockToSectionProps(block)).toEqual({ mediaPath: null });
+});
+
+test("blockToSectionProps passes non-object repeater items through as-is", () => {
+  const block = { _type: "tags_block", tags: ["a", "b"], items: [{ question: "Q" }, "loose"] };
+  expect(blockToSectionProps(block)).toEqual({ tags: ["a", "b"], items: [{ question: "Q" }, "loose"] });
+});
+
+test("round trip: contract -> generated map -> seed-shaped stored values -> section props", () => {
+  // The generated map is the schema source the conversion turns into seed
+  // blockTypes; these stored values take exactly its field/sub-field slugs.
+  const map = buildBlockMap();
+  const mapRow = (role: string) => {
+    const row = map.find((entry) => entry.role === role);
+    if (!row) throw new Error(`no map row for ${role}`);
+    return row;
+  };
+
+  const faq = mapRow("faq");
+  expect(faq.fields.map((field) => field.name)).toEqual(["heading", "items"]);
+  const faqItems = faq.fields.find((field) => field.name === "items");
+  expect(faqItems?.type).toBe("repeater");
+  expect(faqItems?.items?.map((item) => item.name)).toEqual(["question", "answer"]);
+
+  const storedFaq = {
+    _type: "faq",
+    _key: "faq-1",
+    heading: "Fixture FAQ",
+    items: [
+      { question: "First fixture question?", answer: "First fixture answer." },
+      { question: "Second fixture question?", answer: "Second fixture answer." },
+    ],
+  };
+  const faqProps = blockToSectionProps(storedFaq);
+  expect(faqProps).toEqual({
+    heading: "Fixture FAQ",
+    items: [
+      { question: "First fixture question?", answer: "First fixture answer." },
+      { question: "Second fixture question?", answer: "Second fixture answer." },
+    ],
+  });
+  for (const key of Object.keys(faqProps)) {
+    expect(
+      SECTION_SHAPE_BY_ROLE.faq.component_props as readonly string[],
+      `faq prop ${key}`,
+    ).toContain(key);
+  }
+
+  const gallery = mapRow("client-gallery");
+  const images = gallery.fields.find((field) => field.name === "images");
+  expect(images?.type).toBe("repeater");
+  expect(images?.items?.map((item) => item.name)).toEqual([
+    "slot",
+    "media_path",
+    "media_path_alt",
+  ]);
+
+  const storedGallery = {
+    _type: "client_gallery",
+    _key: "cg-1",
+    images: [
+      {
+        slot: "logo",
+        media_path: { provider: "cloudflare-images", id: "med_1", width: 800, height: 600 },
+        media_path_alt: "Fixture client logo",
+      },
+      {
+        slot: "card",
+        media_path: { provider: "cloudflare-images", id: "med_2", width: 800, height: 600 },
+        media_path_alt: "Fixture client card",
+      },
+    ],
+    items: [{ title: "Fixture clients", description: "Fixture client logos." }],
+    blocks: [{ content: "Fixture gallery content.", shape: "cards" }],
+    disclaimer: "Fixture disclaimer.",
+  };
+  const galleryProps = blockToSectionProps(storedGallery);
+  expect(galleryProps).toEqual({
+    images: [
+      {
+        slot: "logo",
+        mediaPath: {
+          provider: "cloudflare-images",
+          id: "med_1",
+          width: 800,
+          height: 600,
+          alt: "Fixture client logo",
+        },
+      },
+      {
+        slot: "card",
+        mediaPath: {
+          provider: "cloudflare-images",
+          id: "med_2",
+          width: 800,
+          height: 600,
+          alt: "Fixture client card",
+        },
+      },
+    ],
+    items: [{ title: "Fixture clients", description: "Fixture client logos." }],
+    blocks: [{ content: "Fixture gallery content.", shape: "cards" }],
+    disclaimer: "Fixture disclaimer.",
+  });
+  for (const key of Object.keys(galleryProps)) {
+    expect(
+      SECTION_SHAPE_BY_ROLE["client-gallery"].component_props as readonly string[],
+      `gallery prop ${key}`,
+    ).toContain(key);
+  }
+
+  // body-prose sub-blocks round-trip with their shape sub-field.
+  const proseProps = blockToSectionProps({
+    _type: "body_prose",
+    heading: "Prose",
+    body: "Body.",
+    blocks: [
+      { heading: "H3", content: "First.", shape: "paragraphs" },
+      { content: "Second.", shape: "paragraphs" },
+    ],
+  });
+  expect(proseProps).toEqual({
+    heading: "Prose",
+    body: "Body.",
+    blocks: [
+      { heading: "H3", content: "First.", shape: "paragraphs" },
+      { content: "Second.", shape: "paragraphs" },
+    ],
+  });
+  for (const key of Object.keys(proseProps)) {
+    expect(
+      SECTION_SHAPE_BY_ROLE["body-prose"].component_props as readonly string[],
+      `prose prop ${key}`,
+    ).toContain(key);
+  }
+});

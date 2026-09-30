@@ -1,0 +1,90 @@
+/**
+ * EmDash Astro config pattern (astro.config.mjs in the project root).
+ * Copied and slot-filled by write-profile.ts; bracket slots stay literal here.
+ *
+ * Compared to the static kit config: output "server" on Cloudflare Workers,
+ * route caching through cacheCloudflare(), EmDash in the integrations list,
+ * no @astrojs/sitemap (the kit sitemap route owns /sitemap.xml), no sitemap
+ * finalizer and no page-map writer.
+ */
+
+import cloudflare from '@astrojs/cloudflare';
+import { cacheCloudflare } from '@astrojs/cloudflare/cache';
+import react from '@astrojs/react';
+import svelte from '@astrojs/svelte';
+import { d1, r2 } from '@emdash-cms/cloudflare';
+import { cloudflareEmail } from '@emdash-cms/cloudflare/plugins/cloudflare-email';
+import { defineConfig } from 'astro/config';
+import emdash from 'emdash/astro';
+import { github } from 'emdash/auth/providers/github';
+import { loadEnv } from 'vite';
+import buildOrigin from './build-origin.cjs';
+import resolveSiteUrl from './site-url.cjs';
+
+export default defineConfig({
+  output: 'server',
+
+  // Site URL (same call as the static template): process.env.SITE, then
+  // CF_PAGES_URL, then .env files; unresolved halts SITE_URL_MISSING.
+  site: resolveSiteUrl(
+    process.env,
+    loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), ''),
+  ),
+
+  // configPath is set only by startLocalEmDash, which points dev at the
+  // local wrangler.local.jsonc; builds and deploys read wrangler.jsonc.
+  adapter: cloudflare({ configPath: process.env.EMDASH_LOCAL_WRANGLER_CONFIG }),
+
+  // Edge route caching. Anonymous page loads are cached at the edge and
+  // purged per tag; preview and edit sessions bypass (EmDash emits its own
+  // cache-control on those).
+  cache: { provider: cacheCloudflare() },
+  routeRules: {
+    '/': { maxAge: 300, swr: 86400 },
+    '/sitemap.xml': { maxAge: 300, swr: 86400 },
+    // Conversion adds one entry per routable collection URL pattern at
+    // maxAge 300 / swr 86400, for example:
+    //   '/[slug]': { maxAge: 300, swr: 86400 },        // pages
+    //   '/locations/[slug]': { maxAge: 300, swr: 86400 }, // family collection
+    //   '/[offer_slug]': { maxAge: 300, swr: 86400 },  // offers
+    //   '/spring-sale/v/[variant]': { maxAge: 300, swr: 86400 },
+    // Fixture routeRules, one per routable pattern:
+    '/about': { maxAge: 300, swr: 86400 },
+    '/locations/[slug]': { maxAge: 300, swr: 86400 },
+    '/blog/[slug]': { maxAge: 300, swr: 86400 },
+    '/[offer_slug]': { maxAge: 300, swr: 86400 },
+    '/spring-sale/v/[variant]': { maxAge: 300, swr: 86400 },
+  },
+
+  integrations: [
+    // REQUIRED: Svelte for existing islands
+    svelte(),
+
+    // React for EmDash-rendered blocks that need it
+    react(),
+
+    emdash({
+      database: d1({ binding: 'DB', session: 'auto' }),
+      storage: r2({ binding: 'MEDIA' }),
+      // Admin toolbar script stays off public pages so edge-cached HTML is
+      // identical for every visitor.
+      toolbar: false,
+      updateCheck: false,
+      authProviders: [github()],
+      plugins: [cloudflareEmail({ from: 'fixture@example.com' })],
+      admin: {
+        siteName: 'Fixture Site',
+        logo: '/images/brand/logo.svg',
+        favicon: '/images/brand/favicon.svg',
+        footerLabel: 'Fixture Agency',
+      },
+    }),
+
+    // Build origin: writes resolved site/base into dist/.build-origin.json
+    buildOrigin,
+  ],
+
+  devToolbar: { enabled: false },
+
+  trailingSlash: 'never',
+});

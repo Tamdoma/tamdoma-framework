@@ -1,0 +1,37 @@
+{
+  "version": "1",
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "supports": ["seo"],
+      "fields": [
+        { "slug": "title", "label": "Title", "type": "string" },
+        {
+          "slug": "body",
+          "label": "Body",
+          "type": "blocks",
+          "validation": { "allowedTypes": ["body-prose", "cta-banner"] }
+        }
+      ]
+    }
+  ],
+  "blockTypes": [
+    {
+      "slug": "body-prose",
+      "label": "Body prose",
+      "currentVersion": 1,
+      "versions": [
+        { "version": 1, "fields": [{ "slug": "body", "label": "Body", "type": "text" }] }
+      ]
+    },
+    {
+      "slug": "cta-banner",
+      "label": "CTA banner",
+      "currentVersion": 1,
+      "versions": [
+        { "version": 1, "fields": [{ "slug": "ctaText", "label": "CTA text", "type": "string" }] }
+      ]
+    }
+  ]
+}

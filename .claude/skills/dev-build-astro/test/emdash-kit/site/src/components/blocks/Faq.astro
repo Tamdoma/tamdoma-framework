@@ -1,0 +1,29 @@
+---
+/**
+ * Fixture faq renderer (block-map fields: heading, and the items repeater
+ * [{question, answer}]). Markdown fields render through md() per the kit
+ * markdown contract.
+ */
+
+import { md } from "../../utils/markdown";
+
+interface Props {
+  heading?: string;
+  items?: { question?: string; answer?: string }[];
+  [key: string]: unknown;
+}
+
+const { heading, items = [] } = Astro.props;
+---
+
+<section class="faq py-8 px-4" data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {heading && <h2>{heading}</h2>}
+    {items.map((item) => (
+      <div class="faq-item">
+        {item.question && <h3 class="faq-question">{item.question}</h3>}
+        {item.answer && <div class="faq-answer" set:html={md(item.answer)} />}
+      </div>
+    ))}
+  </div>
+</section>

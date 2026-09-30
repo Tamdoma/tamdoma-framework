@@ -320,6 +320,218 @@ After writing files from templates:
 2. Check TypeScript/JSX syntax with build
 3. Validate imports resolve correctly
 
+## EmDash Kit
+
+Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Workers). One entry per file under `kit/emdash/` plus the three EmDash scripts. Consumer paths below are relative to the project root. See `libraries/emdash-runtime-guide.md` for when each piece is used.
+
+### emdash/pattern-package.emdash.json
+
+**Purpose:** EmDash dependency block, every pin exact, derived from `EMDASH_BASELINE` plus `astro` from `ASTRO_BASELINE`; `@astrojs/sitemap` is absent (the kit sitemap route owns /sitemap.xml).
+
+**Usage:** Copy to `./package.json` and merge into the project's dependencies/devDependencies.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-astro-config.mjs
+
+**Purpose:** EmDash Astro config: `output: 'server'` on Cloudflare Workers, edge route caching via `cacheCloudflare()` and `routeRules`, the `emdash()` integration (d1, r2, github auth, cloudflare email, admin branding); no `@astrojs/sitemap`, no sitemap finalizer.
+
+**Usage:** Copy to `./astro.config.mjs`; fill `[EMAIL_FROM]`, `[SITE_NAME]`, `[LOGO_PATH]`, `[FAVICON_PATH]`, `[FOOTER_LABEL]` and add one `routeRules` entry per routable collection URL pattern.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-live-config.ts
+
+**Purpose:** Live collections config: one `_emdash` live collection via `emdashLoader()`; without it every EmDash loader throws at boot.
+
+**Usage:** Copy byte-unchanged to `./src/live.config.ts`.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-worker.ts
+
+**Purpose:** Cloudflare Worker entry: kit redirect table checked before the EmDash handler (file-like sources, off-site targets, 410s), `PluginBridge` re-exported, `createScheduledHandler()` wired.
+
+**Usage:** Copy byte-unchanged to `./src/worker.ts`; reads the conversion-written `./src/emdash/worker-redirects.json`.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-middleware.ts
+
+**Purpose:** Response middleware: merges `security-headers.json` into responses that lack them and sets `Cache-Control: public, max-age=3600` on image responses under `/_emdash/api/media/file/` and `/_image`.
+
+**Usage:** Copy byte-unchanged to `./src/middleware.ts`; reads the conversion-written `./src/emdash/security-headers.json`.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-layout.astro
+
+**Purpose:** Base layout: renders the route-resolved `SeoMeta` (canonical, og:url, twitter:url only when `seo.canonical` is set), the single site `@graph` JSON-LD, header/footer chrome; never imports EmDash head/body components and never touches the route cache.
+
+**Usage:** Copy to `./src/layouts/BaseLayout.astro`; paste the site's JSON-LD object literal into `SITE_GRAPH`.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-sections.astro
+
+**Purpose:** Blocks renderer: maps each stored block's `_type` through the generated `src/emdash/block-registry.ts` with `blockToSectionProps(block)`; renders `hero` through the registry's `"hero"` entry; throws on an unmapped block type.
+
+**Usage:** Copy byte-unchanged to `./src/components/Sections.astro`.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-image.astro
+
+**Purpose:** Image wrapper over EmDash `<Image>` (`emdash/ui`): stored `ImageValue` (never a media ID), required alt, paired width/height, `priority` for the hero only.
+
+**Usage:** Copy byte-unchanged to `./src/components/EmDashImage.astro`.
+
+**When to use:** EmDash conversion setup, once per project.
+
+### emdash/pattern-emdash-home-route.astro
+
+**Purpose:** Home route `src/pages/index.astro`: loads the recorded home entry, site entry, both menus and settings, tags every cache hint in frontmatter, hands props to the layout.
+
+**Usage:** Copy to `./src/pages/index.astro`; fill `NAV_PANELS` from the source navigation spec.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/pattern-emdash-entry-route.astro
+
+**Purpose:** Collection entry route: loads one entry by slug, 404s when missing or when it is the recorded home entry, renders blocks through the registry.
+
+**Usage:** Copy once per routable collection to `./src/pages/<prefix>/[slug].astro` (one level deep as `./src/pages/[slug].astro` when the URL pattern is `/{slug}`, dropping one `../`); fill `[COLLECTION]` and `NAV_PANELS`.
+
+**When to use:** EmDash conversion, once per routable collection.
+
+### emdash/pattern-emdash-offer-route.astro
+
+**Purpose:** Offer route: renders one offer entry resolved through `entryIds.offers[toSchemaSlug(slug)]`.
+
+**Usage:** Copy once per offer to `./src/pages/<offer-slug>.astro`; fill `[OFFER_SLUG]` and `NAV_PANELS`.
+
+**When to use:** EmDash conversion, once per offer.
+
+### emdash/pattern-emdash-offer-variant-route.astro
+
+**Purpose:** Offer-variant route: same offer entry with the approved headline/CTA from `src/offers/<offer-slug>/variants`; unknown variant names 404.
+
+**Usage:** Copy once per offer to `./src/pages/<offer-slug>/v/[variant].astro`; fill `[OFFER_SLUG]` and `NAV_PANELS`.
+
+**When to use:** EmDash conversion, once per offer that carries variants.
+
+### emdash/pattern-emdash-404.astro
+
+**Purpose:** Real-404 page: keeps site chrome, `robots: noindex`, no canonical/og:url/twitter:url.
+
+**Usage:** Copy to `./src/pages/404.astro`; fill `NAV_PANELS`.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/pattern-emdash-sitemap-route.ts
+
+**Purpose:** `/sitemap.xml` route: one flat urlset of every published indexable entry of every routable SEO collection plus static code routes, cursor-paged via `getDb()`, tagged with every walked collection's cache hint.
+
+**Usage:** Copy byte-unchanged to `./src/pages/sitemap.xml.ts`; reads `entry-ids.json` and `static-routes.json`.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/pattern-emdash-sitemap-collection-route.ts
+
+**Purpose:** Claims `/sitemap-<collection>.xml` and returns 404 so EmDash's per-collection sitemap index is overridden; the kit owns one flat `/sitemap.xml`.
+
+**Usage:** Copy byte-unchanged to `./src/pages/sitemap-[collection].xml.ts`.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/adapters.ts
+
+**Purpose:** EmDash-to-kit contract adapters (`menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`): rebuild the static `src/data` shapes kit components take, translate snake_case fields to camelCase props, fold `<field>_alt` siblings into image alt.
+
+**Usage:** Copy byte-unchanged to `./src/emdash/adapters.ts`.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/site-settings.ts
+
+**Purpose:** Site-settings loader `loadSiteSettings(keys)`: one `getSiteSetting(key)` call per key, returns values plus the `emdash:settings` cache hint; never calls the batch readers.
+
+**Usage:** Copy byte-unchanged to `./src/emdash/site-settings.ts`; routes call `loadSiteSettings([...keys])` and tag the hint.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/sitemap-builder.ts
+
+**Purpose:** Pure sitemap assembly: `buildSitemapUrls` (drops drafts/noindex, maps the home ID to `/`, throws `SITEMAP_PARTIAL_WALK` on a short walk), `sitemapCacheHint`, `renderUrlset`.
+
+**Usage:** Copy byte-unchanged to `./src/emdash/sitemap-builder.ts`; consumed by the sitemap route.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/schema-slug.ts
+
+**Purpose:** `toSchemaSlug(slug)`: the single URL-slug to schema-slug rule (hyphens become underscores, `^[a-z][a-z0-9_]*$` or `SCHEMA_SLUG_INVALID`).
+
+**Usage:** Copy byte-unchanged to `./src/emdash/schema-slug.ts`.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/worker-redirects.ts
+
+**Purpose:** `matchWorkerRedirect(url, table)`: exact source match on the normalized path, query string carried to the destination, 301/302/410.
+
+**Usage:** Copy byte-unchanged to `./src/emdash/worker-redirects.ts`; consumed by the worker pattern.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/local-dev.ts
+
+**Purpose:** Local dev runner: pure `renderLocalWranglerConfig({localId, port})` (deployed binding names, local-only resources, `EMDASH_SITE_URL` = local origin) plus effectful `startLocalEmDash` that writes `.emdash/wrangler.local.jsonc` and runs `astro dev` against it.
+
+**Usage:** Copy byte-unchanged to `./src/emdash/local-dev.ts`.
+
+**When to use:** EmDash conversion, once per project; `startLocalEmDash` runs for local dev sessions.
+
+### emdash/block-map.json
+
+**Purpose:** Generated role-to-blockType map: one row per section-shape role (`{ role, blockType, pageFields, fields }`); the conversion reads it to build EmDash block types and page fields.
+
+**Usage:** Regenerate with `scripts/generate-emdash-block-map.ts`; never hand-edit (`--check` enforces parity).
+
+**When to use:** Conversion schema step; regenerated only when the section-shape contract changes.
+
+### emdash/labels/en.json and labels/hr.json
+
+**Purpose:** Flat slug-to-label catalogs the conversion reads for block/field labels, English and Croatian.
+
+**Usage:** Read by the conversion when emitting collection and block-type labels.
+
+**When to use:** Conversion schema step, once per project.
+
+### scripts/generate-emdash-block-map.ts
+
+**Purpose:** Writes `kit/emdash/block-map.json` from `SECTION_SHAPE_VOCABULARY` (sole source), one row per role.
+
+**Usage:** `bun .claude/skills/dev-build-astro/scripts/generate-emdash-block-map.ts` to write; `--check` exits non-zero when the committed map drifts.
+
+**When to use:** Regenerate after any section-shape contract change; `--check` in verification.
+
+### scripts/verify-emdash-seed.ts
+
+**Purpose:** Seed-shape checker (`checkSeed`, `checkSelectOptions`) over EmDash seed files.
+
+**Usage:** `bun .claude/skills/dev-build-astro/scripts/verify-emdash-seed.ts <seed.json> --mode setup|fill [--registry <block-registry.ts>]`; exits 1 listing `CODE: detail` per issue.
+
+**When to use:** After generating a setup or fill seed, before applying it.
+
+### scripts/verify-emdash-queries.ts
+
+**Purpose:** Static cache/query checker over an EmDash site's `src/**` (.ts and .astro frontmatter).
+
+**Usage:** `bun .claude/skills/dev-build-astro/scripts/verify-emdash-queries.ts <project-path>`; exits 1 listing `CODE:file:line` per finding.
+
+**When to use:** After writing project routes, before build.
+
 ## Existing-site canonical repair
 
 `verify-sitemap.js` finds `SITEMAP_ORIGIN_MISSING` or `SITEMAP_ORIGIN_MALFORMED` on projects built before the canonical URL contract landed: no `dist/.build-origin.json` record was written, so the gate cannot derive the canonical URL each page and `<loc>` must carry. To repair an existing site:

@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "collections": [
+    {
+      "slug": "offers",
+      "label": "Offers",
+      "supports": ["drafts"],
+      "fields": [{ "slug": "title", "label": "Title", "type": "string" }]
+    }
+  ]
+}

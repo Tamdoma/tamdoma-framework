@@ -1,0 +1,22 @@
+---
+/**
+ * Fixture cta renderer (block-map fields: headline, body, cta_text,
+ * cta_href). blockToSectionProps translates output keys to camelCase, so
+ * this component takes camelCase-only props.
+ */
+
+export interface Props {
+  headline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+}
+
+const { headline, body, ctaText, ctaHref } = Astro.props;
+---
+
+<section class="cta">
+  <h2>{headline}</h2>
+  {body && <p>{body}</p>}
+  {ctaText && ctaHref && <a href={ctaHref}>{ctaText}</a>}
+</section>

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "rules": [
+    { "source": "/old.html", "destination": "/", "status": 301 }
+  ]
+}

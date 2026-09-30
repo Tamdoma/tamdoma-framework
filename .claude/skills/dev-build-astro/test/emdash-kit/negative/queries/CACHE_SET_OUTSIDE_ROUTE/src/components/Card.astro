@@ -1,0 +1,5 @@
+---
+// Layouts/components never own the cache; routes do.
+Astro.cache.set({ tags: ["emdash:entry"] });
+---
+<div class="card"><slot /></div>

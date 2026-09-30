@@ -1,0 +1,740 @@
+{
+  "$schema": "https://emdash.dev/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "fixture-site-fill",
+    "description": "Fixture content seed for emdash-kit e2e"
+  },
+  "settings": {
+    "title": "Fixture Site",
+    "seo": {
+      "titleSeparator": " | "
+    }
+  },
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "urlPattern": "/{slug}",
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "eyebrow",
+          "label": "Eyebrow",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "heading",
+          "label": "Heading",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "subheadline",
+          "label": "Subheadline",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "body",
+          "label": "Body",
+          "type": "text"
+        },
+        {
+          "slug": "cta_text",
+          "label": "CTA text",
+          "type": "string"
+        },
+        {
+          "slug": "cta_href",
+          "label": "CTA link",
+          "type": "string"
+        },
+        {
+          "slug": "media_path",
+          "label": "Image",
+          "type": "image"
+        },
+        {
+          "slug": "media_path_alt",
+          "label": "Image alt text",
+          "type": "string"
+        },
+        {
+          "slug": "kind",
+          "label": "Kind",
+          "type": "select",
+          "validation": {
+            "options": [
+              "standard",
+              "landing"
+            ]
+          }
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq",
+              "client_gallery"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "locations",
+      "label": "Locations",
+      "labelSingular": "Location",
+      "urlPattern": "/locations/{slug}",
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text"
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq",
+              "client_gallery"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "spring_sale",
+      "label": "Spring Sale",
+      "labelSingular": "Spring Sale Offer",
+      "urlPattern": "/{slug}",
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "eyebrow",
+          "label": "Eyebrow",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "heading",
+          "label": "Heading",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "subheadline",
+          "label": "Subheadline",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "body",
+          "label": "Body",
+          "type": "text"
+        },
+        {
+          "slug": "cta_text",
+          "label": "CTA text",
+          "type": "string"
+        },
+        {
+          "slug": "cta_href",
+          "label": "CTA link",
+          "type": "string"
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "blog",
+      "label": "Blog",
+      "labelSingular": "Post",
+      "urlPattern": "/blog/{slug}",
+      "supports": [
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text"
+        },
+        {
+          "slug": "blocks",
+          "label": "Blocks",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "body_prose",
+              "cta",
+              "faq"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "site",
+      "label": "Site",
+      "routable": false,
+      "admin": {
+        "quickCreate": false
+      },
+      "fields": [
+        {
+          "slug": "site_name",
+          "label": "Site name",
+          "type": "string"
+        },
+        {
+          "slug": "header",
+          "label": "Header",
+          "type": "json"
+        },
+        {
+          "slug": "footer",
+          "label": "Footer",
+          "type": "json"
+        },
+        {
+          "slug": "logo",
+          "label": "Logo",
+          "type": "json"
+        },
+        {
+          "slug": "contact",
+          "label": "Contact",
+          "type": "json"
+        }
+      ]
+    }
+  ],
+  "blockTypes": [
+    {
+      "slug": "body_prose",
+      "label": "Body prose",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "text"
+            },
+            {
+              "slug": "body",
+              "label": "Body",
+              "type": "text"
+            },
+            {
+              "slug": "blocks",
+              "label": "Blocks",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "heading",
+                    "label": "Heading",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "content",
+                    "label": "Content",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "shape",
+                    "label": "Shape",
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cta",
+      "label": "Call to action",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "headline",
+              "label": "Headline",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Body",
+              "type": "text"
+            },
+            {
+              "slug": "cta_text",
+              "label": "CTA text",
+              "type": "string"
+            },
+            {
+              "slug": "cta_href",
+              "label": "CTA link",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "faq",
+      "label": "FAQ",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "text"
+            },
+            {
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "question",
+                    "label": "Question",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "answer",
+                    "label": "Answer",
+                    "type": "text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "client_gallery",
+      "label": "Client gallery",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "images",
+              "label": "Images",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "slot",
+                    "label": "Slot",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "media_path",
+                    "label": "Image",
+                    "type": "image"
+                  },
+                  {
+                    "slug": "media_path_alt",
+                    "label": "Image alt text",
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "title",
+                    "label": "Title",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "description",
+                    "label": "Description",
+                    "type": "text"
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "blocks",
+              "label": "Blocks",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "content",
+                    "label": "Content",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "shape",
+                    "label": "Shape",
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "disclaimer",
+              "label": "Disclaimer",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "menus": [
+    {
+      "name": "primary",
+      "label": "Primary",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Home",
+          "url": "/"
+        },
+        {
+          "type": "collection",
+          "label": "North Town",
+          "collection": "locations",
+          "ref": "loc:north-town"
+        },
+        {
+          "type": "custom",
+          "label": "Towns",
+          "url": "#",
+          "children": [
+            {
+              "type": "collection",
+              "label": "North Town",
+              "collection": "locations",
+              "ref": "loc:north-town"
+            },
+            {
+              "type": "collection",
+              "label": "South Town",
+              "collection": "locations",
+              "ref": "loc:south-town"
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "label": "Spring Sale",
+          "url": "/spring-sale"
+        }
+      ]
+    },
+    {
+      "name": "footer",
+      "label": "Footer",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Home",
+          "url": "/"
+        },
+        {
+          "type": "collection",
+          "label": "South Town",
+          "collection": "locations",
+          "ref": "loc:south-town"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/old-offer",
+      "destination": "/spring-sale",
+      "type": 301
+    }
+  ],
+  "content": {
+    "pages": [
+      {
+        "id": "page:home",
+        "slug": "home",
+        "status": "published",
+        "data": {
+          "title": "Fixture Site",
+          "eyebrow": "Fixture eyebrow",
+          "heading": "Fixture Site heading",
+          "subheadline": "A fixture subheadline for the e2e run",
+          "body": "Fixture body copy.",
+          "cta_text": "See the sale",
+          "cta_href": "/spring-sale",
+          "kind": "landing",
+          "media_path": {
+            "$media": {
+              "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+              "alt": "Fixture dice",
+              "filename": "dice.png"
+            }
+          },
+          "media_path_alt": "Fixture dice",
+          "blocks": [
+            {
+              "_type": "body_prose",
+              "_key": "bp-home-1",
+              "heading": "Fixture prose heading",
+              "body": "Fixture prose body.",
+              "blocks": [
+                {
+                  "heading": "Fixture sub-block heading",
+                  "content": "Fixture prose content.",
+                  "shape": "paragraphs"
+                }
+              ]
+            },
+            {
+              "_type": "faq",
+              "_key": "faq-home-1",
+              "heading": "Fixture FAQ",
+              "items": [
+                {
+                  "question": "First fixture question?",
+                  "answer": "First fixture answer."
+                },
+                {
+                  "question": "Second fixture question?",
+                  "answer": "Second fixture answer."
+                }
+              ]
+            },
+            {
+              "_type": "client_gallery",
+              "_key": "cg-home-1",
+              "images": [
+                {
+                  "slot": "logo",
+                  "media_path": {
+                    "$media": {
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                      "alt": "Fixture dice",
+                      "filename": "dice.png"
+                    }
+                  },
+                  "media_path_alt": "Fixture dice"
+                },
+                {
+                  "slot": "card",
+                  "media_path": {
+                    "$media": {
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                      "alt": "Fixture dice two",
+                      "filename": "dice-two.png"
+                    }
+                  },
+                  "media_path_alt": "Fixture dice two"
+                }
+              ],
+              "items": [
+                {
+                  "title": "Fixture clients",
+                  "description": "Fixture client logos."
+                }
+              ],
+              "blocks": [
+                {
+                  "content": "Fixture client gallery content.",
+                  "shape": "cards"
+                }
+              ],
+              "disclaimer": "Fixture disclaimer."
+            }
+          ]
+        }
+      },
+      {
+        "id": "page:about",
+        "slug": "about",
+        "status": "published",
+        "data": {
+          "title": "About the fixture",
+          "eyebrow": "About",
+          "heading": "About the fixture",
+          "subheadline": "Unrouted pages entry",
+          "kind": "standard",
+          "blocks": [
+            {
+              "_type": "body_prose",
+              "_key": "bp-about-1",
+              "heading": "About heading",
+              "body": "About body.",
+              "blocks": [
+                {
+                  "content": "About content.",
+                  "shape": "paragraphs"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "locations": [
+      {
+        "id": "loc:north-town",
+        "slug": "north-town",
+        "status": "published",
+        "data": {
+          "title": "North Town",
+          "excerpt": "Fixture north town excerpt.",
+          "blocks": [
+            {
+              "_type": "faq",
+              "_key": "faq-north-1",
+              "heading": "North Town FAQ",
+              "items": [
+                {
+                  "question": "Does the fixture serve north town?",
+                  "answer": "Yes, at /locations/north-town."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "loc:south-town",
+        "slug": "south-town",
+        "status": "published",
+        "data": {
+          "title": "South Town",
+          "excerpt": "Fixture south town excerpt.",
+          "blocks": [
+            {
+              "_type": "body_prose",
+              "_key": "bp-south-1",
+              "heading": "South Town heading",
+              "body": "South Town body.",
+              "blocks": [
+                {
+                  "content": "South Town content.",
+                  "shape": "paragraphs"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "spring_sale": [
+      {
+        "id": "offer:spring-sale",
+        "slug": "spring-sale",
+        "status": "published",
+        "data": {
+          "title": "Spring Sale",
+          "eyebrow": "Offer",
+          "heading": "Spring Sale headline",
+          "subheadline": "Fixture offer subheadline",
+          "body": "Fixture offer body.",
+          "cta_text": "Claim the offer",
+          "cta_href": "/spring-sale",
+          "blocks": [
+            {
+              "_type": "cta",
+              "_key": "cta-offer-1",
+              "headline": "Sale ends soon",
+              "body": "Fixture offer CTA body.",
+              "cta_text": "Claim now",
+              "cta_href": "/spring-sale"
+            }
+          ]
+        }
+      }
+    ],
+    "site": [
+      {
+        "id": "site:main",
+        "status": "published",
+        "data": {
+          "site_name": "Fixture Site",
+          "footer": {
+            "tagline": "Fixture tagline"
+          },
+          "contact": {
+            "email": "hello@fixture.example"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+---
+/**
+ * 404 route (src/pages/404.astro). Astro serves it with a real 404
+ * status. Chrome loads like every other route so the page keeps nav and
+ * footer; seo carries robots noindex and no canonical, so the layout
+ * emits no canonical/og:url/twitter:url.
+ */
+
+import {
+  getEmDashEntry,
+  getMenuWithCacheHint,
+  type SeoMeta,
+} from "emdash";
+
+import {
+  menuToNavigation,
+  siteEntryToChrome,
+  type NavPanels,
+} from "../emdash/adapters";
+import entryIds from "../emdash/entry-ids.json";
+import { loadSiteSettings } from "../emdash/site-settings";
+import Layout from "../layouts/BaseLayout.astro";
+
+// Recorded rendering intent per menu item ID; the conversion fills this
+// from the source navigation spec (empty map renders every item as a
+// plain link or dropdown).
+const NAV_PANELS: NavPanels = {};
+
+const [site, primary, footer, settings] = await Promise.all([
+  getEmDashEntry("site", entryIds.site),
+  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
+  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  loadSiteSettings(["title"]),
+]);
+
+Astro.cache.set(site.cacheHint);
+Astro.cache.set(primary.cacheHint);
+Astro.cache.set(footer.cacheHint);
+Astro.cache.set(settings.cacheHint);
+
+if (site.error) throw site.error;
+if (!site.entry) throw new Error("404 route: no site entry for entryIds.site");
+
+const seo: SeoMeta = {
+  title: "Page not found",
+  description: null,
+  ogTitle: "Page not found",
+  ogDescription: null,
+  ogImage: null,
+  canonical: null,
+  robots: "noindex",
+};
+
+const nav = primary.data ? menuToNavigation(primary.data, NAV_PANELS) : undefined;
+const footerNav = footer.data ? menuToNavigation(footer.data, {}) : undefined;
+const chrome = siteEntryToChrome(site.entry);
+---
+
+<Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
+  <section class="py-16 px-4 text-center">
+    <div class="max-w-[1200px] mx-auto">
+      <h1>Page not found</h1>
+      <p><a href="/">Back to the homepage</a></p>
+    </div>
+  </section>
+</Layout>

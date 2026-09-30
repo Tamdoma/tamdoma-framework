@@ -1,0 +1,48 @@
+---
+/**
+ * Fixture header: renders the menuToNavigation spec the routes pass.
+ * Links render as anchors; dropdown/mega-menu panels flatten to their
+ * child links.
+ */
+
+import type { NavigationItem, NavigationSpec } from "../emdash/adapters";
+
+interface Props {
+  nav?: NavigationSpec | undefined;
+}
+
+const { nav } = Astro.props;
+const items = nav?.desktop.items ?? [];
+
+const panelLinks = (item: NavigationItem) =>
+  item.type === "dropdown"
+    ? item.groups.flatMap((group) => group.items)
+    : item.type === "mega-menu"
+      ? item.categories.flatMap((category) => category.items)
+      : [];
+---
+
+<nav aria-label="Primary">
+  <ul>
+    {
+      items.map((item) =>
+        item.type === "link" || item.type === "cta" ? (
+          <li class={item.type === "cta" ? "nav-cta" : undefined}>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ) : (
+          <li>
+            <span>{item.label}</span>
+            <ul>
+              {panelLinks(item).map((link) => (
+                <li>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ),
+      )
+    }
+  </ul>
+</nav>

@@ -1,0 +1,72 @@
+---
+/**
+ * About route (src/pages/about.astro; entry-pattern copy serving the
+ * recorded pages entry at its seeded slug).
+ *
+ * Loads the "about" pages entry by slug, 404 when missing, then renders
+ * blocks through the registry.
+ */
+
+import {
+  getEmDashEntry,
+  getMenuWithCacheHint,
+  getSeoMeta,
+  type StoredBlockValue,
+} from "emdash";
+
+import {
+  heroFromEntry,
+  menuToNavigation,
+  siteEntryToChrome,
+  type NavPanels,
+} from "../emdash/adapters";
+import entryIds from "../emdash/entry-ids.json";
+import { loadSiteSettings } from "../emdash/site-settings";
+import Layout from "../layouts/BaseLayout.astro";
+import Sections from "../components/Sections.astro";
+
+// Recorded rendering intent per menu item ID; the conversion fills this
+// from the source navigation spec (empty map renders every item as a
+// plain link or dropdown).
+const NAV_PANELS: NavPanels = {};
+
+const [result, site, primary, footer, settings] = await Promise.all([
+  getEmDashEntry("pages", "about"),
+  getEmDashEntry("site", entryIds.site),
+  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
+  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  loadSiteSettings(["title", "seo"]),
+]);
+
+Astro.cache.set(result?.cacheHint ?? {});
+Astro.cache.set(site.cacheHint);
+Astro.cache.set(primary.cacheHint);
+Astro.cache.set(footer.cacheHint);
+Astro.cache.set(settings.cacheHint);
+
+if (result?.error) throw result.error;
+if (site.error) throw site.error;
+if (!site.entry) throw new Error("about route: no site entry for entryIds.site");
+const entry = result?.entry;
+if (!entry || entry.data.id === entryIds.home) {
+  return new Response("Not Found", { status: 404 });
+}
+
+const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
+const seo = getSeoMeta(entry, {
+  siteTitle: settings.values.title,
+  path: Astro.url.pathname,
+  siteUrl: Astro.site?.origin,
+  ...(defaultOgImage === undefined ? {} : { defaultOgImage }),
+});
+
+const nav = primary.data ? menuToNavigation(primary.data, NAV_PANELS) : undefined;
+const footerNav = footer.data ? menuToNavigation(footer.data, {}) : undefined;
+const chrome = siteEntryToChrome(site.entry);
+const hero = heroFromEntry(entry);
+const blocks = entry.data.blocks as StoredBlockValue[] | undefined;
+---
+
+<Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
+  <Sections hero={hero} blocks={blocks} />
+</Layout>

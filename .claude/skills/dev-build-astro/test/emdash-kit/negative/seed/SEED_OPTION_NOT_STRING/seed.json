@@ -1,0 +1,19 @@
+{
+  "version": "1",
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "supports": ["seo"],
+      "fields": [
+        { "slug": "title", "label": "Title", "type": "string" },
+        {
+          "slug": "kind",
+          "label": "Kind",
+          "type": "select",
+          "validation": { "options": ["standard", { "value": "landing", "label": "Landing" }] }
+        }
+      ]
+    }
+  ]
+}

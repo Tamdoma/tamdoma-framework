@@ -1,0 +1,25 @@
+{
+  // Deployed-style fixture config. Local dev never reads this file:
+  // startLocalEmDash writes .emdash/wrangler.local.jsonc and points the
+  // adapter's configPath at it. Keep this file byte-stable.
+  "name": "emdash-fixture",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "emdash-fixture-db",
+      "database_id": "00000000-0000-0000-0000-000000000001"
+    }
+  ],
+  "kv_namespaces": [{ "binding": "SESSION", "id": "00000000000000000000000000000001" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "emdash-fixture-media" }],
+  "images": { "binding": "IMAGES" },
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": { "EMDASH_SITE_URL": "https://fixture-e2e.example.com" },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "routes": []
+}

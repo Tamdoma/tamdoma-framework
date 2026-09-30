@@ -1,0 +1,5 @@
+---
+const menu = await getMenu("main");
+const home = await getEmDashEntry("home");
+---
+<nav>{menu.items.length} items, home {home.id}</nav>
