@@ -13,7 +13,10 @@
  * phases/{component-build, content-extraction, font-setup}. Those subroutines
  * are agent-executed docs with no runnable implementation; the chain is their
  * minimal executable form so isolation assertions run against real writes.
- * ponytail: DOC_CONTRACTS greps the six docs for the literals the chain and
+ * The media lane also models the delegated provisioning: phases/media-asset-
+ * integration -> media/resolve-assets -> prep/media-asset-preparation, with
+ * offer_slug forwarded down the chain.
+ * ponytail: DOC_CONTRACTS greps the scoped docs for the literals the chain and
  * downstream consumers (offer page assembly) rely on, so doc drift fails here.
  */
 import { createHash } from 'node:crypto';
@@ -65,6 +68,15 @@ const DOC_CONTRACTS: Record<string, string[]> = {
     'offer_slug',
     'src/offers/<slug>/data/',
     'public/offers/<slug>/',
+  ],
+  '../_shared/subroutines/media/resolve-assets.md': [
+    'offer_slug',
+    'public/offers/<slug>/images/',
+    '/offers/<slug>',
+  ],
+  '../_shared/subroutines/prep/media-asset-preparation.md': [
+    'offer_slug',
+    'public/offers/<slug>/images/<subdir>/',
   ],
 };
 
@@ -137,6 +149,7 @@ function sameSnapshot(a: Map<string, string>, b: Map<string, string>): boolean {
 function runChain(projectRoot: string, workspaceRoot: string, slug: string | null, media: boolean): void {
   const scoped = slug !== null;
   const project = slug ?? 'site';
+  const ctxDir = join(workspaceRoot, 'context', 'development', project);
   // prep/shared-data-prepass outputs (single-writer)
   const dataDir = scoped ? `src/offers/${slug}/data` : 'src/data/shared';
   plant(projectRoot, `${dataDir}/navigation.json`, JSON.stringify({ desktop: { items: [] } }));
@@ -196,26 +209,61 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
     );
   }
   // finalize/content-extraction-finalize -> phases/media-asset-integration.
-  // Manifest seeded at project/media-manifest.json; bound runs resolve data
-  // files under the offer data root and copy assets under the offer public
-  // root, leaving src/data/ and public/images/ untouched.
-  const mediaManifestPath = join(projectRoot, 'media-manifest.json');
-  if (media && existsSync(mediaManifestPath)) {
-    const mm = JSON.parse(readFileSync(mediaManifestPath, 'utf8')) as {
-      pages?: Record<string, { hero?: string; gallery?: string[] }>;
-    };
+  // Bound runs model the delegated provisioning end to end: Step 1A invokes
+  // media/resolve-assets with offer_slug forwarded; resolve delegates the copy
+  // to prep/media-asset-preparation (offer_slug forwarded again), so photos
+  // mirror into the offer public root and the generated manifest carries
+  // /offers/<slug> URLs. src/data/ and public/images/ stay read-only inputs.
+  const mediaSourceRoot = join(workspaceRoot, 'media', 'photos');
+  if (media && existsSync(mediaSourceRoot)) {
     const publicRoot = scoped ? `public/offers/${slug}` : 'public';
     const urlPrefix = scoped ? `/offers/${slug}` : '';
-    for (const [key, entry] of Object.entries(mm.pages ?? {})) {
+    // prep/media-asset-preparation Step 2: mirror the source tree into the
+    // scoped images root, preserving subdirectory names and filenames.
+    const copied: string[] = [];
+    const mirror = (dir: string, rel: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const childRel = rel === '' ? entry.name : `${rel}/${entry.name}`;
+        if (entry.isDirectory()) {
+          mirror(join(dir, entry.name), childRel);
+        } else if (entry.isFile()) {
+          plant(projectRoot, `${publicRoot}/images/${childRel}`, readFileSync(join(dir, entry.name), 'utf8'));
+          copied.push(childRel);
+        }
+      }
+    };
+    mirror(mediaSourceRoot, '');
+    // media/resolve-assets Phases B+C: directory-to-template matching (team/,
+    // shared/, logos/ excluded; unlisted dirs fall back to the pages family),
+    // then the manifest lands beside the batch assignments in the leg context.
+    const pages: Record<string, { hero?: string; gallery?: string[] }> = {};
+    for (const rel of copied.sort()) {
+      const topDir = rel.split('/')[0];
+      if (topDir === 'team' || topDir === 'shared' || topDir === 'logos') continue;
+      const stem = rel.slice(rel.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
+      const isHero = stem === 'hero' || stem.endsWith('-hero');
+      const entrySlug = stem.replace(/-(hero|gallery)$/, '');
+      const url = `${urlPrefix}/images/${rel}`;
+      const entry = (pages[`pages/${entrySlug}`] ??= {});
+      if (isHero) entry.hero = url;
+      else (entry.gallery ??= []).push(url);
+    }
+    const mediaManifest = { $schema: 'media-manifest-v1', services: {}, locations: {}, shared: {}, pages };
+    plant(ctxDir, 'media-manifest.json', JSON.stringify(mediaManifest));
+    // Steps 4B + 6: record manifest values under the offer data root (values
+    // already carry the /offers/<slug> prefix when bound) and verify bytes
+    // exist under public/.
+    for (const [key, entry] of Object.entries(mediaManifest.pages)) {
       const [family, entrySlug] = key.split('/');
       const rel = `${scoped ? `src/offers/${slug}/data` : 'src/data'}/${family}/${entrySlug}.json`;
+      if (!existsSync(join(projectRoot, rel))) continue;
       const data = JSON.parse(readFileSync(join(projectRoot, rel), 'utf8')) as Record<string, unknown>;
       const heroField = family === 'pages' ? 'backgroundImage' : 'heroImage';
-      if (entry.hero) data[heroField] = `${urlPrefix}${entry.hero}`;
-      data.galleryImages = (entry.gallery ?? []).map((p) => `${urlPrefix}${p}`);
+      if (entry.hero) data[heroField] = entry.hero;
+      data.galleryImages = entry.gallery ?? [];
       plant(projectRoot, rel, JSON.stringify(data));
       for (const p of [entry.hero, ...(entry.gallery ?? [])].filter((v): v is string => Boolean(v))) {
-        plant(projectRoot, `${publicRoot}${p}`, `photo-bytes:${p}`);
+        assert(existsSync(join(projectRoot, 'public', p.replace(/^\//, ''))), `media: ${p} missing under public/`);
       }
     }
     // Step 1C brand copy: bound runs write only under the offer public root;
@@ -223,7 +271,6 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
     plant(projectRoot, `${publicRoot}/images/brand/logo.svg`, 'brand-bytes');
   }
   // prep/compute-content-batch-assignments outputs
-  const ctxDir = join(workspaceRoot, 'context', 'development', project);
   const batch: Record<string, unknown> = {
     batch_id: 1,
     unit_ids: [pageFile],
@@ -376,16 +423,16 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
         readFileSync(join(projectRoot, 'src', 'offers', leg.slug, 'data', 'pages', 'home.json'), 'utf8')
       ) as Record<string, unknown>;
       assert(
-        offerPage.backgroundImage === `/offers/${leg.slug}/images/home-hero.webp`,
+        offerPage.backgroundImage === `/offers/${leg.slug}/images/hub/home-hero.webp`,
         `${name}: ${leg.slug} offer home.json missing offer-scoped backgroundImage`
       );
       assert(
-        JSON.stringify(offerPage.galleryImages) === JSON.stringify([`/offers/${leg.slug}/images/home-gallery.webp`]),
+        JSON.stringify(offerPage.galleryImages) === JSON.stringify([`/offers/${leg.slug}/images/hub/home-gallery.webp`]),
         `${name}: ${leg.slug} offer home.json missing offer-scoped galleryImages`
       );
       for (const rel of [
-        `public/offers/${leg.slug}/images/home-hero.webp`,
-        `public/offers/${leg.slug}/images/home-gallery.webp`,
+        `public/offers/${leg.slug}/images/hub/home-hero.webp`,
+        `public/offers/${leg.slug}/images/hub/home-gallery.webp`,
         `public/offers/${leg.slug}/images/brand/logo.svg`,
       ]) {
         assert(existsSync(join(projectRoot, rel)), `${name}: ${leg.slug} missing ${rel}`);
@@ -401,6 +448,15 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
             `${name}: ${leg.slug} modified shared file ${rel}`
           );
         }
+      }
+      // Provisioned bytes equal the seeded source: the scoped copy is real.
+      for (const [seedRel, content] of Object.entries(seed)) {
+        if (!seedRel.startsWith('workspace/media/photos/')) continue;
+        const rel = seedRel.slice('workspace/media/photos/'.length);
+        assert(
+          readFileSync(join(projectRoot, 'public', 'offers', leg.slug, 'images', rel), 'utf8') === content,
+          `${name}: ${leg.slug} provisioned bytes at ${rel} differ from source`
+        );
       }
     }
   }

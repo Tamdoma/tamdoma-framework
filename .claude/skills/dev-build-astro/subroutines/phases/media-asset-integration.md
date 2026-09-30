@@ -69,9 +69,10 @@ Invoke during content extraction or as a standalone subroutine dispatch. Control
 When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and the offer public root is `public/offers/<slug>/`. Consequences for the steps below:
 
 - Every data-file resolution that would be `src/data/<family>/<slug>` resolves to `src/offers/<slug>/data/<family>/<slug>` instead. A manifest key that collides with a hub file of the same name updates the offer file only; the hub file stays byte-identical.
-- Manifest `hero`, `gallery`, and `src` values are recorded in offer data files prefixed with `/offers/<slug>` (for example `/images/x.webp` becomes `/offers/<slug>/images/x.webp`), and the corresponding bytes are copied under `public/offers/<slug>/`.
+- Manifest `hero`, `gallery`, and `src` values are recorded in offer data files prefixed with `/offers/<slug>` (for example `/images/x.webp` becomes `/offers/<slug>/images/x.webp`); values that already carry the `/offers/<slug>` prefix are recorded unchanged, and the corresponding bytes are copied under `public/offers/<slug>/`.
 - Step 6 asset existence checks resolve under `public/offers/<slug>/`.
 - Step 1C delivers offer-specific brand variants to `public/offers/<slug>/images/brand/` only. Bytes under `public/images/` are read-only inputs (shared brand assets already deployed).
+- Steps 1A and 1B forward `offer_slug` to their delegated calls, so `media/resolve-assets` generates manifest values with the `/offers/<slug>` prefix and `prep/media-asset-preparation` copies the bytes into `public/offers/<slug>/images/`.
 - `src/data/` and `public/images/` are byte-identical before and after the run; read them as inputs, never write them.
 
 When `offer_slug` is absent, every path resolves exactly as written.
@@ -116,12 +117,13 @@ Document the variant selection decisions in the execution log.
 2. **If photos exist:** **MUST invoke** `_shared/subroutines/media/resolve-assets` (file: `.claude/skills/_shared/subroutines/media/resolve-assets.md`). Read the subroutine file and execute it. Do NOT skip this invocation or inline its behavior - the subroutine delegates file copy to `prep/media-asset-preparation`, which must also be invoked by reading its file. Invoke it with:
    - `media_path` = `media_path` (from parent handoff)
    - `target_base_path` = project root
+   - `offer_slug` = `offer_slug` (forwarded only when bound, so photo destinations scope under `public/offers/<slug>/images/` and manifest values carry the `/offers/<slug>` prefix)
    - `page_list` = derived from content data files in `src/data/`
    - `content_data_path` = `src/data/` (for keyword matching)
 3. **If resolve-assets succeeds:** Emit `BREADCRUMB: resolve-assets completed. Files provisioned: [count]. Manifest: [path or "none"].` Set `media_manifest_path` = `/.spec/shared/business/media/media-manifest.json` (canonical output path) and proceed to Step 2
 4. **If resolve-assets halts:** Propagate the halt (e.g., UNRESOLVED_MEDIA)
 5. **If resolve-assets returns empty-inventory** (prep found no files): emit `INFO: No photo files found in media_path - proceeding without photo integration` -> skip remaining steps
-6. **Provisioning verification:** Verify `public/images/` exists and contains files. If `media_path` was set and contained files but `public/images/` is empty -> **HALT: PROVISIONING_FAILED - resolve-assets did not copy files**
+6. **Provisioning verification:** Verify `public/images/` exists and contains files (`public/offers/<slug>/images/` when `offer_slug` is bound). If `media_path` was set and contained files but that images root is empty -> **HALT: PROVISIONING_FAILED - resolve-assets did not copy files**
 
 ### Step 1B: Ensure File Provisioning (when manifest provided externally)
 
@@ -132,6 +134,7 @@ When the condition table path is "Present + valid file -> Proceed to Step 2" and
 3. **If yes:** Invoke `_shared/subroutines/prep/media-asset-preparation` with:
    - `source_photos_path` = `media_path`
    - `target_base_path` = project root
+   - `offer_slug` = `offer_slug` (forwarded only when bound, so the copy targets `public/offers/<slug>/images/`)
 4. **If no** (media_path absent or empty): skip - the provided manifest may reference pre-existing assets.
 5. **Why:** When a manifest is provided externally, the auto-resolve path (Step 1A) does not run, and neither does its file-copy delegation. Without this step, Step 6 would halt with `MISSING_ASSET` for files that were never copied to `public/`.
 6. **Breadcrumb:** After completion, emit `BREADCRUMB: Step 1B provisioning completed. Files copied: [count].` (or `BREADCRUMB: Step 1B skipped - no media_path.`)

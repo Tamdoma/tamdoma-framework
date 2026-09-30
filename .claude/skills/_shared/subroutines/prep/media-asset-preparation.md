@@ -19,6 +19,9 @@ inputs:
     - key: source_brand_path
       type: path
       description: "Path to brand assets source (e.g., /.spec/shared/business/media/brand/)"
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). When present, copied assets land under public/offers/<slug>/ instead of public/; when absent, paths are unchanged."
 outputs:
   - key: copied_media_files
     type: path
@@ -45,8 +48,21 @@ Copy user-provided photos and brand assets from the spec media folder into the p
 | `source_photos_path` | string | Yes | Path to user photos source (e.g., `/.spec/shared/business/media/photos/`) |
 | `source_brand_path` | string | No | Path to brand assets source (e.g., `/.spec/shared/business/media/brand/`) |
 | `target_base_path` | string | Yes | Project root where `public/` lives (e.g., `.` or `site/`) |
+| `offer_slug` | string | No | Bound offer slug (join mode). When present, copied assets land under `public/offers/<slug>/`. |
 
 ## Process
+
+### Offer-Scoped Outputs
+
+When `offer_slug` is bound, the offer public root is `<target_base_path>/public/offers/<slug>/`. Consequences for the steps below:
+
+- Step 2's copy contract targets `<target_base_path>/public/offers/<slug>/images/<subdir>/`, preserving source subdirectory names and filenames exactly (nested subdirs mirrored recursively).
+- Step 3's brand targets move under the offer root: logo and og-image to `<target_base_path>/public/offers/<slug>/images/brand/`, favicon to `<target_base_path>/public/offers/<slug>/favicon.*`.
+- Step 4 verifies counts under `<target_base_path>/public/offers/<slug>/images/`.
+- The Security target boundary becomes `<target_base_path>/public/offers/<slug>/`; every other rule applies unchanged.
+- `public/images/` is byte-identical before and after the run: it is a read-only input, never a write target.
+
+When `offer_slug` is absent, every path resolves exactly as written.
 
 ### Step 1: Inventory Source
 
@@ -109,6 +125,7 @@ Photos by directory:
   <subdir2>/: [N] files
   ...
 Brand assets: [N] files (or "skipped — no source_brand_path")
+Offer images root: <public/offers/<slug>/images/ when offer_slug is bound, otherwise omitted>
 Total: [N] files copied
 ```
 

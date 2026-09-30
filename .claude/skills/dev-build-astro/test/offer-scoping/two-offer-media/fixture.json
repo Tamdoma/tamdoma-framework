@@ -6,7 +6,8 @@
     "project/src/data/shared/meta-lookup.json": "{\"/\":{\"title\":\"Home\",\"description\":\"d\"}}\n",
     "project/src/data/pages/home.json": "{\"sections\":{\"hero\":{\"heading\":\"Hub\"}}}\n",
     "project/public/images/brand/logo.svg": "shared-brand-bytes",
-    "project/media-manifest.json": "{\"$schema\":\"media-manifest-v1\",\"services\":{},\"locations\":{},\"shared\":{},\"pages\":{\"pages/home\":{\"hero\":\"/images/home-hero.webp\",\"gallery\":[\"/images/home-gallery.webp\"]}}}\n"
+    "workspace/media/photos/hub/home-hero.webp": "hero-bytes-home",
+    "workspace/media/photos/hub/home-gallery.webp": "gallery-bytes-home"
   },
   "media": true,
   "offers": [

@@ -18,6 +18,9 @@ inputs:
   - key: content_data_path
     type: path
     description: Path to content data JSON.
+  - key: offer_slug
+    type: string
+    description: Bound offer slug (join mode). When present, resolved photo destinations and manifest values scope under the offer; when absent, paths are unchanged.
   variants: []
 ---
 
@@ -40,8 +43,20 @@ Take a user photo directory and a page list, and produce a `media-manifest.json`
 | `target_base_path` | string | Yes | Project root where `public/` lives (e.g., `.` or `site/`) |
 | `page_list` | array | Yes | Array of page descriptors: `{ slug, template_type, has_hero, has_gallery }` |
 | `content_data_path` | string | No | Path to content data files for keyword matching (e.g., `src/data/`) |
+| `offer_slug` | string | No | Bound offer slug (join mode). When present, photo destinations scope under `public/offers/<slug>/` and manifest URL values under `/offers/<slug>`. |
 
 ## Process
+
+### Offer-Scoped Outputs
+
+When `offer_slug` is bound, the offer public root is `public/offers/<slug>/` under `target_base_path`. Consequences for the phases below:
+
+- Phase A forwards `offer_slug` to `prep/media-asset-preparation`, so copied photos land under `public/offers/<slug>/images/` instead of `public/images/`.
+- Everywhere the resolution tiers, the manifest examples, and Phase C below use `public/images/` byte destinations and `/images/` URL values, the scoped forms apply: photo bytes land under `public/offers/<slug>/images/` and manifest `src`, `hero`, `gallery`, and `public_base` values carry the `/offers/<slug>` prefix (for example `/offers/<slug>/images/hub/about-hero.webp`, `public_base` = `/offers/<slug>/images/`).
+- Phase C writes the manifest with `/offers/<slug>/images/` paths, and the Phase C path validation accepts that prefix alongside `/images/`.
+- `public/images/` is byte-identical before and after the run: the shared photo tree is a read-only input and shared bytes already deployed there stay untouched.
+
+When `offer_slug` is absent, every path resolves exactly as written.
 
 ### Phase A: Prep (Delegate File Copy)
 
@@ -50,11 +65,12 @@ Take a user photo directory and a page list, and produce a `media-manifest.json`
 1. Invoke `prep/media-asset-preparation` with:
    - `source_photos_path` = `media_path`
    - `target_base_path` = `target_base_path`
+   - `offer_slug` = `offer_slug` (forwarded only when bound)
 2. Wait for prep to complete
 3. If prep **halts** (security violation) -> propagate the halt; do not proceed
 4. If prep returns with **zero files copied** (emits `INFO: No media assets found - skipping`) -> skip Phases B/C, return empty-inventory result (no manifest generated, no error)
 
-After this step, all user photos are available at `<target_base_path>/public/images/{subdir}/{filename}`.
+After this step, all user photos are available at `<target_base_path>/public/images/{subdir}/{filename}` (`<target_base_path>/public/offers/<slug>/images/{subdir}/{filename}` when `offer_slug` is bound).
 
 **Why delegate:** Prep owns copy + security (path boundary checks, symlink rejection, extension allowlist). Duplicating this logic would create drift in security controls.
 
@@ -225,7 +241,7 @@ Security is split between two authorities:
 ## Validation
 
 - [ ] Prep subroutine invoked (not bypassed) for all file copy operations
-- [ ] All photos in `media_path` are available in `public/images/` after Phase A
+- [ ] All photos in `media_path` are available in `public/images/` after Phase A (`public/offers/<slug>/images/` when `offer_slug` is bound)
 - [ ] Manifest written to canonical path `/.spec/shared/business/media/media-manifest.json`
 - [ ] Manifest conforms to `media-manifest-v1` schema
 - [ ] Manifest persists non-service/non-location assignments under `pages`
