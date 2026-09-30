@@ -127,7 +127,7 @@
         },
         "emdash_preflight": {
           "type": "object",
-          "required": ["workers_paid", "images_paid", "sender_domain", "secret_envs", "wrangler_version", "d1_count", "trigger_count"],
+          "required": ["workers_paid", "images_paid", "sender_domain", "secret_envs", "wrangler_version", "d1_count"],
           "properties": {
             "workers_paid": { "const": true },
             "images_paid": { "const": true },

@@ -56,7 +56,7 @@ export type EmdashPreflightEvidence = {
   secret_envs: string[];
   wrangler_version: string;
   d1_count: number;
-  trigger_count: number;
+  trigger_count?: number;
 };
 
 export type ResolvedEmdashAccount = {
