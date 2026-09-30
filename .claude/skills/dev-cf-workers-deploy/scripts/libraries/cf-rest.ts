@@ -9,7 +9,19 @@ export type CfRestClient = {
   listBuildTokens(): Promise<Array<{ build_token_uuid: string; build_token_name?: string }>>;
   listWorkerScripts(): Promise<Array<{ id: string; tag: string }>>;
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
+  setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
   setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
+  listWorkerTriggers(workerTag: string): Promise<Array<{ trigger_uuid: string; trigger_name: string; deploy_command: string }>>;
+  deleteBuildTrigger(triggerUuid: string): Promise<void>;
+  listD1Databases(): Promise<Array<{ uuid: string; name: string }>>;
+  listR2Buckets(): Promise<Array<{ name: string }>>;
+  listKvNamespaces(): Promise<Array<{ id: string; title: string }>>;
+  listAccessApps(): Promise<Array<{ id: string }>>;
+  listAccessServiceTokens(): Promise<Array<{ id: string }>>;
+  workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }>;
+  zoneByName(name: string): Promise<string>;
+  listEmailSendingSubdomains(zoneId: string): Promise<Array<{ subdomain: string; enabled: boolean }>>;
+  accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>;
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
   dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]>;
@@ -41,6 +53,19 @@ export type BuildTriggerInput = {
 };
 
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
+
+type WorkerTriggerEntry = {
+  trigger_uuid?: string;
+  uuid?: string;
+  trigger_name: string;
+  deploy_command: string;
+  external_script_id?: string;
+};
+
+type WorkerSettingsResponse = {
+  vars?: Record<string, string>;
+  bindings?: Array<{ type: string; name: string }>;
+};
 
 type BuildGetResponse = {
   build_outcome?: "success" | "fail" | "skipped" | "cancelled" | "terminated" | null;
@@ -130,6 +155,32 @@ export const createCfRestClient = (
     }
   };
 
+  const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>> => {
+    const envVarsPath = `/builds/triggers/${triggerUuid}/environment_variables`;
+    await request<Record<string, never>>(
+      accountBase,
+      envVarsPath,
+      {
+        method: "PATCH",
+        body: JSON.stringify(
+          Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value, is_secret: false }])),
+        ),
+      },
+      "connectors/builds-wiring",
+      {},
+      "BUILDS_TRIGGER_FAILED",
+    );
+    const response = await request<Record<string, { value: string }>>(
+      accountBase,
+      envVarsPath,
+      { method: "GET" },
+      "connectors/builds-wiring",
+      {},
+      "BUILDS_TRIGGER_FAILED",
+    );
+    return response.result;
+  };
+
   return {
     async connectRepository(config: ProjectDeployConfig): Promise<string> {
       const response = await request<{ repo_connection_uuid?: string }>(
@@ -184,19 +235,142 @@ export const createCfRestClient = (
       return response.result.trigger_uuid ?? response.result.uuid ?? halt("BUILDS_CONNECTION_FAILED", "Cloudflare response missing trigger_uuid", "connectors/builds-wiring");
     },
 
+    setTriggerBuildVariables,
+
     async setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void> {
+      await setTriggerBuildVariables(triggerUuid, { SITE: site });
+    },
+
+    async listWorkerTriggers(workerTag: string): Promise<Array<{ trigger_uuid: string; trigger_name: string; deploy_command: string }>> {
+      const response = await request<WorkerTriggerEntry[]>(
+        accountBase,
+        "/builds/triggers",
+        { method: "GET" },
+        "connectors/builds-wiring",
+        [],
+        "BUILDS_TRIGGER_FAILED",
+      );
+      return response.result
+        .filter((trigger) => trigger.external_script_id === workerTag)
+        .map((trigger) => ({
+          trigger_uuid: trigger.trigger_uuid ?? trigger.uuid ?? "",
+          trigger_name: trigger.trigger_name,
+          deploy_command: trigger.deploy_command,
+        }));
+    },
+
+    async deleteBuildTrigger(triggerUuid: string): Promise<void> {
       await request<Record<string, never>>(
         accountBase,
-        `/builds/triggers/${triggerUuid}/environment_variables`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            SITE: { value: site, is_secret: false },
-          }),
-        },
+        `/builds/triggers/${triggerUuid}`,
+        { method: "DELETE" },
         "connectors/builds-wiring",
         {},
+        "BUILDS_TRIGGER_FAILED",
       );
+    },
+
+    async listD1Databases(): Promise<Array<{ uuid: string; name: string }>> {
+      const response = await request<Array<{ uuid: string; name: string }>>(
+        accountBase,
+        "/d1/database",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async listR2Buckets(): Promise<Array<{ name: string }>> {
+      const response = await request<Array<{ name: string }>>(
+        accountBase,
+        "/r2/buckets",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async listKvNamespaces(): Promise<Array<{ id: string; title: string }>> {
+      const response = await request<Array<{ id: string; title: string }>>(
+        accountBase,
+        "/storage/kv/namespaces",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async listAccessApps(): Promise<Array<{ id: string }>> {
+      const response = await request<Array<{ id: string }>>(
+        accountBase,
+        "/access/apps",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async listAccessServiceTokens(): Promise<Array<{ id: string }>> {
+      const response = await request<Array<{ id: string }>>(
+        accountBase,
+        "/access/service_tokens",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async workerSettings(scriptName: string): Promise<{ vars: Record<string, string>; bindings: Array<{ type: string; name: string }> }> {
+      const response = await request<WorkerSettingsResponse>(
+        accountBase,
+        `/workers/scripts/${encodeURIComponent(scriptName)}/settings`,
+        { method: "GET" },
+        "validation/emdash-preflight",
+        { vars: {}, bindings: [] },
+      );
+      return { vars: response.result.vars ?? {}, bindings: response.result.bindings ?? [] };
+    },
+
+    async zoneByName(name: string): Promise<string> {
+      const response = await request<Array<{ id: string }>>(
+        "https://api.cloudflare.com/client/v4",
+        `/zones?name=${encodeURIComponent(name)}`,
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [{ id: "dry-run-zone" }],
+      );
+      const zone = response.result[0];
+      if (zone === undefined) {
+        halt("EMDASH_SENDER_DOMAIN_INVALID", `Cloudflare zone not found for ${name}`, "validation/emdash-preflight", { name });
+      }
+      return zone.id;
+    },
+
+    async listEmailSendingSubdomains(zoneId: string): Promise<Array<{ subdomain: string; enabled: boolean }>> {
+      const response = await request<Array<{ subdomain: string; enabled: boolean }>>(
+        zoneBase(zoneId),
+        "/email/sending/subdomains",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
+    },
+
+    async accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>> {
+      const response = await request<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>(
+        accountBase,
+        "/subscriptions",
+        { method: "GET" },
+        "validation/emdash-preflight",
+        [],
+      );
+      return response.result;
     },
 
     async triggerBuild(triggerUuid: string, branch: string): Promise<string> {
