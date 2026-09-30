@@ -10,17 +10,23 @@
  * optional curl-style --resolve pin). The approved side is served from
  * <project>/dist-static with a public/ fallback. Every .page-map.json route
  * is captured on both sides only through capturePage and compared only
- * through comparePages. Writes dist-emdash/ with route HTML, sitemap.xml,
+ * through comparePages. The crawl is read-only: no setup, auth, or
+ * mutating call, only GET fetches. Writes dist-emdash/ with route HTML in
+ * dist-static file form (about.html, locations/north-town.html), sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
  * ([{route,status,location?}]), .build-origin.json ({site,base}) and
  * .compare-report.json ({version,routes,issues}). Collection sitemaps
  * /sitemap-<slug>.xml for every seed/seed.json collection and every
- * approved redirect source (worker-redirects.json plus live
- * /_emdash/api/redirects when a dev-bypass token is available) are fetched
- * with redirect manual and recorded in the manifest without files.
+ * approved redirect source from src/emdash/redirect-sources.json
+ * (via seed|worker only) are fetched with redirect manual and recorded
+ * in the manifest without files.
  *
  * Failure codes: USAGE, CRAWL_INPUT_MISSING, CRAWL_FETCH_FAILED,
- * APPROVED_BUILD_MISSING. Anything else is CRAWL_COMPARE_FAILED.
+ * APPROVED_BUILD_MISSING, TEXT_NOT_ON_STATIC, COMPARE_MISMATCH.
+ * Anything else is CRAWL_COMPARE_FAILED. After writing dist-emdash/ plus
+ * .compare-report.json, exits 1 naming the first route+aspect with
+ * TEXT_NOT_ON_STATIC when any such issue exists, else 1 with
+ * COMPARE_MISMATCH when any mismatch exists, else 0.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -182,10 +188,12 @@ function serveApproved(staticDir: string, publicDir: string): { origin: string; 
   return { origin: "http://127.0.0.1:" + String(server.port), stop: () => server.stop(true) };
 }
 
-function fileForRoute(route: string): string {
+function fileForRoute(route: string, staticDir: string): string {
   if (route === "/") return "index.html";
   const rel = route.replace(/^\//, "").replace(/\/$/, "");
-  return rel + "/index.html";
+  const fileForm = rel + ".html";
+  if (existsSync(path.join(staticDir, fileForm))) return fileForm;
+  return fileForm;
 }
 
 async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string; contentType: string }> {
@@ -204,35 +212,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-async function redirectSources(origin: string, projectPath: string): Promise<string[]> {
-  const sources = new Set<string>();
-  const workerPath = path.join(projectPath, "src", "emdash", "worker-redirects.json");
-  if (existsSync(workerPath)) {
-    const parsed = JSON.parse(readFileSync(workerPath, "utf8")) as unknown;
-    if (isRecord(parsed) && Array.isArray(parsed["rules"])) {
-      for (const rule of parsed["rules"] as unknown[]) {
-        if (isRecord(rule) && typeof rule["source"] === "string") sources.add(rule["source"] as string);
-      }
-    }
+function redirectSources(projectPath: string): string[] {
+  const sourcesPath = path.join(projectPath, "src", "emdash", "redirect-sources.json");
+  if (!existsSync(sourcesPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + sourcesPath);
+  const parsed = JSON.parse(readFileSync(sourcesPath, "utf8")) as unknown;
+  if (!isRecord(parsed) || parsed["version"] !== 1 || !Array.isArray(parsed["sources"])) {
+    throw new CodedError("CRAWL_COMPARE_FAILED", "bad redirect-sources shape in " + sourcesPath);
   }
-  try {
-    const bypassRes = await fetch(origin + "/_emdash/api/setup/dev-bypass?token=1");
-    if (bypassRes.ok) {
-      const bypass = (await bypassRes.json()) as unknown;
-      const token = isRecord(bypass) && isRecord(bypass["data"]) && typeof bypass["data"]["token"] === "string" ? (bypass["data"]["token"] as string) : "";
-      if (token !== "") {
-        const listRes = await fetch(origin + "/_emdash/api/redirects?limit=100", { headers: { Authorization: "Bearer " + token } });
-        if (listRes.ok) {
-          const list = (await listRes.json()) as unknown;
-          const items = isRecord(list) && isRecord(list["data"]) && Array.isArray(list["data"]["items"]) ? (list["data"]["items"] as unknown[]) : [];
-          for (const item of items) {
-            if (isRecord(item) && typeof item["source"] === "string") sources.add(item["source"] as string);
-          }
-        }
-      }
-    }
-  } catch {
-    // remote origins have no dev-bypass; worker rules still apply
+  const sources = new Set<string>();
+  for (const row of parsed["sources"] as unknown[]) {
+    if (!isRecord(row) || typeof row["source"] !== "string") continue;
+    const via = row["via"];
+    if (via !== "seed" && via !== "worker") continue;
+    sources.add(row["source"] as string);
   }
   return [...sources].sort();
 }
@@ -282,7 +274,7 @@ async function main(): Promise<void> {
         issues.push(...comparePages(emdash, approvedPage));
         routeReports.push({ route, statusEmdash: emdash.status, statusApproved: approvedPage.status });
         manifest.push({ route, status: emdash.status });
-        const rel = fileForRoute(route);
+        const rel = fileForRoute(route, staticDir);
         const abs = path.join(outDir, rel);
         await mkdir(path.dirname(abs), { recursive: true });
         await writeFile(abs, emdash.html);
@@ -302,7 +294,7 @@ async function main(): Promise<void> {
         manifest.push({ route, status: fetched.status });
       }
 
-      for (const source of await redirectSources(origin, projectPath)) {
+      for (const source of redirectSources(projectPath)) {
         const fetched = await fetchManual(origin + source);
         const record: ManifestEntry = { route: source, status: fetched.status };
         if (fetched.location !== null) record.location = fetched.location;
@@ -327,7 +319,15 @@ async function main(): Promise<void> {
       await writeFile(path.join(outDir, ".build-origin.json"), JSON.stringify({ site: origin, base: "/" }, null, 2) + "\n");
       await writeFile(path.join(outDir, ".compare-report.json"), JSON.stringify({ version: 1, routes: routeReports, issues }, null, 2) + "\n");
 
-      console.log("crawl-compare: ok routes=" + String(routeReports.length) + " issues=" + String(issues.length));
+      const firstText = issues.find((item) => item.code === "TEXT_NOT_ON_STATIC");
+      if (firstText !== undefined) {
+        throw new CodedError("TEXT_NOT_ON_STATIC", "route " + JSON.stringify(firstText.route) + " aspect " + JSON.stringify(firstText.aspect) + ": " + firstText.detail);
+      }
+      const firstMismatch = issues.find((item) => item.code === "COMPARE_MISMATCH");
+      if (firstMismatch !== undefined) {
+        throw new CodedError("COMPARE_MISMATCH", "route " + JSON.stringify(firstMismatch.route) + " aspect " + JSON.stringify(firstMismatch.aspect) + ": " + firstMismatch.detail);
+      }
+      console.log("crawl-compare: ok routes=" + String(routeReports.length) + " issues=0");
     } finally {
       approved.stop();
     }

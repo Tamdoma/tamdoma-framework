@@ -67,6 +67,43 @@ test("dev stripping must not hide a real script", function (): void {
   expect(a === b).toBe(false);
 });
 
+test("dev-only astro query script is stripped", function (): void {
+  const withDev = stripDevNodes('<script type="module" src="/node_modules/emdash/src/astro/routes/admin.astro?astro&type=style&index=0&lang.css"></script><p>hi</p>');
+  expect(withDev).toBe("<p>hi</p>");
+  const layout = stripDevNodes('<script type="module" src="/proj/src/layouts/BaseLayout.astro?astro&type=script&index=0&lang.ts"></script><p>hi</p>');
+  expect(layout).toBe("<p>hi</p>");
+});
+
+test("astro query stripping must not hide a real query script", function (): void {
+  const a = stripDevNodes('<script src="/app.js?version=1"></script><p>hi</p>');
+  const b = stripDevNodes("<p>hi</p>");
+  expect(a === b).toBe(false);
+  const c = stripDevNodes('<script src="/astro-guide.js"></script><p>hi</p>');
+  expect(c === b).toBe(false);
+});
+
+test("dev-only node_modules script is stripped", function (): void {
+  const withDev = stripDevNodes('<script type="module" src="/node_modules/@emdash-cms/admin/dist/styles.css?url"></script><p>hi</p>');
+  expect(withDev).toBe("<p>hi</p>");
+});
+
+test("node_modules stripping must not hide a real modules script", function (): void {
+  const a = stripDevNodes('<script src="/modules/app.js"></script><p>hi</p>');
+  const b = stripDevNodes("<p>hi</p>");
+  expect(a === b).toBe(false);
+});
+
+test("dev-only CSS-via-script is stripped", function (): void {
+  const withDev = stripDevNodes('<script type="module" src="/src/styles/app.css"></script><p>hi</p>');
+  expect(withDev).toBe("<p>hi</p>");
+});
+
+test("CSS-via-script stripping must not hide a real stylesheet link", function (): void {
+  const a = stripDevNodes('<link rel="stylesheet" href="/src/styles/app.css"><p>hi</p>');
+  const b = stripDevNodes("<p>hi</p>");
+  expect(a === b).toBe(false);
+});
+
 test("asset map equalizes verified hashes", function (): void {
   const map = { "/_astro/a.abc123.js": "/_astro/a.HASH.js", "/_astro/a.def456.js": "/_astro/a.HASH.js" };
   const a = normalizeHtml('<script src="/_astro/a.abc123.js"></script>', { assetMap: map });

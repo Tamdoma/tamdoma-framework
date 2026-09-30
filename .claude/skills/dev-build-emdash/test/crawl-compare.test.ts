@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -85,8 +85,11 @@ interface ManifestEntry {
 
 function assertCrawlOutput(projectDir: string, site: string): void {
   const outDir = path.join(projectDir, "dist-emdash");
-  for (const rel of ["index.html", "about/index.html", "locations/north-town/index.html", "locations/south-ville/index.html", "products/widget-a/index.html", "categories/widgets/index.html", "sitemap.xml", "robots.txt", "404.html", ".crawl-manifest.json", ".build-origin.json", ".compare-report.json"]) {
+  for (const rel of ["index.html", "about.html", "locations/north-town.html", "locations/south-ville.html", "products/widget-a.html", "categories/widgets.html", "sitemap.xml", "robots.txt", "404.html", ".crawl-manifest.json", ".build-origin.json", ".compare-report.json"]) {
     expect(existsSync(path.join(outDir, rel))).toBe(true);
+  }
+  for (const rel of ["about/index.html", "locations/north-town/index.html", "locations/south-ville/index.html", "products/widget-a/index.html", "categories/widgets/index.html"]) {
+    expect(existsSync(path.join(outDir, rel))).toBe(false);
   }
   const notFound = readFileSync(path.join(outDir, "404.html"), "utf8");
   expect(notFound).toContain("<html");
@@ -119,20 +122,36 @@ function assertCrawlOutput(projectDir: string, site: string): void {
     expect(route.statusApproved).toBe(200);
   }
   expect(Array.isArray(report.issues)).toBe(true);
-  // The approved fixture HTML is a frozen stub, so a real compare must find diffs.
   expect(report.issues.length).toBeGreaterThan(0);
   for (const issue of report.issues) {
     expect(typeof issue.route).toBe("string");
     expect(typeof issue.aspect).toBe("string");
+    expect(typeof issue.code).toBe("string");
   }
 }
+
+function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT_NOT_ON_STATIC", projectDir: string): void {
+  expect(out).toContain(code);
+  const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ route: string; aspect: string; code: string }> };
+  const first = report.issues.find((i) => i.code === code) as { route: string; aspect: string };
+  expect(out).toContain(first.route);
+  expect(out).toContain(first.aspect);
+}
+
+test("crawl-compare is read-only and uses redirect-sources", () => {
+  const source = readFileSync(CRAWL_COMPARE, "utf8");
+  expect(source).toContain("redirect-sources.json");
+  expect(source).not.toContain("dev-bypass");
+  expect(source).not.toMatch(/fetch\([^)]*method\s*:\s*"(PUT|POST|DELETE)/);
+});
 
 test("crawl-compare crawls local and --base-url on a filled project", async () => {
   const projectDir = await setupFilledProject();
 
   const local = run(CRAWL_COMPARE, ["--project", projectDir]);
   expect(local.out).not.toContain("FAILED");
-  expect(local.exitCode).toBe(0);
+  expect(local.exitCode).toBe(1);
+  assertExitNamesFirstIssue(local.out, "COMPARE_MISMATCH", projectDir);
   const localOrigin = (JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".build-origin.json"), "utf8")) as { site: string }).site;
   expect(localOrigin.startsWith("http://127.0.0.1:")).toBe(true);
   assertCrawlOutput(projectDir, localOrigin);
@@ -143,9 +162,25 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
     await pollOrigin(server.origin);
     await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
     const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);
-    expect(remote.exitCode).toBe(0);
+    expect(remote.exitCode).toBe(1);
+    assertExitNamesFirstIssue(remote.out, "COMPARE_MISMATCH", projectDir);
     assertCrawlOutput(projectDir, server.origin);
   } finally {
     await server.stop();
+  }
+}, 300000);
+
+test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes files", async () => {
+  const projectDir = await setupFilledProject();
+  const staticIndex = path.join(projectDir, "dist-static", "index.html");
+  const html = readFileSync(staticIndex, "utf8");
+  expect(html).toContain("<p>Story body intro.</p>");
+  await writeFile(staticIndex, html.replace("<p>Story body intro.</p>", ""));
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.exitCode).toBe(1);
+  assertExitNamesFirstIssue(result.out, "TEXT_NOT_ON_STATIC", projectDir);
+  const outDir = path.join(projectDir, "dist-emdash");
+  for (const rel of ["index.html", "about.html", ".compare-report.json", ".crawl-manifest.json", ".build-origin.json"]) {
+    expect(existsSync(path.join(outDir, rel))).toBe(true);
   }
 }, 300000);
