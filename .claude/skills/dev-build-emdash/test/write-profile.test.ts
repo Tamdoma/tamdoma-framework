@@ -1,0 +1,231 @@
+import { afterEach, expect, test } from "bun:test";
+import { cp, rm } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
+import { copyFixture } from "./helpers/index";
+
+const HERE = import.meta.dir;
+const SCRIPT = path.join(HERE, "..", "scripts", "write-profile.ts");
+const NEG = path.join(HERE, "negative", "write-profile");
+const LANDING = path.join(HERE, "landing");
+
+const FOOTER_VALUE = "U4 Test Agency Footer 7f3a";
+const SENDER_VALUE = "mail.u4-test-9c2b.invalid";
+
+const scratchParents: string[] = [];
+
+function trackScratch(dest: string): string {
+  scratchParents.push(path.dirname(dest));
+  return dest;
+}
+
+afterEach(async () => {
+  process.env["TEST_EMDASH_FOOTER_LABEL"] = FOOTER_VALUE;
+  process.env["TEST_EMDASH_SENDER_DOMAIN"] = SENDER_VALUE;
+  while (scratchParents.length > 0) {
+    const parent = scratchParents.pop() as string;
+    await rm(parent, { recursive: true, force: true });
+  }
+});
+
+process.env["TEST_EMDASH_FOOTER_LABEL"] = FOOTER_VALUE;
+process.env["TEST_EMDASH_SENDER_DOMAIN"] = SENDER_VALUE;
+
+interface RunResult {
+  exitCode: number | null;
+  out: string;
+}
+
+function runWriteProfile(args: string[], env?: Record<string, string | undefined>): RunResult {
+  const proc = Bun.spawnSync([process.execPath, SCRIPT, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env, ...(env ?? {}) },
+  });
+  return { exitCode: proc.exitCode, out: proc.stdout.toString() + "\n" + proc.stderr.toString() };
+}
+
+function runStdout(args: string[], env?: Record<string, string | undefined>): { exitCode: number | null; stdout: string; stderr: string } {
+  const proc = Bun.spawnSync([process.execPath, SCRIPT, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env, ...(env ?? {}) },
+  });
+  return { exitCode: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+async function applyNegative(projectDir: string, code: string): Promise<Record<string, string | undefined>> {
+  const dir = path.join(NEG, code);
+  const env: Record<string, string | undefined> = {};
+  const unsetFile = path.join(dir, "unset-env.txt");
+  if (existsSync(unsetFile)) {
+    for (const name of readFileSync(unsetFile, "utf8").split("\n").map((l) => l.trim()).filter((l) => l.length > 0)) {
+      env[name] = undefined;
+      delete process.env[name];
+    }
+  }
+  const deleteFile = path.join(dir, "delete.txt");
+  if (existsSync(deleteFile)) {
+    for (const rel of readFileSync(deleteFile, "utf8").split("\n").map((l) => l.trim()).filter((l) => l.length > 0)) {
+      await rm(path.join(projectDir, rel), { force: true });
+    }
+  }
+  const filesDir = path.join(dir, "files");
+  if (existsSync(filesDir)) {
+    await cp(filesDir, projectDir, { recursive: true });
+  }
+  return env;
+}
+
+function baseArgs(projectDir: string): string[] {
+  return [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+  ];
+}
+
+test("happy path converts the fixture", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const wranglerBefore = readFileSync(path.join(projectDir, "wrangler.jsonc"), "utf8");
+  const { exitCode, stdout, stderr } = runStdout(baseArgs(projectDir));
+  expect(stderr).toBe("");
+  expect(exitCode).toBe(0);
+  expect(stdout).not.toContain(FOOTER_VALUE);
+  expect(stdout).not.toContain(SENDER_VALUE);
+
+  const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
+  expect(config).toContain("siteName: 'Fixture Site'");
+  expect(config).toContain("logo: '/images/brand/logo.svg'");
+  expect(config).toContain("favicon: '/images/brand/favicon.svg'");
+  expect(config).toContain("footerLabel: '" + FOOTER_VALUE + "'");
+  expect(config).toContain("from: 'cms@" + SENDER_VALUE + "'");
+  expect(config).toContain("'/locations/[slug]'");
+
+  for (const rel of [
+    "src/worker.ts", "src/middleware.ts", "src/live.config.ts",
+    "src/layouts/BaseLayout.astro", "src/pages/index.astro", "src/pages/[slug].astro",
+    "src/pages/locations/[slug].astro", "src/pages/404.astro",
+    "src/pages/sitemap.xml.ts", "src/pages/sitemap-[collection].xml.ts",
+    "src/components/Sections.astro", "src/emdash/adapters.ts", "src/emdash/security-headers.json",
+  ]) {
+    expect(existsSync(path.join(projectDir, rel))).toBe(true);
+  }
+  expect(existsSync(path.join(projectDir, "src", "pages", "about.astro"))).toBe(false);
+  const slugRoute = readFileSync(path.join(projectDir, "src", "pages", "[slug].astro"), "utf8");
+  expect(slugRoute).toContain('getEmDashEntry("pages"');
+  const locRoute = readFileSync(path.join(projectDir, "src", "pages", "locations", "[slug].astro"), "utf8");
+  expect(locRoute).toContain('getEmDashEntry("locations"');
+
+  const pkg = JSON.parse(readFileSync(path.join(projectDir, "package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+    emdash: { seed: string };
+  };
+  expect(pkg.dependencies["emdash"]).toBe(EMDASH_BASELINE.emdash);
+  expect(pkg.dependencies["@emdash-cms/cloudflare"]).toBe(EMDASH_BASELINE.emdashCloudflare);
+  expect(pkg.dependencies["@astrojs/cloudflare"]).toBe(EMDASH_BASELINE.astroCloudflare);
+  expect(pkg.dependencies["@astrojs/react"]).toBe(EMDASH_BASELINE.astroReact);
+  expect(pkg.dependencies["react"]).toBe(EMDASH_BASELINE.react);
+  expect(pkg.dependencies["react-dom"]).toBe(EMDASH_BASELINE.reactDom);
+  expect(pkg.devDependencies["wrangler"]).toBe(EMDASH_BASELINE.wrangler);
+  expect("@astrojs/sitemap" in pkg.dependencies).toBe(false);
+  expect(pkg.emdash.seed).toBe("seed/seed.json");
+  expect(existsSync(path.join(projectDir, "bun.lock"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "node_modules", "emdash", "package.json"))).toBe(true);
+
+  const headers = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8"));
+  expect(headers["Content-Security-Policy"]).toBe("default-src 'self'");
+
+  for (const file of ["Header.astro", "MobileNav.astro", "Footer.astro"]) {
+    const source = readFileSync(path.join(projectDir, "src", "components", file), "utf8");
+    expect(source).not.toContain("data/shared");
+    expect(source).toContain("Astro.props");
+  }
+  expect(existsSync(path.join(projectDir, "dist"))).toBe(false);
+  expect(existsSync(path.join(projectDir, "dist-static", ".page-map.json"))).toBe(true);
+  expect(existsSync(path.join(projectDir, ".page-map.json"))).toBe(true);
+  const ignore = readFileSync(path.join(projectDir, ".gitignore"), "utf8");
+  expect(ignore).toContain(".emdash/");
+  expect(ignore).toContain("dist-static/");
+  expect(ignore).toContain("dist-emdash/");
+  expect(readFileSync(path.join(projectDir, "wrangler.jsonc"), "utf8")).toBe(wranglerBefore);
+  expect(existsSync(path.join(projectDir, "src", "pages", "products", "[slug].astro"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "src", "pages", "categories", "[slug].astro"))).toBe(true);
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).toContain('lang = "hr"');
+}, 120000);
+
+test("env names come from the registry, never the label", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const registry = JSON.parse(readFileSync(path.join(projectDir, "inputs", "deploy-registry.json"), "utf8")) as {
+    accounts: Array<{ label: string }>;
+  };
+  expect(registry.accounts[0]?.label).toBe("tamdoma-primary");
+  const { exitCode } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(0);
+  const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
+  expect(config).toContain(FOOTER_VALUE);
+}, 120000);
+
+test("offer slug writes offer routes", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await cp(path.join(LANDING, "src", "offers"), path.join(projectDir, "src", "offers"), { recursive: true });
+  await cp(path.join(LANDING, "public", "offers"), path.join(projectDir, "public", "offers"), { recursive: true });
+  const { exitCode, out } = runWriteProfile([...baseArgs(projectDir), "--offer-slug", "spring-sale"]);
+  expect(out).not.toContain(FOOTER_VALUE);
+  expect(exitCode).toBe(0);
+  const offerRoute = readFileSync(path.join(projectDir, "src", "pages", "spring-sale.astro"), "utf8");
+  expect(offerRoute).toContain('toSchemaSlug("spring-sale")');
+  expect(offerRoute).not.toContain("[OFFER_SLUG]");
+  const variantRoute = readFileSync(path.join(projectDir, "src", "pages", "spring-sale", "v", "[variant].astro"), "utf8");
+  expect(variantRoute).toContain("offers/spring-sale/variants");
+  expect(variantRoute).not.toContain("[OFFER_SLUG]");
+  const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
+  expect(config).toContain("'/spring-sale'");
+}, 120000);
+
+test("ENV_MISSING names the variable, not the value", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const env = await applyNegative(projectDir, "ENV_MISSING");
+  const merged: Record<string, string | undefined> = { ...process.env, ...env };
+  delete merged["TEST_EMDASH_FOOTER_LABEL"];
+  const proc = Bun.spawnSync([process.execPath, SCRIPT, ...baseArgs(projectDir)], {
+    stdout: "pipe", stderr: "pipe", env: merged as Record<string, string>,
+  });
+  const out = proc.stdout.toString() + "\n" + proc.stderr.toString();
+  expect(proc.exitCode).toBe(1);
+  expect(out).toContain("ENV_MISSING");
+  expect(out).toContain("TEST_EMDASH_FOOTER_LABEL");
+  expect(out).not.toContain(FOOTER_VALUE);
+}, 60000);
+
+test("BRAND_FILE_MISSING for a missing logo", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "BRAND_FILE_MISSING");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("BRAND_FILE_MISSING");
+  expect(out).toContain("logo.svg");
+}, 60000);
+
+test("DATA_IMPORT_REMAINS for an unknown src/data import", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "DATA_IMPORT_REMAINS");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("DATA_IMPORT_REMAINS");
+  expect(out).toContain("Badge.astro");
+}, 60000);
+
+test("MIDDLEWARE_EXISTS for a hand-written middleware", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "MIDDLEWARE_EXISTS");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("MIDDLEWARE_EXISTS");
+  expect(out).toContain("src/middleware.ts");
+}, 60000);

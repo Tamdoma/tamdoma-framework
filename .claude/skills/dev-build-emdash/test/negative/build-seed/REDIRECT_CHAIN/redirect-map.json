@@ -1,0 +1,4 @@
+{ "entries": [
+  { "source": "/chain-a", "disposition": "redirect", "target": "/chain-b" },
+  { "source": "/chain-b", "disposition": "redirect", "target": "/about" }
+] }
