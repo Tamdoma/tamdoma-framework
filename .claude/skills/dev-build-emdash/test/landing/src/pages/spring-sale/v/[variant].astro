@@ -1,0 +1,13 @@
+---
+import { variants } from '../../../offers/spring-sale/variants';
+import data from '../../../offers/spring-sale/data/pages/spring-sale.json';
+export function getStaticPaths() {
+  return [{params: {variant: 'alt'}}];
+}
+const variantName = Astro.params.variant;
+const variant = variantName === undefined ? undefined : variants[variantName];
+if (variant === undefined) {
+  throw new Error('Unknown variant');
+}
+---
+<html lang="hr"><head><title>{data.meta.title}</title></head><body><h1>{variant.heading}</h1></body></html>

@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import widgets from '../../data/categories/widgets.json';
+export function getStaticPaths() {
+  return [{params: {slug: 'widgets'}}];
+}
+---
+<BaseLayout title={widgets.meta.title} description={widgets.meta.description}>
+<h1>{widgets.title}</h1>
+<p>{widgets.description}</p>
+</BaseLayout>

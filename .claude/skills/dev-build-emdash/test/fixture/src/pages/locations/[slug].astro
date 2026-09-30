@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import northTown from '../../data/locations/north-town.json';
+import southVille from '../../data/locations/south-ville.json';
+export function getStaticPaths() {
+  return [{params: {slug: 'north-town'}}, {params: {slug: 'south-ville'}}];
+}
+const slug = Astro.params.slug;
+const data = slug === 'south-ville' ? southVille : northTown;
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<h1>{data.hero.heading}</h1>
+<p>{data.story.body}</p>
+</BaseLayout>

@@ -1,0 +1,54 @@
+{
+  "header": {
+    "logo": {
+      "src": "/images/brand/logo.svg",
+      "alt": "Fixture Site"
+    },
+    "items": [
+      {
+        "type": "link",
+        "label": "Home",
+        "href": "/"
+      },
+      {
+        "type": "link",
+        "label": "About",
+        "href": "/about"
+      }
+    ],
+    "cta": {
+      "text": "Contact",
+      "href": "/about"
+    }
+  },
+  "footer": {
+    "columns": [
+      {
+        "heading": "Site",
+        "links": [
+          {
+            "label": "Home",
+            "href": "/"
+          },
+          {
+            "label": "About",
+            "href": "/about"
+          }
+        ]
+      }
+    ],
+    "contact": {
+      "email": "info@fixture-static.test"
+    }
+  },
+  "logo": {
+    "src": "/images/brand/logo.svg",
+    "alt": "Fixture Site"
+  },
+  "contact": {
+    "email": "info@fixture-static.test",
+    "phone": "+385 1 2345 678",
+    "address": "Ilica 1, Zagreb",
+    "hours": "Mon-Fri 9-17"
+  }
+}

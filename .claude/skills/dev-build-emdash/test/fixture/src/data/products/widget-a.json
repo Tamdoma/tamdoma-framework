@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "Widget A | Fixture Site",
+    "description": "Widget A product page."
+  },
+  "route": "/products/widget-a",
+  "title": "Widget A",
+  "description": "Static product that stays out of EmDash.",
+  "price": "19.99"
+}

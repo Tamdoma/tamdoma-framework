@@ -1,0 +1,8 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import data from '../data/pages/home.json';
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+<h1>{data.sections.hero.heading}</h1>
+<p>{data.sections.intro.body}</p>
+</BaseLayout>
