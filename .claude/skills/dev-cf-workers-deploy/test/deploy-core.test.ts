@@ -5700,7 +5700,7 @@ const joinRegistryPathFor = (fixture: Fixture): string =>
 const joinIntakePathFor = (fixture: Fixture, slug: string): string =>
   path.join(joinSpecRootDir(fixture), "shared", "business", "integrations", "offers", slug, "form-access-key.txt");
 
-const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number }): ProjectDeployConfig => ({
+const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number; liveness_routes?: string[] }): ProjectDeployConfig => ({
   _schema_version: "4.0.0",
   account_label: "primary",
   repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
@@ -5713,7 +5713,7 @@ const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_bu
     repo_subdirectory: "/",
     artifact_authority: { mode: "canonical_build_closure" },
     workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
-    liveness_routes: ["/"],
+    liveness_routes: overrides?.liveness_routes ?? ["/"],
     zone_id: "zone-1",
     custom_domains: ["www.example.test", "example.test"],
     canonical_host: "www.example.test",
@@ -5868,6 +5868,7 @@ const writeJoinFixture = async (
 type JoinFetchOptions = {
   repo?: { id: number; full_name: string } | null;
   branchHead?: string | null;
+  branchHeads?: string[];
   workerScripts?: Array<{ id: string; tag: string }>;
   deployments?: Array<{ id: string; created_on: string }>;
   workerDomains?: Array<{ hostname: string; service: string }>;
@@ -5884,6 +5885,8 @@ const installJoinFetch = (options: JoinFetchOptions = {}): CloudflareRequest[] =
   const branchHead = options.branchHead === undefined
     ? "a".repeat(40)
     : options.branchHead;
+  const branchHeads = options.branchHeads;
+  let branchHeadReads = 0;
   const workerScripts = options.workerScripts ?? [{ id: "fixture-site", tag: "worker-tag-1" }];
   const deployments = options.deployments ?? [];
   const workerDomains = options.workerDomains ?? [
@@ -5897,9 +5900,13 @@ const installJoinFetch = (options: JoinFetchOptions = {}): CloudflareRequest[] =
     requests.push(request);
     if (url.startsWith("https://api.github.com/")) {
       if (url.endsWith("/branches/main")) {
-        return branchHead === null
+        const head = branchHeads === undefined
+          ? branchHead
+          : branchHeads[Math.min(branchHeadReads, branchHeads.length - 1)] ?? null;
+        branchHeadReads += 1;
+        return head === null
           ? new Response(JSON.stringify({ message: "Branch not found" }), { status: 404 })
-          : new Response(JSON.stringify({ commit: { sha: branchHead } }), { status: 200 });
+          : new Response(JSON.stringify({ commit: { sha: head } }), { status: 200 });
       }
       if (url.endsWith("/repos/tamdoma/fixture-site")) {
         return repo === null
@@ -6187,6 +6194,39 @@ test("join prep reads the branch head as live commit when none is recorded", asy
   expect(gate.pass).toBe(true);
 }, 300000);
 
+test("join prep records an unbuilt liveness route as notBuilt", async () => {
+  const fixture = await createFixture("join-prep-known-route-not-built");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
+  installJoinFetch();
+
+  const evidence = await runPrep(fixture.prepHandoffPath);
+
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(true);
+  expect(gate.notBuilt).toContain("/emdash-hub");
+  expect(gate.notBuilt).toContain("/offer-a");
+}, 300000);
+
+test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is dropped", async () => {
+  const fixture = await createFixture("join-prep-dropped-live-route");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await rm(path.join(fixture.projectRoot, "src-site", "about"), { recursive: true, force: true });
+  await gitInProject(fixture.projectRoot, ["add", "-A"]);
+  await gitInProject(fixture.projectRoot, ["commit", "-qm", "candidate drops about"]);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"] });
+  installJoinFetch();
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "UNCHANGED_OUTPUT_FAILED" });
+
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(false);
+  expect(gate.diffs.some((diff) => diff.route === "/about" && diff.kind === "missing")).toBe(true);
+  expect(gate.notBuilt).toContain("/emdash-hub");
+}, 300000);
+
 test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async () => {
   const fixture = await createFixture("join-prep-intake-missing");
   const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
@@ -6284,6 +6324,39 @@ test("join bring_up halts JOIN_HEAD_MOVED when the production head moved after p
   expect(requests.some((request) => request.url.includes("api.github.com"))).toBe(true);
   expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
   expect(requests.some((request) => request.url.includes("/deployments"))).toBe(false);
+});
+
+test("join bring_up halts JOIN_HEAD_MOVED when the production head moves during the deployment poll", async () => {
+  const fixture = await createFixture("join-bring-up-head-moved-during-poll");
+  const { candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+  const movedSha = "d".repeat(40);
+  await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+  await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+    candidate_sha: candidateSha,
+    prep_at: "2026-10-01T09:00:00.000Z",
+  });
+  const { requests } = await installJoinBringUpStubs({
+    branchHeads: [candidateSha, movedSha],
+    deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
+  });
+
+  let thrown: unknown;
+  try {
+    await runBringUp(fixture.bringUpHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("JOIN_HEAD_MOVED");
+  expect(haltError.context.candidate_sha).toBe(candidateSha);
+  expect(haltError.context.branch_head).toBe(movedSha);
+
+  expect(requests.filter((request) => request.url.endsWith("/branches/main")).length).toBe(2);
+  expect(requests.some((request) => request.url.includes("/deployments"))).toBe(true);
+  expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.live_commit_sha).toBe("a".repeat(40));
 });
 
 test("join bring_up times out with the last deployment list when nothing lands", async () => {
@@ -6522,7 +6595,7 @@ test("gate wiring: URL capture equals dist capture", async () => {
     if (urlRoute === undefined) continue;
     expect(urlRoute.htmlNormalized).toBe(distRoute.htmlNormalized);
     expect(urlRoute.responses.map(signature).sort()).toEqual(distRoute.responses.map(signature).sort());
-    expect(urlRoute.formActions).toEqual(distRoute.formActions);
+    expect(urlRoute.formKeys).toEqual(distRoute.formKeys);
   }
   expect(byUrl.sitemaps).toEqual(byDist.sitemaps);
 }, 300000);

@@ -1583,7 +1583,7 @@ export const runJoinPrep = async (
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
     const live = await captureSite({ distDir: liveDist });
     const candidate = await captureSite({ distDir: candidateDist });
-    gate = compareSites(live, candidate, declaredAdditionsFor(offer));
+    gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path));
   } finally {
     if (candidateDist !== null) await discardBuildTree(candidateDist);
     if (liveDist !== null) await discardBuildTree(liveDist);
@@ -1668,16 +1668,19 @@ export const runJoinBringUp = async (
   const dryRun = handoff.inputs.dry_run === true;
   const evidenceDir = path.dirname(handoff.outputs.log_path);
   const { candidate_sha: candidateSha, prep_at: prepAt } = await readJoinPrepEvidence(evidenceDir);
-  const head = dryRun
-    ? candidateSha
-    : await join.githubClient.getBranchHead(join.config.repo.owner, join.config.repo.name, join.config.worker.production_branch);
-  if (head !== candidateSha) {
-    halt("JOIN_HEAD_MOVED", "production branch head differs from the candidate sha join prep recorded", "validation/join-bring-up", {
-      candidate_sha: candidateSha,
-      branch_head: head,
-      production_branch: join.config.worker.production_branch,
-    });
-  }
+  const assertCandidateIsHead = async (): Promise<void> => {
+    const head = dryRun
+      ? candidateSha
+      : await join.githubClient.getBranchHead(join.config.repo.owner, join.config.repo.name, join.config.worker.production_branch);
+    if (head !== candidateSha) {
+      halt("JOIN_HEAD_MOVED", "production branch head differs from the candidate sha join prep recorded", "validation/join-bring-up", {
+        candidate_sha: candidateSha,
+        branch_head: head,
+        production_branch: join.config.worker.production_branch,
+      });
+    }
+  };
+  await assertCandidateIsHead();
   const deployment = await pollJoinDeployment(
     join.cfClient,
     join.config.worker.name,
@@ -1685,6 +1688,7 @@ export const runJoinBringUp = async (
     join.config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds,
     dryRun,
   );
+  await assertCandidateIsHead();
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
   const routes = joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path);
   const routeStatuses = dryRun
