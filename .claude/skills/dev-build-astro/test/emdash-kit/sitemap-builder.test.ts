@@ -110,6 +110,24 @@ test("isCanonicalLocal: a canonical pointing elsewhere drops", () => {
   expect(isCanonicalLocal(":::bad", origin, "/blog/a")).toBe(false);
 });
 
+test("isCanonicalLocal: query-different canonical drops, query-equal stays", () => {
+  const origin = "https://site.example";
+  expect(isCanonicalLocal("https://site.example/about?view=print", origin, "/about")).toBe(false);
+  expect(isCanonicalLocal("https://site.example/about?view=print", origin, "/about?view=print")).toBe(true);
+  expect(isCanonicalLocal("https://site.example/about?view=print", origin, "/about?view=other")).toBe(false);
+});
+
+test("isCanonicalLocal: hash-only difference stays", () => {
+  const origin = "https://site.example";
+  expect(isCanonicalLocal("https://site.example/about#section", origin, "/about")).toBe(true);
+  expect(isCanonicalLocal("https://site.example/about", origin, "/about#section")).toBe(true);
+  expect(isCanonicalLocal(
+    "https://site.example/about?view=print#section",
+    origin,
+    "/about?view=print",
+  )).toBe(true);
+});
+
 // Entries with no canonical never reach isCanonicalLocal: the route's
 // _emdash_seo map has no row for them, so they stay (e2e-proven).
 

@@ -83,22 +83,25 @@ const stripTrailingSlash = (pathname: string): string =>
 
 /**
  * True when the entry's explicit canonical names the URL this sitemap
- * renders for it: same origin and same path, compared
- * trailing-slash-insensitively on the pathname. A canonical pointing
- * elsewhere (another origin or path, or an unparseable value) returns
- * false and the route drops the walked entry. Entries with no canonical
- * never reach this check.
+ * renders for it: same origin, same trailing-slash-normalized pathname,
+ * and same query string; the hash is ignored. A canonical pointing
+ * elsewhere (another origin, path, or query, or an unparseable value)
+ * returns false and the route drops the walked entry. Entries with no
+ * canonical never reach this check.
  */
 export function isCanonicalLocal(canonical: string, origin: string, path: string): boolean {
   let canonicalUrl: URL;
+  let expectedUrl: URL;
   try {
     canonicalUrl = new URL(canonical, origin);
+    expectedUrl = new URL(path, origin);
   } catch {
     return false;
   }
   return (
     canonicalUrl.origin === origin &&
-    stripTrailingSlash(canonicalUrl.pathname) === stripTrailingSlash(path)
+    stripTrailingSlash(canonicalUrl.pathname) === stripTrailingSlash(expectedUrl.pathname) &&
+    canonicalUrl.search === expectedUrl.search
   );
 }
 

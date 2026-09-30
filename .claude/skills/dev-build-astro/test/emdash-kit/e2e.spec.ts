@@ -394,7 +394,7 @@ if (!underBun) {
     test("elsewhere-canonical post drops out; self-canonical post stays", async () => {
       const origin = originOf();
       const canonicalId = await createPost("e2e-canonical", {
-        canonical: "https://elsewhere.example/blog/e2e-canonical",
+        canonical: "https://elsewhere.example/blog/e2e-canonical?view=print",
       });
       await publishEntry("blog", canonicalId);
       const selfId = await createPost("e2e-self", {
@@ -410,7 +410,7 @@ if (!underBun) {
       // Both pages still serve; each head names its explicit canonical.
       const canonicalPage = await (await fetch(`${origin}/blog/e2e-canonical`)).text();
       expect(canonicalPage).toContain(
-        '<link rel="canonical" href="https://elsewhere.example/blog/e2e-canonical"',
+        '<link rel="canonical" href="https://elsewhere.example/blog/e2e-canonical?view=print"',
       );
       const selfPage = await (await fetch(`${origin}/blog/e2e-self`)).text();
       expect(selfPage).toContain(`<link rel="canonical" href="${origin}/blog/e2e-self"`);
