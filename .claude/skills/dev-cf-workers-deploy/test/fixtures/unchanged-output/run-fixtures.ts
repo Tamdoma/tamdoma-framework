@@ -33,6 +33,7 @@ const REPO_ROOT = path.resolve(FIXTURES, "..", "..", "..", "..", "..", "..");
 type OffersFile = {
   offers?: Array<{
     routes?: string[];
+    optional_routes?: string[];
     folders?: string[];
     sitemap_urls?: string[];
     form_entries?: string[];
@@ -45,7 +46,7 @@ const readDeclared = (fixtureDir: string): DeclaredAdditions => {
   const parsed = load(readFileSync(file, "utf8")) as OffersFile;
   return (parsed.offers ?? []).reduce<DeclaredAdditions>(
     (acc, offer) => ({
-      routes: [...acc.routes, ...(offer.routes ?? [])],
+      routes: [...acc.routes, ...(offer.routes ?? []), ...(offer.optional_routes ?? [])],
       folders: [...acc.folders, ...(offer.folders ?? [])],
       sitemapUrls: [...acc.sitemapUrls, ...(offer.sitemap_urls ?? [])],
       formEntries: [...acc.formEntries, ...(offer.form_entries ?? [])],
