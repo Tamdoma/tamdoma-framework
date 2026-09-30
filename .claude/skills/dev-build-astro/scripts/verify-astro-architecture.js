@@ -2,7 +2,7 @@
  * Verify Astro component-first architecture compliance
  *
  * Usage:
- *   bun verify-astro-architecture.js <project-path> [--mockup-path <path>] [--component-library-path <path>] [--composition-maps-path <path>] [--strict] [--skip-render-report-check]
+ *   bun verify-astro-architecture.js <project-path> [--mockup-path <path>] [--component-library-path <path>] [--composition-maps-path <path>] [--offer-slug <slug>] [--strict] [--skip-render-report-check]
  *
  * Checks (1-26):
  * BLOCKING (always fail):
@@ -190,7 +190,7 @@ function runSiteUrlSelfTest() {
   return 0;
 }
 
-function runFontDeliverySelfTest() {
+function runFontDeliverySelfTest(offerSlug) {
   const fixtureRoot = path.join(__dirname, 'fixtures', 'font-delivery');
   const cases = [
     ['google', true, ''],
@@ -208,12 +208,44 @@ function runFontDeliverySelfTest() {
   for (const [name, expectedOk, expect] of cases) {
     const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-' + name + '-'));
     fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
-    const result = checkFontDeliveryEvidence(projectPath);
+    const result = checkFontDeliveryEvidence(projectPath, { offerSlug });
     const pass = result.ok === expectedOk &&
       (expect === '' || result.message.toLowerCase().includes(expect));
     if (!pass) failures++;
     console.log((pass ? '[PASS] ' : '[FAIL] ') + name + (pass ? '' : ' got: ' + result.message));
   }
+
+  // Offer-scoped note cases: a bound run resolves src/offers/<slug>/font-delivery.json
+  // (font-setup.md Offer-Scoped Font Delivery); an unbound run ignores it.
+  const scopedPass = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-scoped-pass-'));
+  fs.cpSync(path.join(fixtureRoot, 'missing-note'), scopedPass, { recursive: true });
+  fs.mkdirSync(path.join(scopedPass, 'src', 'offers', 'offer-b'), { recursive: true });
+  fs.writeFileSync(
+    path.join(scopedPass, 'src', 'offers', 'offer-b', 'font-delivery.json'),
+    JSON.stringify({ assets_root: '/offers/offer-b/fonts', fonts: [] })
+  );
+  {
+    const scoped = checkFontDeliveryEvidence(scopedPass, { offerSlug: 'offer-b' });
+    const pass = scoped.ok === true;
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-note' + (pass ? '' : ' got: ' + scoped.message));
+    const unbound = checkFontDeliveryEvidence(scopedPass);
+    const unboundPass = unbound.ok === false && unbound.message.includes('font-delivery.json not found at project root');
+    if (!unboundPass) failures++;
+    console.log((unboundPass ? '[PASS] ' : '[FAIL] ') + 'unbound-ignores-scoped' + (unboundPass ? '' : ' got: ' + unbound.message));
+  }
+  fs.rmSync(scopedPass, { recursive: true, force: true });
+
+  const scopedMissing = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-scoped-missing-'));
+  fs.cpSync(path.join(fixtureRoot, 'missing-note'), scopedMissing, { recursive: true });
+  {
+    const scoped = checkFontDeliveryEvidence(scopedMissing, { offerSlug: 'offer-b' });
+    const pass = scoped.ok === false && scoped.message.includes('src/offers/offer-b/font-delivery.json');
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + 'scoped-missing-note' + (pass ? '' : ' got: ' + scoped.message));
+  }
+  fs.rmSync(scopedMissing, { recursive: true, force: true });
+
   if (failures > 0) {
     console.error('font delivery: ' + failures + ' self-test case(s) failed');
     return 1;
@@ -368,7 +400,10 @@ function runArchitectureSelfTest(args) {
     ['--self-test-layout-head-slot', runLayoutHeadSlotSelfTest],
     ['--self-test-sitemap-finalizer', runSitemapFinalizerSelfTest],
     ['--self-test-site-url', runSiteUrlSelfTest],
-    ['--self-test-font-delivery', runFontDeliverySelfTest],
+    ['--self-test-font-delivery', () => {
+      const idx = args.indexOf('--offer-slug');
+      return runFontDeliverySelfTest(idx >= 0 ? args[idx + 1] : null);
+    }],
     ['--self-test-motion-mount', runMotionMountSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
@@ -415,6 +450,8 @@ function main() {
   const componentLibraryPath = libIdx >= 0 ? args[libIdx + 1] : null;
   const compMapsIdx = args.indexOf('--composition-maps-path');
   const compositionMapsPath = compMapsIdx >= 0 ? args[compMapsIdx + 1] : null;
+  const offerIdx = args.indexOf('--offer-slug');
+  const offerSlug = offerIdx >= 0 ? args[offerIdx + 1] : null;
   const strict = args.includes('--strict');
   const skipRenderReportCheck = args.includes('--skip-render-report-check');
 
@@ -425,6 +462,7 @@ function main() {
   if (mockupPath) console.log(`Mockups: ${path.resolve(mockupPath)}`);
   if (componentLibraryPath) console.log(`Component Library: ${path.resolve(componentLibraryPath)}`);
   if (compositionMapsPath) console.log(`Composition Maps: ${path.resolve(compositionMapsPath)}`);
+  if (offerSlug) console.log(`Offer Slug: ${offerSlug}`);
   console.log(`Mode: ${strict ? 'STRICT' : 'STANDARD'}\n`);
 
   let failures = 0;
@@ -786,7 +824,7 @@ function main() {
 
   // Check 21: Font delivery evidence in built output (BLOCKING)
   console.log('--- Check 21: Font Delivery Evidence in Built Output ---');
-  const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath);
+  const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath, { offerSlug });
   if (!fontDeliveryCheck.ok) {
     console.log(`[FAIL] ${fontDeliveryCheck.message}`);
     failures++;

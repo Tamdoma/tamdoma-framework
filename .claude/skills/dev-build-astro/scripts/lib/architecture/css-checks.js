@@ -165,20 +165,30 @@ function checkExternalFontImports(projectPath) {
 // or Fontsource google entry needs a covering @font-face in dist whose src
 // resolves to a file in dist; provider-embed and link-path google entries need
 // a built HTML <link href> exactly equal to embed_url; system needs nothing.
-function checkFontDeliveryEvidence(projectPath) {
-  const notePath = path.join(projectPath, 'font-delivery.json');
+function checkFontDeliveryEvidence(projectPath, options) {
+  const offerSlug = options && options.offerSlug;
+  const noteRelPath = offerSlug
+    ? 'src/offers/' + offerSlug + '/font-delivery.json'
+    : 'font-delivery.json';
+  const notePath = path.join(projectPath, noteRelPath);
   if (!fs.existsSync(notePath)) {
-    return { ok: false, files: [], message: 'Missing note: font-delivery.json not found at project root' };
+    return {
+      ok: false,
+      files: [],
+      message: offerSlug
+        ? 'Missing note: ' + noteRelPath + ' not found for offer "' + offerSlug + '"'
+        : 'Missing note: font-delivery.json not found at project root'
+    };
   }
 
   let note;
   try {
     note = JSON.parse(fs.readFileSync(notePath, 'utf-8'));
   } catch (_) {
-    return { ok: false, files: [notePath], message: 'Invalid font-delivery.json — cannot parse' };
+    return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — cannot parse' };
   }
   if (!note || !Array.isArray(note.fonts)) {
-    return { ok: false, files: [notePath], message: 'Invalid font-delivery.json — needs fonts[]' };
+    return { ok: false, files: [notePath], message: 'Invalid ' + noteRelPath + ' — needs fonts[]' };
   }
 
   const distDir = path.join(projectPath, 'dist');
