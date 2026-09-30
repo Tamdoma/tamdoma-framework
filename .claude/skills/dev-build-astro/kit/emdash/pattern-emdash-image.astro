@@ -1,0 +1,42 @@
+---
+/**
+ * Image wrapper (src/components/EmDashImage.astro).
+ *
+ * Wraps EmDash's <Image> (emdash/ui) with the project's prop contract:
+ * pass the stored ImageValue (never a media ID string), required alt, and
+ * size as one { width, height } object so both dimensions come together
+ * or not at all. priority is for the hero only: it renders eager with
+ * fetchpriority="high"; every other image is lazy.
+ *
+ * Cache tags are set by route frontmatter only; tags set outside
+ * src/pages are lost, so this file never touches the route cache.
+ */
+
+import { Image } from "emdash/ui";
+import type { ImageValue } from "emdash";
+
+interface Props {
+  /** Stored media value from a content field. */
+  image: ImageValue;
+  /** Required alt text. */
+  alt: string;
+  /** Responsive sizes attribute. */
+  sizes?: string;
+  /** Rendered dimensions; pass both or neither. */
+  size?: { width: number; height: number };
+  /** LCP/hero image: eager load at high fetch priority. */
+  priority?: boolean;
+  class?: string;
+}
+
+const { image, alt, sizes, size, priority = false, class: className } = Astro.props;
+---
+
+<Image
+  image={image}
+  alt={alt}
+  sizes={sizes}
+  {...(size === undefined ? {} : { width: size.width, height: size.height })}
+  priority={priority}
+  class={className}
+/>
