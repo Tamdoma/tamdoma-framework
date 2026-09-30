@@ -96,3 +96,81 @@ The planned trigger map now combines before-export and import mappings, with imp
 - Reviewed the repaired branch-artifact contract, skill catalog and affected phase docs. No dead pointer established. Original N1 remains deferred.
 
 Requested destination: check.fix. Only F1 remains blocking.
+
+
+## Repair re-check 2 — 2026-09-30
+
+Verdict: fix
+Repair base (prior reviewed head): `f0ea0f01e17d193c37b8c133163b73db3541f449`
+Reviewed repair head: `0aabd073d004e79e4acd599222a71fad97f7f28c`
+
+Reviewed the repair diff, its preparation fixtures and the existing serializer/gate consumers. Worktree clean. No AREA.md changed. The report's round-2 head has a different hash suffix; the actual reviewed HEAD above is authoritative.
+
+### F1 resolved
+
+Preflight now prepares the plan artifact before serialization. `prepare-offer-import.js` supplies the top-level measurement ID and required import metadata, preserves a plan backup, and reports missing public/Clarity inputs. The GTM gate self-test now runs functional plan → prepare → serialize → gate fixtures for first offer, second offer, enabled Clarity, missing inputs and rerun behavior. This addresses the original absent carrier and invocation failures. F2 and F3 remain resolved with no changes to their repaired implementations.
+
+### F4: Preparation leaves the GA4 config tag inconsistent with a resolved measurement ID
+
+Location: `.claude/skills/arch-create-analytics-config/scripts/prepare-offer-import.js:185–188,227–240`.
+
+Introduced by this repair: preparation resolves a measurement ID from the new flag/integrations sources and updates `desiredState.measurement_id`, but leaves `GA4 - Config`'s `measurementId` parameter at its planning value. The serializer substitutes the newly resolved top-level ID into the emitted GA4 config tag. The import gate compares that emitted tag with the unchanged desired-state tag and rejects it as `GTM_IMPORT_SHARED_BASE_DRIFT`.
+
+Realistic source and trace: between plan-mode Phase 3e and apply preflight, an operator supplies or corrects the actual GA4 measurement ID in `google-analytics.yaml`, which the new production preflight explicitly reads. The helper also advertises `--measurement-id` precedence for this public input and has a specific test for overriding it. Neither route synchronizes the planned config tag after resolving the current ID. Thus a planning placeholder or prior value is sufficient to break the normal consumer pipeline, even with an empty before-export and no actual shared-container drift.
+
+Verification: copied unmodified `prepare-first-offer` artifacts into a temporary directory and changed only the integrations file's `ga4.measurement_id` to `G-FLAGOVERRIDE1`, keeping its GTM public ID. Used the fixture's own slug. Ran production prepare with `--integrations`, serialize with both offer flags, then `verify-gtm-import.js --deliverable-dir`. Prepare exits 0, serialize exits 0, gate exits 1 naming `GA4 - Config` with `GTM_IMPORT_SHARED_BASE_DRIFT`. Independently reproduced the same result on the unchanged fixture using the helper's supported `--measurement-id G-FLAGOVERRIDE1` flag. Temporary directories removed. This traces a real operator input through the exact newly added production preparation command rather than relying only on an arbitrary malformed JSON case.
+
+Consequence today: the new preflight reports successful preparation and creates an import, but the required execute gate blocks a correctly resolved first-offer configuration. In the retained-shared case, the stale desired tag can instead cause the serializer's drift check to halt before emission.
+
+Hits: C2/C3/C5 and F1's plan-to-preflight integration contract. Prepare the desired GA4 config tag consistently with the resolved top-level measurement ID, while preserving genuine before-export drift detection. Extend the functional pipeline tests to cover a resolved ID different from the planning tag's value. `verifyFlagPrecedence` currently asserts only the prepared top-level field and never runs serialize/gate for the overridden ID, so the passing suite misses this failure.
+
+### Verification
+
+- `bun run test:gtm-import-gate`: pass, including the seven new prepare fixtures and existing serializer/gate cases.
+- `bun test ./.claude/hooks/tests/analytics-config-contracts.test.ts`: 1 pass, 0 fail, 184 assertions.
+- Repair report records parity 17/17 and contracts passing. The diff verifier and tracking implementations did not change in this repair, so their previously passing checks were not repeated.
+- Reviewed the updated preflight and blueprint action ordering and outputs. No new dead document pointer established. N1 remains deferred.
+- No production GTM import or live tracking run performed, per C11.
+
+Requested destination: check.fix. F4 is the only remaining blocking finding.
+
+
+## Repair re-check 3 — 2026-09-30
+
+Verdict: nits
+Repair base (prior reviewed head): `0aabd073d004e79e4acd599222a71fad97f7f28c`
+Reviewed repair head: `321f115973fdd66aab167ae71cc1707a4dc367a1`
+
+Reviewed only the 32-line repair in `prepare-offer-import.js` and the existing F4 pipeline. Worktree clean. No documentation or AREA.md changed.
+
+F4 resolved: preparation now synchronizes each gaawc tag's measurementId parameter with the resolved top-level ID before writing the prepared desired state. This matches the serializer's substitution and does not change the serializer's comparison against retained before-export shared resources. The flag-precedence test now exercises serialization and the import gate, rather than stopping at the prepared field assertion.
+
+Verification:
+- Repeated the exact integrations-override reproduction from re-check 2 on `prepare-first-offer`: prepare exit 0, serialize exit 0, import gate exit 0. Temporary directory removed.
+- `bun run test:gtm-import-gate`: pass. Includes the new override pipeline, plan preparation fixtures, shared-resource drift negative case and existing import checks.
+- Repair report records preparation self-test, analytics contracts (184 assertions), parity 17/17 and contracts passing. No changes to other tested scripts or docs justified further reruns.
+
+All blocking findings F1–F4 are resolved. No new defect introduced by this repair was established. Original N1 remains deferred with its original promotion evidence requirement. No real GTM import or live tracking run performed, per C11.
+
+Requested destination: merge with verdict nits.
+
+
+## Merge verification — 2026-09-30
+
+Prior reviewed head: `321f115973fdd66aab167ae71cc1707a4dc367a1`
+Prior base: `73a9111abcc9bb23309232d33373bb1632b6281f`
+Fetched rebase target and refreshed AKROGON_BASE: `23b4ec6a7d6cbc39d88700e2b4e991c22e9df022` (`origin/main`).
+Rebased head: `4f6fb3536218a3d3289546fde38354cbc682fa0d`.
+Rebase completed without conflicts. `git range-diff 73a9111..321f115 23b4ec6..4f6fb35` shows all 15 commits equal, with no content changes. Worktree clean.
+
+All configured checks ran on the rebased head with refreshed AKROGON_BASE:
+- parity: `bun run hooks:parity` — exit 0.
+- contracts: `bun run contracts:verify` — exit 0.
+- test: `bun run hooks:parity && bun run contracts:verify` — exit 0.
+- test_changed: required-base assertion, then parity and contracts — exit 0.
+- selftest: `bun run hooks:selftest` — exit 0, 1995 tests pass, 0 fail, 11609 assertions.
+No advisory checks configured.
+
+N1's reusable mechanism recorded in the registered checkout's learnings/LESSONS.md and history/2026-09-30-offer-analytics-guide-checks.md, left uncommitted for the operator. Completion context gathered from all three landing-multi-offer leaf briefs before any folder move.
+
+Push confirmed: `git push origin HEAD:main` succeeded, advancing `23b4ec6a7` → `4f6fb3536`.

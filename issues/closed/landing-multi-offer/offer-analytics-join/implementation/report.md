@@ -57,3 +57,18 @@ Before: `25bbf0ad0b644a2c28ca6c54d90e4b03a0a8a4ed` → After: `f0ea0f01e17d193c3
 - R2 (B-F2): verify doc gains tracking step (checker CLI with live flags, halt on nonzero) + `tracking_path`; blueprint 6c updated; contracts test asserts wiring. Gate script unchanged. No live run per C11.
 - R2 (A-F1): `kit/contracts.md` branch schema gains `offer-import` + `offer_slug`, names the preflight writer, matrix row added.
 - Regression: gtm-import gate PASS, analytics-apply gate PASS, consent self-test PASS, parity 17/17, contracts ok. API-name grep over touched docs empty.
+
+## Repair round 2 (2026-09-30): B-F1 remainder
+
+Before: `f0ea0f01e17d193c37b8c133163b73db3541f449` → After: `0aabd073df25dd13b8ae13b52318fc13dfb04e9` (1 commit, lane clean, worker worktree removed).
+
+- R3 (R5): new `scripts/prepare-offer-import.js` (backup-if-absent + in-place prepare with flag > integrations > existing/fallback precedence, three `OFFER_IMPORT_MISSING_*` halts); 7 `prepare-*` fixtures proving plan-output → prepare → serialize → gate; runner hook in `verify-gtm-import.js --self-test`; preflight Step 4 prepare + Step 5 serialize + `plan_backup_path`; blueprint 6a + SKILL.md row; contracts assertions (184 expects).
+- A verification on lane: plan-mode desired (mode plan, no requirements, no mid) → prepare OK → serialize OK → gate exit 0.
+- Regression: prepare self-test PASS, gtm-import gate PASS, contracts 184 PASS, parity 17/17, contracts ok.
+
+## Repair round 3 (2026-09-30): B-F4 (A self-repair)
+
+Before: `0aabd073df25dd13b8ae13b52318fc13dfb04e9` → After: `321f115973fdd66aab167ae71cc1707a4dc367a1` (1 commit, lane clean, no worker worktrees).
+
+- R4/R6: prepare syncs gaawc `measurementId` params to the resolved ID; shape assertion + flag-precedence serialize/gate chain added. New test proven red pre-fix (B's exact drift error), green post-fix; B's integrations-override repro now gates exit 0.
+- Regression: prepare self-test PASS, gtm-import gate PASS, contracts 184 PASS, parity 17/17, contracts ok.
