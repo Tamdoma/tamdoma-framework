@@ -1711,7 +1711,8 @@ test('bind trio: missing binding refuses; provided binding flows into the drafte
   const report = draft({
     skillName: 'test-pa-bound',
     mode: 'blueprint',
-    manifest: { required: [{ key: 'network_id', type: 'string' }] }
+    manifest: { required: [{ key: 'network_id', type: 'string' }] },
+    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
   });
   expect(report.status).toBe('RESOLVED');
   const field = report.resolved_fields.find((f: any) => f.key === 'network_id');
@@ -1721,7 +1722,7 @@ test('bind trio: missing binding refuses; provided binding flows into the drafte
 
   // Re-entry overwrites the binding; a fresh draft sees the new value.
   expect(enter(['test-adv-bind', '--bind', 'network_id=B']).status).toBe(0);
-  const report2 = draft({ skillName: 'test-pa-bound', mode: 'blueprint', manifest: { required: [{ key: 'network_id', type: 'string' }] } });
+  const report2 = draft({ skillName: 'test-pa-bound', mode: 'blueprint', manifest: { required: [{ key: 'network_id', type: 'string' }] }, userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } } });
   expect((report2.draft_handoff.inputs as any).network_id).toBe('B');
 });
 
