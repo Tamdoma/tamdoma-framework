@@ -1,0 +1,151 @@
+import { afterEach, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { copyFixture, freePort } from "./helpers/index";
+import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+
+const HERE = import.meta.dir;
+const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
+const BUILD_SEED = path.join(HERE, "..", "scripts", "build-seed.ts");
+const FILL_LOCAL = path.join(HERE, "..", "scripts", "fill-local.ts");
+const CRAWL_COMPARE = path.join(HERE, "..", "scripts", "crawl-compare.ts");
+
+process.env["TEST_EMDASH_FOOTER_LABEL"] = "U6 Crawl Footer";
+process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u6-crawl.invalid";
+
+const scratchParents: string[] = [];
+
+function trackScratch(dest: string): string {
+  scratchParents.push(path.dirname(dest));
+  return dest;
+}
+
+afterEach(async () => {
+  while (scratchParents.length > 0) {
+    const parent = scratchParents.pop() as string;
+    await rm(parent, { recursive: true, force: true });
+  }
+});
+
+interface RunResult {
+  exitCode: number | null;
+  out: string;
+}
+
+function run(script: string, args: string[]): RunResult {
+  const proc = Bun.spawnSync([process.execPath, script, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env },
+  });
+  return { exitCode: proc.exitCode, out: proc.stdout.toString() + "\n" + proc.stderr.toString() };
+}
+
+async function setupFilledProject(): Promise<string> {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
+    "--redirect-map", path.join(projectDir, "inputs", "approved-redirect-map.json"),
+  ]);
+  expect(seed.exitCode).toBe(0);
+  const fill = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(fill.exitCode).toBe(0);
+  return projectDir;
+}
+
+async function pollOrigin(origin: string): Promise<void> {
+  const deadline = Date.now() + 180000;
+  for (;;) {
+    try {
+      await fetch(origin + "/");
+      return;
+    } catch {
+      // not up yet
+    }
+    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
+interface ManifestEntry {
+  route: string;
+  status: number;
+  location?: string;
+}
+
+function assertCrawlOutput(projectDir: string, site: string): void {
+  const outDir = path.join(projectDir, "dist-emdash");
+  for (const rel of ["index.html", "about/index.html", "locations/north-town/index.html", "locations/south-ville/index.html", "products/widget-a/index.html", "categories/widgets/index.html", "sitemap.xml", "robots.txt", "404.html", ".crawl-manifest.json", ".build-origin.json", ".compare-report.json"]) {
+    expect(existsSync(path.join(outDir, rel))).toBe(true);
+  }
+  const notFound = readFileSync(path.join(outDir, "404.html"), "utf8");
+  expect(notFound).toContain("<html");
+
+  const manifest = JSON.parse(readFileSync(path.join(outDir, ".crawl-manifest.json"), "utf8")) as ManifestEntry[];
+  const byRoute = new Map(manifest.map((m) => [m.route, m]));
+  for (const route of ["/", "/about", "/locations/north-town", "/locations/south-ville", "/products/widget-a", "/categories/widgets", "/sitemap.xml", "/robots.txt"]) {
+    expect(byRoute.get(route)?.status).toBe(200);
+  }
+  for (const route of ["/sitemap-pages.xml", "/sitemap-locations.xml", "/sitemap-site.xml"]) {
+    expect(byRoute.get(route)?.status).toBe(404);
+  }
+  for (const route of ["/old-about", "/old-services", "/old.html", "/partner"]) {
+    const record = byRoute.get(route);
+    expect(record?.status).toBe(301);
+    expect(typeof record?.location).toBe("string");
+  }
+  expect(byRoute.get("/old-about")?.location).toBe("/about");
+  expect(byRoute.get("/partner")?.location).toBe("https://example.com/partner");
+
+  const buildOrigin = JSON.parse(readFileSync(path.join(outDir, ".build-origin.json"), "utf8")) as { site: string; base: string };
+  expect(buildOrigin.site).toBe(site);
+  expect(buildOrigin.base).toBe("/");
+
+  const report = JSON.parse(readFileSync(path.join(outDir, ".compare-report.json"), "utf8")) as { version: number; routes: Array<{ route: string; statusEmdash: number; statusApproved: number }>; issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
+  expect(report.version).toBe(1);
+  expect(report.routes.map((r) => r.route).sort()).toEqual(["/", "/about", "/categories/widgets", "/locations/north-town", "/locations/south-ville", "/products/widget-a"]);
+  for (const route of report.routes) {
+    expect(route.statusEmdash).toBe(200);
+    expect(route.statusApproved).toBe(200);
+  }
+  expect(Array.isArray(report.issues)).toBe(true);
+  // The approved fixture HTML is a frozen stub, so a real compare must find diffs.
+  expect(report.issues.length).toBeGreaterThan(0);
+  for (const issue of report.issues) {
+    expect(typeof issue.route).toBe("string");
+    expect(typeof issue.aspect).toBe("string");
+  }
+}
+
+test("crawl-compare crawls local and --base-url on a filled project", async () => {
+  const projectDir = await setupFilledProject();
+
+  const local = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(local.out).not.toContain("FAILED");
+  expect(local.exitCode).toBe(0);
+  const localOrigin = (JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".build-origin.json"), "utf8")) as { site: string }).site;
+  expect(localOrigin.startsWith("http://127.0.0.1:")).toBe(true);
+  assertCrawlOutput(projectDir, localOrigin);
+
+  const port = await freePort();
+  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  try {
+    await pollOrigin(server.origin);
+    await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
+    const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);
+    expect(remote.exitCode).toBe(0);
+    assertCrawlOutput(projectDir, server.origin);
+  } finally {
+    await server.stop();
+  }
+}, 300000);

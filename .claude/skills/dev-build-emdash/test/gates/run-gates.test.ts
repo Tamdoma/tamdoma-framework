@@ -25,8 +25,8 @@ test(
     try {
       const result = runGates(project);
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain("15 pass, 0 fail, 1 skip");
-      expect(result.stdout).toContain("emdash-compare: SKIP");
+      expect(result.stdout).toContain("16 pass, 0 fail, 0 skip");
+      expect(result.stdout).toContain("emdash-compare: pass");
     } finally {
       rmSync(project, { recursive: true, force: true });
     }
