@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "astro": "7.3.3",
+    "emdash": "1.0.1",
+    "@emdash-cms/cloudflare": "1.0.1",
+    "@astrojs/cloudflare": "14.3.3",
+    "@astrojs/react": "7.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.143.1"
+  }
+}

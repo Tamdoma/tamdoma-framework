@@ -19,3 +19,21 @@ export const ASTRO_BASELINE = {
   typescript: '6.0.3', // typescript
   nodeEngine: '>=22.12.0', // engines.node
 };
+
+/**
+ * EmDash conversion versions (proven by scratch npm install with astro 7.3.3).
+ *
+ * Same single-source role as ASTRO_BASELINE, restated by the manifest
+ * template (kit/emdash/pattern-package.emdash.json) and guarded by
+ * test/emdash-kit/baseline.test.ts. The wrangler pin must equal
+ * dev-cf-workers-deploy's data/wrangler-emdash-version.txt.
+ */
+export const EMDASH_BASELINE = {
+  emdash: '1.0.1', // emdash
+  emdashCloudflare: '1.0.1', // @emdash-cms/cloudflare
+  astroCloudflare: '14.3.3', // @astrojs/cloudflare
+  astroReact: '7.0.0', // @astrojs/react
+  react: '19.3.0', // react
+  reactDom: '19.3.0', // react-dom
+  wrangler: '4.143.1', // wrangler
+};
