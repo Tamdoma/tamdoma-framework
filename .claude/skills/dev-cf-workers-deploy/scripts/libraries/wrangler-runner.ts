@@ -133,7 +133,7 @@ export const createWranglerRunner = (account: ResolvedCloudflareAccount, dryRun:
     },
     async exportToFile(args: string[], outputPath: string): Promise<void> {
       await run(args, "bring_up/d1-export", "EMDASH_RESOURCE_CREATE_FAILED", undefined, undefined, outputPath);
-      if (!dryRun && !existsSync(outputPath)) {
+      if (!dryRun && !existsSync(path.resolve(projectRoot, outputPath))) {
         halt("EMDASH_RESOURCE_CREATE_FAILED", "wrangler export produced no output file", "bring_up/d1-export", { output_path: outputPath });
       }
     },

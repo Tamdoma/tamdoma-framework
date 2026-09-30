@@ -677,6 +677,35 @@ test("wrangler runner exportToFile dry run records the placeholder without requi
   expect(existsSync(outputPath)).toBe(false);
 });
 
+test("wrangler runner exportToFile resolves a relative output against the project root", async () => {
+  const projectRoot = await copyFixtureTree("runner-export-relative");
+  const bin = path.join(projectRoot, "node_modules", ".bin", "wrangler");
+  await mkdir(path.dirname(bin), { recursive: true });
+  const exportSql = "CREATE TABLE pages(id TEXT PRIMARY KEY, title TEXT);\nINSERT INTO pages VALUES('p1','home');\n";
+  const shim = "#!/bin/sh\n"
+    + 'out=""\n'
+    + 'while [ $# -gt 0 ]; do\n'
+    + '  if [ "$1" = "--output" ]; then\n'
+    + '    shift\n'
+    + '    out=$1\n'
+    + '  fi\n'
+    + '  shift\n'
+    + 'done\n'
+    + '[ -z "$out" ] && exit 2\n'
+    + 'cat > "$out" <<\'SQL\'\n'
+    + exportSql
+    + "SQL\n"
+    + 'echo "https://console.cloudflare.test/d1/download/signed-url"\n';
+  await writeFile(bin, shim);
+  await chmod(bin, 0o755);
+  const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
+  await runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--output", "export.sql"], "export.sql");
+  expect(await readFile(path.join(projectRoot, "export.sql"), "utf8")).toBe(exportSql);
+  expect(runner.invocations).toHaveLength(1);
+  expect(runner.invocations[0].stdout).toBe("[d1 export output discarded]");
+  expect(runner.invocations[0].stderr).toBe("[d1 export output discarded]");
+});
+
 const restClient = (): CfRestClient => createCfRestClient(REST_ACCOUNT, false);
 
 test("cf-rest workerSettings derives vars from plain_text bindings", async () => {
@@ -812,6 +841,45 @@ test("cf-rest paginated lists return a target on a later page", async () => {
     expect(calls).toHaveLength(2);
     expect(calls.map((call) => new URL(call.url).searchParams.get("page"))).toEqual(["1", "2"]);
     expect(result).toHaveLength(101);
+    expect(result[result.length - 1]).toEqual(entry.target);
+  }
+});
+
+test("cf-rest paginated lists return a target past the fiftieth page", async () => {
+  const fullPage = Array.from({ length: 100 }, (_, index) => ({ filler: index }));
+  const cases: Array<{
+    call: (client: CfRestClient) => Promise<Array<Record<string, unknown>>>;
+    base: string;
+    target: Record<string, unknown>;
+  }> = [
+    {
+      call: (client) => client.listD1Databases() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database",
+      target: { uuid: "d1-page-51", name: "emdash-fixture-emdash" },
+    },
+    {
+      call: (client) => client.listKvNamespaces() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces",
+      target: { id: "kv-page-51", title: "emdash-fixture-emdash-session" },
+    },
+    {
+      call: (client) => client.accountSubscriptions() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions",
+      target: { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+    },
+  ];
+  for (const entry of cases) {
+    const calls: FetchCall[] = [];
+    installFetchStub(calls, (call) => {
+      expect(call.url.startsWith(entry.base + "?")).toBe(true);
+      const params = new URL(call.url).searchParams;
+      expect(params.get("per_page")).toBe("100");
+      const page = Number(params.get("page"));
+      return page <= 50 ? fullPage : page === 51 ? [entry.target] : [];
+    });
+    const result = await entry.call(restClient());
+    expect(calls).toHaveLength(51);
+    expect(result).toHaveLength(5001);
     expect(result[result.length - 1]).toEqual(entry.target);
   }
 });
