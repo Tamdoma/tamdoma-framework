@@ -1386,7 +1386,7 @@ const gateResultSchema = {
 const UNCHANGED_OUTPUT_NAME = "unchanged-output.json";
 const JOIN_CORRELATION_LIMIT = "no proven read ties a deployment id to a commit sha; a manual deploy or rollback after prep_at is not detected";
 
-const specRootForConfig = (configPath: string): string => path.dirname(path.dirname(path.dirname(configPath)));
+const specRootForConfig = (configPath: string): string => path.dirname(path.dirname(path.dirname(path.dirname(configPath))));
 
 const joinRegistryPath = (configPath: string): string =>
   path.join(specRootForConfig(configPath), "shared", "infrastructure", "deploy-accounts.yaml");

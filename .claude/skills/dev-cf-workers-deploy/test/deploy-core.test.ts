@@ -5680,21 +5680,25 @@ describe("emdash go-live", () => {
   });
 });
 // ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
-// specRootForConfig derives the spec root three levels under the project config
-// path, so join-mode side inputs live under <root>/.spec/workspaces/... and the
-// join registry resolves to <root>/.spec/workspaces/shared/infrastructure/.
+// specRootForConfig derives the spec root four levels above the project config
+// (<spec>/workspaces/<ws>/infrastructure/deploy.yaml), so the join registry and
+// intake artifacts live under <root>/.spec/shared/... next to the create flow's
+// registry, while offers.yaml lives under <root>/.spec/workspaces/<ws>/....
+
+const joinSpecRootDir = (fixture: Fixture): string =>
+  path.join(fixture.root, ".spec");
 
 const joinSpecWorkspaceDir = (fixture: Fixture): string =>
-  path.join(fixture.root, ".spec", "workspaces");
+  path.join(joinSpecRootDir(fixture), "workspaces");
 
 const joinOffersDir = (fixture: Fixture): string =>
   path.join(joinSpecWorkspaceDir(fixture), "website", "deliverables", "development");
 
 const joinRegistryPathFor = (fixture: Fixture): string =>
-  path.join(joinSpecWorkspaceDir(fixture), "shared", "infrastructure", "deploy-accounts.yaml");
+  path.join(joinSpecRootDir(fixture), "shared", "infrastructure", "deploy-accounts.yaml");
 
 const joinIntakePathFor = (fixture: Fixture, slug: string): string =>
-  path.join(joinSpecWorkspaceDir(fixture), "shared", "business", "integrations", "offers", slug, "form-access-key.txt");
+  path.join(joinSpecRootDir(fixture), "shared", "business", "integrations", "offers", slug, "form-access-key.txt");
 
 const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number }): ProjectDeployConfig => ({
   _schema_version: "4.0.0",
