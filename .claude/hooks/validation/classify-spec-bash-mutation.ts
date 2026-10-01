@@ -20,10 +20,11 @@ import * as path from 'path';
 import { repoRoot } from '../infrastructure/paths';
 import { decideSpecPath, normalizePath, escapeRegex } from './validate-spec-path';
 import { getSchemaForPath, validateYamlFrontmatter } from './validate-yaml-frontmatter';
+import { decideBusinessWrite, resolveBusinessRealPath } from './business-write-gate';
 
 export interface SpecBashMutationResult {
   allowed: boolean;
-  code?: 'spec-bash-write' | 'spec-bash-write-blocked' | 'spec-bash-write-unresolved';
+  code?: 'spec-bash-write' | 'spec-bash-write-blocked' | 'spec-bash-write-unresolved' | 'user-phase-write' | 'extension-selection-invalid';
   message?: string;
 }
 
@@ -1023,6 +1024,508 @@ function validateSchemaMutation(target: MutationTarget, normalized: string): Spe
     : block('spec-bash-write-blocked', schemaDecision.message);
 }
 
+function stripTrailingSlashes(s: string): string {
+  let out: string = s;
+  const slash: string = '/';
+  const back: string = String.fromCharCode(92);
+  while (out.length > 0) {
+    const last: string = out.charAt(out.length - 1);
+    if (last === slash || last === back) {
+      out = out.slice(0, out.length - 1);
+    } else {
+      break;
+    }
+  }
+  return out;
+}
+
+interface CpBusinessParse {
+  targetDirectory: string | null;
+  operands: string[];
+  hasRecursive: boolean;
+}
+
+function parseCpBusiness(tokens: string[]): CpBusinessParse {
+  const operands: string[] = [];
+  let targetDirectory: string | null = null;
+  let hasRecursive: boolean = false;
+  let optionsEnded: boolean = false;
+  for (let index: number = 0; index < tokens.length; index++) {
+    const token: string = tokens[index]!;
+    if (optionsEnded) {
+      operands.push(unquote(token));
+      continue;
+    }
+    if (unquote(token) === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    const targetOption: TargetDirectoryOption | null = targetDirectoryOption(tokens, index);
+    if (targetOption !== null) {
+      if (token.startsWith('-') && token.startsWith('--') === false) {
+        const letters: string = token.slice(1);
+        const tPos: number = letters.indexOf('t');
+        if (tPos >= 0) {
+          const beforeT: string = letters.slice(0, tPos);
+          if (beforeT.includes('r') || beforeT.includes('R') || beforeT.includes('a')) {
+            hasRecursive = true;
+          }
+        }
+      }
+      if (targetOption.value !== null) {
+        targetDirectory = unquote(targetOption.value);
+      } else {
+        targetDirectory = null;
+      }
+      index = targetOption.nextIndex;
+      continue;
+    }
+    if (token.startsWith('-') && token !== '-') {
+      if (token.startsWith('--')) {
+        const flag: string = unquote(token);
+        if (flag === '--recursive' || flag === '--archive') {
+          hasRecursive = true;
+        } else {
+          if (flag.startsWith('--recursive=') || flag.startsWith('--archive=')) {
+            hasRecursive = true;
+          }
+        }
+        continue;
+      } else {
+        const letters2: string = token.slice(1);
+        if (letters2.includes('r') || letters2.includes('R') || letters2.includes('a')) {
+          hasRecursive = true;
+        }
+        continue;
+      }
+    }
+    operands.push(unquote(token));
+  }
+  return { targetDirectory: targetDirectory, operands: operands, hasRecursive: hasRecursive };
+}
+
+interface MkdirBusinessParse {
+  hasP: boolean;
+  hasInvalidFlag: boolean;
+  operands: string[];
+}
+
+function parseMkdirBusiness(tokens: string[]): MkdirBusinessParse {
+  const operands: string[] = [];
+  let hasP: boolean = false;
+  let hasInvalidFlag: boolean = false;
+  let optionsEnded: boolean = false;
+  for (let i: number = 0; i < tokens.length; i++) {
+    const token: string = tokens[i]!;
+    if (optionsEnded) {
+      operands.push(unquote(token));
+      continue;
+    }
+    if (unquote(token) === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (token.startsWith('-') && token !== '-') {
+      if (token.startsWith('--')) {
+        const flag: string = unquote(token);
+        if (flag === '--parents') {
+          hasP = true;
+        } else {
+          hasInvalidFlag = true;
+        }
+        continue;
+      } else {
+        const letters: string = token.slice(1);
+        for (let j: number = 0; j < letters.length; j++) {
+          const ch: string = letters[j]!;
+          if (ch === 'p') {
+            hasP = true;
+          } else {
+            hasInvalidFlag = true;
+          }
+        }
+        continue;
+      }
+    }
+    operands.push(unquote(token));
+  }
+  return { hasP: hasP, hasInvalidFlag: hasInvalidFlag, operands: operands };
+}
+
+function parseRmOperands(tokens: string[]): string[] {
+  const operands: string[] = [];
+  let optionsEnded: boolean = false;
+  for (let i: number = 0; i < tokens.length; i++) {
+    const token: string = tokens[i]!;
+    if (optionsEnded) {
+      operands.push(unquote(token));
+      continue;
+    }
+    if (unquote(token) === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (token.startsWith('-') && token !== '-') {
+      continue;
+    }
+    operands.push(unquote(token));
+  }
+  return operands;
+}
+
+function businessIsRelated(filePath: string): boolean {
+  const r = resolveBusinessRealPath(filePath);
+  return r.status !== 'outside-root';
+}
+
+function businessFirstRelated(paths: string[]): string | null {
+  for (const p of paths) {
+    if (businessIsRelated(p)) {
+      return p;
+    }
+  }
+  return null;
+}
+
+function businessGateDeny(filePath: string, operation: 'bash-cp' | 'bash-mkdir' | 'bash-write' | 'bash-delete'): SpecBashMutationResult | null {
+  const d = decideBusinessWrite({ filePath: filePath, operation: operation });
+  if (d.allowed) {
+    return null;
+  }
+  return block(d.type, d.message);
+}
+
+interface CpBusinessDests {
+  dests: string[];
+  sources: string[];
+}
+
+function cpBusinessDests(parse: CpBusinessParse): CpBusinessDests {
+  if (parse.targetDirectory !== null) {
+    const targetDir: string = parse.targetDirectory;
+    const sources: string[] = parse.operands;
+    const stripped: string = stripTrailingSlashes(targetDir);
+    const dests: string[] = [];
+    for (const src of sources) {
+      dests.push(stripped + '/' + basename(src));
+    }
+    return { dests: dests, sources: sources };
+  }
+  if (parse.operands.length === 0) {
+    return { dests: [], sources: [] };
+  }
+  if (parse.operands.length === 1) {
+    const single: string = parse.operands[0]!;
+    return { dests: [single], sources: [] };
+  }
+  const destRaw: string = parse.operands[parse.operands.length - 1]!;
+  const sources2: string[] = parse.operands.slice(0, parse.operands.length - 1);
+  let isDir: boolean = false;
+  if (destRaw.endsWith('/') || destRaw.endsWith(String.fromCharCode(92))) {
+    isDir = true;
+  } else {
+    if (sources2.length > 1) {
+      isDir = true;
+    } else {
+      const pr = resolveBusinessRealPath(destRaw);
+      const abs: string | null = pr.absolutePath;
+      if (abs !== null) {
+        try {
+          if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
+            isDir = true;
+          }
+        } catch {
+          isDir = false;
+        }
+      }
+    }
+  }
+  if (isDir) {
+    const stripped2: string = stripTrailingSlashes(destRaw);
+    const dests2: string[] = [];
+    for (const src2 of sources2) {
+      dests2.push(stripped2 + '/' + basename(src2));
+    }
+    return { dests: dests2, sources: sources2 };
+  }
+  return { dests: [destRaw], sources: sources2 };
+}
+
+interface BusinessSegmentDecision {
+  isWrite: boolean;
+  result: SpecBashMutationResult;
+  firstTarget: string | null;
+}
+
+function decideBusinessSegment(segment: string): BusinessSegmentDecision {
+  const dollar: string = '$';
+  const btCh: string = String.fromCharCode(96);
+  const hasSubst: boolean = segment.includes(dollar) || segment.includes(btCh);
+  const hasGlob: boolean = segment.includes('*') || segment.includes('?') || segment.includes('[') || segment.includes('{');
+  const redir: MutationTarget[] = redirectionTargets(segment);
+  const redirPaths: string[] = [];
+  for (const t of redir) {
+    redirPaths.push(t.path);
+  }
+  const redirBusiness: string | null = businessFirstRelated(redirPaths);
+  const cmd: SimpleCommand | null = simpleCommand(segment);
+  if (cmd === null) {
+    if (redirBusiness !== null) {
+      const denyRedirNull: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyRedirNull !== null) {
+        return { isWrite: true, result: denyRedirNull, firstTarget: redirBusiness };
+      }
+      return { isWrite: true, result: ALLOW, firstTarget: redirBusiness };
+    }
+    const toks: string[] = shellTokens(segment);
+    const paths: string[] = [];
+    for (const tok of toks) {
+      const u: string = unquote(tok);
+      paths.push(u);
+      if (u.startsWith('--target-directory=')) {
+        const v: string = u.slice('--target-directory='.length);
+        if (v !== '') {
+          paths.push(v);
+        }
+      }
+    }
+    const first: string | null = businessFirstRelated(paths);
+    if (first !== null) {
+      const denyUnp: SpecBashMutationResult | null = businessGateDeny(first, 'bash-write');
+      if (denyUnp !== null) {
+        return { isWrite: true, result: denyUnp, firstTarget: first };
+      }
+      return { isWrite: true, result: ALLOW, firstTarget: first };
+    }
+    return { isWrite: false, result: ALLOW, firstTarget: null };
+  }
+  const exe: string = executableName(cmd.executable);
+  if (exe === 'cp') {
+    const parsed: CpBusinessParse = parseCpBusiness(cmd.arguments);
+    const ds: CpBusinessDests = cpBusinessDests(parsed);
+    for (const src of ds.sources) {
+      const rr = resolveBusinessRealPath(src);
+      if (rr.status === 'rejected') {
+        const denySrc: SpecBashMutationResult | null = businessGateDeny(src, 'bash-cp');
+        if (denySrc !== null) {
+          return { isWrite: true, result: denySrc, firstTarget: src };
+        }
+      }
+    }
+    const firstDestBusiness: string | null = businessFirstRelated(ds.dests);
+    const isWriteCp: boolean = firstDestBusiness !== null || redirBusiness !== null;
+    if (isWriteCp === false) {
+      if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
+        const denyHidden: SpecBashMutationResult | null = businessGateDeny('.spec/shared/business', 'bash-write');
+        if (denyHidden !== null) {
+          return { isWrite: true, result: denyHidden, firstTarget: '.spec/shared/business' };
+        }
+      }
+      return { isWrite: false, result: ALLOW, firstTarget: null };
+    }
+    const firstTargetCp: string = firstDestBusiness !== null ? firstDestBusiness : (redirBusiness as string);
+    if (hasSubst || hasGlob) {
+      const denyForce: SpecBashMutationResult | null = businessGateDeny(firstTargetCp, 'bash-write');
+      if (denyForce !== null) {
+        return { isWrite: true, result: denyForce, firstTarget: firstTargetCp };
+      }
+    }
+    if (redirBusiness !== null) {
+      const denyR: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyR !== null) {
+        return { isWrite: true, result: denyR, firstTarget: firstTargetCp };
+      }
+    }
+    if (parsed.hasRecursive) {
+      const denyRec: SpecBashMutationResult | null = businessGateDeny(firstDestBusiness as string, 'bash-write');
+      if (denyRec !== null) {
+        return { isWrite: true, result: denyRec, firstTarget: firstTargetCp };
+      }
+    }
+    for (const d of ds.dests) {
+      const denyD: SpecBashMutationResult | null = businessGateDeny(d, 'bash-cp');
+      if (denyD !== null) {
+        return { isWrite: true, result: denyD, firstTarget: d };
+      }
+    }
+    return { isWrite: true, result: ALLOW, firstTarget: firstTargetCp };
+  }
+  if (exe === 'mkdir') {
+    const parsedM: MkdirBusinessParse = parseMkdirBusiness(cmd.arguments);
+    const firstMkdirBusiness: string | null = businessFirstRelated(parsedM.operands);
+    const isWriteM: boolean = firstMkdirBusiness !== null || redirBusiness !== null;
+    if (isWriteM === false) {
+      if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
+        const denyHiddenM: SpecBashMutationResult | null = businessGateDeny('.spec/shared/business', 'bash-write');
+        if (denyHiddenM !== null) {
+          return { isWrite: true, result: denyHiddenM, firstTarget: '.spec/shared/business' };
+        }
+      }
+      return { isWrite: false, result: ALLOW, firstTarget: null };
+    }
+    const firstTargetM: string = firstMkdirBusiness !== null ? firstMkdirBusiness : (redirBusiness as string);
+    if (hasSubst || hasGlob) {
+      const denyForceM: SpecBashMutationResult | null = businessGateDeny(firstTargetM, 'bash-write');
+      if (denyForceM !== null) {
+        return { isWrite: true, result: denyForceM, firstTarget: firstTargetM };
+      }
+    }
+    if (redirBusiness !== null) {
+      const denyRM: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyRM !== null) {
+        return { isWrite: true, result: denyRM, firstTarget: firstTargetM };
+      }
+    }
+    if (parsedM.hasInvalidFlag || parsedM.hasP === false) {
+      if (firstMkdirBusiness !== null) {
+        const denyFlag: SpecBashMutationResult | null = businessGateDeny(firstMkdirBusiness, 'bash-write');
+        if (denyFlag !== null) {
+          return { isWrite: true, result: denyFlag, firstTarget: firstTargetM };
+        }
+      } else {
+        const denyFlag2: SpecBashMutationResult | null = businessGateDeny(firstTargetM, 'bash-write');
+        if (denyFlag2 !== null) {
+          return { isWrite: true, result: denyFlag2, firstTarget: firstTargetM };
+        }
+      }
+    }
+    for (const dir of parsedM.operands) {
+      const denyDir: SpecBashMutationResult | null = businessGateDeny(dir, 'bash-mkdir');
+      if (denyDir !== null) {
+        return { isWrite: true, result: denyDir, firstTarget: dir };
+      }
+    }
+    return { isWrite: true, result: ALLOW, firstTarget: firstTargetM };
+  }
+  if (exe === 'mv') {
+    const args: CopyMoveArguments = copyMoveArguments(cmd.arguments);
+    const allRaw: string[] = [];
+    if (args.targetDirectory !== null) {
+      allRaw.push(unquote(args.targetDirectory));
+    }
+    for (const op of args.operands) {
+      allRaw.push(unquote(op));
+    }
+    const firstMvBusiness: string | null = businessFirstRelated(allRaw);
+    const isWriteMv: boolean = firstMvBusiness !== null || redirBusiness !== null;
+    if (isWriteMv === false) {
+      if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
+        const denyHiddenMv: SpecBashMutationResult | null = businessGateDeny('.spec/shared/business', 'bash-write');
+        if (denyHiddenMv !== null) {
+          return { isWrite: true, result: denyHiddenMv, firstTarget: '.spec/shared/business' };
+        }
+      }
+      return { isWrite: false, result: ALLOW, firstTarget: null };
+    }
+    const firstTargetMv: string = firstMvBusiness !== null ? firstMvBusiness : (redirBusiness as string);
+    if (hasSubst || hasGlob) {
+      const denyForceMv: SpecBashMutationResult | null = businessGateDeny(firstTargetMv, 'bash-write');
+      if (denyForceMv !== null) {
+        return { isWrite: true, result: denyForceMv, firstTarget: firstTargetMv };
+      }
+    }
+    if (redirBusiness !== null) {
+      const denyRMv: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyRMv !== null) {
+        return { isWrite: true, result: denyRMv, firstTarget: firstTargetMv };
+      }
+    }
+    if (firstMvBusiness !== null) {
+      const denyMv: SpecBashMutationResult | null = businessGateDeny(firstMvBusiness, 'bash-write');
+      if (denyMv !== null) {
+        return { isWrite: true, result: denyMv, firstTarget: firstTargetMv };
+      }
+    }
+    return { isWrite: true, result: ALLOW, firstTarget: firstTargetMv };
+  }
+  if (exe === 'rm') {
+    const ops: string[] = parseRmOperands(cmd.arguments);
+    const firstRmBusiness: string | null = businessFirstRelated(ops);
+    const isWriteRm: boolean = firstRmBusiness !== null || redirBusiness !== null;
+    if (isWriteRm === false) {
+      if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
+        const denyHiddenRm: SpecBashMutationResult | null = businessGateDeny('.spec/shared/business', 'bash-delete');
+        if (denyHiddenRm !== null) {
+          return { isWrite: true, result: denyHiddenRm, firstTarget: '.spec/shared/business' };
+        }
+      }
+      return { isWrite: false, result: ALLOW, firstTarget: null };
+    }
+    const firstTargetRm: string = firstRmBusiness !== null ? firstRmBusiness : (redirBusiness as string);
+    if (hasSubst || hasGlob) {
+      const denyForceRm: SpecBashMutationResult | null = businessGateDeny(firstTargetRm, 'bash-delete');
+      if (denyForceRm !== null) {
+        return { isWrite: true, result: denyForceRm, firstTarget: firstTargetRm };
+      }
+    }
+    if (redirBusiness !== null) {
+      const denyRRm: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyRRm !== null) {
+        return { isWrite: true, result: denyRRm, firstTarget: firstTargetRm };
+      }
+    }
+    if (firstRmBusiness !== null) {
+      const denyRm: SpecBashMutationResult | null = businessGateDeny(firstRmBusiness, 'bash-delete');
+      if (denyRm !== null) {
+        return { isWrite: true, result: denyRm, firstTarget: firstTargetRm };
+      }
+    }
+    return { isWrite: true, result: ALLOW, firstTarget: firstTargetRm };
+  }
+  if (exe === 'tee') {
+    const rawDests: string[] = teeDestinationTokens(cmd.arguments);
+    const dests: string[] = [];
+    for (const rd of rawDests) {
+      dests.push(unquote(rd));
+    }
+    const firstTeeBusiness: string | null = businessFirstRelated(dests);
+    const isWriteTee: boolean = firstTeeBusiness !== null || redirBusiness !== null;
+    if (isWriteTee === false) {
+      if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
+        const denyHiddenTee: SpecBashMutationResult | null = businessGateDeny('.spec/shared/business', 'bash-write');
+        if (denyHiddenTee !== null) {
+          return { isWrite: true, result: denyHiddenTee, firstTarget: '.spec/shared/business' };
+        }
+      }
+      return { isWrite: false, result: ALLOW, firstTarget: null };
+    }
+    const firstTargetTee: string = firstTeeBusiness !== null ? firstTeeBusiness : (redirBusiness as string);
+    if (hasSubst || hasGlob) {
+      const denyForceTee: SpecBashMutationResult | null = businessGateDeny(firstTargetTee, 'bash-write');
+      if (denyForceTee !== null) {
+        return { isWrite: true, result: denyForceTee, firstTarget: firstTargetTee };
+      }
+    }
+    if (redirBusiness !== null) {
+      const denyRTee: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyRTee !== null) {
+        return { isWrite: true, result: denyRTee, firstTarget: firstTargetTee };
+      }
+    }
+    if (firstTeeBusiness !== null) {
+      const denyTee: SpecBashMutationResult | null = businessGateDeny(firstTeeBusiness, 'bash-write');
+      if (denyTee !== null) {
+        return { isWrite: true, result: denyTee, firstTarget: firstTargetTee };
+      }
+    }
+    return { isWrite: true, result: ALLOW, firstTarget: firstTargetTee };
+  }
+  if (redirBusiness !== null) {
+    if (hasSubst || hasGlob) {
+      const denyForceO: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+      if (denyForceO !== null) {
+        return { isWrite: true, result: denyForceO, firstTarget: redirBusiness };
+      }
+    }
+    const denyRO: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
+    if (denyRO !== null) {
+      return { isWrite: true, result: denyRO, firstTarget: redirBusiness };
+    }
+    return { isWrite: true, result: ALLOW, firstTarget: redirBusiness };
+  }
+  return { isWrite: false, result: ALLOW, firstTarget: null };
+}
+
 function decideTarget(target: MutationTarget, workspace: string | null): SpecBashMutationResult {
   const resolved = resolveMutationPath(target.path);
   if (!resolved.ok) return resolved.result;
@@ -1037,6 +1540,27 @@ export function classifySpecBashMutation(
   workspace: string | null,
   cwd: string | null
 ): SpecBashMutationResult {
+  const businessSegments: string[] = commandSegments(command);
+  let anyBusinessWrite: boolean = false;
+  let firstBusinessTargetOverall: string | null = null;
+  for (const seg of businessSegments) {
+    const dec: BusinessSegmentDecision = decideBusinessSegment(seg);
+    if (dec.result.allowed === false) {
+      return dec.result;
+    }
+    if (dec.isWrite) {
+      anyBusinessWrite = true;
+      if (firstBusinessTargetOverall === null && dec.firstTarget !== null) {
+        firstBusinessTargetOverall = dec.firstTarget;
+      }
+    }
+  }
+  if (businessSegments.length > 1 && anyBusinessWrite && firstBusinessTargetOverall !== null) {
+    const denyCompound: SpecBashMutationResult | null = businessGateDeny(firstBusinessTargetOverall, 'bash-write');
+    if (denyCompound !== null) {
+      return denyCompound;
+    }
+  }
   if (!SPEC_PATH_SIGNAL.test(command)) {
     if (!cwd) return ALLOW;
     const cwdNormalized = normalizePath(cwd);
