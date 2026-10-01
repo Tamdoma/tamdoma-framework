@@ -394,6 +394,18 @@ test("runLaunch writes repo-relative handoff paths for L4", async () => {
   }
   expect(path.isAbsolute(String(bringJson.outputs["log_path"]))).toBe(false);
 });
+test("runLaunch persists the import receipt beside the conversion package", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  const receiptRaw: string = await readFile(path.join(fixture.projectRoot, ".emdash", "import-receipt.json"), "utf8");
+  const receiptJson = JSON.parse(receiptRaw) as { verification: string; receiptDigestValid: boolean };
+  expect(receiptJson.verification).toBe("verified");
+  expect(receiptJson.receiptDigestValid).toBe(true);
+});
 test("toRepoRelativePath rejects paths outside the repository", () => {
   expect(toRepoRelativePath(path.join(repoRoot(), ".temp", "x.json"))).toBe(path.join(".temp", "x.json"));
   expect(() => toRepoRelativePath(path.join(os.tmpdir(), "outside-repo.json"))).toThrow("escapes the repository");

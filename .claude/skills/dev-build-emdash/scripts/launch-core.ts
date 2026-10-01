@@ -741,6 +741,8 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const importJson: LaunchJson = await readLaunchJson(launchJsonPath);
   importJson.import = { verification: importReceipt.verification, receiptDigestValid: importReceipt.receiptDigestValid, packageDigest: importReceipt.packageDigest, at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, importJson);
+  await mkdir(path.join(projectRoot, ".emdash"), { recursive: true });
+  await writeFile(path.join(projectRoot, ".emdash", "import-receipt.json"), JSON.stringify(importReceipt, null, 2) + "\n");
   const closeCheck: LaunchJson = await readLaunchJson(launchJsonPath);
   if (closeCheck.import === undefined || closeCheck.import.verification !== "verified" || closeCheck.import.receiptDigestValid !== true) {
     throw new CodedError("LAUNCH_GUARD_FAILED", "close:receipt close requires verified receipt");
