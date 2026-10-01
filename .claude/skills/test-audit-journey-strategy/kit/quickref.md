@@ -38,7 +38,7 @@ All producer scopes write under:
 .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/
 ```
 
-`distill` reads that run directory and writes the consumables under `strategy_output_path` (default `.spec/shared/business/strategy/`).
+`distill` reads that run directory and writes the consumables under `strategy_output_path` (default `.spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/` built from the active workspace plus `client_slug`).
 
 ## Checks
 
