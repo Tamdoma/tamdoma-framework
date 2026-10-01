@@ -154,8 +154,8 @@ const dependencyRegistry = {
     },
     team_data_path: {
       producer_skill: null,
-      output_path_pattern: '/.spec/shared/business/team/team-data.json',
-      shared_business_mode: 'candidate'
+      output_path_pattern: '/.spec/workspaces/[workspace]/deliverables/development/data/team-data.json',
+      canonical_paths: ['/.spec/workspaces/[workspace]/deliverables/development/data/team-data.json']
     },
     services_path: {
       producer_skill: null,
@@ -225,6 +225,24 @@ test('directory input resolves from canonical path', () => {
 
   expect(report.status, 'Should resolve directory').toBe('RESOLVED');
   expect(report.draft_handoff.inputs?.writer_content_path, 'Should use directory path').toBe('/.spec/workspaces/acme/deliverables/writing/pages/acme-plumbing/');
+});
+
+test('team data path resolves from workspace deliverable path', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'team_data_path', type: 'path' }]
+  };
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'direct',
+    workspace: 'acme',
+    manifest,
+    dependencyRegistry,
+    fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/development/data/team-data.json']),
+    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+  });
+
+  expect(report.status, 'Should resolve').toBe('RESOLVED');
+  expect(report.draft_handoff.inputs?.team_data_path, 'Should use workspace deliverable path').toBe('/.spec/workspaces/acme/deliverables/development/data/team-data.json');
 });
 
 test('deliverable-backed existing input is resolved and verification-required', () => {
