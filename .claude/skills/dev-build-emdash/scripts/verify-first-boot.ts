@@ -23,6 +23,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { probeReviewWidget } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { applyContentFix, publishRevision, proveServedPage, type PlannedEmdashFix } from "./content-update";
+import { PENDING_DRAFT_DETAIL, parseHasChanges } from "./lib/pending-draft";
 import { openAdminSession } from "./admin-session";
 import { readSecret, redact } from "../../_shared/libraries/secret-env";
 class CodedError extends Error {
@@ -320,6 +321,17 @@ async function checkThreeCache(base: string, projectRoot: string, fetchFn: typeo
       return;
     }
     const purgeRev: string = entryParsed["data"]["_rev"] as string;
+    const compareApiPath: string = "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id + "/compare";
+    const compareRes: Response = await fetchFn(base + compareApiPath, { headers: authHeaders(token) });
+    const compareText: string = await compareRes.text();
+    if (!compareRes.ok) {
+      fail("3", "FIRST_BOOT_PUBLISH_SLOW", "cache purge compare status " + String(compareRes.status));
+      return;
+    }
+    if (parseHasChanges(compareText, compareApiPath)) {
+      fail("3", "FIRST_BOOT_PUBLISH_SLOW", PENDING_DRAFT_DETAIL);
+      return;
+    }
     try {
       await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, purgeRev, base));
     } catch (error: unknown) {
@@ -412,7 +424,7 @@ async function checkThreeImage(base: string, fetchFn: typeof fetch, token: strin
   }
   const stamp: string = String(Date.now() % 1000000);
   // PNG: image/svg+xml is excluded from the API's global upload allowlist.
-  const png: Uint8Array = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64, 0xf8, 0xcf, 0x50, 0x0f, 0x00, 0x03, 0x86, 0x01, 0x80, 0x5a, 0x34, 0x7d, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+  const png: Uint8Array<ArrayBuffer> = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64, 0xf8, 0xcf, 0x50, 0x0f, 0x00, 0x03, 0x86, 0x01, 0x80, 0x5a, 0x34, 0x7d, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
   const form = new FormData();
   form.append("file", new Blob([png], { type: "image/png" }), "first-boot-" + stamp + ".png");
   let mediaId: string | null = null;

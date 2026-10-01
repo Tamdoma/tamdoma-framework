@@ -369,7 +369,11 @@ interface RecordedResponse {
   cache_tag: string | null;
   location?: string | null;
 }
-interface Check2CrawlFile extends RecordingMeta { responses: RecordedResponse[] }
+interface Check2CrawlCompareFile extends RecordingMeta {
+  exit_code: number;
+  stdout: string;
+  compare_report: { routes: unknown[]; issues: unknown[] };
+}
 interface Check3CacheFile extends RecordingMeta {
   sequence: RecordedResponse[];
   cold_pairs: RecordedResponse[];
@@ -682,32 +686,19 @@ async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Pr
 const LIVE_CHECKS: ReadonlySet<string> = new Set(["1", "4", "5", "6"]);
 const CRON_TAIL_CODE = "FIRST_BOOT_CRON_MISSING";
 
-interface CrawlManifestRow {
-  route: string;
-  status: number;
-  location?: string;
-}
-
 /**
- * Check 2 spawn stand-in: crawl-compare crawls the site and exits 0 when it matches the approved
- * build. The recording holds deployed responses only, so the stand-in compares the stage 1 local
- * crawl manifest with them on every route both sides hold (status, and location when relative).
+ * Check 2 spawn stand-in: replays the recorded result of the real crawl-compare run against the
+ * deployed r10 site (live responses against its approved build). Nothing is compared locally, since
+ * the recorded site and the spine fixture are different projects. A recording whose exit code
+ * disagrees with its own compare report is rejected.
  */
-function recordedCrawlSpawn(recording: Recording<Check2CrawlFile>): (argv: string[]) => { exitCode: number; out: string } {
-  return (argv: string[]): { exitCode: number; out: string } => {
-    const projectRoot = argv[argv.indexOf("--project") + 1] as string;
-    const manifest = JSON.parse(readFileSync(path.join(projectRoot, "dist-emdash", ".crawl-manifest.json"), "utf8")) as CrawlManifestRow[];
-    const byPath = new Map(recording.body.responses.map((response) => [response.path, response]));
-    const shared = manifest.filter((row) => byPath.has(row.route));
-    const mismatches = shared.flatMap((row): string[] => {
-      const deployed = byPath.get(row.route) as RecordedResponse;
-      const locationDiffers = row.location !== undefined && row.location.startsWith("/") && row.location !== deployed.location;
-      return deployed.status !== row.status || locationDiffers
-        ? ["COMPARE_MISMATCH route=" + row.route + " local=" + String(row.status) + " deployed=" + String(deployed.status)]
-        : [];
-    });
-    if (shared.length === 0) return { exitCode: 1, out: "COMPARE_MISMATCH no route shared with " + recording.file };
-    return { exitCode: mismatches.length === 0 ? 0 : 1, out: mismatches.length === 0 ? "recorded crawl ok routes=" + String(shared.length) : mismatches.join("\n") };
+function recordedCrawlSpawn(recording: Recording<Check2CrawlCompareFile>): (argv: string[]) => { exitCode: number; out: string } {
+  return (): { exitCode: number; out: string } => {
+    const report = recording.body.compare_report;
+    const consistent = report.routes.length > 0 && (recording.body.exit_code === 0) === (report.issues.length === 0);
+    return consistent
+      ? { exitCode: recording.body.exit_code, out: recording.body.stdout }
+      : { exitCode: 1, out: "recording " + recording.file + " is inconsistent: exit_code " + String(recording.body.exit_code) + ", routes " + String(report.routes.length) + ", issues " + String(report.issues.length) };
   };
 }
 
@@ -745,7 +736,7 @@ async function runLaunchChecks(input: StageOutput | null, ctx: SpineContext): Pr
   if (input === null || input.kind !== "content-fixes") {
     throw new CodedError("SPINE_FAILED", "launch-checks needs stage 3 content-fixes output");
   }
-  const crawl = loadRecording<Check2CrawlFile>("check2-crawl.json");
+  const crawl = loadRecording<Check2CrawlCompareFile>("check2-crawl-compare.json");
   const cache = loadRecording<Check3CacheFile>("check3-cache.json");
   const result = await verifyFirstBoot({
     siteUrl: input.siteUrl,
@@ -769,7 +760,7 @@ async function runLaunchChecks(input: StageOutput | null, ctx: SpineContext): Pr
       call: "verifyFirstBoot (scripts/verify-first-boot.ts, module import)",
       live: ["check 1", "check 4", "check 5", "check 6 admin sign-in (openAdminSession)"],
       recorded: [
-        { check: "2", ...replaySource("crawl-compare spawn stand-in", crawl), responses: crawl.body.responses.length },
+        { check: "2", ...replaySource("recorded crawl-compare result", crawl), routes: crawl.body.compare_report.routes.length },
         { check: "3", ...replaySource("cache sequence and cold pairs", cache), sequence: cache.body.sequence.length, coldPairs: cache.body.cold_pairs.length },
       ],
       notRun: ["check 3 live (a local site has no Cloudflare edge)", "check 6 cron tail (a local site has no cron)"],

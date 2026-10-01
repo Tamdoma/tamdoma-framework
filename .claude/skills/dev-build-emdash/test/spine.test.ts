@@ -198,7 +198,7 @@ test("spine runs four stages with real and recorded modes and leaves the committ
   expect(checksSource["live"]).toEqual(["check 1", "check 4", "check 5", "check 6 admin sign-in (openAdminSession)"]);
   const recordedChecks = checksSource["recorded"] as Array<{ check: string; recording: string; date: string; deployedEmdash: string; capture: string }>;
   expect(recordedChecks.map((c) => c.check)).toEqual(["2", "3"]);
-  expect(recordedChecks.map((c) => path.basename(c.recording))).toEqual(["check2-crawl.json", "check3-cache.json"]);
+  expect(recordedChecks.map((c) => path.basename(c.recording))).toEqual(["check2-crawl-compare.json", "check3-cache.json"]);
   for (const recorded of recordedChecks) {
     expect(recorded.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(recorded.deployedEmdash).toBe("1.0.1");

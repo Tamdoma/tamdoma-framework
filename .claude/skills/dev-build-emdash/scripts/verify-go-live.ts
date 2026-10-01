@@ -33,6 +33,7 @@ import { readFile } from "node:fs/promises";
 import { load as loadYaml } from "js-yaml";
 import { applyContentFix as realApplyContentFix, publishRevision as realPublishRevision, proveServedPage as realProveServedPage } from "./content-update";
 import type { PlannedEmdashFix } from "./content-update";
+import { PENDING_DRAFT_DETAIL, parseHasChanges } from "./lib/pending-draft";
 
 export class CodedError extends Error {
   readonly code: string;
@@ -488,8 +489,9 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
 
   // (b) public-page cache behavior. The crawl above fetches "/" first, so
   // the edge is warm when we arrive; re-publish the current home revision to
-  // force a cache purge, then poll "/" until MISS (bounded). The publish
-  // changes no content, so there is nothing to revert.
+  // force a cache purge, then poll "/" until MISS (bounded). A pending
+  // draft would be promoted by that publish, so it stops the check first.
+  // Without one the publish changes no content, so nothing needs a revert.
   try {
     const mapRaw: string = await readFile(path.join(projectRootResolved, "page-entry-map.json"), "utf8");
     const mapEntries: unknown = JSON.parse(mapRaw) as unknown;
@@ -505,6 +507,10 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
     const homeData: unknown = isRecord(homeEnvelope) ? homeEnvelope["data"] : undefined;
     const homeRev: unknown = isRecord(homeData) ? homeData["_rev"] : undefined;
     if (typeof homeRev !== "string" || homeRev === "") throw new Error("home entry has no _rev");
+    const compareApiPath: string = "/_emdash/api/content/" + encodeURIComponent(homeCollection) + "/" + homeEntryId + "/compare";
+    const homeCompare: CurlResult = await curlPinned(input.domain, domainIp, compareApiPath, spawn, { wantBody: true, token: input.token });
+    if (homeCompare.status !== 200) throw new Error("home compare status " + String(homeCompare.status));
+    if (parseHasChanges(homeCompare.body, compareApiPath)) throw new Error(PENDING_DRAFT_DETAIL);
     const cachePublishFn: GoLiveContentDeps["publishRevision"] = input.contentDeps?.publishRevision ?? realPublishRevision;
     const prevToken: string | undefined = process.env["EMDASH_TOKEN"];
     process.env["EMDASH_TOKEN"] = input.token;

@@ -464,6 +464,7 @@ const writeR6Project = async (dir: string): Promise<void> => {
 const r6Routes = (): Routes => {
   const routes: Routes = baseRoutes(404);
   routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID] = { status: 200, headers: { "Content-Type": "application/json" }, body: R6_ENTRY_GET };
+  routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID + "/compare"] = { status: 200, headers: { "Content-Type": "application/json" }, body: '{"success":true,"data":{"hasChanges":false}}' };
   routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID + "/publish"] = { status: 200, headers: { "Content-Type": "application/json" }, body: R6_PUBLISH_OK };
   return routes;
 };
@@ -561,6 +562,27 @@ test("GO_LIVE_CACHE fails when the purge publish fails", async () => {
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_CACHE");
   expect(codes(res.findings)).not.toContain("GO_LIVE_PURGE");
+});
+
+test("GO_LIVE_CACHE stops without publishing when the home entry has a pending draft", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const routes = r6Routes();
+  routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID + "/compare"] = { status: 200, headers: { "Content-Type": "application/json" }, body: '{"success":true,"data":{"hasChanges":true}}' };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  expect(res.ok).toBe(false);
+  const cache = res.findings.find((f) => f.code === "GO_LIVE_CACHE");
+  expect(cache?.detail).toContain("pending draft");
+  // The purge-proof section publishes its own edit (rev-2); the cache precondition would publish the home's current rev-1.
+  const purgedPendingRev: boolean = spawnRec.argvs.some((a: string[]) => a.some((x: string) => x.endsWith("/" + R6_HOME_ID + "/publish")) && a.some((x: string) => x.includes("rev-1")));
+  expect(purgedPendingRev).toBe(false);
 });
 
 test("GO_LIVE_PURGE fails on proof failure and still reverts", async () => {

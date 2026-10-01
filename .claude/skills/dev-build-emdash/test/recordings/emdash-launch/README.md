@@ -12,9 +12,10 @@ Re-record only when an outside call changes (then update this file).
   in argv — `secret put` takes names only, values via stdin).
 - `l5-gate.json` — gate record (credential-free by construction: ids + proofs
   only) plus `launch.json` gate/close steps.
-- `check2-crawl.json` — crawl set: status + cache headers + body hashes for
-  `/`, `/locations/north-town`, `/sitemap.xml`, `/robots.txt`, `/404`,
-  `/__emdash-unknown-404-probe`, collection sitemaps, `/old-home`.
+- `check2-crawl-compare.json` — recorded result of the real `crawl-compare.ts`
+  run against the live r10 worker and its approved build (read-only GETs):
+  exit code, stdout, `.compare-report.json` and `.crawl-manifest.json`.
+  Stage-4 check-2 replay returns this exit code and stdout.
 - `check3-cache.json` — `sequence` (warm edge reads) plus `cold_pairs`
   (cache-busted fresh keys showing MISS then HIT; read-only, no purge needed).
   Stage-4 check-3 replay asserts health on `sequence` and the MISS→HIT

@@ -38,6 +38,7 @@ interface StubOpts {
   fieldMode?: "pass" | "fail-bool" | "fail-served";
   tailMode?: "pass" | "fail";
   strictRev?: boolean;
+  pendingDraft?: boolean;
 }
 interface TempRec {
   id: string;
@@ -163,7 +164,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       return jsonRes({ success: true, data: { items: [] } }, 200);
     }
     if (u.startsWith(base + "/_emdash/api/content/") && u.endsWith("/compare")) {
-      return jsonRes({ success: true, data: { hasChanges: false } }, 200);
+      return jsonRes({ success: true, data: { hasChanges: opts.pendingDraft === true && u.includes("/pages/home-id-1/") } }, 200);
     }
     if (u.startsWith(base + "/") && method === "GET" && !u.startsWith(base + "/_emdash/") && u !== base + "/" && u !== base + "/sitemap.xml" && !u.startsWith(base + "/images/")) {
       const slug: string = u.slice((base + "/").length);
@@ -627,6 +628,18 @@ test("cache purge publishes home before MISS then HIT", async () => {
   const firstPub: number = stub.state.callOrder.findIndex((c) => c === "publish:pages/home-id-1");
   const firstHome: number = stub.state.callOrder.findIndex((c) => c === "home");
   expect(firstPub >= 0 && firstHome >= 0 && firstPub < firstHome).toBe(true);
+}, 30000);
+test("cache purge stops without publishing when the home entry has a pending draft", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { pendingDraft: true });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW" && f.detail.includes("pending draft"))).toBe(true);
+  // Check 4 publishes its own edit later; the cache purge publish would come before the first home read.
+  const firstPub: number = stub.state.callOrder.findIndex((c) => c === "publish:pages/home-id-1");
+  const firstHome: number = stub.state.callOrder.findIndex((c) => c === "home");
+  expect(firstPub < 0 || firstHome < firstPub).toBe(true);
 }, 30000);
 test("cache purge with no home entry fails without HOME mutation", async () => {
   const root: string = writeProject();

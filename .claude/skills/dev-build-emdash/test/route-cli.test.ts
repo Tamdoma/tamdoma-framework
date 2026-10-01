@@ -425,6 +425,11 @@ const goLiveRoutes = (workersStatus: number): Record<string, GoRoute> => ({
     headers: { "Content-Type": "application/json" },
     body: GO_ENTRY_GET,
   },
+  ["https://" + GO_DOMAIN + "/_emdash/api/content/pages/" + GO_HOME_ID + "/compare"]: {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ success: true, data: { hasChanges: false } }),
+  },
 });
 
 const goLiveFetch = (): typeof fetch => {
