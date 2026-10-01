@@ -479,7 +479,60 @@ export async function planContentFixes(input: PlanContentFixesInput): Promise<Co
     }
     const blockRef: EntryMapBlock | undefined = record.blocks.find((b: EntryMapBlock): boolean => b.section_id === fix.sectionId);
     if (blockRef === undefined) {
-      items.push({ owner: "code", dataPath: fix.dataPath, field: fix.field, newValue: fix.newValue, sectionId: fix.sectionId, reason: "section not in entry map" });
+      if (fix.sectionId !== "hero") {
+        items.push({ owner: "code", dataPath: fix.dataPath, field: fix.field, newValue: fix.newValue, sectionId: fix.sectionId, reason: "section not in entry map" });
+        continue;
+      }
+      const heroLive = await getEntry(input.siteUrl, record.collection, record.entry_id);
+      const heroData: unknown = heroLive.item["data"];
+      if (!isRecord(heroData)) {
+        throw new ContentUpdateError({
+          code: "EMDASH_ENVELOPE_DRIFT",
+          method: "GET",
+          path: "/_emdash/api/content/" + record.collection + "/" + record.entry_id,
+          status: 200,
+          body: "",
+          emdashCode: null,
+          message: redact("EMDASH_ENVELOPE_DRIFT: entry data has no blocks array"),
+        });
+      }
+      const heroOld: unknown = getPath(heroData, parseFieldPath(fix.field));
+      if (typeof heroOld !== "string" && typeof heroOld !== "number" && typeof heroOld !== "boolean") {
+        items.push({ owner: "code", dataPath: fix.dataPath, field: fix.field, newValue: fix.newValue, sectionId: fix.sectionId, reason: "section not in entry map" });
+        continue;
+      }
+      const heroCompare = await getCompare(input.siteUrl, record.collection, record.entry_id);
+      if (heroCompare.hasChanges === true) {
+        items.push({
+          owner: "emdash",
+          status: "returned_for_review",
+          reason: "pending_draft",
+          collection: record.collection,
+          entryId: record.entry_id,
+          rev: heroLive.rev,
+          fieldPath: "hero." + fix.field,
+          oldValue: heroOld,
+          newValue: fix.newValue,
+          dataPath: fix.dataPath,
+          field: fix.field,
+        });
+        continue;
+      }
+      items.push({
+        owner: "emdash",
+        collection: record.collection,
+        entryId: record.entry_id,
+        rev: heroLive.rev,
+        fieldPath: "hero." + fix.field,
+        oldValue: heroOld,
+        newValue: fix.newValue,
+        dataPath: fix.dataPath,
+        field: fix.field,
+        sectionId: fix.sectionId,
+        kind: "data",
+        route: record.route,
+        hasPendingDraft: false,
+      });
       continue;
     }
     const live = await getEntry(input.siteUrl, record.collection, record.entry_id);
@@ -660,7 +713,7 @@ export async function applyContentFix(item: PlannedContentFix, siteUrl: string):
   }
   const live = await getEntry(siteUrl, item.collection, item.entryId);
   const data: unknown = live.item["data"];
-  if (!isRecord(data) || !Array.isArray(data["blocks"])) {
+  if (!isRecord(data)) {
     throw new ContentUpdateError({
       code: "EMDASH_ENVELOPE_DRIFT",
       method: "GET",
@@ -672,30 +725,56 @@ export async function applyContentFix(item: PlannedContentFix, siteUrl: string):
     });
   }
   const cloned: Record<string, unknown> = JSON.parse(JSON.stringify(data)) as Record<string, unknown>;
-  const blocks = cloned["blocks"] as unknown[];
-  const target: unknown = blocks.find((b: unknown): boolean => isRecord(b) && b["_key"] === item.blockKey);
-  if (!isRecord(target)) {
-    throw new ContentUpdateError({
-      code: "EMDASH_ENVELOPE_DRIFT",
-      method: "GET",
-      path: "/_emdash/api/content/" + item.collection + "/" + item.entryId,
-      status: 200,
-      body: "",
-      emdashCode: null,
-      message: redact("EMDASH_ENVELOPE_DRIFT: block key missing at apply time"),
-    });
-  }
-  const okSet: boolean = setPath(target, parseFieldPath(item.field), item.newValue);
-  if (okSet === false) {
-    throw new ContentUpdateError({
-      code: "EMDASH_ENVELOPE_DRIFT",
-      method: "GET",
-      path: "/_emdash/api/content/" + item.collection + "/" + item.entryId,
-      status: 200,
-      body: "",
-      emdashCode: null,
-      message: redact("EMDASH_ENVELOPE_DRIFT: field path missing at apply time"),
-    });
+  if (item.blockKey === undefined) {
+    const okTop: boolean = setPath(cloned, parseFieldPath(item.field), item.newValue);
+    if (okTop === false) {
+      throw new ContentUpdateError({
+        code: "EMDASH_ENVELOPE_DRIFT",
+        method: "GET",
+        path: "/_emdash/api/content/" + item.collection + "/" + item.entryId,
+        status: 200,
+        body: "",
+        emdashCode: null,
+        message: redact("EMDASH_ENVELOPE_DRIFT: field path missing at apply time"),
+      });
+    }
+  } else {
+    if (!Array.isArray(cloned["blocks"])) {
+      throw new ContentUpdateError({
+        code: "EMDASH_ENVELOPE_DRIFT",
+        method: "GET",
+        path: "/_emdash/api/content/" + item.collection + "/" + item.entryId,
+        status: 200,
+        body: "",
+        emdashCode: null,
+        message: redact("EMDASH_ENVELOPE_DRIFT: entry data has no blocks array"),
+      });
+    }
+    const blocks = cloned["blocks"] as unknown[];
+    const target: unknown = blocks.find((b: unknown): boolean => isRecord(b) && b["_key"] === item.blockKey);
+    if (!isRecord(target)) {
+      throw new ContentUpdateError({
+        code: "EMDASH_ENVELOPE_DRIFT",
+        method: "GET",
+        path: "/_emdash/api/content/" + item.collection + "/" + item.entryId,
+        status: 200,
+        body: "",
+        emdashCode: null,
+        message: redact("EMDASH_ENVELOPE_DRIFT: block key missing at apply time"),
+      });
+    }
+    const okSet: boolean = setPath(target, parseFieldPath(item.field), item.newValue);
+    if (okSet === false) {
+      throw new ContentUpdateError({
+        code: "EMDASH_ENVELOPE_DRIFT",
+        method: "GET",
+        path: "/_emdash/api/content/" + item.collection + "/" + item.entryId,
+        status: 200,
+        body: "",
+        emdashCode: null,
+        message: redact("EMDASH_ENVELOPE_DRIFT: field path missing at apply time"),
+      });
+    }
   }
   const putBody: Record<string, unknown> = buildPutBody({ kind: "data", data: cloned, rev: item.rev });
   const putPath: string = "/_emdash/api/content/" + encodeURIComponent(item.collection) + "/" + item.entryId;
@@ -922,10 +1001,9 @@ export async function listSeoOverrides(siteUrl: string, entryMapPath: string): P
     const noIndexRaw: unknown = isRecord(seo) ? seo["noIndex"] : false;
     const noIndex: boolean = noIndexRaw === true;
     const canonStr: string | null = typeof canonical === "string" && canonical !== "" ? canonical : null;
-    const expected: string = base + record.route;
-    const expectedAlt: string = record.route === "/" ? base : expected;
+    const expected: string[] = record.route === "/" ? [base, base + "/"] : [base + record.route];
     const reasons: Array<"canonical_differs" | "noindex"> = [];
-    if (canonStr !== null && canonStr !== expected && canonStr !== expectedAlt && canonStr !== base + "/") {
+    if (canonStr !== null && expected.includes(canonStr) === false) {
       reasons.push("canonical_differs");
     }
     if (noIndex === true) reasons.push("noindex");

@@ -537,3 +537,89 @@ test("served proof polls canonical every 2s and needs single poll pass", async (
   const both = await proveServedPage(fixture.origin + "/", { present: ["U1 Intro Heading Applied"], absent: ["U1 Intro Heading Applied"] }, 4500);
   expect(both.ok).toBe(false);
 }, 120000);
+
+test("r2b hero top-level heading plans applies and proves on served home", async () => {
+  const newHeading: string = "R2b Hero Heading Applied";
+  clearRequestLog();
+  const plan = await withToken(() =>
+    planContentFixes({
+      siteUrl: fixture.origin,
+      entryMapPath: fixture.entryMapPath,
+      fixes: [{ dataPath: "src/data/pages/home.json", sectionId: "hero", field: "heading", newValue: newHeading }],
+    }),
+  );
+  expect(plan.items.length).toBe(1);
+  const item = plan.items[0] as PlannedEmdashFix;
+  expect(item.owner).toBe("emdash");
+  expect(item.fieldPath).toBe("hero.heading");
+  expect(item.sectionId).toBe("hero");
+  expect(item.blockKey).toBeUndefined();
+  expect(item.kind).toBe("data");
+  expect(item.route).toBe("/");
+  expect(item.collection).toBe("pages");
+  expect(typeof item.entryId).toBe("string");
+  expect(item.oldValue).toBe("Home hero heading");
+  expect(item.newValue).toBe(newHeading);
+  expect(item.hasPendingDraft).toBe(false);
+  const snakePlan = await withToken(() =>
+    planContentFixes({
+      siteUrl: fixture.origin,
+      entryMapPath: fixture.entryMapPath,
+      fixes: [{ dataPath: "src/data/pages/home.json", sectionId: "hero", field: "ctaText", newValue: "R2b CTA" }],
+    }),
+  );
+  const snakeItem = snakePlan.items[0] as PlannedEmdashFix;
+  expect(snakeItem.owner).toBe("emdash");
+  expect(snakeItem.fieldPath).toBe("hero.ctaText");
+  expect(snakeItem.blockKey).toBeUndefined();
+  const guardPlan = await withToken(() =>
+    planContentFixes({
+      siteUrl: fixture.origin,
+      entryMapPath: fixture.entryMapPath,
+      fixes: [
+        { dataPath: "src/data/pages/home.json", sectionId: "hero", field: "blocks", newValue: "x" },
+        { dataPath: "src/data/pages/home.json", sectionId: "hero", field: "__missing_r2b__", newValue: "x" },
+        { dataPath: "src/data/pages/home.json", sectionId: "__nope_r2b__", field: "heading", newValue: "x" },
+      ],
+    }),
+  );
+  expect(guardPlan.items.length).toBe(3);
+  for (const g of guardPlan.items) expect(g.owner).toBe("code");
+  const recordedRev: string = item.rev;
+  clearRequestLog();
+  const result = await withToken(() => applyContentFix(item, fixture.origin));
+  expect(result.status).toBe("applied");
+  if (result.status !== "applied") throw new Error("expected applied");
+  const puts = requestLog.filter((r) => r.method === "PUT" && r.path.includes(item.entryId));
+  expect(puts.length).toBe(1);
+  const putBody = puts[0]?.body as Record<string, unknown>;
+  expect(putBody["_rev"]).toBe(recordedRev);
+  expect(Object.keys(putBody).sort()).toEqual(["_rev", "data"]);
+  expect((putBody["data"] as Record<string, unknown>)["heading"]).toBe(newHeading);
+  const posts = requestLog.filter((r) => r.method === "POST" && r.path.includes(item.entryId) && r.path.includes("/publish"));
+  expect(posts.length).toBe(1);
+  const postBody = posts[0]?.body as Record<string, unknown>;
+  expect(postBody["_rev"]).toBe(result.revAfterPut);
+  expect(await rawGetCompare(item.collection, item.entryId)).toBe(false);
+  const live = await rawGetEntry(item.collection, item.entryId);
+  expect(live.data["heading"]).toBe(newHeading);
+  const proof = await proveServedPage(fixture.origin + "/", { present: [newHeading], absent: [] }, 30000);
+  expect(proof.ok).toBe(true);
+}, 120000);
+
+test("r2b non-home canonical pointing at home is listed", async () => {
+  const map = JSON.parse(readFileSync(fixture.entryMapPath, "utf8")) as Array<{ route: string; collection: string; entry_id: string }>;
+  const about = map.find((r) => r.route === "/about") as { collection: string; entry_id: string };
+  const base: string = fixture.origin.replace(/\/+$/, "");
+  const homeUrl: string = base + "/";
+  const live = await rawGetEntry(about.collection, about.entry_id);
+  await rawPutEntry(about.collection, about.entry_id, { seo: { canonical: homeUrl }, _rev: live.rev });
+  const back = await rawGetEntry(about.collection, about.entry_id);
+  const seo = back.item["seo"] as Record<string, unknown>;
+  expect(seo["canonical"]).toBe(homeUrl);
+  const overrides = await withToken(() => listSeoOverrides(fixture.origin, fixture.entryMapPath));
+  const hit = overrides.find((o) => o.entryId === about.entry_id);
+  expect(hit).toBeDefined();
+  expect(hit?.reasons).toContain("canonical_differs");
+  expect(hit?.canonical).toBe(homeUrl);
+}, 120000);
