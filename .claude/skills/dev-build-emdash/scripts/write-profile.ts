@@ -198,23 +198,50 @@ function readBuildOrigin(distDir: string | null): string | null {
 }
 
 /**
+ * The consent banner subtree of an approved simple_banner build: the
+ * element carrying the [data-consent-accept] accept control plus its
+ * sibling controls, found as the marker's direct <body> child ancestor.
+ * Scripts inside the banner stay with it; an element that also holds page
+ * landmarks (main/header/nav/footer/h1) is page structure, not a banner,
+ * and yields null. Bare controls with no wrapper yield just the marked
+ * control.
+ */
+function extractConsentBanner(body: HTMLElement): HTMLElement | null {
+  const markers = body.querySelectorAll("[data-consent-accept]");
+  if (markers.length !== 1) return null;
+  let el = markers[0] as HTMLElement;
+  while (el.parentNode !== null && el.parentNode.tagName !== "BODY") {
+    el = el.parentNode;
+  }
+  if (el.querySelector("main,header,nav,footer,h1") !== null) return null;
+  return el;
+}
+
+/**
  * Layout-level markup preserved from the approved static build: script and
- * noscript elements common to every built page, split by document region
- * (head vs body). These are the rendered consent defaults, grant paths,
- * loader snippets, and other approved layout scripts produced by the
- * analytics subroutines; carrying them verbatim keeps script equality and
- * the consent/analytics gates honest. Page-specific elements (not present on
+ * noscript elements common to every built page split by document region
+ * (head vs body), plus the simple_banner consent banner element. These are
+ * the rendered consent defaults, grant paths, loader snippets, banner
+ * controls, and other approved layout scripts produced by the analytics
+ * subroutines; carrying them verbatim keeps script equality and the
+ * consent/analytics gates honest. Page-specific elements (not present on
  * every page) are dropped.
  */
-function extractLayoutMarkup(staticDir: string | null): { head: string; body: string } {
-  const empty: { head: string; body: string } = { head: "", body: "" };
+function extractLayoutMarkup(staticDir: string | null): { head: string; body: string; banner: string } {
+  const empty: { head: string; body: string; banner: string } = { head: "", body: "", banner: "" };
   if (staticDir === null) return empty;
   const htmlFiles = listFilesRecursive(staticDir).filter((f) => f.endsWith(".html"));
   if (htmlFiles.length === 0) return empty;
   const indexPath = path.join(staticDir, "index.html");
   const ordered: string[] = [indexPath, ...htmlFiles.filter((f) => f !== indexPath)];
-  const regions = (file: string): { head: Map<string, string>; body: Map<string, string> } => {
+  const regions = (file: string): { head: Map<string, string>; body: Map<string, string>; banner: string | null } => {
     const root = parse(readFileSync(file, "utf8"));
+    // Capture and detach the banner before collecting body scripts so a
+    // wiring script nested inside it is not emitted twice.
+    const body = root.querySelector("body");
+    const bannerEl = body === null ? null : extractConsentBanner(body);
+    const banner = bannerEl === null ? null : bannerEl.outerHTML;
+    if (bannerEl !== null) bannerEl.remove();
     const collect = (selector: string): Map<string, string> => {
       const tags = new Map<string, string>();
       const region = root.querySelector(selector);
@@ -225,11 +252,12 @@ function extractLayoutMarkup(staticDir: string | null): { head: string; body: st
       }
       return tags;
     };
-    return { head: collect("head"), body: collect("body") };
+    return { head: collect("head"), body: collect("body"), banner };
   };
   const indexTags = regions(ordered[0] as string);
   const commonHead = new Set(indexTags.head.keys());
   const commonBody = new Set(indexTags.body.keys());
+  let commonBanner = indexTags.banner;
   for (const file of ordered.slice(1)) {
     const tags = regions(file);
     for (const sig of [...commonHead]) {
@@ -238,10 +266,11 @@ function extractLayoutMarkup(staticDir: string | null): { head: string; body: st
     for (const sig of [...commonBody]) {
       if (!tags.body.has(sig)) commonBody.delete(sig);
     }
+    if (commonBanner !== tags.banner) commonBanner = null;
   }
   const join = (tags: Map<string, string>, common: Set<string>): string =>
     [...tags.entries()].filter(([sig]) => common.has(sig)).map(([, html]) => html).join("");
-  return { head: join(indexTags.head, commonHead), body: join(indexTags.body, commonBody) };
+  return { head: join(indexTags.head, commonHead), body: join(indexTags.body, commonBody), banner: commonBanner ?? "" };
 }
 
 /** The approved static output: dist/ on first run, dist-static/ after conversion moved it. */
@@ -476,6 +505,7 @@ async function main(): Promise<void> {
     .replace('"[JSON_LD_GRAPH]"', graph ?? "null")
     .replace('"[ANALYTICS_HEAD]"', jsStringLiteral(markup.head))
     .replace('"[ANALYTICS_BODY]"', jsStringLiteral(markup.body))
+    .replace('"[ANALYTICS_BANNER]"', jsStringLiteral(markup.banner))
     .replace('lang = "en"', 'lang = "' + htmlLang.replace(/"/g, "") + '"');
   put(path.join("src", "layouts", "BaseLayout.astro"), layout);
 

@@ -48,6 +48,10 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
  *  The pattern itself ships no tracking; an empty string renders nothing. */
 const ANALYTICS_HEAD: string = "[ANALYTICS_HEAD]";
 const ANALYTICS_BODY: string = "[ANALYTICS_BODY]";
+/** The simple_banner consent element (accept/reject controls and any
+ *  nested wiring script), emitted after the page chrome so its sibling
+ *  controls keep their original body-end position. */
+const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
 ---
 
 <!DOCTYPE html>
@@ -120,6 +124,8 @@ const ANALYTICS_BODY: string = "[ANALYTICS_BODY]";
         <Footer chrome={chrome} nav={nav} siteName={siteName} />
       </div>
     </footer>
+
+    {ANALYTICS_BANNER !== "" && <Fragment set:html={ANALYTICS_BANNER} />}
 
     <!--
       INLINE SCRIPT COMPLIANCE (MPA):
