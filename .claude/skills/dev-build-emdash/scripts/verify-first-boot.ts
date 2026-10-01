@@ -3,7 +3,7 @@
  * verify-first-boot.ts -- six first-boot checks on the deployed site.
  *
  * Usage:
- *   bun scripts/verify-first-boot.ts --site-url <url> --project <path> --evidence-dir <dir> [--tail-file <path>] [--client-env <path>]
+ *   bun scripts/verify-first-boot.ts --site-url <url> --project <path> --evidence-dir <dir> --client-env <path> [--tail-file <path>]
  *
  * Checks: (1) entry-ids resolve + manifest + receipt; (2) crawl-compare CLI exit 0;
  * (3) cache headers + lens absent + empty site url + image headers;
@@ -13,7 +13,8 @@
  * only when the caller did not, from the client env file, restoring afterwards.
  *
  * Failure codes: FIRST_BOOT_CACHE_HEADERS, FIRST_BOOT_LENS_WIDGET,
- * FIRST_BOOT_SITE_URL_SET, FIRST_BOOT_IMAGE_HEADERS, FIRST_BOOT_COLLECTION_DRIFT,
+ * FIRST_BOOT_SITE_URL_SET, FIRST_BOOT_IMAGE_HEADERS, FIRST_BOOT_MEDIA_EMPTY,
+ * FIRST_BOOT_COLLECTION_DRIFT,
  * FIRST_BOOT_SIGNED_IN_LEAK, FIRST_BOOT_DRAFT_VISIBLE, FIRST_BOOT_PUBLISH_SLOW,
  * SITEMAP_STALE, FIRST_BOOT_FIELD_ROUNDTRIP, FIRST_BOOT_CRON_MISSING, USAGE.
  */
@@ -145,12 +146,12 @@ export async function verifyFirstBoot(input: VerifyFirstBootInput): Promise<Veri
   try {
     await checkOne(base, projectRoot, fetchFn, token, fail);
     await checkTwo(base, projectRoot, spawnFn, fail);
-    await checkThreeCache(base, fetchFn, fail);
+    await checkThreeCache(base, projectRoot, fetchFn, input.fetchImpl, token, fail);
     await checkThreeLens(base, input.fetchImpl, fail);
     await checkThreeSiteUrl(base, fetchFn, token, fail);
-    await checkThreeImage(base, fetchFn, fail);
+    await checkThreeImage(base, fetchFn, token, fail);
     await checkFour(base, projectRoot, fetchFn, input.fetchImpl, token, fail);
-    await checkFive(base, projectRoot, fetchFn, token, fail);
+    await checkFive(base, projectRoot, fetchFn, input.fetchImpl, token, fail);
     await checkSix(base, input, fail);
   } finally {
     if (tokenSetHere) delete process.env["EMDASH_TOKEN"];
@@ -293,7 +294,42 @@ async function checkTwo(base: string, projectRoot: string, spawnFn: (argv: strin
     fail("2", "FIRST_BOOT_COLLECTION_DRIFT", "crawl exit " + String(result.exitCode) + ": " + result.out.slice(-500));
   }
 }
-async function checkThreeCache(base: string, fetchFn: typeof fetch, fail: (check: string, code: string, detail: string) => void): Promise<void> {
+async function checkThreeCache(base: string, projectRoot: string, fetchFn: typeof fetch, fetchImpl: typeof fetch | undefined, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
+  const map: EntryMapRecord[] | null = readEntryMap(projectRoot);
+  const home: EntryMapRecord | undefined = map?.find((r): boolean => r.route === "/");
+  if (home === undefined) {
+    fail("3", "FIRST_BOOT_PUBLISH_SLOW", "no home entry for cache purge");
+    return;
+  }
+  if (token === null) {
+    fail("3", "FIRST_BOOT_PUBLISH_SLOW", "missing EMDASH_TOKEN for cache purge");
+    return;
+  }
+  try {
+    const entryRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { headers: authHeaders(token) });
+    const entryText: string = await entryRes.text();
+    if (!entryRes.ok) {
+      fail("3", "FIRST_BOOT_PUBLISH_SLOW", "cache purge entry status " + String(entryRes.status));
+      return;
+    }
+    const entryParsed: unknown = JSON.parse(entryText) as unknown;
+    if (!isRecord(entryParsed) || !isRecord(entryParsed["data"]) || typeof entryParsed["data"]["_rev"] !== "string") {
+      fail("3", "FIRST_BOOT_PUBLISH_SLOW", "cache purge entry has no _rev");
+      return;
+    }
+    const purgeRev: string = entryParsed["data"]["_rev"] as string;
+    try {
+      await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, purgeRev, base));
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("3", "FIRST_BOOT_PUBLISH_SLOW", "cache purge publish failed: " + msg.slice(0, 300));
+      return;
+    }
+  } catch (error: unknown) {
+    const msg: string = error instanceof Error ? error.message : String(error);
+    fail("3", "FIRST_BOOT_PUBLISH_SLOW", "cache purge failed: " + msg);
+    return;
+  }
   try {
     const first = await fetchText(fetchFn, base + "/");
     const second = await fetchText(fetchFn, base + "/");
@@ -352,20 +388,48 @@ async function checkThreeSiteUrl(base: string, fetchFn: typeof fetch, token: str
     fail("3", "FIRST_BOOT_SITE_URL_SET", "settings fetch failed: " + msg);
   }
 }
-async function checkThreeImage(base: string, fetchFn: typeof fetch, fail: (check: string, code: string, detail: string) => void): Promise<void> {
+async function checkThreeImage(base: string, fetchFn: typeof fetch, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
   try {
-    const res: Response = await fetchFn(base + "/images/brand/logo.svg");
+    const listRes: Response = await fetchFn(base + "/_emdash/api/media?limit=5", { headers: authHeaders(token) });
+    const listText: string = await listRes.text();
+    if (!listRes.ok) {
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media list status " + String(listRes.status));
+      return;
+    }
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(listText) as unknown;
+    } catch {
+      parsed = null;
+    }
+    const items: unknown = isRecord(parsed) && isRecord(parsed["data"]) ? (parsed["data"] as Record<string, unknown>)["items"] : undefined;
+    if (!Array.isArray(items) || items.length === 0) {
+      fail("3", "FIRST_BOOT_MEDIA_EMPTY", "media list empty");
+      return;
+    }
+    const first: unknown = items[0];
+    const filePath: string | null = isRecord(first) && typeof first["url"] === "string"
+      ? (first["url"] as string)
+      : isRecord(first) && typeof first["storageKey"] === "string"
+        ? "/_emdash/api/media/file/" + (first["storageKey"] as string)
+        : null;
+    if (filePath === null || filePath === "") {
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media item has no file URL");
+      return;
+    }
+    const fileUrl: string = filePath.startsWith("http://") || filePath.startsWith("https://") ? filePath : base + filePath;
+    const res: Response = await fetchFn(fileUrl);
     if (!res.ok) {
-      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "logo status " + String(res.status));
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media file status " + String(res.status));
       return;
     }
     const cc: string | null = res.headers.get("cache-control");
     if (cc === null || !cc.toLowerCase().includes("public") || !cc.includes("max-age=3600") || cc.toLowerCase().includes("stale-while-revalidate")) {
-      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "image cache-control=" + String(cc));
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media cache-control=" + String(cc));
     }
   } catch (error: unknown) {
     const msg: string = error instanceof Error ? error.message : String(error);
-    fail("3", "FIRST_BOOT_IMAGE_HEADERS", "image fetch failed: " + msg);
+    fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media fetch failed: " + msg);
   }
 }
 interface EditableField {
@@ -422,6 +486,7 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
   const readHeaders: Record<string, string> = { Authorization: "Bearer " + token };
   let liveData: Record<string, unknown> | null = null;
   let liveRev = "";
+  let originalNoIndex = false;
   try {
     const res: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { headers: readHeaders });
     const text: string = await res.text();
@@ -436,6 +501,8 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
     }
     const item = parsed["data"]["item"] as Record<string, unknown>;
     liveRev = parsed["data"]["_rev"] as string;
+    const seoVal: unknown = item["seo"];
+    originalNoIndex = isRecord(seoVal) && seoVal["noIndex"] === true;
     const data: unknown = item["data"];
     if (!isRecord(data)) {
       fail("4", "FIRST_BOOT_PUBLISH_SLOW", "entry has no data");
@@ -483,23 +550,26 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
     fail("4", "FIRST_BOOT_PUBLISH_SLOW", "draft put failed: " + msg);
     return;
   }
-  let revAfterPublish = "";
+  let currentRev: string = revAfterPut;
+  let markerPublished = false;
   try {
     const published = await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, revAfterPut, base));
-    revAfterPublish = published.rev;
+    currentRev = published.rev;
+    markerPublished = true;
   } catch (error: unknown) {
     const msg: string = error instanceof Error ? error.message : String(error);
     fail("4", "FIRST_BOOT_PUBLISH_SLOW", "publish failed: " + msg.slice(0, 300));
-    return;
   }
-  try {
-    const proof = await withPatchedFetch(fetchImpl, async () => await proveServedPage(entryUrl, { present: [marker], absent: [] }, 10000));
-    if (!proof.ok) {
-      fail("4", "FIRST_BOOT_PUBLISH_SLOW", "served page did not refresh in 10s");
+  if (markerPublished) {
+    try {
+      const proof = await withPatchedFetch(fetchImpl, async () => await proveServedPage(entryUrl, { present: [marker], absent: [] }, 10000));
+      if (!proof.ok) {
+        fail("4", "FIRST_BOOT_PUBLISH_SLOW", "served page did not refresh in 10s");
+      }
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("4", "FIRST_BOOT_PUBLISH_SLOW", "prove failed: " + msg.slice(0, 300));
     }
-  } catch (error: unknown) {
-    const msg: string = error instanceof Error ? error.message : String(error);
-    fail("4", "FIRST_BOOT_PUBLISH_SLOW", "prove failed: " + msg.slice(0, 300));
   }
   try {
     const after = await fetchText(fetchFn, base + "/sitemap.xml");
@@ -510,50 +580,80 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
     const msg: string = error instanceof Error ? error.message : String(error);
     fail("4", "SITEMAP_STALE", "sitemap after publish failed: " + msg);
   }
+  let noindexReverted = false;
+  let noindexSet = false;
   try {
-    const noRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: true }, _rev: revAfterPublish }) });
+    const noRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: true }, _rev: currentRev }) });
     const noText: string = await noRes.text();
-    if (noRes.ok) {
+    if (!noRes.ok) {
+      fail("4", "SITEMAP_STALE", "noindex put status " + String(noRes.status));
+    } else {
       const noParsed: unknown = JSON.parse(noText) as unknown;
-      const noRev: string = isRecord(noParsed) && isRecord(noParsed["data"]) && typeof noParsed["data"]["_rev"] === "string" ? (noParsed["data"]["_rev"] as string) : "";
-      if (noRev !== "") {
+      const noPutRev: string = isRecord(noParsed) && isRecord(noParsed["data"]) && typeof noParsed["data"]["_rev"] === "string" ? (noParsed["data"]["_rev"] as string) : "";
+      if (noPutRev === "") {
+        fail("4", "SITEMAP_STALE", "noindex put has no _rev");
+      } else {
+        currentRev = noPutRev;
+        let noPubRev = "";
         try {
-          await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, noRev, base));
+          const noPub = await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, noPutRev, base));
+          noPubRev = noPub.rev;
+          currentRev = noPubRev;
+          noindexSet = true;
         } catch {
           fail("4", "SITEMAP_STALE", "noindex publish failed");
         }
-        try {
-          const sm = await fetchText(fetchFn, base + "/sitemap.xml");
-          if (sm.status === 200 && home.route !== "/" && sm.text.includes(home.route)) {
-            fail("4", "SITEMAP_STALE", "sitemap still lists noindex route");
-          }
-        } catch (error: unknown) {
-          const msg: string = error instanceof Error ? error.message : String(error);
-          fail("4", "SITEMAP_STALE", "sitemap after noindex failed: " + msg);
-        }
-        try {
-          const offRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: false }, _rev: noRev }) });
-          const offText: string = await offRes.text();
-          if (offRes.ok) {
-            const offParsed: unknown = JSON.parse(offText) as unknown;
-            const offRev: string = isRecord(offParsed) && isRecord(offParsed["data"]) && typeof offParsed["data"]["_rev"] === "string" ? (offParsed["data"]["_rev"] as string) : "";
-            if (offRev !== "") {
-              try {
-                const rep = await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, offRev, base));
-                revAfterPublish = rep.rev;
-              } catch {
-                fail("4", "SITEMAP_STALE", "noindex revert publish failed");
+        if (noPubRev !== "") {
+          try {
+            const sm = await fetchText(fetchFn, base + "/sitemap.xml");
+            if (sm.status !== 200) {
+              fail("4", "SITEMAP_STALE", "sitemap after noindex status " + String(sm.status));
+            } else {
+              let listed = false;
+              if (home.route === "/") {
+                listed = sm.text.includes("<loc>" + base + "/" + "</loc>");
+              } else {
+                listed = sm.text.includes(base + home.route);
+              }
+              if (listed) {
+                fail("4", "SITEMAP_STALE", "sitemap still lists noindex route");
               }
             }
+          } catch (error: unknown) {
+            const msg: string = error instanceof Error ? error.message : String(error);
+            fail("4", "SITEMAP_STALE", "sitemap after noindex failed: " + msg);
           }
-        } catch {
-          fail("4", "SITEMAP_STALE", "noindex revert failed");
+          try {
+            const offRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: originalNoIndex }, _rev: currentRev }) });
+            const offText: string = await offRes.text();
+            if (!offRes.ok) {
+              fail("4", "SITEMAP_STALE", "noindex revert put status " + String(offRes.status));
+            } else {
+              const offParsed: unknown = JSON.parse(offText) as unknown;
+              const offPutRev: string = isRecord(offParsed) && isRecord(offParsed["data"]) && typeof offParsed["data"]["_rev"] === "string" ? (offParsed["data"]["_rev"] as string) : "";
+              if (offPutRev === "") {
+                fail("4", "SITEMAP_STALE", "noindex revert put has no _rev");
+              } else {
+                currentRev = offPutRev;
+                try {
+                  const rep = await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, offPutRev, base));
+                  currentRev = rep.rev;
+                  noindexReverted = true;
+                } catch {
+                  fail("4", "SITEMAP_STALE", "noindex revert publish failed");
+                }
+              }
+            }
+          } catch {
+            fail("4", "SITEMAP_STALE", "noindex revert failed");
+          }
         }
       }
     }
   } catch {
     fail("4", "SITEMAP_STALE", "noindex write failed");
   }
+  let tempIdForCleanup: string | null = null;
   try {
     const slug: string = "first-boot-draft-" + String(Date.now() % 1000000);
     const draftMarker: string = "FIRSTBOOT-DRAFT-" + String(Date.now() % 1000000);
@@ -564,11 +664,16 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
     }
     const createRes: Response = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: draftData, slug }) });
     const createText: string = await createRes.text();
-    if (createRes.status === 201) {
+    if (createRes.status !== 201) {
+      fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp create status " + String(createRes.status));
+    } else {
       const createParsed: unknown = JSON.parse(createText) as unknown;
       const newId: string = isRecord(createParsed) && isRecord(createParsed["data"]) && isRecord(createParsed["data"]["item"]) && typeof createParsed["data"]["item"]["id"] === "string" ? (createParsed["data"]["item"]["id"] as string) : "";
       const newRev: string = isRecord(createParsed) && isRecord(createParsed["data"]) && typeof createParsed["data"]["_rev"] === "string" ? (createParsed["data"]["_rev"] as string) : "";
-      if (newId !== "" && newRev !== "") {
+      if (newId === "" || newRev === "") {
+        fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp create has no id/_rev");
+      } else {
+        tempIdForCleanup = newId;
         const tempUrl: string = base + "/" + slug;
         try {
           const pre = await fetchText(fetchFn, tempUrl);
@@ -579,23 +684,45 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
           const msg: string = error instanceof Error ? error.message : String(error);
           fail("4", "FIRST_BOOT_DRAFT_VISIBLE", "temp anon fetch failed: " + msg);
         }
+        let tempPublished = false;
         try {
           await withPatchedFetch(fetchImpl, async () => await publishRevision("pages", newId, newRev, base));
+          tempPublished = true;
         } catch {
           fail("4", "SITEMAP_STALE", "temp publish failed");
         }
-        try {
-          const post = await fetchText(fetchFn, tempUrl);
-          if (!post.text.includes(draftMarker)) {
-            fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp not visible after publish");
+        if (tempPublished) {
+          try {
+            const post = await fetchText(fetchFn, tempUrl);
+            if (!post.text.includes(draftMarker)) {
+              fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp not visible after publish");
+            }
+          } catch {
+            fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp post-publish fetch failed");
           }
-        } catch {
-          fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp post-publish fetch failed");
+          try {
+            const warmSm = await fetchText(fetchFn, base + "/sitemap.xml");
+            if (warmSm.status !== 200) {
+              fail("4", "SITEMAP_STALE", "warm sitemap after temp publish status " + String(warmSm.status));
+            } else if (!warmSm.text.includes(slug)) {
+              fail("4", "SITEMAP_STALE", "warm sitemap missing temp slug");
+            }
+          } catch (error: unknown) {
+            const msg: string = error instanceof Error ? error.message : String(error);
+            fail("4", "SITEMAP_STALE", "warm sitemap after temp publish failed: " + msg);
+          }
         }
-        await fetchFn(base + "/_emdash/api/content/pages/" + newId, { method: "DELETE", headers: readHeaders }).catch(() => null);
+        try {
+          await fetchFn(base + "/_emdash/api/content/pages/" + newId, { method: "DELETE", headers: readHeaders }).catch(() => null);
+        } catch {
+        } finally {
+          tempIdForCleanup = null;
+        }
         try {
           const sm2 = await fetchText(fetchFn, base + "/sitemap.xml");
-          if (sm2.status === 200 && sm2.text.includes(slug)) {
+          if (sm2.status !== 200) {
+            fail("4", "SITEMAP_STALE", "sitemap after delete status " + String(sm2.status));
+          } else if (sm2.text.includes(slug)) {
             fail("4", "SITEMAP_STALE", "sitemap still lists deleted slug");
           }
         } catch (error: unknown) {
@@ -606,13 +733,20 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
     }
   } catch {
     fail("4", "SITEMAP_STALE", "delete probe failed");
+  } finally {
+    if (tempIdForCleanup !== null) {
+      try {
+        await fetchFn(base + "/_emdash/api/content/pages/" + tempIdForCleanup, { method: "DELETE", headers: readHeaders }).catch(() => null);
+      } catch {
+      }
+    }
   }
   try {
     const revertItem: PlannedEmdashFix = {
       owner: "emdash",
       collection: home.collection,
       entryId: home.entry_id,
-      rev: revAfterPublish,
+      rev: currentRev,
       fieldPath: "blocks." + editable.blockKey + "." + editable.field,
       oldValue: marker,
       newValue: editable.oldValue,
@@ -624,50 +758,153 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
       route: home.route,
       hasPendingDraft: false,
     };
-    await withPatchedFetch(fetchImpl, async () => await applyContentFix(revertItem, base));
+    const revertResult = await withPatchedFetch(fetchImpl, async () => await applyContentFix(revertItem, base));
+    if (revertResult.status !== "applied") {
+      fail("4", "FIRST_BOOT_PUBLISH_SLOW", "revert not applied: " + revertResult.reason);
+    } else {
+      currentRev = revertResult.revAfterPublish;
+      try {
+        const restored = await withPatchedFetch(fetchImpl, async () => await proveServedPage(entryUrl, { present: [editable.oldValue], absent: [marker] }, 10000));
+        if (!restored.ok) {
+          fail("4", "FIRST_BOOT_PUBLISH_SLOW", "restored page not served");
+        }
+      } catch (error: unknown) {
+        const msg: string = error instanceof Error ? error.message : String(error);
+        fail("4", "FIRST_BOOT_PUBLISH_SLOW", "restored prove failed: " + msg.slice(0, 300));
+      }
+    }
+    if (noindexSet && !noindexReverted) {
+      try {
+        const seoRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: originalNoIndex }, _rev: currentRev }) });
+        const seoText: string = await seoRes.text();
+        if (seoRes.ok) {
+          const seoParsed: unknown = JSON.parse(seoText) as unknown;
+          const seoPutRev: string = isRecord(seoParsed) && isRecord(seoParsed["data"]) && typeof seoParsed["data"]["_rev"] === "string" ? (seoParsed["data"]["_rev"] as string) : "";
+          if (seoPutRev !== "") {
+            currentRev = seoPutRev;
+            try {
+              const seoPub = await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, home.entry_id, seoPutRev, base));
+              currentRev = seoPub.rev;
+            } catch {
+              fail("4", "SITEMAP_STALE", "final seo revert publish failed");
+            }
+          }
+        }
+      } catch {
+      }
+    }
   } catch {
     fail("4", "FIRST_BOOT_PUBLISH_SLOW", "revert failed");
   }
 }
-async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetch, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
+async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetch, fetchImpl: typeof fetch | undefined, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
   void projectRoot;
-  try {
-    const home = await fetchText(fetchFn, base + "/");
-    if (home.status !== 200) {
-      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home status " + String(home.status));
-      return;
-    }
-    const body: string = home.text;
-    const needs: string[] = ["\u010d", "Col1", "Nested 1a", "/about", "Hero body first paragraph"];
-    for (const n of needs) {
-      if (!body.includes(n)) {
-        fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home missing fixture " + JSON.stringify(n));
-        return;
-      }
-    }
-  } catch (error: unknown) {
-    const msg: string = error instanceof Error ? error.message : String(error);
-    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home fetch failed: " + msg);
+  if (token === null) {
+    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "missing EMDASH_TOKEN for field fixtures");
     return;
   }
-  const map: EntryMapRecord[] | null = readEntryMap(projectRoot);
-  const homeRec = map !== null ? (map.find((r): boolean => r.route === "/") ?? map[0]) : undefined;
-  if (homeRec === undefined) return;
+  const headers: Record<string, string> = { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-EmDash-Request": "1" };
+  const readHeaders: Record<string, string> = { Authorization: "Bearer " + token };
+  const stamp: string = String(Date.now() % 1000000);
+  const slug: string = "first-boot-fields-" + stamp;
+  const unicodeVal = "\u010d\u0107\u017e-" + stamp;
+  const multiFirst = "Field line one " + stamp;
+  const multiSecond = "Field line two " + stamp;
+  const tableVal = "Col1";
+  const nestedVal = "Nested 1a";
+  const linkVal = "/about";
+  const fixtureData: Record<string, unknown> = {
+    featured: true,
+    archived: false,
+    blocks: [
+      { _key: "fb1", _type: "body_prose", body: unicodeVal + "\n\n" + multiFirst + "\n" + multiSecond },
+      { _key: "fb2", _type: "body_prose", body: "| " + tableVal + " | Col2 |\n| --- | --- |\n| A | B |" },
+      { _key: "fb3", _type: "body_prose", body: "- Item 1\n  - " + nestedVal },
+      { _key: "fb4", _type: "body_prose", body: "See [about](" + linkVal + ")" },
+    ],
+  };
+  let tempId: string | null = null;
   try {
-    const res: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(homeRec.collection) + "/" + homeRec.entry_id, { headers: authHeaders(token) });
-    const text: string = await res.text();
-    if (!res.ok) return;
-    const parsed: unknown = JSON.parse(text) as unknown;
-    if (!isRecord(parsed) || !isRecord(parsed["data"]) || !isRecord(parsed["data"]["item"]) || !isRecord(parsed["data"]["item"]["data"])) return;
-    const data = parsed["data"]["item"]["data"] as Record<string, unknown>;
-    for (const key of ["featured", "archived"]) {
-      if (key in data && typeof data[key] === "number") {
-        fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", key + " is number not boolean");
-        return;
+    const createRes: Response = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug }) });
+    const createText: string = await createRes.text();
+    if (createRes.status !== 201) {
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create status " + String(createRes.status));
+      return;
+    }
+    const createParsed: unknown = JSON.parse(createText) as unknown;
+    const newId: string = isRecord(createParsed) && isRecord(createParsed["data"]) && isRecord(createParsed["data"]["item"]) && typeof createParsed["data"]["item"]["id"] === "string" ? (createParsed["data"]["item"]["id"] as string) : "";
+    const newRev: string = isRecord(createParsed) && isRecord(createParsed["data"]) && typeof createParsed["data"]["_rev"] === "string" ? (createParsed["data"]["_rev"] as string) : "";
+    if (newId === "" || newRev === "") {
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create has no id/_rev");
+      return;
+    }
+    tempId = newId;
+    try {
+      const getRes: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { headers: readHeaders });
+      const getText: string = await getRes.text();
+      if (!getRes.ok) {
+        fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get status " + String(getRes.status));
+      } else {
+        const getParsed: unknown = JSON.parse(getText) as unknown;
+        const item: unknown = isRecord(getParsed) && isRecord(getParsed["data"]) ? (getParsed["data"] as Record<string, unknown>)["item"] : null;
+        const data: unknown = isRecord(item) ? (item as Record<string, unknown>)["data"] : null;
+        if (!isRecord(data)) {
+          fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get has no data");
+        } else {
+          if (data["featured"] !== true) {
+            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "featured did not round-trip as true");
+          }
+          if (data["archived"] !== false) {
+            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "archived did not round-trip as false");
+          }
+          if ("eventDate" in data) {
+            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "omitted date appeared after write");
+          }
+          const flat: string = JSON.stringify(data);
+          for (const need of [unicodeVal, multiFirst, multiSecond, tableVal, nestedVal, linkVal]) {
+            if (!flat.includes(need)) {
+              fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "write round-trip missing " + JSON.stringify(need));
+              break;
+            }
+          }
+        }
+      }
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get failed: " + msg);
+    }
+    let published = false;
+    try {
+      await withPatchedFetch(fetchImpl, async () => await publishRevision("pages", newId, newRev, base));
+      published = true;
+    } catch {
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture publish failed");
+    }
+    if (published) {
+      try {
+        const served = await fetchText(fetchFn, base + "/" + slug);
+        if (served.status !== 200) {
+          fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture served status " + String(served.status));
+        } else {
+          for (const need of [unicodeVal, multiFirst, multiSecond, tableVal, nestedVal, linkVal]) {
+            if (!served.text.includes(need)) {
+              fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "served round-trip missing " + JSON.stringify(need));
+              break;
+            }
+          }
+        }
+      } catch (error: unknown) {
+        const msg: string = error instanceof Error ? error.message : String(error);
+        fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture served fetch failed: " + msg);
       }
     }
-  } catch {
-    return;
+  } finally {
+    if (tempId !== null) {
+      try {
+        await fetchFn(base + "/_emdash/api/content/pages/" + tempId, { method: "DELETE", headers: readHeaders }).catch(() => null);
+      } catch {
+      }
+    }
   }
 }
 async function checkSix(base: string, input: VerifyFirstBootInput, fail: (check: string, code: string, detail: string) => void): Promise<void> {
@@ -738,8 +975,8 @@ function parseArgs(argv: string[]): CliArgs {
     else if (flag.startsWith("--client-env=")) args.clientEnv = flag.slice("--client-env=".length);
     else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
   }
-  if (args.siteUrl === "" || args.project === "" || args.evidenceDir === "") {
-    throw new CodedError("USAGE", "required: --site-url <url> --project <path> --evidence-dir <dir>");
+  if (args.siteUrl === "" || args.project === "" || args.evidenceDir === "" || args.clientEnv === null || args.clientEnv === "") {
+    throw new CodedError("USAGE", "required: --site-url <url> --project <path> --evidence-dir <dir> --client-env <path>");
   }
   return args;
 }

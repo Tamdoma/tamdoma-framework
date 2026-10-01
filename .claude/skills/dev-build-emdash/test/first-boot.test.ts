@@ -4,7 +4,7 @@ import { join } from "node:path";
 import os from "node:os";
 import { freePort } from "./helpers/index";
 import { verifyFirstBoot } from "../scripts/verify-first-boot";
-const HOME_BODY: string = "<html><head><title>t</title></head><body><h1>Home</h1><p>Hero body first paragraph</p><p>Second</p><p>\u010d\u0107\u017e</p><p>Col1 Col2</p><p>Nested 1a</p><a href=\"/about\">about</a></body></html>";
+const HOME_BODY: string = "<html><head><title>t</title></head><body><h1>Home</h1><p>Intro heading</p><p>Hero body first paragraph</p><p>Second</p><p>\u010d\u0107\u017e</p><p>Col1 Col2</p><p>Nested 1a</p><a href=\"/about\">about</a></body></html>";
 function writeProject(): string {
   const root: string = mkdtempSync(join(os.tmpdir(), "firstboot-"));
   mkdirSync(join(root, "src", "emdash"), { recursive: true });
@@ -22,29 +22,67 @@ interface StubOpts {
   cacheMode?: "pass" | "fail";
   lensMode?: "pass" | "fail";
   siteUrlSet?: boolean;
-  imageMode?: "pass" | "fail";
+  mediaMode?: "pass" | "empty" | "bad-headers" | "fail-list";
   manifestMode?: "pass" | "fail";
   entryMode?: "pass" | "fail";
   receiptMode?: "pass" | "fail";
   crawlExit?: number;
   draftLeak?: boolean;
-  publishMode?: "pass" | "fail-put" | "fail-prove";
-  sitemapMode?: "pass" | "fail";
-  fieldMode?: "pass" | "fail-html" | "fail-type";
+  publishMode?: "pass" | "fail-put" | "fail-prove" | "revert-conflict";
+  sitemapMode?: "pass" | "fail" | "stale";
+  fieldMode?: "pass" | "fail-bool" | "fail-served";
   tailMode?: "pass" | "fail";
+  strictRev?: boolean;
 }
-function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spawnImpl: (argv: string[]) => { exitCode: number; out: string }; state: { marker: string; published: boolean; rev: number; homeCalls: number } } {
-  const state = { marker: "", published: false, rev: 1, homeCalls: 0 };
-  let tempSlug = "";
-  let tempMarker = "";
-  let tempPublished = false;
-  let tempDeleted = false;
+interface TempRec {
+  id: string;
+  slug: string;
+  data: Record<string, unknown>;
+  published: boolean;
+  deleted: boolean;
+}
+interface StubState {
+  marker: string;
+  published: boolean;
+  rev: number;
+  homeCalls: number;
+  publishes: string[];
+  deletes: string[];
+  sitemapCalls: number;
+  mediaListCalls: number;
+  mediaFileCalls: number;
+  homeNoIndex: boolean;
+  revs: Record<string, string>;
+  temps: Record<string, TempRec>;
+  callOrder: string[];
+  tempCounter: number;
+}
+function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spawnImpl: (argv: string[]) => { exitCode: number; out: string }; state: StubState } {
+  const state: StubState = { marker: "", published: false, rev: 1, homeCalls: 0, publishes: [], deletes: [], sitemapCalls: 0, mediaListCalls: 0, mediaFileCalls: 0, homeNoIndex: false, revs: { "pages/home-id-1": "rev-1", "site/site-id-1": "rev-1" }, temps: {}, callOrder: [], tempCounter: 0 };
   let storedData: Record<string, unknown> = { blocks: [{ _key: "b1", heading: "Intro heading", body: "Hero body first paragraph" }] };
+  const strict: boolean = opts.strictRev !== false;
+  function nextRev(): string {
+    state.rev += 1;
+    return "rev-" + String(state.rev);
+  }
+  function parseEntryKey(u: string, suffix: string): { collection: string; entryId: string; key: string } | null {
+    const prefix: string = base + "/_emdash/api/content/";
+    if (!u.startsWith(prefix)) return null;
+    let rest: string = u.slice(prefix.length);
+    if (suffix !== "" && !rest.endsWith(suffix)) return null;
+    if (suffix !== "") rest = rest.slice(0, rest.length - suffix.length);
+    const parts: string[] = rest.split("/");
+    if (parts.length !== 2) return null;
+    const collection: string = decodeURIComponent(parts[0] as string);
+    const entryId: string = parts[1] as string;
+    return { collection, entryId, key: collection + "/" + entryId };
+  }
   const fetchImpl = (async (url: unknown, init?: RequestInit): Promise<Response> => {
     const u: string = String(url);
     const method: string = (init?.method ?? "GET").toUpperCase();
     if (u === base + "/" && method === "GET") {
       state.homeCalls += 1;
+      state.callOrder.push("home");
       const cf: string = state.homeCalls === 1 ? "MISS" : "HIT";
       if (opts.cacheMode === "fail") {
         return new Response(HOME_BODY, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "max-age=3600", "cf-cache-status": cf } });
@@ -52,18 +90,10 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       let body: string = HOME_BODY;
       if (opts.lensMode === "fail") {
         body = "<html><head><script src=\"https://lens.tamdoma.ai/widget-runtime.js\"></script></head><body><script src=\"https://lens.tamdoma.ai/widget.js\"></script></body></html>";
-      } else if (opts.fieldMode === "fail-html") {
-        body = "<html><head></head><body><h1>Home</h1><p>nothing</p></body></html>";
       } else if (state.published && state.marker !== "") {
         body = HOME_BODY + "<p>" + state.marker + "</p>";
       }
       return new Response(body, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "no-cache", "cf-cache-status": cf } });
-    }
-    if (u === base + "/images/brand/logo.svg" && method === "GET") {
-      if (opts.imageMode === "fail") {
-        return new Response("svg", { status: 200, headers: { "cache-control": "public, max-age=60" } });
-      }
-      return new Response("svg", { status: 200, headers: { "cache-control": "public, max-age=3600" } });
     }
     if (u === base + "/_emdash/api/manifest") {
       if (opts.manifestMode === "fail") return jsonRes({ success: true, data: { collections: { pages: {} } } }, 200);
@@ -74,73 +104,134 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       return jsonRes({ success: true, data: { title: "T", tagline: "", url: "" } }, 200);
     }
     if (u === base + "/sitemap.xml") {
+      state.sitemapCalls += 1;
+      state.callOrder.push("sitemap");
       if (opts.sitemapMode === "fail") return new Response("err", { status: 500 });
-      return new Response("<urlset><url><loc>" + base + "/</loc></url></urlset>", { status: 200, headers: { "Content-Type": "application/xml" } });
+      if (opts.sitemapMode === "stale") {
+        return new Response("<urlset><url><loc>" + base + "/</loc></url></urlset>", { status: 200, headers: { "Content-Type": "application/xml" } });
+      }
+      let xml: string = "<urlset>";
+      if (!state.homeNoIndex) xml += "<url><loc>" + base + "/</loc></url>";
+      for (const t of Object.values(state.temps)) {
+        if (t.published && !t.deleted) xml += "<url><loc>" + base + "/" + t.slug + "</loc></url>";
+      }
+      xml += "</urlset>";
+      return new Response(xml, { status: 200, headers: { "Content-Type": "application/xml" } });
+    }
+    if (u.startsWith(base + "/_emdash/api/media/file/") && method === "GET") {
+      state.mediaFileCalls += 1;
+      if (opts.mediaMode === "bad-headers") {
+        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=60, stale-while-revalidate=30" } });
+      }
+      return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=3600" } });
+    }
+    if (u.startsWith(base + "/_emdash/api/media") && method === "GET") {
+      state.mediaListCalls += 1;
+      if (opts.mediaMode === "fail-list") return new Response("err", { status: 500 });
+      if (opts.mediaMode === "empty") return jsonRes({ success: true, data: { items: [] } }, 200);
+      return jsonRes({ success: true, data: { items: [{ url: "/_emdash/api/media/file/key1", storageKey: "key1" }] } }, 200);
     }
     if (u.startsWith(base + "/_emdash/api/content/") && u.endsWith("/compare")) {
       return jsonRes({ success: true, data: { hasChanges: false } }, 200);
     }
     if (u.startsWith(base + "/") && method === "GET" && !u.startsWith(base + "/_emdash/") && u !== base + "/" && u !== base + "/sitemap.xml" && !u.startsWith(base + "/images/")) {
       const slug: string = u.slice((base + "/").length);
-      if (slug === tempSlug && tempSlug !== "") {
-        if (tempDeleted) return new Response("gone", { status: 404 });
-        if (!tempPublished) {
-          if (opts.draftLeak === true) return new Response("<html><body><p>" + tempMarker + "</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
-          return new Response("not found", { status: 404 });
-        }
-        return new Response("<html><body><p>" + tempMarker + "</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
+      let found: TempRec | null = null;
+      for (const t of Object.values(state.temps)) {
+        if (t.slug === slug) found = t;
       }
-      return new Response("nf", { status: 404 });
+      if (found === null || found.deleted) return new Response("nf", { status: 404 });
+      if (!found.published) {
+        if (opts.draftLeak === true && slug.startsWith("first-boot-draft-")) {
+          return new Response("<html><body><p>" + JSON.stringify(found.data) + "</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
+        }
+        return new Response("not found", { status: 404 });
+      }
+      if (opts.fieldMode === "fail-served" && slug.startsWith("first-boot-fields-")) {
+        return new Response("<html><body><p>empty</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
+      }
+      return new Response("<html><body><p>" + JSON.stringify(found.data) + "</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
     }
     if (u.startsWith(base + "/_emdash/api/content/") && u.endsWith("/publish") && method === "POST") {
-      state.rev += 1;
-      if (u.includes("home-id-1")) state.published = true;
-      if (u.includes("temp-1")) tempPublished = true;
-      return jsonRes({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: "rev-" + String(state.rev) } }, 200);
+      const ek = parseEntryKey(u, "/publish");
+      if (ek === null) return new Response("nf", { status: 404 });
+      const raw: string = typeof init?.body === "string" ? (init.body as string) : "{}";
+      let bodyRev = "";
+      try {
+        const pb: unknown = JSON.parse(raw) as unknown;
+        if (typeof pb === "object" && pb !== null && typeof (pb as Record<string, unknown>)["_rev"] === "string") bodyRev = (pb as Record<string, unknown>)["_rev"] as string;
+      } catch {
+        bodyRev = "";
+      }
+      const cur: string | undefined = state.revs[ek.key];
+      if (cur === undefined) return jsonRes({ success: false, error: { code: "NOT_FOUND" } }, 404);
+      if (strict && bodyRev !== cur) return jsonRes({ success: false, error: { code: "CONFLICT" } }, 409);
+      const nr: string = nextRev();
+      state.revs[ek.key] = nr;
+      if (ek.key === "pages/home-id-1") state.published = true;
+      const tmp: TempRec | undefined = state.temps[ek.entryId];
+      if (tmp !== undefined && ek.collection === "pages") tmp.published = true;
+      state.publishes.push(ek.key);
+      state.callOrder.push("publish:" + ek.key);
+      return jsonRes({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: nr } }, 200);
     }
     if (u === base + "/_emdash/api/content/pages" && method === "POST") {
       const raw: string = typeof init?.body === "string" ? (init.body as string) : "{}";
+      let slug = "";
+      let pdata: Record<string, unknown> = {};
       try {
         const parsed: unknown = JSON.parse(raw) as unknown;
         if (typeof parsed === "object" && parsed !== null) {
           const rec = parsed as Record<string, unknown>;
-          if (typeof rec["slug"] === "string") tempSlug = rec["slug"] as string;
-          const d: unknown = rec["data"];
-          if (typeof d === "object" && d !== null && Array.isArray((d as Record<string, unknown>)["blocks"])) {
-            for (const b of (d as Record<string, unknown>)["blocks"] as unknown[]) {
-              if (typeof b === "object" && b !== null) {
-                for (const v of Object.values(b as Record<string, unknown>)) {
-                  if (typeof v === "string" && v.startsWith("FIRSTBOOT-DRAFT-")) tempMarker = v;
-                }
-              }
-            }
-          }
+          if (typeof rec["slug"] === "string") slug = rec["slug"] as string;
+          if (typeof rec["data"] === "object" && rec["data"] !== null) pdata = rec["data"] as Record<string, unknown>;
         }
       } catch {
-        // ignore
+        slug = "";
       }
-      tempPublished = false;
-      tempDeleted = false;
-      return jsonRes({ success: true, data: { item: { id: "temp-1" }, _rev: "rev-temp" } }, 201);
+      state.tempCounter += 1;
+      const newId: string = "temp-" + String(state.tempCounter);
+      const nr: string = nextRev();
+      state.temps[newId] = { id: newId, slug, data: pdata, published: false, deleted: false };
+      state.revs["pages/" + newId] = nr;
+      return jsonRes({ success: true, data: { item: { id: newId }, _rev: nr } }, 201);
     }
     if (u.startsWith(base + "/_emdash/api/content/") && method === "DELETE") {
-      if (u.includes("temp-1")) tempDeleted = true;
+      const ek = parseEntryKey(u, "");
+      if (ek !== null) {
+        state.deletes.push(ek.key);
+        state.callOrder.push("delete:" + ek.key);
+        const tmp: TempRec | undefined = state.temps[ek.entryId];
+        if (tmp !== undefined && ek.collection === "pages") tmp.deleted = true;
+      }
       return jsonRes({ success: true, data: {} }, 200);
     }
     if (u.startsWith(base + "/_emdash/api/content/") && method === "GET") {
       if (opts.entryMode === "fail" && u.includes("home-id-1")) return new Response("nf", { status: 404 });
       if (u.includes("home-id-1")) {
-        if (opts.fieldMode === "fail-type") {
-          return jsonRes({ success: true, data: { item: { id: "home-id-1", data: { blocks: storedData["blocks"], featured: 1, archived: 0 } }, _rev: "rev-" + String(state.rev) } }, 200);
-        }
-        return jsonRes({ success: true, data: { item: { id: "home-id-1", data: storedData }, _rev: "rev-" + String(state.rev) } }, 200);
+        const cur: string = state.revs["pages/home-id-1"] ?? "rev-1";
+        return jsonRes({ success: true, data: { item: { id: "home-id-1", data: storedData, seo: { noIndex: state.homeNoIndex } }, _rev: cur } }, 200);
       }
       if (u.includes("site-id-1")) {
-        return jsonRes({ success: true, data: { item: { id: "site-id-1", data: { blocks: [] } }, _rev: "rev-1" } }, 200);
+        const cur: string = state.revs["site/site-id-1"] ?? "rev-1";
+        return jsonRes({ success: true, data: { item: { id: "site-id-1", data: { blocks: [] } }, _rev: cur } }, 200);
+      }
+      for (const t of Object.values(state.temps)) {
+        if (u.includes(t.id)) {
+          if (t.deleted) return new Response("nf", { status: 404 });
+          const cur: string = state.revs["pages/" + t.id] ?? "rev-1";
+          let outData: Record<string, unknown> = t.data;
+          if (opts.fieldMode === "fail-bool" && t.slug.startsWith("first-boot-fields-")) {
+            outData = { ...t.data, featured: 1, archived: 0 };
+          }
+          return jsonRes({ success: true, data: { item: { id: t.id, data: outData }, _rev: cur } }, 200);
+        }
       }
       return new Response("nf", { status: 404 });
     }
     if (u.startsWith(base + "/_emdash/api/content/") && method === "PUT") {
+      const ek = parseEntryKey(u, "");
+      if (ek === null) return new Response("nf", { status: 404 });
       if (opts.publishMode === "fail-put") return jsonRes({ success: false, error: { code: "CONFLICT" } }, 409);
       const raw: string = typeof init?.body === "string" ? (init.body as string) : "{}";
       let parsed: unknown = {};
@@ -149,24 +240,47 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       } catch {
         parsed = {};
       }
-      if (typeof parsed === "object" && parsed !== null && "data" in (parsed as Record<string, unknown>)) {
-        const d: unknown = (parsed as Record<string, unknown>)["data"];
-        if (typeof d === "object" && d !== null) {
-          storedData = d as Record<string, unknown>;
+      const rec: Record<string, unknown> = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
+      const bodyRev: string = typeof rec["_rev"] === "string" ? (rec["_rev"] as string) : "";
+      const cur: string | undefined = state.revs[ek.key];
+      if (cur === undefined) return jsonRes({ success: false, error: { code: "NOT_FOUND" } }, 404);
+      if (strict && bodyRev !== cur) return jsonRes({ success: false, error: { code: "CONFLICT" } }, 409);
+      if (opts.publishMode === "revert-conflict" && ek.key === "pages/home-id-1") {
+        const d: unknown = rec["data"];
+        const flat: string = typeof d === "object" && d !== null ? JSON.stringify(d) : "";
+        if (flat.includes("Intro heading") && state.marker !== "") return jsonRes({ success: false, error: { code: "CONFLICT" } }, 409);
+      }
+      if (ek.key === "pages/home-id-1") {
+        if (typeof rec["data"] === "object" && rec["data"] !== null) {
+          storedData = rec["data"] as Record<string, unknown>;
+          let foundMarker = "";
           const blocks: unknown = storedData["blocks"];
           if (Array.isArray(blocks)) {
             for (const b of blocks) {
               if (typeof b === "object" && b !== null) {
                 for (const v of Object.values(b as Record<string, unknown>)) {
-                  if (typeof v === "string" && v.startsWith("FIRSTBOOT-")) state.marker = v;
+                  if (typeof v === "string" && v.startsWith("FIRSTBOOT-")) foundMarker = v;
                 }
               }
             }
           }
+          if (foundMarker !== "") {
+            state.marker = foundMarker;
+          } else {
+            state.marker = "";
+          }
         }
+        if (typeof rec["seo"] === "object" && rec["seo"] !== null) {
+          const seo = rec["seo"] as Record<string, unknown>;
+          if (typeof seo["noIndex"] === "boolean") state.homeNoIndex = seo["noIndex"] as boolean;
+        }
+      } else {
+        const tmp: TempRec | undefined = state.temps[ek.entryId];
+        if (tmp !== undefined && typeof rec["data"] === "object" && rec["data"] !== null) tmp.data = rec["data"] as Record<string, unknown>;
       }
-      state.rev += 1;
-      return jsonRes({ success: true, data: { item: { id: "home-id-1", updatedAt: "2026-10-01T00:00:00Z" }, _rev: "rev-" + String(state.rev) } }, 200);
+      const nr: string = nextRev();
+      state.revs[ek.key] = nr;
+      return jsonRes({ success: true, data: { item: { id: ek.entryId, updatedAt: "2026-10-01T00:00:00Z" }, _rev: nr } }, 200);
     }
     return new Response("not found " + u, { status: 404 });
   }) as unknown as typeof fetch;
@@ -176,6 +290,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
   };
   return { fetchImpl, spawnImpl, state };
 }
+
 async function withToken<T>(fn: () => Promise<T>): Promise<T> {
   process.env["EMDASH_TOKEN"] = "test-token-firstboot";
   try {
@@ -261,18 +376,37 @@ test("sitemap stale fails", async () => {
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "SITEMAP_STALE")).toBe(true);
 }, 30000);
-test("field roundtrip fails on html", async () => {
+test("field fixtures round-trip and cleanup deletes temp", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { fieldMode: "fail-html" });
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(true);
+  let fieldsId = "";
+  for (const t of Object.values(stub.state.temps)) {
+    if (t.slug.startsWith("first-boot-fields-")) fieldsId = t.id;
+  }
+  expect(fieldsId !== "").toBe(true);
+  expect(stub.state.deletes.includes("pages/" + fieldsId)).toBe(true);
+}, 30000);
+test("field roundtrip fails on boolean type and still deletes", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { fieldMode: "fail-bool" });
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP")).toBe(true);
+  let fieldsId = "";
+  for (const t of Object.values(stub.state.temps)) {
+    if (t.slug.startsWith("first-boot-fields-")) fieldsId = t.id;
+  }
+  expect(fieldsId !== "").toBe(true);
+  expect(stub.state.deletes.includes("pages/" + fieldsId)).toBe(true);
 }, 30000);
-test("field roundtrip fails on boolean type", async () => {
+test("field roundtrip fails on served content", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { fieldMode: "fail-type" });
+  const stub = makeStub(base, { fieldMode: "fail-served" });
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP")).toBe(true);
@@ -308,8 +442,8 @@ test("cache headers pass via local server", async () => {
         const cf: string = count === 1 ? "MISS" : "HIT";
         return new Response(HOME_BODY, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "no-cache", "cf-cache-status": cf } });
       }
-      if (url.pathname === "/images/brand/logo.svg") {
-        return new Response("svg", { status: 200, headers: { "cache-control": "public, max-age=3600" } });
+      if (url.pathname === "/_emdash/api/media/file/key1") {
+        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=3600" } });
       }
       return new Response("nf", { status: 404 });
     },
@@ -324,7 +458,7 @@ test("cache headers pass via local server", async () => {
         homeDelegated += 1;
         if (homeDelegated <= 2) return await fetch(u, init);
       }
-      if (u === base + "/images/brand/logo.svg") return await fetch(u, init);
+      if (u === base + "/_emdash/api/media/file/key1") return await fetch(u, init);
       return await stub.fetchImpl(url as never, init);
     }) as unknown as typeof fetch;
     const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: wrap, spawnImpl: stub.spawnImpl }));
@@ -344,8 +478,8 @@ test("cache headers fail via local server", async () => {
       if (url.pathname === "/") {
         return new Response(HOME_BODY, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "max-age=3600", "cf-cache-status": "MISS", "Cache-Tag": "emdash:page" } });
       }
-      if (url.pathname === "/images/brand/logo.svg") {
-        return new Response("svg", { status: 200, headers: { "cache-control": "public, max-age=3600" } });
+      if (url.pathname === "/_emdash/api/media/file/key1") {
+        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=3600" } });
       }
       return new Response("nf", { status: 404 });
     },
@@ -360,7 +494,7 @@ test("cache headers fail via local server", async () => {
         homeDelegated += 1;
         if (homeDelegated <= 2) return await fetch(u, init);
       }
-      if (u === base + "/images/brand/logo.svg") return await fetch(u, init);
+      if (u === base + "/_emdash/api/media/file/key1") return await fetch(u, init);
       return await stub.fetchImpl(url as never, init);
     }) as unknown as typeof fetch;
     const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: wrap, spawnImpl: stub.spawnImpl }));
@@ -370,7 +504,7 @@ test("cache headers fail via local server", async () => {
     server.stop();
   }
 }, 30000);
-test("image headers fail via local server", async () => {
+test("media headers fail via local server", async () => {
   const root: string = writeProject();
   const port: number = await freePort();
   let count = 0;
@@ -383,8 +517,8 @@ test("image headers fail via local server", async () => {
         const cf: string = count === 1 ? "MISS" : "HIT";
         return new Response(HOME_BODY, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "no-cache", "cf-cache-status": cf } });
       }
-      if (url.pathname === "/images/brand/logo.svg") {
-        return new Response("svg", { status: 200, headers: { "cache-control": "public, max-age=60, stale-while-revalidate=30" } });
+      if (url.pathname === "/_emdash/api/media/file/key1") {
+        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=60, stale-while-revalidate=30" } });
       }
       return new Response("nf", { status: 404 });
     },
@@ -399,7 +533,7 @@ test("image headers fail via local server", async () => {
         homeDelegated += 1;
         if (homeDelegated <= 2) return await fetch(u, init);
       }
-      if (u === base + "/images/brand/logo.svg") return await fetch(u, init);
+      if (u === base + "/_emdash/api/media/file/key1") return await fetch(u, init);
       return await stub.fetchImpl(url as never, init);
     }) as unknown as typeof fetch;
     const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: wrap, spawnImpl: stub.spawnImpl }));
@@ -409,6 +543,83 @@ test("image headers fail via local server", async () => {
     server.stop();
   }
 }, 30000);
+
+test("cache purge publishes home before MISS then HIT", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(true);
+  expect(stub.state.publishes.includes("pages/home-id-1")).toBe(true);
+  const firstPub: number = stub.state.callOrder.findIndex((c) => c === "publish:pages/home-id-1");
+  const firstHome: number = stub.state.callOrder.findIndex((c) => c === "home");
+  expect(firstPub >= 0 && firstHome >= 0 && firstPub < firstHome).toBe(true);
+}, 30000);
+test("cache purge with no home entry fails without HOME mutation", async () => {
+  const root: string = writeProject();
+  writeFileSync(join(root, "page-entry-map.json"), JSON.stringify([]));
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW")).toBe(true);
+  expect(stub.state.publishes.includes("pages/home-id-1")).toBe(false);
+}, 30000);
+test("media empty fails", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { mediaMode: "empty" });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_MEDIA_EMPTY")).toBe(true);
+}, 30000);
+test("media bad headers fails", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { mediaMode: "bad-headers" });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toBe(true);
+}, 30000);
+test("sitemap unchanged-200 fails", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { sitemapMode: "stale" });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "SITEMAP_STALE")).toBe(true);
+}, 30000);
+test("sitemap presence then absence passes", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(true);
+  expect(stub.state.sitemapCalls >= 3).toBe(true);
+  let draftId = "";
+  for (const t of Object.values(stub.state.temps)) {
+    if (t.slug.startsWith("first-boot-draft-")) draftId = t.id;
+  }
+  expect(draftId !== "").toBe(true);
+  expect(stub.state.deletes.includes("pages/" + draftId)).toBe(true);
+}, 30000);
+test("stale rev is rejected", async () => {
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const getRes: Response = await stub.fetchImpl(base + "/_emdash/api/content/pages/home-id-1", { headers: { Authorization: "Bearer x" } });
+  expect(getRes.ok).toBe(true);
+  const putRes: Response = await stub.fetchImpl(base + "/_emdash/api/content/pages/home-id-1", { method: "PUT", headers: { Authorization: "Bearer x", "Content-Type": "application/json" }, body: JSON.stringify({ data: { blocks: [] }, _rev: "rev-stale" }) });
+  expect(putRes.status).toBe(409);
+}, 30000);
+test("revert conflict fails", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { publishMode: "revert-conflict" });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW" && f.detail.includes("revert not applied"))).toBe(true);
+}, 30000);
+
 test("token reads only via secret-env", () => {
   for (const rel of ["../scripts/verify-first-boot.ts", "../scripts/run-acceptance.ts"]) {
     const abs: string = join(import.meta.dir, rel);
