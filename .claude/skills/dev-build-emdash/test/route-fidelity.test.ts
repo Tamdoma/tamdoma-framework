@@ -248,7 +248,7 @@ test("documented convert and import routes forward gate inputs and land evidence
 
   // F6 guard: the documented import command with the same evidence dir
   // leaves import-receipt.json where targeted/apply-change looks, so it
-  // would halt IMPORTED_USE_UPDATE_MODE instead of reconverting.
+  // would route stored values to content-fix-plan/content-fix-apply instead of reconverting.
   const importCommands = documentedCommands(IMPORT_DOC);
   expect(importCommands.length).toBe(1);
   const importText = importCommands.join("\n");

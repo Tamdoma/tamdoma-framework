@@ -70,3 +70,5 @@ FAIL threshold:
 - FAIL if any execution-plan entry is unverified or unverifiable, any route mapping is ambiguous without explicit targets, the build fails, or any affected route fails content checks.
 
 coverage_basis: scope=census; surface=every execution-plan entry and every affected route; renditions=files on disk plus rendered HTML
+
+EmDash branch: when deploy.yaml has `worker.runtime: emdash` and L7's `import-receipt.json` exists at `.spec/workspaces/<ws>/deliverables/development/emdash/<project>/import-receipt.json`, `owner: emdash` rows are proven by `scripts/verify-content-fix-receipt.ts`, not `affected_files` or build; those rows are planned by `scripts/run-content-fix-plan.ts` and applied by `scripts/run-content-fix-apply.ts`, stored values never touch `src/data` while code and generator fixes stay on the file path.

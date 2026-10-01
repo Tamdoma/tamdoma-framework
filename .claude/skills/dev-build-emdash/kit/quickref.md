@@ -20,6 +20,12 @@ Import route:
 
 7. `scripts/import.ts` exports runSiteImport, guards the target, maps principals on analyze, confirms on the digest, writes the import receipt.
 
+Content-fix route:
+
+11. `scripts/run-content-fix-plan.ts` reads the fixes list and entry map, writes content-fix-plan.json.
+12. `scripts/run-content-fix-apply.ts` reads the approved plan, writes content-fix-receipt.json.
+13. `scripts/verify-content-fix-receipt.ts` checks the receipt against the plan with `--self-test` coverage.
+
 Runner and gates:
 
 8. `scripts/spine.ts` runs stage 1 conversion and stage 2 local import with real or recorded marking.
@@ -35,6 +41,7 @@ Pure libraries:
 - `scripts/lib/normalize.ts` applies the documented compare normalizer only.
 - `scripts/lib/compare.ts` captures pages and compares them with capturePage and comparePages.
 - `scripts/lib/contrast.ts` checks logo contrast with contrastRatio and assertLogoContrast.
+- `scripts/content-update.ts` plans, applies, publishes, proves, and writes menu, setting, media, and SEO overrides through shared REST helpers.
 
 ## Failure codes
 
@@ -52,4 +59,10 @@ e2e: `LOGO_CONTRAST_LOW` below the minimum ratio.
 
 import: `TARGET_NOT_EMPTY` when the target holds redirects, `PRINCIPAL_UNMAPPED` before confirm, `IMPORT_BLOCKED` on blockers, `IMPORT_NOT_VERIFIED` on unverified receipt, `ENTRY_ID_MISSING` on unresolvable IDs.
 
-targeted: `IMPORTED_USE_UPDATE_MODE` after an import receipt exists.
+run-content-fix-plan: `FIX_PLAN_FAILED` on plan errors, `ENTRY_MAP_INVALID` on bad entry map, `USAGE` on bad input.
+
+run-content-fix-apply: `FIX_APPLY_FAILED` on apply errors, `USAGE` on bad input.
+
+verify-content-fix-receipt: `RECEIPT_*` on receipt rule failures.
+
+content-update: `ENTRY_LOCKED` return (not a throw) on held locks, `CONTENT_UPDATE_FAILED` on transport errors.

@@ -40,6 +40,7 @@
     "test:cf-pages-deploy": "bun test ./.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts",
     "test:emdash-kit": "bun test ./.claude/skills/dev-build-astro/test/emdash-kit/",
     "test:emdash-conversion": "bun test ./.claude/skills/dev-build-emdash/test/",
+    "test:emdash-content-fixes": "bun test ./.claude/skills/dev-build-emdash/test/content-update.test.ts ./.claude/skills/dev-build-emdash/test/content-update-lock.test.ts ./.claude/skills/dev-build-emdash/test/served-page-proof.test.ts ./.claude/skills/dev-build-emdash/test/content-fix-flow.test.ts && bun ./.claude/skills/dev-build-emdash/scripts/verify-content-fix-receipt.ts --self-test",
     "spine:emdash": "bun .claude/skills/dev-build-emdash/scripts/spine.ts",
     "test:markdown-field-coverage": "bun .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts",
     "test:canonical-section-coherence": "node .claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js",

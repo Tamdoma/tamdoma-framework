@@ -176,3 +176,7 @@ consumers:
 - This blueprint does not modify `shared-promotion.ts`
 - This blueprint does not automate the verification re-crawl; the operator switches back to the SEO workspace manually
 - This blueprint does not alter existing website build blueprints
+
+## EmDash branch
+
+EmDash branch: when deploy.yaml has `worker.runtime: emdash` and L7's `import-receipt.json` exists at `.spec/workspaces/<ws>/deliverables/development/emdash/<project>/import-receipt.json`, `review-and-plan` runs `scripts/run-content-fix-plan.ts` before its checkpoint with `owner: emdash` rows and `apply-approved-fixes` runs `scripts/run-content-fix-apply.ts` for those rows; stored values never touch `src/data` while code and generator fixes stay on the file path.

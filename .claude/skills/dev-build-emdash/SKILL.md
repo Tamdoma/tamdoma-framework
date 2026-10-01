@@ -63,6 +63,10 @@ routes:
     - import
   targeted/apply-change:
     - targeted/apply-change
+  content-fix-plan:
+    - targeted/content-fix-plan
+  content-fix-apply:
+    - targeted/content-fix-apply
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-emdash "$ARGUMENTS"`
@@ -87,6 +91,8 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `convert` | write-profile, build-seed, fill-local, crawl-compare, run-gates, export in order; see subroutines/convert.md. | A verified static site needs full conversion to a site package. |
 | `import` | import.ts; see subroutines/import.md. | The conversion package needs loading into a second local site or the deployed site. |
 | `targeted/apply-change` | targeted/apply-change; see subroutines/targeted/apply-change.md. | A bounded src/data edit is requested on a pre-import project. |
+| `content-fix-plan` | targeted/content-fix-plan; see subroutines/targeted/content-fix-plan.md. Runs scripts/run-content-fix-plan.ts to write content-fix-plan.json. | Stored values need planning on an imported EmDash site. |
+| `content-fix-apply` | targeted/content-fix-apply; see subroutines/targeted/content-fix-apply.md. Runs scripts/run-content-fix-apply.ts to write content-fix-receipt.json. | An approved content-fix plan needs applying to EmDash. |
 
 ## Dispatch
 
@@ -99,7 +105,7 @@ Load and validate the handoff before any work. A resolved route with entries run
 - Never print env values, tokens, or header values; names only in errors.
 - Never derive env names from account_label; read names only from the registry.
 - Never write or edit the deployed wrangler config; local starts use gitignored local config only.
-- Preserve src/data as the source of truth until import; after import receipt exists, targeted changes halt with IMPORTED_USE_UPDATE_MODE.
+- Preserve src/data as the source of truth until import; after import receipt exists, stored-value fixes use the content-fix-plan and content-fix-apply routes through scripts/run-content-fix-plan.ts and scripts/run-content-fix-apply.ts, never src/data edits.
 - Never store media file URLs in project files; reference entries and media by ID only.
 
 ## Return

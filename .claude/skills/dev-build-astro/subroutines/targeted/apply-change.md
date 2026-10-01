@@ -53,3 +53,7 @@ Do not dispatch a sibling subroutine from this subroutine. The parent skill owns
 - Do not run `phases/mockup-analysis`.
 - Do not run `phases/content-extraction`.
 - Do not require mockup-analysis or content-extraction outputs unless the handoff already provides them and the requested change genuinely needs them.
+
+## EmDash branch
+
+EmDash branch: when deploy.yaml has `worker.runtime: emdash` and L7's `import-receipt.json` exists at `.spec/workspaces/<ws>/deliverables/development/emdash/<project>/import-receipt.json`, stored values go through `scripts/run-content-fix-plan.ts` and `scripts/run-content-fix-apply.ts`, never `src/data` edits; code and generator fixes stay on the file path.

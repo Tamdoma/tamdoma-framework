@@ -25,3 +25,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Read `_principles/principles-write.md` before editing.
 - Preserve IA and wireframe authority; do not change structure, URL hierarchy, or section identity.
 - Keep markdown metadata boundaries and manifest expectations intact.
+
+## EmDash branch
+
+EmDash branch: when deploy.yaml has `worker.runtime: emdash` and L7's `import-receipt.json` exists at `.spec/workspaces/<ws>/deliverables/development/emdash/<project>/import-receipt.json`, stored values go through `scripts/run-content-fix-plan.ts` and `scripts/run-content-fix-apply.ts`, never `src/data` edits; code and generator fixes stay on the file path.
