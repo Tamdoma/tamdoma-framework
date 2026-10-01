@@ -120,3 +120,27 @@ C1 remains red for a base defect outside this leaf. Per the operator order the p
 `akrogon phase emdash-conversion failed` without handoff. Round-2 repair workers (fix-G/H/I briefs ready,
 covering F4-remainder/F9-remainder/F10) were stood down before spawning (one spawn cancelled within a minute,
 no residue) pending C1 settlement.
+
+## C1 green on current main (round 2 resumed, 2026-10-01)
+
+origin/main moved to `653e3c604` ("Fix 9 red framework:verify steps on main"; 16 files, zero overlap with
+leaf files — verified by direct diff after a misleading tool display). Lane rebased clean (23 commits, no
+conflicts) to `ee1389226`. `bun run framework:verify`: exit 0, wall 901s (background run, no timeout;
+operator's ~888s main baseline confirmed). C1 holds. Round-2 repairs (fix-G/H/I) resume on this HEAD.
+
+## Repair round 2 (check.fix, 2026-10-01)
+
+Reviewed head (recheck 1): `5ca806541c03309f1389f6300d01f8d8d4a5b52f`. Pre-repair head after rebase:
+`ee1389226`. Repaired head: `1a46548a17d14bf693b7f26033c12104dbdda680`.
+Lane commits (single wave of 3, cherry-picked clean, changed tests green after each; worktrees removed):
+
+- `e3d9ae0fb` fix-G (F4-remainder simple_banner: banner extraction + layout slot + new fixture) — see
+  `fix-G-report.md`.
+- `523e52fcd` fix-H (F9-remainder seed-wins refresh + live-fetch test) — see `fix-H-report.md`.
+- `1a46548a1` fix-I (F10 removal union-minus-existing + rerun test) — see `fix-I-report.md`.
+- F1 resolved upstream: `framework:verify` exit 0 on the rebased lane (see C1 section above).
+
+Scoped battery per operator order (no full framework:verify rerun): touched-files tests 25 pass, 0 fail
+(write-profile, simple-banner, fill-local, export, step-record unit, removal-persistence), wall 149s;
+`skills:typecheck` exit 0; biome error-level lint exit 0 on 61 skill/kit files; parity 17 pass + contracts ok
+after each pick. Nits got no separate work. Unverified criteria: none.

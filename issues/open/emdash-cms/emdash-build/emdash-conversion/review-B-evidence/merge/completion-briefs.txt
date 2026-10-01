@@ -1,0 +1,722 @@
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-build/emdash-content-fixes/brief.md
+# Brief: emdash-content-fixes
+
+## What
+Add a REST update mode to the `dev-build-emdash` skill for approved content fixes on an imported EmDash site. A fix plan records, per stored value, the entry ID, revision token (`_rev`), field path by block `_key`, old value and new value. The operator approves it at the existing plan checkpoint. Apply writes each item with `PUT /_emdash/api/content/{collection}/{id}` and the recorded token, publishes a `data` write with the revision the write returned, checks `.../compare`, and proves the new text on a fresh fetch of the served page. An SEO write is live on save with no publish, so it runs only from an approved plan. A conflict, held lock or pending client draft returns that item for review and never retries with a fresh token. No request ever passes `overrideLock`. Menu items, site settings and media alt get their own write functions with an old-value check. `technical-seo-fix`, `dev-build-astro` targeted routes and `write-content` apply-change send stored-value fixes on an imported site through this mode, and `test-verify` remediation coverage accepts its receipt as proof.
+
+## Why
+After import, EmDash holds the content and nothing syncs back to `src/data`. Today every fix route edits `src/data` and rebuilds, which on an EmDash site changes nothing the visitor sees and can overwrite client edits. Fixes need one scripted path that respects client drafts, costs no model spend and proves the served page changed.
+
+## Done-criteria
+1. `bun test .claude/skills/dev-build-emdash/test/content-update.test.ts` passes against L7's local EmDash fixture started with `startLocalEmDash` from `emdash-kit` and filled through `GET /_emdash/api/setup/dev-bypass?token=1` (real requests, no mocked HTTP or auth). It proves:
+   - `planContentFixes` resolves a `src/data` path through the entry map to collection, entry ID and block `_key`, and records `_rev`, field path, old value and new value.
+   - An entry whose `GET .../compare` shows `hasChanges: true` at plan time is recorded as `returned_for_review` with reason `pending_draft`.
+   - `applyContentFix` writes with the recorded `_rev` and header `X-EmDash-Request: 1`, publishes with the `_rev` the write returned, and `compare` then shows `hasChanges: false`.
+   - An approved SEO item (`seo.title` or `seo.description`) is written with one `PUT` of `{seo, _rev}`, shows on the served page with no publish call, and the request log shows no `POST .../publish` for it.
+   - A stale `_rev` gets `CONFLICT`, the item is `returned_for_review` with reason `conflict`, and the request log shows no further `GET` or `PUT` for that entry.
+   - No request body in the log carries `overrideLock`.
+   - An item whose path has no entry in the map (product routes, code-built values) stays `owner: code` and is never written over REST.
+   - `writeMenuItem` and `writeSiteSetting` return `returned_for_review` when the current value differs from the recorded old value, and succeed when it matches.
+   - `writeMediaAlt` sets alt with `PUT /_emdash/api/media/{id}` and reads it back.
+   - `listSeoOverrides` lists entries whose `seo.canonical` differs from their URL or whose "hide from search engines" flag is set.
+2. `bun test .claude/skills/dev-build-emdash/test/content-update-lock.test.ts` runs on the local fixture. A second local user, an Editor created through `POST /_emdash/api/auth/invite` `{email, role: 40}`, `/auth/invite/register-options` and `/auth/invite/complete` with a software passkey, holds `POST /_emdash/api/content/{collection}/{id}/lock`. Then `applyContentFix` for a `data` item and for an SEO item each get 409 `ENTRY_LOCKED` and return the item for review with reason `locked`, and the entry is unchanged on read-back. A local HTTP server that answers 500 makes `applyContentFix` fail with an error carrying the method, path, status and response body, with the token redacted.
+3. `bun test .claude/skills/dev-build-emdash/test/served-page-proof.test.ts` runs `proveServedPage` against a local HTTP server that serves the old text for two polls and then the new text. It passes when the new value appears and the old one is gone within 10 s on the canonical URL. It fails when the new text only shows on a cache-busting query URL, and fails after 10 s when the page never changes.
+4. `bun .claude/skills/dev-build-emdash/scripts/verify-content-fix-receipt.ts --self-test` passes. A receipt passes only when every approved `owner: emdash` item has entry ID, `_rev` after publish, `updated_at` or revision row ID, and a served-page check. It fails a receipt that uses `published_at` as evidence, lacks a served-page check, or omits an approved item. Items `returned_for_review` pass only when listed as such.
+5. `bun test .claude/skills/dev-build-emdash/test/content-fix-flow.test.ts` runs `run-content-fix-plan.ts` then `run-content-fix-apply.ts` as subprocesses against the local fixture for one text fix in a `pages` block. The receipt passes `verify-content-fix-receipt.ts`, the served page shows the new text, and a second apply of the same plan returns the item with reason `conflict`. The deployed proof of cache purge on the served page runs in L8's live launch (first-boot check 4 and acceptance), which calls these functions.
+6. `.claude/workspaces/website/blueprints/technical-seo-fix.md` `review-and-plan` and `apply-approved-fixes` prose, `.claude/skills/test-verify/subroutines/verify/remediation-coverage.md`, `.claude/skills/dev-build-astro/subroutines/targeted/{apply-change,missing-fields,apply-site-annotations}.md` and `.claude/skills/write-content/subroutines/targeted/apply-change.md` each name the EmDash branch. The branch is active only when deploy.yaml has `worker.runtime: emdash` (A,C) and L7's import receipt exists at `.spec/workspaces/<ws>/deliverables/development/emdash/<project>/import-receipt.json`. `dev-build-emdash` `targeted/apply-change` gains the same branch in place of its `IMPORTED_USE_UPDATE_MODE` halt. It sends stored values through `run-content-fix-plan.ts` and `run-content-fix-apply.ts` and never edits `src/data` for them.
+7. `bun run spine:emdash` gains stage 3, content fixes (A,B). On the site stage 2 imported, it runs `run-content-fix-plan.ts` and `run-content-fix-apply.ts` for one `data` fix and one SEO fix, plus `writeMenuItem` and `writeSiteSetting`, all real. The receipt passes `verify-content-fix-receipt.ts`, and `proveServedPage` shows each change. The stage writes its result into `spine-report.json`.
+8. `dev-build-emdash/SKILL.md` declares routes `content-fix-plan` and `content-fix-apply`, with subroutines `targeted/content-fix-plan.md` and `targeted/content-fix-apply.md`. `bun run skills:scan --json`, `bun run contracts:verify`, `bun run hooks:typecheck` and `bun run framework:verify` pass, with `test:emdash-content-fixes` registered in `package.json`.
+
+## Credentials
+- `EMDASH_TOKEN`: API token with scope `admin` for the client site. The agent creates it at setup claim in L8 (`POST /_emdash/api/admin/api-tokens`) and writes it to the client repo's gitignored `.env`. Scripts read it from env and never print it.
+- The local fixture tokens (dev-bypass admin and the test Editor's session) are created per test run, held in memory and never printed.
+
+## Human-only prerequisites
+None.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-build/emdash-conversion/brief.md
+# Brief: emdash-conversion
+
+## What
+Create the skill `.claude/skills/dev-build-emdash/`. It turns a verified static client site into the same site running on EmDash, checks it locally, and writes the site package that the launch imports. It has two routes:
+- `convert` runs deterministic scripts with no model spend:
+  1. Write the EmDash profile from the `emdash-kit` patterns into the project.
+  2. Build a setup seed (schema only) and a fill seed (schema, content, menus, `site` entry, redirects).
+  3. Fill a local EmDash site through dev-bypass, upload images with alt text, and round-trip every entry with `PUT`.
+  4. Record the entry IDs and the page-to-entry map.
+  5. Crawl every route into `dist-emdash/` and compare it with the approved static `dist-static/`.
+  6. Rerun the output gates on the crawl.
+  7. Run `emdash site export`.
+- `import` runs `emdash site import --analyze` with `--map-principal`, confirms on that digest with `--plan <digest> --confirm` only, and stores the receipt. The launch (`emdash-launch`) runs it against the deployed site.
+
+The observable outcome: on a fixture client project, `convert` ends with a passing compare report, passing gates, a site package and a conversion receipt with the run time. `import` then loads that package into a second, empty local site with a verified receipt.
+
+## Why
+The operator chose a deterministic conversion of the verified static site (runtime-shape 2a) over a model rebuild, so review and repairs happen once, on the static site. The probes showed each step fails quietly unless it is scripted and checked:
+- `$media` can't read local images.
+- Value-label options hide collections from the admin.
+- Seed apply skips field validation.
+- A setup seed with redirects blocks the import.
+- An import without principal mapping leaves content unowned.
+
+## Done-criteria
+1. `bun run skills:scan --json`, `bun run hooks:typecheck` and `bun run framework:verify` pass with `dev-build-emdash` registered in `workflow/skill-dependencies.yaml`, `hooks/tests/skill-effort-pins.test.ts` and `docs/llm-context.md`, and with `test:emdash-conversion` and `test:e2e:emdash-conversion` in `package.json`.
+2. `bun .claude/skills/dev-build-emdash/scripts/write-profile.ts` on the fixture project does all of the following:
+   - Writes the kit files and merges `EMDASH_BASELINE` into `package.json`.
+   - Fills `admin.footerLabel` from the env variable named by the account's `emdash.footer_label_env` in the deploy accounts registry, read with `readSecret`. Fills `cloudflareEmail` `from` from the sender domain that L4's `resolveEmdashAccount(registry, config)` returns. The account comes from the deploy config `account_label`. Env names are never derived from the label, because a label such as `tamdoma-primary` does not match the `TAMDOMA_` prefix (A).
+   - Adds the `export` keyword to `loadAnalyticsHeaders` in `dev-cf-workers-deploy/scripts/deploy-core.ts` as a one-line file overlap, and a test fails on any other diff in that file (A,C).
+   - Rewrites the chrome components from JSON imports to props.
+   - Moves `dist/` to `dist-static/` and adds `.emdash/`, `dist-static/` and `dist-emdash/` to `.gitignore`.
+   - Prints no env value.
+   
+   On negative fixtures it fails with these codes:
+   - `ENV_MISSING` (it names the variable from the registry, not a value).
+   - `BRAND_FILE_MISSING` for a missing logo or favicon.
+   - `DATA_IMPORT_REMAINS` for an unknown `src/data` import outside product and category routes.
+   - `MIDDLEWARE_EXISTS` for a hand-written `src/middleware.ts`.
+3. `bun .claude/skills/dev-build-emdash/scripts/build-seed.ts` on the fixture writes `seed/seed.json` and `.emdash/seed.json`. Both pass `checkSeed` from `emdash-kit` in their mode and `bunx emdash seed --validate`. The landing fixture's offer slug is hyphenated (`spring-sale`). Its collection is `spring_sale` with `urlPattern` `/spring-sale`, and every block type slug comes from `emdash-kit`'s `toSchemaSlug`, so a `body-prose` role gives `spring_sale_body_prose` (A,B). Collections, block types and fields come from `mapSectionsToSchema` in `lib/block-mapping.ts` (A,B). On negative fixtures it fails with these codes:
+   - `SEED_OPTION_NOT_STRING`.
+   - `IMAGE_TOO_LARGE` for an image over 20 MB.
+   - `REDIRECT_LOOP`, `REDIRECT_CHAIN` and `REDIRECT_DUPLICATE_SOURCE`.
+   - `LOSSY_MARKDOWN` for Markdown whose Portable Text round trip differs.
+   - `METADATA_IN_CONTENT` for text past the metadata boundary.
+   - `BLOCK_RENDERER_MISSING`.
+   - `ROLE_UNMAPPED` for a section whose role has no block map row.
+   
+   A fixture with a file-like redirect source and an off-site target puts both in `src/emdash/worker-redirects.json` and none in the seed.
+4. `bun .claude/skills/dev-build-emdash/scripts/fill-local.ts` on the fixture:
+   - Starts `astro dev` through `startLocalEmDash` from `emdash-kit` with local ID `emdash-src`, and fills the site through `GET /_emdash/api/setup/dev-bypass?token=1`. The fixture project holds only the static deployment config that `dev-cf-workers-deploy` renders today. The start writes the gitignored `.emdash/wrangler.local.jsonc` with local bindings and the local site URL, and the deployed config is byte-unchanged afterwards (deploy-runtime S10) (A,B).
+   - Deletes `.emdash/seed.json` once dev-bypass has applied it (A).
+   - Uploads every content image with `POST /_emdash/api/media` and sets alt with `PUT /_emdash/api/media/{id}`, and the stored sha1 `contentHash` equals the source file's sha1.
+   - Round-trips every entry with `PUT` (current `_rev`, `X-EmDash-Request: 1`) and publishes it.
+   - Requires every seed collection slug in `GET /_emdash/api/manifest`.
+   - Maps entries to their new IDs by slug (seed IDs are not kept) and writes `src/emdash/entry-ids.json` and `page-entry-map.json`. `entry-ids.json` `offers` is keyed by collection slug (A,B).
+   
+   A negative fixture whose manifest lacks a collection fails `MANIFEST_COLLECTION_MISSING`. The dev token stays in memory and is never printed or written.
+5. `bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts` on the fixture:
+   - Writes `dist-emdash/` with every `.page-map.json` route, `sitemap.xml`, `robots.txt`, `/sitemap-<collection>.xml` for every seed collection (empty collections included) (A,B), every approved redirect source and one unknown URL as `404.html`, plus `.crawl-manifest.json` and `.build-origin.json`.
+   - Exits 0 with a compare report that holds every aspect of the equality set.
+   
+   Negative fixtures fail:
+   - `COMPARE_MISMATCH` with route and aspect named, for a changed heading, a dropped script, a changed image digest and a missing alt.
+   - `TEXT_NOT_ON_STATIC` for internal prose that shows only on the EmDash page.
+
+   Capture and compare run through `capturePage` and `comparePages` from `lib/compare.ts`, which `emdash-offer-join` calls unchanged (A,B).
+6. The dev-build-astro dist gates accept `--dist-dir <dir>` (default `dist`), and `verify-script-execution.js` accepts `--base-url <url>`. Every existing gate fixture test still passes. `bun .claude/skills/dev-build-emdash/scripts/run-gates.ts` runs every gate in `.claude/skills/dev-build-emdash/verification-gates.json` on the fixture's `dist-emdash/` and on the running local site, and exits 0. `verify-sitemap.js --runtime emdash` fails `SITEMAP_COLLECTION_COUNT_MISMATCH` when an indexable entry is missing and `SITEMAP_COLLECTION_ROUTE_SERVED` when any `/sitemap-<collection>.xml` in the crawl manifest returns 200, tested on the empty collection's route (A,B).
+7. `bun run test:e2e:emdash-conversion` is a Playwright run (headless Chromium, trace on, no video) on the filled local fixture. The admin signs in through dev-bypass, dismisses the "Get Started" dialog, and the run checks (admin-branding S3) (A):
+   - The collection, block and field labels show in the fixture's language (Croatian) in the sidebar, the block picker and a select field's dropdown, selected value and list view. The list view loads its rows, not "Collection not found".
+   - The admin shows the configured site name, logo, favicon and footer label.
+   - The logo meets the contrast check against the admin header background.
+   
+   A fixture with a low-contrast logo fails `LOGO_CONTRAST_LOW`. The trace path goes in the report.
+8. `bun .claude/skills/dev-build-emdash/scripts/export.ts` writes the site package with `emdash site export --url --output --json` from the verified local site. It writes `conversion-receipt.json` under `/.spec/workspaces/<ws>/deliverables/development/emdash/<project>/` with `packageDigest`, the step list, `run_seconds` and `written_paths`, the project paths the conversion wrote that the launch commits. A test fails when a file written by `write-profile.ts` or `fill-local.ts` is missing from `written_paths`, or when a gitignored path is in it (A).
+9. `bun .claude/skills/dev-build-emdash/scripts/import.ts` loads that package into a second, empty local site (verification S9) (A). The target is the same fixture project started through `startLocalEmDash` with a new local ID after `fill-local.ts` removed `.emdash/seed.json`. It is filled with `GET /_emdash/api/setup/dev-bypass?token=1&content=0`, so only the setup seed applies and no menus or redirects exist. No `node_modules` copy is made (A,B). The script runs these steps through its exported `runSiteImport`, which `emdash-launch` calls in-process with the Access header value in memory (A):
+   - Reads the package principals from `plan.principals[].id` of a first `--analyze --json`, and the target admin from `GET /_emdash/api/admin/users` (exactly one role-50 user), with no operator input.
+   - For each principal, runs `--analyze --map-principal <package id>=<admin id> --json` and requires no `principal_unmapped` and 0 blockers. A package with `principals: []` skips this step and records it (A).
+   - Runs `--plan <digest> --confirm --json` on the last analyzed digest. The recorded argv of the confirm call holds no `--map-principal`. A test package with one authored entry covers the mapping path.
+   - Stores `import-receipt.json` with `verification: verified` and `receiptDigestValid: true`.
+   - Resolves every entry in `entry-ids.json` on the target through `GET /_emdash/api/content/{collection}/{id}`.
+
+   A package with an unmapped principal fails `PRINCIPAL_UNMAPPED` before `--confirm`. A target holding a redirect fails `TARGET_NOT_EMPTY` before analyze. The token and headers are read from env and never printed.
+10. `bun run spine:emdash` runs `.claude/skills/dev-build-emdash/scripts/spine.ts`, the stage runner for the stage table in `CHART.md` (A,B). This leaf adds stage 1, conversion (`write-profile`, `build-seed`, `fill-local`, `crawl-compare`, `run-gates`, `export` on the fixture project, all real), and stage 2 as the real local import of criterion 9. The spine exits non-zero on any failed stage and writes `spine-report.json`, naming each stage as real or recorded with its source. `spine:emdash` is registered in `package.json` and runs in this leaf's blocking checks.
+11. `bun run test:emdash-conversion` passes the unit tests for the redirect split, the block and label mapping (`mapSectionsToSchema` with a hyphenated offer slug and role), the Markdown round trip, the page-entry map shape and the compare normalizer (`comparePages`). Each normalizer rule has one case where it must not hide a real difference.
+
+## Credentials
+- The footer label env named by the account's `emdash.footer_label_env` in the deploy accounts registry, for example `TAMDOMA_EMDASH_FOOTER_LABEL`: the agency's admin footer text, for example "Built by MD Consulting". It is a per-agency env variable in the framework `.env`, and the operator sets it once per agency (A).
+- The sender domain env named by `emdash.email_sender_domain_env`, for example `TAMDOMA_EMAIL_SENDER_DOMAIN`: the agency sender domain onboarded in Cloudflare Email Sending, for example `sendemail.mdconsultingny.com`. It is a per-agency env variable in the framework `.env`, read through L4's `resolveEmdashAccount` (A).
+- Local dev token: created per run by dev-bypass and held in memory. Nothing to obtain.
+- `EMDASH_TOKEN` and `EMDASH_HEADERS`: used by `import.ts` only when `emdash-launch` runs it against the deployed site. `EMDASH_TOKEN` is an API token with scope `admin` (needed for `GET /_emdash/api/admin/users` and the manifest), created by the `emdash-launch` setup claim and kept in the client repo's gitignored `.env`. `EMDASH_HEADERS` carries the Access service token headers from `emdash-access-gate`. This leaf's own tests use only the local dev token.
+
+## Human-only prerequisites
+None for this leaf. The fixture uses fixed test values for both agency variables.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-build/emdash-kit/brief.md
+# Brief: emdash-kit
+
+## What
+Add the EmDash profile to the `dev-build-astro` kit as a new folder `.claude/skills/dev-build-astro/kit/emdash/`, plus two check scripts and one library. The static kit stays byte-unchanged, so declined blueprints build exactly as today.
+
+The profile holds:
+- Pinned versions: `EMDASH_BASELINE` in `kit/astro-baseline.mjs`.
+- An Astro config pattern: server output, `cacheCloudflare()`, explicit `routeRules`, `trailingSlash: 'never'`, `toolbar: false`, `updateCheck: false`, the admin branding block, the GitHub auth provider and the `cloudflareEmail` slot.
+- A Worker entry that checks the redirect table first, with the trailing slash normalized.
+- A middleware that sets the security headers and the one-hour image cache rule.
+- A settings loader that reads each setting with `getSiteSetting(key)` and tags the page `emdash:settings`.
+- Route patterns for the homepage, collection entries and landing variants. They fetch menus and shared entries with `...WithCacheHint` loaders, settings through the settings loader, and set every cache hint in route frontmatter.
+- A local dev helper that writes a local-only wrangler config (local binding IDs and the local site URL) and starts `astro dev` with it, for every local run that crawls, compares or signs in (A,B).
+- One slug normalizer that turns an offer URL slug or `<collection>_<role>` into a valid EmDash schema slug (A,B).
+- A flat sitemap route, and a 404 route for `sitemap-[collection].xml`.
+- A block renderer, adapters from EmDash data to the shapes the existing components take, and an EmDash `Image` wrapper.
+- A block map generated from `section-shape-contract.ts`.
+- A seed check.
+- A query check that enforces the cache and listing rules.
+
+The observable outcome is a kit fixture site. It is built only from these patterns, runs locally on EmDash, serves the approved shapes, and passes both checks.
+
+## Why
+The conversion (`emdash-conversion`) needs one fixed, tested set of runtime files to write into every client project. Without them, each project would hand-write its caching, sitemap, redirects, headers and SEO head. The probes showed each of these fails quietly: a cache tag set inside a component is lost, a value-label option drops collections from the admin, a file-like redirect is skipped, and a seed with redirects blocks the import.
+
+## Done-criteria
+1. `kit/emdash/` holds every pattern named in the design's owned surfaces. `kit/README.md` and `kit/quickref.md` each list them with one usage line. `git --no-pager diff --stat` shows that no existing static kit file changed apart from those two indexes and `kit/astro-baseline.mjs`.
+2. `kit/astro-baseline.mjs` exports `EMDASH_BASELINE`, which pins exact versions (no `^` or `~`) for `emdash` and `@emdash-cms/cloudflare` (the same version), `@astrojs/cloudflare`, `@astrojs/react`, `react`, `react-dom` and `wrangler` (4.143.1, the version every probe ran). The set installs with astro from `ASTRO_BASELINE` with no peer warnings (verification S8). The fixture's `package.json` and `bun.lock` resolve to exactly these versions, and a test fails when they drift. A second test fails when `EMDASH_BASELINE.wrangler` differs from `.claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt`, L4's single wrangler pin (A,B,C).
+3. `bun .claude/skills/dev-build-astro/scripts/generate-emdash-block-map.ts --check` exits 0 when `kit/emdash/block-map.json` equals the output generated from `_shared/schemas/section-shape-contract.ts`. It exits non-zero on a hand-edited copy. The map meets all of these:
+   - It has one row per role.
+   - `hero` is page fields and not a block type.
+   - Every image field has a sibling `<field>_alt` string field.
+   - Repeater item text is a Markdown `text` field.
+   - The rows for `related-links`, `child-listing` and `service-area-grid` hold only their text fields.
+4. `bun .claude/skills/dev-build-astro/scripts/verify-emdash-seed.ts <seed.json> --mode setup|fill` passes the kit fixture seeds. The script exports `checkSeed(seed, mode, registry)` and `checkSelectOptions(fields)`, and a unit test runs `checkSelectOptions` on a REST field list with a `{value,label}` option (A,C). On fixtures, it fails with these codes:
+   - `SEED_OPTION_NOT_STRING` for `{value,label}` select options.
+   - `SETUP_SEED_HAS_CONTENT` for a setup seed with `content`, `redirects` or `menus`.
+   - `BLOCK_RENDERER_MISSING` for a block type with no registry renderer.
+   - `SEO_NOT_ENABLED` for a routable collection without `seo` in `supports`.
+   - `SITE_COLLECTION_ROUTABLE` for a `site` collection that is routable or has quick create on.
+5. `bun .claude/skills/dev-build-astro/scripts/verify-emdash-queries.ts <project>` passes the fixture. On fixtures, it fails with these codes:
+   - `CACHE_SET_OUTSIDE_ROUTE` for `Astro.cache.set` in a component or layout.
+   - `SHARED_LOADER_WITHOUT_HINT` for a route that renders the menu or the `site` entry without the matching `...WithCacheHint` loader, or settings without the kit settings loader, and without `Astro.cache.set` in its frontmatter.
+   - `SITE_SETTINGS_BATCH_READ` for any `getSiteSettings(` or `getSiteSettingsWithCacheHint(` call in a route, layout or component.
+   - `LOCALS_DB_READ` for any `Astro.locals.emdash.db` read.
+   - `UNBOUNDED_LISTING` for a `getEmDashCollection` call without an explicit `limit`.
+   - `ID_ARRAY_FILTER` for a `where` filter on an ID array.
+   - `FETCH_IN_LOOP` for a per-entry fetch inside a loop.
+6. `bun test .claude/skills/dev-build-astro/test/emdash-kit/` passes these unit tests:
+   - The Worker redirect table matches a file-like source (`/old.html`), an off-site target and a plain miss, and a miss falls through to the EmDash handler. `/legacy-about/` matches the same rule as `/legacy-about`, and the query string is kept.
+   - The settings loader calls `getSiteSetting` once per key and returns the hint `{tags: ["emdash:settings"]}` from `EMDASH_SETTINGS_TAG`.
+   - The menu, `site` entry and section adapters rebuild the exact data shapes the fixture components take.
+   - The sitemap builder fails on a partial walk, drops drafts, noindex entries, non-canonical entries and `site`, puts the homepage at `/` by entry ID, and lists the code routes. `sitemapCacheHint` includes the tag of a collection with no published entry (A,B).
+   - `toSchemaSlug` maps offer slug `spring-sale` to `spring_sale` and `spring_sale` plus role `body-prose` to `spring_sale_body_prose`, and throws `SCHEMA_SLUG_INVALID` on `2-offer` (A,B).
+   - `renderLocalWranglerConfig` keeps the deployed binding names, uses only the given local ID and sets `EMDASH_SITE_URL` to the local origin (A,B).
+7. `bun run test:e2e:emdash-kit` is a Playwright run (headless Chromium, trace on, no video) against the fixture started with `startLocalEmDash` on `astro dev`, filled through `GET /_emdash/api/setup/dev-bypass?token=1`. The fixture's `wrangler.jsonc` sets `EMDASH_SITE_URL` to a deployed-style address. It proves all of the following and leaves its trace under the evidence directory:
+   - `/`, a `pages` entry, a family entry and a landing variant route return 200 with `<title>` from the resolved SEO and exactly one JSON-LD `@graph` script. No EmDash generic JSON-LD and no toolbar markup appear.
+   - Every page response carries the configured security headers.
+   - EmDash `Image` markup, given the stored `ImageValue`, has `srcset`, `sizes`, `width`, `height` and `alt`, with `fetchpriority="high"` on the hero only.
+   - A media file response carries `Cache-Control: public, max-age=3600` with no `stale-while-revalidate`.
+   - `/sitemap.xml` is one flat `urlset` with `/` and no `/home`, read anonymously through `getDb()`. `/sitemap-<collection>.xml` returns 404 for every collection, the empty one included (seo-surfaces S6).
+   - After a publish into the empty collection, a noindex write on a page and a delete of a family entry, each through the REST API, the next `/sitemap.xml` shows the change (A,B).
+   - The offer route with a hyphenated offer slug serves its entry through `entryIds.offers[toSchemaSlug(slug)]` (A,B).
+   - An unknown URL returns a real 404 status.
+   - The sitemap URLs, the canonical link, `robots.txt` and the anonymous `/_emdash/admin` redirect name the local origin, not the `wrangler.jsonc` address. The fixture's `wrangler.jsonc` is byte-unchanged after the run (deploy-runtime S10) (A,B).
+   - A second `startLocalEmDash` with a new `localId` starts an empty site: after `dev-bypass?token=1&content=0`, `GET /_emdash/api/content/pages` has `total: 0` (A,B).
+   - `/_emdash/admin` shows the configured site name, logo, favicon and footer label, and `GET /_emdash/api/admin/core-update` returns `latest: null`.
+8. `bun run skills:scan --json`, `bun run hooks:typecheck` and `bun run framework:verify` pass with the new `test:emdash-kit` and `test:e2e:emdash-kit` scripts registered in `package.json`.
+
+## Credentials
+None. The fixture runs only on the local machine. The dev-bypass admin token is created per run, held in memory by the test, and never printed. The footer label and sender domain in the fixture are fixed test strings, not env values.
+
+## Human-only prerequisites
+None.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-build/emdash-launch/brief.md
+# Brief: emdash-launch
+
+## What
+Add the `emdash-cms` extension and offer it in all four blueprints: after `site-client-review` in `local-business-website.md`, and after `analytics-apply-execute` in `ecommerce-website.md`, `national-brand-website.md` and `advertising-landing-page.md`. When accepted, the extension runs before `deployment-go-live` in this order:
+1. Launch preflight, before OAuth (checkpoint: the operator creates the per-site GitHub OAuth app) (A,B)
+2. L7's conversion (checkpoint: the operator approves the conversion report and with it the push the launch makes, which replaces the static prep push checkpoint) (A,C)
+3. The gated launch: one `launch-core.ts` process that runs the post-OAuth check, opens L5's gate, runs L4's prep and bring-up with `worker.runtime: emdash`, claims setup in a headless browser, runs L7's import and closes the gate. The Access credentials live only in that process's memory (A,B,C).
+4. First-boot checks 1 to 6
+5. Agency acceptance
+6. Go-live ready checkpoint. It is always the last extension phase. L11 and L12 insert their own phases between agency acceptance and this one (A,B).
+
+A crash while the gate is open is recovered by the on-demand `gate-close-recovery` route. It runs L5's `closeGate` from the gate record alone (A,B,C).
+
+After the baseline `deployment-go-live`, two on-demand `dev-build-emdash` routes finish the launch. `go-live-checks` has the operator sign in once with GitHub on the domain, then the agent checks the domain. `client-acceptance` sends the client a real Editor invite email. After the client registers two passkeys and publishes one edit, the agent verifies it.
+
+This leaf owns the spine command `bun run spine:emdash` and its gated-launch and launch-check stages (A,B).
+
+## Why
+Clients need to edit their launched site. Today the four blueprints only ship a static site. The chart decided one extension that converts the reviewed static site and launches EmDash once on the same Worker, behind a verified gate until the agency admin owns setup, with proof that editing, publishing and caching work before the domain goes live.
+
+## Done-criteria
+1. `.claude/extensions/emdash-cms/extension.yaml` and `extension.md` exist. `extension.md` has `## Phase Contracts` and a `### Coverage` table. Every phase selects its subroutine with `route:` and `contributions: []`. No phase passes a `runtime` input (A,C). `emdash-go-live-ready` is the last phase (A,B). The four blueprints list `emdash-cms` under `extension_points` at the attach points above. `advertising-landing-page.md` gains its first `extension_points` block. Each blueprint's prose and Phase Index name the extension, the on-demand `go-live-checks` route to run right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` after the client gets access. `bun test .claude/hooks/tests/extension-verify-gates.test.ts` passes, including "production extension registry and blueprint attach points verify cleanly".
+2. `bun test .claude/hooks/tests/extension-selection-flow.test.ts` gains cases for each of the four blueprints. Selecting `emdash-cms` splices the extension phases right after the attach point and before `deployment-go-live`, and each inserted phase resolves its declared `route:` subroutine. Not selecting it leaves the phase list unchanged.
+3. `bun test .claude/skills/dev-build-emdash/test/launch-preflight.test.ts` proves both preflight checks (A,B,C):
+   - `runLaunchPreflight`, before OAuth, halts naming each empty env variable named by the account's registry `emdash` block (`email_sender_domain_env`, `admin_email_env`, `footer_label_env`), and never prints a value.
+   - It halts when `public/images/brand/` lacks the logo or favicon and names the missing file.
+   - It halts when the launch evidence records a verified import, and points to the L10 join extension. A rerun after it wrote `worker.runtime: emdash` passes (A).
+   - It passes the reviewed static project, which has no `emdash` or `@emdash-cms/cloudflare` package yet (A,B).
+   - It calls no Cloudflare API and reads no `EMDASH_OAUTH_GITHUB_*` value.
+   - On a complete fixture it writes `worker.runtime: emdash` and `review.mode: off` into deploy.yaml. It prints the workers.dev OAuth callback `https://<worker>.<subdomain>.workers.dev/_emdash/api/auth/oauth/github/callback` and the note that the agency admin's GitHub account must carry the admin email as a verified email.
+   - `runLaunch`'s pin check, after conversion and before `openGate`, passes a project pinned to an older exact `emdash` and `@emdash-cms/cloudflare` pair, and halts `EMDASH_PIN_INVALID` on a range or unequal pair (A,B).
+   - The post-OAuth check is L4's `runEmdashPreflight(client, account, projectRoot)`, unchanged. With recorded responses, an empty `EMDASH_OAUTH_GITHUB_CLIENT_SECRET` or a sender not listed as enabled halts it, and `runLaunch` then calls neither `openGate` nor `runPrep`.
+4. `bun test .claude/skills/dev-build-emdash/test/launch-sequence.test.ts` proves `runLaunch` with recorded responses from the live run (criterion 8):
+   - One process calls, in order, `runEmdashPreflight`, the pin check (A,B), `openGate`, `proveGate`, `runPrep`, `commitExactFiles` over the conversion receipt's `written_paths`, `runBringUp(handoffPath, {accessHeaders})` (which pushes and confirms with `verifyRemoteProductionCommit`), `claimSetup`, `runSiteImport` and `closeGate`. Nothing is pushed before `proveGate` passes. `runBringUp` receives `accessHeaders(credentials)` and `runSiteImport` receives `emdashHeadersValue(credentials)` (A,B,C).
+   - It stops before `runPrep` unless `proveGate` shows the Worker destination, both policies and anonymous `GET /`, `GET /_emdash/admin/setup` and `POST /_emdash/api/setup/admin` all 302 to the Access login.
+   - `claimSetup` refuses unless `GET /_emdash/api/setup/status` says `step: start`. It fails unless `POST /_emdash/api/setup/admin/verify` and `GET /_emdash/api/auth/me` both show role 50, and unless the created token's scopes are exactly `["admin"]`.
+   - The import refuses unless the users list holds exactly one user with role 50, and the manifest lists every seed collection slug. It accepts L7's receipt only with `verification: verified` and `receiptDigestValid: true`.
+   - `closeGate` is not called before a verified receipt exists. After it, the run requires anonymous setup `POST` 400 `SETUP_COMPLETE` and `GET /_emdash/admin` 302 to `/_emdash/admin/login`.
+   - After a full recorded run, neither the Access client ID nor its secret appears in stdout, stderr, the client `.env`, the gate record or any evidence file, and the client `.env` gains no `EMDASH_ACCESS_*` name. `EMDASH_TOKEN` is stored only in the gitignored client `.env` (criterion 8) and appears in no stdout, stderr, gate record or evidence file (A,B,C).
+   - An open gate record at `<dirname(project-config)>/access-gate.json` makes `openGate` halt with `ACCESS_GATE_ALREADY_OPEN`, and the message names `gate-close-recovery` (A,C).
+   - `gate-close-recovery` calls `closeGate(client, record, recordPath)` with no credentials when `launch.json` records the static Worker still serving, a claimed setup or a verified import. It halts with `LAUNCH_RECOVERY_UNSAFE` and closes nothing when EmDash is deployed and setup is unclaimed. A rerun after recovery skips a recorded claim once `GET /_emdash/api/auth/me` with `EMDASH_TOKEN` returns role 50 (A).
+5. `bun test .claude/skills/dev-build-emdash/test/first-boot.test.ts` proves `verify-first-boot.ts` against recorded responses and a local HTTP server. Each of these fails with a named finding:
+   - a public page whose `cache-control` is not `no-cache`, whose repeat fetch is not `cf-cache-status: HIT` after a `MISS`, or that shows a `Cache-Tag` header
+   - a Lens review widget present
+   - a `GET /_emdash/api/settings` response that holds a site URL value
+   - an image response other than `public, max-age=3600` or one carrying `stale-while-revalidate`
+   - a collection list that differs from the seed
+   - an anonymous cached page that changed after the admin-signed-in fetch
+   - a draft visible to anonymous visitors
+   - a publish not visible within 10 s
+   - a warm `/sitemap.xml` unchanged after a publish, a noindex write or a delete (`SITEMAP_STALE`) (A,B)
+   - a field fixture that does not round-trip
+   - no `scheduled` event in the recorded tail output
+   A complete recording passes.
+6. `bun test .claude/skills/dev-build-emdash/test/go-live-checks.test.ts` proves `verify-go-live.ts`:
+   - It resolves the domain through `cloudflare-dns.com` DoH or pins the IP for `curl --resolve`, and never queries the system resolver.
+   - It refuses to poll before deploy evidence shows the domain-creating deploy.
+   - It expects workers.dev 404 unless deploy.yaml sets `workers_dev_post_go_live: keep_enabled`, and then expects 200 (A,C).
+   - It fails when `sitemap.xml` or `robots.txt` names a host other than the canonical domain.
+   - It fails when evidence lacks the deployed `EMDASH_SITE_URL`.
+   - It fails when a media file on the domain lacks `Cache-Control: public, max-age=3600` or carries `stale-while-revalidate` (A).
+   - After the operator's GitHub sign-in, it halts with `GITHUB_SECOND_USER` when the users list holds a second user, and fails when `GET /_emdash/api/admin/users/{id}` for the setup admin lists no `github` OAuth account (A).
+7. `bun test .claude/skills/dev-build-emdash/test/client-acceptance.test.ts` runs against L7's local EmDash fixture with no email provider, so the invite returns `inviteUrl`. It uses real requests and no mocked auth. It invites `{email, role: 40}`, accepts, registers a passkey through `/auth/invite/register-options` and `/auth/invite/complete`, then registers a second one through `/auth/passkey/register/options` and `/auth/passkey/register/verify`. It proves:
+   - As that Editor, `POST /_emdash/api/settings` and `POST /_emdash/api/admin/api-tokens` return 403.
+   - The Editor's signed-in page equals the anonymous page.
+   - One Editor `PUT` and publish leaves a revision whose `authorId` is the Editor.
+   - `verify-client-acceptance.ts` passes on this user (role 40, two credentials from `GET /_emdash/api/admin/users/{id}`, the revision, the served page). Before the second passkey it fails `CREDENTIALS_BELOW_TWO`.
+   - After `POST /_emdash/api/admin/users/{id}/disable`, the Editor session gets 403 `ACCOUNT_DISABLED`.
+
+   The same local fixture proves `openAdminSession` (A,B,C): after setup it exports the admin passkey, then two restored sessions run in sequence. Each restores with the saved count plus 1000, signs in, reads `GET /_emdash/api/auth/me` role 50, and saves the newly exported `signCount`. The saved count after the second session is higher than after the first. A restore with the raw saved count and no step is rejected by the server, which shows the step is needed.
+8. An agent-run live launch on a throwaway two-page fixture site on the Tamdoma account runs every phase from preflight through go-live and the agent part of `go-live-checks`. No operator step runs beyond the recorded prerequisites. It leaves evidence under `.spec/workspaces/<workspace>/deliverables/development/emdash-launch/<project>/`, with date, deployed versions and capture commands. The evidence shows:
+   - Gate: L5's read-back (Worker destination, both policies) and the three anonymous 302s, all from the one `launch-core.ts` process (A).
+   - Setup claim in headless Chromium through Playwright, with `accessHeaders(credentials)` in `extraHTTPHeaders` and a CDP virtual authenticator: `POST /_emdash/api/setup`, `POST /_emdash/api/setup/admin` with the admin email, `POST /_emdash/api/setup/admin/verify` role 50, passkey sign-in with `GET /_emdash/api/auth/me` role 50, then `POST /_emdash/api/admin/api-tokens` with scopes `["admin"]`. The token is stored in the client repo's gitignored `.env` as `EMDASH_TOKEN` and never printed.
+   - L7's import with a verified receipt and its digests recorded.
+   - Gate close: 0 list matches after deletion, `SETUP_COMPLETE`, and the login redirect.
+   - All six first-boot checks and `form-integration` on the Worker preview URL. Check 1 resolves every ID in `src/emdash/entry-ids.json`. Check 3 reads `cf-cache-status` (MISS, then HIT), `cache-control: no-cache` and no visible `Cache-Tag`. Check 4 uses L9's functions and includes one stale-token write and one pending draft, both returned for review. A warm `/sitemap.xml` refreshes after a publish, a noindex write and a delete (A,B).
+   - Acceptance as the admin over REST: block edit, add or reorder, image change, hidden draft, publish with warm-page refresh, and revert. A menu item edit and a site setting edit each show on anonymous cached pages within 10 s, on pages that were `HIT` before the edit. The admin-branding label check runs in headless Chromium with trace on and no video.
+   - Go-live on the fixture hostname: DoH resolution, sitemap and robots on the domain, workers.dev 404, the deployed `EMDASH_SITE_URL`, anonymous `/_emdash/admin` 302 to login, bearer `GET /_emdash/api/manifest` 200 on the domain, a media file with `public, max-age=3600`, and checks 2 and 3 rerun on the domain.
+
+   The GitHub sign-in in `go-live-checks` and `client-acceptance` need real people, so this run stops before them. Criteria 6 and 7 prove their verifiers. Cleanup deletes the fixture Worker, custom domain, D1, R2 buckets, KV namespace, GitHub repo and Builds trigger, and proves each delete by listing (operations S10, deploy-runtime S9) (A).
+
+   Repair scope: in-branch fixes to L4, L5, L7 or L9 code only when no locked decision changes, no feature is added and no acceptance rule changes, each with a fail-first test in the owning code's tests. Final proof is this evidence at the final commit. Stand-ins never count (A,B).
+9. `bun run spine:emdash` runs the stage table in `CHART.md` (A,B). This leaf replaces L7's local ungated import in stage 2 with the gated launch: `runLaunch` against a second local EmDash, with the real setup claim in headless Chromium and the real `runSiteImport`, and with L4 and L5 calls replaying outputs recorded in criterion 8. It adds stage 4, launch checks: `verify-first-boot.ts` checks 1, 4, 5 and the admin sign-in of check 6 on that local site, and checks 2 and 3 on the recorded deployed responses. The spine exits non-zero on any failed stage, and `spine-report.json` names each stage as real or recorded with its source.
+10. `bun run skills:scan --json`, `bun run contracts:verify`, `bun run hooks:typecheck` and `bun run framework:verify` pass, with `test:emdash-launch` registered in `package.json`.
+
+## Credentials
+Per agency, in the framework `.env`. The names come from the deploy accounts registry, never from the label (A):
+- `cf_account_id_env` and `cf_api_token_env` (first agency `TAMDOMA_CF_ACCOUNT_ID`, `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN`): Cloudflare account ID from the dashboard account home, and an API token with Workers Scripts, D1 Edit, R2 Edit, Workers KV Storage Edit, Access: Apps and Policies Edit, Access: Service Tokens Edit and Email Sending Edit, created in My Profile > API Tokens.
+- `emdash.email_sender_domain_env`: the agency sender domain onboarded in Cloudflare Email Sending (first agency `sendemail.mdconsultingny.com`, probe `sendemail.tamdoma.ai`).
+- `emdash.admin_email_env`: the agency admin email. The Access gate allows it, and the agent creates the setup admin with it. The agency admin's GitHub account must carry it as a verified email, so the go-live GitHub sign-in links to that admin. The operator chooses it. This leaf reads it with `readSecret` and passes the value to L5's `workerGatePlan` (A).
+- `emdash.footer_label_env`: the admin footer text (first agency "Built by MD Consulting"). L7 writes it into the config.
+
+Per client site, in the client repo's gitignored `.env`:
+- `EMDASH_OAUTH_GITHUB_CLIENT_ID` and `EMDASH_OAUTH_GITHUB_CLIENT_SECRET`: from the per-site GitHub OAuth app the operator creates in the agency GitHub org at the preflight checkpoint (GitHub has no API for it).
+- `EMDASH_TOKEN`: admin API token with scope `admin`. The agent creates it at setup claim with `POST /_emdash/api/admin/api-tokens` and writes it here.
+- `EMDASH_ADMIN_PASSKEY`: the setup admin's virtual passkey, exported with CDP `WebAuthn.getCredentials` at setup claim and re-exported after every sign-in. Later phases restore it to sign in headless on workers.dev. It works only on workers.dev, its passkey RP ID.
+
+The Access service token is never stored. It lives only in the `launch-core.ts` process that opened the gate (A,B,C).
+
+Scripts read these names through `_shared/libraries/secret-env/index.ts` and print no values.
+
+## Human-only prerequisites
+Recorded before the leaf opens, owned by the operator:
+- Workers Paid and Images Paid on the Tamdoma account.
+- `sendemail.tamdoma.ai` onboarded in Email Sending.
+- Zero Trust opened once.
+- For the criterion 8 fixture, a GitHub OAuth app in the Tamdoma org with both the workers.dev and the fixture domain callbacks, and a fixture hostname on a Tamdoma zone.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-landing/emdash-offer-join/brief.md
+# Brief: emdash-offer-join
+
+## What
+A new extension `emdash-add-offer` ("add to client site") attaches after `deployment-bringup` in `advertising-landing-page`. On a later offer walk whose hub is a launched EmDash site, it turns the approved static offer into its own EmDash collection. It runs a new `add-offer` route in `dev-build-emdash`, in this order:
+1. Map the offer's `src/data` to block types with the conversion's mapping.
+2. Create the offer's block types, then its collection (sidebar group, SEO on, `urlPattern` `/<slug>`), then its fields, over the REST schema API.
+3. Upload the offer's images and set their alt text.
+4. Create one draft entry.
+5. Switch the offer's routes from static pages to EmDash routes through the join deploy.
+6. Compare the signed preview of the draft with the approved static build.
+7. Publish.
+8. Check the admin manifest, the served offer pages and every running offer.
+
+A receipt records each step and ID so a stopped run resumes without duplicates.
+
+`dev-build-emdash` also gains the on-demand route `end-offer`. An agent runs it when the operator asks to end one EmDash offer. The offer's path redirects to a chosen on-site or off-site target or returns 410, the offer's entries are unpublished, and its collection is hidden. Legal pages stay reachable and no data is deleted.
+
+## Why
+A client with EmDash edits every landing offer in one site. The static join adds a later offer's code, but the offer's content is not in EmDash, so the client cannot edit it. Import-based conversion only works once, on an empty site, so later offers need a REST path. An ended offer must stop serving without losing its content, its legal pages or the client's other offers.
+
+## Done-criteria
+1. `.claude/extensions/emdash-add-offer/extension.yaml` and `extension.md` pass `bun test .claude/hooks/tests/extension-verify-gates.test.ts`. `advertising-landing-page.md` declares an `extension_points` entry `after_phase: deployment-bringup` listing `emdash-add-offer`, and the production-registry test in that file passes.
+2. The extension's first phase refuses with a named reason unless three things hold. Each refusal is tested:
+   - `offer-join-deploy`'s `hub-check.json` for this offer passed.
+   - `deploy.yaml` records `worker.runtime: emdash` (A,C).
+   - An anonymous `POST /_emdash/api/setup/admin` on the hub domain returns 400 `SETUP_COMPLETE`.
+3. `dev-build-emdash` `add-offer` builds a schema plan from the offer's `src/data` with `mapSectionsToSchema` from `emdash-conversion`'s `lib/block-mapping.ts` (A,B):
+   - The collection slug is `toSchemaSlug(offer_slug)` and each block type is `toSchemaSlug(<collection>_<role>)`, both from `emdash-kit`'s `schema-slug.ts` (A,B).
+   - The collection has the landing group and `supports` with SEO.
+   - Labels are in the client's working language.
+   - Hero and footer are fixed fields, and every other section is a block.
+   - `checkSelectOptions(fields)` from `emdash-kit` runs on every block type and field list before the first `POST` (A,C).
+
+   Unit tests cover the plan order (block types, collection, fields), a hyphenated offer slug `spring-sale` with role `body-prose` giving `spring_sale` and `spring_sale_body_prose`, and a non-string option refused before any write.
+4. Against a local EmDash fixture (starter-cloudflare, dev-bypass admin) that already holds one offer collection, the route runs every step for a second offer with real REST calls:
+   - `GET /_emdash/api/manifest` then lists every collection slug.
+   - The first offer's served page is unchanged under `offer-join-deploy`'s `captureSite` and `compareSites`.
+   - The new offer's entry is published.
+5. Images go through `POST /_emdash/api/media` and `PUT /_emdash/api/media/{id}` with `{alt}`. Each stored `contentHash` equals `sha1:` plus the sha1 hex of the source file, and an image over 20 MB fails before upload. Tested on the fixture.
+6. The route writes `.spec/workspaces/<workspace>/deliverables/emdash/<offer_slug>/add-offer-receipt.json` after each step. It holds the step name, the created IDs, the `_rev` values and the time. The fixture test covers:
+   - A run stopped after the entry is created resumes. It creates no second block type, collection or entry, and it finishes.
+   - A receipt ID that the site no longer returns stops the run with `RECEIPT_DRIFT`.
+7. The offer's EmDash route files are generated from `emdash-kit`'s route template:
+   - `src/pages/<slug>/index.astro`, plus `src/pages/<slug>/v/[variant].astro` rendering the one entry with headline and CTA from code.
+   - Every `Astro.cache.set` is in route frontmatter.
+
+   - The template reads the entry through `entryIds.offers[toSchemaSlug(offer_slug)]`.
+
+   Before the route commit, the route writes the new entry ID into `src/emdash/entry-ids.json` under `offers[toSchemaSlug(offer_slug)]` and keeps every existing offer ID (A,B). The file and the route files replace the offer's static pages in one commit that goes through `offer-join-deploy`'s join prep (gate and push checkpoint) and join bring_up. Tests assert no component file calls `Astro.cache.set`, the first offer's ID is unchanged in the file, and a run stopped after the entry-ID write resumes with the same ID and writes no second one.
+8. The preview compare works like this:
+   - It gets `{url, expiresAt}` from `POST /_emdash/api/content/{collection}/{id}/preview-url`. The `url` is relative (`/<slug>?_preview=<sig>`) and is resolved against the hub base URL. Each variant route is loaded with the same `_preview` value.
+   - It loads the URL and each variant in Playwright (headless Chromium, trace on) and requires `cache-control: private, no-store` on each.
+   - It captures each page with `capturePage` and compares it against the approved static build of the same routes with `comparePages`, both from `emdash-conversion`'s `lib/compare.ts`, called unchanged (A,B).
+   - A mismatch stops before publish and keeps both captures. Tested on the fixture with one matching and one changed block.
+9. Publish uses `POST /_emdash/api/content/{collection}/{id}/publish` with the current `_rev`. Evidence records the entry ID, the revision and `updated_at`, not `published_at`. After publish:
+   - Anonymous `GET /<slug>` and each variant route on the domain return 200 and match the static build.
+   - Every running offer's routes answer 200 and match `captureSite` taken before the run.
+10. This leaf provisions its own agency test hub through `emdash-launch`'s launch contract (A,B). A two-offer-capable landing fixture on the Tamdoma account runs the `emdash-cms` extension (`launch-preflight`, `convert`, `launch`, `first-boot`) and the baseline `deployment-go-live` on a fixture hostname, with the recorded prerequisites below. One real run on that hub then adds a second offer end to end. The receipt, manifest read, preview compare trace and served-page captures are kept as the artifact. After criterion 12, cleanup deletes the hub's Worker, custom domain, D1, R2 buckets, KV namespace, GitHub repo and Builds trigger and proves each delete by listing (operations S10, deploy-runtime S9). Repair scope: the real run fixes this leaf's code only, each fix with a fail-first test, and reruns from the receipt's last verified step. Final proof is a run at the final commit (A,B).
+11. `dev-build-emdash` route `end-offer` (subroutine `subroutines/end-offer/end-offer.md`, script `scripts/end-offer.ts`) takes the offer slug and one end target: an on-site path, an off-site URL or `gone`. It first stops at an operator checkpoint that confirms the offer's ads are stopped. Then it runs, in this order, writing `end-offer-receipt.json` in the offer's deliverables folder after each step:
+    - The sources are `/<slug>` plus each real variant path `/<slug>/v/<variant>` read from the offer's `variant-manifest.json`, one source per path (A,C). EmDash's middleware and the kit's Worker table both normalize the trailing slash (landing-hub S9, `emdash-kit`).
+    - On-site path or `gone`: `POST /_emdash/api/redirects` for each source, with `type: 301` and the destination, or `type: 410` and no destination, both with `groupName: offer-end-<slug>`.
+    - Off-site URL: each source goes into `emdash-kit`'s Worker redirect table in one commit through `offer-join-deploy`'s join prep and join bring_up. EmDash redirects skip destinations that are not site-relative.
+    - `POST /_emdash/api/content/{collection}/{id}/unpublish` for every published entry of the offer's collection.
+    - `PUT /_emdash/api/schema/collections/{collection}` with `{hidden: true}`.
+
+    The fixture test runs all three targets on a two-offer site whose ended offer has two real variants, and asserts: each variant path answers the chosen end, the redirect exists before the unpublish call, no `DELETE` call is sent, each unpublished entry still reads back by ID as a draft, `GET /_emdash/api/schema/collections` still lists the hidden collection, and a stopped run resumes from the receipt without a second redirect.
+12. After `end-offer`, anonymous checks on the domain pass: `/<slug>` and every variant route from `variant-manifest.json` return the chosen 301 with its `Location` or 410, `/<slug>/disclaimer` and the privacy page the offer uses return 200, `/sitemap.xml` no longer lists `/<slug>` or its variant routes, and every other running offer's routes match `captureSite` taken before the run. The checks run after the unpublish step, never after the redirect alone, because creating a redirect does not purge a cached page (landing-hub S9). They poll for up to 60 s. Tested on the fixture, then run for real on the agency test hub by ending the second offer from criterion 10 with target `gone`. The receipt and served checks are kept as the artifact.
+13. `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run contracts:verify` and `bun run hooks:selftest` pass, as do the `dev-build-emdash` tests.
+
+## Credentials
+- `EMDASH_TOKEN`: the client EmDash site's API token with scope `admin`, in the client `.env`. `emdash-launch` creates it at launch through the agent-run setup claim (editor-access S6). `admin` is required because the manifest read needs it, and `admin` satisfies every other route this leaf calls.
+- The account's registry `cf_account_id_env`, `cf_api_token_env` and `github_token_env` (first agency `TAMDOMA_CF_ACCOUNT_ID`, `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN`, `TAMDOMA_GITHUB_REPO_TOKEN`). They are used through `offer-join-deploy` to wait for the Builds deployment of the route commit and of an off-site end-offer commit, and to read the client repo for the join hub check. Names come from the registry, never from the label (A).
+- For the criterion 10 hub launch: the names `emdash-launch` lists, read the same way (A,B).
+
+## Human-only prerequisites
+Recorded before the leaf opens, owned by the operator, for the criterion 10 hub (A,B):
+- The prerequisites `emdash-launch` records: Workers Paid and Images Paid on the Tamdoma account, `sendemail.tamdoma.ai` onboarded in Email Sending, Zero Trust opened once.
+- A GitHub OAuth app in the Tamdoma org with the hub's workers.dev and domain callbacks, and a hub hostname on a Tamdoma zone.
+
+## Operator-owned steps
+The extension's yes or no answer, the join push checkpoint, the end-offer choice of target and the "ads stopped" confirmation are product-flow choices made at run time. They are not leaf prerequisites.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-operations/emdash-fleet-backup/brief.md
+# Brief: emdash-fleet-backup
+
+## What
+A new skill, `admin-emdash-fleet`, gives the agency five routes:
+- `setup`: once per account. It creates the backup bucket named by `<LABEL>_EMDASH_BACKUP_BUCKET`, adds a 30-day R2 bucket lock and a 31-day expiry on `sites/`, and proves the lock with a refused delete read back.
+- `backup`: daily, over every site in the fleet file.
+  - Takes the Time Travel bookmark and a raw `d1 export`.
+  - Copies each media object into a dated folder in the backup bucket, checking every copy against the D1 `media.content_hash` by reading it back.
+  - Writes a manifest (bookmark, deployed commit, `emdash` versions, lockfile hash, active Worker version) and a per-site run record. The deployed commit comes from the newest successful Build, never from local `HEAD`, because a local commit can be ahead of production. (A,B)
+  - Writes a fleet heartbeat for the runner watch.
+  - Writes an alert object for each failed site to `_alerts/` for delivery to that project's alert inbox.
+  - Never deletes anything under `sites/`.
+- `restore-drill`: on demand, for one site. It reorders the raw export into one file, loads it into a fresh D1, and passes only when the re-export's sorted statements equal the backup's. It then serves the restored data from a throwaway Worker with no cron and no email binding, checks a page and a media file, and deletes every throwaway resource, proving each deletion by read-back.
+- `register`: adds the current client repo and workspace to the fleet file and runs one `backup` for that site. It is idempotent. (A,B) It halts with `FLEET_SETUP_MISSING` when the backup bucket is absent, and the halt names `admin-emdash-fleet setup`. (A,B)
+- `schedule-install`: installs a systemd user timer on the agency machine that runs `backup` daily at `OnCalendar=*-*-* 03:00:00 UTC`. It refuses with `FLEET_LINGER_OFF` when `loginctl show-user` does not read `Linger=yes`. (A,B,C)
+
+This leaf accepts these promises to other leaves:
+- L12 `emdash-health-run` reads the run record `_runner/backup/<worker>.json` and the heartbeat `_runner/backup-heartbeat.json`. It delivers the `_alerts/` objects written here, and adds its routes and timer to this skill. This leaf exports `readFleet`, `siteContext`, `readBackupObject`, `writeAlert`, `writeHeartbeat`, `data/alert.schema.json` and the `FLEET_UNITS` installer for that use.
+- L13 `emdash-upgrade-route` stores its recovery-point export under `sites/<worker>/upgrade-<ts>/` with this leaf's `uploadBackupObject`, and runs `restore-drill` after each upgrade.
+- Before client handoff, the new site gets a registration, a backup and a restore drill (operations 1a "a restore drill runs before handoff"). This leaf adds two phases to L8's `.claude/extensions/emdash-cms/extension.yaml`, as file overlap, right after `emdash-acceptance`: `emdash-fleet-register` (route `register`), then `emdash-restore-drill` (route `restore-drill`). L12 adds `emdash-alert-test` after them. `emdash-go-live-ready` stays the last extension phase. L8 does not depend on these phases. (A,B,C)
+- `restore-drill --workspace <ws> [--run-id <id>]` stays runnable from a client repo with no other input. L13 passes `--run-id` for its post-upgrade backup. (A,B)
+
+## Why
+EmDash content lives in one D1 database and one R2 bucket per site. Time Travel covers rollback of the live database, but not account loss, a bad migration found late, or media deletions. The probes showed three traps: the raw export cannot be loaded as-is (`D1_RESET_DO`), wrangler's delete output lies under a lock, and Time Travel restore auto-answers yes. A backup only counts once a drill has restored it.
+
+## Done-criteria
+1. `bun test .claude/skills/admin-emdash-fleet/test` passes.
+   - Reorder tests run `scripts/export-tool.py` on a recorded export that contains a `media` row before `media_folders` exists. The output orders PRAGMA, all `CREATE TABLE`, all `INSERT`, then indexes and triggers. It keeps each trigger body whole and passes local `PRAGMA foreign_key_check` and `integrity_check`.
+   - The sorted-compare returns non-equal for an export with one changed row and for one with a missing statement.
+   - The fleet-file schema rejects an unknown key and a missing `workspace`.
+   - `register` against a fake client whose bucket list lacks the backup bucket halts with `FLEET_SETUP_MISSING` and names `admin-emdash-fleet setup`, before any fleet-file write. (A,B)
+   - The backup refuses a project whose `worker.runtime` is not `emdash`.
+   - A text scan of the skill's scripts finds no `time-travel restore` invocation.
+   - No invocation record holds wrangler's raw `d1 export` output.
+2. Live `setup` on the `TAMDOMA` account against a throwaway bucket. The setup record shows the lock rule (30 days on `sites/`) and the expiry rule (31 days on `sites/`), both read back from their list commands. It also shows a lock proof: an object put under `sites/_lockproof/`, then deleted, then read back present.
+3. Live `register` and `backup` on one throwaway EmDash site launched through L8's extension up to `emdash-acceptance`, so setup is claimed and imported content holds at least one media item. This L8 launch is the initialized-site fixture for criteria 3 to 5. (A,B,C) The run shows each of these:
+   - the manifest and run record read back from the bucket
+   - the manifest's `deployed_commit` equal to the newest successful Build's commit, with the active deployment's `created_on` inside that Build's `running_on` to `stopped_on` window. A unit test shows a repo with a local commit ahead of that Build still records the Build's commit. (A,B)
+   - A unit test with a deployment `created_on` outside the newest successful Build's window halts `DEPLOYED_COMMIT_UNVERIFIED` with no manifest written. (A,B)
+   - A unit test where `deployed_commit` is absent from the local repo halts the drill with `DEPLOYED_COMMIT_MISSING_LOCALLY` before any resource is created. The drill never runs `git fetch`. (A,B)
+   - the export object's sha256 equal to the local file's
+   - every `media.storage_key` in the export present in the dated copy, with a sha1 that equals its `content_hash`
+   - no invocation record containing an `X-Amz-` or `r2.cloudflarestorage.com` URL
+4. Negative live run: `backup` on a fleet file whose second site names a D1 database that does not exist. The first site succeeds. The second writes a failed run record and one alert object under `_alerts/` naming that project's `alert_inbox`. The heartbeat lists both results.
+5. Live `restore-drill` on the backup from criterion 3.
+   - The drill evidence shows the reordered load succeeded and the sorted statements are equal.
+   - The throwaway Worker is built from `renderEmdashDrillConfig` at `deployed_commit`. Its config has no `triggers.crons` and no `send_email`, read back from `dist/server/wrangler.json` with `assertEmdashDeployedConfig(root, EMDASH_DRILL_BINDINGS)` and from `GET /workers/scripts/{name}/settings`. (A,B,C)
+   - Anonymous `GET /` returns 200, and one `GET /_emdash/api/media/file/<storage_key>` returns bytes whose sha1 equals `content_hash`.
+   - List read-backs show the throwaway Worker, D1, KV and bucket absent after cleanup.
+6. Live `schedule-install` on the agency machine, after the operator's linger prerequisite is recorded. `systemctl --user list-timers emdash-fleet-backup.timer` shows a next run. One `systemctl --user start emdash-fleet-backup.service` run writes a fresh heartbeat, and `systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus` reads `Result=success` and `ExecMainStatus=0`. (A,B,C) A unit test shows `schedule-install` refusing with `FLEET_LINGER_OFF` on a recorded `Linger=no`, and the rendered timer holding `OnCalendar=*-*-* 03:00:00 UTC`.
+7. `bun run skills:typecheck` passes with this skill's `scripts/*.ts`, `scripts/libraries/*.ts` and `test/*.test.ts` added to its file list. `hooks:typecheck` does not cover skills. (A,C)
+
+## Human-only prerequisites
+- `loginctl enable-linger <user>` on the agency machine, so the user timers keep running after logout. Owner: operator. It is a system setting (operations Probes, S5), recorded complete before this leaf opens. No script runs it.
+
+## Credentials
+- `<LABEL>_CF_ACCOUNT_ID`: the Cloudflare account ID, from the dashboard account home.
+- `<LABEL>_CF_WORKERS_BUILDS_API_TOKEN`: the deploy token. This leaf uses its D1 Edit, R2 Edit, Workers KV Storage Edit and Workers Scripts permissions.
+- `<LABEL>_EMDASH_BACKUP_BUCKET`: the name the operator picks for the account's backup bucket, for example `tamdoma-emdash-backups`. It lives in each client repo `.env` of that account. This leaf creates the bucket. This leaf reads it itself, through the env name in the registry `emdash.backup_bucket_env`, with `readSecret`, and halts on an empty value. L4's `resolveEmdashAccount` does not return it. (A,B,C)
+- `EMDASH_FLEET_FILE`: the absolute path of the agency fleet file, read by `register`. It is not a secret. `register` halts with `FLEET_FILE_MISSING` when it is empty. (A)
+- All of these are read in each client repo, because each site's backup runs with `cwd` set to that repo and Bun loads its `.env`. No value is printed.
+- The alert inbox is `worker.emdash.alert_inbox` in each project's deploy config. It is not a secret.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-operations/emdash-health-run/brief.md
+# Brief: emdash-health-run
+
+## What
+`admin-emdash-fleet` (created by L11 `emdash-fleet-backup`) gains three routes.
+
+`health` runs hourly over the fleet file. For each site it checks:
+- homepage and liveness routes
+- sitemap
+- the admin login redirect
+- the latest Builds result
+- scheduled-task recency, from EmDash's scheduler heartbeat in `GET /_emdash/api/dashboard` (`schedulerHealth`)
+- Worker errors, from GraphQL `workersInvocationsAdaptive`
+- overdue scheduled publications, from the dashboard's per-collection `overdueScheduled` count
+- backup freshness, from L11's run record
+- D1, R2 and Images usage
+
+It writes a per-site health record and an account heartbeat. When a check changes state (pass to fail, or fail to pass), it writes one alert to `_alerts/` addressed to the project's `alert_inbox`.
+
+`watch-install` deploys one watch Worker per account, `emdash-fleet-watch`, with a 10-minute cron. The Worker delivers queued `_alerts/` objects (from health and from L11's backup) through a `send_email` binding on the agency sender domain, with `from` carrying both `name` and `email`, and records the returned messageId. A queued alert is removed only after a send that returned a messageId. A failed send is recorded as a failed attempt, and the alert stays queued for the next cron. (A,B) It sends a runner alert to every inbox in the last heartbeat when the health heartbeat is older than 2 hours or the backup heartbeat is older than 26 hours. So a dead agency machine still produces an email.
+
+`alert-test` queues a test alert and waits for the watch Worker's sent record. It halts with `FLEET_WATCH_MISSING` when `emdash-fleet-watch` is not deployed on the account, and the halt names the one-time command `admin-emdash-fleet watch-install`. (A,B)
+
+The installer adds an `emdash-fleet-health` systemd user timer with `OnCalendar=hourly UTC` next to L11's backup timer. (A,B,C) The health run does not read Cloudflare account notification policies. That read returns 403 with the deploy token (operations Probes, S5), and account notifications stay an operator dashboard setting.
+
+This leaf accepts these promises:
+- It delivers every alert object that L11 writes, using L11's `data/alert.schema.json` with no second alert shape.
+- Before client handoff, the project gets an alert test. This leaf adds the phase `{name: emdash-alert-test, skill: admin-emdash-fleet, route: alert-test, checkpoint: true}` to L8's `.claude/extensions/emdash-cms/extension.yaml`, as file overlap, right after L11's `emdash-restore-drill` and before `emdash-go-live-ready`. At that checkpoint the operator confirms receipt in the project's `alert_inbox`. L8 does not depend on this phase. (A,B,C)
+
+## Why
+EmDash 1.0.1 sends no alert emails, and a failed scheduled task is only logged. A broken Build, a stuck publication, a stale backup or a full D1 would stay silent. A local runner cannot report its own death, so the watch runs on Cloudflare and reads the runner's heartbeat.
+
+## Done-criteria
+1. `bun run test:emdash-fleet` passes with new cases:
+   - Each health check maps a recorded pass response and a recorded fail response to the right result.
+   - A state change pass to fail writes one alert, a repeat fail writes none, and fail to pass writes one recovery alert.
+   - D1 at 80% of 10 GB fails, and 79% passes.
+   - A backup run record 27 hours old fails.
+   - An overdue scheduled item (`scheduledAt` 10 minutes past, still `scheduled`) fails. One due in 10 minutes passes, and one 2 minutes past passes inside the 5-minute grace.
+   - A recorded dashboard with `schedulerHealth.status` `stale` or `unknown` fails the scheduled-task check, and `healthy` passes.
+   - The watch Worker's send builder puts both `name` and `email` in `from`.
+   - A send with no messageId, or one that throws, is recorded as a failed attempt under `_alerts/failed/<id>.json`, and the alert stays in `_alerts/`. A failed send followed by a successful one ends with one `_alerts/sent/<id>.json` holding `ok: true` and a messageId, and the queue empty. (A,B)
+   - The watch Worker's pure `planWatch(now, heartbeats, queued, state)` returns a runner alert for a stale heartbeat only once per stale period, and returns a send for each queued alert.
+2. Live `health` on a fleet file with one throwaway EmDash site launched through L8's extension and registered and backed up by L11's `emdash-fleet-register` phase. L8's launch is the initialized-site fixture, and it supplies the site's `EMDASH_TOKEN`. (A,B,C) The health record lists every check with its result and raw status code. The heartbeat is read back from the bucket.
+3. Negative live run: the throwaway site's Worker is replaced by a version that returns 500 on `/`, deployed with the project runner. The next `health` writes one homepage alert to the project's `alert_inbox`. The run after that writes none. Restoring the Worker writes one recovery alert.
+4. Live `watch-install` on the `TAMDOMA` account. The watch Worker's config is read back with `GET /workers/scripts/emdash-fleet-watch/settings` and `/schedules`: the `BACKUP` R2 binding, `send_email`, the `*/10 * * * *` cron, and no `workers_dev`. After the next cron, the alerts from criterion 3 appear under `_alerts/sent/` with `ok: true` and a messageId, and are gone from `_alerts/`. The first run after a deploy can lag (operations Probes, S6), so the installer waits up to 60 minutes for the first scheduled invocation in GraphQL `workersInvocationsAdaptive` and records the wait.
+5. Live runner watch: the health heartbeat object is overwritten with a `finished_at` 3 hours old. After the next watch cron, `_alerts/sent/` holds one `source: "runner"` alert per inbox in that heartbeat. A second cron adds none.
+6. Live `alert-test --workspace <ws>` exits 0 after the sent record for its alert shows `ok: true` and a messageId.
+7. Live `schedule-install` adds the health timer, after the operator's linger prerequisite is recorded. `systemctl --user list-timers emdash-fleet-backup.timer emdash-fleet-health.timer` shows both with a next run. One manual start of the health service writes a fresh heartbeat, and `systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus` reads `Result=success` and `ExecMainStatus=0`. A unit test shows the rendered timer holding `OnCalendar=hourly UTC`. (A,B,C)
+8. Cleanup deletes the throwaway site's resources and the watch Worker, proven by list read-back. The heartbeat and `_runner/` objects of the throwaway site are deleted and read back absent.
+9. `bun run skills:typecheck` passes with this leaf's new scripts, libraries, `kit/fleet-watch/*.ts` and tests added to its file list. `hooks:typecheck` does not cover skills. (A,C)
+
+## Human-only prerequisites
+- `loginctl enable-linger <user>` on the agency machine, so the health timer keeps running after logout. Owner: operator. It is recorded complete before this leaf opens (operations Probes, S5). No script runs it.
+
+## Credentials
+- `<LABEL>_CF_ACCOUNT_ID`: the Cloudflare account ID, from the dashboard account home.
+- `<LABEL>_CF_WORKERS_BUILDS_API_TOKEN`: the deploy token. This leaf uses Workers Scripts, R2, D1, the Builds reads and GraphQL analytics, all of which returned 200 with the probe token (deploy-runtime Probes, S5). No extra permission is needed. Notifications Read is optional and unused.
+- `<LABEL>_EMAIL_SENDER_DOMAIN`: the agency sender domain, read through L4's `resolveEmdashAccount`. The watch Worker sends from `alerts@<domain>`. The operator onboards it in Cloudflare Email Sending, a human-only prerequisite already listed for L4.
+- `<LABEL>_EMDASH_BACKUP_BUCKET`: the backup bucket created by L11, read through L11's `siteContext` from the registry `emdash.backup_bucket_env`. (A,B,C)
+- This leaf reads no admin email, because it makes no account notification call. (A,B)
+- `EMDASH_TOKEN`: per site, in the client repo `.env`. It is the `admin`-scoped EmDash API token that L8 creates at launch (editor-access Probes, S6: the dashboard and manifest routes need `admin`). The health run uses it for the dashboard and the scheduled-content lists. This is why the leaf is blocked by `emdash-launch`. (A,C)
+- The alert inbox is `worker.emdash.alert_inbox` in the deploy config. It is not a secret.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-operations/emdash-upgrade-route/brief.md
+# Brief: emdash-upgrade-route
+
+## What
+`dev-build-emdash` (created by L7 `emdash-conversion`) gains the on-demand route `upgrade`. The operator asks an agent to run it in one client repo at a time. The freeze holds L5's service-token credentials in memory only, so everything from freeze through rollback runs in one process, `run-upgrade.ts run`. The agent starts it in the background. It stops at the two operator checkpoints the operations Taken names and waits for the decision that `run-upgrade.ts decide` records. (A,B,C)
+1. `freeze`: L5's `openGate(client, pathFreezePlan(host, ["/_emdash/admin", "/_emdash/api"], ["/_emdash/api/media/file"], adminEmail, projectConfig), recordPath)` on the canonical host, with L5's record `<dirname(deploy_config_path)>/access-gate.json` as `recordPath`. A launch gate and an upgrade freeze share that one file, so neither opens while the other is open. It allows the agency admin and the service token on `<host>/_emdash/admin` and `<host>/_emdash/api`, and a more specific app bypasses `<host>/_emdash/api/media/file` for everyone (editor-access Probes, S5). `/_emdash/media/asset/*` stays outside the gate. Then a Playwright check proves that an anonymous visitor loads the homepage and its images and is blocked from the admin. (A,B,C)
+2. `scheduled-check`: lists scheduled publications due inside the window through the freeze. It halts when any are due.
+3. `recovery-point`: the Time Travel bookmark and a `d1 export`, stored in the locked backup bucket, plus the active Worker version and the pre-upgrade manifest collections.
+4. `bump`: sets `emdash` and `@emdash-cms/cloudflare` to the same exact version, runs `bun install`, and commits `package.json` and `bun.lock`. When the target equals the current pair, the run is recorded as a no-op verification run with no commit, no push and no revert. Operator checkpoint. (A,B)
+5. `push`: pushes, waits for Builds, records `emdash migrate --status`, sends the first request, runs `emdash migrate --check` and smoke checks. Failures here are recorded, not halts, so the run always reaches the next checkpoint with the credentials still held. Operator checkpoint. (A,B)
+6. On go: a post-upgrade backup through L11's `backup-site.ts`, whose manifest `deployed_commit` must equal the bump commit. Then the freeze closes, and L11's `restore-drill --run-id <that run>` runs on the new code. (A,B)
+7. On no-go: `rollback` reverts only the recorded bump commit and redeploys through Builds while frozen. If the data is incompatible, it prints the recorded bookmark for an operator-run Time Travel restore and records the undo bookmark the operator supplies. It never runs the restore. Then the freeze closes.
+8. `unfreeze`: the only separate step. It calls L5's `closeGate(client, record, recordPath)` from the gate record alone, then proves the EmDash login page is reachable again. It is valid for any recorded open freeze, including one left by a halt before `push`. (A,B,C)
+
+A non-canary run needs a successful canary record for the same version on the same account.
+
+## Why
+EmDash migrations only go forward and run on the first request. An upgrade that breaks a client database needs a known recovery point, taken while no one can write, and a go/no-go before clients edit again. The freeze must keep public pages and images working, because Access cannot filter by method, and public media is served under `/_emdash/api/media/file/`.
+
+## Done-criteria
+1. `bun test .claude/skills/dev-build-emdash/test/upgrade.test.ts` passes:
+   - The freeze plan holds exactly these values: allow `<host>/_emdash/admin` and `<host>/_emdash/api`, bypass `<host>/_emdash/api/media/file`, for the domain host only. When the project keeps workers.dev served after go-live, `pathFreezePlan` with the parsed deploy config stops with `ACCESS_FREEZE_WORKERS_DEV_ENABLED` and changes nothing. (A,C)
+   - `scheduled-check` fails on a recorded list holding an item due inside the window and on a published item with `scheduledAt` inside the window. It passes on one due after the window.
+   - `bump` refuses two different versions, and refuses a range specifier.
+   - `bump` with the target equal to the current pair records a no-op and makes no commit. `bump` halts with `UPGRADE_BUMP_NO_CHANGE` when `commitExactFiles` returns the pre-bump `HEAD`. `rollback` refuses unless the record holds a bump commit different from the pre-bump `HEAD`, so it never reverts unrelated work. (A,B)
+   - A non-canary run without a canary record halts with `UPGRADE_CANARY_MISSING`.
+   - `decide` refuses a step the record is not waiting on.
+   - After a `UPGRADE_SCHEDULED_DUE` halt, `unfreeze` closes the recorded open freeze with a fake client and sets `closed_at`. (A,B)
+   - The go path halts with `UPGRADE_DRILL_COMMIT_MISMATCH` when the post-upgrade manifest's `deployed_commit` differs from the bump commit. (A,B)
+   - The upgrade record, the gate record and every captured log line hold neither the service-token client ID nor its secret. (A,C)
+   - A scan finds no `time-travel restore` invocation.
+2. Live, `TAMDOMA` account, on a throwaway EmDash site launched through L8's extension. L8's launch is the initialized-site fixture: setup claimed, one media item imported, and the `admin`-scoped `EMDASH_TOKEN` created. The fixture project is launched on the published EmDash release before the kit pin, so the bump to the kit pin is a real version change. (A,B,C) L7's `convert` writes the kit pin, so a fixture stage runs after `convert` and before `launch`. It sets `emdash` and `@emdash-cms/cloudflare` in `package.json` to the older exact equal pair and reinstalls. L8's pin check accepts that pair, and the launch commits it. L7 is unchanged. (A,B) The canary run goes through `run` with go at both checkpoints, after criterion 4's rollback run returned the site to the prior release. The upgrade record shows each of these:
+   - the Playwright freeze check passed, with its trace path
+   - the anonymous admin request got a 302 to `*.cloudflareaccess.com`
+   - the service-token admin request got a 302 to `/_emdash/admin/login`
+   - the export object is read back from the bucket
+   - `migrate --check` exited 0
+   - the smoke results
+   - the post-upgrade backup run ID, with its manifest `deployed_commit` equal to the bump commit (A,B)
+   - L5 `closeGate` proved deletion
+   - the EmDash login redirect is back for anonymous requests
+   - L11's drill passed on that run ID (A,B)
+3. Live negative: a run on the same site after the canary with a scheduled entry due in 10 minutes (a draft created with `POST /_emdash/api/content/{collection}`, then `POST /_emdash/api/content/{collection}/{id}/schedule` with `scheduledAt`, verification Probes, S6). `run` halts with `UPGRADE_SCHEDULED_DUE` and leaves the freeze recorded open. `unfreeze` then removes it with read-back. (A,B)
+4. Live rollback, run first on the fresh fixture: `run` bumps from the prior release to the kit pin, pushes, and gets no-go at the push checkpoint. No downgrade of a migrated database is needed, because this run comes before the canary. The record shows these results: (A,B)
+   - the remote head's `package.json` holds the prior exact versions
+   - the Builds run for that commit succeeded
+   - `GET /workers/scripts/{name}/deployments` shows a new active version that replaced the upgraded one
+   - smoke checks pass
+   - the freeze closed with read-back
+
+   The record holds the bookmark and states that no Time Travel restore ran.
+5. Cleanup deletes the throwaway site through L4's cleanup steps, proven by list read-back. The recovery-point objects stay under the bucket lock by design.
+6. `bun run skills:typecheck` passes with `run-upgrade.ts`, `libraries/upgrade-plan.ts` and `test/upgrade.test.ts` added to its file list. `hooks:typecheck` does not cover skills. (A,C)
+
+## Credentials
+- `<LABEL>_CF_ACCOUNT_ID`: the Cloudflare account ID, from the dashboard account home.
+- `<LABEL>_CF_WORKERS_BUILDS_API_TOKEN`: the deploy token. `emdash migrate --check` needs D1 access, the freeze needs the Access permissions, and the Builds calls need the Builds permissions. All are already required by L4 and L5, and all returned 200 with the probe token (deploy-runtime Probes, S5, editor-access Probes, S5, operations Probes, S5).
+- `<LABEL>_EMDASH_ADMIN_EMAIL`: the agency admin allowed through the freeze. This leaf reads it through the registry `emdash.admin_email_env` with `readSecret` and halts on an empty value. (A,B,C)
+- `<LABEL>_EMDASH_BACKUP_BUCKET`: the backup bucket from L11, holding the recovery point. It is read through L11's `siteContext`. (A,B,C)
+- `EMDASH_TOKEN`: per site, in the client repo `.env`. It is the agency admin's `admin`-scoped EmDash API token (the manifest needs `admin`, editor-access Probes, S6). L8 creates it at launch, which is why this leaf is blocked by `emdash-launch`. (A,C)
+- Created at run time and held in the `run` process memory only: the freeze service token's client ID and secret. They are never written to disk, printed or recorded, and are deleted with the token at close. (A,B,C)
+- Existing `<LABEL>_GITHUB_REPO_TOKEN`, only when `origin` cannot push, the same as the deploy skill.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-runtime/emdash-access-gate/brief.md
+# Brief: emdash-access-gate
+
+## What
+`dev-cf-workers-deploy` gains three things:
+- Cloudflare Access calls in `cf-rest.ts`: service token create, list and delete, and Access app create, read, list and delete, with inline allow, `non_identity` and bypass policies.
+- A gate library, `scripts/libraries/access-gate.ts`, that opens, proves and closes a gate. `openGate` returns the service token's client ID and secret in memory only. They are never written to disk, logged, printed or put in the gate record. Two helpers turn them into request headers: `accessHeaders(credentials)` for `fetch` and Playwright `extraHTTPHeaders`, and `emdashHeadersValue(credentials)` for the `EMDASH_HEADERS` env value of a child `emdash` CLI process.
+- A CLI, `scripts/run-access-gate.ts`, with two subcommands:
+  - `check`: open a gate from a plan, prove it and close it in one process. It serves the live proofs below.
+  - `close`: delete the apps and token named in an open gate record and prove it by list read-back. It is the recovery path after a crashed gated run, and needs no secret.
+
+Every open writes a gate record (app IDs, token ID, plan, proofs, times) next to the project deploy config before any gated work starts. Every created object is read back before it counts. Every deletion is proven by a list read-back.
+
+This leaf accepts these promises to other leaves:
+- L8 `emdash-launch` imports `openGate` (whole-Worker plan), `proveGate` and `closeGate`, and runs the gated launch in the same process that opened the gate. It passes `accessHeaders(credentials)` to L4's bring_up, to the Playwright setup context and to its HTTP checks, and `emdashHeadersValue(credentials)` to `site import`.
+- L13 `emdash-upgrade-route` imports `pathFreezePlan(host, allowPaths, bypassPaths, adminEmail, projectConfig)`, `openGate(client, plan, recordPath)`, `proveGate` and `closeGate` for the edit freeze. L13 runs freeze through rollback in the one process that holds `credentials`. Only `closeGate`, which needs only the gate record, may run as a separate later step. No Access secret is ever written to disk. (A,B,C)
+
+## Why
+The launch needs the whole Worker closed to the public from the EmDash deploy until the import verifies. The upgrade needs admin and API paths closed while public pages and images stay open. Both are Access apps with the agency admin email and one service token. One tested implementation serves both, so neither leaf rewrites Access calls. Keeping the service-token secret in memory means no secret file can leak or be read into an agent's context.
+
+## Done-criteria
+1. `bun test .claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts` passes:
+   - Request bodies match the proven shapes: service token create, worker-destination app create (editor-access S2 and S6), public-path allow apps and a more specific bypass app (editor-access S5).
+   - `openGate` halts with `ACCESS_READBACK_MISMATCH` when the read-back app lacks a destination or policy.
+   - `closeGate` halts with `ACCESS_DELETE_UNPROVEN` when the list still shows the app or token after a delete that returned success.
+   - `openGate` halts with `ACCESS_GATE_ALREADY_OPEN` when a gate record without `closed_at` exists.
+   - A path-freeze plan halts with `ACCESS_FREEZE_WORKERS_DEV_ENABLED` when the project deploy config has `workers_dev_post_go_live: keep_enabled`.
+   - An empty admin email halts before any call, both as a plan builder argument and as the env value named by `check --admin-email-env`. (A,C)
+   - The gate record, the evidence and every captured log line contain neither the client ID nor the client secret. The test greps them for the values the fake client returned.
+2. Live, `TAMDOMA` account: `run-access-gate.ts check --plan worker` on a throwaway placeholder Worker `emdash-gate-proof`. The gate record shows three results. Anonymous `GET /`, `GET /_emdash/admin/setup` and `POST /_emdash/api/setup/admin` get 302 to `*.cloudflareaccess.com`. `GET /` with `accessHeaders(credentials)` gets 200. Then the same process closes the gate, and the record shows the app and token absent from both lists.
+3. Live, same account: the placeholder Worker gets the custom domain `emdash-gate-proof.tamdoma.ai`. Then `check --plan paths --allow /_emdash/admin --allow /_emdash/api --bypass /_emdash/api/media/file` runs. The record shows these results:
+   - anonymous `GET /`: 200
+   - anonymous `GET /_emdash/api/media/file/x`: answered by the Worker, not an Access redirect
+   - anonymous `GET /_emdash/admin`, `GET /_emdash/api/manifest` and `POST /_emdash/api/content/pages`: 302 to `*.cloudflareaccess.com`
+   - `GET /_emdash/admin` with `accessHeaders(credentials)`: answered by the Worker, not an Access redirect
+
+   Then the same process closes every app and the token and proves them absent.
+4. A unit test runs `run-access-gate.ts close` against a written open gate record and a fake client. It deletes the recorded app and token IDs, proves them absent by list, and sets `closed_at`, using no credentials.
+5. Cleanup deletes the placeholder Worker and its custom domain. A list read-back shows both absent.
+6. `bun run skills:typecheck` passes with `access-gate.ts`, `run-access-gate.ts` and `test/access-gate.test.ts` added to its file list. `hooks:typecheck` does not cover skills. (A,C)
+
+## Credentials
+- `<LABEL>_CF_ACCOUNT_ID`: the Cloudflare account ID, from the dashboard account home.
+- `<LABEL>_CF_WORKERS_BUILDS_API_TOKEN`: the deploy token. It needs Access: Apps and Policies Edit and Access: Service Tokens Edit (added by the operator under My Profile > API Tokens), plus the existing Workers Scripts Edit for the placeholder Worker and its custom domain.
+- `<LABEL>_EMDASH_ADMIN_EMAIL`: the agency admin email allowed through the gate. It is set per agency in the client repo `.env`. The probe identity is `hello@tamdoma.ai`. The library takes the value as an argument. The CLI reads the env named by `check --admin-email-env`, so this leaf reads no registry `emdash` block. The live runs pass `--admin-email-env TAMDOMA_EMDASH_ADMIN_EMAIL`. (A,C)
+- Created at run time and held in memory only: the Access service token's client ID and secret. They are deleted with the token at close.
+- Human-only prerequisite: the operator has opened Zero Trust once on the account. It is recorded before this leaf opens.
+
+
+/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-runtime/emdash-deploy-profile/brief.md
+# Brief: emdash-deploy-profile
+
+## What
+`dev-cf-workers-deploy` gains `worker.runtime: static|emdash` in the project deploy config. `static` (or the field absent) behaves exactly as today. `emdash` changes three existing actions and adds no new public action:
+- `prep` checks that `src/worker.ts` exists and records the EmDash block in `deploy.yaml`. It skips `assertSitemapFinalizerPair` and the `_headers` write, because the kit drops `@astrojs/sitemap` and its middleware sets the headers. It renders no `wrangler.jsonc` and runs no build, because the resource IDs do not exist yet. (A,B,C)
+- `bring_up` (the extension's rerun on the existing workers.dev Worker) runs the EmDash preflight checks that need no build. It then allocates D1, the R2 media bucket and the SESSION KV namespace, and pins their IDs and the Worker tag. Only after that does it render `wrangler.jsonc`, build, prove the entry file, check the compressed size and deploy. It sets Worker secrets from env, sets the Builds variable `BUN_VERSION`, turns branch previews off, and proves the first Build and a slow first response. (A,B)
+- `go_live` switches `EMDASH_SITE_URL` to the canonical domain and records the deployed value in evidence.
+
+The deploy account registry gains an optional `emdash` block that names the per-account EmDash env variables. A new `data/emdash-env.template` holds the commented template of those names for the operator to append to the root env example file, which agents may not edit in this repo.
+
+This leaf accepts these promises to other leaves:
+- It exports these for L11 `emdash-fleet-backup`, L12 `emdash-health-run` and L13 `emdash-upgrade-route`: `renderEmdashWranglerConfig`, `renderEmdashDrillConfig`, `EMDASH_REQUIRED_BINDINGS`, `EMDASH_DRILL_BINDINGS`, `assertEmdashDeployedConfig(projectRoot, requiredBindings)`, `resolveEmdashAccount`, `createWranglerRunner(account, dryRun, projectRoot)` (with `secretPut` and `exportToFile(args, outputPath)`), and `CfRestClient.setTriggerBuildVariables`. (A,B,C)
+- `resolveEmdashAccount` returns only what this leaf uses: the sender domain and `worker_secret_envs`. The registry `emdash` block still names `admin_email_env`, `footer_label_env` and `backup_bucket_env`. Each consumer reads its own value with `readSecret` and halts on an empty value. (A,B,C)
+- It adds `worker.emdash.alert_inbox` to the deploy config for L11 and L12.
+- It records `worker.emdash.resources.worker_tag` at bring-up, for L12's Builds check. (A,C)
+- It enables Workers observability on the EmDash Worker for L12.
+- For L8 `emdash-launch`: the literal signature is `runBringUp(handoffPath, {accessHeaders})`, with `accessHeaders: Record<string, string>` optional and in memory only. L8's launch script calls it in the process that opened L5's gate. Every liveness request sends those headers, and neither the handoff file nor evidence nor logs ever hold them. `go_live` performs the `EMDASH_SITE_URL` switch after L8 has added the domain callback to the OAuth app. (A,C)
+- For L8: `runEmdashPreflight(client, account, projectRoot)` is exported by that name from `emdash-profile.ts`. (A)
+- For L8 and L10: the production config from `renderEmdashWranglerConfig` always declares `send_email: [{name: "EMAIL"}]`, so invites can send through the auto-selected `cloudflareEmail` provider. The separate pure `renderEmdashDrillConfig` is for L11's restore drill. It shares the binding constants, has no `send_email`, crons `[]` and `workers_dev: true`. (A,B,C)
+- For L6 and L7: prep skips the finalizer pair and `_headers`, as stated above. `data/wrangler-emdash-version.txt` is the only wrangler pin source, and L6's `EMDASH_BASELINE.wrangler` must equal it. L7 owns the `loadAnalyticsHeaders` export in `deploy-core.ts` as file overlap. This leaf does not claim it. (A,C)
+
+## Why
+EmDash runs as a Worker with D1, R2, KV, Images and Email bindings, a cron and targeted placement. The static assets profile deploys none of these. The probes found six traps: the Astro adapter's SESSION KV has no ID, setup refuses with no site URL, the Builds image defaults to a Bun that cannot read the lockfile, `wrangler d1 export` prints a presigned URL, wrangler prompts fall back silently in non-interactive runs, and a missing `send_email` binding makes every invite fail with 500. This leaf fixes all six in one place, so later leaves never meet them again.
+
+## Done-criteria
+1. `bun run test:cf-workers-deploy` passes. The script now runs every file in `dev-cf-workers-deploy/test/`, not only `deploy-core.test.ts`. (A,C) It includes new cases that show:
+   - a config with no `runtime` and one with `runtime: static` render byte-identical `wrangler.jsonc` and `deploy.yaml` compared with the current code
+   - the schema rejects `runtime: emdash` without the `worker.emdash` block
+   - `renderEmdashWranglerConfig` emits `DB`, `MEDIA`, `SESSION` with the pinned ID, `IMAGES`, `send_email` `EMAIL`, the `* * * * *` cron, targeted placement, `nodejs_compat`, `observability.enabled`, and `vars.EMDASH_SITE_URL`
+   - `renderEmdashDrillConfig` emits every `EMDASH_DRILL_BINDINGS` entry, no `send_email`, crons `[]` and `workers_dev: true`. `assertEmdashDeployedConfig` passes its build output with `EMDASH_DRILL_BINDINGS` and halts on it with `EMDASH_REQUIRED_BINDINGS`. (A,B,C)
+   - both renderers halt with `INVALID_CONFIG` when a resource ID is missing
+2. The entry-file proof has negative tests. Prep with `runtime: emdash` halts on a missing `src/worker.ts`. `assertEmdashDeployedConfig` halts on a generated `.wrangler/deploy/config.json` whose `configPath` does not resolve to `dist/server/wrangler.json`, and on a generated config whose `main` does not come from `src/worker.ts`. The same fixture with the file present passes and writes `emdash_entry_proof` into bring-up evidence. Prep with `runtime: emdash` on a fixture with no sitemap finalizer and no `_headers` passes and writes no `_headers`. (A,B,C)
+3. A preflight unit test covers each halt with its own code:
+   - a Workers Paid check failure and an Images Paid check failure, each against the captured `GET /accounts/{id}/subscriptions` response with that plan removed
+   - a 403 on `GET /accounts/{id}/subscriptions`, halting `EMDASH_TOKEN_PERMISSION_MISSING` and naming Billing Read
+   - an empty `<LABEL>_EMAIL_SENDER_DOMAIN`
+   - a sender domain missing or disabled in `GET /zones/{zone}/email/sending/subdomains`
+   - an empty registry-named secret env
+   - a missing token permission, one case each for KV, D1, R2, Access apps, Access service tokens and Email Sending
+   - a project-local wrangler whose version is not the pinned `4.143.1`
+4. A runner unit test proves four things: (A,B)
+   - `secretPut` sends the value on stdin and records neither the value nor the env name's value in `invocations`
+   - `exportToFile` records a fixed placeholder in place of wrangler's stdout and stderr, so no presigned URL is kept
+   - `createWranglerRunner(account, dryRun, projectRoot)` spawns `<project_root>/node_modules/.bin/wrangler` with `cwd` set to the project root, for static and EmDash projects alike, and both `deploy-core.ts` call sites pass the project root (A,B)
+   - a project with no `node_modules/.bin/wrangler` halts `WRANGLER_NOT_INSTALLED` before any spawn (A,B)
+   - the static kit's `pattern-package.json` `devDependencies.wrangler` equals `data/wrangler-emdash-version.txt` (A,B)
+5. Live run: `bun .claude/skills/dev-cf-workers-deploy/scripts/run-bring-up.ts <handoff>` on a throwaway EmDash kit project on the `TAMDOMA` account. Its evidence shows each of these:
+   - preflight passed, including the paid-plan check and the sender check on `sendemail.tamdoma.ai`, and `wrangler --version` 4.143.1
+   - the D1, R2 and KV IDs, read back with `GET /d1/database`, `GET /r2/buckets` and `GET /storage/kv/namespaces`, and the Worker tag from `GET /workers/scripts`, all persisted in `worker.emdash.resources` before the first render (A,B,C)
+   - the Worker secret names from `wrangler secret list`
+   - `send_email` binding `EMAIL` present in `GET /workers/scripts/{name}/settings`
+   - the `SITE` and `BUN_VERSION` values on the production trigger, read back with `GET /builds/triggers/{uuid}/environment_variables` after one combined PATCH (A,B)
+   - no preview trigger left on the Worker
+   - a successful first Build
+   - `GET /` returns 200 within the slow-first-response budget
+   - `GET /_emdash/admin/setup` on workers.dev reaches the setup wizard with no "Set siteUrl" refusal
+6. Live run: `run-go-live.ts` on the same project with a test domain on the `tamdoma.ai` zone. Its evidence records the deployed `EMDASH_SITE_URL` as the domain, read back from the Worker settings. The workers.dev address returns 404, or 200 when `workers_dev_post_go_live: keep_enabled`, as configured.
+7. Cleanup of the live runs deletes the throwaway Worker, D1, KV, R2 bucket and GitHub repo, and proves each deletion by a list read-back.
+8. `bun run skills:typecheck` passes with `dev-cf-workers-deploy/scripts/libraries/emdash-profile.ts` and `dev-cf-workers-deploy/test/emdash-profile.test.ts` added to its file list. `hooks:typecheck` does not cover skills. (A,C)
+
+## Credentials
+- `<LABEL>_CF_ACCOUNT_ID`: the Cloudflare account ID. The operator copies it from the Cloudflare dashboard account home.
+- `<LABEL>_CF_WORKERS_BUILDS_API_TOKEN`: a user API token. The operator creates it under My Profile > API Tokens. It needs these permissions:
+  - Workers Scripts Edit, D1 Edit, R2 Edit, Workers KV Storage Edit
+  - Access: Apps and Policies Edit, Access: Service Tokens Edit
+  - Email Sending Edit, and Zone Read on the sender domain's zone (for `GET /zones?name=` and the sending subdomains list)
+  - Billing Read, for the paid-plan check. The Tamdoma token does not have it yet (deploy-runtime S5 got 403), so the operator adds it before this leaf opens.
+  - The existing Builds permissions stay.
+- `<LABEL>_EMAIL_SENDER_DOMAIN`: the agency's onboarded sender domain, for example `sendemail.mdconsultingny.com`. The operator onboards it once per agency in Cloudflare Email Sending.
+- `EMDASH_OAUTH_GITHUB_CLIENT_ID` and `EMDASH_OAUTH_GITHUB_CLIENT_SECRET`: the per-site GitHub OAuth app, in the client repo `.env`. The operator creates the app at the launch checkpoint that L8 `emdash-launch` owns, before L8 reruns bring_up. This leaf reads the env names from the registry and halts when either value is empty.
+- The existing `<LABEL>_GITHUB_REPO_TOKEN` (registry `github_token_env`) keeps its current use for the config push. Criterion 7's repo delete needs Administration write on that repo (fine-grained) or `delete_repo` (classic).
+- This leaf reads no admin email, footer label or backup bucket value. `data/emdash-env.template` still templates `<LABEL>_EMDASH_ADMIN_EMAIL`, `<LABEL>_EMDASH_FOOTER_LABEL` and `<LABEL>_EMDASH_BACKUP_BUCKET` for their consumers: L8 and L13 for the admin email, L6 and L8 for the footer label, L11 to L13 for the backup bucket. (A,B,C)
+- The live runs in criteria 5 to 7 use the `TAMDOMA` label. Workers Paid, Images Paid, the sender domain and Billing Read on the token are human-only prerequisites. The operator records them as done before this leaf opens.

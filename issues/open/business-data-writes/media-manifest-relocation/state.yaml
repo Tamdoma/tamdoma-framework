@@ -1,0 +1,32 @@
+slug: media-manifest-relocation
+phase: plan.synthesis
+created: 2026-10-01
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#109"
+busy_since: 
+  A: 2026-10-01T08:03:28.630Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8B
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/media-manifest-relocation
+pane: 
+  A: wA:pG3
+  B: wA:pG4
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-media-manifest-relocation--/2026-10-01T08-03-25-329Z_01a0f67d-5a11-7457-93a4-babe88597ad2.jsonl
+prompted_at: 
+  A: 2026-10-01T08:03:28.630Z
+delivery_error: 
+  {}

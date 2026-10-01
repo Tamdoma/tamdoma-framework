@@ -144,3 +144,28 @@ Verdict: **fix**. Reviewed only the repair diff and the contracts needed to asse
 N1-N3 are unchanged and remain deferred under the original evidence limits. **N4:** The new common-script extraction also copies application/ld+json while the generated layout separately emits SITE_GRAPH (`pattern-emdash-layout.astro:87,92`). A shared graph could therefore be emitted twice. This pass has not converted a real static build whose graph is identical across all pages, so this remains a Nit. A supported generated build showing duplicate JSON-LD after conversion would promote it to a C5/structured-data Fix.
 
 The receipt-deletion mechanism is already recorded in the registered checkout's learnings. No duplicate lesson was added. Scratch projects and iteration logs were removed after preserving review evidence.
+
+
+## Repair recheck 2
+
+Prior reviewed head: `5ca806541c03309f1389f6300d01f8d8d4a5b52f`.
+Its rebased equivalent is `9d464b1f6`; upstream base is `653e3c604`.
+Repaired head: `1a46548a17d14bf693b7f26033c12104dbdda680`.
+Verdict: **nits**. All blocking findings are resolved. N1-N4 remain deferred under their existing evidence limits.
+
+Reviewed the repair commits after the rebased equivalent of the prior head, including the lint correction and kit-test dependency cleanup. Upstream main changes were distinguished from the leaf's repair rather than treated as new leaf implementation. No peer review was read. Worktree was clean before and after verification. No AREA.md changed in the repair.
+
+### Verification
+
+- Reran the simple-banner chain, fill-local tests (including edited-content live fetch), removal-persistence chain and step-record unit tests: **12 passed, 0 failed, 182 assertions, 123.73 seconds**. Evidence: `review-B-evidence/repair-2/focused-tests.log`.
+- The simple-banner conversion ran profile, seed, fill, crawl comparison and all 16 gates successfully, with the accept/reject controls present on its three rendered pages. The real targeted rerun served the new home heading and omitted the old one. Export retained the original removal list after rerun.
+- Retained A's full framework verification log and result: **exit 0, wall 901 seconds**, on the rebased pre-repair lane. Evidence: `repair-2/framework.log` and `framework-result.txt` beneath `review-B-evidence`. Accepted the post-repair report's 25 passing touched-file tests, skills typecheck exit 0, error-level lint exit 0, parity 17 passed and contracts passed. No new concern warranted another full framework run.
+
+### Remaining finding dispositions
+
+- **F1 fixed.** C1 was not waived. Rebase incorporated the upstream framework repairs, and framework:verify now passes. The leaf also removes dependency trees installed by the two kit tests, addressing the reported scanner residue, and removes its assignment-in-expression lint failure.
+- **F4 fixed.** `extractConsentBanner` preserves the subtree containing the supported data-consent-accept marker and sibling controls. Banner scripts are detached with that subtree before collecting other scripts, avoiding duplicate emission. The generated layout renders the preserved banner. The new simple_banner chain passes comparison and consent/script gates with visible accept/reject controls, while the existing external_cmp path remains covered by A's regression evidence. The consent contract now explicitly documents the marker used for extraction.
+- **F9 fixed.** Fill now indexes the regenerated seed data by collection/slug, reads the current _rev, writes the seed content with media/SEO patches and publishes it. The real rerun test reproduces the previous source edit and verifies that the served page contains the edited heading without the old heading.
+- **F10 fixed.** Removal persistence now unions prior and current deletions and removes paths that exist again. The real conversion/rerun/export test retains about.astro and the dist removals in the receipt. Unit tests also cover adding later removals and dropping recreated paths.
+
+F2, F3, F5, F6, F7 and F8 remain resolved. No repair-introduced blocking defect was established. No new lesson was needed beyond the existing receipt-deletion lesson. The focused tests cleaned their scratch projects, and the review's temporary test log was removed after preserving evidence.

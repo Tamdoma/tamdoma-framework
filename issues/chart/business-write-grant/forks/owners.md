@@ -20,3 +20,9 @@ Q3: May project setup still create the blank business template files?
 - (A) Proposed: strategy -> `deliverables/audit/journey-strategy/distilled/`; media manifest -> `deliverables/development/media/media-manifest.json`; team data -> `deliverables/development/data/team-data.json`. Effect: these become per-workspace instead of shared across workspaces.
 - (B, map) Blueprint makes the orchestrator create blank business templates at project-init (local-business-website.md:11-18).
 - (B check, accepted) Strategy runs are keyed by `client_slug` (test-audit-journey-strategy/SKILL.md:18-24) and distill writes the same nine names each run, so the destination is `deliverables/audit/journey-strategy/<client_slug>/distilled/`, passed through extension.yaml:17-33 contributions. Team data is also read by dev-build-astro team-data-integration (SKILL.md:400) and content-extraction.md:289. Media manifest move keeps the schema's canonical-path contract (_shared/schemas/media-manifest.md:17).
+
+## Taken
+Operator 2026-10-01: Q1 "1a -  where would those be moved?", then Q2/Q3 "2a | 3a |"
+- Q1 1a: generated artifacts leave the business root, so it holds only operator-owned facts and default deny has no producer exceptions. Foreclosed: named producer exceptions (1b), manual operator writes (1c).
+- Q2 2a: strategy to `.spec/workspaces/<ws>/deliverables/audit/journey-strategy/<client_slug>/distilled/`, media manifest to `.spec/workspaces/<ws>/deliverables/development/media/media-manifest.json`, team data to `.spec/workspaces/<ws>/deliverables/development/data/team-data.json`. Every reader in Findings moves with them. These become per-workspace.
+- Q3 3a: project setup may create a missing blank business template file, never modify an existing one.

@@ -118,3 +118,42 @@ Repair diff: 30 files (+1069/-124) in 4 lane commits, reviewed in full against F
 ## Verdict (round 2)
 
 `nits` — all 9 Fixes repaired with real-run proof; no new Fix-bar defect in the repair diff.
+
+---
+
+# Review A round 3 (post-repair-2, 2026-10-01)
+
+Round-2 reviewed head: `5ca806541` (pre-rebase content). Reviewed head: `1a46548a1` (lane rebased onto
+`653e3c604`). Lane clean. Blind: peer's current review not read. New content since round 2: 2 A commits
+(lint fix, node_modules cleanup) + fix-G/H/I; 64 files reviewed (fixture files by sampling + battery proof).
+
+## Fix confirmation
+
+- F1: `framework:verify` exit 0, wall 901s at `ee1389226` (implement battery). Repair diff adds no C1 risk:
+  biome error-lint clean, skills:typecheck exit 0, mojibake scan PASS (rerun this review), parity/contracts
+  green. Closed.
+- F4-remainder: banner extraction (single `[data-consent-accept]` marker, body-child walk, landmark
+  rejection, detach-before-collect, identical-on-every-page) + layout slot after footer + minimal banner
+  fixture + real chain/gates proof. Conservative drop-rules; no misplacement path. Closed.
+- F9-remainder: seed-wins PUT with live fallback for seed-absent entries; `_rev`/publish flow intact;
+  fresh chain identical (suite green). Closed.
+- F10: union-minus-existing merge in the helper; B's exact sequence tested. Closed.
+- A node_modules cleanup: kit e2e rerun this review, 15 passed (49s), tree absent afterwards. Closed.
+- No AREA.md in the repair diff. Changed behavior matches its docs.
+
+## Verification evidence (round 3)
+
+- Full repair diff read (functional files in full; fixture/tests sampled with battery proof).
+- Kit e2e 15 passed + residue-absent proof (new execution evidence for the cleanup change).
+- `hooks:parity` 17 pass + `contracts:verify` ok + mojibake PASS rerun at `1a46548a1`.
+- Adopted repair battery: touched-files tests 25 pass (149s), skills:typecheck exit 0, biome error-lint
+  exit 0 (61 files). Full `framework:verify` not rerun per operator order (exit 0 at pre-repair head).
+
+## Findings
+
+No new findings. Round-2 N4 (unguarded `dist/index.html`), N5 (untested `SITETITLE_MISSING` throw), N6
+(route-doc polish) remain open as written; none was touched this round and none meets the Fix bar.
+
+## Verdict (round 3)
+
+`nits` — F4/F9/F10 remainders repaired with real-run proof, F1 green upstream; no new defects.

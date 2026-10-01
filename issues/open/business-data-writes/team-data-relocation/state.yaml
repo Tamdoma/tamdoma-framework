@@ -1,0 +1,32 @@
+slug: team-data-relocation
+phase: plan.synthesis
+created: 2026-10-01
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#109"
+busy_since: 
+  A: 2026-10-01T08:03:33.218Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8C
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/team-data-relocation
+pane: 
+  A: wA:pG5
+  B: wA:pG6
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-team-data-relocation--/2026-10-01T08-03-29-908Z_01a0f67d-6bf4-7284-9ddf-cf6971219096.jsonl
+prompted_at: 
+  A: 2026-10-01T08:03:33.218Z
+delivery_error: 
+  {}

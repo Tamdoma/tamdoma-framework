@@ -1,0 +1,11 @@
+slug: info-gathering-business-writes
+phase: plan.synthesis
+created: "2026-10-01"
+repo: framework
+debate: "no"
+blocked-by:
+  - strategy-output-relocation
+  - media-manifest-relocation
+  - team-data-relocation
+sources:
+  - "Tamdoma/tamdoma-framework#109"

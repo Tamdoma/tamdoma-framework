@@ -117,3 +117,5 @@
 - Prose-coupled guide tests reject equivalent instructions: check required artifacts, bound values and behavior instead (2026-09-30). History: `history/2026-09-30-offer-analytics-guide-checks.md`.
 
 - Active mechanism (2026-10-01): exact-commit receipts include deleted paths, and completeness checks compare the union of before/after paths. History: [conversion receipt deletions](history/2026-10-01-conversion-receipt-deletions.md).
+
+- HTTP Host cannot restore TLS hostname semantics after replacing the URL host with an IP | 2026-10-01 | history/2026-10-01-hostname-preserving-resolve.md
