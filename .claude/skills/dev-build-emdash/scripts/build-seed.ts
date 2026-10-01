@@ -38,6 +38,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
 import {
+  NAV_CTA_CLASS,
+  NAV_MEGA_FEATURED_CLASS,
+  NAV_MEGA_MENU_CLASS,
+} from "../../dev-build-astro/kit/emdash/adapters";
+import {
   checkSeed,
   readRegistryKeys,
   type EmDashSeed,
@@ -659,19 +664,49 @@ async function main(): Promise<void> {
     },
   }];
 
+  interface NavGroupItem { label?: string; href?: string; }
+  interface NavDropdownGroup { header?: string; headerClickable?: boolean; headerHref?: string; items?: NavGroupItem[]; }
+  interface NavMegaCategory { label?: string; featured?: boolean; items?: NavGroupItem[]; }
+  interface NavSpecItem {
+    type?: string;
+    label?: string;
+    href?: string;
+    groups?: NavDropdownGroup[];
+    categories?: NavMegaCategory[];
+  }
   const navigation = JSON.parse(readFileSync(path.join(projectDir, "src", "data", "shared", "navigation.json"), "utf8")) as {
-    desktop?: { items?: Array<{ type?: string; label?: string; href?: string; groups?: Array<{ items?: Array<{ label?: string; href?: string }> }> }> };
+    desktop?: { items?: NavSpecItem[] };
   };
   const toCustomItem = (label: string, url: string): Record<string, unknown> => ({ label, type: "custom", url });
+  // Panel sections survive as nested menu items: each group/category becomes a
+  // child whose own children are its links, and rendering intent (cta,
+  // mega-menu, featured) rides cssClasses for menuToNavigation to read back.
+  // A group header is a custom item; "#" keeps headerClickable false.
+  const toGroupItem = (group: NavDropdownGroup): Record<string, unknown> => ({
+    ...toCustomItem(group.header ?? "", group.headerClickable === true ? group.headerHref ?? "#" : "#"),
+    children: (group.items ?? []).map((link) => toCustomItem(link.label ?? "", link.href ?? "#")),
+  });
+  const toCategoryItem = (category: NavMegaCategory): Record<string, unknown> => ({
+    ...toCustomItem(category.label ?? "", "#"),
+    ...(category.featured === true ? { cssClasses: NAV_MEGA_FEATURED_CLASS } : {}),
+    children: (category.items ?? []).map((link) => toCustomItem(link.label ?? "", link.href ?? "#")),
+  });
   const primaryItems: Record<string, unknown>[] = [];
   for (const item of navigation.desktop?.items ?? []) {
     const label = item.label ?? "";
-    if (item.type === "dropdown" || (item.groups !== undefined && item.groups.length > 0)) {
-      const children: Record<string, unknown>[] = [];
-      for (const group of item.groups ?? []) {
-        for (const link of group.items ?? []) children.push(toCustomItem(link.label ?? "", link.href ?? "#"));
-      }
-      primaryItems.push({ label, type: "custom", url: item.href ?? "#", children });
+    if (item.type === "mega-menu" || (item.categories !== undefined && item.categories.length > 0)) {
+      primaryItems.push({
+        label, type: "custom", url: item.href ?? "#",
+        cssClasses: NAV_MEGA_MENU_CLASS,
+        children: (item.categories ?? []).map(toCategoryItem),
+      });
+    } else if (item.type === "dropdown" || (item.groups !== undefined && item.groups.length > 0)) {
+      primaryItems.push({
+        label, type: "custom", url: item.href ?? "#",
+        children: (item.groups ?? []).map(toGroupItem),
+      });
+    } else if (item.type === "cta") {
+      primaryItems.push({ ...toCustomItem(label, item.href ?? "#"), cssClasses: NAV_CTA_CLASS });
     } else {
       primaryItems.push(toCustomItem(label, item.href ?? "#"));
     }

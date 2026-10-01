@@ -3,6 +3,11 @@ import { cp, rm } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  menuToNavigation,
+  type EmdashMenu,
+  type EmdashMenuItem,
+} from "../../dev-build-astro/kit/emdash/adapters";
 import { copyFixture } from "./helpers/index";
 
 const HERE = import.meta.dir;
@@ -152,6 +157,50 @@ test("happy path builds setup and fill seeds", async () => {
   expect(fill.content.site[0].id).toBe("site:main");
   expect(fill.content.site[0].data.site_name).toBe("Fixture Site");
   expect(fill.menus.map((m: { name: string }) => m.name)).toEqual(["primary", "footer"]);
+  // Dropdown groups seed as nested items (group header -> its links) and
+  // cta/mega-menu intent rides cssClasses; menuToNavigation rebuilds the
+  // navigation-spec-v1 shape the typed header renders from this menu.
+  const primary = fill.menus.find((m: { name: string }) => m.name === "primary");
+  expect(primary.items).toEqual([
+    { label: "Home", type: "custom", url: "/" },
+    { label: "About", type: "custom", url: "/about" },
+    {
+      label: "Locations",
+      type: "custom",
+      url: "/locations/north-town",
+      children: [
+        {
+          label: "Towns",
+          type: "custom",
+          url: "#",
+          children: [
+            { label: "North Town", type: "custom", url: "/locations/north-town" },
+            { label: "South Ville", type: "custom", url: "/locations/south-ville" },
+          ],
+        },
+      ],
+    },
+    { label: "Contact", type: "custom", url: "/about", cssClasses: "nav-cta" },
+  ]);
+  const toEmdashItem = (item: Record<string, unknown>, id: string): EmdashMenuItem => ({
+    id,
+    label: item.label as string,
+    url: (item.url as string | undefined) ?? "#",
+    ...(typeof item.cssClasses === "string" ? { cssClasses: item.cssClasses } : {}),
+    children: ((item.children ?? []) as Record<string, unknown>[]).map((child, i) => toEmdashItem(child, id + "." + String(i))),
+  });
+  const menu: EmdashMenu = {
+    id: "menu:primary",
+    name: "primary",
+    label: "Primary",
+    locale: "en",
+    translationGroup: null,
+    items: (primary.items as Record<string, unknown>[]).map((item, i) => toEmdashItem(item, String(i))),
+  };
+  const sourceSpec = JSON.parse(
+    readFileSync(path.join(HERE, "fixture", "src", "data", "shared", "navigation.json"), "utf8"),
+  ) as { desktop: { items: unknown[] } };
+  expect(menuToNavigation(menu, {}).desktop.items).toEqual(sourceSpec.desktop.items);
   expect(fill.redirects).toEqual([
     { source: "/old-about", destination: "/about", type: 301 },
     { source: "/old-services", destination: "/about", type: 301 },
