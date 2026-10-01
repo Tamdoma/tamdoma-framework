@@ -31,6 +31,8 @@
 
 import { readFile } from "node:fs/promises";
 import { load as loadYaml } from "js-yaml";
+import { applyContentFix as realApplyContentFix, publishRevision as realPublishRevision, proveServedPage as realProveServedPage } from "./content-update";
+import type { PlannedEmdashFix } from "./content-update";
 
 export class CodedError extends Error {
   readonly code: string;
@@ -43,6 +45,12 @@ export class CodedError extends Error {
 
 export type SpawnImpl = (argv: string[]) => Promise<{ stdout: string; stderr: string; exitCode: number }>;
 
+export interface GoLiveContentDeps {
+  applyContentFix: typeof realApplyContentFix;
+  publishRevision: typeof realPublishRevision;
+  proveServedPage: typeof realProveServedPage;
+}
+
 export interface VerifyGoLiveInput {
   domain: string;
   goLiveEvidencePath: string;
@@ -51,6 +59,8 @@ export interface VerifyGoLiveInput {
   token: string;
   fetchImpl?: typeof fetch;
   spawnImpl?: SpawnImpl;
+  projectRoot?: string;
+  contentDeps?: GoLiveContentDeps;
 }
 
 export interface GoLiveFinding {
@@ -200,6 +210,64 @@ const bodyUrlHosts = (body: string): string[] => {
     hosts.push(new URL(cleaned).host);
   }
   return hosts;
+};
+
+// R6: curl-backed fetch for L9 calls. Domain URLs go via curl --resolve
+// (pinned path); all other hosts delegate to fetchImpl (DoH only in tests).
+const makePinnedFetch = (domain: string, domainIp: string, spawn: SpawnImpl, fetchImpl: typeof fetch): typeof fetch => {
+  const fn = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const urlStr: string = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
+    let parsed: URL;
+    try {
+      parsed = new URL(urlStr);
+    } catch {
+      return fetchImpl(input as never, init);
+    }
+    if (parsed.hostname !== domain) {
+      return fetchImpl(input as never, init);
+    }
+    const method: string = (init?.method ?? "GET").toUpperCase();
+    const headers = new Headers(init?.headers);
+    let bodyStr: string | undefined = undefined;
+    if (typeof init?.body === "string") bodyStr = init.body as string;
+    else if (init?.body !== undefined && init?.body !== null) {
+      throw new CodedError("GO_LIVE_FETCH_FAILED", "pinned fetch supports string bodies only");
+    }
+    const argv: string[] = ["curl", "--resolve", domain + ":443:" + domainIp, "-sS", "-D", "-", "-o", "-", urlStr];
+    if (method !== "GET") argv.push("-X", method);
+    for (const [k, v] of headers.entries()) argv.push("-H", k + ": " + v);
+    if (bodyStr !== undefined) argv.push("--data", bodyStr);
+    const res: { stdout: string; stderr: string; exitCode: number } = await spawn(argv);
+    if (res.exitCode !== 0) throw new Error("curl exited " + String(res.exitCode));
+    const parts: { headerBlock: string; body: string } = splitHeadersBody(res.stdout);
+    const parsedHeaders: ParsedHeaders = parseHeaderBlock(parts.headerBlock, domain + parsed.pathname);
+    const respHeaders = new Headers();
+    for (const [k, v] of parsedHeaders.headers.entries()) respHeaders.set(k, v);
+    return new Response(parts.body, { status: parsedHeaders.status, headers: respHeaders });
+  }) as unknown as typeof fetch;
+  return fn;
+};
+
+interface EditableField {
+  blockKey: string;
+  field: string;
+  oldValue: string;
+}
+
+const findGoLiveEditable = (data: Record<string, unknown>): EditableField | null => {
+  const blocks: unknown = data["blocks"];
+  if (!Array.isArray(blocks)) return null;
+  for (const b of blocks) {
+    if (!isRecord(b)) continue;
+    const key: unknown = b["_key"];
+    if (typeof key !== "string" || key === "") continue;
+    for (const k of Object.keys(b)) {
+      if (k === "_key" || k === "_type") continue;
+      const v: unknown = b[k];
+      if (typeof v === "string" && v !== "" && v.length < 500) return { blockKey: key, field: k, oldValue: v };
+    }
+  }
+  return null;
 };
 
 export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLiveResult> => {
@@ -394,6 +462,189 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
     });
   }
 
+  // R6: domain proofs run only after current checks pass and only when
+  // projectRoot is provided (absent = legacy path, skip without findings).
+  if (findings.length > 0) return { ok: false, findings };
+  if (input.projectRoot === undefined || input.projectRoot === "") {
+    return { ok: true, findings };
+  }
+  const projectRootResolved: string = path.resolve(input.projectRoot);
+  const siteBase: string = "https://" + input.domain;
+
+  // (a) deployed crawl/comparison through pinned --resolve.
+  try {
+    const crawlPath: string = path.join(import.meta.dir, "crawl-compare.ts");
+    const crawlArgv: string[] = [process.execPath, crawlPath, "--project", projectRootResolved, "--base-url", siteBase, "--resolve", input.domain + ":443:" + domainIp];
+    const crawlRes: { stdout: string; stderr: string; exitCode: number } = await spawn(crawlArgv);
+    if (crawlRes.exitCode !== 0) {
+      findings.push({ check: "crawl", code: "GO_LIVE_CRAWL", detail: "crawl-compare exit " + String(crawlRes.exitCode) });
+    }
+  } catch (error: unknown) {
+    const message: string = error instanceof Error ? error.message : String(error);
+    findings.push({ check: "crawl", code: "GO_LIVE_CRAWL", detail: "crawl spawn failed: " + message.slice(0, 200) });
+  }
+
+  // (b) public-page cache behavior across two pinned reads.
+  try {
+    const first: CurlResult = await curlPinned(input.domain, domainIp, "/", spawn, { wantBody: false });
+    const second: CurlResult = await curlPinned(input.domain, domainIp, "/", spawn, { wantBody: false });
+    const cc1: string = first.headers.get("cache-control") ?? "";
+    const cc2: string = second.headers.get("cache-control") ?? "";
+    const ccOk: boolean = cc1.toLowerCase().includes("no-cache") && cc2.toLowerCase().includes("no-cache");
+    const tagOk: boolean = !first.headers.has("cache-tag") && !second.headers.has("cache-tag");
+    const cfOk: boolean = first.headers.get("cf-cache-status") === "MISS" && second.headers.get("cf-cache-status") === "HIT";
+    if (first.status !== 200 || second.status !== 200 || !ccOk || !tagOk || !cfOk) {
+      findings.push({ check: "cache", code: "GO_LIVE_CACHE", detail: "public-page cache check failed" });
+    }
+  } catch {
+    findings.push({ check: "cache", code: "GO_LIVE_CACHE", detail: "public-page cache check failed" });
+  }
+
+  // (c) L9 mutation purge proof with temp marker + always-revert.
+  try {
+    let mapRaw: string;
+    try {
+      mapRaw = await readFile(path.join(projectRootResolved, "page-entry-map.json"), "utf8");
+    } catch {
+      findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: "missing page-entry-map.json" });
+      return { ok: findings.length === 0, findings };
+    }
+    let entries: unknown;
+    try {
+      entries = JSON.parse(mapRaw) as unknown;
+    } catch {
+      findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: "page-entry-map.json is not JSON" });
+      return { ok: findings.length === 0, findings };
+    }
+    if (!Array.isArray(entries) || entries.length === 0) {
+      findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: "page-entry-map.json holds no entries" });
+      return { ok: findings.length === 0, findings };
+    }
+    let home: Record<string, unknown> | undefined = undefined;
+    for (const row of entries) {
+      if (!isRecord(row)) continue;
+      if (row["route"] === "/" && typeof row["collection"] === "string" && typeof row["entry_id"] === "string") {
+        home = row;
+        break;
+      }
+    }
+    if (home === undefined) {
+      for (const row of entries) {
+        if (isRecord(row) && typeof row["route"] === "string" && typeof row["collection"] === "string" && typeof row["entry_id"] === "string") {
+          home = row;
+          break;
+        }
+      }
+    }
+    if (home === undefined) {
+      findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: "page-entry-map.json holds no usable entry" });
+      return { ok: findings.length === 0, findings };
+    }
+    const collection: string = home["collection"] as string;
+    const entryId: string = home["entry_id"] as string;
+    const route: string = home["route"] as string;
+    const dataFile: string = typeof home["data_file"] === "string" && (home["data_file"] as string) !== "" ? (home["data_file"] as string) : "src/data/pages/home.json";
+    let liveRev = "";
+    let editable: EditableField | null = null;
+    try {
+      const entryRes: CurlResult = await curlPinned(input.domain, domainIp, "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + entryId, spawn, { wantBody: true, token: input.token });
+      if (entryRes.status !== 200) throw new Error("entry status " + String(entryRes.status));
+      const envelope: unknown = JSON.parse(entryRes.body) as unknown;
+      const data: unknown = isRecord(envelope) && isRecord(envelope["data"]) ? (envelope["data"] as Record<string, unknown>) : null;
+      const itemRec: unknown = isRecord(data) ? (data as Record<string, unknown>)["item"] : null;
+      const rev: unknown = isRecord(data) ? (data as Record<string, unknown>)["_rev"] : null;
+      const entryData: unknown = isRecord(itemRec) ? (itemRec as Record<string, unknown>)["data"] : null;
+      if (typeof rev !== "string" || rev === "" || !isRecord(entryData)) throw new Error("entry has no item/_rev");
+      liveRev = rev;
+      editable = findGoLiveEditable(entryData);
+      if (editable === null) throw new Error("no editable block field");
+    } catch (error: unknown) {
+      const message: string = error instanceof Error ? error.message : String(error);
+      findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: "purge entry read failed: " + message.slice(0, 200) });
+      return { ok: findings.length === 0, findings };
+    }
+    const marker: string = "GOLIVE-" + String(Date.now());
+    const applyFn: GoLiveContentDeps["applyContentFix"] = input.contentDeps?.applyContentFix ?? realApplyContentFix;
+    const publishFn: GoLiveContentDeps["publishRevision"] = input.contentDeps?.publishRevision ?? realPublishRevision;
+    const proveFn: GoLiveContentDeps["proveServedPage"] = input.contentDeps?.proveServedPage ?? realProveServedPage;
+    const markerItem: PlannedEmdashFix = {
+      owner: "emdash", collection, entryId, rev: liveRev,
+      fieldPath: "blocks." + editable.blockKey + "." + editable.field,
+      oldValue: editable.oldValue, newValue: marker,
+      dataPath: dataFile, field: editable.field, blockKey: editable.blockKey,
+      kind: "data", route, hasPendingDraft: false,
+    };
+    const prevToken: string | undefined = process.env["EMDASH_TOKEN"];
+    process.env["EMDASH_TOKEN"] = input.token;
+    const prevFetch: typeof fetch = globalThis.fetch;
+    globalThis.fetch = makePinnedFetch(input.domain, domainIp, spawn, fetchImpl);
+    let purgeDetail: string | null = null;
+    try {
+      let applyRes: Awaited<ReturnType<typeof applyFn>>;
+      try {
+        applyRes = await applyFn(markerItem, siteBase);
+      } catch (error: unknown) {
+        const message: string = error instanceof Error ? error.message : String(error);
+        purgeDetail = "marker apply threw: " + message.slice(0, 200);
+        applyRes = null as never;
+      }
+      if (purgeDetail === null) {
+        const res = applyRes as Extract<Awaited<ReturnType<typeof applyFn>>, { status: string }> & { status: string; reason?: string; revAfterPublish?: string };
+        if ((res as { status: string }).status !== "applied") {
+          purgeDetail = "marker not applied: " + String((res as { reason?: unknown }).reason ?? "unknown");
+        } else {
+          let currentRev: string = String((res as { revAfterPublish: unknown }).revAfterPublish);
+          try {
+            const pub = await publishFn(collection, entryId, currentRev, siteBase);
+            currentRev = pub.rev;
+          } catch {
+            // apply already published for data kind; explicit re-publish
+            // CONFLICT (already live) is expected and ignored.
+          }
+          let proved = false;
+          try {
+            const proof = await proveFn(siteBase + route, { present: [marker], absent: [] }, 10000);
+            proved = proof.ok;
+          } catch {
+            proved = false;
+          }
+          if (!proved) purgeDetail = "served page did not show marker";
+          const revertItem: PlannedEmdashFix = {
+            owner: "emdash", collection, entryId, rev: currentRev,
+            fieldPath: markerItem.fieldPath, oldValue: marker, newValue: editable.oldValue,
+            dataPath: dataFile, field: editable.field, blockKey: editable.blockKey,
+            kind: "data", route, hasPendingDraft: false,
+          };
+          let reverted = false;
+          try {
+            const revRes = await applyFn(revertItem, siteBase) as { status: string };
+            reverted = revRes.status === "applied";
+          } catch {
+            reverted = false;
+          }
+          if (!reverted) {
+            try {
+              const retryRes = await applyFn(revertItem, siteBase) as { status: string };
+              reverted = retryRes.status === "applied";
+            } catch {
+              reverted = false;
+            }
+          }
+          if (!reverted && purgeDetail === null) purgeDetail = "revert not applied";
+        }
+      }
+    } finally {
+      globalThis.fetch = prevFetch;
+      if (prevToken === undefined) delete process.env["EMDASH_TOKEN"];
+      else process.env["EMDASH_TOKEN"] = prevToken;
+    }
+    if (purgeDetail !== null) {
+      findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: purgeDetail });
+    }
+  } catch {
+    findings.push({ check: "purge", code: "GO_LIVE_PURGE", detail: "purge proof failed" });
+  }
+
   return { ok: findings.length === 0, findings };
 }
 
@@ -415,6 +666,7 @@ export interface GoLiveCliArgs {
   adminUserId: string;
   tokenEnv: string | null;
   clientEnv: string | null;
+  project: string | null;
 }
 
 export interface GoLiveCliDeps {
@@ -423,7 +675,7 @@ export interface GoLiveCliDeps {
 }
 
 export function parseArgs(argv: string[]): GoLiveCliArgs {
-  const args: GoLiveCliArgs = { domain: "", evidenceDir: "", deployConfig: "", goLiveEvidence: "", adminUserId: "", tokenEnv: null, clientEnv: null };
+  const args: GoLiveCliArgs = { domain: "", evidenceDir: "", deployConfig: "", goLiveEvidence: "", adminUserId: "", tokenEnv: null, clientEnv: null, project: null };
   for (let i = 0; i < argv.length; i++) {
     const flag: string = argv[i] as string;
     const next: string | undefined = argv[i + 1] as string | undefined;
@@ -439,6 +691,7 @@ export function parseArgs(argv: string[]): GoLiveCliArgs {
     else if (flag === "--admin-user-id") args.adminUserId = take();
     else if (flag === "--token-env") args.tokenEnv = take();
     else if (flag === "--client-env") args.clientEnv = take();
+    else if (flag === "--project") args.project = take();
     else if (flag.startsWith("--domain=")) args.domain = flag.slice("--domain=".length);
     else if (flag.startsWith("--evidence-dir=")) args.evidenceDir = flag.slice("--evidence-dir=".length);
     else if (flag.startsWith("--deploy-config=")) args.deployConfig = flag.slice("--deploy-config=".length);
@@ -446,6 +699,7 @@ export function parseArgs(argv: string[]): GoLiveCliArgs {
     else if (flag.startsWith("--admin-user-id=")) args.adminUserId = flag.slice("--admin-user-id=".length);
     else if (flag.startsWith("--token-env=")) args.tokenEnv = flag.slice("--token-env=".length);
     else if (flag.startsWith("--client-env=")) args.clientEnv = flag.slice("--client-env=".length);
+    else if (flag.startsWith("--project=")) args.project = flag.slice("--project=".length);
     else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
   }
   if (args.domain === "" || args.evidenceDir === "" || args.deployConfig === "" || args.goLiveEvidence === "" || args.adminUserId === "") {
@@ -491,6 +745,7 @@ export async function cliMain(argv: string[], deps?: GoLiveCliDeps): Promise<voi
     token,
     ...(deps?.fetchImpl === undefined ? {} : { fetchImpl: deps.fetchImpl }),
     ...(deps?.spawnImpl === undefined ? {} : { spawnImpl: deps.spawnImpl }),
+    ...(args.project === null ? {} : { projectRoot: path.resolve(args.project) }),
   });
   const dir: string = path.resolve(args.evidenceDir);
   await mkdir(dir, { recursive: true });

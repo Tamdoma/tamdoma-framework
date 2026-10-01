@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml } from "js-yaml";
 import { CodedError, verifyGoLive } from "../scripts/verify-go-live";
+import type { GoLiveContentDeps } from "../scripts/verify-go-live";
 
 const DOMAIN = "example.test";
 const DOMAIN_IP = "203.0.113.10";
@@ -117,10 +118,20 @@ const makeFetch = (record: { urls: string[]; accepts: Array<string | null> }): t
   return fn;
 };
 
-const makeSpawn = (routes: Routes, record: { argvs: string[][] }) => {
+const makeSpawn = (routes: Routes, record: { argvs: string[][] }, opts?: { crawlExit?: number; cacheSeq?: string[] }) => {
+  let cacheCalls = 0;
   return async (argv: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }> => {
     record.argvs.push([...argv]);
+    if (argv[0] !== "curl") {
+      return { stdout: "", stderr: "", exitCode: opts?.crawlExit ?? 0 };
+    }
     const url = argv.find((a: string) => a.startsWith("https://")) ?? "";
+    if (url === "https://" + DOMAIN + "/" && opts?.cacheSeq !== undefined) {
+      const cf: string = opts.cacheSeq[Math.min(cacheCalls, opts.cacheSeq.length - 1)] as string;
+      cacheCalls += 1;
+      const head: string = "HTTP/1.1 200 OK\r\nCache-Control: no-cache\r\nCf-Cache-Status: " + cf + "\r\n\r\n";
+      return { stdout: head, stderr: "", exitCode: 0 };
+    }
     const route: Route | undefined = routes[url];
     if (route === undefined) return { stdout: "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", stderr: "", exitCode: 0 };
     const oIdx = argv.indexOf("-o");
@@ -150,11 +161,18 @@ test("happy path ok with disable_after_config_sync and 404 workers.dev", async (
 
 test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve", async () => {
   const fix = await writeFixture({});
+  await writeFile(path.join(fix.dir, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: "pages", entry_id: "home-id-1", blocks: [] }]));
   const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
   const spawnRec = { argvs: [] as string[][] };
+  const contentPass: GoLiveContentDeps = {
+    applyContentFix: (async () => ({ status: "applied", owner: "emdash", collection: "pages", entryId: "home-id-1", revAfterPublish: "rev-2", revAfterPut: "rev-2", updatedAtOrRevisionId: "rev-2", fieldPath: "blocks.b1.body", oldValue: "x", newValue: "y", dataPath: "src/data/pages/home.json", field: "body" })) as unknown as GoLiveContentDeps["applyContentFix"],
+    publishRevision: (async () => ({ rev: "rev-3", updatedAt: "", revisionId: null, item: {} })) as unknown as GoLiveContentDeps["publishRevision"],
+    proveServedPage: (async () => ({ ok: true, url: "", polls: [] })) as unknown as GoLiveContentDeps["proveServedPage"],
+  };
   await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    projectRoot: fix.dir, contentDeps: contentPass,
   });
   expect(fetchRec.urls.length).toBe(2);
   for (const url of fetchRec.urls) {
@@ -165,14 +183,25 @@ test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve",
   expect(fetchRec.urls[1]).toContain("name=" + WORKERS_HOST);
   for (const accept of fetchRec.accepts) expect(accept).toBe("application/dns-json");
   expect(spawnRec.argvs.length).toBeGreaterThan(0);
+  const crawlCalls: string[][] = [];
   for (const argv of spawnRec.argvs) {
-    expect(argv[0]).toBe("curl");
+    if (argv[0] !== "curl") {
+      crawlCalls.push(argv);
+      expect(argv.join(" ")).toContain("crawl-compare.ts");
+      expect(argv).toContain("--project");
+      expect(argv).toContain("--base-url");
+      expect(argv).toContain("--resolve");
+      const rIdx = argv.indexOf("--resolve");
+      expect(argv[rIdx + 1]).toBe(DOMAIN + ":443:" + DOMAIN_IP);
+      continue;
+    }
     expect(argv).toContain("--resolve");
     const rIdx = argv.indexOf("--resolve");
     const spec = argv[rIdx + 1] as string;
     expect(spec).toMatch(/:443:(203\.0\.113\.\d+)$/);
   }
-  const bearerCalls = spawnRec.argvs.filter((a: string[]) => a.includes("-H"));
+  expect(crawlCalls.length).toBe(1);
+  const bearerCalls = spawnRec.argvs.filter((a: string[]) => a[0] === "curl" && a.includes("-H"));
   expect(bearerCalls.length).toBeGreaterThan(0);
   for (const argv of bearerCalls) {
     const hIdx = argv.indexOf("-H");
@@ -385,5 +414,97 @@ test("token never appears in findings", async () => {
   for (const f of res.findings) {
     expect(f.detail).not.toContain(TOKEN);
     expect(JSON.stringify(f)).not.toContain(TOKEN);
+  }
+});
+
+const R6_HOME_ID = "home-id-1";
+const R6_ENTRY_GET = JSON.stringify({ success: true, data: { item: { id: R6_HOME_ID, data: { blocks: [{ _key: "b1", body: "Original text" }] } }, _rev: "rev-1" } });
+
+const writeR6Project = async (dir: string): Promise<void> => {
+  await writeFile(path.join(dir, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: "pages", entry_id: R6_HOME_ID, blocks: [] }]));
+};
+
+const r6Routes = (): Routes => {
+  const routes: Routes = baseRoutes(404);
+  routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID] = { status: 200, headers: { "Content-Type": "application/json" }, body: R6_ENTRY_GET };
+  return routes;
+};
+
+const r6Content = (opts: { proveOk?: boolean; applyCalls?: { count: number } }): GoLiveContentDeps => ({
+  applyContentFix: (async () => {
+    if (opts.applyCalls !== undefined) opts.applyCalls.count += 1;
+    return { status: "applied", owner: "emdash", collection: "pages", entryId: R6_HOME_ID, revAfterPublish: "rev-2", revAfterPut: "rev-2", updatedAtOrRevisionId: "rev-2", fieldPath: "blocks.b1.body", oldValue: "x", newValue: "y", dataPath: "src/data/pages/home.json", field: "body" };
+  }) as unknown as GoLiveContentDeps["applyContentFix"],
+  publishRevision: (async () => ({ rev: "rev-3", updatedAt: "", revisionId: null, item: {} })) as unknown as GoLiveContentDeps["publishRevision"],
+  proveServedPage: (async () => ({ ok: opts.proveOk ?? true, url: "", polls: [] })) as unknown as GoLiveContentDeps["proveServedPage"],
+});
+
+test("GO_LIVE_CRAWL fails on non-zero crawl exit", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 1, cacheSeq: ["MISS", "HIT"] }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toContain("GO_LIVE_CRAWL");
+  const crawl = spawnRec.argvs.find((a: string[]) => a[0] !== "curl") as string[];
+  expect(crawl).toBeDefined();
+  expect(crawl).toContain("--resolve");
+  expect(crawl[crawl.indexOf("--resolve") + 1]).toBe(DOMAIN + ":443:" + DOMAIN_IP);
+});
+
+test("GO_LIVE_CACHE fails when second read is not HIT", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "MISS"] }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toContain("GO_LIVE_CACHE");
+});
+
+test("GO_LIVE_PURGE fails on proof failure and still reverts", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const applyCalls = { count: 0 };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    projectRoot: fix.dir, contentDeps: r6Content({ proveOk: false, applyCalls }),
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toContain("GO_LIVE_PURGE");
+  expect(applyCalls.count).toBe(2);
+});
+
+test("R6 full pass with crawl, cache, and purge green", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  expect(res.ok).toBe(true);
+  expect(res.findings).toEqual([]);
+  expect(fetchRec.urls.length).toBe(2);
+  for (const argv of spawnRec.argvs) {
+    expect(argv).toContain("--resolve");
   }
 });

@@ -38,7 +38,7 @@ Resolve the evidence dir once:
 Run after the operator signs in once with GitHub on the domain:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/verify-go-live.ts --domain <domain> --evidence-dir <evidence_dir> --deploy-config <deploy_config_path> --go-live-evidence <go_live_evidence_path> --admin-user-id <admin_user_id> --client-env <path>
+bun .claude/skills/dev-build-emdash/scripts/verify-go-live.ts --domain <domain> --project <path> --evidence-dir <evidence_dir> --deploy-config <deploy_config_path> --go-live-evidence <go_live_evidence_path> --admin-user-id <admin_user_id> --client-env <path>
 ```
 
 Halt on non-zero with its code and detail. The run writes `go-live-checks.json` in the evidence dir. Never print env values, tokens, or header values; names only in errors.
