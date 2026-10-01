@@ -4,7 +4,7 @@ parent_skill: test-audit-journey-strategy
 version: "1.0.0"
 subroutine_kind: "feature"
 description: |
-  Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus SOURCE.md) under the shared business folder for downstream website-buildout consumption.
+  Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus SOURCE.md) under the workspace distilled folder for downstream website-buildout consumption.
 inputs:
   required:
     - key: "client_slug"
