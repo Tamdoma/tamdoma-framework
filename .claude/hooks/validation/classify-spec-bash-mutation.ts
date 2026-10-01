@@ -1257,6 +1257,19 @@ interface BusinessSegmentDecision {
   firstTarget: string | null;
 }
 
+function unwrapBusinessCommand(cmd: SimpleCommand | null): SimpleCommand | null {
+  let current: SimpleCommand | null = cmd;
+  for (let i: number = 0; i < 4 && current !== null; i++) {
+    const exe: string = executableName(current.executable);
+    const payload: string[] | null = exe === 'exec' ? execPayload(current.arguments) : exe === 'time' ? timePayload(current.arguments) : null;
+    if (payload === null) return current;
+    const inner: SimpleCommand | null = simpleCommandFromTokens(redirectionFreeTokens(payload));
+    if (inner === null) return current;
+    current = inner;
+  }
+  return current;
+}
+
 function decideBusinessSegment(segment: string): BusinessSegmentDecision {
   const dollar: string = '$';
   const btCh: string = String.fromCharCode(96);
@@ -1268,7 +1281,7 @@ function decideBusinessSegment(segment: string): BusinessSegmentDecision {
     redirPaths.push(t.path);
   }
   const redirBusiness: string | null = businessFirstRelated(redirPaths);
-  const cmd: SimpleCommand | null = simpleCommand(segment);
+  const cmd: SimpleCommand | null = unwrapBusinessCommand(simpleCommand(segment));
   if (cmd === null) {
     if (redirBusiness !== null) {
       const denyRedirNull: SpecBashMutationResult | null = businessGateDeny(redirBusiness, 'bash-write');
@@ -1337,7 +1350,7 @@ function decideBusinessSegment(segment: string): BusinessSegmentDecision {
       }
     }
     if (parsed.hasRecursive) {
-      const denyRec: SpecBashMutationResult | null = businessGateDeny(firstDestBusiness as string, 'bash-write');
+      const denyRec: SpecBashMutationResult | null = businessGateDeny(firstTargetCp, 'bash-write');
       if (denyRec !== null) {
         return { isWrite: true, result: denyRec, firstTarget: firstTargetCp };
       }

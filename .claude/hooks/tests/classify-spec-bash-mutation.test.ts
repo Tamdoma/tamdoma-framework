@@ -364,7 +364,6 @@ describe('classifySpecBashMutation business gating', () => {
     expect(getResolvedPhase(), 'missing index null').toBeNull();
     expectBusinessDeny(classifySpecBashMutation('cp .spec/shared/business/from-client/h.txt .spec/shared/business/media/photos/h.txt', 'website', null), 'no-current-phase', 'null cp2');
   });
-
   test('Bash reads allow in any phase including compound and globs', () => {
     ensureBusinessFile('brand/voice.md', '# voice' + NL);
     setPhase('local-business-website', 2, 'information-architecture');
@@ -375,6 +374,26 @@ describe('classifySpecBashMutation business gating', () => {
     setPhase('local-business-website', 1, 'info-gathering');
     expectAllow(classifySpecBashMutation('cat .spec/shared/business/brand/voice.md && echo done', 'website', null), 'compound read allows');
     expectAllow(classifySpecBashMutation('ls .spec/shared/business/*.md', 'website', null), 'ls glob read allows');
+  });
+
+  test('exec time command and env wrappers cannot bypass business gating', () => {
+    setPhase('local-business-website', 2, 'information-architecture');
+    ensureBusinessFile('from-client/w.txt', 'w' + NL);
+    ensureBusinessDir('media/photos');
+    expectBusinessDeny(classifySpecBashMutation('exec cp .spec/shared/business/from-client/w.txt .spec/shared/business/media/photos/w.txt', 'website', null), 'information-architecture', 'exec cp');
+    expectBusinessDeny(classifySpecBashMutation('time cp .spec/shared/business/from-client/w.txt .spec/shared/business/media/photos/w.txt', 'website', null), 'information-architecture', 'time cp');
+    expectBusinessDeny(classifySpecBashMutation('time -p rm .spec/shared/business/brand/voice.md', 'website', null), 'information-architecture', 'time rm');
+    expectBusinessDeny(classifySpecBashMutation('exec mkdir -p .spec/shared/business/media/photos/ex1', 'website', null), 'information-architecture', 'exec mkdir');
+    expectBusinessDeny(classifySpecBashMutation('command cp .spec/shared/business/from-client/w.txt .spec/shared/business/media/photos/w.txt', 'website', null), 'information-architecture', 'command cp');
+    expectBusinessDeny(classifySpecBashMutation('env cp .spec/shared/business/from-client/w.txt .spec/shared/business/media/photos/w.txt', 'website', null), 'information-architecture', 'env cp');
+    setPhase('local-business-website', 1, 'info-gathering');
+    expectAllow(classifySpecBashMutation('time cp .spec/shared/business/from-client/w.txt .spec/shared/business/media/photos/w2.txt', 'website', null), 'time cp info allows');
+  });
+
+  test('recursive cp with non-business dests and business redirection denies without throwing', () => {
+    setPhase('local-business-website', 1, 'info-gathering');
+    ensureBusinessDir('brand');
+    expectBusinessDeny(classifySpecBashMutation('cp -r /tmp/a /tmp/b > .spec/shared/business/brand/log.txt', 'website', null), 'info-gathering', 'recursive redir');
   });
 });
 
