@@ -119,3 +119,5 @@
 - Active mechanism (2026-10-01): exact-commit receipts include deleted paths, and completeness checks compare the union of before/after paths. History: [conversion receipt deletions](history/2026-10-01-conversion-receipt-deletions.md).
 
 - HTTP Host cannot restore TLS hostname semantics after replacing the URL host with an IP | 2026-10-01 | history/2026-10-01-hostname-preserving-resolve.md
+
+- Reference-scan extension allowlists leave other text formats unchecked. 2026-10-01. History: [case and evidence](history/2026-10-01-reference-scan-extension-coverage.md).
