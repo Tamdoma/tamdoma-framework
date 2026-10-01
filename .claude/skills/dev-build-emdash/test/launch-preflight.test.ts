@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
-import { CodedError, assertEmdashPin, runLaunchPreflight } from "../scripts/launch-core";
+import { CodedError, assertEmdashPin, runLaunch, runLaunchPreflight } from "../scripts/launch-core";
 import { runEmdashPreflight } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
@@ -323,4 +323,48 @@ test("AC5 L4: sender not listed as enabled halts EMDASH_SENDER_DOMAIN_INVALID", 
   expect(halt.code).toBe("EMDASH_SENDER_DOMAIN_INVALID");
   expect(halt.message).not.toContain(SENDER_DOMAIN);
   expect(halt.message).not.toContain("u2-secret-value");
+});
+test("AC6 U4: failed runEmdashPreflight calls neither openGate nor runPrep", async () => {
+  const projectRoot = await copyFixture("fixture", os.tmpdir());
+  scratchRoots.push(path.dirname(projectRoot));
+  const registryPath = path.join(projectRoot, "inputs", "deploy-registry.json");
+  const deployConfigPath = path.join(projectRoot, "inputs", "deploy.yaml");
+  const evidenceDir = path.join(projectRoot, "evidence-short");
+  const handoffDir = path.join(projectRoot, "handoffs-short");
+  const registryJson = JSON.parse(await readFile(registryPath, "utf8")) as { accounts: Array<Record<string, unknown>> };
+  const account = registryJson.accounts[0] as Record<string, unknown>;
+  account["cf_account_id_env"] = "TEST_SHORT_CF_ID";
+  account["cf_api_token_env"] = "TEST_SHORT_CF_TOKEN";
+  const emdashBlock = account["emdash"] as Record<string, unknown>;
+  emdashBlock["email_sender_domain_env"] = "TEST_SHORT_SENDER";
+  await writeFile(registryPath, JSON.stringify(registryJson));
+  process.env["TEST_SHORT_CF_ID"] = "short-id";
+  process.env["TEST_SHORT_CF_TOKEN"] = "short-token";
+  process.env["TEST_SHORT_SENDER"] = "mail.short.invalid";
+  let openCalls = 0;
+  let prepCalls = 0;
+  const deps = {
+    runEmdashPreflight: async () => { throw new CodedError("PREFLIGHT_FAIL", "short fail"); },
+    openGate: async () => { openCalls += 1; throw new Error("unexpected open"); },
+    proveGate: async () => { throw new Error("unexpected prove"); },
+    closeGate: async () => { throw new Error("unexpected close"); },
+    runPrep: async () => { prepCalls += 1; return {}; },
+    runBringUp: async () => { throw new Error("unexpected bringup"); },
+    runSiteImport: async () => { throw new Error("unexpected import"); },
+    claimSetup: async () => { throw new Error("unexpected claim"); },
+    createCfRestClient: () => ({}) as unknown as CfRestClient,
+    fetch: globalThis.fetch,
+    sleep: async () => {},
+    commitExactFiles: async () => { throw new Error("unexpected commit"); },
+  } as unknown as Parameters<typeof runLaunch>[1];
+  let code = "";
+  try {
+    await runLaunch({ projectRoot, registryPath, deployConfigPath, evidenceDir, handoffDir, conversionReceiptPath: path.join(projectRoot, "nope.json") }, deps);
+  } catch (error: unknown) {
+    if (error instanceof CodedError) code = error.code;
+    else throw error;
+  }
+  expect(code).toBe("PREFLIGHT_FAIL");
+  expect(openCalls).toBe(0);
+  expect(prepCalls).toBe(0);
 });

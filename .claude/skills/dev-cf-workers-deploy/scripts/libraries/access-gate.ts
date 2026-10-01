@@ -181,7 +181,7 @@ export const openGate = async (
   if (existsSync(recordPath)) {
     const existing = JSON.parse(await readFile(recordPath, "utf8")) as GateRecord;
     if (existing.closed_at === null) {
-      halt("ACCESS_GATE_ALREADY_OPEN", "an open gate record already exists; run close before opening another gate", PHASE, { record_path: recordPath });
+      halt("ACCESS_GATE_ALREADY_OPEN", "an open gate record already exists; run the gate-close-recovery route before opening another gate", PHASE, { record_path: recordPath });
     }
   }
   const token = await client.createAccessServiceToken(`emdash-gate-${planIdentifier(plan)}`, SESSION_DURATION);

@@ -358,6 +358,18 @@ test("openGate halts ACCESS_GATE_ALREADY_OPEN on an unclosed record before any c
   expect(calls.appInputs).toHaveLength(0);
 });
 
+test("openGate already-open message names gate-close-recovery", async () => {
+  const calls = gateCalls();
+  const client = gateClient(calls);
+  const recordFile = await recordPath();
+  await writeFile(recordFile, JSON.stringify(openRecord(WORKER_PLAN)));
+  const error = await captureHalt(() => openGate(client, WORKER_PLAN, recordFile));
+  expect(error.code).toBe("ACCESS_GATE_ALREADY_OPEN");
+  expect(error.message).toContain("gate-close-recovery");
+  expect(calls.tokenInputs).toHaveLength(0);
+  expect(calls.appInputs).toHaveLength(0);
+});
+
 test("openGate proceeds when the existing record is closed", async () => {
   const calls = gateCalls();
   const client = gateClient(calls);

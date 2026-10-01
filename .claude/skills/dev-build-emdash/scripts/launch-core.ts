@@ -281,3 +281,487 @@ export function assertEmdashPin(projectRoot: string): { emdash: string; cloudfla
 // U4: gated launch section
 // U4 owns runLaunch, recoverGateClose, and all gate/bringup/import logic.
 // This U2 skeleton ends here; do not implement launch logic above this line.
+
+import { registerSecret } from "../../_shared/libraries/secret-env";
+import {
+  accessHeaders,
+  emdashHeadersValue,
+  workerGatePlan,
+} from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
+import type {
+  AccessCredentials,
+  GatePlan,
+  GateProof,
+  GateRecord,
+} from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
+import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import type {
+  BringUpHandoff,
+  EmdashPreflightEvidence,
+  PrepHandoff,
+  ResolvedCloudflareAccount,
+  ResolvedEmdashAccount,
+} from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
+import { resolveAccount } from "../../dev-cf-workers-deploy/scripts/libraries/env-resolver";
+import { commitExactFiles as commitExactFilesReal } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
+import type { ImportReceipt, RunSiteImportInput } from "./import";
+import type { ClaimSetupOpts, ClaimSetupResult } from "./setup-claim.playwright";
+
+export interface LaunchDeps {
+  runEmdashPreflight: (client: CfRestClient, account: ResolvedEmdashAccount, projectRoot: string) => Promise<EmdashPreflightEvidence>;
+  openGate: (client: CfRestClient, plan: GatePlan, recordPath: string) => Promise<{ record: GateRecord; credentials: AccessCredentials }>;
+  proveGate: (
+    record: GateRecord,
+    credentials: AccessCredentials,
+    deps?: { fetch?: typeof globalThis.fetch; sleep?: (milliseconds: number) => Promise<void> },
+  ) => Promise<GateProof>;
+  closeGate: (client: CfRestClient, record: GateRecord, recordPath: string) => Promise<{ app_ids_absent: string[]; token_absent: boolean; closed_at: string }>;
+  runPrep: (handoffPath: string) => Promise<unknown>;
+  runBringUp: (handoffPath: string, deps?: { accessHeaders?: Record<string, string> }) => Promise<unknown>;
+  runSiteImport: (input: RunSiteImportInput) => Promise<ImportReceipt>;
+  claimSetup: (siteUrl: string, headers: Record<string, string>, opts: ClaimSetupOpts) => Promise<ClaimSetupResult>;
+  createCfRestClient: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
+  fetch?: typeof globalThis.fetch;
+  sleep?: (milliseconds: number) => Promise<void>;
+  commitExactFiles?: (input: { project_root: string; files: string[]; message: string; dry_run: boolean }) => Promise<string>;
+}
+
+export interface RunLaunchInput {
+  projectRoot: string;
+  registryPath: string;
+  deployConfigPath: string;
+  evidenceDir: string;
+  handoffDir: string;
+  conversionReceiptPath: string;
+}
+
+export interface RunLaunchResult {
+  launchJsonPath: string;
+}
+
+export interface RecoverGateCloseInput {
+  evidenceDir: string;
+  recordPath: string;
+}
+
+export interface RecoverGateCloseDeps {
+  closeGate: LaunchDeps["closeGate"];
+  createCfRestClient: () => CfRestClient | Promise<CfRestClient>;
+  fetch?: typeof globalThis.fetch;
+}
+
+export interface RecoverGateCloseResult {
+  closed: boolean;
+}
+
+export interface LaunchJson {
+  version: 1;
+  preflight?: { at: string };
+  gate?: { recordPath: string; openedAt: string };
+  prep?: { handoffPath: string; at: string };
+  bringup?: { commit: string; workerTag: string; at: string };
+  claim?: { adminId: string; claimedAt: string; skipped: boolean };
+  import?: { verification: string; receiptDigestValid: boolean; packageDigest: string; at: string };
+  gateClose?: { closedAt: string };
+}
+
+const LAUNCH_JSON_NAME = "launch.json";
+const POST_CLOSE_WAIT_MS = 20_000;
+const PREP_HANDOFF_NAME = "prep-handoff.json";
+const BRING_UP_HANDOFF_NAME = "bring-up-handoff.json";
+const CLIENT_ENV_NAME = ".emdash-client.env";
+const CLAIM_ADMIN_NAME = "Agency Admin";
+const COMMIT_MESSAGE = "emdash-launch: converted site";
+
+const workerTagForLaunch = (scripts: Array<{ id: string; tag: string }>, workerName: string): string => {
+  const found = scripts.find((entry) => entry.id === workerName);
+  if (found === undefined) {
+    throw new CodedError("LAUNCH_WORKER_NOT_FOUND", "worker " + JSON.stringify(workerName) + " not found in listWorkerScripts");
+  }
+  return found.tag;
+};
+
+const readEnvFileValue = (envPath: string, key: string): string | null => {
+  if (!existsSync(envPath)) return null;
+  const content: string = readFileSync(envPath, "utf8");
+  for (const line of content.split("\n")) {
+    const trimmed: string = line.trim();
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    let rest: string = trimmed;
+    if (rest.startsWith("export ")) rest = rest.slice("export ".length).trimStart();
+    const eq: number = rest.indexOf("=");
+    if (eq <= 0) continue;
+    const found: string = rest.slice(0, eq).trim();
+    if (found !== key) continue;
+    let value: string = rest.slice(eq + 1).trim();
+    if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
+      value = value.slice(1, -1);
+    }
+    return value;
+  }
+  return null;
+};
+
+const readLaunchJson = async (launchJsonPath: string): Promise<LaunchJson> => {
+  if (!existsSync(launchJsonPath)) return { version: 1 };
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(await readFile(launchJsonPath, "utf8")) as unknown;
+  } catch {
+    return { version: 1 };
+  }
+  if (!isRecord(parsed) || parsed["version"] !== 1) return { version: 1 };
+  return { version: 1, ...(parsed as Omit<LaunchJson, "version">) } as LaunchJson;
+};
+
+const writeLaunchJson = async (launchJsonPath: string, data: LaunchJson): Promise<void> => {
+  await mkdir(path.dirname(launchJsonPath), { recursive: true });
+  await writeFile(launchJsonPath, JSON.stringify(data, null, 2) + "\n");
+};
+
+const envelopeData = (json: unknown): Record<string, unknown> | null => {
+  if (!isRecord(json) || json["success"] !== true || !isRecord(json["data"])) return null;
+  return json["data"] as Record<string, unknown>;
+};
+
+const parseJsonBody = (text: string): unknown => {
+  if (text === "") return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+};
+
+export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promise<RunLaunchResult> {
+  const projectRoot: string = path.resolve(input.projectRoot);
+  const registryPath: string = path.resolve(input.registryPath);
+  const deployConfigPath: string = path.resolve(input.deployConfigPath);
+  const evidenceDir: string = path.resolve(input.evidenceDir);
+  const handoffDir: string = path.resolve(input.handoffDir);
+  const conversionReceiptPath: string = path.resolve(input.conversionReceiptPath);
+  const fetchImpl: typeof globalThis.fetch = deps.fetch ?? globalThis.fetch;
+  const sleepImpl: (milliseconds: number) => Promise<void> = deps.sleep ?? Bun.sleep;
+  const commitExactFilesImpl: NonNullable<LaunchDeps["commitExactFiles"]> = deps.commitExactFiles ?? commitExactFilesReal;
+  await mkdir(evidenceDir, { recursive: true });
+  await mkdir(handoffDir, { recursive: true });
+  const launchJsonPath: string = path.join(evidenceDir, LAUNCH_JSON_NAME);
+  const registry = validateRegistry(parseYamlFile(await readFile(registryPath, "utf8"), registryPath));
+  const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
+  const resolvedAccount: ResolvedCloudflareAccount = resolveAccount(registry, config);
+  const emdashAccount: ResolvedEmdashAccount = resolveEmdashAccount(registry, config);
+  const client: CfRestClient = deps.createCfRestClient(resolvedAccount, false);
+  await deps.runEmdashPreflight(client, emdashAccount, projectRoot);
+  assertEmdashPin(projectRoot);
+  const preflightJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  preflightJson.preflight = { at: new Date().toISOString() };
+  await writeLaunchJson(launchJsonPath, preflightJson);
+  const workerTag: string = workerTagForLaunch(await client.listWorkerScripts(), config.worker.name);
+  const accountEntry = registry.accounts.find((entry) => entry.label === config.account_label);
+  const adminEnvName: unknown = accountEntry?.emdash?.admin_email_env;
+  if (typeof adminEnvName !== "string" || adminEnvName === "") {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "gate:admin-email registry account " + JSON.stringify(config.account_label) + " has no emdash.admin_email_env");
+  }
+  const adminSecret = readSecret(adminEnvName);
+  if (!adminSecret.ok) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "gate:admin-email env var " + adminEnvName + " is not set");
+  }
+  const adminEmail: string = adminSecret.value;
+  const baseUrl: string = config.worker.workers_dev_url;
+  let base: string = baseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  const recordPath: string = path.join(path.dirname(deployConfigPath), "access-gate.json");
+  const plan: GatePlan = workerGatePlan(workerTag, adminEmail, baseUrl);
+  const opened = await deps.openGate(client, plan, recordPath);
+  const record: GateRecord = opened.record;
+  const credentials: AccessCredentials = opened.credentials;
+  registerSecret(credentials.clientId);
+  registerSecret(credentials.clientSecret);
+  const proof: GateProof = await deps.proveGate(record, credentials, { fetch: fetchImpl, sleep: sleepImpl });
+  if (record.plan.kind !== "worker") {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "prove:worker-destination expected worker gate plan");
+  }
+  const expectedProbes: Array<{ method: string; path: string }> = [
+    { method: "GET", path: "/" },
+    { method: "GET", path: "/_emdash/admin/setup" },
+    { method: "POST", path: "/_emdash/api/setup/admin" },
+  ];
+  for (const expected of expectedProbes) {
+    const found = proof.checks.find((check) => {
+      let pathname: string = "";
+      try {
+        pathname = new URL(check.url).pathname;
+      } catch {
+        pathname = "";
+      }
+      const hostOk: boolean = check.location_host !== null && check.location_host.endsWith(".cloudflareaccess.com");
+      return check.method === expected.method && check.authed === false && check.verdict === "gated" && check.status === 302 && hostOk && pathname === expected.path;
+    });
+    if (found === undefined) {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "prove:anonymous-302 missing " + expected.method + " " + expected.path);
+    }
+  }
+  if (record.app_ids.length === 0) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "prove:policies gate record has no app ids");
+  }
+  for (const appId of record.app_ids) {
+    const app = await client.getAccessApp(appId);
+    const destOk: boolean = app.destinations.some((dest) => dest.type === "worker" && (dest as { worker_id?: string }).worker_id === workerTag);
+    if (!destOk) {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "prove:worker-destination app " + appId + " lacks worker destination");
+    }
+    const policies: unknown = app.policies;
+    const hasAllow: boolean = Array.isArray(policies) && (policies as Array<unknown>).some((entry) => {
+      if (!isRecord(entry) || entry["decision"] !== "allow" || !Array.isArray(entry["include"])) return false;
+      const includes = entry["include"] as Array<unknown>;
+      return includes.some((inc) => isRecord(inc) && isRecord(inc["email"]) && (inc["email"] as Record<string, unknown>)["email"] === adminEmail);
+    });
+    const hasToken: boolean = Array.isArray(policies) && (policies as Array<unknown>).some((entry) => {
+      if (!isRecord(entry) || entry["decision"] !== "non_identity" || !Array.isArray(entry["include"])) return false;
+      const includes = entry["include"] as Array<unknown>;
+      return includes.some((inc) => isRecord(inc) && isRecord(inc["service_token"]) && (inc["service_token"] as Record<string, unknown>)["token_id"] === record.token_id);
+    });
+    if (!hasAllow || !hasToken) {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "prove:policies app " + appId + " lacks both policies");
+    }
+  }
+  const gateJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  gateJson.gate = { recordPath, openedAt: record.created_at };
+  await writeLaunchJson(launchJsonPath, gateJson);
+  const prepHandoffPath: string = path.join(handoffDir, PREP_HANDOFF_NAME);
+  const prepLogPath: string = path.join(evidenceDir, "prep.log");
+  const prepHandoff: PrepHandoff = {
+    $schema: "handoff-v1",
+    objective: "emdash launch prep",
+    inputs: {
+      deploy_action: "prep",
+      project_root: projectRoot,
+      project_config_path: deployConfigPath,
+      workspace: "emdash-launch",
+      account_label: config.account_label,
+      repo_owner: config.repo.owner,
+      repo_name: config.repo.name,
+      repo_id: config.repo.id,
+      worker_name: config.worker.name,
+      production_branch: config.worker.production_branch,
+      compatibility_date: config.worker.compatibility_date,
+      build_command: config.worker.build_command,
+      output_dir: config.worker.output_dir,
+      repo_subdirectory: config.worker.repo_subdirectory,
+      workers_dev_url: config.worker.workers_dev_url,
+      zone_id: config.worker.zone_id,
+      custom_domains: config.worker.custom_domains,
+      canonical_host: config.worker.canonical_host,
+      runtime: "emdash",
+      emdash_placement: { mode: "smart" },
+      emdash_alert_inbox: adminEmail,
+      ...(config.worker.liveness_routes === undefined ? {} : { liveness_routes: config.worker.liveness_routes }),
+      ...(config.worker.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: config.worker.build_poll_budget_seconds }),
+    },
+    outputs: { log_path: prepLogPath },
+  };
+  await writeFile(prepHandoffPath, JSON.stringify(prepHandoff, null, 2) + String.fromCharCode(10));
+  await deps.runPrep(prepHandoffPath);
+  const prepJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  prepJson.prep = { handoffPath: prepHandoffPath, at: new Date().toISOString() };
+  await writeLaunchJson(launchJsonPath, prepJson);
+  const conversionRaw: string = await readFile(conversionReceiptPath, "utf8");
+  let conversionParsed: unknown = null;
+  try {
+    conversionParsed = JSON.parse(conversionRaw) as unknown;
+  } catch {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt is not valid JSON");
+  }
+  if (!isRecord(conversionParsed) || !Array.isArray(conversionParsed["written_paths"]) || (conversionParsed["written_paths"] as Array<unknown>).length === 0) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt has no written_paths");
+  }
+  const writtenPaths: string[] = (conversionParsed["written_paths"] as Array<unknown>).filter((entry): entry is string => typeof entry === "string" && entry !== "");
+  if (writtenPaths.length === 0) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt written_paths are empty");
+  }
+  const packageRel: unknown = conversionParsed["packagePath"];
+  if (typeof packageRel !== "string" || packageRel === "") {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt has no packagePath");
+  }
+  const packagePath: string = path.isAbsolute(packageRel) ? packageRel : path.resolve(projectRoot, packageRel);
+  const commit: string = await commitExactFilesImpl({ project_root: projectRoot, files: writtenPaths, message: COMMIT_MESSAGE, dry_run: false });
+  const bringUpHandoffPath: string = path.join(handoffDir, BRING_UP_HANDOFF_NAME);
+  const bringUpLogPath: string = path.join(evidenceDir, "bring-up.log");
+  const bringUpHandoff: BringUpHandoff = {
+    $schema: "handoff-v1",
+    objective: "emdash launch bring-up",
+    inputs: {
+      deploy_action: "bring_up",
+      project_root: projectRoot,
+      project_config_path: deployConfigPath,
+      registry_path: registryPath,
+    },
+    outputs: { log_path: bringUpLogPath },
+  };
+  await writeFile(bringUpHandoffPath, JSON.stringify(bringUpHandoff, null, 2) + String.fromCharCode(10));
+  const bringUpHeaders: Record<string, string> = accessHeaders(credentials);
+  await deps.runBringUp(bringUpHandoffPath, { accessHeaders: bringUpHeaders });
+  const bringupJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  bringupJson.bringup = { commit, workerTag, at: new Date().toISOString() };
+  await writeLaunchJson(launchJsonPath, bringupJson);
+  const siteUrl: string = config.worker.workers_dev_url;
+  const clientEnvPath: string = path.join(projectRoot, CLIENT_ENV_NAME);
+  let claimToken: string | null = null;
+  let claimAdminId: string | null = null;
+  let claimSkipped: boolean = false;
+  const existingClaimJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  if (existingClaimJson.claim !== undefined) {
+    const savedToken: string | null = readEnvFileValue(clientEnvPath, "EMDASH_TOKEN");
+    if (savedToken !== null && savedToken !== "") {
+      const gateHeaders: Record<string, string> = accessHeaders(credentials);
+      let skipOk: boolean = false;
+      let skipId: string = existingClaimJson.claim.adminId;
+      try {
+        const meRes = await fetchImpl(base + "/_emdash/api/auth/me", { headers: { Authorization: "Bearer " + savedToken, ...gateHeaders }, redirect: "manual" });
+        const meText: string = await meRes.text();
+        const meData: Record<string, unknown> | null = envelopeData(parseJsonBody(meText));
+        if (meRes.status === 200 && meData !== null && meData["role"] === 50) {
+          skipOk = true;
+          if (typeof meData["id"] === "string" && (meData["id"] as string) !== "") skipId = meData["id"] as string;
+        }
+      } catch {
+        skipOk = false;
+      }
+      if (skipOk) {
+        claimToken = savedToken;
+        claimAdminId = skipId;
+        claimSkipped = true;
+        registerSecret(claimToken);
+      }
+    }
+  }
+  if (!claimSkipped || claimToken === null || claimAdminId === null) {
+    const preHeaders: Record<string, string> = accessHeaders(credentials);
+    const statusRes = await fetchImpl(base + "/_emdash/api/setup/status", { headers: preHeaders, redirect: "manual" });
+    const statusData: Record<string, unknown> | null = envelopeData(parseJsonBody(await statusRes.text()));
+    if (statusRes.status !== 200 || statusData === null || statusData["step"] !== "start") {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "claim:setup-status expected step start");
+    }
+    const claimHeaders: Record<string, string> = accessHeaders(credentials);
+    const claimed: ClaimSetupResult = await deps.claimSetup(siteUrl, claimHeaders, { clientEnvPath, adminEmail, adminName: CLAIM_ADMIN_NAME, evidenceDir });
+    claimToken = claimed.token;
+    claimAdminId = claimed.adminId;
+    claimSkipped = false;
+    registerSecret(claimToken);
+    const postHeaders: Record<string, string> = { Authorization: "Bearer " + claimToken, ...accessHeaders(credentials) };
+    const meRes2 = await fetchImpl(base + "/_emdash/api/auth/me", { headers: postHeaders, redirect: "manual" });
+    const meData2: Record<string, unknown> | null = envelopeData(parseJsonBody(await meRes2.text()));
+    if (meRes2.status !== 200 || meData2 === null || meData2["role"] !== 50) {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "claim:verify-auth-me expected role 50");
+    }
+    const tokensRes = await fetchImpl(base + "/_emdash/api/admin/api-tokens", { headers: postHeaders, redirect: "manual" });
+    const tokensData: Record<string, unknown> | null = envelopeData(parseJsonBody(await tokensRes.text()));
+    const tokenItems: unknown = tokensData === null ? null : (tokensData["items"] ?? tokensData["tokens"] ?? tokensData["apiTokens"]);
+    const hasAdminScope: boolean = Array.isArray(tokenItems) && (tokenItems as Array<unknown>).some((entry) => {
+      if (!isRecord(entry) || !Array.isArray(entry["scopes"])) return false;
+      const scopes = entry["scopes"] as Array<unknown>;
+      return scopes.length === 1 && scopes[0] === "admin";
+    });
+    if (tokensRes.status !== 200 || !hasAdminScope) {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "claim:token-scopes expected exactly [admin]");
+    }
+  }
+  const finalToken: string = claimToken as string;
+  const finalAdminId: string = claimAdminId as string;
+  const claimJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  claimJson.claim = { adminId: finalAdminId, claimedAt: new Date().toISOString(), skipped: claimSkipped };
+  await writeLaunchJson(launchJsonPath, claimJson);
+  const importHeaders: Record<string, string> = { Authorization: "Bearer " + finalToken, ...accessHeaders(credentials) };
+  const usersRes = await fetchImpl(base + "/_emdash/api/admin/users?limit=100", { headers: importHeaders, redirect: "manual" });
+  const usersData: Record<string, unknown> | null = envelopeData(parseJsonBody(await usersRes.text()));
+  const userItems: unknown = usersData === null ? null : usersData["items"];
+  const role50Count: number = Array.isArray(userItems) ? (userItems as Array<unknown>).filter((entry) => isRecord(entry) && entry["role"] === 50).length : -1;
+  if (usersRes.status !== 200 || role50Count !== 1) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "import:users expected exactly one role-50 user");
+  }
+  const seedPath: string = path.join(projectRoot, ".emdash", "seed.json");
+  let seedSlugs: string[] = [];
+  try {
+    const seedRaw: string = await readFile(seedPath, "utf8");
+    const seedParsed: unknown = JSON.parse(seedRaw) as unknown;
+    if (isRecord(seedParsed) && Array.isArray(seedParsed["collections"])) {
+      const cols = seedParsed["collections"] as Array<unknown>;
+      for (const col of cols) {
+        if (isRecord(col) && typeof col["slug"] === "string" && (col["slug"] as string) !== "") seedSlugs.push(col["slug"] as string);
+      }
+    }
+  } catch {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "import:seed seed.json unreadable");
+  }
+  if (seedSlugs.length === 0) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "import:seed seed.json has no collections");
+  }
+  const manifestRes = await fetchImpl(base + "/_emdash/api/manifest", { headers: importHeaders, redirect: "manual" });
+  const manifestData: Record<string, unknown> | null = envelopeData(parseJsonBody(await manifestRes.text()));
+  const manifestCols: unknown = manifestData === null ? null : manifestData["collections"];
+  if (manifestRes.status !== 200 || !isRecord(manifestCols)) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "import:manifest manifest has no collections");
+  }
+  for (const slug of seedSlugs) {
+    if (!Object.hasOwn(manifestCols as Record<string, unknown>, slug)) {
+      throw new CodedError("LAUNCH_GUARD_FAILED", "import:manifest manifest lacks collection " + JSON.stringify(slug));
+    }
+  }
+  const emdashHeaders: string = emdashHeadersValue(credentials);
+  const siteImportInput: RunSiteImportInput = { projectRoot, siteUrl, packagePath, token: finalToken, emdashHeaders };
+  const importReceipt: ImportReceipt = await deps.runSiteImport(siteImportInput);
+  if (importReceipt.verification !== "verified" || importReceipt.receiptDigestValid !== true) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "import:receipt expected verified receipt");
+  }
+  const importJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  importJson.import = { verification: importReceipt.verification, receiptDigestValid: importReceipt.receiptDigestValid, packageDigest: importReceipt.packageDigest, at: new Date().toISOString() };
+  await writeLaunchJson(launchJsonPath, importJson);
+  const closeCheck: LaunchJson = await readLaunchJson(launchJsonPath);
+  if (closeCheck.import === undefined || closeCheck.import.verification !== "verified" || closeCheck.import.receiptDigestValid !== true) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "close:receipt close requires verified receipt");
+  }
+  const closure = await deps.closeGate(client, record, recordPath);
+  await sleepImpl(POST_CLOSE_WAIT_MS);
+  const setupPostRes = await fetchImpl(base + "/_emdash/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", redirect: "manual" });
+  const setupPostText: string = await setupPostRes.text();
+  if (setupPostRes.status !== 400 || !setupPostText.includes("SETUP_COMPLETE")) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "post-close:setup-complete expected 400 SETUP_COMPLETE");
+  }
+  const adminRes = await fetchImpl(base + "/_emdash/admin", { redirect: "manual" });
+  await adminRes.body?.cancel().catch(() => undefined);
+  const loginLocation: string | null = adminRes.headers.get("location");
+  if (adminRes.status !== 302 || loginLocation === null || !loginLocation.includes("/_emdash/admin/login")) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "post-close:login-redirect expected 302 to login");
+  }
+  const closeJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  closeJson.gateClose = { closedAt: closure.closed_at };
+  await writeLaunchJson(launchJsonPath, closeJson);
+  return { launchJsonPath };
+}
+
+export async function recoverGateClose(input: RecoverGateCloseInput, deps: RecoverGateCloseDeps): Promise<RecoverGateCloseResult> {
+  const evidenceDir: string = path.resolve(input.evidenceDir);
+  const recordPath: string = path.resolve(input.recordPath);
+  const launchJsonPath: string = path.join(evidenceDir, LAUNCH_JSON_NAME);
+  const launchData: LaunchJson = await readLaunchJson(launchJsonPath);
+  if (!existsSync(recordPath)) return { closed: false };
+  let record: GateRecord;
+  try {
+    const raw: string = await readFile(recordPath, "utf8");
+    record = JSON.parse(raw) as GateRecord;
+  } catch {
+    return { closed: false };
+  }
+  if (typeof record.closed_at === "string" && record.closed_at !== "") return { closed: false };
+  const hasBringup: boolean = launchData.bringup !== undefined;
+  const hasClaim: boolean = launchData.claim !== undefined;
+  const hasVerifiedImport: boolean = launchData.import !== undefined && launchData.import.verification === "verified";
+  const safe: boolean = !hasBringup || hasClaim || hasVerifiedImport;
+  if (!safe) {
+    throw new CodedError("LAUNCH_RECOVERY_UNSAFE", "bringup exists without claim; closing would expose unclaimed setup");
+  }
+  const client: CfRestClient = await deps.createCfRestClient();
+  await deps.closeGate(client, record, recordPath);
+  return { closed: true };
+}
