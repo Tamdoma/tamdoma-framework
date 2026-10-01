@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-01",
+  "deployed_emdash": "1.0.1",
+  "worker": "https://emdash-launch-r10.withered-silence-050f.workers.dev",
+  "capture": "read-only capture from live r10 worker (no mutations)",
+  "output": {
+    "workers_paid": true,
+    "images_paid": true,
+    "sender_domain": "sendemail.tamdoma.ai",
+    "secret_envs": [
+      "EMDASH_OAUTH_GITHUB_CLIENT_ID",
+      "EMDASH_OAUTH_GITHUB_CLIENT_SECRET"
+    ],
+    "wrangler_version": "4.143.1",
+    "d1_count": 7
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "date": "2026-10-01",
+  "deployed_emdash": "1.0.1",
+  "worker": "https://emdash-launch-r10.withered-silence-050f.workers.dev",
+  "capture": "read-only capture from live r10 worker (no mutations)",
+  "responses": [
+    {
+      "path": "/",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "8a842a7a6d4484f21043626a8122a69e9eb0418629a13d1a92c178906ac9b77a",
+      "bytes": 6413
+    },
+    {
+      "path": "/locations/north-town",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "4a7d027d0295814855cfe7a2f70c9f0d99e1007ff7eaac746ea3f697438e458d",
+      "bytes": 6346
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "application/xml",
+      "location": null,
+      "sha256": "f5361ae393b83478ab5e00e23ff7d92cfb94d22119e69240f629e2f1d2518806",
+      "bytes": 299
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "cache_control": "public, max-age=86400",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/plain; charset=utf-8",
+      "location": null,
+      "sha256": "2dc04301d2b4625dbfbe93ab8f7dc1eb8a8708b958e90c7b70190c631a3952c3",
+      "bytes": 158
+    },
+    {
+      "path": "/404",
+      "status": 404,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "212f061904330cf4b6c8e3f0114ec98c77bd17a49e846410109346f2a581a968",
+      "bytes": 5618
+    },
+    {
+      "path": "/__emdash-unknown-404-probe",
+      "status": 404,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/plain;charset=UTF-8",
+      "location": null,
+      "sha256": "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5",
+      "bytes": 9
+    },
+    {
+      "path": "/sitemap-pages.xml",
+      "status": 404,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/plain;charset=UTF-8",
+      "location": null,
+      "sha256": "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5",
+      "bytes": 9
+    },
+    {
+      "path": "/sitemap-locations.xml",
+      "status": 404,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/plain;charset=UTF-8",
+      "location": null,
+      "sha256": "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5",
+      "bytes": 9
+    },
+    {
+      "path": "/sitemap-site.xml",
+      "status": 404,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/plain;charset=UTF-8",
+      "location": null,
+      "sha256": "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5",
+      "bytes": 9
+    },
+    {
+      "path": "/old-home",
+      "status": 301,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "",
+      "location": "/",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

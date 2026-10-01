@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-01",
+  "deployed_emdash": "1.0.1",
+  "capture": "r10 emdash bringup evidence, invocation bodies trimmed to lengths (argvs intact)",
+  "output": {
+    "_schema_version": "2.0.0",
+    "_deploy_run_id": "bring-up-1790869736919-1741653",
+    "deploy_action": "bring_up",
+    "dry_run": false,
+    "_wrangler_version": "4.143.1",
+    "account_label": "tamdoma-live",
+    "cf_account_id": "09568a6a845f2c11de5c8160ac5d83b8",
+    "worker_name": "emdash-launch-r10",
+    "worker_tag": "eb30f739f2c549b5b3b89b4c43ecfaec",
+    "repo_connection_uuid": "4253bd53-64a2-4d5e-b219-86914beccbaa",
+    "production_trigger_uuid": "b8997da7-8982-40ad-8e2e-78d89e67e05a",
+    "first_build_uuid": "4a7f6dc0-bc17-40a7-9f53-9f00f16abda4",
+    "first_build_status": "success",
+    "emdash_resources": {
+      "d1_database_id": "9c8b5d26-3c9e-48a9-9cf4-2d27ffdeec15",
+      "session_kv_id": "f1c5482ec6a044c08aee921405102941"
+    },
+    "emdash_secret_names": [
+      "EMDASH_OAUTH_GITHUB_CLIENT_ID",
+      "EMDASH_OAUTH_GITHUB_CLIENT_SECRET"
+    ],
+    "emdash_bun_version": "1.4.2",
+    "preview_trigger_removed": true,
+    "first_response_seconds": 50.957897226,
+    "emdash_entry_proof": {
+      "config_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.temp/emdash-r10/proj/dist/server/wrangler.json",
+      "main": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.temp/emdash-r10/proj/dist/server/entry.mjs",
+      "bindings": [
+        "DB",
+        "MEDIA",
+        "SESSION",
+        "IMAGES",
+        "EMAIL"
+      ]
+    },
+    "emdash_preflight": {
+      "workers_paid": true,
+      "images_paid": true,
+      "sender_domain": "sendemail.tamdoma.ai",
+      "secret_envs": [
+        "EMDASH_OAUTH_GITHUB_CLIENT_ID",
+        "EMDASH_OAUTH_GITHUB_CLIENT_SECRET"
+      ],
+      "wrangler_version": "4.143.1",
+      "d1_count": 6,
+      "trigger_count": 1
+    },
+    "workers_dev_url": "https://emdash-launch-r10.withered-silence-050f.workers.dev",
+    "liveness_check": {
+      "skipped": false,
+      "attempts": 1,
+      "status_code": 200,
+      "url": "https://emdash-launch-r10.withered-silence-050f.workers.dev/_emdash/admin/setup",
+      "title": "ok",
+      "duration_seconds": 50.957897226,
+      "routes": [
+        {
+          "path": "/_emdash/admin/setup",
+          "status_code": 200,
+          "attempts": 1,
+          "duration_seconds": 50.957897226
+        }
+      ]
+    },
+    "sitemap_verification": {
+      "skipped": true,
+      "reason": "emdash_profile"
+    },
+    "wrangler_invocations": [
+      {
+        "args": [
+          "d1",
+          "create",
+          "emdash-launch-r10-emdash"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 600,
+        "stderr_chars": 0,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 1.4205386419999995
+      },
+      {
+        "args": [
+          "kv",
+          "namespace",
+          "create",
+          "emdash-launch-r10-emdash-session"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 554,
+        "stderr_chars": 0,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 1.4638169080000007
+      },
+      {
+        "args": [
+          "r2",
+          "bucket",
+          "create",
+          "emdash-launch-r10-emdash-media"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 588,
+        "stderr_chars": 0,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 1.6628389669999961
+      },
+      {
+        "args": [
+          "deploy",
+          "--dry-run",
+          "--outdir",
+          "/tmp/emdash-dry-run-jRniky"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 97036,
+        "stderr_chars": 163,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 0.9441218829999998
+      },
+      {
+        "args": [
+          "deploy"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 99660,
+        "stderr_chars": 163,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 58.467700328
+      },
+      {
+        "args": [
+          "secret",
+          "put",
+          "EMDASH_OAUTH_GITHUB_CLIENT_ID"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 212,
+        "stderr_chars": 0,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 1.8829864589999925
+      },
+      {
+        "args": [
+          "secret",
+          "put",
+          "EMDASH_OAUTH_GITHUB_CLIENT_SECRET"
+        ],
+        "exit_code": 0,
+        "stdout_chars": 216,
+        "stderr_chars": 0,
+        "env_vars_used": [
+          "PATH",
+          "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_ACCOUNT_ID"
+        ],
+        "duration_seconds": 1.9514079019999917
+      }
+    ],
+    "iso_timestamp": "2026-10-01T15:52:36.935Z"
+  }
+}
