@@ -21,7 +21,8 @@ import { expect, test } from 'bun:test';
 import { readExtensionRegistry } from '../infrastructure/extension-registry';
 import { draft } from '../infrastructure/handoff-resolver';
 import { repoRoot } from '../infrastructure/paths';
-import type { ResolverReport } from '../types/contracts';
+import { getSkillInputs } from '../infrastructure/skill-registry';
+import type { HandoffObject, ResolverReport } from '../types/contracts';
 
 const REPO_ROOT: string = repoRoot();
 const DISCOVERY_PATH: string = path.join(REPO_ROOT, '.claude', 'skills', '_shared', 'business-data-discovery.md');
@@ -94,6 +95,73 @@ function draftStrategy(
     phaseInputs: { [key]: template },
     blueprintPhases: [],
     userOverlay: {
+      outputs: {
+        log_path: '.spec/test/logs/strategy-relocation.md',
+        deliverable_dir: '.spec/test/deliverables/'
+      }
+    },
+    fileExists: () => true,
+    loadInvariants: () => []
+  });
+}
+
+function loadInformationArchitectureTemplate(): string {
+  const registry = readExtensionRegistry(REPO_ROOT);
+  const ext = registry.extensions.find((entry) => entry.id === 'journey-strategy-buildout');
+  if (!ext) {
+    throw new Error('missing journey-strategy-buildout extension in registry');
+  }
+  const contribution = ext.manifest.contributions.find((entry) => entry.target_phase === 'information-architecture');
+  const value: unknown = contribution?.inputs?.['strategy_path'];
+  if (typeof value !== 'string') {
+    throw new Error('information-architecture strategy template is missing');
+  }
+  return value;
+}
+
+function draftDistillWithExistingAndOverlay(producerTemplate: string, explicitClientSlug: string | undefined): ResolverReport {
+  const manifest = getSkillInputs('test-audit-journey-strategy');
+  if (!manifest) {
+    throw new Error('missing test-audit-journey-strategy manifest');
+  }
+  const existingHandoff: HandoffObject = {
+    id: 'test-existing-distill',
+    inputs: { scope: 'distill', client_slug: 'acme' },
+    outputs: {
+      log_path: '.spec/test/logs/strategy-relocation.md',
+      deliverable_dir: '.spec/test/deliverables/'
+    }
+  };
+  return draft({
+    skillName: 'test-audit-journey-strategy',
+    mode: 'direct',
+    workspace: 'website',
+    scope: 'distill',
+    ...(explicitClientSlug === undefined ? {} : { clientSlug: explicitClientSlug }),
+    manifest,
+    dependencyRegistry: { input_producers: {} },
+    phaseInputs: { strategy_output_path: producerTemplate },
+    blueprintPhases: [],
+    existingHandoff,
+    userOverlay: {
+      inputs: { client_slug: 'globex-corp' }
+    },
+    fileExists: () => true,
+    loadInvariants: () => []
+  });
+}
+
+function draftConcreteOverlayOverTemplate(template: string, concrete: string): ResolverReport {
+  return draft({
+    skillName: 'test-audit-journey-strategy',
+    mode: 'direct',
+    workspace: 'website',
+    manifest: { required: [{ key: 'strategy_path', type: 'path', description: 'strategy relocation probe' }] },
+    dependencyRegistry: { input_producers: {} },
+    phaseInputs: { strategy_path: template },
+    blueprintPhases: [],
+    userOverlay: {
+      inputs: { strategy_path: concrete },
       outputs: {
         log_path: '.spec/test/logs/strategy-relocation.md',
         deliverable_dir: '.spec/test/deliverables/'
@@ -243,4 +311,36 @@ test('repo scan finds no legacy strategy hits outside fixtures and self', () => 
   }
   walk(CLAUDE_DIR);
   expect(hits).toEqual([]);
+});
+
+test('existing handoff client wins over overlay for strategy binding (F1)', () => {
+  const { producer } = loadStrategyTemplates();
+  const report: ResolverReport = draftDistillWithExistingAndOverlay(producer, undefined);
+  expect(report.status).toBe('RESOLVED');
+  const expected: string = expectedDistilled('website', 'acme');
+  expect(report.draft_handoff.inputs?.['client_slug']).toBe('acme');
+  expect(report.draft_handoff.inputs?.['strategy_output_path']).toBe(expected);
+  const clientField = report.resolved_fields.find((field) => field.key === 'client_slug');
+  expect(clientField?.value).toBe('acme');
+  expect(clientField?.source).toBe('existing_handoff');
+  let threw = false;
+  try {
+    draftDistillWithExistingAndOverlay(producer, 'globex-corp');
+  } catch (error) {
+    threw = true;
+    expect((error as Error).message.includes('STRATEGY_BINDING_CONFLICT')).toBe(true);
+  }
+  expect(threw).toBe(true);
+});
+
+test('concrete overlay overrides contribution template without client (F2)', () => {
+  const template: string = loadInformationArchitectureTemplate();
+  expect(template.includes('[workspace]')).toBe(true);
+  expect(template.includes('[client_slug]')).toBe(true);
+  const concrete: string = expectedDistilled('website', 'acme');
+  const report: ResolverReport = draftConcreteOverlayOverTemplate(template, concrete);
+  expect(report.status).toBe('RESOLVED');
+  const value: unknown = report.draft_handoff.inputs?.['strategy_path'];
+  expect(value).toBe(concrete);
+  expectConcrete(value, 'concrete overlay F2');
 });

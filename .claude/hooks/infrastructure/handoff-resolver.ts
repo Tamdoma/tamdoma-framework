@@ -276,16 +276,15 @@ function strategyClientCandidate(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
-function resolveStrategyClientSlug(
-  input: ResolverInput,
-  blueprintBindings: Record<string, string>,
-  phaseInputs: Record<string, unknown>
-): string | undefined {
-  return strategyClientCandidate(input.clientSlug)
-    ?? strategyClientCandidate(input.userOverlay?.inputs?.['client_slug'])
-    ?? strategyClientCandidate(input.existingHandoff?.inputs?.['client_slug'])
-    ?? strategyClientCandidate(blueprintBindings['client_slug'])
-    ?? strategyClientCandidate(phaseInputs['client_slug']);
+function resolveEffectiveStrategyClientSlug(context: DraftResolutionContext): string | undefined {
+  const handoffClient = strategyClientCandidate(context.draftHandoff.inputs?.['client_slug']);
+  const blueprintClient = strategyClientCandidate(context.blueprintBindings['client_slug']);
+  const explicitClient = strategyClientCandidate(context.input.clientSlug);
+  const handoffDerived = handoffClient ?? blueprintClient;
+  if (explicitClient !== undefined && handoffDerived !== undefined && explicitClient !== handoffDerived) {
+    throw new Error(`STRATEGY_BINDING_CONFLICT: explicit clientSlug ${JSON.stringify(explicitClient)} does not match handoff client ${JSON.stringify(handoffDerived)}`);
+  }
+  return handoffDerived ?? explicitClient;
 }
 
 function interpolateStrategyPathValue(
@@ -309,16 +308,19 @@ function interpolateStrategyPathValue(
   return interpolated;
 }
 
-function applyStrategyPathBinding(
-  context: DraftResolutionContext,
-  phaseInputs: Record<string, unknown>,
-  onlyPhaseInputs: boolean
-): void {
-  const clientSlug = resolveStrategyClientSlug(context.input, context.blueprintBindings, phaseInputs);
+function applyStrategyPathBinding(context: DraftResolutionContext): void {
+  let hasStrategyKey = false;
   for (const key of STRATEGY_PATH_KEYS) {
-    if (onlyPhaseInputs && !context.phaseInputKeys.has(key)) {
-      continue;
+    if (typeof context.draftHandoff.inputs?.[key] === 'string') {
+      hasStrategyKey = true;
+      break;
     }
+  }
+  if (!hasStrategyKey) {
+    return;
+  }
+  const clientSlug = resolveEffectiveStrategyClientSlug(context);
+  for (const key of STRATEGY_PATH_KEYS) {
     const raw = context.draftHandoff.inputs?.[key];
     if (typeof raw !== 'string') {
       continue;
@@ -988,8 +990,6 @@ export function draft(input: ResolverInput): ResolverReport {
   const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
   applyOperatorInvariantRefs(projectInput, draftHandoff, blueprintContext);
   const context = createDraftContext(projectInput, draftHandoff, blueprintContext);
-  const strategyPhaseInputs = effectivePhaseInputs(projectInput, blueprintContext);
-  applyStrategyPathBinding(context, strategyPhaseInputs, true);
   const manifest = projectInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
@@ -1009,7 +1009,7 @@ export function draft(input: ResolverInput): ResolverReport {
   resolveRequiredEntries(requiredEntries, context);
 
   applyRemainingOverlayInputs(context);
-  applyStrategyPathBinding(context, strategyPhaseInputs, false);
+  applyStrategyPathBinding(context);
   const outputError = outputOverlayError(draftHandoff.outputs);
   if (outputError) {
     throw new Error(outputError);
