@@ -333,19 +333,34 @@ async function checkThreeCache(base: string, projectRoot: string, fetchFn: typeo
     return;
   }
   try {
-    const first = await fetchText(fetchFn, base + "/");
+    let miss: { status: number; text: string; headers: Headers; res: Response } | null = null;
+    let lastCf: string | null = null;
+    const deadline: number = Date.now() + 30000;
+    for (;;) {
+      const cur = await fetchText(fetchFn, base + "/");
+      lastCf = cur.headers.get("cf-cache-status");
+      if (lastCf === "MISS") {
+        miss = cur;
+        break;
+      }
+      if (Date.now() >= deadline) break;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    if (miss === null) {
+      fail("3", "FIRST_BOOT_CACHE_HEADERS", "purge did not settle to MISS in 30s lastCf=" + String(lastCf));
+      return;
+    }
     const second = await fetchText(fetchFn, base + "/");
-    const cc1: string | null = first.headers.get("cache-control");
+    const cc1: string | null = miss.headers.get("cache-control");
     const cc2: string | null = second.headers.get("cache-control");
-    const tag1: string | null = first.headers.get("cache-tag");
+    const tag1: string | null = miss.headers.get("cache-tag");
     const tag2: string | null = second.headers.get("cache-tag");
-    const cf1: string | null = first.headers.get("cf-cache-status");
     const cf2: string | null = second.headers.get("cf-cache-status");
     const ccOk: boolean = cc1 !== null && cc1.toLowerCase().includes("no-cache") && cc2 !== null && cc2.toLowerCase().includes("no-cache");
     const tagOk: boolean = tag1 === null && tag2 === null;
-    const cfOk: boolean = cf1 === "MISS" && cf2 === "HIT";
-    if (first.status !== 200 || second.status !== 200 || !ccOk || !tagOk || !cfOk) {
-      fail("3", "FIRST_BOOT_CACHE_HEADERS", "cache check failed status=" + String(first.status) + "/" + String(second.status) + " cc=" + String(cc1) + "/" + String(cc2) + " tag=" + String(tag1) + "/" + String(tag2) + " cf=" + String(cf1) + "/" + String(cf2));
+    const cfOk: boolean = cf2 === "HIT";
+    if (miss.status !== 200 || second.status !== 200 || !ccOk || !tagOk || !cfOk) {
+      fail("3", "FIRST_BOOT_CACHE_HEADERS", "cache check failed status=" + String(miss.status) + "/" + String(second.status) + " cc=" + String(cc1) + "/" + String(cc2) + " tag=" + String(tag1) + "/" + String(tag2) + " cf=MISS/" + String(cf2));
     }
   } catch (error: unknown) {
     const msg: string = error instanceof Error ? error.message : String(error);
@@ -391,36 +406,57 @@ async function checkThreeSiteUrl(base: string, fetchFn: typeof fetch, token: str
   }
 }
 async function checkThreeImage(base: string, fetchFn: typeof fetch, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
+  if (token === null) {
+    fail("3", "FIRST_BOOT_IMAGE_HEADERS", "missing EMDASH_TOKEN for media upload");
+    return;
+  }
+  const stamp: string = String(Date.now() % 1000000);
+  const svg: string = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>';
+  const form = new FormData();
+  form.append("file", new Blob([svg], { type: "image/svg+xml" }), "first-boot-" + stamp + ".svg");
+  let mediaId: string | null = null;
   try {
-    const listRes: Response = await fetchFn(base + "/_emdash/api/media?limit=5", { headers: authHeaders(token) });
-    const listText: string = await listRes.text();
-    if (!listRes.ok) {
-      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media list status " + String(listRes.status));
+    let upRes: Response;
+    try {
+      upRes = await fetchFn(base + "/_emdash/api/media", { method: "POST", headers: { Authorization: "Bearer " + token, "X-EmDash-Request": "1" }, body: form });
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media upload failed: " + msg);
+      return;
+    }
+    const upText: string = await upRes.text();
+    if (!upRes.ok) {
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media upload status " + String(upRes.status));
       return;
     }
     let parsed: unknown = null;
     try {
-      parsed = JSON.parse(listText) as unknown;
+      parsed = JSON.parse(upText) as unknown;
     } catch {
       parsed = null;
     }
-    const items: unknown = isRecord(parsed) && isRecord(parsed["data"]) ? (parsed["data"] as Record<string, unknown>)["items"] : undefined;
-    if (!Array.isArray(items) || items.length === 0) {
-      fail("3", "FIRST_BOOT_MEDIA_EMPTY", "media list empty");
-      return;
+    const item: unknown = isRecord(parsed) && isRecord(parsed["data"]) ? (parsed["data"] as Record<string, unknown>)["item"] : null;
+    if (isRecord(item) && typeof item["id"] === "string" && (item["id"] as string) !== "") {
+      mediaId = item["id"] as string;
     }
-    const first: unknown = items[0];
-    const filePath: string | null = isRecord(first) && typeof first["url"] === "string"
-      ? (first["url"] as string)
-      : isRecord(first) && typeof first["storageKey"] === "string"
-        ? "/_emdash/api/media/file/" + (first["storageKey"] as string)
+    const filePath: string | null = isRecord(item) && typeof item["url"] === "string"
+      ? (item["url"] as string)
+      : isRecord(item) && typeof item["storageKey"] === "string"
+        ? "/_emdash/api/media/file/" + (item["storageKey"] as string)
         : null;
     if (filePath === null || filePath === "") {
-      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media item has no file URL");
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media upload has no file URL");
       return;
     }
     const fileUrl: string = filePath.startsWith("http://") || filePath.startsWith("https://") ? filePath : base + filePath;
-    const res: Response = await fetchFn(fileUrl);
+    let res: Response;
+    try {
+      res = await fetchFn(fileUrl);
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media file fetch failed: " + msg);
+      return;
+    }
     if (!res.ok) {
       fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media file status " + String(res.status));
       return;
@@ -431,7 +467,14 @@ async function checkThreeImage(base: string, fetchFn: typeof fetch, token: strin
     }
   } catch (error: unknown) {
     const msg: string = error instanceof Error ? error.message : String(error);
-    fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media fetch failed: " + msg);
+    fail("3", "FIRST_BOOT_IMAGE_HEADERS", "media check failed: " + msg);
+  } finally {
+    if (mediaId !== null) {
+      try {
+        await fetchFn(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: authHeaders(token) }).catch(() => null);
+      } catch {
+      }
+    }
   }
 }
 interface EditableField {
@@ -695,12 +738,13 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
         }
         if (tempPublished) {
           try {
-            const post = await fetchText(fetchFn, tempUrl);
-            if (!post.text.includes(draftMarker)) {
+            const proof = await withPatchedFetch(fetchImpl, async () => await proveServedPage(tempUrl, { present: [draftMarker], absent: [] }, 30000));
+            if (!proof.ok) {
               fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp not visible after publish");
             }
-          } catch {
-            fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp post-publish fetch failed");
+          } catch (error: unknown) {
+            const msg: string = error instanceof Error ? error.message : String(error);
+            fail("4", "FIRST_BOOT_PUBLISH_SLOW", "temp post-publish prove failed: " + msg.slice(0, 300));
           }
           try {
             const warmSm = await fetchText(fetchFn, base + "/sitemap.xml");
@@ -800,13 +844,39 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
   }
 }
 async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetch, fetchImpl: typeof fetch | undefined, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
-  void projectRoot;
   if (token === null) {
     fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "missing EMDASH_TOKEN for field fixtures");
     return;
   }
   const headers: Record<string, string> = { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-EmDash-Request": "1" };
   const readHeaders: Record<string, string> = { Authorization: "Bearer " + token };
+  const map: EntryMapRecord[] | null = readEntryMap(projectRoot);
+  if (map === null || map.length === 0) {
+    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "missing page-entry-map.json");
+    return;
+  }
+  const home: EntryMapRecord = map.find((r): boolean => r.route === "/") ?? (map[0] as EntryMapRecord);
+  let liveData: Record<string, unknown> | null = null;
+  try {
+    const homeRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + home.entry_id, { headers: readHeaders });
+    const homeText: string = await homeRes.text();
+    if (!homeRes.ok) {
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home get status " + String(homeRes.status));
+      return;
+    }
+    const homeParsed: unknown = JSON.parse(homeText) as unknown;
+    const homeItem: unknown = isRecord(homeParsed) && isRecord(homeParsed["data"]) ? (homeParsed["data"] as Record<string, unknown>)["item"] : null;
+    const homeData: unknown = isRecord(homeItem) ? (homeItem as Record<string, unknown>)["data"] : null;
+    if (!isRecord(homeData)) {
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home has no data");
+      return;
+    }
+    liveData = homeData;
+  } catch (error: unknown) {
+    const msg: string = error instanceof Error ? error.message : String(error);
+    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home get failed: " + msg);
+    return;
+  }
   const stamp: string = String(Date.now() % 1000000);
   const slug: string = "first-boot-fields-" + stamp;
   const unicodeVal = "\u010d\u0107\u017e-" + stamp;
@@ -815,21 +885,29 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
   const tableVal = "Col1";
   const nestedVal = "Nested 1a";
   const linkVal = "/about";
-  const fixtureData: Record<string, unknown> = {
-    featured: true,
-    archived: false,
-    blocks: [
-      { _key: "fb1", _type: "body_prose", body: unicodeVal + "\n\n" + multiFirst + "\n" + multiSecond },
-      { _key: "fb2", _type: "body_prose", body: "| " + tableVal + " | Col2 |\n| --- | --- |\n| A | B |" },
-      { _key: "fb3", _type: "body_prose", body: "- Item 1\n  - " + nestedVal },
-      { _key: "fb4", _type: "body_prose", body: "See [about](" + linkVal + ")" },
-    ],
-  };
+  const fixtureData: Record<string, unknown> = JSON.parse(JSON.stringify(liveData)) as Record<string, unknown>;
+  for (const k of ["title", "eyebrow", "heading", "subheadline"]) {
+    if (typeof fixtureData[k] !== "string" || (fixtureData[k] as string) === "") {
+      fixtureData[k] = "Field " + k + " " + stamp;
+    }
+  }
+  if (!Array.isArray(fixtureData["blocks"])) fixtureData["blocks"] = [];
+  const blocks = fixtureData["blocks"] as unknown[];
+  blocks.push(
+    { _key: "fb-" + stamp + "-1", _type: "body_prose", body: unicodeVal + "\n\n" + multiFirst + "\n" + multiSecond },
+    { _key: "fb-" + stamp + "-2", _type: "body_prose", body: "| " + tableVal + " | Col2 |\n| --- | --- |\n| A | B |" },
+    { _key: "fb-" + stamp + "-3", _type: "body_prose", body: "- Item 1\n  - " + nestedVal },
+    { _key: "fb-" + stamp + "-4", _type: "body_prose", body: "See [about](" + linkVal + ")" },
+  );
+  delete fixtureData["featured"];
+  delete fixtureData["archived"];
+  delete fixtureData["eventDate"];
   let tempId: string | null = null;
+  let currentRev = "";
   try {
     let createRes: Response;
     try {
-      createRes = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug }) });
+      createRes = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug, seo: { noIndex: true } }) });
     } catch (error: unknown) {
       const msg: string = error instanceof Error ? error.message : String(error);
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create failed: " + msg);
@@ -854,6 +932,7 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
       return;
     }
     tempId = newId;
+    currentRev = newRev;
     try {
       const getRes: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { headers: readHeaders });
       const getText: string = await getRes.text();
@@ -866,12 +945,6 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
         if (!isRecord(data)) {
           fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get has no data");
         } else {
-          if (data["featured"] !== true) {
-            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "featured did not round-trip as true");
-          }
-          if (data["archived"] !== false) {
-            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "archived did not round-trip as false");
-          }
           if ("eventDate" in data) {
             fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "omitted date appeared after write");
           }
@@ -882,15 +955,54 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
               break;
             }
           }
+          const seo: unknown = isRecord(item) ? (item as Record<string, unknown>)["seo"] : null;
+          if (!isRecord(seo) || seo["noIndex"] !== true) {
+            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "noIndex did not round-trip as true");
+          }
         }
       }
     } catch (error: unknown) {
       const msg: string = error instanceof Error ? error.message : String(error);
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get failed: " + msg);
     }
+    try {
+      const offRes: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: false }, _rev: currentRev }) });
+      const offText: string = await offRes.text();
+      if (!offRes.ok) {
+        fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "noIndex off put status " + String(offRes.status));
+      } else {
+        const offParsed: unknown = JSON.parse(offText) as unknown;
+        const offRev: string = isRecord(offParsed) && isRecord(offParsed["data"]) && typeof offParsed["data"]["_rev"] === "string" ? (offParsed["data"]["_rev"] as string) : "";
+        if (offRev === "") {
+          fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "noIndex off put has no _rev");
+        } else {
+          currentRev = offRev;
+          try {
+            const get2: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { headers: readHeaders });
+            const get2Text: string = await get2.text();
+            if (!get2.ok) {
+              fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get2 status " + String(get2.status));
+            } else {
+              const get2Parsed: unknown = JSON.parse(get2Text) as unknown;
+              const item2: unknown = isRecord(get2Parsed) && isRecord(get2Parsed["data"]) ? (get2Parsed["data"] as Record<string, unknown>)["item"] : null;
+              const seo2: unknown = isRecord(item2) ? (item2 as Record<string, unknown>)["seo"] : null;
+              if (!isRecord(seo2) || seo2["noIndex"] !== false) {
+                fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "noIndex did not round-trip as false");
+              }
+            }
+          } catch (error: unknown) {
+            const msg: string = error instanceof Error ? error.message : String(error);
+            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get2 failed: " + msg);
+          }
+        }
+      }
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "noIndex off failed: " + msg);
+    }
     let published = false;
     try {
-      await withPatchedFetch(fetchImpl, async () => await publishRevision("pages", newId, newRev, base));
+      await withPatchedFetch(fetchImpl, async () => await publishRevision("pages", newId, currentRev, base));
       published = true;
     } catch {
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture publish failed");
