@@ -1,5 +1,5 @@
 slug: emdash-conversion
-phase: implement
+phase: check.fix
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-09-30T23:06:38.891Z
+  A: 2026-10-01T06:13:46.779Z
 busy_notified: 
   {}
 attempts: 
@@ -20,14 +20,14 @@ done:
 fix_rounds: 0
 verdict: 
   {}
-tab: wA:t85
+tab: wA:t86
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-conversion
 pane: 
-  A: wA:pFT
-  B: wA:pFV
+  A: wA:pFW
+  B: wA:pFX
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-conversion--/2026-09-30T18-20-23-303Z_01a0f38b-d787-74d7-ad65-5053f2b89f0f.jsonl
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-conversion--/2026-09-30T23-11-50-597Z_01a0f496-ad45-738c-8899-5b1bc0062203.jsonl
 prompted_at: 
-  A: 2026-09-30T23:06:38.891Z
+  A: 2026-10-01T06:13:46.779Z
 delivery_error: 
   {}

@@ -125,6 +125,69 @@ The live import against the deployed site behind the Access gate is proven only 
 - IN6: `test:emdash-conversion` runs `bun test` over the whole skill `test/` dir (unit plus real local-run script tests); `e2e.spec.ts` skips under Bun like the kit e2e.
 - IN7: workers run the section 7 changed-test command plus `bun test` on their owned test paths for red/green evidence, since the resolved `test_changed` covers only hooks/contracts.
 
+## Check.fix notes (2026-10-01, repair round 1)
+
+Review-B filed 9 Fixes (review-B.md, reviewed head 63199cb94); all traces verified by A against the code.
+Repair units and direction (refinements only, no locked decision changed):
+
+- F1 (framework:verify red): A-handled. Mojibake stage failed on ignored `node_modules` test residue
+  (untracked, regenerable); A deletes residue and reruns. Remaining lint + skills:typecheck failures are
+  proven pre-existing on base in files this leaf never touches; fixing them would breach scope and the
+  finding itself forbids unrelated cleanup. Documented, not repaired.
+- F2 (registry lookup): write-profile falls back to the shared
+  `.spec/shared/infrastructure/deploy-accounts.yaml` resolved by walking up from the deploy config path
+  (same derivation as deploy-core `specRootForConfig`/`joinRegistryPath`), keeping sibling-registry first
+  and `--registry` explicit. No new skill input, no route change. Owned by fix-A.
+- F3 (menu flattening): build-seed preserves dropdown group headers/clickability and CTA/mega-menu rendering
+  intent in the seed menu shape the live `menuToNavigation` adapter consumes; proven with the typed renderer.
+  Owned by fix-C (build-seed.ts + adapters.ts if the adapter needs the intent).
+- F4 (analytics/consent replacement): conversion preserves the approved GTM/consent-lifecycle implementation
+  (deny-first defaults, init event, grant path, direct GA4/other layout scripts) from the static project into
+  the EmDash render instead of emitting fixture tracking from kit; fixture lifted to an approved deny-first
+  GTM build. Owned by fix-A (write-profile.ts + kit layout + fixture).
+- F5 (gate inputs): convert route forwards handoff analytics/composition paths to run-gates; noop exit
+  semantics unchanged. Owned by fix-B.
+- F6 (evidence locations): routes resolve and pass one evidence dir (`/.spec/.../emdash/<project>/`, repo-rooted)
+  to export/import via `--evidence-dir`; fill-local gains `--evidence-dir` for the page map; targeted guard
+  checks the same resolved dir. Owned by fix-B.
+- F7 (receipt omits deletion): receipt gains the removed path(s) persisted by the removing script; test uses
+  before/after snapshots. Owned by fix-D (receipt shape owned by fix-D only).
+- F8 (receipt timing): each convert script records its step result/duration to a shared project-local record;
+  export aggregates all steps + total `run_seconds` into the receipt. Owned by fix-D.
+- F9 (targeted rerun): write-profile accepts its own generated middleware via a marker and tolerates the
+  already-converted project (layout/dist already transformed); genuinely hand-written middleware still fails
+  `MIDDLEWARE_EXISTS`. Owned by fix-A (write-profile.ts + apply-change.md).
+
+File ownership wave 1: fix-A owns write-profile.ts + kit layout + apply-change.md + fixture analytics files;
+fix-B owns convert.md + import.md + fill-local.ts + run-gates/gate-script-execution (if needed);
+fix-C owns build-seed.ts + kit adapters.ts. export.ts/import.ts receipt shape is owned by fix-D (wave 2) only;
+fix-B makes no receipt-shape edits.
+
+## Check.fix notes round 2 (2026-10-01, repair round 2)
+
+Review-B recheck 1 (repaired head 5ca806541) verdict fix: F2/F3/F5/F6/F7-first/F8 fixed; F1, F4-remainder,
+F9-remainder still blocking; new F10. All traces verified by A against the code before briefing.
+
+- F1 (framework:verify red): A-handled again. Airtight proof this round: identical lint + skills:typecheck
+  failure sets on base worktree vs lane (same binaries, symlinked node_modules). Fixing base failures stays
+  out of scope per the finding's own constraint; settling C1 needs an operator lifecycle decision A cannot
+  make. Documented, not repaired.
+- F4-remainder (simple_banner): write-profile preserves only script/noscript; the supported simple_banner
+  build has visible accept/reject DOM + wiring that the layout replacement drops. Repair preserves the
+  complete banner behavior (elements + scripts) per the consent-lifecycle contract and proves it on a new
+  simple_banner fixture; the external_cmp fixture stays green. Owned by fix-G.
+- F9-remainder (stale content): dev-bypass skips existing entries on seed reapply and fill-local PUTs live
+  data back instead of regenerated seed data, so pre-import src/data edits never reach the served page.
+  Repair: fill-local replaces entry content from the regenerated seed (keeping the _rev/publish flow);
+  proven by convert → edit hero heading → rerun → live fetch shows the edit. Owned by fix-H.
+- F10 (rerun erases deletions): writeRemovedPaths overwrites with the current (empty on rerun) list. Repair:
+  merge persisted + current removals (union minus paths existing again); proven by convert → edit → rerun →
+  export with removed_paths intact. Owned by fix-I (step-record.ts + tests; no write-profile change expected).
+
+File ownership (single wave of 3, no shared files): fix-G owns write-profile.ts (extraction) + kit layout
+(banner slot) + new simple_banner fixture + tests; fix-H owns fill-local.ts + rerun-content test; fix-I owns
+step-record.ts + removal-persistence tests.
+
 ### Operator note 2026-10-01 for round 2 (F1 / C1)
 origin/main c5ff8786e fixes the base lint and the 2 skills:typecheck errors. In round 2:
 1. Rebase the lane onto origin/main.

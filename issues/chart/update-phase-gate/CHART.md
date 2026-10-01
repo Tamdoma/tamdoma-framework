@@ -5,16 +5,19 @@ A framework update runs while the active workspace waits at a user-actor phase, 
 
 ## Forks taken
 - [split](../legacy-update-adoption/forks/split.md): three charts; this one owns #106
+- [admission](forks/admission.md): no change. Live probe showed typed `/admin-factory-update` already runs at a user-actor phase; #106 closed as delivered by snapshot-updater 205484726
 
 ## Open forks
-- [admission](forks/admission.md): park and restore the workspace selection, or exempt the update skill from user-phase-gate
+None.
 
 ## Fog
-- Whether a typed `/admin-factory-update` reaches the gate at the current release (docs say no; unproven live).
 
 ## Off route
 - Changing blueprint actor semantics or the gate for other skills.
 - Reopening the snapshot runner's spec boundary.
+- Operator-authorized business-data writes (#109): own chart, business-write-grant.
 
 ## Territory map
 See ../legacy-update-adoption/slots/map-merged.md F1.
+
+Closed 2026-10-01
