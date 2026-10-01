@@ -138,13 +138,17 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
     if (u.startsWith(base + "/_emdash/api/media/file/") && method === "GET") {
       state.mediaFileCalls += 1;
       if (opts.mediaMode === "bad-headers") {
-        return new Response("bin", { status: 200, headers: { "Content-Type": "image/svg+xml", "cache-control": "public, max-age=60, stale-while-revalidate=30" } });
+        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=60, stale-while-revalidate=30" } });
       }
-      return new Response("bin", { status: 200, headers: { "Content-Type": "image/svg+xml", "cache-control": "public, max-age=3600" } });
+      return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=3600" } });
     }
     if (u === base + "/_emdash/api/media" && method === "POST") {
       state.mediaUploadCalls += 1;
       state.callOrder.push("media-upload");
+      // Mirrors the real API: uploads without fieldId pass GLOBAL_UPLOAD_ALLOWLIST,
+      // which excludes image/svg+xml.
+      const uploadType: string = init?.body instanceof FormData && init.body.get("file") instanceof File ? (init.body.get("file") as File).type : "";
+      if (uploadType === "image/svg+xml") return jsonRes({ success: false, error: { code: "INVALID_TYPE", message: "File type not allowed" } }, 400);
       if (opts.mediaMode === "fail-upload") return new Response("err", { status: 500 });
       return jsonRes({ success: true, data: { item: { id: "media-1", url: "/_emdash/api/media/file/key1", storageKey: "key1" } } }, 201);
     }
@@ -662,6 +666,14 @@ test("media upload failure fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toBe(true);
+}, 30000);
+test("media stub rejects svg upload like the real allowlist", async () => {
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const form = new FormData();
+  form.append("file", new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'], { type: "image/svg+xml" }), "probe.svg");
+  const res: Response = await stub.fetchImpl(base + "/_emdash/api/media", { method: "POST", body: form });
+  expect(res.status).toBe(400);
 }, 30000);
 test("cache stale HIT then MISS passes", async () => {
   const root: string = writeProject();
