@@ -218,6 +218,7 @@
     "tests/verification-gates.test.ts": "19ed4c1a9942e0e8f5c2c3e9d21d925670a49a52534cfbaf440f1f80dfa09f74",
     "tests/step-commit-disposition.test.ts": "44bcd10cd64c7a73f567bc310cbec2b1aa834007ba78e82766a328bbe208ae5b",
     "tests/step-commit.test.ts": "4c442029c7330ddc117d24eb987f45b5573dc2a51dcefad87c79de996694821e",
+    "tests/strategy-output-relocation.test.ts": "3ef54ccdd3d4a271e7c4c16fc9ca9f5cc3aefcc482175d504ffa479d8921f950",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
