@@ -55,7 +55,21 @@ export interface PlannedCodeFix {
   reason: string;
 }
 
-export type PlannedContentFix = PlannedEmdashFix | PlannedCodeFix;
+export interface PlannedPendingDraftFix {
+  owner: "emdash";
+  status: "returned_for_review";
+  reason: "pending_draft";
+  collection: string;
+  entryId: string;
+  rev: string;
+  fieldPath: string;
+  oldValue: unknown;
+  newValue: unknown;
+  dataPath: string;
+  field: string;
+}
+
+export type PlannedContentFix = PlannedEmdashFix | PlannedCodeFix | PlannedPendingDraftFix;
 
 export interface ContentFixPlan {
   items: PlannedContentFix[];
@@ -423,6 +437,22 @@ export async function planContentFixes(input: PlanContentFixesInput): Promise<Co
       const seo: unknown = live.item["seo"];
       const oldValue: unknown = isRecord(seo) ? seo[sub] ?? null : null;
       const compare = await getCompare(input.siteUrl, record.collection, record.entry_id);
+      if (compare.hasChanges === true) {
+        items.push({
+          owner: "emdash",
+          status: "returned_for_review",
+          reason: "pending_draft",
+          collection: record.collection,
+          entryId: record.entry_id,
+          rev: live.rev,
+          fieldPath: fix.field,
+          oldValue,
+          newValue: fix.newValue,
+          dataPath: fix.dataPath,
+          field: fix.field,
+        });
+        continue;
+      }
       items.push({
         owner: "emdash",
         collection: record.collection,
@@ -435,7 +465,7 @@ export async function planContentFixes(input: PlanContentFixesInput): Promise<Co
         field: fix.field,
         kind: "seo",
         route: record.route,
-        hasPendingDraft: compare.hasChanges,
+        hasPendingDraft: false,
       });
       continue;
     }
@@ -473,6 +503,22 @@ export async function planContentFixes(input: PlanContentFixesInput): Promise<Co
     }
     const oldValue: unknown = getPath(block, parseFieldPath(fix.field));
     const compare = await getCompare(input.siteUrl, record.collection, record.entry_id);
+    if (compare.hasChanges === true) {
+      items.push({
+        owner: "emdash",
+        status: "returned_for_review",
+        reason: "pending_draft",
+        collection: record.collection,
+        entryId: record.entry_id,
+        rev: live.rev,
+        fieldPath: "blocks." + blockRef.key + "." + fix.field,
+        oldValue,
+        newValue: fix.newValue,
+        dataPath: fix.dataPath,
+        field: fix.field,
+      });
+      continue;
+    }
     items.push({
       owner: "emdash",
       collection: record.collection,
@@ -487,7 +533,7 @@ export async function planContentFixes(input: PlanContentFixesInput): Promise<Co
       blockKey: blockRef.key,
       kind: "data",
       route: record.route,
-      hasPendingDraft: compare.hasChanges,
+      hasPendingDraft: false,
     });
   }
   return { items };
@@ -555,8 +601,17 @@ export async function applyContentFix(item: PlannedContentFix, siteUrl: string):
       detail: "owner: code",
     };
   }
-  if (item.hasPendingDraft === true) {
-    return toReturned("pending_draft", item);
+  if ("status" in item) {
+    return {
+      status: "returned_for_review",
+      reason: "pending_draft",
+      owner: "emdash",
+      collection: item.collection,
+      entryId: item.entryId,
+      fieldPath: item.fieldPath,
+      dataPath: item.dataPath,
+      field: item.field,
+    };
   }
   const liveCompare = await getCompare(siteUrl, item.collection, item.entryId);
   if (liveCompare.hasChanges === true) {

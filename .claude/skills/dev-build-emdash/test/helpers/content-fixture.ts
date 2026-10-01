@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -54,7 +55,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function setupContentFixture(): Promise<ContentFixture> {
+export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<string, unknown>) => void }): Promise<ContentFixture> {
   process.env["TEST_EMDASH_FOOTER_LABEL"] = "U1 Content Footer";
   process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u1-content.invalid";
   const projectDir: string = await copyFixture("fixture", os.tmpdir());
@@ -80,6 +81,14 @@ export async function setupContentFixture(): Promise<ContentFixture> {
   if (seed.exitCode !== 0) {
     await cleanupOnFail();
     throw new Error("build-seed failed: " + seed.out.slice(-2000));
+  }
+  if (opts?.seedPatch !== undefined) {
+    for (const rel of ["seed/seed.json", ".emdash/seed.json"]) {
+      const abs: string = path.join(projectDir, rel);
+      const parsed: Record<string, unknown> = JSON.parse(readFileSync(abs, "utf8")) as Record<string, unknown>;
+      opts.seedPatch(parsed);
+      writeFileSync(abs, JSON.stringify(parsed, null, 2) + "\n");
+    }
   }
   const fill: RunResult = run(FILL_LOCAL, ["--project", projectDir]);
   if (fill.exitCode !== 0) {

@@ -196,25 +196,130 @@ test("apply PUTs recorded rev publishes returned rev then compare false", async 
 }, 120000);
 
 test("compare true at plan time yields pending draft with no writes", async () => {
-  const plan = await withToken(() =>
-    planContentFixes({
-      siteUrl: fixture.origin,
-      entryMapPath: fixture.entryMapPath,
-      fixes: [{ dataPath: "src/data/locations/north-town.json", sectionId: "story", field: "heading", newValue: "U1 Pending Attempt" }],
-    }),
-  );
-  const live = plan.items[0] as PlannedEmdashFix;
-  expect(live.hasPendingDraft).toBe(false);
-  const item: PlannedEmdashFix = { ...live, hasPendingDraft: true };
-  clearRequestLog();
-  const result = await withToken(() => applyContentFix(item, fixture.origin));
-  expect(result.status).toBe("returned_for_review");
-  if (result.status !== "returned_for_review") throw new Error("expected return");
-  expect(result.reason).toBe("pending_draft");
-  expect(result.collection).toBe(live.collection);
-  expect(result.entryId).toBe(live.entryId);
-  expect(requestLog.length).toBe(0);
-}, 120000);
+  // One-flag deviation, disclosed: L7 build-seed emits supports:["seo"] only, and EmDash 1.0.1
+  // stages PUT data into a draft revision only when supports includes "revisions". This test
+  // builds a private scratch fixture adding "revisions" to one collection's supports before
+  // fill; all draft/compare/publish behavior on it is genuine EmDash. All other tests keep the
+  // unpatched seo-only fixture and prove production behavior.
+  const patched: ContentFixture = await setupContentFixture({
+    seedPatch: (seed: Record<string, unknown>): void => {
+      const collections = seed["collections"] as Array<{ slug?: string; supports?: string[] }>;
+      const target = collections.find((c) => c.slug === "locations");
+      if (target !== undefined && Array.isArray(target.supports) && !target.supports.includes("revisions")) {
+        target.supports.push("revisions");
+      }
+    },
+  });
+  try {
+    const patchedHeaders = (): Record<string, string> => ({ Authorization: "Bearer " + patched.token });
+    const patchedGetEntry = async (collection: string, id: string): Promise<{ rev: string; data: Record<string, unknown> }> => {
+      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id, { headers: patchedHeaders() });
+      expect(res.status).toBe(200);
+      const parsed = (await res.json()) as { data: { item: Record<string, unknown>; _rev: string } };
+      return { rev: parsed.data._rev, data: parsed.data.item["data"] as Record<string, unknown> };
+    };
+    const patchedPutEntry = async (collection: string, id: string, body: Record<string, unknown>): Promise<string> => {
+      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id, {
+        method: "PUT",
+        headers: { ...patchedHeaders(), "Content-Type": "application/json", "X-EmDash-Request": "1" },
+        body: JSON.stringify(body),
+      });
+      const text: string = await res.text();
+      expect(res.status).toBe(200);
+      const parsed = JSON.parse(text) as { data: { _rev: string } };
+      return parsed.data._rev;
+    };
+    const patchedGetCompare = async (collection: string, id: string): Promise<boolean> => {
+      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id + "/compare", { headers: patchedHeaders() });
+      expect(res.status).toBe(200);
+      const parsed = (await res.json()) as { data: { hasChanges: boolean } };
+      return parsed.data.hasChanges;
+    };
+    const patchedDiscard = async (collection: string, id: string): Promise<void> => {
+      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id + "/discard-draft", {
+        method: "POST",
+        headers: { ...patchedHeaders(), "Content-Type": "application/json", "X-EmDash-Request": "1" },
+        body: JSON.stringify({}),
+      });
+      expect(res.status).toBe(200);
+    };
+    const withPatchedToken = async <T>(fn: () => Promise<T>): Promise<T> => {
+      process.env["EMDASH_TOKEN"] = patched.token;
+      try {
+        return await fn();
+      } finally {
+        delete process.env["EMDASH_TOKEN"];
+      }
+    };
+    const cleanPlan = await withPatchedToken(() =>
+      planContentFixes({
+        siteUrl: patched.origin,
+        entryMapPath: patched.entryMapPath,
+        fixes: [{ dataPath: "src/data/locations/north-town.json", sectionId: "story", field: "heading", newValue: "U1R2 Pending Attempt" }],
+      }),
+    );
+    const plannable = cleanPlan.items[0] as PlannedEmdashFix;
+    expect(plannable.owner).toBe("emdash");
+    expect(plannable.hasPendingDraft).toBe(false);
+    expect(await patchedGetCompare(plannable.collection, plannable.entryId)).toBe(false);
+    const live = await patchedGetEntry(plannable.collection, plannable.entryId);
+    const cloned = JSON.parse(JSON.stringify(live.data)) as Record<string, unknown>;
+    const blocks = cloned["blocks"] as Array<Record<string, unknown>>;
+    (blocks.find((b) => b["_key"] === plannable.blockKey) as Record<string, unknown>)["heading"] = "U1R2 Draft Heading";
+    const draftRev: string = await patchedPutEntry(plannable.collection, plannable.entryId, { data: cloned, _rev: live.rev });
+    expect(draftRev.length).toBeGreaterThan(0);
+    expect(await patchedGetCompare(plannable.collection, plannable.entryId)).toBe(true);
+    clearRequestLog();
+    const recheck = await withPatchedToken(() => applyContentFix(plannable, patched.origin));
+    expect(recheck.status).toBe("returned_for_review");
+    if (recheck.status !== "returned_for_review") throw new Error("expected return");
+    expect(recheck.reason).toBe("pending_draft");
+    expect(requestLog.length).toBe(1);
+    expect(requestLog[0]?.method).toBe("GET");
+    expect(requestLog[0]?.path).toContain("/compare");
+    clearRequestLog();
+    const draftPlan = await withPatchedToken(() =>
+      planContentFixes({
+        siteUrl: patched.origin,
+        entryMapPath: patched.entryMapPath,
+        fixes: [
+          { dataPath: "src/data/locations/north-town.json", sectionId: "story", field: "heading", newValue: "U1R2 Pending Attempt 2" },
+          { dataPath: "src/data/locations/north-town.json", field: "seo.title", newValue: "U1R2 SEO Pending" },
+        ],
+      }),
+    );
+    expect(draftPlan.items.length).toBe(2);
+    for (const raw of draftPlan.items) {
+      const rec = raw as unknown as Record<string, unknown>;
+      expect(rec["owner"]).toBe("emdash");
+      expect(rec["status"]).toBe("returned_for_review");
+      expect(rec["reason"]).toBe("pending_draft");
+      expect(typeof rec["collection"]).toBe("string");
+      expect(typeof rec["entryId"]).toBe("string");
+      expect(typeof rec["rev"]).toBe("string");
+      expect(typeof rec["fieldPath"]).toBe("string");
+      expect("oldValue" in rec).toBe(true);
+      expect("newValue" in rec).toBe(true);
+      expect(typeof rec["dataPath"]).toBe("string");
+      expect(typeof rec["field"]).toBe("string");
+    }
+    const planMethods: string[] = requestLog.map((r) => r.method);
+    expect(planMethods).not.toContain("PUT");
+    expect(planMethods).not.toContain("POST");
+    for (const raw of draftPlan.items) {
+      clearRequestLog();
+      const res = await withPatchedToken(() => applyContentFix(raw as PlannedContentFix, patched.origin));
+      expect(res.status).toBe("returned_for_review");
+      if (res.status !== "returned_for_review") throw new Error("expected return");
+      expect(res.reason).toBe("pending_draft");
+      expect(requestLog.length).toBe(0);
+    }
+    await patchedDiscard(plannable.collection, plannable.entryId);
+    expect(await patchedGetCompare(plannable.collection, plannable.entryId)).toBe(false);
+  } finally {
+    await patched.stop();
+  }
+}, 600000);
 
 test("seo writes with one PUT shows on page with no publish", async () => {
   const plan = await withToken(() =>
