@@ -374,7 +374,7 @@ async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Pr
         const reason = (result as unknown as Record<string, unknown>)["reason"];
         throw new CodedError("SPINE_FAILED", "content-fixes apply returned " + String(reason));
       }
-      const applied = result as unknown as { oldValue: unknown; newValue: unknown; dataPath: string; field: string; entryId: string; revAfterPublish: string; updatedAtOrRevisionId: string };
+      const applied = result as unknown as { oldValue: unknown; newValue: unknown; dataPath: string; field: string; fieldPath: string; entryId: string; revAfterPublish: string; updatedAtOrRevisionId: string };
       const url: string = base + item.route;
       const expectStrings: { present: string[]; absent: string[] } = proofStrings(applied.oldValue, applied.newValue);
       const proof: ServedPageProof = await proveServedPage(url, expectStrings, CONTENT_FIX_PROOF_TIMEOUT_MS);
@@ -386,6 +386,7 @@ async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Pr
       receiptItems.push({
         dataPath: applied.dataPath,
         field: applied.field,
+        fieldPath: applied.fieldPath,
         status: "applied",
         entryId: applied.entryId,
         revAfterPublish: applied.revAfterPublish,
@@ -396,6 +397,7 @@ async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Pr
           absent: expectStrings.absent,
           cfCacheStatus: last?.cfCacheStatus ?? null,
           age: last?.age ?? null,
+          ok: true,
         },
       });
     }

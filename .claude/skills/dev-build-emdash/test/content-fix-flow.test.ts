@@ -15,6 +15,10 @@ const VERIFY: string = path.join(HERE, "..", "scripts", "verify-content-fix-rece
 
 const NEW_HEADING: string = "U2 Flow Heading Fixed 4d2c";
 const OLD_HEADING: string = "Intro heading";
+const TWO_INTRO_NEW: string = "R1 TwoSection Intro Fixed 9f3a";
+const TWO_STORY_NEW: string = "R1 TwoSection Story Fixed 9f3a";
+const STUB_OLD: string = "Old Stub Heading R1";
+const STUB_NEW: string = "New Stub Heading R1 failproof";
 
 let fixture: ContentFixture;
 let scratchDir: string = "";
@@ -43,6 +47,20 @@ function run(script: string, args: string[], extraEnv?: Record<string, string>):
     env: { ...process.env, ...(extraEnv ?? {}) },
   });
   return { exitCode: proc.exitCode, out: proc.stdout.toString() + "\n" + proc.stderr.toString() };
+}
+
+async function runAsync(script: string, args: string[], extraEnv?: Record<string, string>): Promise<RunResult> {
+  const proc = Bun.spawn([process.execPath, script, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env, ...(extraEnv ?? {}) },
+  });
+  const [out, err, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  return { exitCode, out: out + "\n" + err };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -122,4 +140,140 @@ test("plan then apply CLIs fix one pages block text end to end", async () => {
   const second = receipt2["items"][0] as Record<string, unknown>;
   expect(second["status"]).toBe("returned_for_review");
   expect(second["reason"]).toBe("conflict");
+}, 600000);
+
+test("failed served-page proof exits non-zero with ok:false receipt rejected by verifier", async () => {
+  const entryId: string = "stub-entry-1";
+  const blockKey: string = "key1";
+  const stub = Bun.serve({
+    port: 0,
+    async fetch(req: Request): Promise<Response> {
+      const url: URL = new URL(req.url);
+      const pathname: string = url.pathname;
+      const entryPath: string = "/_emdash/api/content/pages/" + entryId;
+      if (pathname === entryPath && req.method === "GET") {
+        return Response.json({ data: { item: { data: { blocks: [{ _key: blockKey, heading: STUB_OLD }] } }, _rev: "rev-1" } });
+      }
+      if (pathname === entryPath + "/compare" && req.method === "GET") {
+        return Response.json({ data: { hasChanges: false } });
+      }
+      if (pathname === entryPath && req.method === "PUT") {
+        return Response.json({ data: { _rev: "rev-2" } });
+      }
+      if (pathname === entryPath + "/publish" && req.method === "POST") {
+        return Response.json({ data: { item: { updatedAt: "2026-01-01T00:00:00.000Z", liveRevisionId: "rev-live-1" }, _rev: "rev-3" } });
+      }
+      if (pathname === "/" && req.method === "GET") {
+        return new Response("<html><body>" + STUB_OLD + "</body></html>", { headers: { "Content-Type": "text/html" } });
+      }
+      return new Response("not found", { status: 404 });
+    },
+  });
+  try {
+    const origin: string = "http://127.0.0.1:" + String(stub.port);
+    const planPath: string = path.join(scratchDir, "stub-plan.json");
+    const receiptPath: string = path.join(scratchDir, "stub-receipt.json");
+    await Bun.write(
+      planPath,
+      JSON.stringify({
+        items: [
+          {
+            owner: "emdash",
+            collection: "pages",
+            entryId,
+            rev: "rev-1",
+            fieldPath: "blocks." + blockKey + ".heading",
+            oldValue: STUB_OLD,
+            newValue: STUB_NEW,
+            dataPath: "src/data/pages/home.json",
+            field: "heading",
+            sectionId: "intro",
+            blockKey,
+            kind: "data",
+            route: "/",
+            hasPendingDraft: false,
+          },
+        ],
+      }),
+    );
+    const applyRun: RunResult = await runAsync(RUN_APPLY, ["--site", origin, "--plan", planPath, "--out", receiptPath], {
+      EMDASH_TOKEN: "stub-token",
+    });
+    expect(applyRun.exitCode).not.toBe(0);
+    expect(applyRun.out).toContain("FIX_APPLY_FAILED");
+    expect(applyRun.out).toContain("src/data/pages/home.json|heading");
+    const receipt: unknown = JSON.parse(readFileSync(receiptPath, "utf8")) as unknown;
+    if (!isRecord(receipt) || !Array.isArray(receipt["items"])) throw new Error("stub receipt has no items array");
+    expect(receipt["items"].length).toBe(1);
+    const item = receipt["items"][0] as Record<string, unknown>;
+    expect(item["status"]).toBe("applied");
+    expect(item["fieldPath"]).toBe("blocks.key1.heading");
+    if (!isRecord(item["servedPageCheck"])) throw new Error("stub receipt missing servedPageCheck");
+    const check = item["servedPageCheck"] as Record<string, unknown>;
+    expect(check["ok"]).toBe(false);
+    expect(check["present"]).toEqual([STUB_NEW]);
+    expect(check["absent"]).toEqual([STUB_OLD]);
+    const verifyRun: RunResult = run(VERIFY, ["--plan", planPath, "--receipt", receiptPath]);
+    expect(verifyRun.exitCode).not.toBe(0);
+    expect(verifyRun.out).toContain("RECEIPT_PROOF_FAILED");
+  } finally {
+    stub.stop();
+  }
+}, 120000);
+
+test("two-section same-field plan keeps distinct fieldPath identity", async () => {
+  const fixesPath: string = path.join(scratchDir, "fixes-2section.json");
+  const planPath: string = path.join(scratchDir, "content-fix-plan-2section.json");
+  const receiptPath: string = path.join(scratchDir, "content-fix-receipt-2section.json");
+  await Bun.write(
+    fixesPath,
+    JSON.stringify({
+      fixes: [
+        { dataPath: "src/data/pages/home.json", sectionId: "intro", field: "heading", newValue: TWO_INTRO_NEW },
+        { dataPath: "src/data/pages/home.json", sectionId: "story", field: "heading", newValue: TWO_STORY_NEW },
+      ],
+    }),
+  );
+  const planRun: RunResult = run(
+    RUN_PLAN,
+    ["--site", fixture.origin, "--entry-map", fixture.entryMapPath, "--fixes", fixesPath, "--out", planPath],
+    { EMDASH_TOKEN: fixture.token },
+  );
+  expect(planRun.exitCode).toBe(0);
+  const plan: unknown = JSON.parse(readFileSync(planPath, "utf8")) as unknown;
+  if (!isRecord(plan) || !Array.isArray(plan["items"])) throw new Error("2section plan has no items array");
+  expect(plan["items"].length).toBe(2);
+  const p0 = plan["items"][0] as Record<string, unknown>;
+  const p1 = plan["items"][1] as Record<string, unknown>;
+  expect(p0["owner"]).toBe("emdash");
+  expect(p1["owner"]).toBe("emdash");
+  expect(typeof p0["fieldPath"]).toBe("string");
+  expect(typeof p1["fieldPath"]).toBe("string");
+  expect(p0["fieldPath"]).not.toBe(p1["fieldPath"]);
+  expect(p0["dataPath"]).toBe("src/data/pages/home.json");
+  expect(p1["dataPath"]).toBe("src/data/pages/home.json");
+  expect(p0["field"]).toBe("heading");
+  expect(p1["field"]).toBe("heading");
+  const applyRun: RunResult = run(RUN_APPLY, ["--site", fixture.origin, "--plan", planPath, "--out", receiptPath], {
+    EMDASH_TOKEN: fixture.token,
+  });
+  expect(applyRun.exitCode).toBe(0);
+  const receipt: unknown = JSON.parse(readFileSync(receiptPath, "utf8")) as unknown;
+  if (!isRecord(receipt) || !Array.isArray(receipt["items"])) throw new Error("2section receipt has no items array");
+  expect(receipt["items"].length).toBe(2);
+  const r0 = receipt["items"][0] as Record<string, unknown>;
+  const r1 = receipt["items"][1] as Record<string, unknown>;
+  expect(typeof r0["fieldPath"]).toBe("string");
+  expect(typeof r1["fieldPath"]).toBe("string");
+  expect(r0["fieldPath"]).not.toBe(r1["fieldPath"]);
+  expect(r0["fieldPath"]).toBe(p0["fieldPath"]);
+  expect(r1["fieldPath"]).toBe(p1["fieldPath"]);
+  expect(r0["status"]).toBe("applied");
+  expect(r1["status"]).toBe("returned_for_review");
+  expect(r1["reason"]).toBe("conflict");
+  if (!isRecord(r0["servedPageCheck"])) throw new Error("2section applied item missing servedPageCheck");
+  expect((r0["servedPageCheck"] as Record<string, unknown>)["ok"]).toBe(true);
+  const verifyRun: RunResult = run(VERIFY, ["--plan", planPath, "--receipt", receiptPath]);
+  expect(verifyRun.exitCode).toBe(0);
+  expect(verifyRun.out).toContain("receipt: ok");
 }, 600000);

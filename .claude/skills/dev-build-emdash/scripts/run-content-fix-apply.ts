@@ -126,6 +126,7 @@ async function cliMain(): Promise<void> {
       receiptItems.push({
         dataPath: pending.dataPath,
         field: pending.field,
+        fieldPath: pending.fieldPath,
         status: "returned_for_review",
         reason: pending.reason,
         entryId: pending.entryId,
@@ -137,6 +138,7 @@ async function cliMain(): Promise<void> {
       receiptItems.push({
         dataPath: result.dataPath ?? item.dataPath,
         field: result.field ?? item.field,
+        fieldPath: result.fieldPath ?? item.fieldPath,
         status: "returned_for_review",
         reason: result.reason,
         ...(result.entryId === undefined ? {} : { entryId: result.entryId }),
@@ -151,6 +153,7 @@ async function cliMain(): Promise<void> {
     receiptItems.push({
       dataPath: result.dataPath,
       field: result.field,
+      fieldPath: result.fieldPath,
       status: "applied",
       entryId: result.entryId,
       revAfterPublish: result.revAfterPublish,
@@ -161,6 +164,7 @@ async function cliMain(): Promise<void> {
         absent: expect.absent,
         cfCacheStatus: last?.cfCacheStatus ?? null,
         age: last?.age ?? null,
+        ok: proof.ok,
       },
     });
   }
@@ -168,6 +172,12 @@ async function cliMain(): Promise<void> {
   const outPath: string = path.resolve(args.out);
   await mkdir(path.dirname(outPath), { recursive: true });
   await writeFile(outPath, JSON.stringify(receipt, null, 2) + "\n");
+  const failed: string[] = receiptItems
+    .filter((r: ContentFixReceiptItem): boolean => r.status === "applied" && r.servedPageCheck?.ok !== true)
+    .map((r: ContentFixReceiptItem): string => r.dataPath + "|" + r.field);
+  if (failed.length > 0) {
+    throw new CodedError("FIX_APPLY_FAILED", "served-page proof failed for " + failed.join(", "));
+  }
   const applied: number = receiptItems.filter((r: ContentFixReceiptItem): boolean => r.status === "applied").length;
   console.log("content-fix-apply: ok applied=" + String(applied) + " returned=" + String(receiptItems.length - applied));
 }

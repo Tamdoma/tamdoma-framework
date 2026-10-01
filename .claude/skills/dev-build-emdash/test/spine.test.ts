@@ -164,6 +164,7 @@ test("spine runs three stages real and leaves the committed fixture identical", 
     expect(Array.isArray(check["absent"])).toBe(true);
     expect("cfCacheStatus" in check).toBe(true);
     expect("age" in check).toBe(true);
+    expect(check["ok"]).toBe(true);
   }
   const proofs = fixesSource["proofs"] as Array<{ ok: boolean; url: string }>;
   expect(proofs.length).toBe(2);

@@ -18,7 +18,7 @@
  * Failure codes: RECEIPT_PLAN_INVALID, RECEIPT_INVALID, RECEIPT_OMITTED_ITEM,
  * RECEIPT_MISLISTED_RETURN, RECEIPT_MISSING_ENTRY, RECEIPT_MISSING_REV,
  * RECEIPT_MISSING_UPDATED, RECEIPT_PUBLISHED_AT, RECEIPT_MISSING_PROOF,
- * RECEIPT_INVALID_PROOF, RECEIPT_ENTRY_MISMATCH, USAGE.
+ * RECEIPT_INVALID_PROOF, RECEIPT_ENTRY_MISMATCH, RECEIPT_PROOF_FAILED, USAGE.
  */
 
 import { readFileSync } from "node:fs";
@@ -29,11 +29,13 @@ export interface ServedPageCheck {
   absent: string[];
   cfCacheStatus: string | null;
   age: string | null;
+  ok: boolean;
 }
 
 export interface ContentFixReceiptItem {
   dataPath: string;
   field: string;
+  fieldPath?: string;
   status: "applied" | "returned_for_review";
   reason?: string;
   entryId?: string;
@@ -61,6 +63,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isValidReason(reason: unknown): reason is "conflict" | "locked" | "pending_draft" | "value_changed" {
   return reason === "conflict" || reason === "locked" || reason === "pending_draft" || reason === "value_changed";
+}
+
+function itemKey(item: Record<string, unknown>): string {
+  const fp: unknown = item["fieldPath"];
+  return String(item["dataPath"]) + "|" + String(item["field"]) + "|" + (typeof fp === "string" ? fp : "");
 }
 
 export function verifyContentFixReceipt(plan: unknown, receipt: unknown): void {
@@ -99,20 +106,18 @@ export function verifyContentFixReceipt(plan: unknown, receipt: unknown): void {
       throw new CodedError("RECEIPT_PLAN_INVALID", "plan item needs owner emdash|code");
     }
   }
-  const planKeys: string[] = (planItems as Array<Record<string, unknown>>).map(
-    (p: Record<string, unknown>): string => String(p["dataPath"]) + "|" + String(p["field"]),
-  );
+  const planKeys: string[] = (planItems as Array<Record<string, unknown>>).map(itemKey);
   if (new Set(planKeys).size !== planKeys.length) {
-    throw new CodedError("RECEIPT_PLAN_INVALID", "plan has duplicate dataPath|field");
+    throw new CodedError("RECEIPT_PLAN_INVALID", "plan has duplicate dataPath|field|fieldPath");
   }
   const receiptByKey: Map<string, Record<string, unknown>> = new Map();
   for (const item of receiptItems as Array<Record<string, unknown>>) {
-    const key: string = String(item["dataPath"]) + "|" + String(item["field"]);
+    const key: string = itemKey(item);
     if (receiptByKey.has(key)) throw new CodedError("RECEIPT_MISLISTED_RETURN", "duplicate receipt item for " + key);
     receiptByKey.set(key, item);
   }
   for (const item of planItems as Array<Record<string, unknown>>) {
-    const key: string = String(item["dataPath"]) + "|" + String(item["field"]);
+    const key: string = itemKey(item);
     const got: Record<string, unknown> | undefined = receiptByKey.get(key);
     if (got === undefined) throw new CodedError("RECEIPT_OMITTED_ITEM", "plan item missing from receipt: " + key);
     if (item["owner"] === "code") {
@@ -179,21 +184,24 @@ export function verifyContentFixReceipt(plan: unknown, receipt: unknown): void {
     for (const s of proof["absent"] as unknown[]) {
       if (typeof s !== "string") throw new CodedError("RECEIPT_INVALID_PROOF", "servedPageCheck absent must be strings: " + key);
     }
+    if (proof["ok"] !== true) {
+      throw new CodedError("RECEIPT_PROOF_FAILED", "served-page proof failed for " + key);
+    }
   }
   const planKeySet: Set<string> = new Set(planKeys);
   for (const item of receiptItems as Array<Record<string, unknown>>) {
-    const key: string = String(item["dataPath"]) + "|" + String(item["field"]);
+    const key: string = itemKey(item);
     if (!planKeySet.has(key)) throw new CodedError("RECEIPT_MISLISTED_RETURN", "receipt item not in plan: " + key);
   }
 }
 
-function approvedPlanItem(dataPath: string, field: string, entryId: string): Record<string, unknown> {
+function approvedPlanItem(dataPath: string, field: string, entryId: string, fieldPath?: string): Record<string, unknown> {
   return {
     owner: "emdash",
     collection: "pages",
     entryId,
     rev: "rev-1",
-    fieldPath: "blocks.key1." + field,
+    fieldPath: fieldPath ?? "blocks.key1." + field,
     oldValue: "old text",
     newValue: "new text",
     dataPath,
@@ -206,20 +214,21 @@ function approvedPlanItem(dataPath: string, field: string, entryId: string): Rec
   };
 }
 
-function appliedReceiptItem(dataPath: string, field: string, entryId: string): Record<string, unknown> {
+function appliedReceiptItem(dataPath: string, field: string, entryId: string, fieldPath?: string): Record<string, unknown> {
   return {
     dataPath,
     field,
+    fieldPath: fieldPath ?? "blocks.key1." + field,
     status: "applied",
     entryId,
     revAfterPublish: "rev-2",
     updatedAtOrRevisionId: "2026-01-01T00:00:00.000Z",
-    servedPageCheck: { url: "http://127.0.0.1/", present: ["new text"], absent: ["old text"], cfCacheStatus: null, age: null },
+    servedPageCheck: { url: "http://127.0.0.1/", present: ["new text"], absent: ["old text"], cfCacheStatus: null, age: null, ok: true },
   };
 }
 
-function returnedReceiptItem(dataPath: string, field: string, reason: string): Record<string, unknown> {
-  return { dataPath, field, status: "returned_for_review", reason, entryId: "entry-1" };
+function returnedReceiptItem(dataPath: string, field: string, reason: string, fieldPath?: string): Record<string, unknown> {
+  return { dataPath, field, fieldPath: fieldPath ?? "blocks.key1." + field, status: "returned_for_review", reason, entryId: "entry-1" };
 }
 
 function expectPass(name: string, plan: unknown, receipt: unknown): void {
@@ -270,7 +279,14 @@ function runSelfTest(): void {
   const receiptCarry: unknown = {
     items: [
       { dataPath: "src/data/products/widget.json", field: "heading", status: "returned_for_review", reason: "value_changed" },
-      { dataPath: "src/data/pages/home.json", field: "heading", status: "returned_for_review", reason: "pending_draft", entryId: "entry-9" },
+      {
+        dataPath: "src/data/pages/home.json",
+        field: "heading",
+        fieldPath: "blocks.key9.heading",
+        status: "returned_for_review",
+        reason: "pending_draft",
+        entryId: "entry-9",
+      },
     ],
   };
   expectPass("pass-plan-time-carry", planCarry, receiptCarry);
@@ -293,6 +309,24 @@ function runSelfTest(): void {
     planOne,
     { items: [returnedReceiptItem("src/data/pages/home.json", "heading", "oops")] },
   );
+
+  const proofFailed: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
+  (proofFailed["servedPageCheck"] as Record<string, unknown>)["ok"] = false;
+  expectFail("fail-proof-failed", "RECEIPT_PROOF_FAILED", planOne, { items: [proofFailed] });
+
+  const planTwoSection: unknown = {
+    items: [
+      approvedPlanItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-intro.heading"),
+      approvedPlanItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-story.heading"),
+    ],
+  };
+  const receiptTwoSection: unknown = {
+    items: [
+      appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-intro.heading"),
+      returnedReceiptItem("src/data/pages/home.json", "heading", "conflict", "blocks.key-story.heading"),
+    ],
+  };
+  expectPass("pass-two-section-distinct-fieldpath", planTwoSection, receiptTwoSection);
   console.log("verify-content-fix-receipt self-test: ok");
 }
 
