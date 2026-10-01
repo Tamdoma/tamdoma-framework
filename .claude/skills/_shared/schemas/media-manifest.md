@@ -12,9 +12,9 @@ description: |
 
 ## Purpose
 
-Defines the structure of `media-manifest.json` - the handoff artifact that maps user-provided photos to service pages, location pages, general page families, and shared sections. Created by the orchestrator or by the `media/resolve-assets` shared subroutine (auto mode) from the `/.spec/shared/business/media/` folder structure.
+Defines the structure of `media-manifest.json` - the handoff artifact that maps user-provided photos to service pages, location pages, general page families, and shared sections. Created by the `dev-build-astro` declared subagent via the `media/resolve-assets` shared subroutine (auto mode) from the `/.spec/shared/business/media/` folder structure.
 
-**Canonical path:** `/.spec/shared/business/media/media-manifest.json`
+**Canonical path:** `/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json` (resolved at runtime against the active workspace)
 
 ## Top-Level Structure
 

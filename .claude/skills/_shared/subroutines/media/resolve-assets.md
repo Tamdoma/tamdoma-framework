@@ -138,7 +138,7 @@ Photos from `shared/` and `logos/` are assigned to multiple pages as needed:
 
 ### Phase C: Persist (Write Manifest)
 
-Write `media-manifest.json` to the canonical path: `/.spec/shared/business/media/media-manifest.json`
+Write `media-manifest.json` to the canonical path: `/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json` (the writer resolves `[workspace]` from the active workspace)
 
 This path matches the `output_path_pattern` in `skill-dependencies.yaml` and is where orchestrator verification expects to find it on subsequent runs.
 
@@ -228,7 +228,7 @@ Security is split between two authorities:
 
 | Field | Description |
 |-------|-------------|
-| Manifest file | `/.spec/shared/business/media/media-manifest.json` - persistent manifest for current and future builds |
+| Manifest file | `/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json` - persistent manifest for current and future builds |
 | Summary report | Counts of matched/unmatched photos and slots |
 
 ## Relationship to Other Subroutines
@@ -242,7 +242,7 @@ Security is split between two authorities:
 
 - [ ] Prep subroutine invoked (not bypassed) for all file copy operations
 - [ ] All photos in `media_path` are available in `public/images/` after Phase A (`public/offers/<slug>/images/` when `offer_slug` is bound)
-- [ ] Manifest written to canonical path `/.spec/shared/business/media/media-manifest.json`
+- [ ] Manifest written to canonical path `/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json`
 - [ ] Manifest conforms to `media-manifest-v1` schema
 - [ ] Manifest persists non-service/non-location assignments under `pages`
 - [ ] No external URLs or path traversal in generated manifest paths
