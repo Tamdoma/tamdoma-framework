@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parse } = require('node-html-parser');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 function findRefreshRedirects(html) {
   return Array.from(html.matchAll(/<meta\b[^>]*>/gi))
@@ -34,8 +35,8 @@ function headHasNoindex(head) {
   return content.split(',').some((token) => token.trim().toLowerCase() === 'noindex');
 }
 
-function verifyDist(projectPath) {
-  const htmlPath = path.join(projectPath, 'dist', '404.html');
+function verifyDist(projectPath, distDir = 'dist') {
+  const htmlPath = path.join(resolveDistDir(distDir, projectPath), '404.html');
 
   if (!fs.existsSync(htmlPath)) {
     console.error(`MISSING_404_HTML: ${htmlPath}`);
@@ -130,7 +131,7 @@ if (args.includes('--self-test')) {
 }
 
 const projectPath = path.resolve(args[0] || '.');
-process.exit(verifyDist(projectPath));
+process.exit(verifyDist(projectPath, parseDistDirName(args)));
 
 module.exports = {
   findRefreshRedirects,

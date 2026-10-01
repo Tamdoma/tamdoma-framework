@@ -1,0 +1,6 @@
+[
+  { "route": "/", "data_file": null, "template": null, "sources": [] },
+  { "route": "/about", "data_file": null, "template": null, "sources": [] },
+  { "route": "/privacy", "data_file": null, "template": null, "sources": [] },
+  { "route": "/404", "data_file": null, "template": null, "sources": [] }
+]

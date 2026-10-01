@@ -3,6 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 // D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
 // cannot import framework code.
@@ -85,7 +86,7 @@ function dataRouteFindings(projectPath, map) {
   return findings;
 }
 
-function verifyDist(projectPath) {
+function verifyDist(projectPath, distDir = 'dist') {
   const mapPath = path.join(projectPath, '.page-map.json');
   if (!fs.existsSync(mapPath)) {
     console.error(`PAGE_MAP_MISSING:${mapPath}`);
@@ -102,7 +103,7 @@ function verifyDist(projectPath) {
 
   const findings = validateEntries(map);
   if (findings.length === 0) {
-    const distPath = path.join(projectPath, 'dist');
+    const distPath = resolveDistDir(distDir, projectPath);
     const distRoutes = new Set(walkHtmlFiles(distPath).map((file) => normalizeRoute(routeFromFile(distPath, file))));
     const entryRoutes = new Set(map.map((entry) => normalizeRoute(entry.route)));
 
@@ -237,7 +238,7 @@ if (require.main === module) {
   }
 
   const projectPath = path.resolve(args[0] || '.');
-  process.exit(verifyDist(projectPath));
+  process.exit(verifyDist(projectPath, parseDistDirName(args)));
 }
 
 module.exports = {

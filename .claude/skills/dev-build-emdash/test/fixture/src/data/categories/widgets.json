@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "Widgets | Fixture Site",
+    "description": "Widgets category page."
+  },
+  "route": "/categories/widgets",
+  "title": "Widgets",
+  "description": "Static category that stays out of EmDash."
+}

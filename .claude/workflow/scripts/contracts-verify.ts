@@ -264,6 +264,7 @@ const SCRIPT_LANE_SKILLS = new Set([
   'admin-schema-sync',
   'admin-select-blueprint',
   'admin-select-extensions',
+  'dev-build-emdash',
   'dev-build-redirects'
 ]);
 

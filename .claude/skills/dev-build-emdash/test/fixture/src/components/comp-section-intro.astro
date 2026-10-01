@@ -1,0 +1,27 @@
+---
+/**
+ * Static section-intro block. Props in, static-shaped, shared with registry routes.
+ */
+interface IntroBlock {
+  content?: string;
+  shape?: string;
+}
+interface Props {
+  heading?: string;
+  body?: string;
+  blocks?: IntroBlock[];
+  [key: string]: unknown;
+}
+const { heading, body, blocks = [] } = Astro.props;
+---
+<section class="section-intro py-8 px-4" data-animate>
+  <div class="max-w-[1200px] mx-auto">
+    {heading && <h2>{heading}</h2>}
+    {body && <div class="prose-body"><p>{body}</p></div>}
+    {blocks.map((block) => (
+      <div class="prose-block" data-shape={block.shape}>
+        {block.content && <p>{block.content}</p>}
+      </div>
+    ))}
+  </div>
+</section>

@@ -20,6 +20,7 @@ import type { SeoMeta } from "emdash";
 
 import type { NavigationSpec, SiteChrome } from "../emdash/adapters";
 import Header from "../components/Header.astro";
+import MobileNav from "../components/MobileNav.astro";
 import Footer from "../components/Footer.astro";
 
 interface Props {
@@ -40,6 +41,17 @@ const { seo, siteName, nav, footerNav, chrome, lang = "en" } = Astro.props;
 // The framework @graph JSON-LD. The conversion pastes the site's object
 // literal here (kit seo-structured-data.md shape); routes never supply it.
 const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
+
+/** Approved tracking markup from the static build, substituted verbatim by
+ *  write-profile: consent defaults and grant wiring from the project's
+ *  analytics implementation, loader snippets, and other layout scripts.
+ *  The pattern itself ships no tracking; an empty string renders nothing. */
+const ANALYTICS_HEAD: string = "[ANALYTICS_HEAD]";
+const ANALYTICS_BODY: string = "[ANALYTICS_BODY]";
+/** The simple_banner consent element (accept/reject controls and any
+ *  nested wiring script), emitted after the page chrome so its sibling
+ *  controls keep their original body-end position. */
+const ANALYTICS_BANNER: string = "[ANALYTICS_BANNER]";
 ---
 
 <!DOCTYPE html>
@@ -76,13 +88,17 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
 
     <title>{seo.title}</title>
 
-    <script type="application/ld+json" set:html={JSON.stringify(SITE_GRAPH)} />
+    {SITE_GRAPH !== null && SITE_GRAPH !== undefined && <script type="application/ld+json" set:html={JSON.stringify(SITE_GRAPH)} />}
 
     <!-- Head slot for route-level preloads (LCP images). -->
     <slot name="head" />
+
+    {ANALYTICS_HEAD !== "" && <Fragment set:html={ANALYTICS_HEAD} />}
   </head>
 
   <body class="min-h-screen flex flex-col bg-surface-base text-role-body">
+    {ANALYTICS_BODY !== "" && <Fragment set:html={ANALYTICS_BODY} />}
+
     <!-- Skip link for accessibility -->
     <a
       href="#main-content"
@@ -93,9 +109,8 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
 
     <!-- Header with navigation -->
     <header class="site-header">
-      <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Header nav={nav} />
-      </nav>
+      <Header nav={nav} />
+      <MobileNav nav={nav} />
     </header>
 
     <!-- Main content -->
@@ -106,9 +121,11 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
     <!-- Footer -->
     <footer class="site-footer bg-surface-card text-role-body py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Footer chrome={chrome} nav={footerNav} siteName={siteName} />
+        <Footer chrome={chrome} nav={nav} siteName={siteName} />
       </div>
     </footer>
+
+    {ANALYTICS_BANNER !== "" && <Fragment set:html={ANALYTICS_BANNER} />}
 
     <!--
       INLINE SCRIPT COMPLIANCE (MPA):

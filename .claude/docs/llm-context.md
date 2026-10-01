@@ -69,6 +69,7 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 
 **dev/** — code implementation
 - `dev-build-astro` — Build a production-ready Astro website from mockups and content
+- `dev-build-emdash` — Convert a verified static site to EmDash with deterministic scripts and verified receipts
 - `dev-build-redirects` — Propose, freeze, and emit reviewed static redirect rules without running a build
 
 **test/** — verification and QA

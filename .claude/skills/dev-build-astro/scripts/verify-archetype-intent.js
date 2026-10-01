@@ -7,6 +7,7 @@ const {
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
 const { normalizePathname } = require('./sitemap-slice');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 function parseArgs(args) {
   const parsed = {
@@ -22,6 +23,8 @@ function parseArgs(args) {
     } else if (arg === '--indexability-intent-path') {
       parsed.intentPath = args[index + 1];
       index++;
+    } else if (arg === '--dist-dir') {
+      index++; // value read by parseDistDirName at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -68,7 +71,7 @@ function readIntentManifest(manifestPath, findings) {
   return manifest;
 }
 
-function verifyProject(projectPath, intentRelativePath) {
+function verifyProject(projectPath, intentRelativePath, distDir = 'dist') {
   const findings = [];
   const manifestPath = path.resolve(projectPath, intentRelativePath);
   const manifest = readIntentManifest(manifestPath, findings);
@@ -76,7 +79,7 @@ function verifyProject(projectPath, intentRelativePath) {
 
   let records;
   try {
-    records = extractMetaSlice(path.join(projectPath, 'dist'));
+    records = extractMetaSlice(resolveDistDir(distDir, projectPath));
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       findings.push(error.message);
@@ -164,7 +167,7 @@ if (parsed.projectPath === null || parsed.intentPath === null || parsed.intentPa
   process.exit(1);
 }
 
-process.exit(verifyProject(path.resolve(parsed.projectPath), parsed.intentPath));
+process.exit(verifyProject(path.resolve(parsed.projectPath), parsed.intentPath, parseDistDirName(process.argv.slice(2))));
 
 module.exports = {
   verifyProject

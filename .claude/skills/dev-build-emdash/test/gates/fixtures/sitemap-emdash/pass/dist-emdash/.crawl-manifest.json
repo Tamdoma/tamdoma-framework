@@ -1,0 +1,10 @@
+[
+  { "route": "/", "status": 200 },
+  { "route": "/about", "status": 200 },
+  { "route": "/locations/north-town", "status": 200 },
+  { "route": "/products/widget", "status": 200 },
+  { "route": "/sitemap.xml", "status": 200 },
+  { "route": "/sitemap-pages.xml", "status": 404 },
+  { "route": "/sitemap-locations.xml", "status": 404 },
+  { "route": "/sitemap-blog.xml", "status": 404 }
+]

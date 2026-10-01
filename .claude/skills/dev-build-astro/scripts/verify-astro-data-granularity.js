@@ -10,6 +10,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { resolveDistDir } = require('./lib/dist-dir');
 
 function walkFiles(dir) {
   const out = [];
@@ -73,11 +74,13 @@ function main() {
   }
 
   // Check 3: dist/ JSON size budget
-  const distDir = path.join(projectPath, 'dist');
+  const distDir = resolveDistDir(args, projectPath);
+  const distName = path.basename(distDir);
+  const distLabel = `${distName}/`;
   if (!fs.existsSync(distDir)) {
-    console.log('INFO: dist/ folder not found (build may not have run yet).');
+    console.log(`INFO: ${distLabel} folder not found (build may not have run yet).`);
     console.log('Run "npm run build" first, then re-run this verification.\n');
-    console.log('OK: Source checks passed. Skipping dist/ check.');
+    console.log(`OK: Source checks passed. Skipping ${distLabel} check.`);
     process.exit(0);
   }
 
@@ -86,7 +89,7 @@ function main() {
     .map((f) => ({ f, size: fs.statSync(f).size }))
     .sort((a, b) => b.size - a.size);
 
-  console.log(`Checked ${jsonFiles.length} JSON files under dist/.`);
+  console.log(`Checked ${jsonFiles.length} JSON files under ${distLabel}.`);
   console.log(`Budget: ${maxJsonKb} KB each.\n`);
 
   if (sized.length > 0) {
@@ -100,7 +103,7 @@ function main() {
 
   const tooBig = sized.filter((x) => x.size > maxJsonBytes);
   if (tooBig.length) {
-    console.error(`FAIL: ${tooBig.length} dist JSON file(s) exceed ${maxJsonKb} KB budget:`);
+    console.error(`FAIL: ${tooBig.length} ${distName} JSON file(s) exceed ${maxJsonKb} KB budget:`);
     for (const x of tooBig.slice(0, 20)) {
       console.error(`  - ${x.f} (${formatBytes(x.size)})`);
     }
@@ -108,7 +111,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log('OK: All dist JSON files within budget.');
+  console.log(`OK: All ${distName} JSON files within budget.`);
   console.log('\nData granularity verification PASSED.');
 }
 

@@ -1,0 +1,4 @@
+{ "entries": [
+  { "source": "/loop-a", "disposition": "redirect", "target": "/loop-b" },
+  { "source": "/loop-b", "disposition": "redirect", "target": "/loop-a" }
+] }

@@ -8,6 +8,7 @@ const {
   routeFromFile,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 
 const TOKEN_PATTERN = /\[[A-Za-z][A-Za-z0-9_ -]*\]/g;
 
@@ -25,6 +26,8 @@ function parseArgs(args) {
     } else if (arg === '--schema-recommendations-path') {
       parsed.schemaRecommendationsPath = args[index + 1] || '';
       index += 1;
+    } else if (arg === '--dist-dir') {
+      index += 1; // value read by parseDistDirName at the call site
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
     }
@@ -191,8 +194,8 @@ function verifyGraph(route, graphBlock, descriptor) {
   return findings;
 }
 
-function readRouteRecords(projectPath) {
-  const distPath = path.join(projectPath, 'dist');
+function readRouteRecords(projectPath, distDir = 'dist') {
+  const distPath = resolveDistDir(distDir, projectPath);
   return walkHtmlFiles(distPath).sort().map((htmlFile) => ({
     filePath: htmlFile,
     route: routeFromFile(distPath, htmlFile),
@@ -242,10 +245,10 @@ function reportResult(result) {
   return result.status;
 }
 
-function verifyRoutesResult(projectPath, descriptors) {
+function verifyRoutesResult(projectPath, descriptors, distDir = 'dist') {
   let records;
   try {
-    records = readRouteRecords(projectPath);
+    records = readRouteRecords(projectPath, distDir);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       return {
@@ -267,11 +270,11 @@ function verifyRoutesResult(projectPath, descriptors) {
   };
 }
 
-function verifyRoutes(projectPath, descriptors) {
-  return reportResult(verifyRoutesResult(projectPath, descriptors));
+function verifyRoutes(projectPath, descriptors, distDir = 'dist') {
+  return reportResult(verifyRoutesResult(projectPath, descriptors, distDir));
 }
 
-function verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, expectedPath) {
+function verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, expectedPath, distDir = 'dist') {
   if (!schemaRecommendationsPath) {
     return {
       status: 0,
@@ -290,11 +293,11 @@ function verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, e
   }
 
   const descriptors = expectedPath ? readJson(expectedPath) : null;
-  return verifyRoutesResult(projectPath, descriptors);
+  return verifyRoutesResult(projectPath, descriptors, distDir);
 }
 
-function verifySchemaConformance(projectPath, schemaRecommendationsPath, expectedPath) {
-  return reportResult(verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, expectedPath));
+function verifySchemaConformance(projectPath, schemaRecommendationsPath, expectedPath, distDir = 'dist') {
+  return reportResult(verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, expectedPath, distDir));
 }
 
 function expectStatus(name, actual, expected) {
@@ -363,5 +366,6 @@ if (parsed.selfTest) {
 process.exit(verifySchemaConformance(
   path.resolve(parsed.projectPath || '.'),
   parsed.schemaRecommendationsPath || '',
-  null
+  null,
+  parseDistDirName(process.argv.slice(2))
 ));

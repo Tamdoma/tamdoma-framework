@@ -1,0 +1,55 @@
+---
+version: "1.0.0"
+skill: dev-build-emdash
+---
+
+# Build EmDash Quick Reference
+
+## Scripts
+
+Convert route, in order:
+
+1. `scripts/write-profile.ts` copies kit patterns, fills config slots from the registry, merges the baseline, rewrites chrome to props, moves dist to dist-static.
+2. `scripts/build-seed.ts` writes seed and fill seeds, block registry, static routes, worker redirects, media plan.
+3. `scripts/fill-local.ts` starts the local site, uploads media, round-trips entries with PUT, writes entry IDs and the page map.
+4. `scripts/crawl-compare.ts` crawls every route into dist-emdash and writes the compare report.
+5. `scripts/run-gates.ts` runs every gate in verification-gates.json with template substitution.
+6. `scripts/export.ts` runs site export and writes the conversion receipt.
+
+Import route:
+
+7. `scripts/import.ts` exports runSiteImport, guards the target, maps principals on analyze, confirms on the digest, writes the import receipt.
+
+Runner and gates:
+
+8. `scripts/spine.ts` runs stage 1 conversion and stage 2 local import with real or recorded marking.
+9. `scripts/gate-script-execution.ts` starts the local site and runs script-execution against it.
+10. `scripts/verify-emdash-compare.ts` reads dist-emdash compare report and exits non-zero on issues.
+
+Pure libraries:
+
+- `scripts/lib/redirect-split.ts` splits approved redirects into seed and worker lists.
+- `scripts/lib/block-mapping.ts` maps sections to collection schema via mapSectionsToSchema.
+- `scripts/lib/labels.ts` resolves collection, block, and field labels by html lang.
+- `scripts/lib/markdown-roundtrip.ts` wraps markdown to Portable Text round trip.
+- `scripts/lib/normalize.ts` applies the documented compare normalizer only.
+- `scripts/lib/compare.ts` captures pages and compares them with capturePage and comparePages.
+- `scripts/lib/contrast.ts` checks logo contrast with contrastRatio and assertLogoContrast.
+
+## Failure codes
+
+write-profile: `ENV_MISSING` names the registry variable, `BRAND_FILE_MISSING` for logo or favicon, `DATA_IMPORT_REMAINS` for unknown src/data import, `MIDDLEWARE_EXISTS` for hand-written middleware.
+
+build-seed: `SEED_OPTION_NOT_STRING` for non-string select options, `IMAGE_TOO_LARGE` over 20 MB, `REDIRECT_LOOP` on loops, `REDIRECT_CHAIN` on chains, `REDIRECT_DUPLICATE_SOURCE` on duplicate sources, `LOSSY_MARKDOWN` on round-trip drift, `METADATA_IN_CONTENT` past the boundary, `BLOCK_RENDERER_MISSING` for unregistered block types, `ROLE_UNMAPPED` for unknown section roles.
+
+fill-local: `MANIFEST_COLLECTION_MISSING` when a seed slug is absent from the manifest.
+
+crawl-compare: `COMPARE_MISMATCH` names route and aspect, `TEXT_NOT_ON_STATIC` for prose only on EmDash.
+
+sitemap-shape: `SITEMAP_COLLECTION_COUNT_MISMATCH` on count drift, `SITEMAP_COLLECTION_ROUTE_SERVED` when a collection sitemap returns 200.
+
+e2e: `LOGO_CONTRAST_LOW` below the minimum ratio.
+
+import: `TARGET_NOT_EMPTY` when the target holds redirects, `PRINCIPAL_UNMAPPED` before confirm, `IMPORT_BLOCKED` on blockers, `IMPORT_NOT_VERIFIED` on unverified receipt, `ENTRY_ID_MISSING` on unresolvable IDs.
+
+targeted: `IMPORTED_USE_UPDATE_MODE` after an import receipt exists.

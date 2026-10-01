@@ -1,0 +1,5 @@
+[
+  { "route": "/", "data_file": "src/data/pages/home.json", "collection": "pages", "entry_id": "01J0000000000000000000001", "blocks": [] },
+  { "route": "/about", "data_file": "src/data/pages/about.json", "collection": "pages", "entry_id": "01J0000000000000000000002", "blocks": [] },
+  { "route": "/locations/north-town", "data_file": "src/data/locations/north-town.json", "collection": "locations", "entry_id": "01J0000000000000000000003", "blocks": [] }
+]

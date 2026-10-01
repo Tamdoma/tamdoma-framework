@@ -1,0 +1,47 @@
+{
+  "logo": {
+    "src": "/images/brand/logo.svg",
+    "alt": "Fixture Site",
+    "href": "/"
+  },
+  "desktop": {
+    "items": [
+      {
+        "type": "link",
+        "label": "Home",
+        "href": "/"
+      },
+      {
+        "type": "link",
+        "label": "About",
+        "href": "/about"
+      },
+      {
+        "type": "dropdown",
+        "label": "Locations",
+        "href": "/locations/north-town",
+        "groups": [
+          {
+            "header": "Towns",
+            "headerClickable": false,
+            "items": [
+              {
+                "label": "North Town",
+                "href": "/locations/north-town"
+              },
+              {
+                "label": "South Ville",
+                "href": "/locations/south-ville"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "cta",
+        "label": "Contact",
+        "href": "/about"
+      }
+    ]
+  }
+}

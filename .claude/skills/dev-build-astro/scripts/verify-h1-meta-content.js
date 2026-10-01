@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
 const path = require('path');
+const { parseDistDirName, resolveDistDir } = require('./lib/dist-dir');
 const {
   extractMetaSlice,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
 
-function verifyDist(projectPath) {
-  const distPath = path.join(projectPath, 'dist');
+function verifyDist(projectPath, distDir = 'dist') {
+  const distPath = resolveDistDir(distDir, projectPath);
   let records;
   try {
     records = extractMetaSlice(distPath);
@@ -70,4 +71,4 @@ if (args.includes('--self-test')) {
 }
 
 const projectPath = path.resolve(args[0] || '.');
-process.exit(verifyDist(projectPath));
+process.exit(verifyDist(projectPath, parseDistDirName(args)));

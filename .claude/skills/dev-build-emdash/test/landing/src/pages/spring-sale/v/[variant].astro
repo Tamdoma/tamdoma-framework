@@ -1,0 +1,17 @@
+---
+import { variants } from '../../../offers/spring-sale/variants';
+import data from '../../../offers/spring-sale/data/pages/spring-sale.json';
+import CompHero from '../../../components/comp-hero.astro';
+import CompSectionBody from '../../../components/comp-section-body.astro';
+export function getStaticPaths() {
+  return [{params: {variant: 'alt'}}];
+}
+const variantName = Astro.params.variant;
+const variant = variantName === undefined ? undefined : variants[variantName];
+if (variant === undefined) {
+  throw new Error('Unknown variant');
+}
+const hero = data.sections.hero;
+const story = data.sections.story;
+---
+<html lang="hr"><head><title>{data.meta.title}</title></head><body><CompHero eyebrow={hero.eyebrow} heading={variant.heading} subheadline={hero.subheadline} body={hero.body} ctaText={variant.ctaText} ctaHref={variant.ctaHref} /><CompSectionBody heading={story.heading} body={story.body} blocks={story.blocks} /></body></html>

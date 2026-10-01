@@ -138,7 +138,7 @@ test('assertion rejects a wrong model pin in a fixture tree', () => {
 
 test('live pins match the design table', () => {
   const pins = assertSkillPins(REPO_ROOT);
-  expect(pins.length).toBe(91);
+  expect(pins.length).toBe(92);
   const counts: Record<Effort, number> = { high: 0, low: 0, medium: 0 };
   for (const pin of pins) {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
@@ -184,6 +184,7 @@ test('live pins match the design table', () => {
     'admin-schema-sync',
     'admin-select-blueprint',
     'admin-select-extensions',
+    'dev-build-emdash',
     'dev-build-redirects'
   ]);
 });

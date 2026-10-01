@@ -28,6 +28,7 @@ function parseArgs(args) {
     projectPath: null,
     analyticsConfigPath: null,
     browserCorePath: null,
+    baseUrl: null,
     selfTest: false
   };
 
@@ -40,6 +41,9 @@ function parseArgs(args) {
       index += 1;
     } else if (arg === '--browser-core-path') {
       parsed.browserCorePath = args[index + 1] || '';
+      index += 1;
+    } else if (arg === '--base-url') {
+      parsed.baseUrl = args[index + 1] || '';
       index += 1;
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
@@ -235,7 +239,7 @@ async function pollLoaderRequest(adapterPath, target, loaderMatch, deadline) {
   }
 }
 
-async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCorePath) {
+async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCorePath, baseUrl = '') {
   const finish = (report, exitCode, stderrLine, stdoutLine) => {
     writeReport(projectPath, report);
     if (stderrLine) console.error(stderrLine);
@@ -291,21 +295,37 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
   }
 
   const distPath = path.join(projectPath, 'dist');
-  if (!fs.existsSync(distPath)) {
-    return finish(
-      baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_DIST_MISSING' }),
-      1,
-      `SCRIPT_EXECUTION_DIST_MISSING: ${distPath}`
-    );
-  }
+  let baseOrigin = null;
+  let htmlFiles;
+  if (baseUrl) {
+    try {
+      const parsedBase = new URL(baseUrl);
+      if (parsedBase.protocol !== 'http:' && parsedBase.protocol !== 'https:') throw new Error('unsupported protocol');
+      baseOrigin = parsedBase.origin;
+    } catch {
+      return finish(
+        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_BASE_URL_INVALID' }),
+        1,
+        `SCRIPT_EXECUTION_BASE_URL_INVALID: ${baseUrl}`
+      );
+    }
+  } else {
+    if (!fs.existsSync(distPath)) {
+      return finish(
+        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_DIST_MISSING' }),
+        1,
+        `SCRIPT_EXECUTION_DIST_MISSING: ${distPath}`
+      );
+    }
 
-  const htmlFiles = listHtmlFiles(distPath).sort();
-  if (htmlFiles.length === 0) {
-    return finish(
-      baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_NO_HTML' }),
-      1,
-      `SCRIPT_EXECUTION_NO_HTML: ${distPath}`
-    );
+    htmlFiles = listHtmlFiles(distPath).sort();
+    if (htmlFiles.length === 0) {
+      return finish(
+        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_NO_HTML' }),
+        1,
+        `SCRIPT_EXECUTION_NO_HTML: ${distPath}`
+      );
+    }
   }
 
   const adapterPath = resolveAdapter(browserCorePath);
@@ -317,14 +337,21 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
     );
   }
 
-  const rootIndex = path.join(distPath, 'index.html');
-  const entryFile = fs.existsSync(rootIndex) ? rootIndex : htmlFiles[0];
-  const entryPathname = '/' + path.relative(distPath, entryFile).split(path.sep).join('/');
-
-  const server = await serveDist(distPath);
+  let entryPathname;
+  let origin;
+  let server = null;
+  if (baseOrigin !== null) {
+    entryPathname = '/';
+    origin = baseOrigin;
+  } else {
+    const rootIndex = path.join(distPath, 'index.html');
+    const entryFile = fs.existsSync(rootIndex) ? rootIndex : htmlFiles[0];
+    entryPathname = '/' + path.relative(distPath, entryFile).split(path.sep).join('/');
+    server = await serveDist(distPath);
+    origin = `http://127.0.0.1:${server.address().port}`;
+  }
   let target = null;
   try {
-    const origin = `http://127.0.0.1:${server.address().port}`;
     const url = new URL(entryPathname, origin).href;
 
     const opened = await runAdapter(adapterPath, ['open_tab']);
@@ -379,7 +406,9 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
     if (target) {
       await runAdapter(adapterPath, ['stop', target]);
     }
-    await new Promise((resolve) => server.close(() => resolve()));
+    if (server !== null) {
+      await new Promise((resolve) => server.close(() => resolve()));
+    }
   }
 }
 
@@ -496,7 +525,8 @@ if (parsed.selfTest) {
   verifyScriptExecution(
     path.resolve(parsed.projectPath || '.'),
     parsed.analyticsConfigPath || '',
-    parsed.browserCorePath || ''
+    parsed.browserCorePath || '',
+    parsed.baseUrl || ''
   )
     .then((code) => process.exit(code))
     .catch((error) => {

@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -8,7 +8,8 @@ const SITE = path.resolve(import.meta.dir, "site");
 
 // Miniflare resolves out of the fixture site's pinned wrangler toolchain
 // (wrangler 4.143.1). Install site deps on demand, same as e2e.spec.ts.
-if (!existsSync(path.join(SITE, "node_modules"))) {
+const installedNodeModules = !existsSync(path.join(SITE, "node_modules"));
+if (installedNodeModules) {
   execFileSync("bun", ["install"], { cwd: SITE, stdio: "inherit" });
 }
 const requireFromSite = createRequire(path.join(SITE, "package.json"));
@@ -56,7 +57,13 @@ const mf = new Miniflare(
   }),
 );
 const origin = await mf.ready;
-afterAll(() => mf.dispose());
+afterAll(async () => {
+  await mf.dispose();
+  // Do not leave the installed tree behind: the mojibake scan reads
+  // ignored files, so residue fails framework:verify. A pre-existing
+  // install (developer iteration) is left alone.
+  if (installedNodeModules) rmSync(path.join(SITE, "node_modules"), { recursive: true, force: true });
+});
 
 test("a table hit returns a 301 with an absolute Location", async () => {
   const res = await fetch(new URL("/old.html?utm=x", origin), { redirect: "manual" });

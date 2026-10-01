@@ -1,0 +1,107 @@
+---
+name: dev-build-emdash
+version: "1.0.0"
+_schema_version: "3.0.1"
+description: |
+  Converts a verified static Astro site into the same site running on EmDash through deterministic scripts. It writes the EmDash profile from kit patterns, builds setup and fill seeds from composition maps, fills a local site with media upload and PUT round trips, crawls and compares every route, reruns output gates, exports the site package, and imports it into an empty target with principal mapping and verified receipts.
+model: claude-opus-5-5
+tools: Read, Write, Glob, Grep, Bash
+output-type: artifact
+workspace: development
+lane: script
+argument-hint: "[handoff-json-path]"
+argument-kind: handoff
+produces:
+  - key: conversion-receipt
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/conversion-receipt.json"
+    format: json
+    description: "Conversion receipt with package digest, step list, run seconds, and written paths."
+  - key: import-receipt
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/import-receipt.json"
+    format: json
+    description: "Import receipt with verification status, digest validity, and resolved entry IDs."
+  - key: page-entry-map.json
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/page-entry-map.json"
+    format: json
+    description: "Page to entry ID map linking routes, data files, collections, and block keys."
+inputs:
+  required:
+    - key: project_path
+      type: path
+      description: "Verified static Astro project root to convert."
+    - key: workspace
+      type: string
+      description: "Active workspace name for evidence paths."
+    - key: project
+      type: string
+      description: "Project identifier for evidence paths."
+    - key: deploy_config_path
+      type: path
+      description: "Deploy config with account_label for registry lookup."
+    - key: composition_maps_path
+      type: path
+      description: "Composition maps directory with section roles for seed building."
+    - key: analytics_config_path
+      type: path
+      description: "Analytics config with security headers for middleware output."
+  optional:
+    - key: redirect_map_path
+      type: path
+      description: "Approved redirect map for seed and worker table split."
+    - key: offer_slug
+      type: string
+      description: "Landing offer slug for per-offer collection and routes."
+kit:
+  quickref: kit/quickref.md
+routes:
+  default:
+    - convert
+    - import
+  convert:
+    - convert
+  import:
+    - import
+  targeted/apply-change:
+    - targeted/apply-change
+---
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-emdash "$ARGUMENTS"`
+
+
+# Build EmDash
+
+## Purpose
+
+Own the deterministic static-to-EmDash conversion. This skill writes the EmDash profile, seeds, local fill, crawl compare, gates, export package, and import receipt through scripts with no model spend on the conversion path.
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `targeted/apply-change` | Rerun convert from changed src/data before import, or halt after import exists. | A bounded src/data edit is requested on a pre-import project. | no | project_path, workspace, project | affected_files |
+
+## Routes
+
+| route | runs | use when |
+|---|---|---|
+| `convert` | write-profile, build-seed, fill-local, crawl-compare, run-gates, export in order; see subroutines/convert.md. | A verified static site needs full conversion to a site package. |
+| `import` | import.ts; see subroutines/import.md. | The conversion package needs loading into a second local site or the deployed site. |
+| `targeted/apply-change` | targeted/apply-change; see subroutines/targeted/apply-change.md. | A bounded src/data edit is requested on a pre-import project. |
+
+## Dispatch
+
+Load and validate the handoff before any work. A resolved route with entries runs only the listed targets in order. When the resolved route carries no entries, select the one route that matches the objective and resolved paths; halt with `NEEDS_CLARIFICATION` when more than one route could safely apply.
+
+## Invariants
+
+- Validate external JSON or YAML exactly once against the colocated schema before using it.
+- Halt on the first non-zero script exit with the script code and named detail.
+- Never print env values, tokens, or header values; names only in errors.
+- Never derive env names from account_label; read names only from the registry.
+- Never write or edit the deployed wrangler config; local starts use gitignored local config only.
+- Preserve src/data as the source of truth until import; after import receipt exists, targeted changes halt with IMPORTED_USE_UPDATE_MODE.
+- Never store media file URLs in project files; reference entries and media by ID only.
+
+## Return
+
+Write the ordinary handoff execution log and return only `DONE` plus its log path.

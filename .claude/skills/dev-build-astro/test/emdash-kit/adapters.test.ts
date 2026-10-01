@@ -73,6 +73,91 @@ test("menuToNavigation rebuilds the navigation.json spec", () => {
   });
 });
 
+test("menuToNavigation reads rendering intent from item cssClasses", () => {
+  const menu: EmdashMenu = {
+    ...MENU,
+    items: [
+      {
+        id: "c1",
+        label: "Locations",
+        url: "/locations/north-town",
+        children: [
+          {
+            id: "c1a",
+            label: "Towns",
+            url: "#",
+            children: [
+              { id: "c1a1", label: "North Town", url: "/locations/north-town", children: [] },
+              { id: "c1a2", label: "South Ville", url: "/locations/south-ville", children: [] },
+            ],
+          },
+        ],
+      },
+      { id: "c2", label: "Contact", url: "/about", cssClasses: "nav-cta", children: [] },
+      {
+        id: "c3",
+        label: "Solutions",
+        url: "#",
+        cssClasses: "nav-mega-menu",
+        children: [
+          {
+            id: "c3a",
+            label: "By Industry",
+            url: "#",
+            cssClasses: "nav-mega-featured",
+            children: [{ id: "c3a1", label: "Retail", url: "/solutions/retail", children: [] }],
+          },
+        ],
+      },
+    ],
+  };
+  expect(menuToNavigation(menu, {})).toEqual({
+    desktop: {
+      items: [
+        {
+          type: "dropdown",
+          label: "Locations",
+          href: "/locations/north-town",
+          groups: [
+            {
+              header: "Towns",
+              headerClickable: false,
+              items: [
+                { label: "North Town", href: "/locations/north-town" },
+                { label: "South Ville", href: "/locations/south-ville" },
+              ],
+            },
+          ],
+        },
+        { type: "cta", label: "Contact", href: "/about" },
+        {
+          type: "mega-menu",
+          label: "Solutions",
+          categories: [
+            {
+              label: "By Industry",
+              featured: true,
+              items: [{ label: "Retail", href: "/solutions/retail" }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+});
+
+test("a NavPanels entry overrides cssClasses intent", () => {
+  const menu: EmdashMenu = {
+    ...MENU,
+    items: [{ id: "x", label: "Areas", url: "/areas/", cssClasses: "nav-mega-menu", children: [] }],
+  };
+  expect(menuToNavigation(menu, { x: { type: "cta" } }).desktop.items[0]).toEqual({
+    type: "cta",
+    label: "Areas",
+    href: "/areas/",
+  });
+});
+
 test("an item with children but no panel record becomes a dropdown of one group", () => {
   const menu: EmdashMenu = { ...MENU, items: [MENU.items[1]!] };
   const nav = menuToNavigation(menu, {});

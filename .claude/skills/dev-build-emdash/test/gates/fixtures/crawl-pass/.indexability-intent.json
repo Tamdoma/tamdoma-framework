@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1,
+  "routes": [{ "route": "/privacy", "reason": "legal page stays out of the index" }]
+}

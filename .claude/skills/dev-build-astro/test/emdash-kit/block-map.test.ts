@@ -312,17 +312,23 @@ test("labels: en and hr catalogs cover every blockType, field and sub-field slug
       for (const item of field.items ?? []) slugs.add(item.name);
     }
   }
-
+  const collectionKeys = new Set(["pages", "locations", "site", "kind", "page", "location", "site_name", "header", "footer", "logo"]);
+  const catalogs: Record<string, string>[] = [];
   for (const lang of ["en", "hr"]) {
     const labels = JSON.parse(
       readFileSync(join(KIT_DIR, "labels", `${lang}.json`), "utf8"),
     ) as Record<string, string>;
+    catalogs.push(labels);
     for (const [key, value] of Object.entries(labels)) {
       expect(typeof value).toBe("string");
-      expect(slugs.has(key)).toBe(true);
+      expect(slugs.has(key) || collectionKeys.has(key)).toBe(true);
     }
     for (const slug of slugs) {
       expect(labels[slug], `${lang}.json missing ${slug}`).toBeDefined();
     }
+    for (const key of collectionKeys) {
+      expect(labels[key], `${lang}.json missing ${key}`).toBeDefined();
+    }
   }
+  expect(Object.keys(catalogs[0] as Record<string, string>).sort()).toEqual(Object.keys(catalogs[1] as Record<string, string>).sort());
 });

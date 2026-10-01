@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-09-29'
+last_updated: '2026-09-30'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -101,6 +101,11 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
     prerequisite: ia_path
     producer_skill: write-content
+  conversion-receipt:
+    description: Conversion receipt with package digest, step list, run seconds, and written paths.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/conversion-receipt.json
+    producer_skill: dev-build-emdash
   derived_schema_path:
     description: Derived project reference copied from the selected blueprint
     format: markdown
@@ -139,6 +144,11 @@ input_producers:
     description: Step-by-step analytics implementation guide for developers
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md
     producer_skill: arch-create-analytics-config
+  import-receipt:
+    description: Import receipt with verification status, digest validity, and resolved entry IDs.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/import-receipt.json
+    producer_skill: dev-build-emdash
   inputs_derived_path:
     description: Derived analytics requirements JSON (generated when not provided in handoff)
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json
@@ -199,6 +209,11 @@ input_producers:
     description: JSON record of all created/updated analytics resources and API outputs
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json
     producer_skill: arch-create-analytics-config
+  page-entry-map.json:
+    description: Page to entry ID map linking routes, data files, collections, and block keys.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/emdash/[project]/page-entry-map.json
+    producer_skill: dev-build-emdash
   partner_identity_path:
     description: Install-wide Lens partner identity owned by this skill
     format: yaml

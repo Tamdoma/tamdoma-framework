@@ -11,6 +11,7 @@ export interface EmdashMenuItem {
   id: string;
   label: string;
   url: string;
+  cssClasses?: string;
   children: EmdashMenuItem[];
 }
 
@@ -79,11 +80,25 @@ export interface HeroProps {
 }
 
 /**
+ * Menu cssClasses tokens recording navigation.json rendering intent.
+ * EmDash menu items carry no rendering-type field the loader returns, so
+ * conversion writes these classes on seed items and getMenu hands them back
+ * as cssClasses. NavPanels still wins when both are present.
+ */
+export const NAV_CTA_CLASS = "nav-cta";
+export const NAV_MEGA_MENU_CLASS = "nav-mega-menu";
+export const NAV_MEGA_FEATURED_CLASS = "nav-mega-featured";
+
+const hasClass = (item: EmdashMenuItem, name: string): boolean =>
+  (item.cssClasses ?? "").split(/\s+/).includes(name);
+
+/**
  * Recorded rendering intent per menu item ID. The conversion records which
  * navigation.json item type an item came from ("cta", "dropdown" or
- * "mega-menu"); dropdown groups and mega-menu categories are derived from
- * the item's children, and panel content components (the comp-dropdown and
- * comp-mega-menu family) render them as before.
+ * "mega-menu") through the cssClasses tokens above; dropdown groups and
+ * mega-menu categories are derived from the item's children, and panel
+ * content components (the comp-dropdown and comp-mega-menu family) render
+ * them as before. An entry keyed by the runtime item id overrides classes.
  */
 export type NavPanels = Record<string, { type: "cta" | "dropdown" | "mega-menu" }>;
 
@@ -98,15 +113,23 @@ const toDropdownGroup = (item: EmdashMenuItem): DropdownGroup => ({
 
 const toMegaMenuCategory = (item: EmdashMenuItem): MegaMenuCategory => ({
   label: item.label,
-  featured: false,
+  featured: hasClass(item, NAV_MEGA_FEATURED_CLASS),
   items: item.children.map(toNavLink),
 });
 
-const toNavigationItem = (item: EmdashMenuItem, panels: NavPanels): NavigationItem => {
+const itemIntent = (item: EmdashMenuItem, panels: NavPanels): "cta" | "dropdown" | "mega-menu" | "link" => {
   const panel = panels[item.id];
-  if (panel?.type === "cta") return { type: "cta", label: item.label, href: item.url };
+  if (panel !== undefined) return panel.type;
+  if (hasClass(item, NAV_CTA_CLASS)) return "cta";
+  if (hasClass(item, NAV_MEGA_MENU_CLASS)) return "mega-menu";
+  return item.children.length > 0 ? "dropdown" : "link";
+};
+
+const toNavigationItem = (item: EmdashMenuItem, panels: NavPanels): NavigationItem => {
+  const intent = itemIntent(item, panels);
+  if (intent === "cta") return { type: "cta", label: item.label, href: item.url };
   const href = item.url === "#" ? {} : { href: item.url };
-  if (panel?.type === "mega-menu") {
+  if (intent === "mega-menu") {
     return {
       type: "mega-menu",
       label: item.label,
@@ -114,7 +137,7 @@ const toNavigationItem = (item: EmdashMenuItem, panels: NavPanels): NavigationIt
       categories: item.children.map(toMegaMenuCategory),
     };
   }
-  if (panel?.type === "dropdown" || item.children.length > 0) {
+  if (intent === "dropdown") {
     return {
       type: "dropdown",
       label: item.label,
@@ -156,7 +179,19 @@ const toFieldSlug = (key: string): string =>
 
 const withAlt = (value: unknown, alt: unknown): unknown => {
   if (value === null || value === undefined) return value;
-  if (isRecord(value)) return { ...value, alt };
+  if (isRecord(value)) {
+    // Saved local media carries meta.storageKey; the public file route serves
+    // it. A src is added only in that case -- bare { id } records stay
+    // untouched so unresolved values render the same placeholder the loader
+    // would.
+    const meta = isRecord(value.meta) ? value.meta : {};
+    const storageKey = typeof meta.storageKey === "string" ? meta.storageKey : "";
+    const src =
+      typeof value.src !== "string" && storageKey !== ""
+        ? `/_emdash/api/media/file/${encodeURIComponent(storageKey)}`
+        : undefined;
+    return { ...value, alt, ...(src === undefined ? null : { src }) };
+  }
   if (typeof value === "string") return { src: value, alt };
   return { alt };
 };

@@ -1,0 +1,15 @@
+---
+import siteChrome from '../data/shared/site-chrome.json';
+import navigation from '../data/shared/navigation.json';
+const contact = siteChrome.contact;
+const items = navigation.desktop.items;
+---
+<p>{siteChrome.footer.columns[0].heading}</p>
+{contact.email && <p><a href={'mailto:' + contact.email}>{contact.email}</a></p>}
+<nav aria-label="Footer">
+<ul>
+{items.map((item) => (
+  <li>{item.type === 'link' || item.type === 'cta' ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}</li>
+))}
+</ul>
+</nav>

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "routes": [
+    { "route": "/", "statusEmdash": 200, "statusApproved": 200 },
+    { "route": "/about", "statusEmdash": 200, "statusApproved": 200 },
+    { "route": "/privacy", "statusEmdash": 200, "statusApproved": 200 }
+  ],
+  "issues": []
+}

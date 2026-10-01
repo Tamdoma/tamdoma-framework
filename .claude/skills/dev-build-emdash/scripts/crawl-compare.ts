@@ -1,0 +1,353 @@
+#!/usr/bin/env bun
+/**
+ * crawl-compare.ts -- crawl the EmDash site and compare against approved static.
+ *
+ * Usage:
+ *   bun scripts/crawl-compare.ts --project <path> [--base-url <url>] [--resolve <host:443:ip>]
+ *
+ * Without --base-url the project is started with startLocalEmDash
+ * (localId emdash-src); with --base-url that origin is crawled (with an
+ * optional curl-style --resolve pin). The approved side is served from
+ * <project>/dist-static with a public/ fallback. Every .page-map.json route
+ * is captured on both sides only through capturePage and compared only
+ * through comparePages. The crawl is read-only: no setup, auth, or
+ * mutating call, only GET fetches. Writes dist-emdash/ with route HTML in
+ * dist-static file form (about.html, locations/north-town.html), sitemap.xml,
+ * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
+ * ([{route,status,location?}]), .build-origin.json ({site,base}) and
+ * .compare-report.json ({version,routes,issues}). Collection sitemaps
+ * /sitemap-<slug>.xml for every seed/seed.json collection and every
+ * approved redirect source from src/emdash/redirect-sources.json
+ * (via seed|worker only) are fetched with redirect manual and recorded
+ * in the manifest without files.
+ *
+ * Failure codes: USAGE, CRAWL_INPUT_MISSING, CRAWL_FETCH_FAILED,
+ * APPROVED_BUILD_MISSING, TEXT_NOT_ON_STATIC, COMPARE_MISMATCH.
+ * Anything else is CRAWL_COMPARE_FAILED. After writing dist-emdash/ plus
+ * .compare-report.json, exits 1 naming the first route+aspect with
+ * TEXT_NOT_ON_STATIC when any such issue exists, else 1 with
+ * COMPARE_MISMATCH when any mismatch exists, else 0.
+ */
+
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import net from "node:net";
+import path from "node:path";
+import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
+import { recordStep } from "./lib/step-record";
+
+const POLL_TIMEOUT_MS = 180000;
+const POLL_INTERVAL_MS = 2000;
+const UNKNOWN_ROUTE = "/__emdash-unknown-404-probe";
+
+class CodedError extends Error {
+  readonly code: string;
+  constructor(code: string, detail: string) {
+    super(code + ": " + detail);
+    this.name = "CodedError";
+    this.code = code;
+  }
+}
+
+interface Args {
+  project: string;
+  baseUrl: string | null;
+  resolve: string | null;
+}
+
+interface PageMapEntry {
+  route: string;
+}
+
+interface ManifestEntry {
+  route: string;
+  status: number;
+  location?: string;
+}
+
+interface RouteReport {
+  route: string;
+  statusEmdash: number;
+  statusApproved: number;
+}
+
+function parseArgs(argv: string[]): Args {
+  const args: Args = { project: "", baseUrl: null, resolve: null };
+  const take = (flag: string, i: number): string => {
+    const next = argv[i + 1] as string | undefined;
+    if (next === undefined || next.startsWith("--")) throw new CodedError("USAGE", "missing value for " + flag);
+    return next;
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i] as string;
+    if (flag === "--project") { args.project = take(flag, i); i++; }
+    else if (flag === "--base-url") { args.baseUrl = take(flag, i); i++; }
+    else if (flag === "--resolve") { args.resolve = take(flag, i); i++; }
+    else if (flag.startsWith("--project=")) args.project = flag.slice("--project=".length);
+    else if (flag.startsWith("--base-url=")) args.baseUrl = flag.slice("--base-url=".length);
+    else if (flag.startsWith("--resolve=")) args.resolve = flag.slice("--resolve=".length);
+    else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
+  }
+  if (args.project === "") throw new CodedError("USAGE", "required: --project <path>");
+  if (args.resolve !== null && args.baseUrl === null) throw new CodedError("USAGE", "--resolve requires --base-url");
+  return { project: path.resolve(args.project), baseUrl: args.baseUrl, resolve: args.resolve };
+}
+
+function freePort(): Promise<number> {
+  return new Promise<number>((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      if (address === null || typeof address === "string") {
+        probe.close(() => reject(new Error("freePort: listen(0) returned no port")));
+        return;
+      }
+      const port: number = address.port;
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+async function pollOrigin(origin: string): Promise<void> {
+  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  for (;;) {
+    try {
+      await fetch(origin + "/");
+      return;
+    } catch {
+      // not up yet
+    }
+    if (Date.now() > deadline) throw new CodedError("CRAWL_COMPARE_FAILED", "local server never answered at " + origin);
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+  }
+}
+
+function installingResolve(pin: string): () => void {
+  const parts = pin.split(":");
+  if (parts.length !== 3 || parts[0] === "" || parts[2] === "") throw new CodedError("USAGE", "bad --resolve (want host:443:ip): " + JSON.stringify(pin));
+  const host = parts[0] as string;
+  const ip = parts[2] as string;
+  const original = globalThis.fetch;
+  const patched = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    if (typeof input === "string" || input instanceof URL) {
+      const url = new URL(String(input));
+      if (url.hostname === host) {
+        url.hostname = ip;
+        const headers = new Headers(init?.headers);
+        if (!headers.has("host")) headers.set("host", host);
+        return original(url.toString(), { ...init, headers });
+      }
+    }
+    return original(input, init);
+  }) as typeof fetch;
+  globalThis.fetch = patched;
+  return () => { globalThis.fetch = original; };
+}
+
+function contentType(abs: string): string {
+  const lower = abs.toLowerCase();
+  if (lower.endsWith(".html")) return "text/html; charset=utf-8";
+  if (lower.endsWith(".xml")) return "application/xml; charset=utf-8";
+  if (lower.endsWith(".txt")) return "text/plain; charset=utf-8";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".gif")) return "image/gif";
+  if (lower.endsWith(".svg")) return "image/svg+xml";
+  return "application/octet-stream";
+}
+
+function serveApproved(staticDir: string, publicDir: string): { origin: string; stop: () => void } {
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: (req: Request): Response => {
+      const pathname = new URL(req.url).pathname;
+      const candidates: string[] = [];
+      if (pathname === "/") {
+        candidates.push(path.join(staticDir, "index.html"));
+      } else {
+        const rel = pathname.replace(/^\//, "");
+        candidates.push(path.join(staticDir, rel + ".html"));
+        candidates.push(path.join(staticDir, rel, "index.html"));
+        candidates.push(path.join(staticDir, rel));
+        candidates.push(path.join(publicDir, rel));
+      }
+      for (const abs of candidates) {
+        try {
+          const data = readFileSync(abs);
+          // /404 carries the static host's error document: body served with a
+          // 404 status, matching how EmDash answers its own /404 route.
+          const status = pathname === "/404" ? 404 : 200;
+          return new Response(new Uint8Array(data), { status, headers: { "content-type": contentType(abs) } });
+        } catch {
+          // try next
+        }
+      }
+      return new Response("not found", { status: 404 });
+    },
+  });
+  return { origin: "http://127.0.0.1:" + String(server.port), stop: () => server.stop(true) };
+}
+
+function fileForRoute(route: string, staticDir: string): string {
+  if (route === "/") return "index.html";
+  const rel = route.replace(/^\//, "").replace(/\/$/, "");
+  const fileForm = rel + ".html";
+  if (existsSync(path.join(staticDir, fileForm))) return fileForm;
+  return fileForm;
+}
+
+async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string; contentType: string }> {
+  let res: Response;
+  try {
+    res = await fetch(url, { redirect: "manual" });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(url) + ": " + message);
+  }
+  const text = await res.text();
+  return { status: res.status, location: res.headers.get("location"), text, contentType: res.headers.get("content-type") ?? "" };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function redirectSources(projectPath: string): string[] {
+  const sourcesPath = path.join(projectPath, "src", "emdash", "redirect-sources.json");
+  if (!existsSync(sourcesPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + sourcesPath);
+  const parsed = JSON.parse(readFileSync(sourcesPath, "utf8")) as unknown;
+  if (!isRecord(parsed) || parsed["version"] !== 1 || !Array.isArray(parsed["sources"])) {
+    throw new CodedError("CRAWL_COMPARE_FAILED", "bad redirect-sources shape in " + sourcesPath);
+  }
+  const sources = new Set<string>();
+  for (const row of parsed["sources"] as unknown[]) {
+    if (!isRecord(row) || typeof row["source"] !== "string") continue;
+    const via = row["via"];
+    if (via !== "seed" && via !== "worker") continue;
+    sources.add(row["source"] as string);
+  }
+  return [...sources].sort();
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  const projectPath = args.project;
+  const pageMapPath = path.join(projectPath, ".page-map.json");
+  const setupSeedPath = path.join(projectPath, "seed", "seed.json");
+  const staticDir = path.join(projectPath, "dist-static");
+  const publicDir = path.join(projectPath, "public");
+  if (!existsSync(pageMapPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + pageMapPath);
+  if (!existsSync(setupSeedPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + setupSeedPath);
+  if (!existsSync(staticDir)) throw new CodedError("APPROVED_BUILD_MISSING", "missing " + staticDir);
+
+  const pageMap = JSON.parse(readFileSync(pageMapPath, "utf8")) as PageMapEntry[];
+  const setupSeed = JSON.parse(readFileSync(setupSeedPath, "utf8")) as { collections: Array<{ slug: string }> };
+  const collectionSlugs: string[] = Array.isArray(setupSeed.collections) ? setupSeed.collections.map((c) => c.slug).filter((s): s is string => typeof s === "string") : [];
+
+  const restoreFetch = args.resolve !== null ? installingResolve(args.resolve) : null;
+  let stopLocal: (() => Promise<void>) | null = null;
+  try {
+    let origin: string;
+    if (args.baseUrl !== null) {
+      origin = args.baseUrl.replace(/\/$/, "");
+    } else {
+      const port = await freePort();
+      const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
+      stopLocal = server.stop;
+      origin = server.origin;
+      await pollOrigin(origin);
+    }
+
+    const approved = serveApproved(staticDir, publicDir);
+    try {
+      const outDir = path.join(projectPath, "dist-emdash");
+      await mkdir(outDir, { recursive: true });
+      const manifest: ManifestEntry[] = [];
+      const routeReports: RouteReport[] = [];
+      const issues: CompareIssue[] = [];
+
+      for (const entry of pageMap) {
+        const route = entry.route;
+        if (typeof route !== "string" || !route.startsWith("/")) continue;
+        const emdash = await capturePage(new URL(origin + route));
+        const approvedPage = await capturePage(new URL(approved.origin + route));
+        issues.push(...comparePages(emdash, approvedPage));
+        routeReports.push({ route, statusEmdash: emdash.status, statusApproved: approvedPage.status });
+        manifest.push({ route, status: emdash.status });
+        const rel = fileForRoute(route, staticDir);
+        const abs = path.join(outDir, rel);
+        await mkdir(path.dirname(abs), { recursive: true });
+        await writeFile(abs, emdash.html);
+      }
+
+      for (const asset of ["/sitemap.xml", "/robots.txt"]) {
+        const fetched = await fetchManual(origin + asset);
+        manifest.push({ route: asset, status: fetched.status });
+        if (fetched.status >= 200 && fetched.status < 300) {
+          await writeFile(path.join(outDir, asset.replace(/^\//, "")), fetched.text);
+        }
+      }
+
+      for (const slug of collectionSlugs) {
+        const route = "/sitemap-" + slug + ".xml";
+        const fetched = await fetchManual(origin + route);
+        manifest.push({ route, status: fetched.status });
+      }
+
+      for (const source of redirectSources(projectPath)) {
+        const fetched = await fetchManual(origin + source);
+        const record: ManifestEntry = { route: source, status: fetched.status };
+        if (fetched.location !== null) record.location = fetched.location;
+        manifest.push(record);
+      }
+
+      const unknown = await fetchManual(origin + UNKNOWN_ROUTE);
+      manifest.push({ route: UNKNOWN_ROUTE, status: unknown.status });
+      if (unknown.contentType.includes("text/html")) {
+        await writeFile(path.join(outDir, "404.html"), unknown.text);
+      } else {
+        // Dev servers answer unmatched routes with plain-text 404; the /404
+        // page route carries the real 404 HTML the gates expect.
+        const notFound = await fetchManual(origin + "/404");
+        await writeFile(path.join(outDir, "404.html"), notFound.text);
+      }
+
+      manifest.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
+      routeReports.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
+      issues.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : a.aspect < b.aspect ? -1 : a.aspect > b.aspect ? 1 : 0));
+      await writeFile(path.join(outDir, ".crawl-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+      await writeFile(path.join(outDir, ".build-origin.json"), JSON.stringify({ site: origin, base: "/" }, null, 2) + "\n");
+      await writeFile(path.join(outDir, ".compare-report.json"), JSON.stringify({ version: 1, routes: routeReports, issues }, null, 2) + "\n");
+
+      const firstText = issues.find((item) => item.code === "TEXT_NOT_ON_STATIC");
+      if (firstText !== undefined) {
+        throw new CodedError("TEXT_NOT_ON_STATIC", "route " + JSON.stringify(firstText.route) + " aspect " + JSON.stringify(firstText.aspect) + ": " + firstText.detail);
+      }
+      const firstMismatch = issues.find((item) => item.code === "COMPARE_MISMATCH");
+      if (firstMismatch !== undefined) {
+        throw new CodedError("COMPARE_MISMATCH", "route " + JSON.stringify(firstMismatch.route) + " aspect " + JSON.stringify(firstMismatch.aspect) + ": " + firstMismatch.detail);
+      }
+      console.log("crawl-compare: ok routes=" + String(routeReports.length) + " issues=0");
+    } finally {
+      approved.stop();
+    }
+  } finally {
+    if (restoreFetch !== null) restoreFetch();
+    if (stopLocal !== null) await stopLocal();
+  }
+}
+
+try {
+  await recordStep("crawl-compare", main);
+} catch (error: unknown) {
+  if (error instanceof CodedError) {
+    console.error(error.message);
+    process.exit(error.code === "USAGE" ? 2 : 1);
+  }
+  console.error("CRAWL_COMPARE_FAILED: " + (error instanceof Error ? error.message : String(error)));
+  process.exit(1);
+}
