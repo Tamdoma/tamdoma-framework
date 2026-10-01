@@ -1,0 +1,5 @@
+parity: exit=0 wall_seconds=0.94
+contracts: exit=0 wall_seconds=0.20
+test: exit=0 wall_seconds=1.15
+test_changed: exit=0 wall_seconds=1.14
+selftest: exit=0 wall_seconds=87.60

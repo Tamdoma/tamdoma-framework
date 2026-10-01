@@ -1,5 +1,5 @@
 slug: emdash-conversion
-phase: merge
+phase: merged
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-10-01T07:52:35.472Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -26,8 +26,8 @@ pane:
   A: wA:pFW
   B: wA:pFX
 prompted: 
-  B: 01a0f560-0d00-7510-938f-3ed3279eed3d
+  {}
 prompted_at: 
-  B: 2026-10-01T07:52:35.472Z
+  {}
 delivery_error: 
   {}

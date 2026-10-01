@@ -169,3 +169,38 @@ Reviewed the repair commits after the rebased equivalent of the prior head, incl
 - **F10 fixed.** Removal persistence now unions prior and current deletions and removes paths that exist again. The real conversion/rerun/export test retains about.astro and the dist removals in the receipt. Unit tests also cover adding later removals and dropping recreated paths.
 
 F2, F3, F5, F6, F7 and F8 remain resolved. No repair-introduced blocking defect was established. No new lesson was needed beyond the existing receipt-deletion lesson. The focused tests cleaned their scratch projects, and the review's temporary test log was removed after preserving evidence.
+
+
+## Merge verification (2026-10-01)
+
+Prior reviewed head: `1a46548a17d14bf693b7f26033c12104dbdda680`. Rebase target and refreshed AKROGON_BASE: `e9b0104bd61490c3cbe5abf4145e93412c3bdc58`. Rebased head: `06cde9415b72ef9dbb8ff74bbd6c6b04c2d0bddf`. Rebase completed without conflicts. Range comparison preserved all 26 commits; evidence in `review-B-evidence/merge/range-diff.txt` (environment files excluded). No scoped outstanding changes required a commit.
+
+Every configured checks command and merge_checks command ran on the rebased head with the refreshed base:
+
+```text
+parity: exit=0 wall_seconds=0.92
+contracts: exit=0 wall_seconds=0.21
+test: exit=0 wall_seconds=1.12
+test_changed: exit=0 wall_seconds=1.12
+selftest: exit=0 wall_seconds=85.75
+framework_verify: exit=0 wall_seconds=893.08
+```
+
+Logs are retained in `review-B-evidence/merge/`. No advisory commands are configured. No blocking findings remain. N1-N4 retain the evidence limits recorded in review. The reusable TLS hostname concern from N1 was recorded under the registered checkout's learnings for the operator to commit. Completion-owner leaf briefs were gathered before any lifecycle folder move.
+
+
+### Push retry 1
+
+First push was rejected non-fast-forward because main advanced to `4bedc680fbdc4b6d9c917165fe953f417607949e`. Rebased without conflicts to `27827b928e2781cbdd8afd4a8c354464123a72a9`. Refreshed AKROGON_BASE to that new main head; all 26 commits compare unchanged. Refreshed configuration has an empty merge_checks map. All currently configured checks were rerun successfully:
+
+```text
+parity: exit=0 wall_seconds=0.94
+contracts: exit=0 wall_seconds=0.20
+test: exit=0 wall_seconds=1.15
+test_changed: exit=0 wall_seconds=1.14
+selftest: exit=0 wall_seconds=87.60
+```
+
+Evidence: `review-B-evidence/merge-retry-1/`. The prior full framework verification remains retained as additional evidence.
+
+Confirmed fast-forward push: origin/main advanced from `4bedc680f` to `27827b928e2781cbdd8afd4a8c354464123a72a9`.
