@@ -12,7 +12,10 @@
  * copy of test/fixture, all real. Stage 2 "local-import" runs the real
  * local-to-local import: a second local EmDash on the same converted
  * project under a new local ID (emdash-dst), a dev-bypass token with
- * content=0, then runSiteImport from scripts/import.ts.
+ * content=0, then runSiteImport from scripts/import.ts. Stage 3
+ * "content-fixes" runs real plan/apply/menu/setting fixes in-process
+ * against the stage 2 site, verifies the receipt, and proves each fix
+ * on the served page.
  *
  * Writes spine-report.json (default: next to the scratch copy) holding
  * {stages: [{name, owner, mode: "real", source}]}; a failed stage also
@@ -36,6 +39,15 @@ import path from "node:path";
 import { copyFixture, freePort } from "../test/helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { runSiteImport, type ImportReceipt } from "./import";
+import {
+  applyContentFix,
+  planContentFixes,
+  proveServedPage,
+  writeMenuItem,
+  writeSiteSetting,
+  type ServedPageProof,
+} from "./content-update";
+import { verifyContentFixReceipt, type ContentFixReceipt, type ContentFixReceiptItem } from "./verify-content-fix-receipt";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const SCRIPT_DIR = HERE;
@@ -67,7 +79,17 @@ export interface LocalImportOutput {
   receipt: ImportReceipt;
 }
 
-export type StageOutput = ConversionOutput | LocalImportOutput;
+export interface ContentFixesOutput {
+  kind: "content-fixes";
+  siteUrl: string;
+  receipt: ContentFixReceipt;
+}
+
+export type StageOutput = ConversionOutput | LocalImportOutput | ContentFixesOutput;
+
+const CONTENT_FIX_PROOF_TIMEOUT_MS = 30000;
+const CONTENT_FIX_DATA_NEW = "Spine Intro Heading Fixed";
+const CONTENT_FIX_SEO_NEW = "Spine Home SEO Title Fixed";
 
 export interface SpineContext {
   projectDir: string;
@@ -222,6 +244,26 @@ function expectConversion(input: StageOutput | null): ConversionOutput {
   return input;
 }
 
+function expectLocalImport(input: StageOutput | null): LocalImportOutput {
+  if (input === null || input.kind !== "local-import") {
+    throw new CodedError("SPINE_FAILED", "content-fixes needs stage 2 local-import output");
+  }
+  return input;
+}
+
+function siteBase(siteUrl: string): string {
+  return siteUrl.replace(/\/+$/, "");
+}
+
+function proofStrings(oldValue: unknown, newValue: unknown): { present: string[]; absent: string[] } {
+  const present: string[] = [];
+  if (typeof newValue === "string" && newValue !== "") present.push(newValue);
+  else if (newValue !== null && newValue !== undefined) present.push(String(newValue));
+  const absent: string[] = [];
+  if (typeof oldValue === "string" && oldValue !== "" && oldValue !== newValue) absent.push(oldValue);
+  return { present, absent };
+}
+
 async function runConversion(_input: StageOutput | null, ctx: SpineContext): Promise<StageRun> {
   const argvByStep: Record<string, string[]> = {};
   for (const step of CONVERSION_STEPS) {
@@ -299,9 +341,123 @@ async function runLocalImport(input: StageOutput | null, ctx: SpineContext): Pro
   }
 }
 
+async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Promise<StageRun> {
+  const prev: LocalImportOutput = expectLocalImport(input);
+  const siteUrl: string = prev.siteUrl;
+  const token: string = prev.token;
+  const base: string = siteBase(siteUrl);
+  const entryMapPath: string = path.join(ctx.projectDir, "page-entry-map.json");
+  process.env["EMDASH_TOKEN"] = token;
+  try {
+    const plannedItems: unknown[] = [];
+    const receiptItems: ContentFixReceiptItem[] = [];
+    const proofs: ServedPageProof[] = [];
+    const fixRequests = [
+      { dataPath: "src/data/pages/home.json", sectionId: "intro", field: "heading", newValue: CONTENT_FIX_DATA_NEW },
+      { dataPath: "src/data/pages/home.json", field: "seo.title", newValue: CONTENT_FIX_SEO_NEW },
+    ];
+    for (const fix of fixRequests) {
+      const single = await planContentFixes({ siteUrl, entryMapPath, fixes: [fix] });
+      if (single.items.length !== 1) {
+        throw new CodedError("SPINE_FAILED", "content-fixes planned " + String(single.items.length) + " items, want 1");
+      }
+      const raw = single.items[0];
+      if (raw === undefined) throw new CodedError("SPINE_FAILED", "content-fixes missing planned item");
+      plannedItems.push(raw);
+      const rec = raw as unknown as Record<string, unknown>;
+      if (rec["owner"] !== "emdash" || "status" in rec) {
+        throw new CodedError("SPINE_FAILED", "content-fixes plan item not approved emdash: " + JSON.stringify(rec));
+      }
+      const item = raw as unknown as { route: string; dataPath: string; field: string };
+      const result = await applyContentFix(raw, siteUrl);
+      if (result.status !== "applied") {
+        const reason = (result as unknown as Record<string, unknown>)["reason"];
+        throw new CodedError("SPINE_FAILED", "content-fixes apply returned " + String(reason));
+      }
+      const applied = result as unknown as { oldValue: unknown; newValue: unknown; dataPath: string; field: string; entryId: string; revAfterPublish: string; updatedAtOrRevisionId: string };
+      const url: string = base + item.route;
+      const expectStrings: { present: string[]; absent: string[] } = proofStrings(applied.oldValue, applied.newValue);
+      const proof: ServedPageProof = await proveServedPage(url, expectStrings, CONTENT_FIX_PROOF_TIMEOUT_MS);
+      if (proof.ok !== true) {
+        throw new CodedError("SPINE_FAILED", "content-fixes proof failed for " + url);
+      }
+      proofs.push(proof);
+      const last = proof.polls[proof.polls.length - 1];
+      receiptItems.push({
+        dataPath: applied.dataPath,
+        field: applied.field,
+        status: "applied",
+        entryId: applied.entryId,
+        revAfterPublish: applied.revAfterPublish,
+        updatedAtOrRevisionId: applied.updatedAtOrRevisionId,
+        servedPageCheck: {
+          url,
+          present: expectStrings.present,
+          absent: expectStrings.absent,
+          cfCacheStatus: last?.cfCacheStatus ?? null,
+          age: last?.age ?? null,
+        },
+      });
+    }
+    const receipt: ContentFixReceipt = { items: receiptItems };
+    verifyContentFixReceipt({ items: plannedItems }, receipt);
+    const menuRes: Response = await fetch(base + "/_emdash/api/menus/primary", { headers: { Authorization: "Bearer " + token } });
+    if (!menuRes.ok) {
+      throw new CodedError("SPINE_FAILED", "content-fixes menu read returned " + String(menuRes.status));
+    }
+    const menuParsed = (await menuRes.json()) as { data: { items: Array<{ id: string; label: string }> } };
+    const first = menuParsed.data.items[0];
+    if (first === undefined || typeof first.id !== "string" || first.id === "" || typeof first.label !== "string") {
+      throw new CodedError("SPINE_FAILED", "content-fixes primary menu has no item");
+    }
+    const menuOld: string = first.label;
+    const menuNew: string = menuOld + " Spine";
+    const menuResult = await writeMenuItem("primary", first.id, { label: menuOld }, { label: menuNew }, siteUrl);
+    if (menuResult.status !== "applied") {
+      throw new CodedError("SPINE_FAILED", "content-fixes menu write not applied");
+    }
+    const menuProof: ServedPageProof = await proveServedPage(base + "/", { present: [menuNew], absent: [] }, CONTENT_FIX_PROOF_TIMEOUT_MS);
+    if (menuProof.ok !== true) {
+      throw new CodedError("SPINE_FAILED", "content-fixes menu proof failed");
+    }
+    const setRes: Response = await fetch(base + "/_emdash/api/settings", { headers: { Authorization: "Bearer " + token } });
+    if (!setRes.ok) {
+      throw new CodedError("SPINE_FAILED", "content-fixes settings read returned " + String(setRes.status));
+    }
+    const setParsed = (await setRes.json()) as { data: Record<string, unknown> };
+    const liveTitle: string = typeof setParsed.data["title"] === "string" ? (setParsed.data["title"] as string) : "";
+    const settingNew: string = liveTitle === "" ? "Spine Site Title" : liveTitle + " Spine";
+    const settingResult = await writeSiteSetting("title", liveTitle, settingNew, siteUrl);
+    if (settingResult.status !== "applied") {
+      throw new CodedError("SPINE_FAILED", "content-fixes setting write not applied");
+    }
+    const settingProof: ServedPageProof = await proveServedPage(base + "/", { present: [settingNew], absent: [] }, CONTENT_FIX_PROOF_TIMEOUT_MS);
+    if (settingProof.ok !== true) {
+      throw new CodedError("SPINE_FAILED", "content-fixes setting proof failed");
+    }
+    console.log("spine: content-fixes ok");
+    return {
+      output: { kind: "content-fixes", siteUrl, receipt },
+      source: {
+        fixture: ctx.projectDir,
+        siteUrl,
+        pageEntryMapPath: entryMapPath,
+        call: "planContentFixes/applyContentFix/writeMenuItem/writeSiteSetting/proveServedPage (scripts/content-update.ts, module import) + verifyContentFixReceipt (scripts/verify-content-fix-receipt.ts, module import)",
+        receipt,
+        proofs,
+        menu: { menu: "primary", itemId: first.id, oldValue: { label: menuOld }, newValue: { label: menuNew }, status: "applied", proof: menuProof },
+        setting: { key: "title", oldValue: liveTitle, newValue: settingNew, status: "applied", proof: settingProof },
+      },
+    };
+  } finally {
+    delete process.env["EMDASH_TOKEN"];
+  }
+}
+
 export const SPINE_STAGES: SpineStage[] = [
   { name: "conversion", owner: "emdash-conversion", run: runConversion },
   { name: "local-import", owner: "emdash-conversion", run: runLocalImport },
+  { name: "content-fixes", owner: "emdash-content-fixes", run: runContentFixes },
 ];
 
 export async function runSpine(input: RunSpineInput): Promise<SpineResult> {

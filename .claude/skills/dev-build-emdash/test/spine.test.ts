@@ -80,7 +80,7 @@ test("spine exits 1 naming the conversion stage on a broken fill seed", async ()
   console.log("broken spine wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
 }, 600000);
 
-test("spine runs both stages real and leaves the committed fixture identical", async () => {
+test("spine runs three stages real and leaves the committed fixture identical", async () => {
   const wallStart = Date.now();
   const fixtureHashBefore = hashTree(FIXTURE_DIR);
   const runRoot = await mkdtemp(path.join(scratchRoot, "full-"));
@@ -92,12 +92,14 @@ test("spine runs both stages real and leaves the committed fixture identical", a
   const reportPath = (reportLine as string).split("report=")[1] as string;
   expect(reportPath.startsWith(runRoot)).toBe(true);
   const report = JSON.parse(readFileSync(reportPath, "utf8")) as SpineReportFile;
-  expect(report.stages.map((s) => s.name)).toEqual(["conversion", "local-import"]);
+  expect(report.stages.map((s) => s.name)).toEqual(["conversion", "local-import", "content-fixes"]);
   for (const stage of report.stages) {
-    expect(stage.owner).toBe("emdash-conversion");
     expect(stage.mode).toBe("real");
     expect(stage.error).toBeUndefined();
   }
+  expect(report.stages[0]?.owner).toBe("emdash-conversion");
+  expect(report.stages[1]?.owner).toBe("emdash-conversion");
+  expect(report.stages[2]?.owner).toBe("emdash-content-fixes");
   const projectDir = report.stages[0]?.source["fixture"] as string;
   expect(projectDir.startsWith(runRoot)).toBe(true);
   const scripts = report.stages[0]?.source["scripts"] as string[][];
@@ -137,7 +139,46 @@ test("spine runs both stages real and leaves the committed fixture identical", a
   expect(statSync(path.join(projectDir, ".emdash", "site-package.emdash")).size).toBeGreaterThan(0);
   expect(statSync(path.join(projectDir, "src", "emdash", "entry-ids.json")).isFile()).toBe(true);
   expect(statSync(path.join(projectDir, "page-entry-map.json")).isFile()).toBe(true);
+  const fixesSource = report.stages[2]?.source as Record<string, unknown>;
+  expect(fixesSource["fixture"]).toBe(projectDir);
+  expect(fixesSource["pageEntryMapPath"]).toBe(path.join(projectDir, "page-entry-map.json"));
+  expect(String(fixesSource["call"])).toContain("planContentFixes");
+  expect(String(fixesSource["call"])).toContain("verifyContentFixReceipt");
+  const fixesReceipt = fixesSource["receipt"] as { items: Array<Record<string, unknown>> };
+  expect(fixesReceipt.items.length).toBe(2);
+  expect(fixesReceipt.items[0]?.["dataPath"]).toBe("src/data/pages/home.json");
+  expect(fixesReceipt.items[0]?.["field"]).toBe("heading");
+  expect(fixesReceipt.items[1]?.["dataPath"]).toBe("src/data/pages/home.json");
+  expect(fixesReceipt.items[1]?.["field"]).toBe("seo.title");
+  for (const item of fixesReceipt.items) {
+    expect(item["status"]).toBe("applied");
+    expect(typeof item["entryId"]).toBe("string");
+    expect((item["entryId"] as string).length).toBeGreaterThan(0);
+    expect(typeof item["revAfterPublish"]).toBe("string");
+    expect((item["revAfterPublish"] as string).length).toBeGreaterThan(0);
+    expect(typeof item["updatedAtOrRevisionId"]).toBe("string");
+    expect((item["updatedAtOrRevisionId"] as string).length).toBeGreaterThan(0);
+    const check = item["servedPageCheck"] as Record<string, unknown>;
+    expect(typeof check["url"]).toBe("string");
+    expect(Array.isArray(check["present"])).toBe(true);
+    expect(Array.isArray(check["absent"])).toBe(true);
+    expect("cfCacheStatus" in check).toBe(true);
+    expect("age" in check).toBe(true);
+  }
+  const proofs = fixesSource["proofs"] as Array<{ ok: boolean; url: string }>;
+  expect(proofs.length).toBe(2);
+  for (const proof of proofs) expect(proof.ok).toBe(true);
+  const menu = fixesSource["menu"] as Record<string, unknown>;
+  expect(menu["status"]).toBe("applied");
+  expect(menu["menu"]).toBe("primary");
+  expect(typeof menu["itemId"]).toBe("string");
+  expect((menu["proof"] as { ok: boolean }).ok).toBe(true);
+  const setting = fixesSource["setting"] as Record<string, unknown>;
+  expect(setting["status"]).toBe("applied");
+  expect(setting["key"]).toBe("title");
+  expect((setting["proof"] as { ok: boolean }).ok).toBe(true);
   expect(hashTree(FIXTURE_DIR)).toBe(fixtureHashBefore);
   expect(readFileSync(reportPath, "utf8")).not.toContain("Bearer ");
+  expect(result.out).not.toContain("Bearer ");
   console.log("full spine wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
 }, 600000);
