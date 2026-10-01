@@ -124,3 +124,11 @@ Dated 2026-10-01. No locked decision changed.
 - Hook TS edits need surgical `checksums.json` updates for touched files only via the exported `generateChecksum`, not full regen (avoids walk-order drift). Refines D3 and D9.
 - Blocking checks are `bun run hooks:parity`, `bun run contracts:verify`, and `bun run hooks:selftest` per config. Workers run only `test_changed` with `AKROGON_BASE=e9b0104bd61490c3cbe5abf4145e93412c3bdc58`. A runs the full selftest once at the end. Refines the verification map.
 - Keep `bun run hooks:typecheck` green for touched hook files. Refines D3.
+
+## Repair notes (check.fix round 1)
+
+Dated 2026-10-01. No locked decision changed. Review B found two precedence defects in the D3 binding; the repair aligns the code to the live `handoff-drafting.md` contract without weakening any criterion.
+
+- F1: bind the strategy path from the effective `client_slug` already selected by handoff resolution (existing handoff first), not from a separate overlay-first lookup. When the explicit `clientSlug` param and the handoff-derived client both exist and differ, throw instead of returning a dispatchable handoff with mismatched clients. Refines D3 and D12.
+- F2: run strategy binding once, after overlay application, against the effective strategy value. A concrete overlay must not be blocked by an unused phase template; unresolved rejection still applies to the selected value. Refines D3.
+- Add one committed regression per fix (existing-plus-overlay client agreement; concrete overlay without `client_slug`). Refines D9.

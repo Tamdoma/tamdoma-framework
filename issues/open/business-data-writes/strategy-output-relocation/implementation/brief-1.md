@@ -82,3 +82,7 @@ Changed files and reasons: <paths and why>
 Tests run: <commands and results>
 Known limitations: <limitations or none known>
 Unverified criteria: <criterion and why, or none>
+
+## Repair round 1 addendum (2026-10-01)
+
+Superseded in part by `brief-5.md` for review-B F1 and F2. The overlay-first client precedence in AC3 is replaced by effective-client binding (existing handoff first per `handoff-drafting.md`, explicit-param conflict throws). Binding runs once after overlay application. All other criteria stand.

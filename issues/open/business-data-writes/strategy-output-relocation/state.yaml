@@ -1,5 +1,5 @@
 slug: strategy-output-relocation
-phase: implement
+phase: check.fix
 created: 2026-10-01
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#109"
 busy_since: 
-  A: 2026-10-01T08:09:03.446Z
+  A: 2026-10-01T08:33:54.516Z
 busy_notified: 
   {}
 attempts: 
@@ -16,7 +16,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8A
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-strategy-output-relocation--/2026-10-01T08-03-20-792Z_01a0f67d-4858-734a-9db1-330fd627af78.jsonl
 prompted_at: 
-  A: 2026-10-01T08:09:03.446Z
+  A: 2026-10-01T08:33:54.517Z
 delivery_error: 
   {}
