@@ -72,6 +72,7 @@ export interface ResolverInput {
   workspace?: string;
   project?: string;
   boundProject?: string;
+  clientSlug?: string;
   scope?: string;
   phaseInputs?: Record<string, unknown>;
   blueprintPhases?: ParsedPhase[];
@@ -255,15 +256,99 @@ function expandWildcardCandidate(candidate: string): string[] {
   return expandWildcardSegments(repoRoot(), segments, []);
 }
 
-function interpolatePattern(pattern: string, input: ResolverInput): string {
+export function interpolatePattern(pattern: string, input: ResolverInput): string {
   const project = input.project || input.scope || input.blueprint || 'project';
   const projectSlug = input.boundProject ?? project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const workspace = input.workspace || 'global';
+  const clientSlug = typeof input.clientSlug === 'string' && input.clientSlug.trim() !== '' ? input.clientSlug : '[client_slug]';
   return pattern
     .replace(/\[workspace\]/g, workspace)
     .replace(/\[project_slug\]/g, projectSlug)
     .replace(/\[project\]/g, project)
-    .replace(/\[skill\]/g, input.skillName);
+    .replace(/\[skill\]/g, input.skillName)
+    .replace(/\[client_slug\]/g, clientSlug);
+}
+
+const STRATEGY_PATH_KEYS: ReadonlySet<string> = new Set(['strategy_output_path', 'strategy_path']);
+const STRATEGY_PLACEHOLDER_RE = /\[.+?\]|<.+?>/;
+
+function strategyClientCandidate(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
+function resolveStrategyClientSlug(
+  input: ResolverInput,
+  blueprintBindings: Record<string, string>,
+  phaseInputs: Record<string, unknown>
+): string | undefined {
+  return strategyClientCandidate(input.clientSlug)
+    ?? strategyClientCandidate(input.userOverlay?.inputs?.['client_slug'])
+    ?? strategyClientCandidate(input.existingHandoff?.inputs?.['client_slug'])
+    ?? strategyClientCandidate(blueprintBindings['client_slug'])
+    ?? strategyClientCandidate(phaseInputs['client_slug']);
+}
+
+function interpolateStrategyPathValue(
+  key: string,
+  rawValue: string,
+  input: ResolverInput,
+  clientSlug: string | undefined
+): string {
+  if (rawValue.includes('[client_slug]') && clientSlug === undefined) {
+    throw new Error(`STRATEGY_BINDING_CONFLICT: input "${key}" value ${JSON.stringify(rawValue)} requires client_slug but none was provided`);
+  }
+  const hasWorkspace = typeof input.workspace === 'string' && input.workspace.trim() !== '';
+  if (rawValue.includes('[workspace]') && !hasWorkspace) {
+    throw new Error(`STRATEGY_BINDING_CONFLICT: input "${key}" value ${JSON.stringify(rawValue)} requires workspace but none was provided`);
+  }
+  const interpolated = interpolatePattern(rawValue, { ...input, clientSlug });
+  const leftover = interpolated.match(STRATEGY_PLACEHOLDER_RE);
+  if (leftover) {
+    throw new Error(`STRATEGY_BINDING_CONFLICT: input "${key}" value ${JSON.stringify(rawValue)} contains unresolved placeholder ${JSON.stringify(leftover[0])}`);
+  }
+  return interpolated;
+}
+
+function applyStrategyPathBinding(
+  context: DraftResolutionContext,
+  phaseInputs: Record<string, unknown>,
+  onlyPhaseInputs: boolean
+): void {
+  const clientSlug = resolveStrategyClientSlug(context.input, context.blueprintBindings, phaseInputs);
+  for (const key of STRATEGY_PATH_KEYS) {
+    if (onlyPhaseInputs && !context.phaseInputKeys.has(key)) {
+      continue;
+    }
+    const raw = context.draftHandoff.inputs?.[key];
+    if (typeof raw !== 'string') {
+      continue;
+    }
+    if (raw.includes('[') || raw.includes('<')) {
+      const interpolated = interpolateStrategyPathValue(key, raw, context.input, clientSlug);
+      context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [key]: interpolated };
+      for (const field of context.resolvedFields) {
+        if (field.key === key && field.value === raw) {
+          field.value = interpolated;
+        }
+      }
+      for (const action of context.verificationActions) {
+        if (action.key === key && action.target === raw) {
+          action.target = interpolated;
+        }
+      }
+    } else {
+      for (const field of context.resolvedFields) {
+        if (field.key === key && typeof field.value === 'string' && field.value !== raw && (field.value.includes('[') || field.value.includes('<'))) {
+          field.value = raw;
+        }
+      }
+      for (const action of context.verificationActions) {
+        if (action.key === key && action.target !== raw && (action.target.includes('[') || action.target.includes('<'))) {
+          action.target = raw;
+        }
+      }
+    }
+  }
 }
 
 function candidatePaths(entry: DependencyEntry | undefined, input: ResolverInput): string[] {
@@ -903,6 +988,8 @@ export function draft(input: ResolverInput): ResolverReport {
   const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
   applyOperatorInvariantRefs(projectInput, draftHandoff, blueprintContext);
   const context = createDraftContext(projectInput, draftHandoff, blueprintContext);
+  const strategyPhaseInputs = effectivePhaseInputs(projectInput, blueprintContext);
+  applyStrategyPathBinding(context, strategyPhaseInputs, true);
   const manifest = projectInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
@@ -922,6 +1009,7 @@ export function draft(input: ResolverInput): ResolverReport {
   resolveRequiredEntries(requiredEntries, context);
 
   applyRemainingOverlayInputs(context);
+  applyStrategyPathBinding(context, strategyPhaseInputs, false);
   const outputError = outputOverlayError(draftHandoff.outputs);
   if (outputError) {
     throw new Error(outputError);

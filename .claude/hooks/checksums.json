@@ -34,7 +34,7 @@
     "infrastructure/extension-registry.ts": "92a7edafd065ee63d49fefb9857a7e1b4260bcc8501c5ba420f347c1eb8b4c0c",
     "infrastructure/frontmatter-utils.ts": "5fdc091cf33812d3500cb29f21137e9b42fc9316dda8a11114595962357c3591",
     "infrastructure/gates.ts": "a785dde5c1924fc60e8df4adac0ae2bfb809800f0623b183610130eb09ff5fb7",
-    "infrastructure/handoff-resolver.ts": "5e7f8a241da6b188b5d2ee3081d75fdaacc8b8d02d1f5cce9435421e731b56bf",
+    "infrastructure/handoff-resolver.ts": "d558e44d93c14fc9c24a1350d0fdc64b1452dd706d6b21aa2b564fd8f98dbbf8",
     "infrastructure/handoff-route.ts": "78df3f05cec98c28b405977ae26bb5331050dce3efb77fef7f27636d779b9c64",
     "infrastructure/handoff.ts": "9ffe415ea54a099d509d9d7b78049ffdb38c890d0976d403c66a6a6aeb4e1b0b",
     "infrastructure/hash-canonical.ts": "129ab297c4bd4771f01aca4be3cc5f2bc97b953464703ca380162e43b204be91",
