@@ -137,14 +137,15 @@ function validateContentStructure(filePath: string, content: string): Validation
   return { allowed: true, results };
 }
 
-function preWriteValidation(filePath: string, content: string, context: { previousState?: string; caller?: WriteCaller } = {}): { allowed: boolean; results: any[] } {
+function preWriteValidation(filePath: string, content: string, context: { previousState?: string; caller?: WriteCaller; operation?: 'Write' | 'Edit'; targetExists?: boolean } = {}): { allowed: boolean; results: any[] } {
   const results: any[] = [];
   const forkScratchResult = validateForkScratch(filePath, context.caller ?? { agentId: null });
   if (!forkScratchResult.allowed) {
     results.push({ hook: 'fork-scratch', ...forkScratchResult });
     return { allowed: false, results };
   }
-  const orchestratorResult = validateOrchestratorWork('Write', { file_path: filePath }, context.caller);
+  const operation = context.operation ?? 'Write';
+  const orchestratorResult = validateOrchestratorWork(operation, { file_path: filePath, content: content, target_exists: context.targetExists }, context.caller);
   if (!orchestratorResult.allowed) {
     results.push({ hook: 'orchestrator-work', ...orchestratorResult });
     return { allowed: false, results };
@@ -257,14 +258,32 @@ if (require.main === module) {
 
       const filePath = getFilePath(toolInput);
       const content = getContent(toolName, toolInput, filePath);
-
       const raw = stdinResult.data.raw;
+      let targetExists: boolean | undefined = undefined;
+      try {
+        if (filePath) {
+          if (fs.existsSync(filePath)) {
+            targetExists = true;
+          } else {
+            let rel: string = String(filePath);
+            const bs: string = String.fromCharCode(92);
+            while (rel.length > 0 && (rel.charAt(0) === '/' || rel.charAt(0) === bs)) {
+              rel = rel.slice(1);
+            }
+            targetExists = fs.existsSync(resolveInRepo(rel));
+          }
+        }
+      } catch {
+        targetExists = undefined;
+      }
       const result = preWriteValidation(filePath, content, {
         caller: {
           agentId: stdinResult.data.agentId,
           scratchpadDir: typeof raw.scratchpad_dir === 'string' ? raw.scratchpad_dir : null,
           cwd: stdinResult.data.cwd
-        }
+        },
+        operation: toolName as 'Write' | 'Edit',
+        targetExists: targetExists
       });
       if (result.allowed) {
         const advisory = result.results.find(

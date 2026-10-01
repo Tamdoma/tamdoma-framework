@@ -2,14 +2,10 @@
  * User Phase Gate Tests
  *
  * Tests the user-phase-gate enforcement rule logic and
- * validate-orchestrator-work /.spec/shared/business/ blocking:
- * - Blocks during user phase (via getCurrentPhaseActor)
- * - Allows during system phase
- * - Allows during skill phase
- * - Allows when not in Blueprint mode
- * - Allows when state.md missing
- * - Write to /.spec/shared/business/ blocked during user phase
- * - Write to /.spec/shared/business/ allowed during system phase
+ * validate-orchestrator-work /.spec/shared/business/ matrix:
+ * - Business Write/Edit allow only during resolved info-gathering
+ *   (outside from-client/) plus blank-template Write during project-init.
+ * - Every other phase, mode, or unresolved state denies.
  */
 
 import * as path from 'path';
@@ -176,60 +172,170 @@ test('rule registered at priority 13 in engine', () => {
   expect(engineContent.includes("'user-phase-gate': 13"), 'Rule should be at priority 13').toBe(true);
 });
 
+function setPhase(blueprint: string, index: number, phase: string, extra = ""): void {
+  writeWorkspaceState(`---\nmode: blueprint\nblueprint: ${blueprint}\ncurrent_phase_index: ${index}\nphase: ${phase}\n${extra}---\n`);
+}
+
+function expectUserPhaseDeny(result: { allowed: boolean; type?: string; message?: string }, phaseOrReason: string, label: string): void {
+  expect(result.allowed, `${label} denies`).toBe(false);
+  expect(result.type, `${label} code`).toBe('user-phase-write');
+  const msg = result.message ?? '';
+  expect(msg.includes('[tamdoma][BLOCK][user-phase-write]'), `${label} keeps block code`).toBe(true);
+  expect(msg.includes(phaseOrReason), `${label} names ${phaseOrReason}`).toBe(true);
+  expect(msg.toLowerCase().includes('open only during info-gathering'), `${label} states info-gathering window`).toBe(true);
+}
+
+function businessRootDir(): string {
+  return path.join(tempRoot, '.spec', 'shared', 'business');
+}
+
+function ensureBusinessFile(rel: string, content = '# fixture\n'): string {
+  const abs = path.join(businessRootDir(), rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+  return abs;
+}
+
 console.log('\nOrchestrator Work Validation:');
 
-test('blocks /.spec/shared/business/ write during user phase', () => {
-  writeWorkspaceState(`---
-mode: blueprint
-blueprint: local-business-website
-current_phase_index: 1
-phase: info-gathering
----
-`);
-  const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/business/info.md' });
-  expect(result.allowed, 'Should block').toBe(false);
-  expect(result.type, 'Block type').toBe('user-phase-write');
+test('AC1 allows business Write/Edit outside from-client during info-gathering', () => {
+  setPhase('local-business-website', 1, 'info-gathering');
+  expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('info-gathering');
+  const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
+  expect(w.allowed, 'Write allows').toBe(true);
+  const e = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' });
+  expect(e.allowed, 'Edit allows').toBe(true);
 });
 
-test('allows /.spec/shared/business/ write during system phase', () => {
-  writeWorkspaceState(`---
-mode: blueprint
-blueprint: local-business-website
-current_phase_index: 0
-phase: project-init
----
-`);
-  const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/business/info.md' });
-  expect(result.allowed, 'Should allow during system phase').toBe(true);
+test('AC2 denies from-client Write/Edit during info-gathering', () => {
+  setPhase('local-business-website', 1, 'info-gathering');
+  const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/from-client/logo.png' });
+  expectUserPhaseDeny(w, 'info-gathering', 'from-client Write');
+  const e = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/from-client/logo.png' });
+  expectUserPhaseDeny(e, 'info-gathering', 'from-client Edit');
 });
 
-test('allows /.spec/shared/business/ write when not in Blueprint mode', () => {
-  writeWorkspaceState(`---
-mode: single
----
-`);
-  const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/goals/conversion.md' });
-  expect(result.allowed, 'Should allow when not in Blueprint mode').toBe(true);
+test('AC5 project-init blank Write to missing allows, rest denies', () => {
+  setPhase('local-business-website', 0, 'project-init');
+  expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('project-init');
+  const blank = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md', content: '', target_exists: false });
+  expect(blank.allowed, 'empty blank allows').toBe(true);
+  const ws = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/tone.md', content: '   \n\t  ', target_exists: false });
+  expect(ws.allowed, 'whitespace blank allows').toBe(true);
+  const populated = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md', content: '# hello', target_exists: false });
+  expectUserPhaseDeny(populated, 'project-init', 'populated new');
+  const overwrite = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md', content: '', target_exists: true });
+  expectUserPhaseDeny(overwrite, 'project-init', 'overwrite blank');
+  const overwriteFull = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md', content: '# hi', target_exists: true });
+  expectUserPhaseDeny(overwriteFull, 'project-init', 'overwrite populated');
+  const edit = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md', content: '', target_exists: true });
+  expectUserPhaseDeny(edit, 'project-init', 'Edit');
+  const fc = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/from-client/logo.png', content: '', target_exists: false });
+  expectUserPhaseDeny(fc, 'project-init', 'from-client blank');
 });
 
-test('allows /.spec/shared/business/ write when workspace state.md is missing', () => {
+test('AC3 denies business Write/Edit in system phase other than project-init', () => {
+  setPhase('local-business-website', 45, 'seo-audit-call');
+  expect(getCurrentPhaseActor()?.phase, 'resolved phase').toBe('seo-audit-call');
+  const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
+  expectUserPhaseDeny(w, 'seo-audit-call', 'system-other Write');
+  const e = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' });
+  expectUserPhaseDeny(e, 'seo-audit-call', 'system-other Edit');
+});
+
+test('AC3 denies business Write/Edit in single mode, missing, unreadable, and no-current-phase', () => {
+  writeWorkspaceState(`---\nmode: single\n---\n`);
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/goals/conversion.md' }), 'non-blueprint-mode', 'single Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/goals/conversion.md' }), 'non-blueprint-mode', 'single Edit');
   removeState();
-  const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
-  expect(result.allowed, 'Should allow when state missing').toBe(true);
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'missing-state', 'missing Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'missing-state', 'missing Edit');
+  writeWorkspaceState(`---\nmode: blueprint\nblueprint: does-not-exist\ncurrent_phase_index: 1\nphase: info-gathering\n---\n`);
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'unreadable-blueprint', 'unreadable Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'unreadable-blueprint', 'unreadable Edit');
+  writeWorkspaceState(`---\nmode: blueprint\nblueprint: local-business-website\nphase: info-gathering\n---\n`);
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'no-phase Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'no-phase Edit');
 });
 
-test('blocks /.spec/shared/business/ write when extension selection is invalid', () => {
-  writeWorkspaceState(`---
-mode: blueprint
-blueprint: local-business-website
-current_phase_index: 0
-phase: project-init
-selected_extension_ids: [not-offered]
----
-`);
-  const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
-  expect(result.allowed, 'Should block invalid composition').toBe(false);
-  expect(result.type, 'Should use invalid-selection block type').toBe('extension-selection-invalid');
+test('AC3 denies business Write/Edit in another user phase and skill phase', () => {
+  setPhase('local-business-website', 26, 'deployment-intake');
+  expect(getCurrentPhaseActor()?.phase, 'resolved user-other').toBe('deployment-intake');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'deployment-intake', 'user-other Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'deployment-intake', 'user-other Edit');
+  setPhase('local-business-website', 2, 'information-architecture');
+  expect(getCurrentPhaseActor()?.phase, 'resolved skill').toBe('information-architecture');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'information-architecture', 'skill Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'information-architecture', 'skill Edit');
+});
+
+test('AC4 state-index name mismatch denies', () => {
+  setPhase('local-business-website', 0, 'info-gathering');
+  expect(getCurrentPhaseActor(), 'mismatch resolves null').toBeNull();
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'mismatch Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'mismatch Edit');
+});
+
+test('AC3 invalid selection keeps extension-selection-invalid for Write/Edit', () => {
+  setPhase('local-business-website', 0, 'project-init', 'selected_extension_ids: [not-offered]\n');
+  const w = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
+  expect(w.allowed, 'Write blocks').toBe(false);
+  expect(w.type, 'Write code').toBe('extension-selection-invalid');
+  const e = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' });
+  expect(e.allowed, 'Edit blocks').toBe(false);
+  expect(e.type, 'Edit code').toBe('extension-selection-invalid');
+});
+
+test('AC4 info-gathering allows at another index in second blueprint', () => {
+  const bpPath = path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints', 'second-blueprint.md');
+  fs.writeFileSync(bpPath, `---\nname: second-blueprint\nworkspace_package: website\nworkspace_scope: named\nartifact_root: website/\nplanning_root: .spec/workspaces/website/\nphases:\n  - name: project-init\n    skill: manual\n    checkpoint: false\n    actor: system\n  - name: extra-setup\n    skill: manual\n    checkpoint: false\n    actor: system\n  - name: info-gathering\n    skill: manual\n    checkpoint: true\n    actor: user\n  - name: information-architecture\n    skill: arch-create-ia\n    checkpoint: true\n---\n\n# Second\n`, 'utf8');
+  resetWorkspaceCache();
+  setPhase('second-blueprint', 2, 'info-gathering');
+  expect(getCurrentPhaseActor()?.phase, 'resolved shifted').toBe('info-gathering');
+  expect(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }).allowed, 'shifted Write allows').toBe(true);
+  expect(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }).allowed, 'shifted Edit allows').toBe(true);
+});
+
+test('AC4 info-gathering allows when extension shifts its index', () => {
+  const bpPath = path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints', 'ext-shift-test.md');
+  fs.writeFileSync(bpPath, `---\nname: ext-shift-test\nworkspace_package: website\nworkspace_scope: named\nartifact_root: website/\nplanning_root: .spec/workspaces/website/\nphases:\n  - name: project-init\n    skill: manual\n    checkpoint: false\n    actor: system\n  - name: info-gathering\n    skill: manual\n    checkpoint: true\n    actor: user\n  - name: information-architecture\n    skill: arch-create-ia\n    checkpoint: true\nextension_points:\n  - after_phase: project-init\n    extension_ids:\n      - test-shift-ext\n---\n\n# Shift\n`, 'utf8');
+  const extDir = path.join(tempRoot, '.claude', 'extensions', 'test-shift-ext');
+  fs.mkdirSync(extDir, { recursive: true });
+  fs.writeFileSync(path.join(extDir, 'extension.yaml'), `id: test-shift-ext\nversion: "1.0.0"\ndescription: shift fixture\nactivation_mode: insert-or-skip\nnesting: forbidden\nphases:\n  - name: inserted-phase\n    skill: manual\n    checkpoint: false\n    actor: system\ncontributions: []\n`, 'utf8');
+  fs.writeFileSync(path.join(extDir, 'extension.md'), '# shift\n', 'utf8');
+  resetWorkspaceCache();
+  setPhase('ext-shift-test', 2, 'info-gathering', 'selected_extension_ids: [test-shift-ext]\n');
+  expect(getCurrentPhaseActor()?.phase, 'resolved ext-shifted').toBe('info-gathering');
+  expect(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }).allowed, 'ext-shifted Write allows').toBe(true);
+  expect(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }).allowed, 'ext-shifted Edit allows').toBe(true);
+});
+
+test('AC7 symlink, relative, and lookalike business paths deny during info-gathering', () => {
+  setPhase('local-business-website', 1, 'info-gathering');
+  ensureBusinessFile('brand/voice.md', '# voice\n');
+  ensureBusinessFile('from-client/secret.md', 'orig\n');
+  const outsideAbs = path.join(tempRoot, 'outside.txt');
+  fs.writeFileSync(outsideAbs, 'outside\n', 'utf8');
+  const linkInside = path.join(businessRootDir(), 'brand', 'alias-inside.md');
+  try { fs.unlinkSync(linkInside); } catch {}
+  fs.symlinkSync(path.join(businessRootDir(), 'brand', 'voice.md'), linkInside, 'file');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/alias-inside.md' }), 'info-gathering', 'alias inside');
+  const linkFc = path.join(businessRootDir(), 'brand', 'evil-fc.md');
+  try { fs.unlinkSync(linkFc); } catch {}
+  fs.symlinkSync(path.join(businessRootDir(), 'from-client', 'secret.md'), linkFc, 'file');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/evil-fc.md' }), 'info-gathering', 'alias into from-client');
+  const linkOut = path.join(businessRootDir(), 'escape.md');
+  try { fs.unlinkSync(linkOut); } catch {}
+  fs.symlinkSync(outsideAbs, linkOut, 'file');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/escape.md' }), 'info-gathering', 'alias outside');
+  const outsideLink = path.join(tempRoot, 'outside-link.md');
+  try { fs.unlinkSync(outsideLink); } catch {}
+  fs.symlinkSync(path.join(businessRootDir(), 'brand', 'voice.md'), outsideLink, 'file');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: outsideLink }), 'info-gathering', 'outside alias into root');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/../from-client/secret.md' }), 'info-gathering', 'relative into from-client');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/../business/brand/voice.md' }), 'info-gathering', 'relative dotdot');
+  expectUserPhaseDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business-x/evil.md' }), 'info-gathering', 'lookalike Write');
+  expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business-x/evil.md' }), 'info-gathering', 'lookalike Edit');
 });
 
 test('still blocks deliverables path during user phase', () => {
