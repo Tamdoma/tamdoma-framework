@@ -19,9 +19,9 @@ analytics:
 goals: []
 privacy:
   consent:
-    mode: none
-    default: granted
-    regions: [us]
+    mode: external_cmp
+    default: denied
+    regions: [eu]
 tracking:
   page_views:
     enabled: true

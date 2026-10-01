@@ -42,20 +42,12 @@ const { seo, siteName, nav, footerNav, chrome, lang = "en" } = Astro.props;
 // literal here (kit seo-structured-data.md shape); routes never supply it.
 const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
 
-/** GTM container id substituted by write-profile; null keeps the block off.
- *  Consent default renders from a literal string so the compare crawler
- *  sees identical bytes both sides; the local /gtm.js stub URL keeps the
- *  script-execution gate's loader match on-origin. */
-const GTM_ID: string | null = "[GTM_ID]";
-const GTM_HEAD: string =
-  GTM_ID === null ? "" : "<script>" +
-    "window.dataLayer = window.dataLayer || [];" +
-    "function gtag(){window.dataLayer.push(arguments);}" +
-    "gtag('consent', 'default', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</scr" + "ipt>" +
-    "<script src=\"/gtm.js?id=" + GTM_ID + "\"></scr" + "ipt>" +
-    "<script src=\"https://www.googletagmanager.com/gtm.js?id=" + GTM_ID + "\" async></scr" + "ipt>";
-const GTM_NOSCRIPT: string =
-  GTM_ID === null ? "" : "<noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=" + GTM_ID + "\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\"></iframe></noscript>";
+/** Approved tracking markup from the static build, substituted verbatim by
+ *  write-profile: consent defaults and grant wiring from the project's
+ *  analytics implementation, loader snippets, and other layout scripts.
+ *  The pattern itself ships no tracking; an empty string renders nothing. */
+const ANALYTICS_HEAD: string = "[ANALYTICS_HEAD]";
+const ANALYTICS_BODY: string = "[ANALYTICS_BODY]";
 ---
 
 <!DOCTYPE html>
@@ -97,11 +89,11 @@ const GTM_NOSCRIPT: string =
     <!-- Head slot for route-level preloads (LCP images). -->
     <slot name="head" />
 
-    {GTM_HEAD !== "" && <Fragment set:html={GTM_HEAD} />}
+    {ANALYTICS_HEAD !== "" && <Fragment set:html={ANALYTICS_HEAD} />}
   </head>
 
   <body class="min-h-screen flex flex-col bg-surface-base text-role-body">
-    {GTM_NOSCRIPT !== "" && <Fragment set:html={GTM_NOSCRIPT} />}
+    {ANALYTICS_BODY !== "" && <Fragment set:html={ANALYTICS_BODY} />}
 
     <!-- Skip link for accessibility -->
     <a

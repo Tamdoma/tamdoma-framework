@@ -90,6 +90,12 @@ test('C1 fixture is a coherent static project', () => {
   const layout: string = readFileSync(path.join(FIX, 'src', 'layouts', 'BaseLayout.astro'), 'utf8');
   expect(layout.includes('<html lang="hr"')).toBe(true);
   expect(layout.includes('siteTitle')).toBe(true);
+  // Approved deny-first GTM build: consent defaults denied, CMP grant path,
+  // standard gtm.start loader, and the local stub the script gate needs.
+  expect(layout.includes("'analytics_storage': 'denied'")).toBe(true);
+  expect(layout.includes("'analytics_storage': 'granted'")).toBe(false);
+  expect(layout.includes("gtag('consent', 'update'")).toBe(true);
+  expect(layout.includes('gtm.start')).toBe(true);
   const nav = JSON.parse(readFileSync(path.join(FIX, 'src', 'data', 'shared', 'navigation.json'), 'utf8')) as {desktop?: {items?: unknown[]}};
   expect(Array.isArray(nav.desktop?.items)).toBe(true);
   const chrome = JSON.parse(readFileSync(path.join(FIX, 'src', 'data', 'shared', 'site-chrome.json'), 'utf8')) as Record<string, unknown>;
@@ -143,9 +149,12 @@ test('C3 inputs are present and shaped', () => {
   expect(entry?.emdash?.email_sender_domain_env?.startsWith('TEST_')).toBe(true);
   expect(entry?.label).toBe(deploy.account_label);
   const analyticsRaw: string = readFileSync(path.join(FIX, 'inputs', 'analytics-config.yaml'), 'utf8');
-  const analytics = yaml.load(analyticsRaw) as {security?: {headers?: Record<string, string>}};
+  const analytics = yaml.load(analyticsRaw) as {security?: {headers?: Record<string, string>}; privacy?: {consent?: {mode?: string; default?: string; regions?: string[]}}};
   expect(typeof analytics.security?.headers).toBe('object');
   expect(Object.values(analytics.security?.headers ?? {}).every((v) => typeof v === 'string')).toBe(true);
+  expect(analytics.privacy?.consent?.mode).toBe('external_cmp');
+  expect(analytics.privacy?.consent?.default).toBe('denied');
+  expect(analytics.privacy?.consent?.regions).toEqual(['eu']);
   const blockMap = JSON.parse(readFileSync(BLOCK_MAP_PATH, 'utf8')) as Array<{role?: string}>;
   const roles = new Set(blockMap.map((r) => r.role));
   const compFiles: string[] = [
@@ -269,6 +278,10 @@ test('U10 dist is a real build from components', () => {
   expect(config.includes("trailingSlash: 'never'")).toBe(true);
   const index: string = readFileSync(path.join(FIX, 'dist', 'index.html'), 'utf8');
   expect(index.includes('Frozen home output')).toBe(false);
+  // dist matches the layout's approved deny-first markup
+  expect(index.includes("'analytics_storage': 'denied'")).toBe(true);
+  expect(index.includes("'analytics_storage': 'granted'")).toBe(false);
+  expect(index.includes('consent_update')).toBe(true);
   for (const heading of ['Home hero heading', 'Intro heading', 'Story heading', 'Project one', 'FAQ heading', 'Contact us', 'CTA headline']) {
     expect(index.includes(heading)).toBe(true);
   }
