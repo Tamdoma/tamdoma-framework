@@ -115,3 +115,5 @@
 - 2026-09-30: Full-sentence guidance assertions couple behavioral tests to prose. Validate structured fields and guidance meaning, reserving exact text for executable commands and fixed references. [History](history/2026-09-30-resolver-guidance-prose-tests.md).
 
 - Prose-coupled guide tests reject equivalent instructions: check required artifacts, bound values and behavior instead (2026-09-30). History: `history/2026-09-30-offer-analytics-guide-checks.md`.
+
+- Active mechanism (2026-10-01): exact-commit receipts include deleted paths, and completeness checks compare the union of before/after paths. History: [conversion receipt deletions](history/2026-10-01-conversion-receipt-deletions.md).
