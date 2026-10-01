@@ -238,6 +238,17 @@ test('AC4 project-init mkdir -p allows outside from-client, cp denies', () => {
   );
 });
 
+test('FIX1 AC7 truncate from-client denies in information-architecture via Bash entry', () => {
+  setPhase('local-business-website', 2, 'information-architecture');
+  expect(getResolvedPhase(), 'resolved information-architecture').toBe('information-architecture');
+  ensureBusinessFile('from-client/truncate-original.txt', 'orig');
+  expectBusinessDeny(
+    runBash('truncate -s 0 .spec/shared/business/from-client/truncate-original.txt'),
+    'information-architecture',
+    'truncate later phase'
+  );
+});
+
 afterAll(() => {
   resetWorkspaceCache();
   project.cleanup();

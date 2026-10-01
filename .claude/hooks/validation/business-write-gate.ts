@@ -332,3 +332,17 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
   return { allowed: false, type: 'user-phase-write', message: msg4, phase: phase };
 }
 
+export function isBusinessAncestorOrSelf(filePath: string): boolean {
+  const raw: string = normalizeRepoRelative(filePath);
+  if (raw === '') {
+    return false;
+  }
+  const normalized: string = path.posix.normalize(raw);
+  const businessRoot: string = path.posix.normalize(normalizeRepoRelative(businessDir()));
+  return normalized === businessRoot || businessRoot.startsWith(normalized + '/');
+}
+
+export function hasBusinessSymlinkComponent(absolutePath: string): boolean {
+  return hasSymlink(absolutePath);
+}
+

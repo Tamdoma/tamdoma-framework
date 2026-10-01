@@ -1,6 +1,7 @@
 import { describe, expect, test, afterAll } from 'bun:test';
 import * as path from 'path';
 import * as fs from 'fs';
+import { spawnSync } from 'child_process';
 import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { resetWorkspaceCache } from './harness/state-fixtures';
@@ -394,6 +395,113 @@ describe('classifySpecBashMutation business gating', () => {
     setPhase('local-business-website', 1, 'info-gathering');
     ensureBusinessDir('brand');
     expectBusinessDeny(classifySpecBashMutation('cp -r /tmp/a /tmp/b > .spec/shared/business/brand/log.txt', 'website', null), 'info-gathering', 'recursive redir');
+  });
+
+  test('FIX1 F1 cwd and cd-relative rm deny, cat allows', () => {
+    setPhase('local-business-website', 2, 'information-architecture');
+    expect(getResolvedPhase(), 'resolved ia').toBe('information-architecture');
+    ensureBusinessFile('from-client/cwd-original.txt', 'cwd' + NL);
+    ensureBusinessFile('from-client/cd-original.txt', 'cd' + NL);
+    const fromClientCwd: string = path.join(businessRootDir(), 'from-client');
+    expectBusinessDeny(classifySpecBashMutation('rm cwd-original.txt', 'website', fromClientCwd), 'information-architecture', 'F1 rm cwd');
+    expectAllow(classifySpecBashMutation('cat cwd-original.txt', 'website', fromClientCwd), 'F1 cat cwd allows');
+    expectBusinessDeny(classifySpecBashMutation('cd .spec/shared/business/from-client && rm cd-original.txt', 'website', tempRoot), 'information-architecture', 'F1 cd rm');
+  });
+
+  test('FIX1 F2 ancestor rm mv deny every phase, non-ancestor unchanged', () => {
+    setPhase('local-business-website', 1, 'info-gathering');
+    expect(getResolvedPhase(), 'resolved info').toBe('info-gathering');
+    expectBusinessDeny(classifySpecBashMutation('rm -rf .spec/shared', 'website', null), 'info-gathering', 'F2 rm shared info');
+    expectBusinessDeny(classifySpecBashMutation('rm -rf .spec/shared/business', 'website', null), 'info-gathering', 'F2 rm business info');
+    expectBusinessDeny(classifySpecBashMutation('mv .spec/shared /tmp/x', 'website', null), 'info-gathering', 'F2 mv shared info');
+    setPhase('local-business-website', 2, 'information-architecture');
+    expect(getResolvedPhase(), 'resolved ia').toBe('information-architecture');
+    expectBusinessDeny(classifySpecBashMutation('rm -rf .spec/shared', 'website', null), 'information-architecture', 'F2 rm shared ia');
+    expectBusinessDeny(classifySpecBashMutation('rm -rf .spec/shared/business', 'website', null), 'information-architecture', 'F2 rm business ia');
+    expectBusinessDeny(classifySpecBashMutation('mv .spec/shared /tmp/x', 'website', null), 'information-architecture', 'F2 mv shared ia');
+    expectAllow(classifySpecBashMutation('rm /tmp/fix1-f2-outside.txt', 'website', null), 'F2 rm outside allows');
+    expectAllow(classifySpecBashMutation('mv /tmp/fix1-f2-a.txt /tmp/fix1-f2-b.txt', 'website', null), 'F2 mv outside allows');
+  });
+
+  test('FIX1 F3 cp link modes deny, plain copy inode differs', () => {
+    setPhase('local-business-website', 1, 'info-gathering');
+    expect(getResolvedPhase(), 'resolved info').toBe('info-gathering');
+    const orig: Buffer = Buffer.from('fix1-f3-orig');
+    ensureBusinessFile('from-client/hard-original.txt', orig);
+    ensureBusinessDir('media/photos');
+    const srcRel: string = '.spec/shared/business/from-client/hard-original.txt';
+    expectBusinessDeny(classifySpecBashMutation('cp -l ' + srcRel + ' .spec/shared/business/media/photos/hard-copy.txt', 'website', null), 'info-gathering', 'F3 cp -l');
+    expectBusinessDeny(classifySpecBashMutation('cp --link ' + srcRel + ' .spec/shared/business/media/photos/hard-copy2.txt', 'website', null), 'info-gathering', 'F3 cp --link');
+    expectBusinessDeny(classifySpecBashMutation('cp -fl ' + srcRel + ' .spec/shared/business/media/photos/hard-copy3.txt', 'website', null), 'info-gathering', 'F3 cp -fl');
+    expectBusinessDeny(classifySpecBashMutation('cp -s ' + srcRel + ' .spec/shared/business/media/photos/sym-copy.txt', 'website', null), 'info-gathering', 'F3 cp -s');
+    const src2Abs: string = ensureBusinessFile('from-client/inode-src.txt', 'inode-src' + NL);
+    const dest2Rel: string = '.spec/shared/business/media/photos/inode-dest.txt';
+    const dest2Abs: string = path.join(businessRootDir(), 'media', 'photos', 'inode-dest.txt');
+    try { fs.unlinkSync(dest2Abs); } catch {}
+    expectAllow(classifySpecBashMutation('cp .spec/shared/business/from-client/inode-src.txt ' + dest2Rel, 'website', null), 'F3 plain cp allows');
+    const cpRes = spawnSync('cp', [src2Abs, dest2Abs]);
+    expect(cpRes.status, 'real cp succeeds').toBe(0);
+    const srcIno: number = fs.statSync(src2Abs).ino;
+    const destIno: number = fs.statSync(dest2Abs).ino;
+    expect(srcIno !== destIno, 'inodes differ').toBe(true);
+  });
+
+  test('FIX1 F4 quoted recursive and target-dir plus ordinary-file sources', () => {
+    setPhase('local-business-website', 1, 'info-gathering');
+    expect(getResolvedPhase(), 'resolved info').toBe('info-gathering');
+    ensureBusinessFile('from-client/a.txt', 'a' + NL);
+    ensureBusinessDir('media/photos');
+    ensureBusinessDir('from-client');
+    expectBusinessDeny(classifySpecBashMutation('cp "-r" .spec/shared/business/from-client .spec/shared/business/media/photos', 'website', null), 'info-gathering', 'F4 quoted -r dir');
+    const outsideF4: string = path.join(tempRoot, 'f4-outside.txt');
+    fs.writeFileSync(outsideF4, 'outside' + NL, 'utf8');
+    expectBusinessDeny(classifySpecBashMutation('cp "--target-directory=.spec/shared/business/from-client" ' + outsideF4, 'website', null), 'info-gathering', 'F4 quoted target-dir');
+    expectBusinessDeny(classifySpecBashMutation('cp .spec/shared/business/from-client .spec/shared/business/media/photos/dir-copy', 'website', null), 'info-gathering', 'F4 dir source');
+    expectBusinessDeny(classifySpecBashMutation('cp .spec/shared/business/from-client/missing-f4.txt .spec/shared/business/media/photos/missing-dest.txt', 'website', null), 'info-gathering', 'F4 missing source');
+  });
+
+  test('FIX1 F5 outside symlink source denies, cp out allows', () => {
+    setPhase('local-business-website', 1, 'info-gathering');
+    expect(getResolvedPhase(), 'resolved info').toBe('info-gathering');
+    ensureBusinessDir('media/photos');
+    const targetAbs: string = path.join(tempRoot, 'f5-target.txt');
+    fs.writeFileSync(targetAbs, 'target' + NL, 'utf8');
+    const linkRel: string = 'external-link-f5.txt';
+    const linkAbs: string = path.join(tempRoot, linkRel);
+    try { fs.unlinkSync(linkAbs); } catch {}
+    fs.symlinkSync(targetAbs, linkAbs, 'file');
+    expectBusinessDeny(classifySpecBashMutation('cp ' + linkRel + ' .spec/shared/business/media/photos/external-copy.txt', 'website', tempRoot), 'info-gathering', 'F5 relative symlink');
+    expectBusinessDeny(classifySpecBashMutation('cp ' + linkAbs + ' .spec/shared/business/media/photos/external-copy2.txt', 'website', null), 'info-gathering', 'F5 abs symlink');
+    ensureBusinessFile('brand/voice.md', '# voice' + NL);
+    const outAbs: string = path.join(tempRoot, 'f5-out.txt');
+    expectAllow(classifySpecBashMutation('cp .spec/shared/business/brand/voice.md ' + outAbs, 'website', null), 'F5 cp out allows');
+  });
+
+  test('FIX1 F6 mutators deny, dd read and git status allow', () => {
+    setPhase('local-business-website', 1, 'info-gathering');
+    expect(getResolvedPhase(), 'resolved info').toBe('info-gathering');
+    ensureBusinessFile('from-client/truncate-original.txt', 'orig' + NL);
+    ensureBusinessFile('brand/voice.md', '# voice' + NL);
+    ensureBusinessDir('media/photos');
+    const fromClientFile: string = '.spec/shared/business/from-client/truncate-original.txt';
+    const brandFile: string = '.spec/shared/business/brand/voice.md';
+    const mediaDest: string = '.spec/shared/business/media/photos/f6-dest.txt';
+    expectBusinessDeny(classifySpecBashMutation('truncate -s 0 ' + fromClientFile, 'website', null), 'info-gathering', 'F6 truncate');
+    expectBusinessDeny(classifySpecBashMutation('touch ' + brandFile, 'website', null), 'info-gathering', 'F6 touch');
+    expectBusinessDeny(classifySpecBashMutation('ln ' + brandFile + ' ' + mediaDest, 'website', null), 'info-gathering', 'F6 ln');
+    expectBusinessDeny(classifySpecBashMutation('install ' + brandFile + ' ' + mediaDest, 'website', null), 'info-gathering', 'F6 install');
+    expectBusinessDeny(classifySpecBashMutation('shred ' + fromClientFile, 'website', null), 'info-gathering', 'F6 shred');
+    expectBusinessDeny(classifySpecBashMutation('dd if=/dev/zero of=' + mediaDest + ' bs=1 count=1', 'website', null), 'info-gathering', 'F6 dd of');
+    expectBusinessDeny(classifySpecBashMutation("sed -i 's/foo/bar/' " + brandFile, 'website', null), 'info-gathering', 'F6 sed');
+    expectBusinessDeny(classifySpecBashMutation("perl -i -pe 's/foo/bar/' " + brandFile, 'website', null), 'info-gathering', 'F6 perl');
+    setPhase('local-business-website', 2, 'information-architecture');
+    expect(getResolvedPhase(), 'resolved ia').toBe('information-architecture');
+    expectBusinessDeny(classifySpecBashMutation('truncate -s 0 ' + fromClientFile, 'website', null), 'information-architecture', 'F6 truncate ia');
+    expectAllow(classifySpecBashMutation('dd if=' + brandFile + ' of=/tmp/f6-read.txt', 'website', null), 'F6 dd read allows');
+    expectAllow(classifySpecBashMutation('cat ' + brandFile, 'website', null), 'F6 cat allows');
+    expectAllow(classifySpecBashMutation('ls ' + brandFile, 'website', null), 'F6 ls allows');
+    expectAllow(classifySpecBashMutation('grep foo ' + brandFile, 'website', null), 'F6 grep allows');
+    expectAllow(classifySpecBashMutation('git status ' + brandFile, 'website', null), 'F6 git status allows');
   });
 });
 
