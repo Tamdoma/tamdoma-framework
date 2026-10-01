@@ -125,6 +125,11 @@ inputs:
         - key: analytics_config_path
           type: path
           description: "Path to analytics-config.yaml from arch-create-analytics-config"
+produces:
+  - key: media_manifest_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json"
+    format: json
+    description: "Photo-to-page mapping manifest for image integration"
 
 kit:
   quickref: kit/quickref.md
