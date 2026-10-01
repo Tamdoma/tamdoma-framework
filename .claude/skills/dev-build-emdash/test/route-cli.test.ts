@@ -7,7 +7,7 @@ import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { parseArgs as parseLaunchArgs, cliMain as launchCliMain } from "../scripts/launch-core";
 import type { LaunchDeps } from "../scripts/launch-core";
 import { parseArgs as parseGoLiveArgs, cliMain as goLiveCliMain } from "../scripts/verify-go-live";
-import type { SpawnImpl } from "../scripts/verify-go-live";
+import type { GoLiveContentDeps, SpawnImpl } from "../scripts/verify-go-live";
 import { parseArgs as parseClientArgs, cliMain as clientCliMain } from "../scripts/verify-client-acceptance";
 import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
@@ -395,6 +395,9 @@ const GO_TOKEN = "tok-route-go-live";
 
 type GoRoute = { status: number; headers?: Record<string, string>; body?: string };
 
+const GO_HOME_ID = "home-id-1";
+const GO_ENTRY_GET = JSON.stringify({ success: true, data: { item: { id: GO_HOME_ID, data: { blocks: [{ _key: "b1", body: "Original text" }] } }, _rev: "rev-1" } });
+
 const goLiveRoutes = (workersStatus: number): Record<string, GoRoute> => ({
   ["https://" + GO_WORKERS_HOST + "/"]: { status: workersStatus },
   ["https://" + GO_DOMAIN + "/sitemap.xml"]: { status: 200, body: '<urlset><url><loc>https://' + GO_DOMAIN + "/page</loc></url></urlset>" },
@@ -417,6 +420,11 @@ const goLiveRoutes = (workersStatus: number): Record<string, GoRoute> => ({
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ data: { item: { id: GO_ADMIN_ID, oauthAccounts: [{ provider: "github" }] } } }),
   },
+  ["https://" + GO_DOMAIN + "/_emdash/api/content/pages/" + GO_HOME_ID]: {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+    body: GO_ENTRY_GET,
+  },
 });
 
 const goLiveFetch = (): typeof fetch => {
@@ -430,9 +438,19 @@ const goLiveFetch = (): typeof fetch => {
   return fn;
 };
 
-const goLiveSpawn = (routes: Record<string, GoRoute>): SpawnImpl => {
+const goLiveSpawn = (routes: Record<string, GoRoute>, opts?: { crawlExit?: number; cacheSeq?: string[] }): SpawnImpl => {
+  let cacheCalls = 0;
   return async (argv: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }> => {
+    if (argv[0] !== "curl") {
+      return { stdout: "", stderr: "", exitCode: opts?.crawlExit ?? 0 };
+    }
     const url = argv.find((a: string) => a.startsWith("https://")) ?? "";
+    if (url === "https://" + GO_DOMAIN + "/" && opts?.cacheSeq !== undefined) {
+      const cf: string = opts.cacheSeq[Math.min(cacheCalls, opts.cacheSeq.length - 1)] as string;
+      cacheCalls += 1;
+      const head: string = "HTTP/1.1 200 OK\r\nCache-Control: no-cache\r\nCf-Cache-Status: " + cf + "\r\n\r\n";
+      return { stdout: head, stderr: "", exitCode: 0 };
+    }
     const route = routes[url];
     if (route === undefined) return { stdout: "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", stderr: "", exitCode: 0 };
     const oIdx = argv.indexOf("-o");
@@ -476,14 +494,21 @@ const setupGoLiveFixture = async (): Promise<GoLiveFixture> => {
   );
   const clientEnvPath = path.join(dir, "client.env");
   await writeFile(clientEnvPath, "EMDASH_TOKEN=" + GO_TOKEN + "\n");
+  await writeFile(path.join(dir, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: "pages", entry_id: GO_HOME_ID, blocks: [] }]));
   return { dir, evidenceDir, evidencePath, configPath, clientEnvPath };
+};
+
+const goLiveContentPass: GoLiveContentDeps = {
+  applyContentFix: (async () => ({ status: "applied", owner: "emdash", collection: "pages", entryId: GO_HOME_ID, revAfterPublish: "rev-2", revAfterPut: "rev-2", updatedAtOrRevisionId: "rev-2", fieldPath: "blocks.b1.body", oldValue: "x", newValue: "y", dataPath: "src/data/pages/home.json", field: "body" })) as unknown as GoLiveContentDeps["applyContentFix"],
+  publishRevision: (async () => ({ rev: "rev-3", updatedAt: "", revisionId: null, item: {} })) as unknown as GoLiveContentDeps["publishRevision"],
+  proveServedPage: (async () => ({ ok: true, url: "", polls: [] })) as unknown as GoLiveContentDeps["proveServedPage"],
 };
 
 test("route-cli go-live writes go-live-checks.json on stubbed success", async () => {
   const fix = await setupGoLiveFixture();
   await goLiveCliMain(
-    ["--domain", GO_DOMAIN, "--evidence-dir", fix.evidenceDir, "--deploy-config", fix.configPath, "--go-live-evidence", fix.evidencePath, "--admin-user-id", GO_ADMIN_ID, "--client-env", fix.clientEnvPath],
-    { fetchImpl: goLiveFetch(), spawnImpl: goLiveSpawn(goLiveRoutes(404)) },
+    ["--domain", GO_DOMAIN, "--project", fix.dir, "--evidence-dir", fix.evidenceDir, "--deploy-config", fix.configPath, "--go-live-evidence", fix.evidencePath, "--admin-user-id", GO_ADMIN_ID, "--client-env", fix.clientEnvPath],
+    { fetchImpl: goLiveFetch(), spawnImpl: goLiveSpawn(goLiveRoutes(404), { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }), contentDeps: goLiveContentPass },
   );
   const outPath = path.join(fix.evidenceDir, "go-live-checks.json");
   expect(existsSync(outPath)).toBe(true);
@@ -788,7 +813,7 @@ test("route-cli go-live propagates a mid-run finding and still writes evidence",
   const fix = await setupGoLiveFixture();
   const err = await captureCode(() =>
     goLiveCliMain(
-      ["--domain", GO_DOMAIN, "--evidence-dir", fix.evidenceDir, "--deploy-config", fix.configPath, "--go-live-evidence", fix.evidencePath, "--admin-user-id", GO_ADMIN_ID, "--client-env", fix.clientEnvPath],
+      ["--domain", GO_DOMAIN, "--project", fix.dir, "--evidence-dir", fix.evidenceDir, "--deploy-config", fix.configPath, "--go-live-evidence", fix.evidencePath, "--admin-user-id", GO_ADMIN_ID, "--client-env", fix.clientEnvPath],
       { fetchImpl: goLiveFetch(), spawnImpl: goLiveSpawn(goLiveRoutes(200)) },
     ),
   );

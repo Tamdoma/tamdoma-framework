@@ -25,8 +25,8 @@
  * Finding codes are the AC3 names verbatim, plus GO_LIVE_MANIFEST and
  * GO_LIVE_ADMIN_REDIRECT for the section 4 required reads (manifest bearer
  * 200, anonymous admin redirect) which AC3 does not name. Halts use
- * CodedError (GO_LIVE_NO_DEPLOY_EVIDENCE, GO_LIVE_CONFIG_INVALID,
- * GO_LIVE_DNS_FAILED, GO_LIVE_FETCH_FAILED).
+ * CodedError (GO_LIVE_NO_PROJECT, GO_LIVE_NO_DEPLOY_EVIDENCE,
+ * GO_LIVE_CONFIG_INVALID, GO_LIVE_DNS_FAILED, GO_LIVE_FETCH_FAILED).
  */
 
 import { readFile } from "node:fs/promises";
@@ -59,7 +59,7 @@ export interface VerifyGoLiveInput {
   token: string;
   fetchImpl?: typeof fetch;
   spawnImpl?: SpawnImpl;
-  projectRoot?: string;
+  projectRoot: string;
   contentDeps?: GoLiveContentDeps;
 }
 
@@ -271,6 +271,9 @@ const findGoLiveEditable = (data: Record<string, unknown>): EditableField | null
 };
 
 export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLiveResult> => {
+  if (!input.projectRoot) {
+    throw new CodedError("GO_LIVE_NO_PROJECT", "go-live projectRoot is required");
+  }
   const fetchImpl: typeof fetch = input.fetchImpl ?? fetch;
   const spawn: SpawnImpl = input.spawnImpl ?? defaultSpawn;
   const findings: GoLiveFinding[] = [];
@@ -462,12 +465,9 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
     });
   }
 
-  // R6: domain proofs run only after current checks pass and only when
-  // projectRoot is provided (absent = legacy path, skip without findings).
+  // R6b: projectRoot is required (GO_LIVE_NO_PROJECT halts at entry);
+  // domain proofs run after current checks pass.
   if (findings.length > 0) return { ok: false, findings };
-  if (input.projectRoot === undefined || input.projectRoot === "") {
-    return { ok: true, findings };
-  }
   const projectRootResolved: string = path.resolve(input.projectRoot);
   const siteBase: string = "https://" + input.domain;
 
@@ -666,16 +666,17 @@ export interface GoLiveCliArgs {
   adminUserId: string;
   tokenEnv: string | null;
   clientEnv: string | null;
-  project: string | null;
+  project: string;
 }
 
 export interface GoLiveCliDeps {
   fetchImpl?: typeof fetch;
   spawnImpl?: SpawnImpl;
+  contentDeps?: GoLiveContentDeps;
 }
 
 export function parseArgs(argv: string[]): GoLiveCliArgs {
-  const args: GoLiveCliArgs = { domain: "", evidenceDir: "", deployConfig: "", goLiveEvidence: "", adminUserId: "", tokenEnv: null, clientEnv: null, project: null };
+  const args: GoLiveCliArgs = { domain: "", evidenceDir: "", deployConfig: "", goLiveEvidence: "", adminUserId: "", tokenEnv: null, clientEnv: null, project: "" };
   for (let i = 0; i < argv.length; i++) {
     const flag: string = argv[i] as string;
     const next: string | undefined = argv[i + 1] as string | undefined;
@@ -702,8 +703,8 @@ export function parseArgs(argv: string[]): GoLiveCliArgs {
     else if (flag.startsWith("--project=")) args.project = flag.slice("--project=".length);
     else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
   }
-  if (args.domain === "" || args.evidenceDir === "" || args.deployConfig === "" || args.goLiveEvidence === "" || args.adminUserId === "") {
-    throw new CodedError("USAGE", "required: --domain <host> --evidence-dir <dir> --deploy-config <path> --go-live-evidence <path> --admin-user-id <id>");
+  if (args.domain === "" || args.project === "" || args.evidenceDir === "" || args.deployConfig === "" || args.goLiveEvidence === "" || args.adminUserId === "") {
+    throw new CodedError("USAGE", "required: --domain <host> --project <path> --evidence-dir <dir> --deploy-config <path> --go-live-evidence <path> --admin-user-id <id>");
   }
   return args;
 }
@@ -745,7 +746,8 @@ export async function cliMain(argv: string[], deps?: GoLiveCliDeps): Promise<voi
     token,
     ...(deps?.fetchImpl === undefined ? {} : { fetchImpl: deps.fetchImpl }),
     ...(deps?.spawnImpl === undefined ? {} : { spawnImpl: deps.spawnImpl }),
-    ...(args.project === null ? {} : { projectRoot: path.resolve(args.project) }),
+    ...(deps?.contentDeps === undefined ? {} : { contentDeps: deps.contentDeps }),
+    projectRoot: path.resolve(args.project),
   });
   const dir: string = path.resolve(args.evidenceDir);
   await mkdir(dir, { recursive: true });

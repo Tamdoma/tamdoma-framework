@@ -149,11 +149,13 @@ const codes = (findings: Array<{ code: string }>): string[] => findings.map((f) 
 
 test("happy path ok with disable_after_config_sync and 404 workers.dev", async () => {
   const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
   const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
   const spawnRec = { argvs: [] as string[][] };
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(true);
   expect(res.findings).toEqual([]);
@@ -216,6 +218,7 @@ test("AC2 missing evidence halts before any poll", async () => {
   const err = await captureCoded(() => verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: path.join(fix.dir, "nope.json"), deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+    projectRoot: fix.dir,
   }));
   expect(err.code).toBe("GO_LIVE_NO_DEPLOY_EVIDENCE");
   expect(fetchRec.urls).toEqual([]);
@@ -229,6 +232,7 @@ test("AC2 non-success custom_domain_results halts before any poll", async () => 
   const err = await captureCoded(() => verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+    projectRoot: fix.dir,
   }));
   expect(err.code).toBe("GO_LIVE_NO_DEPLOY_EVIDENCE");
   expect(fetchRec.urls).toEqual([]);
@@ -242,6 +246,7 @@ test("GO_LIVE_WORKERS_DEV fails on 200 when disable_after_config_sync expects 40
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(200), spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_WORKERS_DEV");
@@ -254,6 +259,7 @@ test("GO_LIVE_WORKERS_DEV fails on 404 when keep_enabled expects 200", async () 
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_WORKERS_DEV");
@@ -261,11 +267,15 @@ test("GO_LIVE_WORKERS_DEV fails on 404 when keep_enabled expects 200", async () 
 
 test("GO_LIVE_WORKERS_DEV passes on 200 when keep_enabled", async () => {
   const fix = await writeFixture({ workersMode: "keep_enabled" });
+  await writeR6Project(fix.dir);
   const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
   const spawnRec = { argvs: [] as string[][] };
+  const routes = r6Routes();
+  routes["https://" + WORKERS_HOST + "/"] = { status: 200 };
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(200), spawnRec),
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(true);
 });
@@ -279,6 +289,7 @@ test("GO_LIVE_SITEMAP_HOST fails when sitemap names another host", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_SITEMAP_HOST");
@@ -293,6 +304,7 @@ test("GO_LIVE_ROBOTS_HOST fails when robots names another host", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_ROBOTS_HOST");
@@ -305,6 +317,7 @@ test("GO_LIVE_SITE_URL fails when evidence lacks the deployed site url", async (
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_SITE_URL");
@@ -319,6 +332,7 @@ test("GO_LIVE_MEDIA_HEADERS fails on wrong cache-control", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_MEDIA_HEADERS");
@@ -333,6 +347,7 @@ test("GO_LIVE_MEDIA_HEADERS fails on stale-while-revalidate", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_MEDIA_HEADERS");
@@ -350,6 +365,7 @@ test("GITHUB_SECOND_USER fails when users list holds a second user", async () =>
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GITHUB_SECOND_USER");
@@ -367,6 +383,7 @@ test("GO_LIVE_OAUTH_UNLINKED fails when admin has no github account", async () =
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_OAUTH_UNLINKED");
@@ -381,6 +398,7 @@ test("GO_LIVE_MANIFEST fails on non-200 bearer manifest", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_MANIFEST");
@@ -395,6 +413,7 @@ test("GO_LIVE_ADMIN_REDIRECT fails when anonymous admin is not a login 302", asy
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_ADMIN_REDIRECT");
@@ -409,6 +428,7 @@ test("token never appears in findings", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec),
+    projectRoot: fix.dir,
   });
   expect(res.ok).toBe(false);
   for (const f of res.findings) {
@@ -507,4 +527,27 @@ test("R6 full pass with crawl, cache, and purge green", async () => {
   for (const argv of spawnRec.argvs) {
     expect(argv).toContain("--resolve");
   }
+});
+
+test("GO_LIVE_NO_PROJECT halts on missing or empty projectRoot before any poll", async () => {
+  const fix = await writeFixture({});
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const errMissing = await captureCoded(() => verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec),
+  } as unknown as Parameters<typeof verifyGoLive>[0]));
+  expect(errMissing.code).toBe("GO_LIVE_NO_PROJECT");
+  expect(fetchRec.urls).toEqual([]);
+  expect(spawnRec.argvs).toEqual([]);
+  const fetchRec2 = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec2 = { argvs: [] as string[][] };
+  const errEmpty = await captureCoded(() => verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec2), spawnImpl: makeSpawn(baseRoutes(404), spawnRec2),
+    projectRoot: "",
+  }));
+  expect(errEmpty.code).toBe("GO_LIVE_NO_PROJECT");
+  expect(fetchRec2.urls).toEqual([]);
+  expect(spawnRec2.argvs).toEqual([]);
 });
