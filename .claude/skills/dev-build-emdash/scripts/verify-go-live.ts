@@ -61,6 +61,8 @@ export interface VerifyGoLiveInput {
   spawnImpl?: SpawnImpl;
   projectRoot: string;
   contentDeps?: GoLiveContentDeps;
+  // Bound for the post-purge MISS poll; tests pass 0 for a single poll.
+  cachePollTimeoutMs?: number;
 }
 
 export interface GoLiveFinding {
@@ -484,9 +486,52 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
     findings.push({ check: "crawl", code: "GO_LIVE_CRAWL", detail: "crawl spawn failed: " + message.slice(0, 200) });
   }
 
-  // (b) public-page cache behavior across two pinned reads.
+  // (b) public-page cache behavior. The crawl above fetches "/" first, so
+  // the edge is warm when we arrive; re-publish the current home revision to
+  // force a cache purge, then poll "/" until MISS (bounded). The publish
+  // changes no content, so there is nothing to revert.
   try {
-    const first: CurlResult = await curlPinned(input.domain, domainIp, "/", spawn, { wantBody: false });
+    const mapRaw: string = await readFile(path.join(projectRootResolved, "page-entry-map.json"), "utf8");
+    const mapEntries: unknown = JSON.parse(mapRaw) as unknown;
+    const homeRow: Record<string, unknown> | undefined = Array.isArray(mapEntries)
+      ? mapEntries.find((row: unknown): boolean => isRecord(row) && row["route"] === "/" && typeof row["collection"] === "string" && typeof row["entry_id"] === "string") as Record<string, unknown> | undefined
+      : undefined;
+    if (homeRow === undefined) throw new Error("page-entry-map.json holds no / entry");
+    const homeCollection: string = homeRow["collection"] as string;
+    const homeEntryId: string = homeRow["entry_id"] as string;
+    const homeEntry: CurlResult = await curlPinned(input.domain, domainIp, "/_emdash/api/content/" + encodeURIComponent(homeCollection) + "/" + homeEntryId, spawn, { wantBody: true, token: input.token });
+    if (homeEntry.status !== 200) throw new Error("home entry status " + String(homeEntry.status));
+    const homeEnvelope: unknown = JSON.parse(homeEntry.body) as unknown;
+    const homeData: unknown = isRecord(homeEnvelope) ? homeEnvelope["data"] : undefined;
+    const homeRev: unknown = isRecord(homeData) ? homeData["_rev"] : undefined;
+    if (typeof homeRev !== "string" || homeRev === "") throw new Error("home entry has no _rev");
+    const cachePublishFn: GoLiveContentDeps["publishRevision"] = input.contentDeps?.publishRevision ?? realPublishRevision;
+    const prevToken: string | undefined = process.env["EMDASH_TOKEN"];
+    process.env["EMDASH_TOKEN"] = input.token;
+    const prevFetch: typeof fetch = globalThis.fetch;
+    globalThis.fetch = makePinnedFetch(input.domain, domainIp, spawn, fetchImpl);
+    try {
+      await cachePublishFn(homeCollection, homeEntryId, homeRev, siteBase);
+    } finally {
+      globalThis.fetch = prevFetch;
+      if (prevToken === undefined) delete process.env["EMDASH_TOKEN"];
+      else process.env["EMDASH_TOKEN"] = prevToken;
+    }
+    let miss: CurlResult | null = null;
+    let lastCf: string | undefined = undefined;
+    const missDeadline: number = Date.now() + (input.cachePollTimeoutMs ?? 30000);
+    for (;;) {
+      const cur: CurlResult = await curlPinned(input.domain, domainIp, "/", spawn, { wantBody: false });
+      lastCf = cur.headers.get("cf-cache-status");
+      if (lastCf === "MISS") {
+        miss = cur;
+        break;
+      }
+      if (Date.now() >= missDeadline) break;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    if (miss === null) throw new Error("purge did not settle to MISS, last cf-cache-status " + String(lastCf));
+    const first: CurlResult = miss;
     const second: CurlResult = await curlPinned(input.domain, domainIp, "/", spawn, { wantBody: false });
     const cc1: string = first.headers.get("cache-control") ?? "";
     const cc2: string = second.headers.get("cache-control") ?? "";
@@ -496,8 +541,9 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
     if (first.status !== 200 || second.status !== 200 || !ccOk || !tagOk || !cfOk) {
       findings.push({ check: "cache", code: "GO_LIVE_CACHE", detail: "public-page cache check failed" });
     }
-  } catch {
-    findings.push({ check: "cache", code: "GO_LIVE_CACHE", detail: "public-page cache check failed" });
+  } catch (error: unknown) {
+    const message: string = error instanceof Error ? error.message : String(error);
+    findings.push({ check: "cache", code: "GO_LIVE_CACHE", detail: "public-page cache check failed: " + message.slice(0, 200) });
   }
 
   // (c) L9 mutation purge proof with temp marker + always-revert.

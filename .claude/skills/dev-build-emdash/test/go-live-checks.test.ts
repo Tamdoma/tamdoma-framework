@@ -5,6 +5,7 @@ import path from "node:path";
 import { dump as dumpYaml } from "js-yaml";
 import { CodedError, verifyGoLive } from "../scripts/verify-go-live";
 import type { GoLiveContentDeps } from "../scripts/verify-go-live";
+import { publishRevision } from "../scripts/content-update";
 
 const DOMAIN = "example.test";
 const DOMAIN_IP = "203.0.113.10";
@@ -118,21 +119,35 @@ const makeFetch = (record: { urls: string[]; accepts: Array<string | null> }): t
   return fn;
 };
 
-const makeSpawn = (routes: Routes, record: { argvs: string[][] }, opts?: { crawlExit?: number; cacheSeq?: string[] }) => {
-  let cacheCalls = 0;
+// Stateful homepage cache model: the crawl step fetches every page-map
+// route incl. "/", warming the edge; a successful publish POST purges it
+// cold. Reads are recorded in record.homeReads so tests can prove the
+// MISS-then-HIT sequence only follows a purge.
+const makeSpawn = (routes: Routes, record: { argvs: string[][]; homeReads?: string[] }, opts?: { crawlExit?: number; neverWarm?: boolean; noPurge?: boolean }) => {
+  const homeReads: string[] = [];
+  record.homeReads = homeReads;
+  let homeWarm = false;
+  const readHome = (): string => {
+    const cf: string = homeWarm ? "HIT" : "MISS";
+    if (opts?.neverWarm !== true) homeWarm = true;
+    return cf;
+  };
+  const publishSuffix = "/_emdash/api/content/pages/" + R6_HOME_ID + "/publish";
   return async (argv: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }> => {
     record.argvs.push([...argv]);
     if (argv[0] !== "curl") {
+      homeReads.push(readHome());
       return { stdout: "", stderr: "", exitCode: opts?.crawlExit ?? 0 };
     }
     const url = argv.find((a: string) => a.startsWith("https://")) ?? "";
-    if (url === "https://" + DOMAIN + "/" && opts?.cacheSeq !== undefined) {
-      const cf: string = opts.cacheSeq[Math.min(cacheCalls, opts.cacheSeq.length - 1)] as string;
-      cacheCalls += 1;
+    if (url === "https://" + DOMAIN + "/") {
+      const cf: string = readHome();
+      homeReads.push(cf);
       const head: string = "HTTP/1.1 200 OK\r\nCache-Control: no-cache\r\nCf-Cache-Status: " + cf + "\r\n\r\n";
       return { stdout: head, stderr: "", exitCode: 0 };
     }
     const route: Route | undefined = routes[url];
+    if (route !== undefined && url.endsWith(publishSuffix) && route.status === 200 && opts?.noPurge !== true) homeWarm = false;
     if (route === undefined) return { stdout: "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", stderr: "", exitCode: 0 };
     const oIdx = argv.indexOf("-o");
     const wantBody = oIdx >= 0 && argv[oIdx + 1] === "-";
@@ -154,7 +169,7 @@ test("happy path ok with disable_after_config_sync and 404 workers.dev", async (
   const spawnRec = { argvs: [] as string[][] };
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
     projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(true);
@@ -168,12 +183,12 @@ test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve",
   const spawnRec = { argvs: [] as string[][] };
   const contentPass: GoLiveContentDeps = {
     applyContentFix: (async () => ({ status: "applied", owner: "emdash", collection: "pages", entryId: "home-id-1", revAfterPublish: "rev-2", revAfterPut: "rev-2", updatedAtOrRevisionId: "rev-2", fieldPath: "blocks.b1.body", oldValue: "x", newValue: "y", dataPath: "src/data/pages/home.json", field: "body" })) as unknown as GoLiveContentDeps["applyContentFix"],
-    publishRevision: (async () => ({ rev: "rev-3", updatedAt: "", revisionId: null, item: {} })) as unknown as GoLiveContentDeps["publishRevision"],
+    publishRevision,
     proveServedPage: (async () => ({ ok: true, url: "", polls: [] })) as unknown as GoLiveContentDeps["proveServedPage"],
   };
   await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(baseRoutes(404), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
     projectRoot: fix.dir, contentDeps: contentPass,
   });
   expect(fetchRec.urls.length).toBe(2);
@@ -207,7 +222,8 @@ test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve",
   expect(bearerCalls.length).toBeGreaterThan(0);
   for (const argv of bearerCalls) {
     const hIdx = argv.indexOf("-H");
-    expect(argv[hIdx + 1]).toBe("Authorization: Bearer " + TOKEN);
+    expect(argv[hIdx + 1]).toMatch(/^authorization: bearer /i);
+    expect(argv[hIdx + 1]).toContain(TOKEN);
   }
 });
 
@@ -274,7 +290,7 @@ test("GO_LIVE_WORKERS_DEV passes on 200 when keep_enabled", async () => {
   routes["https://" + WORKERS_HOST + "/"] = { status: 200 };
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0 }),
     projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(true);
@@ -439,6 +455,7 @@ test("token never appears in findings", async () => {
 
 const R6_HOME_ID = "home-id-1";
 const R6_ENTRY_GET = JSON.stringify({ success: true, data: { item: { id: R6_HOME_ID, data: { blocks: [{ _key: "b1", body: "Original text" }] } }, _rev: "rev-1" } });
+const R6_PUBLISH_OK = JSON.stringify({ success: true, data: { item: { id: R6_HOME_ID, liveRevisionId: "rev-3", updatedAt: "2026-01-01T00:00:00.000Z" }, _rev: "rev-3" } });
 
 const writeR6Project = async (dir: string): Promise<void> => {
   await writeFile(path.join(dir, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: "pages", entry_id: R6_HOME_ID, blocks: [] }]));
@@ -447,15 +464,18 @@ const writeR6Project = async (dir: string): Promise<void> => {
 const r6Routes = (): Routes => {
   const routes: Routes = baseRoutes(404);
   routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID] = { status: 200, headers: { "Content-Type": "application/json" }, body: R6_ENTRY_GET };
+  routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID + "/publish"] = { status: 200, headers: { "Content-Type": "application/json" }, body: R6_PUBLISH_OK };
   return routes;
 };
 
+// publishRevision runs real: the cache precondition drives it through the
+// pinned fetch, so the spawn stub sees the publish POST and cools the model.
 const r6Content = (opts: { proveOk?: boolean; applyCalls?: { count: number } }): GoLiveContentDeps => ({
   applyContentFix: (async () => {
     if (opts.applyCalls !== undefined) opts.applyCalls.count += 1;
     return { status: "applied", owner: "emdash", collection: "pages", entryId: R6_HOME_ID, revAfterPublish: "rev-2", revAfterPut: "rev-2", updatedAtOrRevisionId: "rev-2", fieldPath: "blocks.b1.body", oldValue: "x", newValue: "y", dataPath: "src/data/pages/home.json", field: "body" };
   }) as unknown as GoLiveContentDeps["applyContentFix"],
-  publishRevision: (async () => ({ rev: "rev-3", updatedAt: "", revisionId: null, item: {} })) as unknown as GoLiveContentDeps["publishRevision"],
+  publishRevision,
   proveServedPage: (async () => ({ ok: opts.proveOk ?? true, url: "", polls: [] })) as unknown as GoLiveContentDeps["proveServedPage"],
 });
 
@@ -467,7 +487,7 @@ test("GO_LIVE_CRAWL fails on non-zero crawl exit", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
-    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 1, cacheSeq: ["MISS", "HIT"] }),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 1 }),
     projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(false);
@@ -486,11 +506,61 @@ test("GO_LIVE_CACHE fails when second read is not HIT", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
-    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "MISS"] }),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, neverWarm: true }),
     projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(false);
   expect(codes(res.findings)).toContain("GO_LIVE_CACHE");
+});
+
+test("GO_LIVE_CACHE passes on MISS after purge then HIT and records the crawl warm read", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec: { argvs: string[][]; homeReads?: string[] } = { argvs: [] };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  expect(res.ok).toBe(true);
+  // Crawl read, post-purge poll MISS, asserted HIT.
+  expect(spawnRec.homeReads).toEqual(["MISS", "MISS", "HIT"]);
+});
+
+test("GO_LIVE_CACHE fails on permanent HIT when publish does not purge", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec: { argvs: string[][]; homeReads?: string[] } = { argvs: [] };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, noPurge: true }),
+    projectRoot: fix.dir, contentDeps: r6Content({}), cachePollTimeoutMs: 0,
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toContain("GO_LIVE_CACHE");
+  expect(spawnRec.homeReads).toEqual(["MISS", "HIT"]);
+});
+
+test("GO_LIVE_CACHE fails when the purge publish fails", async () => {
+  const fix = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
+  const spawnRec = { argvs: [] as string[][] };
+  const routes = r6Routes();
+  routes["https://" + DOMAIN + "/_emdash/api/content/pages/" + R6_HOME_ID + "/publish"] = { status: 500, body: '{"success":false,"error":{"code":"INTERNAL"}}' };
+  const res = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({}),
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toContain("GO_LIVE_CACHE");
+  expect(codes(res.findings)).not.toContain("GO_LIVE_PURGE");
 });
 
 test("GO_LIVE_PURGE fails on proof failure and still reverts", async () => {
@@ -502,7 +572,7 @@ test("GO_LIVE_PURGE fails on proof failure and still reverts", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
-    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
     projectRoot: fix.dir, contentDeps: r6Content({ proveOk: false, applyCalls }),
   });
   expect(res.ok).toBe(false);
@@ -518,7 +588,7 @@ test("R6 full pass with crawl, cache, and purge green", async () => {
   const res = await verifyGoLive({
     domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
     adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
-    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0, cacheSeq: ["MISS", "HIT"] }),
+    spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
     projectRoot: fix.dir, contentDeps: r6Content({}),
   });
   expect(res.ok).toBe(true);
