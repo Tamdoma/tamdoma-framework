@@ -52,6 +52,13 @@ interface SeedCollection {
   slug: string;
   group?: string;
   urlPattern?: string;
+  supports?: string[];
+}
+
+interface SeoPlanEntry {
+  collection: string;
+  slug: string;
+  seo: Record<string, unknown>;
 }
 
 interface MediaPlanImage {
@@ -260,6 +267,15 @@ async function main(): Promise<void> {
   if (collections.length === 0) throw new CodedError("FILL_SEED_MISSING", "setup seed has no collections");
   const mediaPlan = (await readJson(mediaPlanPath)) as { images: MediaPlanImage[] };
   const images: MediaPlanImage[] = Array.isArray(mediaPlan.images) ? mediaPlan.images : [];
+
+  const seoPlanPath = path.join(projectPath, ".emdash", "seo-plan.json");
+  const seoPlan = existsSync(seoPlanPath)
+    ? ((await readJson(seoPlanPath)) as { entries?: SeoPlanEntry[] })
+    : {};
+  const seoByEntry = new Map<string, Record<string, unknown>>();
+  for (const entry of seoPlan.entries ?? []) {
+    seoByEntry.set(entry.collection + "/" + entry.slug, entry.seo);
+  }
   const pageMap = (await readJson(pageMapPath)) as PageMapEntry[];
 
   const urlBySource = new Map<string, string>();
@@ -388,9 +404,12 @@ async function main(): Promise<void> {
           if (mediaId === undefined) throw new CodedError("ENTRY_UPDATE_FAILED", "no uploaded media for " + record.url);
           setPath(data, record.path, { id: mediaId });
         }
+        const seo = (collection.supports ?? []).includes("seo")
+          ? seoByEntry.get(collection.slug + "/" + (item.slug ?? ""))
+          : undefined;
         const updated = await fetchJson(
           origin + "/_emdash/api/content/" + encodeURIComponent(collection.slug) + "/" + item.id,
-          { method: "PUT", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-EmDash-Request": "1" }, body: JSON.stringify({ data, _rev: rev }) },
+          { method: "PUT", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-EmDash-Request": "1" }, body: JSON.stringify({ data, _rev: rev, ...(seo === undefined ? {} : { seo }) }) },
           "ENTRY_UPDATE_FAILED",
           "put " + collection.slug + "/" + item.id,
         );

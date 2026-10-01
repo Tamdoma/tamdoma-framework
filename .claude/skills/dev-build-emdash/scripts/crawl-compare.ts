@@ -177,7 +177,10 @@ function serveApproved(staticDir: string, publicDir: string): { origin: string; 
       for (const abs of candidates) {
         try {
           const data = readFileSync(abs);
-          return new Response(new Uint8Array(data), { status: 200, headers: { "content-type": contentType(abs) } });
+          // /404 carries the static host's error document: body served with a
+          // 404 status, matching how EmDash answers its own /404 route.
+          const status = pathname === "/404" ? 404 : 200;
+          return new Response(new Uint8Array(data), { status, headers: { "content-type": contentType(abs) } });
         } catch {
           // try next
         }

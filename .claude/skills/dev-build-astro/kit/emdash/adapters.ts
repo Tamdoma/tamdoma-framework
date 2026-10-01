@@ -156,7 +156,19 @@ const toFieldSlug = (key: string): string =>
 
 const withAlt = (value: unknown, alt: unknown): unknown => {
   if (value === null || value === undefined) return value;
-  if (isRecord(value)) return { ...value, alt };
+  if (isRecord(value)) {
+    // Saved local media carries meta.storageKey; the public file route serves
+    // it. A src is added only in that case -- bare { id } records stay
+    // untouched so unresolved values render the same placeholder the loader
+    // would.
+    const meta = isRecord(value.meta) ? value.meta : {};
+    const storageKey = typeof meta.storageKey === "string" ? meta.storageKey : "";
+    const src =
+      typeof value.src !== "string" && storageKey !== ""
+        ? `/_emdash/api/media/file/${encodeURIComponent(storageKey)}`
+        : undefined;
+    return { ...value, alt, ...(src === undefined ? null : { src }) };
+  }
   if (typeof value === "string") return { src: value, alt };
   return { alt };
 };

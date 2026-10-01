@@ -10,6 +10,14 @@
     ]
   },
   {
+    "route": "/404",
+    "data_file": null,
+    "template": null,
+    "sources": [
+      "src/pages/404.astro"
+    ]
+  },
+  {
     "route": "/about",
     "data_file": "src/data/pages/about.json",
     "template": "src/layouts/BaseLayout.astro",

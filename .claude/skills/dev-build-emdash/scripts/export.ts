@@ -162,9 +162,11 @@ export function computeWrittenPaths(projectPath: string): string[] {
   if (existsSync(pagesDir)) {
     for (const entry of readdirSync(pagesDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      if (STATIC_FAMILIES.has(entry.name)) continue;
+      // Static families (products/categories) stay data-rendered but the
+      // conversion rewrites their route files, so they belong in the list.
       const familyRoute = path.join("src", "pages", entry.name, "[slug].astro");
       if (existsSync(path.join(projectPath, familyRoute))) rels.push(familyRoute);
+      if (STATIC_FAMILIES.has(entry.name)) continue;
       const variantRoute = path.join("src", "pages", entry.name, "v", "[variant].astro");
       if (existsSync(path.join(projectPath, variantRoute))) {
         rels.push(variantRoute);

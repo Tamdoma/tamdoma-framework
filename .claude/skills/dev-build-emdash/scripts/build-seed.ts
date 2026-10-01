@@ -277,6 +277,8 @@ interface ContentContext {
   rows: Map<string, BlockMapRow>;
   boundary: Boundary;
   media: Map<string, MediaImage>;
+  /** "collection/slug" -> stored SEO record for fill-local's PUT body. */
+  seo: Map<string, Record<string, unknown>>;
 }
 
 function trackImage(ctx: ContentContext, value: string, alt: string | null, where: string): void {
@@ -375,6 +377,25 @@ function heroTitle(data: Record<string, unknown>, hero: Record<string, unknown> 
   return humanizeLabel(slug);
 }
 
+/**
+ * Stored SEO record for one entry: meta.title/description map straight onto
+ * EmDash's seo override fields. Canonical is intentionally absent: a stored
+ * seo_canonical drops the entry from the kit sitemap whenever the build and
+ * serve origins differ, and route files render the canonical through
+ * getSeoMeta's siteUrl fallback instead.
+ */
+function seoFor(data: Record<string, unknown>): Record<string, unknown> | null {
+  const meta = data["meta"];
+  const metaRecord =
+    typeof meta === "object" && meta !== null && !Array.isArray(meta)
+      ? (meta as Record<string, unknown>)
+      : {};
+  const seo: Record<string, unknown> = {};
+  if (typeof metaRecord.title === "string" && metaRecord.title.length > 0) seo.title = metaRecord.title;
+  if (typeof metaRecord.description === "string" && metaRecord.description.length > 0) seo.description = metaRecord.description;
+  return Object.keys(seo).length === 0 ? null : seo;
+}
+
 interface BuiltEntry {
   id: string;
   slug: string;
@@ -425,6 +446,8 @@ function buildPageEntry(
   }
   const title = heroTitle(data, heroData, slug);
   if (typeof title === "string") checkMetadataBoundary(title, plan.collection.slug + "/" + slug + ".title", ctx.boundary);
+  const seo = seoFor(data);
+  if (seo !== null) ctx.seo.set(plan.collection.slug + "/" + slug, seo);
   return {
     id: plan.collection.slug + ":" + slug,
     slug,
@@ -476,7 +499,7 @@ async function main(): Promise<void> {
   const boundary = JSON.parse(readFileSync(METADATA_BOUNDARY_PATH, "utf8")) as Boundary;
   const lang = detectLang(projectDir);
   const labels = loadLabelCatalog(lang);
-  const ctx: ContentContext = { projectDir, rows, boundary, media: new Map() };
+  const ctx: ContentContext = { projectDir, rows, boundary, media: new Map(), seo: new Map() };
 
   const customs = loadCustomCompositions(mapsDir);
   const templates = loadTemplateCompositions(mapsDir);
@@ -791,6 +814,10 @@ async function main(): Promise<void> {
     [path.join("src", "emdash", "worker-redirects.json"), JSON.stringify({ version: 1, rules: workerRules }, null, 2) + "\n"],
     [path.join("src", "emdash", "redirect-sources.json"), JSON.stringify({ version: 1, sources: redirectSourceRows }, null, 2) + "\n"],
     [path.join(".emdash", "media-plan.json"), JSON.stringify({ version: 1, images: mediaImages }, null, 2) + "\n"],
+    [path.join(".emdash", "seo-plan.json"), JSON.stringify({ version: 1, entries: [...ctx.seo.entries()].map(([key, seo]) => {
+      const sep = key.indexOf("/");
+      return { collection: key.slice(0, sep), slug: key.slice(sep + 1), seo };
+    }) }, null, 2) + "\n"],
   ];
   for (const [rel, text] of outputs) {
     const abs = path.join(projectDir, rel);

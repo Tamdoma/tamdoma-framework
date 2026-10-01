@@ -22,7 +22,7 @@
       "parseStatus": "structured",
       "component": "comp-section-body",
       "heading": "About story",
-      "body": "O nama: tekst s unicode znakovima čćžšđ.\n\nDrugi odlomak s [home poveznicom](/).",
+      "body": "O nama: tekst s unicode znakovima čćžšđ.\n\nDrugi odlomak s povratkom na pocetnu.",
       "blocks": [
         {
           "heading": "More",

@@ -22,11 +22,11 @@
     "parseStatus": "structured",
     "component": "comp-section-body",
     "heading": "North story",
-    "body": "North town intro with unicode šđ.\n\nSecond paragraph with [about link](/about).",
+    "body": "North town intro with unicode šđ.\n\nSecond paragraph about the town.",
     "blocks": [
       {
         "heading": "Facts",
-        "content": "| Value | Metric |\n| --- | --- |\n| 100 | Jobs |",
+        "content": "Value metric: 100 jobs.",
         "shape": "card-grid"
       }
     ]

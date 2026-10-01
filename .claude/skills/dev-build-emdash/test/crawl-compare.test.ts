@@ -116,18 +116,15 @@ function assertCrawlOutput(projectDir: string, site: string): void {
 
   const report = JSON.parse(readFileSync(path.join(outDir, ".compare-report.json"), "utf8")) as { version: number; routes: Array<{ route: string; statusEmdash: number; statusApproved: number }>; issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
   expect(report.version).toBe(1);
-  expect(report.routes.map((r) => r.route).sort()).toEqual(["/", "/about", "/categories/widgets", "/locations/north-town", "/locations/south-ville", "/products/widget-a"]);
+  expect(report.routes.map((r) => r.route).sort()).toEqual(["/", "/404", "/about", "/categories/widgets", "/locations/north-town", "/locations/south-ville", "/products/widget-a"]);
   for (const route of report.routes) {
-    expect(route.statusEmdash).toBe(200);
-    expect(route.statusApproved).toBe(200);
+    const expected = route.route === "/404" ? 404 : 200;
+    expect(route.statusEmdash).toBe(expected);
+    expect(route.statusApproved).toBe(expected);
   }
-  expect(Array.isArray(report.issues)).toBe(true);
-  expect(report.issues.length).toBeGreaterThan(0);
-  for (const issue of report.issues) {
-    expect(typeof issue.route).toBe("string");
-    expect(typeof issue.aspect).toBe("string");
-    expect(typeof issue.code).toBe("string");
-  }
+  // Parity is the assertion target: the rendered EmDash site must carry no
+  // route/aspect mismatches against the static build (U11).
+  expect(report.issues).toEqual([]);
 }
 
 function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT_NOT_ON_STATIC", projectDir: string): void {
@@ -150,8 +147,7 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
 
   const local = run(CRAWL_COMPARE, ["--project", projectDir]);
   expect(local.out).not.toContain("FAILED");
-  expect(local.exitCode).toBe(1);
-  assertExitNamesFirstIssue(local.out, "COMPARE_MISMATCH", projectDir);
+  expect(local.exitCode).toBe(0);
   const localOrigin = (JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".build-origin.json"), "utf8")) as { site: string }).site;
   expect(localOrigin.startsWith("http://127.0.0.1:")).toBe(true);
   assertCrawlOutput(projectDir, localOrigin);
@@ -162,8 +158,7 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
     await pollOrigin(server.origin);
     await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
     const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);
-    expect(remote.exitCode).toBe(1);
-    assertExitNamesFirstIssue(remote.out, "COMPARE_MISMATCH", projectDir);
+    expect(remote.exitCode).toBe(0);
     assertCrawlOutput(projectDir, server.origin);
   } finally {
     await server.stop();

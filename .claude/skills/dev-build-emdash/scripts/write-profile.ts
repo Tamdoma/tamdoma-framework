@@ -173,6 +173,102 @@ function rewriteChrome(source: string): string | null {
   return "---\n" + CHROME_PREAMBLE + "\n" + joined.slice(3).replace(/^\n/, "");
 }
 
+/**
+ * Static build origin baked into the project dist by the page-map plugin
+ * (.build-origin.json). Rewritten routes render their canonical from this
+ * literal, not from Astro.site, because dev/preview origins differ from the
+ * source host and the comparison is against the static build's head.
+ */
+function readBuildOrigin(distDir: string): string | null {
+  const file = path.join(distDir, ".build-origin.json");
+  if (!existsSync(file)) return null;
+  const parsed = JSON.parse(readFileSync(file, "utf8")) as { site?: unknown };
+  if (typeof parsed.site !== "string" || parsed.site.length === 0) return null;
+  return parsed.site.replace(/\/+$/, "");
+}
+
+/**
+ * Public container id for a GTM-type analytics config, resolved through the
+ * config's declared public_id_sink (a JSON file under the project). Other
+ * container types and missing sinks yield null, which leaves the layout's
+ * GTM block unrendered.
+ */
+function resolveGtmId(analyticsConfigPath: string, projectDir: string): string | null {
+  const config = loadYaml(readFileSync(analyticsConfigPath, "utf8")) as {
+    container?: { type?: unknown; public_id_sink?: { path?: unknown; key?: unknown } };
+  };
+  const sink = config.container?.public_id_sink;
+  if (config.container?.type !== "gtm" || typeof sink?.path !== "string" || typeof sink?.key !== "string") {
+    return null;
+  }
+  const sinkPath = path.join(projectDir, sink.path);
+  if (!existsSync(sinkPath)) return null;
+  const parsed = JSON.parse(readFileSync(sinkPath, "utf8")) as Record<string, unknown>;
+  const id = parsed[sink.key];
+  return typeof id === "string" && id.length > 0 ? id : null;
+}
+
+/** Replaces the pattern's siteUrl expression with the static build origin. */
+function pinSiteUrl(source: string, staticOrigin: string | null): string {
+  const replacement =
+    staticOrigin === null
+      ? "Astro.site?.origin"
+      : "'" + escapeJsString(staticOrigin) + "'";
+  return source.replaceAll("siteUrl: Astro.site?.origin", "siteUrl: " + replacement);
+}
+
+function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null): string | null {
+  if (!source.includes("BaseLayout")) return null;
+  const baseMatch = /<BaseLayout\b[^>]*\btitle\s*=\s*(?:\{([^}]+)\}|"([^"]*)")[^>]*>/.exec(source);
+  if (baseMatch === null) return null;
+  const titleExpr = baseMatch[1] !== undefined ? baseMatch[1].trim() : JSON.stringify(baseMatch[2]);
+  const descMatch = /<BaseLayout\b[^>]*\bdescription\s*=\s*(?:\{([^}]+)\}|"([^"]*)")[^>]*>/.exec(source);
+  const descExpr = descMatch === null
+    ? null
+    : (descMatch[1] !== undefined ? descMatch[1].trim() : JSON.stringify(descMatch[2]));
+  const routeDir = path.dirname(routeFile);
+  const navRel = path.relative(routeDir, path.join(projectDir, "src", "data", "shared", "navigation.json")).replace(/\\/g, "/");
+  const chromeRel = path.relative(routeDir, path.join(projectDir, "src", "data", "shared", "site-chrome.json")).replace(/\\/g, "/");
+  const navImport = navRel.startsWith(".") ? navRel : "./" + navRel;
+  const chromeImport = chromeRel.startsWith(".") ? chromeRel : "./" + chromeRel;
+  const out: string[] = source.split("\n");
+  // Insert shared imports after the last import line in frontmatter
+  let lastImport = -1;
+  for (let i = 0; i < out.length; i++) {
+    if (/^\s*import\s+[\w{}*][^;]*from\s*['"]/.test(out[i] as string)) lastImport = i;
+  }
+  const sharedImports = "import navigation from '" + navImport + "';\nimport siteChrome from '" + chromeImport + "';";
+  if (lastImport >= 0) {
+    out.splice(lastImport + 1, 0, sharedImports);
+  } else {
+    out.unshift(sharedImports);
+  }
+  let joined = out.join("\n");
+  const seoBlock = "const siteName = '" + escapeJsString(siteTitle) + "';\n" +
+    "const pageTitle = " + titleExpr + ";\n" +
+    "const pageDescription = " + (descExpr === null ? "null" : descExpr) + ";\n" +
+    "const seo = {\n" +
+    "  title: pageTitle + ' | ' + siteName,\n" +
+    "  description: (pageDescription as string | null | undefined) ?? null,\n" +
+    "  ogTitle: pageTitle,\n" +
+    "  ogDescription: (pageDescription as string | null | undefined) ?? null,\n" +
+    "  ogImage: null,\n" +
+    "  canonical: " + (staticOrigin === null
+    ? "null"
+    : "new URL(Astro.url.pathname, '" + escapeJsString(staticOrigin) + "').href") + ",\n" +
+    "  robots: null,\n" +
+    "};";
+  // Insert seo block before closing frontmatter --- (second ---)
+  const fmClose = joined.indexOf("\n---", joined.indexOf("---") + 3);
+  if (fmClose >= 0) {
+    joined = joined.slice(0, fmClose) + "\n" + seoBlock + joined.slice(fmClose);
+  } else {
+    return null;
+  }
+  joined = joined.replace(/<BaseLayout\b[^>]*>/, "<BaseLayout seo={seo} siteName={siteName} nav={navigation} chrome={siteChrome}>");
+  return joined;
+}
+
 function extractSiteTitle(layoutSource: string): string {
   const match = /siteTitle\s*=\s*['"]([^'"]+)['"]/.exec(layoutSource);
   if (match === null || match[1] === undefined || match[1].length === 0) {
@@ -301,13 +397,17 @@ async function main(): Promise<void> {
     put(path.join("src", "emdash", name), kit(name));
   }
 
+  const staticOrigin = readBuildOrigin(path.join(projectDir, "dist"));
+  const gtmId = resolveGtmId(path.resolve(args.analyticsConfig), projectDir);
+
   const graph = findJsonLdGraph(projectDir);
   const layout = kit("pattern-emdash-layout.astro")
     .replace('"[JSON_LD_GRAPH]"', graph ?? "null")
+    .replace('"[GTM_ID]"', gtmId === null ? "null" : JSON.stringify(gtmId))
     .replace('lang = "en"', 'lang = "' + htmlLang.replace(/"/g, "") + '"');
   put(path.join("src", "layouts", "BaseLayout.astro"), layout);
 
-  put(path.join("src", "pages", "index.astro"), kit("pattern-emdash-home-route.astro"));
+  put(path.join("src", "pages", "index.astro"), pinSiteUrl(kit("pattern-emdash-home-route.astro"), staticOrigin));
   put(path.join("src", "pages", "404.astro"), kit("pattern-emdash-404.astro"));
   put(path.join("src", "pages", "sitemap.xml.ts"), kit("pattern-emdash-sitemap-route.ts"));
   put(path.join("src", "pages", "sitemap-[collection].xml.ts"), kit("pattern-emdash-sitemap-collection-route.ts"));
@@ -323,7 +423,7 @@ async function main(): Promise<void> {
     dropAbout = importSpecifiers(aboutSource).some((spec) => spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(aboutPath), spec), dataDir));
   }
   if (hasPagesData || dropAbout) {
-    const oneLevel = entryPattern
+    const oneLevel = pinSiteUrl(entryPattern, staticOrigin)
       .replaceAll("../../emdash/", "../emdash/")
       .replaceAll("../../layouts/", "../layouts/")
       .replaceAll("../../components/", "../components/")
@@ -338,14 +438,14 @@ async function main(): Promise<void> {
     if (args.offerSlug !== null && family === args.offerSlug) continue;
     const slugRoute = path.join(pagesDir, family, "[slug].astro");
     if (!existsSync(slugRoute)) continue;
-    put(path.join("src", "pages", family, "[slug].astro"), entryPattern.replaceAll("[COLLECTION]", toSchemaSlug(family)));
+    put(path.join("src", "pages", family, "[slug].astro"), pinSiteUrl(entryPattern, staticOrigin).replaceAll("[COLLECTION]", toSchemaSlug(family)));
     routeRules.push("    '/" + family + "/[slug]': { maxAge: 300, swr: 86400 }, // " + family);
   }
 
   if (args.offerSlug !== null) {
     const slug = args.offerSlug;
-    put(path.join("src", "pages", slug + ".astro"), kit("pattern-emdash-offer-route.astro").replaceAll("[OFFER_SLUG]", slug));
-    put(path.join("src", "pages", slug, "v", "[variant].astro"), kit("pattern-emdash-offer-variant-route.astro").replaceAll("[OFFER_SLUG]", slug));
+    put(path.join("src", "pages", slug + ".astro"), pinSiteUrl(kit("pattern-emdash-offer-route.astro"), staticOrigin).replaceAll("[OFFER_SLUG]", slug));
+    put(path.join("src", "pages", slug, "v", "[variant].astro"), pinSiteUrl(kit("pattern-emdash-offer-variant-route.astro"), staticOrigin).replaceAll("[OFFER_SLUG]", slug));
     routeRules.push("    '/" + slug + "': { maxAge: 300, swr: 86400 }, // offer " + slug);
     routeRules.push("    '/" + slug + "/v/[variant]': { maxAge: 300, swr: 86400 }, // offer " + slug + " variants");
   }
@@ -364,6 +464,18 @@ async function main(): Promise<void> {
     if (!existsSync(abs)) continue;
     const rewritten = rewriteChrome(readFileSync(abs, "utf8"));
     if (rewritten !== null) put(rel, rewritten);
+  }
+
+  for (const family of [...STATIC_FAMILIES]) {
+    const dir = path.join(projectDir, "src", "pages", family);
+    if (!existsSync(dir)) continue;
+    for (const file of listFilesRecursive(dir)) {
+      if (!file.endsWith(".astro")) continue;
+      const rel = path.relative(projectDir, file);
+      const current = writes.has(rel) ? (writes.get(rel) as string) : readFileSync(file, "utf8");
+      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin);
+      if (rewritten !== null) put(rel, rewritten);
+    }
   }
 
   const headers = await loadAnalyticsHeaders(path.resolve(args.analyticsConfig));

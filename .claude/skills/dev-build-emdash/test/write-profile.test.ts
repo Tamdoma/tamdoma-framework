@@ -155,6 +155,14 @@ test("happy path converts the fixture", async () => {
   expect(readFileSync(path.join(projectDir, "wrangler.jsonc"), "utf8")).toBe(wranglerBefore);
   expect(existsSync(path.join(projectDir, "src", "pages", "products", "[slug].astro"))).toBe(true);
   expect(existsSync(path.join(projectDir, "src", "pages", "categories", "[slug].astro"))).toBe(true);
+  // Static family routes keep rendering from src/data under the new layout:
+  // the seo object pins title/description/canonical, with canonical baked
+  // from the source build origin (not the dev origin in Astro.site).
+  const productRoute = readFileSync(path.join(projectDir, "src", "pages", "products", "[slug].astro"), "utf8");
+  expect(productRoute).toContain("<BaseLayout seo={seo}");
+  expect(productRoute).toContain("new URL(Astro.url.pathname, 'https://fixture-static.test')");
+  expect(productRoute).toContain("data/products/widget-a.json");
+  expect(productRoute).toContain("data/shared/navigation.json");
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   expect(layout).toContain('lang = "hr"');
 }, 120000);

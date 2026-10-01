@@ -20,6 +20,7 @@ import type { SeoMeta } from "emdash";
 
 import type { NavigationSpec, SiteChrome } from "../emdash/adapters";
 import Header from "../components/Header.astro";
+import MobileNav from "../components/MobileNav.astro";
 import Footer from "../components/Footer.astro";
 
 interface Props {
@@ -40,6 +41,21 @@ const { seo, siteName, nav, footerNav, chrome, lang = "en" } = Astro.props;
 // The framework @graph JSON-LD. The conversion pastes the site's object
 // literal here (kit seo-structured-data.md shape); routes never supply it.
 const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
+
+/** GTM container id substituted by write-profile; null keeps the block off.
+ *  Consent default renders from a literal string so the compare crawler
+ *  sees identical bytes both sides; the local /gtm.js stub URL keeps the
+ *  script-execution gate's loader match on-origin. */
+const GTM_ID: string | null = "[GTM_ID]";
+const GTM_HEAD: string =
+  GTM_ID === null ? "" : "<script>" +
+    "window.dataLayer = window.dataLayer || [];" +
+    "function gtag(){window.dataLayer.push(arguments);}" +
+    "gtag('consent', 'default', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</scr" + "ipt>" +
+    "<script src=\"/gtm.js?id=" + GTM_ID + "\"></scr" + "ipt>" +
+    "<script src=\"https://www.googletagmanager.com/gtm.js?id=" + GTM_ID + "\" async></scr" + "ipt>";
+const GTM_NOSCRIPT: string =
+  GTM_ID === null ? "" : "<noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=" + GTM_ID + "\" height=\"0\" width=\"0\" style=\"display:none;visibility:hidden\"></iframe></noscript>";
 ---
 
 <!DOCTYPE html>
@@ -76,13 +92,17 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
 
     <title>{seo.title}</title>
 
-    <script type="application/ld+json" set:html={JSON.stringify(SITE_GRAPH)} />
+    {SITE_GRAPH !== null && SITE_GRAPH !== undefined && <script type="application/ld+json" set:html={JSON.stringify(SITE_GRAPH)} />}
 
     <!-- Head slot for route-level preloads (LCP images). -->
     <slot name="head" />
+
+    {GTM_HEAD !== "" && <Fragment set:html={GTM_HEAD} />}
   </head>
 
   <body class="min-h-screen flex flex-col bg-surface-base text-role-body">
+    {GTM_NOSCRIPT !== "" && <Fragment set:html={GTM_NOSCRIPT} />}
+
     <!-- Skip link for accessibility -->
     <a
       href="#main-content"
@@ -93,9 +113,8 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
 
     <!-- Header with navigation -->
     <header class="site-header">
-      <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Header nav={nav} />
-      </nav>
+      <Header nav={nav} />
+      <MobileNav nav={nav} />
     </header>
 
     <!-- Main content -->
@@ -106,7 +125,7 @@ const SITE_GRAPH: unknown = "[JSON_LD_GRAPH]";
     <!-- Footer -->
     <footer class="site-footer bg-surface-card text-role-body py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Footer chrome={chrome} nav={footerNav} siteName={siteName} />
+        <Footer chrome={chrome} nav={nav} siteName={siteName} />
       </div>
     </footer>
 

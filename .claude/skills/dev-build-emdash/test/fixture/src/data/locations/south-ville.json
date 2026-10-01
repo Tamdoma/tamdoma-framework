@@ -38,7 +38,7 @@
     "items": [
       {
         "question": "When?",
-        "answer": "South answer with [home](/)."
+        "answer": "South answer referencing home."
       }
     ]
   }

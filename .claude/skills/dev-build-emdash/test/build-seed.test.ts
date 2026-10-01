@@ -175,6 +175,30 @@ test("happy path builds setup and fill seeds", async () => {
   expect(typeof media.images[0].sha1).toBe("string");
   expect(media.images[0].sha1.length).toBe(40);
 
+  // SEO records ride a side plan (fill-local PUTs them as body.seo into the
+  // _emdash_seo table): meta title/description only. Canonical is computed by
+  // the route's siteUrl, never seeded, because a stored seo_canonical drops
+  // the entry from the kit sitemap when build and serve origins differ.
+  const seoPlan = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seo-plan.json"), "utf8"));
+  const seoByKey = new Map<string, Record<string, unknown>>(seoPlan.entries.map((e: { collection: string; slug: string; seo: Record<string, unknown> }) => [e.collection + "/" + e.slug, e.seo]));
+  expect(seoByKey.get("pages/home")).toEqual({
+    title: "Home | Fixture Site",
+    description: "Fixture static home page for conversion tests.",
+  });
+  expect(seoByKey.get("pages/about")).toEqual({
+    title: "About | Fixture Site",
+    description: "Fixture static about page.",
+  });
+  expect(seoByKey.get("locations/north-town")).toEqual({
+    title: "North Town | Fixture Site",
+    description: "North town location page.",
+  });
+  // SEO is a side-table record, never an entry data key: the seed data blob
+  // must not carry it or the typed-column write fails.
+  for (const entry of [...fill.content.pages, ...fill.content.locations]) {
+    expect("seo" in entry.data).toBe(false);
+  }
+
   const registry = readFileSync(path.join(projectDir, "src", "emdash", "block-registry.ts"), "utf8");
   for (const slug of [...blockSlugs, "hero"]) expect(registry).toContain(slug + ":");
   expect(registry).toContain("../components/comp-");

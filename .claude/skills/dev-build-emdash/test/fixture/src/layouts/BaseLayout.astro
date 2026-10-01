@@ -18,9 +18,14 @@ const fullTitle = title + ' | ' + siteTitle;
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 {description && <meta name="description" content={description} />}
 <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
+{Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />}
 <title>{fullTitle}</title>
+<script>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
+<script src="/gtm.js?id=GTM-FIXT01"></script>
+<script src="https://www.googletagmanager.com/gtm.js?id=GTM-FIXT01" async></script>
 </head>
 <body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-FIXT01" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <a href="#main-content">Skip to main content</a>
 <header><Header /><MobileNav /></header>
 <main id="main-content"><slot /></main>

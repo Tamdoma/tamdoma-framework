@@ -23,6 +23,7 @@ import resolveSiteUrl from './site-url.cjs';
 
 export default defineConfig({
   output: 'server',
+  compressHTML: true,
 
   // Site URL (same call as the static template): process.env.SITE, then
   // CF_PAGES_URL, then .env files; unresolved halts SITE_URL_MISSING.

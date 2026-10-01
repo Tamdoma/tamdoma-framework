@@ -203,9 +203,10 @@ test('C4 landing fixture has spring-sale offer', () => {
 test('C6 page-map routes match src/pages', () => {
   const pageMap = JSON.parse(readFileSync(path.join(FIX, 'dist', '.page-map.json'), 'utf8')) as Array<{route?: string; data_file?: string | null; template?: string | null; sources?: string[]}>;
   const routes: string[] = pageMap.map((e) => e.route ?? '').sort();
-  expect(routes).toEqual(['/', '/about', '/categories/widgets', '/locations/north-town', '/locations/south-ville', '/products/widget-a']);
+  expect(routes).toEqual(['/', '/404', '/about', '/categories/widgets', '/locations/north-town', '/locations/south-ville', '/products/widget-a']);
   for (const entry of pageMap) {
     expect(typeof entry.route).toBe('string');
+    if (entry.data_file === null) continue;
     expect(typeof entry.data_file).toBe('string');
     expect(existsSync(path.join(FIX, entry.data_file as string))).toBe(true);
   }
