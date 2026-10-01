@@ -192,7 +192,7 @@ export function allocateDilutors(
   if (needed > pool.length) {
     refuse('INSUFFICIENT_AUTHORITIES', { needed, available: pool.length });
   }
-  let cursor = 0;
+  const offsets = perPageCounts.map((_, index) => perPageCounts.slice(0, index).reduce((sum, count) => sum + count, 0));
   const dilutors: DilutorsFile = {
     schema_version: '0.1.0',
     site_id: siteId,
@@ -201,7 +201,7 @@ export function allocateDilutors(
     dilutor_count_range: { min: dilutorRange.min, max: dilutorRange.max },
     pages: pages.map((page, index) => ({
       slug: page.slug,
-      dilutors: pool.slice(cursor, (cursor += perPageCounts[index])).map((citation) => ({
+      dilutors: pool.slice(offsets[index], offsets[index] + perPageCounts[index]).map((citation) => ({
         url: citation.url,
         title: citation.title,
         source: 'fresh' as const,

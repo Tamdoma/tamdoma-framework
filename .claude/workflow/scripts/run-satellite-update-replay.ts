@@ -350,13 +350,13 @@ function readPinnedTier(consumerRoot: string, skill: string): { model: string; e
   const lines = fs.readFileSync(file, 'utf8').split('\n');
   const end = lines.findIndex((line, i) => i > 0 && line === '---');
   const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
-  const valueOf = (key: string): string => {
+  const frontmatterValue = (key: string): string => {
     const line = head.find((l) => l.startsWith(key + ':'));
     const value = line?.slice(key.length + 1).trim();
     if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
     return value;
   };
-  return { model: valueOf('model'), effort: valueOf('effort') };
+  return { model: frontmatterValue('model'), effort: frontmatterValue('effort') };
 }
 
 export function slotPoolSize(consumerRoot: string): number {

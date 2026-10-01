@@ -330,7 +330,7 @@ function checkMarkers(ctx: Ctx): CheckResult | null {
 async function checkBuild(ctx: Ctx): Promise<CheckResult | null> {
   for (const site of ctx.config.sites ?? []) {
     const siteRoot = path.join(ctx.networkRoot, String(site.site_id));
-    let record;
+    let record: Awaited<ReturnType<typeof parseBuildRecord>>;
     try {
       record = await parseBuildRecord(siteRoot);
     } catch (error) {
@@ -345,7 +345,7 @@ async function checkBuild(ctx: Ctx): Promise<CheckResult | null> {
 
 async function checkReview(ctx: Ctx): Promise<CheckResult | null> {
   const reviewGate = ctx.receipt.gates[2];
-  let envelope;
+  let envelope: ReturnType<typeof parseReviewEnvelopeValue>;
   try {
     envelope = parseReviewEnvelopeValue(readJson(resolvePath(reviewGate.repairs_path, ctx)));
   } catch (error) {
@@ -362,7 +362,7 @@ async function checkReview(ctx: Ctx): Promise<CheckResult | null> {
   }
   for (const result of results as ReviewResult[]) {
     const siteRoot = path.join(ctx.networkRoot, result.site_id);
-    let review;
+    let review: Awaited<ReturnType<typeof parseSiteReview>>;
     try {
       review = await parseSiteReview(siteRoot);
     } catch (error) {

@@ -175,7 +175,6 @@ export const createCfRestClient = (
       items.push(...response.result);
       if (response.result.length < 100) return items;
     }
-    return items;
   };
 
   const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>> => {

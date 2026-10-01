@@ -84,18 +84,18 @@ function countRegistryReads(fn: () => void): number {
       return (original as any).apply(this, args);
     };
   }
+  let spyCount = 0;
   try {
     fn();
   } finally {
     if (spy) {
-      const calls = spy.mock.calls;
-      const count = calls.filter((call) => String(call[0]).endsWith('checksums.json')).length;
+      spyCount = spy.mock.calls.filter((call) => String(call[0]).endsWith('checksums.json')).length;
       spy.mockRestore();
-      return count;
+    } else {
+      (fs as any).readFileSync = manualOriginal;
     }
-    (fs as any).readFileSync = manualOriginal;
-    return manualCount;
   }
+  return spy ? spyCount : manualCount;
 }
 
 describe('verifyAll single registry read', () => {
