@@ -146,6 +146,41 @@ test("dev nodes strip but real diffs still mismatch", function (): void {
   })).toEqual([]);
 });
 
+const ISLAND_RUNTIME_A = '<script type="module">globalThis.process??={};const el=document.querySelector("[data-motion-armed]");el.classList.add("motion-visible");matchMedia("(prefers-reduced-motion: reduce)");</script>';
+const ISLAND_RUNTIME_B = '<script type="module">globalThis.process??={};/* prod-hash-b */const el=document.querySelector("[data-motion-armed]");el.classList.add("motion-visible");matchMedia("(prefers-reduced-motion: reduce)");</script>';
+
+test("island runtime on deployed side only still passes", function (): void {
+  const e = page(BASE.replace("</body>", ISLAND_RUNTIME_A + "</body>"));
+  const s = page(BASE);
+  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "scripts";
+  })).toEqual([]);
+});
+
+test("island runtime on both sides still passes", function (): void {
+  const e = page(BASE.replace("</body>", ISLAND_RUNTIME_A + "</body>"));
+  const s = page(BASE.replace("</body>", ISLAND_RUNTIME_B + "</body>"));
+  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "scripts";
+  })).toEqual([]);
+});
+
+test("other inline module scripts still mismatch", function (): void {
+  const other = '<script type="module">console.log("hello");</script>';
+  const e = page(BASE.replace("</body>", other + "</body>"));
+  const s = page(BASE);
+  const diff = comparePages(e, s).map(function (i: { aspect: string }): string {
+    return i.aspect;
+  });
+  expect(diff).toContain("scripts");
+  const singleMarker = '<script type="module">document.querySelector("[data-motion-armed]");</script>';
+  const e2 = page(BASE.replace("</body>", singleMarker + "</body>"));
+  const diff2 = comparePages(e2, s).map(function (i: { aspect: string }): string {
+    return i.aspect;
+  });
+  expect(diff2).toContain("scripts");
+});
+
 test("asset map equalizes verified hashes", function (): void {
   const map = { "/_astro/a.1.js": "/_astro/a.H.js", "/_astro/a.2.js": "/_astro/a.H.js" };
   const e = page('<html><body><script src="/_astro/a.1.js"></script></body></html>');
