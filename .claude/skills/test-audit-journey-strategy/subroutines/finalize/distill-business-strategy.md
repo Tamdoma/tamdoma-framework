@@ -16,9 +16,9 @@ inputs:
       description: "Completed Journey Strategy audit run directory. Defaults to .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ when omitted."
     - key: "strategy_output_path"
       type: "path"
-      description: "Target folder for the consumables. Defaults to .spec/shared/business/strategy/ when omitted."
+      description: "Target folder for the consumables. Defaults to .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/ built from the active workspace plus client_slug when omitted. HALTs MISSING_INPUT when client_slug is missing."
 outputs_written:
-  - path: ".spec/shared/business/strategy/"
+  - path: "[strategy_output_path]/"
     description: "Nine distilled business-strategy consumables (eight purpose-named files plus SOURCE.md provenance) for downstream architecture, writing, SEO, and design phases."
 outputs:
   - key: "strategy_path"
@@ -40,7 +40,7 @@ outputs:
 
 ## Procedure
 
-1. Validate `client_slug`; resolve `run_path` from the handoff or the default run-path rule (`.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`); resolve `strategy_output_path` or default it to `.spec/shared/business/strategy/`. HALT `MISSING_INPUT` on any miss.
+1. Validate `client_slug`; resolve `run_path` from the handoff or the default run-path rule (`.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`); resolve `strategy_output_path` from the handoff or default it to `.spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/` built from the active workspace plus `client_slug`. HALT `MISSING_INPUT` on any miss.
 2. Verify every source artifact in the extraction table exists under `run_path`. HALT `MISSING_INPUT` naming the missing artifact; never distill from a partial run.
 3. Extract each consumable from its source artifacts per the extraction table, carrying the run's conclusions verbatim in condensed, purpose-named form:
 
@@ -55,7 +55,7 @@ outputs:
    | `conversion-and-nurture.md` | `nurture.md`, `crm.md` | Nurture flows, CRM model |
    | `proof-and-trust.md` | `reliance.md`, `reality-pr.md` | Reliance system, reality plan proof framing |
 
-4. Write the eight consumables plus `SOURCE.md` under `strategy_output_path`. `SOURCE.md` records the concrete resolved `run_path` (never a glob guess), `client_slug`, the per-file source artifacts from the table, and the distillation date.
+4. Write the eight consumables plus `SOURCE.md` under the resolved `strategy_output_path`. `SOURCE.md` records the concrete resolved `run_path` (never a glob guess), `client_slug`, the per-file source artifacts from the table, and the distillation date.
 5. Log the resolved paths, the files written, and any HALT.
 
 ## Verification

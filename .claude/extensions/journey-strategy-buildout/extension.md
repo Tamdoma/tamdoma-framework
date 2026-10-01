@@ -2,9 +2,9 @@
 
 Operator-selectable extension for clients who paid for strategy: it runs the
 full gated Journey Strategy audit inside the website walk and distills the
-completed run into `.spec/shared/business/strategy/`, where downstream
+completed run into `.spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/`, where downstream
 architecture, writing, SEO, and design phases consume it as the positioning
-source of truth beside the raw business facts.
+source of truth beside the raw business facts. The workspace and `client_slug` bind to concrete values before dispatch, with no literal placeholder reaching a handoff.
 
 It attaches to all three website blueprints (`local-business-website`,
 `national-brand-website`, `ecommerce-website`) after the `info-gathering`
@@ -54,7 +54,7 @@ derive the brief from the populated business folders, while a file-valued
 
 Two lanes, both declarative:
 
-- `contributions[]` merge `strategy_path: .spec/shared/business/strategy/`
+- `contributions[]` merge `strategy_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/`
   into the handoffs of `information-architecture`, `wireframing`,
   `seo-planning`, `content-writing-prep`, and `design-system`.
 - Per-file discovery rows plus the four-dimension precedence paragraph in
@@ -74,5 +74,5 @@ Two lanes, both declarative:
 The call phase produces the completed strategy run (via the excursion); the
 distill phase consumes it. The distill-to-downstream boundary is carried by
 the `strategy_path` contributions and the discovery rows above: the distill
-phase produces `.spec/shared/business/strategy/`, and the five contribution
+phase produces `.spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/`, and the five contribution
 target phases consume it through their merged handoff input.

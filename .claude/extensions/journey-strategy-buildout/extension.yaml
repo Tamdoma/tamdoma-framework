@@ -1,6 +1,6 @@
 id: journey-strategy-buildout
 version: "1.0.0"
-description: Runs the full gated Journey Strategy audit after info-gathering and distills it into .spec/shared/business/strategy/ as the positioning source of truth for the buildout.
+description: Runs the full gated Journey Strategy audit after info-gathering and distills it into the workspace distilled folder as the positioning source of truth.
 activation_mode: insert-or-skip
 nesting: forbidden
 phases:
@@ -14,20 +14,20 @@ phases:
     checkpoint: false
     scope: distill
     inputs:
-      strategy_output_path: .spec/shared/business/strategy/
+      strategy_output_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/
 contributions:
   - target_phase: information-architecture
     inputs:
-      strategy_path: .spec/shared/business/strategy/
+      strategy_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/
   - target_phase: wireframing
     inputs:
-      strategy_path: .spec/shared/business/strategy/
+      strategy_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/
   - target_phase: seo-planning
     inputs:
-      strategy_path: .spec/shared/business/strategy/
+      strategy_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/
   - target_phase: content-writing-prep
     inputs:
-      strategy_path: .spec/shared/business/strategy/
+      strategy_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/
   - target_phase: design-system
     inputs:
-      strategy_path: .spec/shared/business/strategy/
+      strategy_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/

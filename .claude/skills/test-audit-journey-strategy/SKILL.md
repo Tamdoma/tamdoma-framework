@@ -34,7 +34,7 @@ inputs:
       description: "Report path declared by the report-build handoff and required by promote."
     - key: strategy_output_path
       type: path
-      description: "Target folder for the distilled business-strategy consumables. Used by distill only; defaults to .spec/shared/business/strategy/ when omitted."
+      description: "Target folder for the distilled business-strategy consumables. Used by distill only; defaults to .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/ built from the active workspace plus client_slug when omitted. HALTs MISSING_INPUT when client_slug is missing."
 
 # CC2.x Skill Tool Configuration
 context: fork
@@ -232,7 +232,7 @@ Required inputs:
 - `client_brief_path`: required when `scope == intake`.
 - `approval_path` and `report_path`: required when `scope == promote`.
 
-Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`. For `scope == distill`, resolve `strategy_output_path` from the handoff or default it to `.spec/shared/business/strategy/`. If required inputs are missing, HALT with `MISSING_INPUT`; do not invent source material.
+Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`. For `scope == distill`, resolve `strategy_output_path` from the handoff or default it to `.spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/` built from the active workspace plus `client_slug`. HALT `MISSING_INPUT` when `client_slug` is missing; do not invent source material.
 
 ### Step 2: Dispatch
 If the resolved route carries entries, read each target in array order and execute only those targets inline.
