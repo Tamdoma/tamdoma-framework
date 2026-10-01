@@ -6,7 +6,7 @@ import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
 import { sendClientInvite, verifyClientAcceptance } from "../scripts/verify-client-acceptance";
-import { CLAIM_START_PATH, claimSetup } from "../scripts/setup-claim.playwright";
+const { CLAIM_START_PATH, claimSetup } = await import("../scripts/setup-claim.playwright");
 import { ceremonyCreate, ceremonyGet, openAdminSession } from "../scripts/admin-session";
 
 const HERE = import.meta.dir;

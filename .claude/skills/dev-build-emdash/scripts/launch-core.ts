@@ -307,7 +307,9 @@ import { resolveAccount } from "../../dev-cf-workers-deploy/scripts/libraries/en
 import { repoRoot } from "../../_shared/libraries/repo-paths";
 import { commitExactFiles as commitExactFilesReal } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
 import type { ImportReceipt, RunSiteImportInput } from "./import";
-import type { ClaimSetupOpts, ClaimSetupResult } from "./setup-claim.playwright";
+
+type ClaimSetupOpts = import("./setup-claim.playwright").ClaimSetupOpts;
+type ClaimSetupResult = import("./setup-claim.playwright").ClaimSetupResult;
 
 export interface LaunchDeps {
   runEmdashPreflight: (client: CfRestClient, account: ResolvedEmdashAccount, projectRoot: string) => Promise<EmdashPreflightEvidence>;

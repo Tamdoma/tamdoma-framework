@@ -11,7 +11,8 @@ import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../d
 import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import type { EmdashPreflightEvidence } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { ImportReceipt, RunSiteImportInput } from "../scripts/import";
-import type { ClaimSetupOpts, ClaimSetupResult } from "../scripts/setup-claim.playwright";
+type ClaimSetupOpts = import("../scripts/setup-claim.playwright").ClaimSetupOpts;
+type ClaimSetupResult = import("../scripts/setup-claim.playwright").ClaimSetupResult;
 import { copyFixture } from "./helpers/index";
 import { repoRoot } from "../../_shared/libraries/repo-paths";
 const TEST_ACCESS_ID = "TEST-ACCESS-ID-9f2c";
