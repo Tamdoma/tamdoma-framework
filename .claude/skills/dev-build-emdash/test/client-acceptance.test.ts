@@ -6,7 +6,7 @@ import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
 import { sendClientInvite, verifyClientAcceptance } from "../scripts/verify-client-acceptance";
-import { claimSetup } from "../scripts/setup-claim.playwright";
+import { CLAIM_START_PATH, claimSetup } from "../scripts/setup-claim.playwright";
 import { ceremonyCreate, ceremonyGet, openAdminSession } from "../scripts/admin-session";
 
 const HERE = import.meta.dir;
@@ -250,6 +250,9 @@ afterAll(async () => {
   if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
 });
 
+test("claim starts on the setup page (live empty-DB workers fail goto on /)", () => {
+  expect(CLAIM_START_PATH).toBe("/_emdash/admin/setup");
+});
 test("client acceptance on scratch local EmDash", async () => {
   const wallStart = Date.now();
   const port = await freePort();

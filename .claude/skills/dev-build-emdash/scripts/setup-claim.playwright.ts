@@ -111,6 +111,9 @@ function dataOf(envelope: unknown, step: string): Record<string, unknown> {
   return data;
 }
 
+/** First navigation target: the setup wizard serves 200 HTML on empty-DB workers where `/` fails. */
+export const CLAIM_START_PATH = "/_emdash/admin/setup";
+
 export interface ClaimSetupOpts {
   clientEnvPath: string;
   adminEmail: string;
@@ -141,7 +144,7 @@ export async function claimSetup(
   try {
     const ctx: BrowserContext = await browser.newContext({ extraHTTPHeaders: headers });
     const page: Page = await ctx.newPage();
-    await page.goto(base + "/", { waitUntil: "load" });
+    await page.goto(base + CLAIM_START_PATH, { waitUntil: "load" });
     const cdp: CdpSession = await ctx.newCDPSession(page);
     await cdp.send("WebAuthn.enable");
     const created = await cdp.send("WebAuthn.addVirtualAuthenticator", {
