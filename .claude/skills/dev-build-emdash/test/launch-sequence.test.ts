@@ -666,6 +666,26 @@ test("recovery halts when bringup lacks claim", async () => {
   expect(error.code).toBe("LAUNCH_RECOVERY_UNSAFE");
   expect(closeCalls).toBe(0);
 });
+test("crash during bringup leaves recovery unsafe", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const crashing: LaunchDeps = { ...deps, runBringUp: async (): Promise<unknown> => { calls.order.push("runBringUp"); throw new CodedError("BRINGUP_CRASH", "bringup crashed"); } };
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, crashing));
+  expect(error.code).toBe("BRINGUP_CRASH");
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  let closeCalls = 0;
+  const closeGate = async () => {
+    closeCalls += 1;
+    return { app_ids_absent: [], token_absent: true, closed_at: new Date().toISOString() };
+  };
+  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
+  const recoveryError = await captureCoded(() => recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient }));
+  expect(recoveryError.code).toBe("LAUNCH_RECOVERY_UNSAFE");
+  expect(closeCalls).toBe(0);
+});
 test("recovery closes when launch records claim", async () => {
   const fixture = await setupFixture();
   const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");

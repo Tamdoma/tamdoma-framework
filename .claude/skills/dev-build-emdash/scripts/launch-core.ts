@@ -361,7 +361,7 @@ export interface LaunchJson {
   preflight?: { at: string };
   gate?: { recordPath: string; openedAt: string };
   prep?: { handoffPath: string; at: string };
-  bringup?: { commit: string; workerTag: string; at: string };
+  bringup?: { startedAt?: string; commit?: string; workerTag?: string; at?: string };
   claim?: { adminId: string; claimedAt: string; skipped: boolean };
   import?: { verification: string; receiptDigestValid: boolean; packageDigest: string; at: string };
   gateClose?: { closedAt: string };
@@ -610,9 +610,12 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   };
   await writeFile(bringUpHandoffPath, JSON.stringify(bringUpHandoff, null, 2) + String.fromCharCode(10));
   const bringUpHeaders: Record<string, string> = accessHeaders(credentials);
+  const bringupStarted: LaunchJson = await readLaunchJson(launchJsonPath);
+  bringupStarted.bringup = { startedAt: new Date().toISOString() };
+  await writeLaunchJson(launchJsonPath, bringupStarted);
   await deps.runBringUp(toRepoRelativePath(bringUpHandoffPath), { accessHeaders: bringUpHeaders });
   const bringupJson: LaunchJson = await readLaunchJson(launchJsonPath);
-  bringupJson.bringup = { commit, workerTag, at: new Date().toISOString() };
+  bringupJson.bringup = { startedAt: bringupStarted.bringup?.startedAt, commit, workerTag, at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, bringupJson);
   const siteUrl: string = config.worker.workers_dev_url;
   const clientEnvPath: string = path.join(projectRoot, CLIENT_ENV_NAME);
