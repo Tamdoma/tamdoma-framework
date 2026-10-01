@@ -10,8 +10,9 @@ checks:
   test: bun run hooks:parity && bun run contracts:verify
   test_changed: ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify"
   selftest: bun run hooks:selftest
+merge_checks:
   framework_verify: bun run framework:verify
-grounding: 
+grounding:
   index: docs/reference-index.md
 broadcast: 
   discord: 
