@@ -338,6 +338,12 @@ test('AC7 symlink, relative, and lookalike business paths deny during info-gathe
   expectUserPhaseDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business-x/evil.md' }), 'info-gathering', 'lookalike Edit');
 });
 
+test('non-business dotdot paths fall through to spec-path handling', () => {
+  setPhase('local-business-website', 2, 'information-architecture');
+  const result = validateOrchestratorWork('Write', { file_path: '.spec/design/../design/homepage/wireframe.md' });
+  expect(result.allowed, 'business gate must not answer non-business paths').toBe(true);
+});
+
 test('still blocks deliverables path during user phase', () => {
   writeWorkspaceState(`---
 mode: blueprint

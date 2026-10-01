@@ -126,11 +126,6 @@ function hasSymlink(abs: string): boolean {
 }
 export function resolveBusinessRealPath(filePath: string): BusinessRealPathResult {
   const withSlashes: string = slash(filePath);
-  const segs: string[] = withSlashes.split('/');
-  if (segs.indexOf('..') >= 0) {
-    const n0: string = normalizeRepoRelative(filePath);
-    return { status: 'rejected', normalized: n0, absolutePath: null, realPath: null, reason: 'parent-segment' };
-  }
   const raw: string = normalizeRepoRelative(filePath);
   if (raw === '') {
     return { status: 'outside-root', normalized: '', absolutePath: null, realPath: null, reason: null };
@@ -139,6 +134,18 @@ export function resolveBusinessRealPath(filePath: string): BusinessRealPathResul
   const businessRoot: string = path.posix.normalize(normalizeRepoRelative(businessDir()));
   const fromClientRoot: string = businessRoot + '/from-client';
   const isBusiness: boolean = normalized === businessRoot || normalized.startsWith(businessRoot + '/');
+  const spellingClaimsBusiness: boolean = raw === businessRoot || raw.startsWith(businessRoot + '/') || (raw.startsWith(businessRoot) && raw.charAt(businessRoot.length) !== '/');
+  if (spellingClaimsBusiness || isBusiness) {
+    const segs: string[] = withSlashes.split('/');
+    if (segs.indexOf('..') >= 0) {
+      return { status: 'rejected', normalized: normalized, absolutePath: null, realPath: null, reason: 'parent-segment' };
+    }
+    if (isBusiness === false) {
+      const absEscape: string = toAbsolute(filePath, normalized);
+      const reason: string = normalized.startsWith(businessRoot) ? 'root-lookalike' : 'realpath-escape';
+      return { status: 'rejected', normalized: normalized, absolutePath: absEscape, realPath: null, reason: reason };
+    }
+  }
   if (isBusiness === false && normalized.startsWith(businessRoot)) {
     const absLook: string = toAbsolute(filePath, normalized);
     return { status: 'rejected', normalized: normalized, absolutePath: absLook, realPath: null, reason: 'root-lookalike' };

@@ -185,7 +185,7 @@
     "tests/temp-project-root.test.ts": "cb4d439527e3101501cc0a52be00836b4a952a74d02304a531a65970133adf24",
     "tests/test-satellite-network-paths.ts": "45dc1514b86e070c099aa7be23641f32879b89726b6c6a8694c69d4303b88a22",
     "tests/unit-execution-lanes.test.ts": "81444ac14c6709cfad8cd7cb24c26d662e20ffd56d229095013ed0100a1d0b9d",
-    "tests/user-phase-gate.test.ts": "d3c71e51f64bcc3e5bbc4451287c68575bc471968d596b56ba9f2d4d46917146",
+    "tests/user-phase-gate.test.ts": "97a7395d266666387a47f2711c18f5d965c949e6fa1f251c4aac029ce87021ec",
     "tests/userprompt-controls.test.ts": "6da4c8c9445911e653f9bb1c58c46ecdeb2919c0d9c9c755db84e762ed50bbd6",
     "tests/validate-deploy-accounts.test.ts": "05bf4059ea8a0fd476441c5a9906f49dd8dca2f2495d686ce4675c5d6ea9c306",
     "tests/validate-handoff-fixtures.test.ts": "f8a2620527a84ceb75e208fe173c7329aba3e9096d098e6a9684ab78d3e43059",
@@ -251,7 +251,7 @@
     "infrastructure/walk-receipt.ts": "c8ed4d294652844076e8a743f1ed8212251644f4037b3ec6538cb4d2c8fc2863",
     "tests/walk-receipt.test.ts": "ed2c7a29a1624ddc4c8066172812f200a4d549ae07094e820cf79e186e95aa9b",
     "tests/media-manifest-relocation.test.ts": "d8078d90a0a2380da2a9309f8ddcd25ba861e0c4af3a434b1f02fef428e4f1a3",
-    "validation/business-write-gate.ts": "677699197af525eafb0d30a7116375bada4cf2f24c995cdb5d7a7e18ccc5355a",
+    "validation/business-write-gate.ts": "b1cff043856d7add9c87fc894a442d8a22e2ed39b6ebbc105641f85babcae7b1",
     "tests/business-write-process.test.ts": "fd0d30cceb029a907491e512987c501031d83e5544bcb56728750079af22a295"
   }
 }
