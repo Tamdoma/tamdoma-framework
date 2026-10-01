@@ -57,12 +57,18 @@ export function runSelfTest(): void {
       github_provider_account_id: "1",
       workers_dev_subdomain: "fixture",
       future_token_env: "CF_FUTURE_TOKEN",
+      emdash: {
+        email_sender_domain_env: "FIXTURE_EMAIL_SENDER_DOMAIN",
+        worker_secret_envs: ["FIXTURE_WORKER_SECRET"],
+      },
     }],
   };
   assert.deepEqual(sorted(collectDeployAccountEnvNamesFromRegistry(syntheticDeployRegistry)), [
     "CF_ACCOUNT_ID",
     "CF_API_TOKEN",
     "CF_FUTURE_TOKEN",
+    "FIXTURE_EMAIL_SENDER_DOMAIN",
+    "FIXTURE_WORKER_SECRET",
   ]);
 
   const activeIntegration: IntegrationConfig = {

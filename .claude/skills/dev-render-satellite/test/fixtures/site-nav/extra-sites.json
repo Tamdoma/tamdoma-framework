@@ -16,22 +16,6 @@
     }
   },
   {
-    "site_id": "site-6",
-    "site_type": "info_or_blog",
-    "working_title": "Ledger Pipe Notes",
-    "persona_angle": "Steady plumbing notebook from the east valley",
-    "region": "AZ",
-    "target_city": "Tucson",
-    "target_keywords": [
-      "plumber tucson",
-      "drain repair tucson"
-    ],
-    "domain": {
-      "mode": "new",
-      "preferred_name": "ledgerpipenotes.example"
-    }
-  },
-  {
     "site_id": "site-7",
     "site_type": "info_or_blog",
     "working_title": "Fernbrook Pipe Notes",

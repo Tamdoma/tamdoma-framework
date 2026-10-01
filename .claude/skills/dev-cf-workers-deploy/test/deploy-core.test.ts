@@ -683,7 +683,7 @@ if (!result.success) process.exit(1);
   await chmod(astroBin, 0o755);
   await writeFile(`${astroBin}.cmd`, "@bun \"%~dp0\\astro\" %*\r\n");
   await writeFile(path.join(projectRoot, "tsconfig.json"), JSON.stringify({
-    compilerOptions: { noEmit: true, strict: true },
+    compilerOptions: { noEmit: true, strict: true, target: "ESNext", types: [] },
     include: ["*.ts", "src/**/*.ts"],
   }));
   await writeFile(path.join(projectRoot, "package.json"), JSON.stringify({

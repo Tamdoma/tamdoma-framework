@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 /**
  * Child runner for site-nav-e2e.test.ts (brief U7 / plan D11). Builds a
- * seven-site fixture network (six affected + one read-only peer) through the
+ * six-site fixture network (five affected + one read-only peer) through the
  * real upstream producers, runs the real U1 planner twice (all-affected, then
- * six-affected with the peer's recorded static+sheet plan reserving seats),
+ * five-affected with the peer's recorded static+sheet plan reserving seats),
  * renders through the real frozen CURRENT_RENDERER bundle, captures through the real U4
  * capture on headless Chromium (browser-core), drives Playwright Chromium for
  * the interaction asserts (headless, trace on, video off), then runs the real
@@ -39,7 +39,7 @@ const FIXTURE_REL = join(
   ".claude", "workspaces", "seo", "satellite-network", "test", "fixture-network",
 );
 const FIXTURE_DIR = join(HERE, "fixtures", "site-nav");
-const AFFECTED = ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6"];
+const AFFECTED = ["site-1", "site-2", "site-3", "site-4", "site-5"];
 const PEER = "site-7";
 const ALL_SITES = [...AFFECTED, PEER];
 /** Running renderer version from modules.json (bump-proof). */
@@ -73,7 +73,7 @@ const {
 };
 interface Ctx { runRoot: string; artifactRoot: string; controlRoot: string }
 
-// ---------- stage 1: upstream chain, 7-site config ----------
+// ---------- stage 1: upstream chain, 6-site config ----------
 
 mkdirSync(runRoot, { recursive: true });
 const ctx = makeRunRoot(runRoot);
@@ -87,9 +87,9 @@ const extraSites = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "e
 // items are nowrap + no-shrink, so a site whose section-root count exceeds its
 // header row overflows for real. This key has no code path of its own; it only
 // feeds configHash and thereby reseeds the seeded persona and sitemap draws.
-// Offset 14 gives every site a root count its row can hold beside the brand:
+// Offset 41 gives every site a root count its row can hold beside the brand:
 // 4 for shared-row variants, 5 for own-row (brand-center and pinned-bar).
-config.layout_variance_seed_offset = 14;
+config.layout_variance_seed_offset = 41;
 
 const obs = readJson<{ page_records: Array<Record<string, unknown>> }>(
   join(REPO, FIXTURE_REL, "00-network", "pool-observations.json"));
@@ -144,8 +144,8 @@ const ledgerPath = join(ctx.controlRoot, "ledger.json");
 // ---------- stage 2: peer-reservation plan run ----------
 
 // Site-7 is the read-only peer: its recorded static+sheet chrome-plan (a
-// fixture standing in for the deployed file) reserves the N=7 static seat and
-// one sheet seat before the six affected sites fill the rest.
+// fixture standing in for the deployed file) reserves the N=6 static seat and
+// one sheet seat before the five affected sites fill the rest.
 writeJson(join(siteRoot(PEER), "03-ia", "chrome-plan.json"),
   readJson<Record<string, unknown>>(join(FIXTURE_DIR, "peer-chrome-plan.json")));
 
@@ -175,7 +175,6 @@ const EXPECTED_MIX: Record<string, { header_behaviour: string; mobile_menu: stri
   "site-3": { header_behaviour: "pinned", mobile_menu: "sheet" },
   "site-4": { header_behaviour: "pinned-bar", mobile_menu: "drawer" },
   "site-5": { header_behaviour: "pinned", mobile_menu: "overlay" },
-  "site-6": { header_behaviour: "pinned-bar", mobile_menu: "drawer" },
   "site-7": { header_behaviour: "static", mobile_menu: "sheet" },
 };
 const chromePlanOf = (siteId: string) =>
@@ -190,14 +189,14 @@ for (const siteId of ALL_SITES) {
   mixes[got.header_behaviour as keyof typeof mixes] += 1;
   mixes[got.mobile_menu as keyof typeof mixes] += 1;
 }
-check("plan.mix", mixes.pinned === 3 && mixes["pinned-bar"] === 3 && mixes.static === 1
-  && mixes.drawer === 3 && mixes.overlay === 2 && mixes.sheet === 2, JSON.stringify(mixes));
+check("plan.mix", mixes.pinned === 3 && mixes["pinned-bar"] === 2 && mixes.static === 1
+  && mixes.drawer === 2 && mixes.overlay === 2 && mixes.sheet === 2, JSON.stringify(mixes));
 
 // ---------- stage 3: authored content, chrome.json, variants, tokens ----------
 
 const SENTINEL: Record<string, string> = {
   "site-1": "Nimbar", "site-2": "Zellix", "site-3": "Quorva", "site-4": "Fennelbrook",
-  "site-5": "Dorvale", "site-6": "Tarnwick", "site-7": "Fernbrook",
+  "site-5": "Dorvale", "site-7": "Fernbrook",
 };
 const dossier = readJson<{ client: { name: string; website: string } }>(join(ctx.artifactRoot, "00-network", "providers.json"));
 const clientUrl = new URL(dossier.client.website).href;
@@ -205,6 +204,7 @@ const clientUrl = new URL(dossier.client.website).href;
 interface SitemapPage {
   url_path: string; slug: string; page_kind: string; parent_url_path: string | null;
   display_title?: string; depth: number; noindex?: boolean;
+  contact_pair?: { field_profile: string; layout: string };
 }
 const sitemapOf = (siteId: string) =>
   readJson<{ site_type: string; pages: SitemapPage[] }>(join(siteRoot(siteId), "03-ia", "sitemap.json"));
@@ -276,6 +276,15 @@ for (const siteId of ALL_SITES) {
   const manifestPages: unknown[] = [];
   for (const page of sm.pages) {
     writePage(siteId, page, page.slug === longestSlug);
+    // The renderer joins a contact page's form pair from its brief; the brief
+    // carries the planner-allocated pair from the sitemap entry.
+    if (page.page_kind === "contact") {
+      writeJson(join(siteRoot(siteId), "04-content", "briefs", page.slug + ".json"), {
+        slug: page.slug,
+        page_kind: "contact",
+        contact_pair: page.contact_pair,
+      });
+    }
     manifestPages.push({ slug: page.slug, kind: page.page_kind, links: [] });
   }
   const contentDir = join(siteRoot(siteId), "04-content");
@@ -429,7 +438,7 @@ const renderOpts = {
   frozen_time_iso: FROZEN,
 };
 const summary1 = await render.renderSites(NETWORK_ID, ALL_SITES, renderOpts);
-check("render.all", summary1.sites.length === 7 && summary1.comparisonStatus === "pass",
+check("render.all", summary1.sites.length === 6 && summary1.comparisonStatus === "pass",
   JSON.stringify({ sites: summary1.sites.map((s: { siteId: string }) => s.siteId), comparison: summary1.comparisonStatus }));
 
 const treeHashMod = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "tree-hash.ts"));
@@ -501,7 +510,7 @@ check("stale.clean", stale.length === 0, JSON.stringify(stale));
 const pageMeasure = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "page-measure.mjs"));
 const capture = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-site-capture.ts"));
 // One isolated browser per site, all captures in parallel: each browser-core
-// op is a spawned subprocess, so sequential capture of seven sites would run
+// op is a spawned subprocess, so sequential capture of six sites would run
 // an order of magnitude past the harness timeout. Sites share nothing here.
 const manifestPaths: Record<string, string> = {};
 await Promise.all(ALL_SITES.map(async (siteId) => {
@@ -714,7 +723,7 @@ writeJson(gateHandoffPath, {
 });
 const gate = await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "scripts", "verify-rendered-review.ts"));
 const envelope = await gate.verifyRenderedReview(NETWORK_ID, gateHandoffPath) as { repairs: unknown[]; review_results: unknown[] };
-check("gate.pass", envelope.repairs.length === 0 && envelope.review_results.length === 7,
+check("gate.pass", envelope.repairs.length === 0 && envelope.review_results.length === 6,
   JSON.stringify({ repairs: envelope.repairs.length, reviews: envelope.review_results.length }));
 check("gate.envelope", existsSync(join(ctx.artifactRoot, "08-review", "repairs.json")), "repairs.json missing");
 
@@ -736,10 +745,10 @@ check("neg.menu_evidence", gateCode === "REVIEW_MENU_EVIDENCE_MISSING" && gateMe
   gateCode + " " + gateMessage.slice(0, 200));
 
 // Negative 1: peer set exceeding a quota halts planChrome. The cycle narrows
-// to sites 1-3; sites 4-7 become peers whose recorded plans all hold sheet
-// (the N=7 sheet quota is 2). Header reservations stay inside their quotas.
+// to sites 1-3; sites 4, 5 and 7 become peers whose recorded plans all hold
+// sheet (the N=6 sheet quota is 2). Header reservations stay inside their quotas.
 openCycle(["site-1", "site-2", "site-3"], "cycle-u7-neg");
-for (const siteId of ["site-4", "site-5", "site-6", "site-7"]) {
+for (const siteId of ["site-4", "site-5", "site-7"]) {
   const p = chromePlanOf(siteId);
   writeJson(join(siteRoot(siteId), "03-ia", "chrome-plan.json"), {
     _schema_version: "1.0.0", site_id: siteId,

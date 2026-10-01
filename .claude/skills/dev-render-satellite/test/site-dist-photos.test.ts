@@ -56,6 +56,8 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(() => {
+	// buildFixtureSites chdirs into the run root; leave it before deleting it.
+	process.chdir(REPO);
 	rmSync(baseCtx.runRoot, { recursive: true, force: true });
 });
 

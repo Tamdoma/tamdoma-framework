@@ -29,6 +29,7 @@ const secrets = new Set<string>();
 
 export const FRAMEWORK_DEFAULT_SECRET_NAMES = {
   elevenLabsApiKey: "TAMDOMA_ELEVENLABS_API_KEY",
+  emdashTransferToken: "EMDASH_TOKEN",
 } as const;
 
 export const registerSecret = (value: string): void => {
