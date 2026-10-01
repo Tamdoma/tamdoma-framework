@@ -139,8 +139,9 @@ function listFilesRecursive(root: string): string[] {
 function importSpecifiers(source: string): string[] {
   const specs: string[] = [];
   const pattern = /(?:import\s+[^'"]*?from\s*|import\s*\()\s*['"]([^'"]+)['"]/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(source)) !== null) {
+  for (;;) {
+    const match = pattern.exec(source);
+    if (match === null) break;
     if (match[1] !== undefined) specs.push(match[1]);
   }
   return specs;
