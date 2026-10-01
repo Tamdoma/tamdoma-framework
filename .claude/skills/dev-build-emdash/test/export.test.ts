@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture } from "./helpers/index";
 import { computeWrittenPaths, type ConversionReceipt } from "../scripts/export";
+import type { StepRecord } from "../scripts/lib/step-record";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -138,17 +139,27 @@ test("export writes the package and conversion receipt with complete written_pat
   expect(receipt.packageDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
   expect(receipt.packagePath).toBe(".emdash/site-package.emdash");
   expect(Array.isArray(receipt.steps)).toBe(true);
-  expect(receipt.steps.length).toBeGreaterThan(0);
+  // F8: the receipt carries every recorded convert step plus site-export.
+  expect(receipt.steps.map((s) => s.name)).toEqual(["write-profile", "build-seed", "fill-local", "site-export"]);
   for (const step of receipt.steps) {
-    expect(typeof step.name).toBe("string");
     expect(step.exit_code).toBe(0);
-    expect(step.argv).toContain("site");
-    expect(step.argv).toContain("export");
-    expect(step.argv).toContain("--json");
+    expect(step.argv.length).toBeGreaterThan(0);
+    expect(step.seconds).toBeGreaterThan(0);
+    expect(Date.parse(step.started_at)).toBeLessThanOrEqual(Date.parse(receipt.ended_at));
   }
+  const siteExport = receipt.steps[receipt.steps.length - 1] as StepRecord;
+  expect(siteExport.argv).toContain("site");
+  expect(siteExport.argv).toContain("export");
+  expect(siteExport.argv).toContain("--json");
+  // The script-level records also live in the project-local steps log.
+  const stepLog = readFileSync(path.join(projectDir, ".emdash", "steps.jsonl"), "utf8")
+    .split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as StepRecord);
+  expect(stepLog.map((s) => s.name)).toEqual(["write-profile", "build-seed", "fill-local", "export"]);
   expect(Date.parse(receipt.started_at)).toBeLessThanOrEqual(Date.parse(receipt.ended_at));
   expect(receipt.run_seconds).toBeGreaterThanOrEqual(0);
   expect(Math.abs(receipt.run_seconds - (Date.parse(receipt.ended_at) - Date.parse(receipt.started_at)) / 1000)).toBeLessThan(1);
+  // Whole-run time covers at least the sum of recorded step durations.
+  expect(receipt.run_seconds).toBeGreaterThanOrEqual(receipt.steps.reduce((t, s) => t + s.seconds, 0) - 0.01);
   expect(JSON.stringify(receipt)).not.toContain("ec_pat_");
   expect(JSON.stringify(receipt)).not.toContain("EMDASH_TOKEN");
 
@@ -169,6 +180,22 @@ test("export writes the package and conversion receipt with complete written_pat
     if (!receipt.written_paths.includes(rel)) missing.push(rel);
   }
   expect(missing).toEqual([]);
+
+  // F7: committed paths gone after conversion must be receipt-listed; a
+  // written_paths-only consumer cannot see them.
+  const unlistedRemovals: string[] = [];
+  for (const rel of before.keys()) {
+    if (after.has(rel)) continue;
+    if (isIgnored(rel, patterns)) continue;
+    if (!receipt.removed_paths.includes(rel)) unlistedRemovals.push(rel);
+  }
+  expect(unlistedRemovals).toEqual([]);
+  expect(receipt.removed_paths).toContain("src/pages/about.astro");
+  expect(receipt.removed_paths).toContain("dist/index.html");
+  for (const rel of receipt.removed_paths) {
+    expect(existsSync(path.join(projectDir, rel))).toBe(false);
+    expect(receipt.written_paths).not.toContain(rel);
+  }
 
   expect(receipt.written_paths).toContain("src/emdash/entry-ids.json");
   expect(receipt.written_paths).toContain(path.join("seed", "seed.json").split(path.sep).join("/"));

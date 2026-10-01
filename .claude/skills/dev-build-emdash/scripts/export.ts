@@ -12,9 +12,12 @@
  * (cwd = project, dev token in the child env only), and writes
  * conversion-receipt.json to the evidence dir (default
  * <project>/.emdash; pass the deliverables dir in production) with
- * packageDigest, the step list with exit codes, started_at, ended_at,
- * run_seconds and written_paths (every committed project path the
- * conversion wrote, from the U4/U6 reports).
+ * packageDigest, every convert step's recorded result plus the
+ * site-export command, whole-run started_at/ended_at/run_seconds
+ * (first step's start through export end), written_paths (every
+ * committed project path the conversion wrote, from the U4/U6 reports)
+ * and removed_paths (committed paths write-profile deleted, persisted
+ * to .emdash/removed-paths.json).
  *
  * Failure codes: USAGE. Anything else is EXPORT_FAILED.
  */
@@ -24,6 +27,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { readRemovedPaths, readStepRecords, recordStep, type StepRecord } from "./lib/step-record";
 
 const POLL_TIMEOUT_MS = 180000;
 const POLL_INTERVAL_MS = 2000;
@@ -44,11 +48,7 @@ interface Args {
   evidenceDir: string | null;
 }
 
-export interface ConversionStep {
-  name: string;
-  exit_code: number;
-  argv: string[];
-}
+export type ConversionStep = StepRecord;
 
 export interface ConversionReceipt {
   packageDigest: string;
@@ -58,6 +58,7 @@ export interface ConversionReceipt {
   ended_at: string;
   run_seconds: number;
   written_paths: string[];
+  removed_paths: string[];
 }
 
 function parseArgs(argv: string[]): Args {
@@ -207,6 +208,8 @@ async function main(): Promise<void> {
     if (token === "") throw new CodedError("EXPORT_FAILED", "dev-bypass returned no token");
 
     const argv = [process.execPath, "x", "emdash", "site", "export", "--url", origin, "--output", PACKAGE_REL, "--json"];
+    const exportStartedAt = new Date().toISOString();
+    const exportClockStart = Date.now();
     const proc = Bun.spawnSync(argv, {
       cwd: projectPath,
       stdout: "pipe",
@@ -229,14 +232,20 @@ async function main(): Promise<void> {
     if (!existsSync(path.join(projectPath, PACKAGE_REL))) throw new CodedError("EXPORT_FAILED", "export ok but package missing at " + PACKAGE_REL);
 
     const endedAt = new Date().toISOString();
+    const priorSteps = readStepRecords(projectPath);
+    // Whole-run window: first recorded step's start through export end.
+    // started_at is the same instant so run_seconds equals
+    // ended_at - started_at for any consumer.
+    const runStartMs = Math.min(Date.parse(startedAt), ...priorSteps.map((s) => Date.parse(s.started_at)));
     const receipt: ConversionReceipt = {
       packageDigest,
       packagePath: PACKAGE_REL.split(path.sep).join("/"),
-      steps: [{ name: "site-export", exit_code: proc.exitCode ?? 0, argv }],
-      started_at: startedAt,
+      steps: [...priorSteps, { name: "site-export", exit_code: proc.exitCode ?? 0, argv, started_at: exportStartedAt, seconds: (Date.now() - exportClockStart) / 1000 }],
+      started_at: new Date(runStartMs).toISOString(),
       ended_at: endedAt,
-      run_seconds: (Date.parse(endedAt) - Date.parse(startedAt)) / 1000,
+      run_seconds: (Date.parse(endedAt) - runStartMs) / 1000,
       written_paths: computeWrittenPaths(projectPath),
+      removed_paths: readRemovedPaths(projectPath),
     };
     await mkdir(evidenceDir, { recursive: true });
     await writeFile(path.join(evidenceDir, "conversion-receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
@@ -248,7 +257,7 @@ async function main(): Promise<void> {
 
 if (import.meta.main) {
   try {
-    await main();
+    await recordStep("export", main);
   } catch (error: unknown) {
     if (error instanceof CodedError) {
       console.error(error.message);

@@ -35,6 +35,7 @@ import net from "node:net";
 import path from "node:path";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
+import { recordStep } from "./lib/step-record";
 
 const SITE_ENTRY_ID = "site:main";
 const OFFER_GROUP = "Offers";
@@ -526,7 +527,7 @@ async function main(): Promise<void> {
 }
 
 try {
-  await main();
+  await recordStep("fill-local", main);
 } catch (error: unknown) {
   if (error instanceof CodedError) {
     console.error(error.message);

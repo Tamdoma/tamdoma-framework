@@ -40,6 +40,7 @@ import type {
   ProjectDeployConfig,
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { readSecret } from "../../_shared/libraries/secret-env";
+import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const SKILL_DIR = path.resolve(HERE, "..");
@@ -355,6 +356,7 @@ function findJsonLdGraph(projectDir: string): string | null {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const projectDir = path.resolve(args.project);
+  resetStepRecords(projectDir);
   const written: string[] = [];
   const removed: string[] = [];
 
@@ -604,6 +606,7 @@ async function main(): Promise<void> {
 
   const distDir = path.join(projectDir, "dist");
   if (existsSync(distDir) && statSync(distDir).isDirectory()) {
+    for (const file of listFilesRecursive(distDir)) removed.push(path.relative(projectDir, file));
     const staticDir = path.join(projectDir, "dist-static");
     if (existsSync(staticDir)) rmSync(staticDir, { recursive: true });
     renameSync(distDir, staticDir);
@@ -631,6 +634,8 @@ async function main(): Promise<void> {
   }
   if (existsSync(path.join(projectDir, "bun.lock")) && !written.includes("bun.lock")) written.push("bun.lock");
 
+  await writeRemovedPaths(projectDir, removed);
+
   for (const rel of written.sort()) console.log("wrote: " + rel);
   for (const rel of removed.sort()) console.log("removed: " + rel);
   console.log("env names: " + footerEnv + ", " + senderEnv);
@@ -638,7 +643,7 @@ async function main(): Promise<void> {
 }
 
 try {
-  await main();
+  await recordStep("write-profile", main);
 } catch (error) {
   if (error instanceof CodedError) {
     console.error(error.message);

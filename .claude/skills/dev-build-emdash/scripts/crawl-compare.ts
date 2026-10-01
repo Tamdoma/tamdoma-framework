@@ -35,6 +35,7 @@ import net from "node:net";
 import path from "node:path";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
+import { recordStep } from "./lib/step-record";
 
 const POLL_TIMEOUT_MS = 180000;
 const POLL_INTERVAL_MS = 2000;
@@ -341,7 +342,7 @@ async function main(): Promise<void> {
 }
 
 try {
-  await main();
+  await recordStep("crawl-compare", main);
 } catch (error: unknown) {
   if (error instanceof CodedError) {
     console.error(error.message);

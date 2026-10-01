@@ -62,6 +62,7 @@ import {
 import { IMAGE_SIZE_BUDGET } from "./lib/compare";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
 import { assertMarkdownRoundTrip } from "./lib/markdown-roundtrip";
+import { recordStep } from "./lib/step-record";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const SKILL_DIR = path.resolve(HERE, "..");
@@ -886,7 +887,7 @@ function loadTemplateSections(mapsDir: string, name: string): CompositionSection
 }
 
 try {
-  await main();
+  await recordStep("build-seed", main);
 } catch (error) {
   if (error instanceof CodedError) {
     console.error(error.message);

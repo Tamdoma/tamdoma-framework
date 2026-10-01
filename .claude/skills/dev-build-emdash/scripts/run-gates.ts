@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { recordStep } from "./lib/step-record";
 
 interface GateEntry {
   id: string;
@@ -181,5 +182,5 @@ export function main(argv: string[]): number {
 }
 
 if (import.meta.main) {
-  process.exit(main(process.argv.slice(2)));
+  process.exit(await recordStep("run-gates", () => main(process.argv.slice(2))));
 }
