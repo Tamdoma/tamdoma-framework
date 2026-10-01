@@ -124,3 +124,10 @@ The live import against the deployed site behind the Access gate is proven only 
 - IN5: `bun run spine:emdash` is run by A in the final pass with evidence in the report; the global checks map has no per-leaf slot.
 - IN6: `test:emdash-conversion` runs `bun test` over the whole skill `test/` dir (unit plus real local-run script tests); `e2e.spec.ts` skips under Bun like the kit e2e.
 - IN7: workers run the section 7 changed-test command plus `bun test` on their owned test paths for red/green evidence, since the resolved `test_changed` covers only hooks/contracts.
+
+### Operator note 2026-10-01 for round 2 (F1 / C1)
+origin/main c5ff8786e fixes the base lint and the 2 skills:typecheck errors. In round 2:
+1. Rebase the lane onto origin/main.
+2. Delete `.claude/skills/dev-build-astro/test/emdash-kit/site/node_modules` and fix the test that leaves it behind (write under a temp dir or clean up), with a commit.
+3. Run `bun run framework:verify` and record exit code and wall time in report.md.
+C1 is not waived. If C1 is still red after this, end the pass with `akrogon phase emdash-conversion failed --reason "C1 red: <cause>" --slot A`. Do not hand off.
