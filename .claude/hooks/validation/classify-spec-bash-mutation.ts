@@ -1395,7 +1395,12 @@ function parseTouchOperands(tokens: string[]): string[] {
   return operands;
 }
 
-function parseLnTargets(tokens: string[]): string[] {
+interface LnBusinessParse {
+  targetDirectory: string | null;
+  operands: string[];
+}
+
+function parseLnTargets(tokens: string[]): LnBusinessParse {
   const operands: string[] = [];
   let targetDirectory: string | null = null;
   let optionsEnded: boolean = false;
@@ -1444,19 +1449,19 @@ function parseLnTargets(tokens: string[]): string[] {
     }
     operands.push(unquote(raw));
   }
-  if (targetDirectory !== null) {
-    const combined: string[] = [targetDirectory];
-    for (const op of operands) {
-      combined.push(op);
-    }
-    return combined;
-  }
-  return operands;
+  return { targetDirectory: targetDirectory, operands: operands };
 }
 
-function parseInstallTargets(tokens: string[]): string[] {
+interface InstallBusinessParse {
+  targetDirectory: string | null;
+  operands: string[];
+  hasDirectoryMode: boolean;
+}
+
+function parseInstallTargets(tokens: string[]): InstallBusinessParse {
   const operands: string[] = [];
   let targetDirectory: string | null = null;
+  let hasDirectoryMode: boolean = false;
   let optionsEnded: boolean = false;
   for (let i: number = 0; i < tokens.length; i++) {
     const raw: string = tokens[i]!;
@@ -1471,6 +1476,13 @@ function parseInstallTargets(tokens: string[]): string[] {
     }
     const targetOption: TargetDirectoryOption | null = targetDirectoryOption(tokens, i);
     if (targetOption !== null) {
+      if (token.startsWith('-') && token.startsWith('--') === false) {
+        const lettersBeforeT: string = token.slice(1);
+        const tPos: number = lettersBeforeT.indexOf('t');
+        if (tPos >= 0 && lettersBeforeT.slice(0, tPos).includes('d')) {
+          hasDirectoryMode = true;
+        }
+      }
       if (targetOption.value !== null) {
         targetDirectory = unquote(targetOption.value);
       }
@@ -1478,7 +1490,9 @@ function parseInstallTargets(tokens: string[]): string[] {
       continue;
     }
     if (token.startsWith('--')) {
-      if (token === '--group' || token === '--mode' || token === '--owner' || token === '--suffix' || token === '--strip-program') {
+      if (token === '--directory') {
+        hasDirectoryMode = true;
+      } else if (token === '--group' || token === '--mode' || token === '--owner' || token === '--suffix' || token === '--strip-program') {
         i++;
       }
       continue;
@@ -1488,6 +1502,10 @@ function parseInstallTargets(tokens: string[]): string[] {
       let consumedNext: boolean = false;
       for (let j: number = 0; j < letters.length; j++) {
         const ch: string = letters[j]!;
+        if (ch === 'd') {
+          hasDirectoryMode = true;
+          continue;
+        }
         if (ch === 'g' || ch === 'm' || ch === 'o' || ch === 'S') {
           if (j === letters.length - 1) {
             consumedNext = true;
@@ -1503,14 +1521,80 @@ function parseInstallTargets(tokens: string[]): string[] {
     }
     operands.push(unquote(raw));
   }
-  if (targetDirectory !== null) {
-    const combined: string[] = [targetDirectory];
-    for (const op of operands) {
-      combined.push(op);
+  return { targetDirectory: targetDirectory, operands: operands, hasDirectoryMode: hasDirectoryMode };
+}
+
+function lnBusinessDests(parse: LnBusinessParse, effectiveCwd: string | null): string[] {
+  if (parse.targetDirectory !== null) {
+    const stripped: string = stripTrailingSlashes(parse.targetDirectory);
+    const dests: string[] = [];
+    for (const src of parse.operands) {
+      dests.push(stripped + '/' + basename(src));
     }
-    return combined;
+    return dests;
   }
-  return operands;
+  if (parse.operands.length === 0) {
+    return [];
+  }
+  if (parse.operands.length === 1) {
+    const srcSingle: string = parse.operands[0]!;
+    const base: string = basename(srcSingle);
+    if (effectiveCwd === null) {
+      return [base];
+    }
+    return [path.join(effectiveCwd, base)];
+  }
+  const lastLn: string = parse.operands[parse.operands.length - 1]!;
+  return [lastLn];
+}
+
+function installBusinessDests(parse: InstallBusinessParse, effectiveCwd: string | null): string[] {
+  if (parse.hasDirectoryMode) {
+    return parse.operands.slice();
+  }
+  if (parse.targetDirectory !== null) {
+    const stripped: string = stripTrailingSlashes(parse.targetDirectory);
+    const dests: string[] = [];
+    for (const src of parse.operands) {
+      dests.push(stripped + '/' + basename(src));
+    }
+    return dests;
+  }
+  if (parse.operands.length === 0) {
+    return [];
+  }
+  if (parse.operands.length === 1) {
+    const single: string = parse.operands[0]!;
+    return [single];
+  }
+  const destRaw: string = parse.operands[parse.operands.length - 1]!;
+  const sources: string[] = parse.operands.slice(0, parse.operands.length - 1);
+  let isDir: boolean = false;
+  if (destRaw.endsWith('/') || destRaw.endsWith(String.fromCharCode(92))) {
+    isDir = true;
+  } else {
+    if (sources.length > 1) {
+      isDir = true;
+    } else {
+      const abs: string = absoluteForBusinessToken(destRaw, effectiveCwd);
+      try {
+        if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
+          isDir = true;
+        }
+      } catch {
+        isDir = false;
+      }
+    }
+  }
+  if (isDir) {
+    const stripped2: string = stripTrailingSlashes(destRaw);
+    const dests2: string[] = [];
+    for (const src2 of sources) {
+      dests2.push(stripped2 + '/' + basename(src2));
+    }
+    return dests2;
+  }
+  return [destRaw];
 }
 
 function parseShredOperands(tokens: string[]): string[] {
@@ -2121,8 +2205,9 @@ function decideBusinessSegment(segment: string, effectiveCwd: string | null): Bu
     return { isWrite: true, result: ALLOW, firstTarget: firstTargetTouch };
   }
   if (exe === 'ln') {
-    const ops: string[] = parseLnTargets(cmd.arguments);
-    const firstLn: string | null = businessFirstRelatedCwd(ops, effectiveCwd);
+    const parsedLn: LnBusinessParse = parseLnTargets(cmd.arguments);
+    const lnDests: string[] = lnBusinessDests(parsedLn, effectiveCwd);
+    const firstLn: string | null = businessFirstRelatedCwd(lnDests, effectiveCwd);
     const isWriteLn: boolean = firstLn !== null || redirBusiness !== null;
     if (isWriteLn === false) {
       if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
@@ -2155,8 +2240,9 @@ function decideBusinessSegment(segment: string, effectiveCwd: string | null): Bu
     return { isWrite: true, result: ALLOW, firstTarget: firstTargetLn };
   }
   if (exe === 'install') {
-    const ops: string[] = parseInstallTargets(cmd.arguments);
-    const firstInst: string | null = businessFirstRelatedCwd(ops, effectiveCwd);
+    const parsedInst: InstallBusinessParse = parseInstallTargets(cmd.arguments);
+    const instDests: string[] = installBusinessDests(parsedInst, effectiveCwd);
+    const firstInst: string | null = businessFirstRelatedCwd(instDests, effectiveCwd);
     const isWriteInst: boolean = firstInst !== null || redirBusiness !== null;
     if (isWriteInst === false) {
       if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {

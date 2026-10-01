@@ -503,6 +503,72 @@ describe('classifySpecBashMutation business gating', () => {
     expectAllow(classifySpecBashMutation('grep foo ' + brandFile, 'website', null), 'F6 grep allows');
     expectAllow(classifySpecBashMutation('git status ' + brandFile, 'website', null), 'F6 git status allows');
   });
+
+  test('FIX2 F7 install source-only read allows every phase', () => {
+    ensureBusinessFile('from-client/original.txt', 'original' + NL);
+    ensureBusinessDir('media/photos');
+    setPhase('local-business-website', 1, 'info-gathering');
+    expect(getResolvedPhase(), 'resolved info').toBe('info-gathering');
+    expectAllow(classifySpecBashMutation('install -m 644 .spec/shared/business/from-client/original.txt website/public/original.txt', 'website', null), 'F7 install read-out info');
+    setPhase('local-business-website', 2, 'information-architecture');
+    expect(getResolvedPhase(), 'resolved ia').toBe('information-architecture');
+    expectAllow(classifySpecBashMutation('install -m 644 .spec/shared/business/from-client/original.txt website/public/original.txt', 'website', null), 'F7 install read-out ia');
+  });
+
+  test('FIX2 F7 install business dests deny every phase', () => {
+    ensureBusinessFile('from-client/a.txt', 'a' + NL);
+    ensureBusinessDir('media/photos');
+    const fcFile: string = '.spec/shared/business/from-client/a.txt';
+    const mediaDir: string = '.spec/shared/business/media/photos';
+    const mediaDest: string = '.spec/shared/business/media/photos/install-dest.txt';
+    const phases: Array<[string, number, string]> = [
+      ['local-business-website', 1, 'info-gathering'],
+      ['local-business-website', 2, 'information-architecture'],
+    ];
+    for (const [bp, idx, ph] of phases) {
+      setPhase(bp, idx, ph);
+      expect(getResolvedPhase(), 'resolved ' + ph).toBe(ph);
+      expectBusinessDeny(classifySpecBashMutation('install -m 644 /tmp/a ' + mediaDest, 'website', null), ph, 'F7 install plain ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install ' + fcFile + ' ' + mediaDest, 'website', null), ph, 'F7 install fc-src ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install /tmp/a /tmp/b ' + mediaDir, 'website', null), ph, 'F7 install multi ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install --target-directory=' + mediaDir + ' /tmp/a /tmp/b', 'website', null), ph, 'F7 install tdir-long ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install --target-directory ' + mediaDir + ' /tmp/a', 'website', null), ph, 'F7 install tdir-space ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install -t ' + mediaDir + ' /tmp/a', 'website', null), ph, 'F7 install tdir-short ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install -d ' + mediaDir + '/newdir-f7', 'website', null), ph, 'F7 install -d ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install --directory ' + mediaDir + '/newdir-f7b', 'website', null), ph, 'F7 install --directory ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('install ' + mediaDest, 'website', null), ph, 'F7 install single ' + ph);
+    }
+  });
+
+  test('FIX2 F7 ln dest-only gating', () => {
+    ensureBusinessFile('from-client/ln-src.txt', 'ln' + NL);
+    ensureBusinessFile('brand/voice.md', '# voice' + NL);
+    ensureBusinessDir('media/photos');
+    const fcFile: string = '.spec/shared/business/from-client/ln-src.txt';
+    const brandFile2: string = '.spec/shared/business/brand/voice.md';
+    const mediaDest2: string = '.spec/shared/business/media/photos/ln-dest.txt';
+    const mediaDir2: string = '.spec/shared/business/media/photos';
+    const phases2: Array<[string, number, string]> = [
+      ['local-business-website', 1, 'info-gathering'],
+      ['local-business-website', 2, 'information-architecture'],
+    ];
+    for (const [bp, idx, ph] of phases2) {
+      setPhase(bp, idx, ph);
+      expect(getResolvedPhase(), 'resolved ' + ph).toBe(ph);
+      expectAllow(classifySpecBashMutation('ln -s ' + brandFile2 + ' /tmp/l-f7', 'website', null), 'F7 ln -s out ' + ph);
+      expectAllow(classifySpecBashMutation('ln ' + brandFile2 + ' /tmp/l-f7b', 'website', null), 'F7 ln out ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln /tmp/a ' + mediaDest2, 'website', null), ph, 'F7 ln dest ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln -s /tmp/a ' + mediaDest2, 'website', null), ph, 'F7 ln -s dest ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln ' + fcFile + ' ' + mediaDest2, 'website', null), ph, 'F7 ln hard analog ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln -t ' + mediaDir2 + ' /tmp/a', 'website', null), ph, 'F7 ln -t dest ' + ph);
+      expectAllow(classifySpecBashMutation('ln -t /tmp ' + brandFile2, 'website', null), 'F7 ln -t out ' + ph);
+    }
+    setPhase('local-business-website', 1, 'info-gathering');
+    const bizCwd: string = businessRootDir();
+    expectBusinessDeny(classifySpecBashMutation('ln x-f7', 'website', bizCwd), 'info-gathering', 'F7 ln single cwd info');
+    setPhase('local-business-website', 2, 'information-architecture');
+    expectBusinessDeny(classifySpecBashMutation('ln x-f7', 'website', bizCwd), 'information-architecture', 'F7 ln single cwd ia');
+  });
 });
 
 afterAll(() => {
