@@ -12,7 +12,7 @@ description: |
 
 ## Purpose
 
-Defines the structure of `team-data.json` — the handoff artifact that maps providers to locations for the development skill's team integration phase. Created by the orchestrator from the provider CSV in `/.spec/shared/business/team/`.
+Defines the structure of `team-data.json` — the handoff artifact that maps providers to locations for the development skill's team integration phase, written to `/.spec/workspaces/<ws>/deliverables/development/data/team-data.json`. Created by the orchestrator from the provider CSV in `/.spec/shared/business/team/`.
 
 ## Top-Level Structure
 

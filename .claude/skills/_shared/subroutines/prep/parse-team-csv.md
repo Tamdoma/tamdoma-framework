@@ -33,12 +33,16 @@ Transform a provider-location CSV into structured JSON for the development skill
 - When `/.spec/shared/business/team/` contains a provider CSV that needs parsing into structured JSON
 - Before any development skill execution that requires `team_data_path`
 
+## Invocation
+
+The orchestrator dispatches a Skill subagent whose handoff declares `outputs.deliverable_dir` covering the target dir plus `outputs.log_path`; the main session never Writes the artifact.
+
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `csv_path` | string | Yes | Path to provider CSV (e.g., `/.spec/shared/business/team/PROVIDERS by LOCATION - Master List.csv`) |
-| `output_path` | string | Yes | Path to write output JSON (e.g., `/.spec/shared/business/team/team-data.json`) |
+| `output_path` | string | Yes | Path to write output JSON (e.g., `/.spec/workspaces/<ws>/deliverables/development/data/team-data.json`) |
 | `team_members_path` | string | No | Path to `team-members.json` for photo filename cross-reference |
 | `photos_dir` | string | No | Path to provider photos directory (e.g., `/.spec/shared/business/team/photos/`) |
 
