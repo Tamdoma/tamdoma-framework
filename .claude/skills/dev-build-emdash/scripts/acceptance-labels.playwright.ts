@@ -3,18 +3,19 @@
  * acceptance-labels.playwright.ts -- working-language label check.
  *
  * Usage:
- *   bun scripts/acceptance-labels.playwright.ts --site-url <url> --evidence-dir <dir> --client-env <path>
+ *   bun scripts/acceptance-labels.playwright.ts --site-url <url> --evidence-dir <dir> --client-env <path> [--project <path>]
  *
  * Signs in via openAdminSession, asserts working-language labels in the
  * dropdown, selected value and list views, screenshots, trace on, signs
  * out at the end. Writes acceptance-labels.json. Expected labels come
- * from the conversion e2e constants (Croatian working language).
+ * from deriveExpectedLabels(projectRoot) (working language plus seed).
  *
  * Failure codes: ACCEPTANCE_LABELS_FAILED, USAGE.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { openAdminSession } from "./admin-session";
+import { deriveExpectedLabels } from "./lib/label-expectations";
 class CodedError extends Error {
   readonly code: string;
   constructor(code: string, detail: string) {
@@ -27,13 +28,11 @@ export interface CheckAdminLabelsInput {
   siteUrl: string;
   evidenceDir: string;
   clientEnvPath: string;
+  projectRoot?: string;
 }
 export interface CheckAdminLabelsResult {
   evidencePath: string;
 }
-const BLOCK_LABELS: string[] = ["Glavni tekst", "\u010cesta pitanja", "Poziv na akciju", "Galerija klijenata", "Uvod u odjeljak"];
-const FIELD_LABELS: string[] = ["Naslov", "Vrsta", "Tekst", "Blokovi", "CTA tekst"];
-const SIDEBAR_COLLECTIONS: string[] = ["Lokacije", "Stranice", "Web mjesto"];
 function siteBase(siteUrl: string): string {
   return siteUrl.replace(/\/+$/, "");
 }
@@ -45,6 +44,13 @@ export async function checkAdminLabels(input: CheckAdminLabelsInput): Promise<Ch
   const dir: string = path.resolve(input.evidenceDir);
   await mkdir(dir, { recursive: true });
   const envPath: string = path.resolve(input.clientEnvPath);
+  const projectRoot: string = input.projectRoot === undefined ? path.dirname(envPath) : path.resolve(input.projectRoot);
+  const expected = deriveExpectedLabels(projectRoot);
+  const BLOCK_LABELS: string[] = expected.blockLabels;
+  const FIELD_LABELS: string[] = expected.fieldLabels;
+  const SIDEBAR_COLLECTIONS: string[] = expected.collections;
+  const SELECT_OPTIONS: string[] = expected.selectOptions;
+  const KIND_LABEL: string = expected.kindLabel;
   const ctx = await openAdminSession(base, { clientEnvPath: envPath });
   const screenshots: string[] = [];
   const shot = async (page: import("@playwright/test").Page, name: string): Promise<void> => {
@@ -87,24 +93,24 @@ export async function checkAdminLabels(input: CheckAdminLabelsInput): Promise<Ch
       }
       if (homeId === "") throw new CodedError("ACCEPTANCE_LABELS_FAILED", "no page id for form check");
       await page.goto(base + "/_emdash/admin/content/pages/" + homeId, { waitUntil: "domcontentloaded", timeout: 60000 });
-      await page.getByText("Blokovi").first().waitFor({ timeout: 60000 });
+      await page.getByText(KIND_LABEL, { exact: true }).first().waitFor({ timeout: 60000 });
       for (const label of FIELD_LABELS) {
         const c: number = await page.getByText(label, { exact: true }).count();
         if (c === 0) throw new CodedError("ACCEPTANCE_LABELS_FAILED", "field label missing " + JSON.stringify(label));
       }
       await shot(page, "labels-03-form.png");
-      const combo = page.locator('button[role="combobox"][aria-label="Vrsta"]');
+      const combo = page.locator('button[role="combobox"][aria-label="' + KIND_LABEL + '"]');
       const comboText: string | null = await combo.textContent().catch(() => null);
-      if (comboText === null || !comboText.includes("Standardna")) {
-        throw new CodedError("ACCEPTANCE_LABELS_FAILED", "kind select missing Standardna");
+      if (comboText === null || !SELECT_OPTIONS.some((opt: string): boolean => (comboText as string).includes(opt))) {
+        throw new CodedError("ACCEPTANCE_LABELS_FAILED", "kind select shows " + JSON.stringify(comboText) + ", expected one of " + JSON.stringify(SELECT_OPTIONS));
       }
       await combo.click();
       const options = page.getByRole("option");
       const optionCount: number = await options.count();
-      if (optionCount !== 2) throw new CodedError("ACCEPTANCE_LABELS_FAILED", "kind options count " + String(optionCount));
+      if (optionCount !== SELECT_OPTIONS.length) throw new CodedError("ACCEPTANCE_LABELS_FAILED", "kind options count " + String(optionCount) + ", expected " + String(SELECT_OPTIONS.length));
       const texts: string[] = await options.allInnerTexts();
-      if (texts[0] !== "Standardna" || texts[1] !== "Odredi\u0161na") {
-        throw new CodedError("ACCEPTANCE_LABELS_FAILED", "kind options mismatch");
+      if (texts.length !== SELECT_OPTIONS.length || texts.some((t: string, i: number): boolean => t !== (SELECT_OPTIONS[i] as string))) {
+        throw new CodedError("ACCEPTANCE_LABELS_FAILED", "kind options mismatch " + JSON.stringify(texts) + " vs " + JSON.stringify(SELECT_OPTIONS));
       }
       await shot(page, "labels-04-dropdown.png");
       await page.keyboard.press("Escape");
@@ -135,7 +141,7 @@ export async function checkAdminLabels(input: CheckAdminLabelsInput): Promise<Ch
     const tracePath: string = path.join(dir, "labels-trace.zip");
     await ctx.tracing.stop({ path: tracePath });
     const evidencePath: string = path.join(dir, "acceptance-labels.json");
-    await writeFile(evidencePath, JSON.stringify({ at: new Date().toISOString(), siteUrl: base, blockLabels: BLOCK_LABELS, fieldLabels: FIELD_LABELS, sidebar: SIDEBAR_COLLECTIONS, screenshots, trace: tracePath }, null, 2) + "\n");
+    await writeFile(evidencePath, JSON.stringify({ at: new Date().toISOString(), siteUrl: base, blockLabels: BLOCK_LABELS, fieldLabels: FIELD_LABELS, sidebar: SIDEBAR_COLLECTIONS, selectOptions: SELECT_OPTIONS, screenshots, trace: tracePath }, null, 2) + "\n");
     return { evidencePath };
   } finally {
     try {
@@ -149,9 +155,10 @@ interface CliArgs {
   siteUrl: string;
   evidenceDir: string;
   clientEnv: string;
+  project: string | null;
 }
 function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { siteUrl: "", evidenceDir: "", clientEnv: "" };
+  const args: CliArgs = { siteUrl: "", evidenceDir: "", clientEnv: "", project: null };
   for (let i = 0; i < argv.length; i++) {
     const flag: string = argv[i] as string;
     const next: string | undefined = argv[i + 1] as string | undefined;
@@ -163,9 +170,11 @@ function parseArgs(argv: string[]): CliArgs {
     if (flag === "--site-url") args.siteUrl = take();
     else if (flag === "--evidence-dir") args.evidenceDir = take();
     else if (flag === "--client-env") args.clientEnv = take();
+    else if (flag === "--project") args.project = take();
     else if (flag.startsWith("--site-url=")) args.siteUrl = flag.slice("--site-url=".length);
     else if (flag.startsWith("--evidence-dir=")) args.evidenceDir = flag.slice("--evidence-dir=".length);
     else if (flag.startsWith("--client-env=")) args.clientEnv = flag.slice("--client-env=".length);
+    else if (flag.startsWith("--project=")) args.project = flag.slice("--project=".length);
     else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
   }
   if (args.siteUrl === "" || args.evidenceDir === "" || args.clientEnv === "") {
@@ -175,7 +184,7 @@ function parseArgs(argv: string[]): CliArgs {
 }
 async function cliMain(): Promise<void> {
   const args: CliArgs = parseArgs(process.argv.slice(2));
-  const result = await checkAdminLabels({ siteUrl: args.siteUrl, evidenceDir: path.resolve(args.evidenceDir), clientEnvPath: path.resolve(args.clientEnv) });
+  const result = await checkAdminLabels({ siteUrl: args.siteUrl, evidenceDir: path.resolve(args.evidenceDir), clientEnvPath: path.resolve(args.clientEnv), ...(args.project === null ? {} : { projectRoot: path.resolve(args.project) }) });
   console.log("labels: ok path=" + result.evidencePath);
 }
 if (import.meta.main) {
