@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -68,5 +68,30 @@ test("removed paths round-trip and absent file reads empty", async () => {
     expect(readRemovedPaths(dir)).toEqual(["dist/index.html", "src/pages/about.astro"]);
     const raw = JSON.parse(readFileSync(path.join(dir, ".emdash", "removed-paths.json"), "utf8")) as unknown;
     expect(Array.isArray(raw)).toBe(true);
+  });
+});
+
+test("writeRemovedPaths merges persisted removals across reruns", async () => {
+  await withScratch(async (dir) => {
+    await writeRemovedPaths(dir, ["src/pages/about.astro", "dist/index.html"]);
+    // Rerun: nothing is removed this invocation (route and dist are already
+    // gone), so the persisted list must carry the pending deletions forward.
+    await writeRemovedPaths(dir, []);
+    expect(readRemovedPaths(dir)).toEqual(["dist/index.html", "src/pages/about.astro"]);
+    // A second rerun adds a new removal without dropping the carried ones.
+    await writeRemovedPaths(dir, ["dist/about.html"]);
+    expect(readRemovedPaths(dir)).toEqual(["dist/about.html", "dist/index.html", "src/pages/about.astro"]);
+  });
+});
+
+test("writeRemovedPaths drops paths that exist again", async () => {
+  await withScratch(async (dir) => {
+    await writeRemovedPaths(dir, ["src/pages/about.astro", "dist/index.html"]);
+    // The user recreates the route before a rerun; a present path is not removed.
+    const restored = path.join(dir, "src", "pages");
+    mkdirSync(restored, { recursive: true });
+    writeFileSync(path.join(restored, "about.astro"), "---\n---\n<p>about</p>\n");
+    await writeRemovedPaths(dir, []);
+    expect(readRemovedPaths(dir)).toEqual(["dist/index.html"]);
   });
 });

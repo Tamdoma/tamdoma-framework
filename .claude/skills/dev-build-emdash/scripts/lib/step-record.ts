@@ -5,7 +5,8 @@
  * JSONL record (name, argv, exit code, start time, seconds) to
  * <project>/.emdash/steps.jsonl. write-profile truncates that file at the
  * start of each run (it is the first convert step) and persists the
- * committed paths it removed to .emdash/removed-paths.json. export.ts
+ * committed paths it removed to .emdash/removed-paths.json, merged with
+ * removals a previous run recorded. export.ts
  * reads both into conversion-receipt.json. Both files live under the
  * gitignored .emdash/ dir and are never committed.
  */
@@ -102,11 +103,17 @@ export function readStepRecords(projectDir: string): StepRecord[] {
     .map((line): StepRecord => asStepRecord(JSON.parse(line)));
 }
 
-/** Persists committed paths the conversion removed; written by write-profile, read by export. */
+/**
+ * Persists committed paths the conversion removed; written by write-profile,
+ * read by export. A rerun removes nothing that is already gone, so the new
+ * list is merged with the persisted one (union) minus paths that exist
+ * again in the project (a path that exists is not removed).
+ */
 export async function writeRemovedPaths(projectDir: string, removedPaths: string[]): Promise<void> {
   if (!existsSync(projectDir)) return;
   mkdirSync(path.join(projectDir, ".emdash"), { recursive: true });
-  const rels = removedPaths.map((rel) => rel.split(path.sep).join("/")).sort();
+  const pending = new Set([...readRemovedPaths(projectDir), ...removedPaths.map((rel) => rel.split(path.sep).join("/"))]);
+  const rels = [...pending].filter((rel) => !existsSync(path.join(projectDir, rel))).sort();
   await writeFile(path.join(projectDir, REMOVED_REL), JSON.stringify(rels, null, 2) + "\n");
 }
 
