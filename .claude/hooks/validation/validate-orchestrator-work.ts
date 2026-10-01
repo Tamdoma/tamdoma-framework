@@ -42,6 +42,7 @@ import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpec
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { decideBusinessWrite, type BusinessPhasePermission } from './business-write-gate';
 
 // ============================================================================
 // Types
@@ -68,6 +69,9 @@ export interface WriteCaller {
 interface ToolInput {
   file_path?: string;
   path?: string;
+  operation?: string;
+  target_exists?: boolean;
+  content?: string | null;
   [key: string]: unknown;
 }
 
@@ -109,22 +113,42 @@ function matchesSpecPath(normalizedPath: string, relativePath: string, opts?: { 
 type BusinessPathAccess =
   | { status: 'not-business-path' }
   | { status: 'allowed' }
-  | { status: 'invalid-selection'; resolution: Extract<PhaseActorResolution, { status: 'invalid-selection' }> }
-  | { status: 'user-owned'; phase: PhaseActorResult };
+  | { status: 'blocked'; type: string; message: string; phaseInfo: BusinessPhasePermission; filePath: string; operation: string };
 
-function resolveBusinessPathAccess(normalizedPath: string): BusinessPathAccess {
-  const businessRoot = normalizeRepoRelative(businessDir());
-  if (normalizedPath !== businessRoot && !normalizedPath.startsWith(`${businessRoot}/`)) {
-    return { status: 'not-business-path' };
+function getBusinessOperation(toolName: string, toolInput: ToolInput): 'Write' | 'Edit' | null {
+  const raw: unknown = toolInput.operation !== undefined ? toolInput.operation : toolName;
+  if (raw === 'Write' || raw === 'Edit') {
+    return raw;
   }
-  const resolution = getCurrentPhaseActor();
-  if (resolution.status === 'invalid-selection') {
-    return { status: 'invalid-selection', resolution };
+  return null;
+}
+function getBusinessContent(toolInput: ToolInput): string | null {
+  if (typeof toolInput.content === 'string') {
+    return toolInput.content;
   }
-  if (resolution.status === 'unavailable' || resolution.value?.actor !== 'user') {
+  const keys: string[] = ['text', 'file_content', 'new_content'];
+  for (const k of keys) {
+    if (typeof toolInput[k] === 'string') {
+      return toolInput[k] as string;
+    }
+  }
+  return null;
+}
+function getBusinessExists(toolInput: ToolInput): boolean | undefined {
+  if (typeof toolInput.target_exists === 'boolean') {
+    return toolInput.target_exists;
+  }
+  return undefined;
+}
+function resolveBusinessPathAccess(filePath: string, operation: 'Write' | 'Edit', targetExists: boolean | undefined, content: string | null): BusinessPathAccess {
+  const decision = decideBusinessWrite({ filePath: filePath, operation: operation, targetExists: targetExists, content: content });
+  if (decision.allowed) {
+    if (decision.reason === 'not-business') {
+      return { status: 'not-business-path' };
+    }
     return { status: 'allowed' };
   }
-  return { status: 'user-owned', phase: resolution.value };
+  return { status: 'blocked', type: decision.type, message: decision.message, phaseInfo: decision.phase, filePath: filePath, operation: operation };
 }
 
 type BusinessPathVerdict =
@@ -138,33 +162,36 @@ function applyBusinessPathAccess(filePath: string, access: BusinessPathAccess): 
   if (access.status === 'allowed') {
     return { status: 'resolved', result: { allowed: true } };
   }
-  if (access.status === 'invalid-selection') {
-    const message = formatInvalidSelection(access.resolution);
-    emit('BLOCK', 'extension-selection-invalid', message, {
-      path: filePath,
-      blueprint: access.resolution.blueprint,
-      failures: access.resolution.failures,
-    });
+  if (access.status === 'blocked') {
+    if (access.type === 'extension-selection-invalid' && access.phaseInfo.status === 'invalid-selection') {
+      const r = access.phaseInfo.resolution;
+      emit('BLOCK', 'extension-selection-invalid', access.message, {
+        path: filePath,
+        blueprint: r.blueprint,
+        failures: r.failures,
+      });
+    } else {
+      emit('BLOCK', 'user-phase-write', access.message, {
+        path: filePath,
+        operation: access.operation,
+      });
+    }
     return {
       status: 'resolved',
       result: {
         allowed: false,
-        type: 'extension-selection-invalid',
-        message: `[tamdoma][BLOCK][extension-selection-invalid] ${message} path=${filePath}`
+        type: access.type,
+        message: access.message
       }
     };
   }
-  emit('BLOCK', 'user-phase-write', 'Cannot write to /.spec/shared/business/ during user phase; user must populate these files', {
-    path: filePath,
-    phase: access.phase.phase,
-    actor: access.phase.actor,
-  });
+  const fallback: string = '[tamdoma][BLOCK][user-phase-write] blocked path=' + filePath;
   return {
     status: 'resolved',
     result: {
       allowed: false,
       type: 'user-phase-write',
-      message: `[tamdoma][BLOCK][user-phase-write] Phase "${access.phase.phase}" requires user action. Cannot write to user-owned business data during this phase. path=${filePath}`
+      message: fallback
     }
   };
 }
@@ -301,17 +328,15 @@ function isOrchestratorOwnedPath(normalizedPath: string): boolean {
     matchesSpecPath(normalizedPath, '.spec/schema.md', { exact: true });
 }
 
-function validateWritePath(filePath: string, caller: WriteCaller): OrchestratorWorkResult {
+function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Write' | 'Edit', targetExists: boolean | undefined, content: string | null, toolName: string): OrchestratorWorkResult {
   const normalizedPath = normalizeRepoRelative(filePath);
   if (isOrchestratorOwnedPath(normalizedPath)) {
     return { allowed: true };
   }
-
-  const businessVerdict = applyBusinessPathAccess(filePath, resolveBusinessPathAccess(normalizedPath));
+  const businessVerdict = applyBusinessPathAccess(filePath, resolveBusinessPathAccess(filePath, operation, targetExists, content));
   if (businessVerdict.status === 'resolved') {
     return businessVerdict.result;
   }
-
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
     if (typeof caller.agentId === 'string' && caller.agentId !== '' && matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
@@ -328,11 +353,17 @@ function validateWritePath(filePath: string, caller: WriteCaller): OrchestratorW
 }
 
 function validateOrchestratorWork(toolName: string, toolInput: ToolInput, caller: WriteCaller = { agentId: null, scratchpadDir: null, cwd: null }): OrchestratorWorkResult {
-  if (toolName !== 'Write') {
+  const operation = getBusinessOperation(toolName, toolInput);
+  if (operation === null) {
     return { allowed: true };
   }
-  const filePath: string = toolInput.file_path || toolInput.path || '';
-  return filePath ? validateWritePath(filePath, caller) : { allowed: true };
+  const filePath: string = (toolInput.file_path as string) || (toolInput.path as string) || '';
+  if (filePath === '') {
+    return { allowed: true };
+  }
+  const content = getBusinessContent(toolInput);
+  const targetExists = getBusinessExists(toolInput);
+  return validateWritePath(filePath, caller, operation, targetExists, content, toolName);
 }
 
 function validateResumeDispatch(handoffPath: string | null, skillName: string | null = null): OrchestratorWorkResult {

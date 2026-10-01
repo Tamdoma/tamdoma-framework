@@ -108,6 +108,35 @@ phases:
 
 # Mini Workspace Blueprint
 `, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints', 'mini-business.md'), `---
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: project-init
+    skill: manual
+    checkpoint: false
+    actor: system
+  - name: info-gathering
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: approval
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: content-writing-prep
+    skill: write-content
+    checkpoint: false
+  - name: sys-other
+    skill: manual
+    checkpoint: false
+    actor: system
+---
+
+# Mini Business Blueprint
+`, 'utf8');
     fs.writeFileSync(path.join(tempRoot, '.claude', 'skills', 'write-content', 'SKILL.md'), `---
 name: write-content
 argument-kind: handoff
@@ -196,8 +225,58 @@ blocked: false`);
     const userResult = validateOrchestratorWork('Write', {
       file_path: '.spec/shared/business/business/info.md'
     });
-    expect(userResult.allowed, 'global business paths should still block during user phases').toBe(false);
+    expect(userResult.allowed, 'global business paths block during other user phases').toBe(false);
     expect(userResult.type, 'global business path should use user-phase block type').toBe('user-phase-write');
+  });
+
+  test('business Write/Edit matrix allows info-gathering, denies from-client and other states', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: website\nblocked: false\nlast_updated: null`);
+    function setMini(index: number, phase: string, extra = ''): void {
+      writeWorkspaceState(`mode: blueprint\nblueprint: mini-business\nphase: ${phase}\ncurrent_phase_index: ${index}\n` + extra + `blocked: false`);
+    }
+    function expectDeny(result: { allowed: boolean; type?: string }, phaseOrReason: string, label: string): void {
+      expect(result.allowed, label + ' denies').toBe(false);
+      expect(result.type, label + ' code').toBe('user-phase-write');
+      const msg: string = (result as unknown as { message?: string }).message ?? '';
+      expect(msg.includes('[tamdoma][BLOCK][user-phase-write]'), label + ' keeps code').toBe(true);
+      expect(msg.includes(phaseOrReason), label + ' names ' + phaseOrReason).toBe(true);
+      expect(msg.toLowerCase().includes('open only during info-gathering'), label + ' states window').toBe(true);
+    }
+    setMini(1, 'info-gathering');
+    expect(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }).allowed, 'AC1 Write allows').toBe(true);
+    expect(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }).allowed, 'AC1 Edit allows').toBe(true);
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/from-client/a.png' }), 'info-gathering', 'AC2 Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/from-client/a.png' }), 'info-gathering', 'AC2 Edit');
+    setMini(2, 'approval');
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'approval', 'user-other Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'approval', 'user-other Edit');
+    setMini(3, 'content-writing-prep');
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'content-writing-prep', 'skill Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'content-writing-prep', 'skill Edit');
+    setMini(4, 'sys-other');
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'sys-other', 'system-other Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'sys-other', 'system-other Edit');
+    writeWorkspaceState(`mode: single`);
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'non-blueprint-mode', 'single Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'non-blueprint-mode', 'single Edit');
+    fs.rmSync(workspaceStatePath(), { force: true });
+    invalidateCaches();
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'missing-state', 'missing Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'missing-state', 'missing Edit');
+    writeWorkspaceState(`mode: blueprint\nblueprint: no-such-blueprint\nphase: info-gathering\ncurrent_phase_index: 1`);
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'unreadable-blueprint', 'unreadable Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'unreadable-blueprint', 'unreadable Edit');
+    setMini(1, 'info-gathering', 'selected_extension_ids: [not-offered]\n');
+    const iw = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
+    expect(iw.allowed, 'invalid Write blocks').toBe(false);
+    expect(iw.type, 'invalid Write code').toBe('extension-selection-invalid');
+    const ie = validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' });
+    expect(ie.allowed, 'invalid Edit blocks').toBe(false);
+    expect(ie.type, 'invalid Edit code').toBe('extension-selection-invalid');
+    writeWorkspaceState(`mode: blueprint\nblueprint: mini-business\nphase: info-gathering`);
+    expectDeny(validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'no-phase Write');
+    expectDeny(validateOrchestratorWork('Edit', { file_path: '.spec/shared/business/brand/voice.md' }), 'no-current-phase', 'no-phase Edit');
   });
 });
 
