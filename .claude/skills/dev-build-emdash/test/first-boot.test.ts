@@ -4,6 +4,11 @@ import { join } from "node:path";
 import os from "node:os";
 import { freePort } from "./helpers/index";
 import { verifyFirstBoot } from "../scripts/verify-first-boot";
+import type { OpenSessionFn } from "../scripts/verify-first-boot";
+const stubSession = (async () => {
+  const page = { goto: async () => {}, content: async () => "", close: async () => {} };
+  return { newPage: async () => page, browser: () => ({ close: async () => {} }) };
+}) as unknown as OpenSessionFn;
 const HOME_BODY: string = "<html><head><title>t</title></head><body><h1>Home</h1><p>Intro heading</p><p>Hero body first paragraph</p><p>Second</p><p>\u010d\u0107\u017e</p><p>Col1 Col2</p><p>Nested 1a</p><a href=\"/about\">about</a></body></html>";
 function writeProject(): string {
   const root: string = mkdtempSync(join(os.tmpdir(), "firstboot-"));
@@ -307,9 +312,17 @@ test("complete recording passes", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, {});
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.ok).toBe(true);
   expect(result.findings).toEqual([]);
+}, 30000);
+test("admin proof fails closed without client env", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_SIGNED_IN_LEAK")).toBe(true);
 }, 30000);
 test("collection drift on missing entry", async () => {
   const root: string = writeProject();
@@ -380,7 +393,7 @@ test("field fixtures round-trip and cleanup deletes temp", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, {});
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.ok).toBe(true);
   let fieldsId = "";
   for (const t of Object.values(stub.state.temps)) {
@@ -388,6 +401,21 @@ test("field fixtures round-trip and cleanup deletes temp", async () => {
   }
   expect(fieldsId !== "").toBe(true);
   expect(stub.state.deletes.includes("pages/" + fieldsId)).toBe(true);
+}, 30000);
+test("field create transport failure becomes a finding, not a throw", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const inner = stub.fetchImpl;
+  const flaky = (async (input: unknown, init?: unknown): Promise<Response> => {
+    const urlStr: string = String(typeof input === "string" ? input : (input as { url: string }).url);
+    const method: string = String((init as { method?: string } | undefined)?.method ?? "GET");
+    if (urlStr.endsWith("/_emdash/api/content/pages") && method === "POST") throw new TypeError("Unable to connect");
+    return (inner as (i: unknown, x?: unknown) => Promise<Response>)(input, init);
+  }) as unknown as typeof globalThis.fetch;
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: flaky, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP")).toBe(true);
 }, 30000);
 test("field roundtrip fails on boolean type and still deletes", async () => {
   const root: string = writeProject();
@@ -548,7 +576,7 @@ test("cache purge publishes home before MISS then HIT", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, {});
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.ok).toBe(true);
   expect(stub.state.publishes.includes("pages/home-id-1")).toBe(true);
   const firstPub: number = stub.state.callOrder.findIndex((c) => c === "publish:pages/home-id-1");
@@ -593,7 +621,7 @@ test("sitemap presence then absence passes", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, {});
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.ok).toBe(true);
   expect(stub.state.sitemapCalls >= 3).toBe(true);
   let draftId = "";

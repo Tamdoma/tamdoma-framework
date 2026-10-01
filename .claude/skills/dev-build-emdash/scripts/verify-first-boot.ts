@@ -36,6 +36,7 @@ class CodedError extends Error {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+export type OpenSessionFn = (siteUrl: string, opts?: { clientEnvPath?: string }) => Promise<import("@playwright/test").BrowserContext>;
 export interface VerifyFirstBootInput {
   siteUrl: string;
   projectRoot: string;
@@ -43,6 +44,7 @@ export interface VerifyFirstBootInput {
   fetchImpl?: typeof fetch;
   spawnImpl?: (argv: string[]) => { exitCode: number; out: string };
   clientEnvPath?: string;
+  openSession?: OpenSessionFn;
 }
 export interface FirstBootFinding {
   check: string;
@@ -825,13 +827,26 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
   };
   let tempId: string | null = null;
   try {
-    const createRes: Response = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug }) });
+    let createRes: Response;
+    try {
+      createRes = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug }) });
+    } catch (error: unknown) {
+      const msg: string = error instanceof Error ? error.message : String(error);
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create failed: " + msg);
+      return;
+    }
     const createText: string = await createRes.text();
     if (createRes.status !== 201) {
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create status " + String(createRes.status));
       return;
     }
-    const createParsed: unknown = JSON.parse(createText) as unknown;
+    let createParsed: unknown = null;
+    try {
+      createParsed = JSON.parse(createText) as unknown;
+    } catch {
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create is not JSON");
+      return;
+    }
     const newId: string = isRecord(createParsed) && isRecord(createParsed["data"]) && isRecord(createParsed["data"]["item"]) && typeof createParsed["data"]["item"]["id"] === "string" ? (createParsed["data"]["item"]["id"] as string) : "";
     const newRev: string = isRecord(createParsed) && isRecord(createParsed["data"]) && typeof createParsed["data"]["_rev"] === "string" ? (createParsed["data"]["_rev"] as string) : "";
     if (newId === "" || newRev === "") {
@@ -911,11 +926,15 @@ async function checkSix(base: string, input: VerifyFirstBootInput, fail: (check:
   if (!input.tailText.toLowerCase().includes("scheduled")) {
     fail("6", "FIRST_BOOT_CRON_MISSING", "tail has no scheduled event");
   }
-  if (input.clientEnvPath === undefined) return;
+  if (input.clientEnvPath === undefined) {
+    fail("6", "FIRST_BOOT_SIGNED_IN_LEAK", "client env required for admin proof");
+    return;
+  }
   const envPath: string = path.resolve(input.clientEnvPath);
+  const open = input.openSession ?? openAdminSession;
   let ctx: import("@playwright/test").BrowserContext | null = null;
   try {
-    ctx = await openAdminSession(base, { clientEnvPath: envPath });
+    ctx = await open(base, { clientEnvPath: envPath });
   } catch (error: unknown) {
     const msg: string = error instanceof Error ? error.message : String(error);
     fail("6", "FIRST_BOOT_SIGNED_IN_LEAK", "sign-in failed: " + msg.slice(0, 300));
