@@ -82,7 +82,9 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `targeted/apply-change` | Rerun convert from changed src/data before import, or halt after import exists. | A bounded src/data edit is requested on a pre-import project. | no | project_path, workspace, project | affected_files |
+| `targeted/apply-change` | Rerun convert from changed src/data before import, or REST update mode after import exists. | A bounded src/data edit is requested on a pre-import project. | no | project_path, workspace, project | affected_files |
+| `targeted/content-fix-plan` | Plan stored-value fixes on an imported site through the entry map. | Stored values need planning on an imported EmDash site. | no | site_url, entry_map_path, fixes_path | plan_path |
+| `targeted/content-fix-apply` | Apply the approved content-fix plan through REST with served-page proof. | An approved content-fix plan needs applying to EmDash. | no | site_url, entry_map_path, plan_path | receipt_path |
 
 ## Routes
 
