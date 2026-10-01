@@ -449,6 +449,25 @@ test("claim guard fails on claimed status", async () => {
   expect(error.code).toBe("LAUNCH_GUARD_FAILED");
   expect(error.message).toContain("claim");
 });
+test("claim guard retries cold setup status then proceeds", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const inner = stubFetchFor(fixture, calls);
+  let statusCalls = 0;
+  const flaky = (async (input: unknown, init?: unknown): Promise<Response> => {
+    const urlStr: string = String(typeof input === "string" ? input : (input as { url: string }).url);
+    if (urlStr.endsWith("/_emdash/api/setup/status")) {
+      statusCalls += 1;
+      if (statusCalls <= 2) return new Response("cold", { status: 500 });
+    }
+    return (inner as (i: unknown, x?: unknown) => Promise<Response>)(input, init);
+  }) as unknown as typeof globalThis.fetch;
+  const deps = stubDepsFor(fixture, calls, client, flaky);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  expect(statusCalls).toBe(3);
+  expect(calls.order).toContain("claimSetup");
+});
 test("claim guard fails on non-admin role", async () => {
   const fixture = await setupFixture();
   const calls = newCalls();

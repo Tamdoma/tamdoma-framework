@@ -650,9 +650,21 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   }
   if (!claimSkipped || claimToken === null || claimAdminId === null) {
     const preHeaders: Record<string, string> = accessHeaders(credentials);
-    const statusRes = await fetchImpl(base + "/_emdash/api/setup/status", { headers: preHeaders, redirect: "manual" });
-    const statusData: Record<string, unknown> | null = envelopeData(parseJsonBody(await statusRes.text()));
-    if (statusRes.status !== 200 || statusData === null || statusData["step"] !== "start") {
+    let statusRes: Response | null = null;
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      try {
+        const res: Response = await fetchImpl(base + "/_emdash/api/setup/status", { headers: preHeaders, redirect: "manual" });
+        if (res.status === 200) {
+          statusRes = res;
+          break;
+        }
+      } catch {
+        // Cold D1 answers 500 or drops while migrating; retry below.
+      }
+      if (attempt < 5) await sleepImpl(10_000);
+    }
+    const statusData: Record<string, unknown> | null = statusRes === null ? null : envelopeData(parseJsonBody(await statusRes.text()));
+    if (statusRes === null || statusData === null || statusData["step"] !== "start") {
       throw new CodedError("LAUNCH_GUARD_FAILED", "claim:setup-status expected step start");
     }
     const claimHeaders: Record<string, string> = accessHeaders(credentials);
