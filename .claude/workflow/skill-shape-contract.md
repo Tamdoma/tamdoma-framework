@@ -72,7 +72,7 @@ The canonical Skill lane is the only framework-owned delegation lane for skill w
 
 ### The `lane` frontmatter field
 
-`lane` selects who executes a skill: `fork` (the default when the field is absent) dispatches the skill through the `Skill` tool with `context: fork`; `script` means the orchestrator runs the skill itself as two Bash calls — run the script, read the log — with no `Skill` call and no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the eight non-forked admin skills and `dev-build-redirects`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
+`lane` selects who executes a skill: `fork` (the default when the field is absent) dispatches the skill through the `Skill` tool with `context: fork`; `script` means the orchestrator runs the skill itself as two Bash calls — run the script, read the log — with no `Skill` call and no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the non-forked admin skills plus `dev-build-redirects` and `dev-build-emdash`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
 
 ### Step 0 Library Discovery
 
