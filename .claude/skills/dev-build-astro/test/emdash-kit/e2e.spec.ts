@@ -57,6 +57,7 @@ const COLLECTION_SITEMAP_404S = [
 let token = "";
 let server: { origin: string; stop: () => Promise<void> } | undefined;
 let wranglerHashBefore = "";
+let installedNodeModules = false;
 // Persisted IDs recorded after the seed fill, for the entry-ids assertions.
 let recordedEntryIds: { home: string; site: string; offers: Record<string, string> } | undefined;
 
@@ -178,6 +179,7 @@ if (!underBun) {
       testInfo.setTimeout(300_000);
       if (!existsSync(path.join(SITE, "node_modules"))) {
         execFileSync("bun", ["install"], { cwd: SITE, stdio: "inherit" });
+        installedNodeModules = true;
       }
       wranglerHashBefore = createHash("sha256")
         .update(execFileSync("cat", [WRANGLER_JSONC]))
@@ -244,6 +246,11 @@ if (!underBun) {
         cwd: SITE,
       }).toString("utf8");
       expect(status).toBe("");
+      // Online runs must not leave the installed tree behind: the mojibake
+      // scan reads ignored files, so residue fails framework:verify.
+      if (installedNodeModules) {
+        rmSync(path.join(SITE, "node_modules"), { recursive: true, force: true });
+      }
     });
 
     test("routing and SEO head", async ({ request }) => {
