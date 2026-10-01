@@ -39,6 +39,14 @@ outputs:
 
 Run the six scripts in order. Halt on the first non-zero exit with its code and detail.
 
+Resolve the evidence dir once before running the scripts:
+
+```text
+<repo_root>/.spec/workspaces/<workspace>/deliverables/development/emdash/<project>/
+```
+
+`<repo_root>` is the repository root, resolved by running `git rev-parse --show-toplevel` in the checkout holding `.spec`. Pass that absolute path as `--evidence-dir <evidence_dir>` to fill-local and export; the import route passes it to import.
+
 1. Write the EmDash profile:
 
 ```bash
@@ -60,7 +68,8 @@ bun .claude/skills/dev-build-emdash/scripts/build-seed.ts \
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/fill-local.ts \
-  --project <project_path>
+  --project <project_path> \
+  --evidence-dir <evidence_dir>
 ```
 
 4. Crawl and compare:
@@ -70,18 +79,21 @@ bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts \
   --project <project_path>
 ```
 
-5. Run the verification gates:
+5. Run the verification gates, forwarding the handoff analytics and composition inputs the gates consume:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/run-gates.ts \
-  --project <project_path>
+  --project <project_path> \
+  --composition-maps-path <composition_maps_path> \
+  --analytics-config-path <analytics_config_path>
 ```
 
 6. Export the site package:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/export.ts \
-  --project <project_path>
+  --project <project_path> \
+  --evidence-dir <evidence_dir>
 ```
 
 Pass `--redirect-map <redirect_map_path>` to build-seed when the handoff carries it. Pass `--offer-slug <offer_slug>` to write-profile and build-seed when the handoff carries it. Do not reorder, skip, or retry a failed step; the first non-zero exit ends the route.

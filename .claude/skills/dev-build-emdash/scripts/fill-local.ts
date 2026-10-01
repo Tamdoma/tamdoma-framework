@@ -3,7 +3,7 @@
  * fill-local.ts -- fill a converted project through a local EmDash server.
  *
  * Usage:
- *   bun scripts/fill-local.ts --project <path>
+ *   bun scripts/fill-local.ts --project <path> [--evidence-dir <path>]
  *
  * Starts the project with startLocalEmDash (localId emdash-src), signs in
  * through GET /_emdash/api/setup/dev-bypass?token=1 (token stays in memory,
@@ -14,7 +14,10 @@
  * plus X-EmDash-Request and POST publish {_rev}. Requires every
  * seed/seed.json collection slug in GET /_emdash/api/manifest. Maps entries
  * by slug (site keeps id site:main) and writes src/emdash/entry-ids.json
- * plus page-entry-map.json. The deployed wrangler.jsonc must be
+ * plus page-entry-map.json at the project root (the live consumer path
+ * for verify-sitemap --runtime emdash) and, when --evidence-dir is given,
+ * a second copy at <evidence-dir>/page-entry-map.json for the declared
+ * deliverable. The deployed wrangler.jsonc must be
  * byte-unchanged. Before dev-bypass the fill seed's image URL strings are
  * nulled in memory-patched .emdash/seed.json (block image fields reject
  * strings; the PUT phase restores real {id} values from the patch record).
@@ -84,23 +87,35 @@ interface ContentItem {
   slug: string | null;
 }
 
-function parseProject(argv: string[]): string {
-  let project = "";
+interface CliArgs {
+  project: string;
+  evidenceDir: string | null;
+}
+
+function parseArgs(argv: string[]): CliArgs {
+  const args: CliArgs = { project: "", evidenceDir: null };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i] as string;
-    if (flag === "--project") {
-      const next = argv[i + 1] as string | undefined;
-      if (next === undefined || next.startsWith("--")) throw new CodedError("USAGE", "missing value for --project");
-      project = next;
+    const next = argv[i + 1] as string | undefined;
+    const hasValue = next !== undefined && !next.startsWith("--");
+    if (flag === "--project" && hasValue) {
+      args.project = next as string;
+      i++;
+    } else if (flag === "--evidence-dir" && hasValue) {
+      args.evidenceDir = next as string;
       i++;
     } else if (flag.startsWith("--project=")) {
-      project = flag.slice("--project=".length);
+      args.project = flag.slice("--project=".length);
+    } else if (flag.startsWith("--evidence-dir=")) {
+      args.evidenceDir = flag.slice("--evidence-dir=".length);
     } else {
       throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
     }
   }
-  if (project === "") throw new CodedError("USAGE", "required: --project <path>");
-  return path.resolve(project);
+  if (args.project === "") throw new CodedError("USAGE", "required: --project <path>");
+  args.project = path.resolve(args.project);
+  if (args.evidenceDir !== null) args.evidenceDir = path.resolve(args.evidenceDir);
+  return args;
 }
 
 function freePort(): Promise<number> {
@@ -249,7 +264,9 @@ function collectSectionIds(dataFileAbs: string): string[] {
 }
 
 async function main(): Promise<void> {
-  const projectPath = parseProject(process.argv.slice(2));
+  const cliArgs = parseArgs(process.argv.slice(2));
+  const projectPath = cliArgs.project;
+  const evidenceDir = cliArgs.evidenceDir;
   const setupSeedPath = path.join(projectPath, "seed", "seed.json");
   const fillSeedPath = path.join(projectPath, ".emdash", "seed.json");
   const mediaPlanPath = path.join(projectPath, ".emdash", "media-plan.json");
@@ -492,7 +509,12 @@ async function main(): Promise<void> {
       records.push({ route, data_file: dataFile, collection: collection.slug, entry_id: entryId, blocks });
     }
     records.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
-    await writeFile(path.join(projectPath, "page-entry-map.json"), JSON.stringify(records, null, 2) + "\n");
+    const pageMapJson = JSON.stringify(records, null, 2) + "\n";
+    await writeFile(path.join(projectPath, "page-entry-map.json"), pageMapJson);
+    if (evidenceDir !== null) {
+      await mkdir(evidenceDir, { recursive: true });
+      await writeFile(path.join(evidenceDir, "page-entry-map.json"), pageMapJson);
+    }
 
     const deployedAfter = existsSync(deployedConfigPath) ? sha1File(deployedConfigPath) : null;
     if (deployedBefore !== deployedAfter) throw new CodedError("DEPLOYED_CONFIG_CHANGED", "wrangler.jsonc changed during fill");

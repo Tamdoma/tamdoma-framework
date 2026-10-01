@@ -21,13 +21,14 @@ outputs:
 
 # Import
 
+Resolve the evidence dir as `<repo_root>/.spec/workspaces/<workspace>/deliverables/development/emdash/<project>/`, where `<repo_root>` is the repository root from `git rev-parse --show-toplevel` run in the checkout holding `.spec`. Resolve the site URL and package path from the conversion evidence in that dir for the workspace and project.
+
 Run:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/import.ts \
   --project <project_path> \
   --url <site> \
-  --package <package>
-```
-
-Resolve the site URL and package path from the conversion evidence for the workspace and project. Halt on non-zero with its code and detail. Do not delete target redirects or alter the target before the guard; the guard fails first.
+  --package <package> \
+  --evidence-dir <evidence_dir>
+``` Halt on non-zero with its code and detail. Do not delete target redirects or alter the target before the guard; the guard fails first.

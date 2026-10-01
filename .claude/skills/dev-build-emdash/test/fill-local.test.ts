@@ -79,7 +79,8 @@ test("fill-local fills through a real local server", async () => {
   const projectDir = await setupProject();
   const deployedBefore = createHash("sha1").update(readFileSync(path.join(projectDir, "wrangler.jsonc"))).digest("hex");
 
-  const { exitCode, out } = run(FILL_LOCAL, ["--project", projectDir]);
+  const evidenceDir = path.join(path.dirname(projectDir), "evidence", "emdash");
+  const { exitCode, out } = run(FILL_LOCAL, ["--project", projectDir, "--evidence-dir", evidenceDir]);
   expect(out).not.toContain("FAILED");
   expect(out).not.toContain("ec_pat_");
   expect(exitCode).toBe(0);
@@ -95,7 +96,11 @@ test("fill-local fills through a real local server", async () => {
   expect(entryIds.offers).toEqual({});
   expect(JSON.stringify(entryIds)).not.toContain("ec_pat_");
 
-  const pageMap = JSON.parse(readFileSync(path.join(projectDir, "page-entry-map.json"), "utf8")) as Array<{ route: string; data_file: string; collection: string; entry_id: string; blocks: Array<{ key: string; section_id: string }> }>;
+  const pageMapRaw = readFileSync(path.join(projectDir, "page-entry-map.json"), "utf8");
+  const pageMap = JSON.parse(pageMapRaw) as Array<{ route: string; data_file: string; collection: string; entry_id: string; blocks: Array<{ key: string; section_id: string }> }>;
+  // --evidence-dir lands a second copy for the declared deliverable while
+  // the project-root file stays the live verify-sitemap consumer path.
+  expect(readFileSync(path.join(evidenceDir, "page-entry-map.json"), "utf8")).toBe(pageMapRaw);
   expect(JSON.stringify(pageMap)).not.toContain("ec_pat_");
   const routes = pageMap.map((r) => r.route).sort();
   expect(routes).toEqual(["/", "/about", "/locations/north-town", "/locations/south-ville"]);
