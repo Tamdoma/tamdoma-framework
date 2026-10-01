@@ -180,7 +180,6 @@ input_producers:
     canonical_paths:
       - /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json
     description: Photo-to-page mapping manifest for image integration
-    format: json
     note: >-
       Created by the dev-build-astro declared subagent via media/resolve-assets from /.spec/shared/business/media/
       folder structure. Run prep/media-asset-preparation subroutine BEFORE generating the manifest to ensure all source
