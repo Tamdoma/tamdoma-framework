@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
-import { CodedError, recoverGateClose, runLaunch } from "../scripts/launch-core";
+import { CodedError, recoverGateClose, runLaunch, toRepoRelativePath } from "../scripts/launch-core";
 import type { LaunchDeps, LaunchJson } from "../scripts/launch-core";
 import { accessHeaders, emdashHeadersValue } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
@@ -13,6 +13,7 @@ import type { EmdashPreflightEvidence } from "../../dev-cf-workers-deploy/script
 import type { ImportReceipt, RunSiteImportInput } from "../scripts/import";
 import type { ClaimSetupOpts, ClaimSetupResult } from "../scripts/setup-claim.playwright";
 import { copyFixture } from "./helpers/index";
+import { repoRoot } from "../../_shared/libraries/repo-paths";
 const TEST_ACCESS_ID = "TEST-ACCESS-ID-9f2c";
 const TEST_ACCESS_SECRET = "TEST-ACCESS-SECRET-7d1a";
 const TEST_TOKEN = "TEST-EMDASH-TOKEN-4b8e";
@@ -56,8 +57,12 @@ interface SequenceFixture {
   packageRel: string;
 }
 const setupFixture = async (): Promise<SequenceFixture> => {
-  const projectRoot: string = await copyFixture("fixture", os.tmpdir());
-  scratchRoots.push(path.dirname(projectRoot));
+  const tmpProject: string = await copyFixture("fixture", os.tmpdir());
+  scratchRoots.push(path.dirname(tmpProject));
+  const repoScratch: string = await mkdtemp(path.join(repoRoot(), ".temp", "launch-seq-"));
+  scratchRoots.push(repoScratch);
+  const projectRoot: string = path.join(repoScratch, "project");
+  await cp(tmpProject, projectRoot, { recursive: true });
   const registryPath: string = path.join(projectRoot, "inputs", "deploy-registry.json");
   const deployConfigPath: string = path.join(projectRoot, "inputs", "deploy.yaml");
   const evidenceDir: string = path.join(projectRoot, "evidence-u4");
@@ -367,6 +372,32 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown> };
   expect(bringJson.inputs["deploy_action"]).toBe("bring_up");
 });
+test("runLaunch writes repo-relative handoff paths for L4", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  expect(path.isAbsolute(calls.runPrepPath)).toBe(false);
+  expect(path.isAbsolute(calls.bringUpPath)).toBe(false);
+  const prepRaw: string = await readFile(path.resolve(calls.runPrepPath), "utf8");
+  const prepJson = JSON.parse(prepRaw) as { inputs: Record<string, unknown>; outputs: Record<string, unknown> };
+  for (const key of ["project_root", "project_config_path"]) {
+    expect(path.isAbsolute(String(prepJson.inputs[key]))).toBe(false);
+  }
+  expect(path.isAbsolute(String(prepJson.outputs["log_path"]))).toBe(false);
+  const bringRaw: string = await readFile(path.resolve(calls.bringUpPath), "utf8");
+  const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown>; outputs: Record<string, unknown> };
+  for (const key of ["project_root", "project_config_path", "registry_path"]) {
+    expect(path.isAbsolute(String(bringJson.inputs[key]))).toBe(false);
+  }
+  expect(path.isAbsolute(String(bringJson.outputs["log_path"]))).toBe(false);
+});
+test("toRepoRelativePath rejects paths outside the repository", () => {
+  expect(toRepoRelativePath(path.join(repoRoot(), ".temp", "x.json"))).toBe(path.join(".temp", "x.json"));
+  expect(() => toRepoRelativePath(path.join(os.tmpdir(), "outside-repo.json"))).toThrow("escapes the repository");
+});
 test("runLaunch pushes nothing before prove passes", async () => {
   const fixture = await setupFixture();
   const calls = newCalls();
@@ -537,7 +568,7 @@ test("full run leaks no credentials", async () => {
   expect(joined.includes(TEST_ACCESS_ID)).toBe(false);
   expect(joined.includes(TEST_ACCESS_SECRET)).toBe(false);
   expect(joined.includes(TEST_TOKEN)).toBe(false);
-  const clientEnvPath: string = path.join(fixture.projectRoot, ".emdash-client.env");
+  const clientEnvPath: string = path.join(fixture.projectRoot, ".env");
   const clientEnv: string = await readFile(clientEnvPath, "utf8");
   expect(clientEnv.includes(TEST_ACCESS_ID)).toBe(false);
   expect(clientEnv.includes(TEST_ACCESS_SECRET)).toBe(false);

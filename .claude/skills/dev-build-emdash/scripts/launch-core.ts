@@ -304,6 +304,7 @@ import type {
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import { resolveAccount } from "../../dev-cf-workers-deploy/scripts/libraries/env-resolver";
+import { repoRoot } from "../../_shared/libraries/repo-paths";
 import { commitExactFiles as commitExactFilesReal } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
 import type { ImportReceipt, RunSiteImportInput } from "./import";
 import type { ClaimSetupOpts, ClaimSetupResult } from "./setup-claim.playwright";
@@ -370,7 +371,7 @@ const LAUNCH_JSON_NAME = "launch.json";
 const POST_CLOSE_WAIT_MS = 20_000;
 const PREP_HANDOFF_NAME = "prep-handoff.json";
 const BRING_UP_HANDOFF_NAME = "bring-up-handoff.json";
-const CLIENT_ENV_NAME = ".emdash-client.env";
+const CLIENT_ENV_NAME = ".env";
 const CLAIM_ADMIN_NAME = "Agency Admin";
 const COMMIT_MESSAGE = "emdash-launch: converted site";
 
@@ -381,6 +382,14 @@ const workerTagForLaunch = (scripts: Array<{ id: string; tag: string }>, workerN
   }
   return found.tag;
 };
+
+export function toRepoRelativePath(absolutePath: string): string {
+  const rel: string = path.relative(repoRoot(), path.resolve(absolutePath));
+  if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "handoff path escapes the repository: " + absolutePath);
+  }
+  return rel;
+}
 
 const readEnvFileValue = (envPath: string, key: string): string | null => {
   if (!existsSync(envPath)) return null;
@@ -536,8 +545,8 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
     objective: "emdash launch prep",
     inputs: {
       deploy_action: "prep",
-      project_root: projectRoot,
-      project_config_path: deployConfigPath,
+      project_root: toRepoRelativePath(projectRoot),
+      project_config_path: toRepoRelativePath(deployConfigPath),
       workspace: "emdash-launch",
       account_label: config.account_label,
       repo_owner: config.repo.owner,
@@ -559,10 +568,10 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
       ...(config.worker.liveness_routes === undefined ? {} : { liveness_routes: config.worker.liveness_routes }),
       ...(config.worker.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: config.worker.build_poll_budget_seconds }),
     },
-    outputs: { log_path: prepLogPath },
+    outputs: { log_path: toRepoRelativePath(prepLogPath) },
   };
   await writeFile(prepHandoffPath, JSON.stringify(prepHandoff, null, 2) + String.fromCharCode(10));
-  await deps.runPrep(prepHandoffPath);
+  await deps.runPrep(toRepoRelativePath(prepHandoffPath));
   const prepJson: LaunchJson = await readLaunchJson(launchJsonPath);
   prepJson.prep = { handoffPath: prepHandoffPath, at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, prepJson);
@@ -593,15 +602,15 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
     objective: "emdash launch bring-up",
     inputs: {
       deploy_action: "bring_up",
-      project_root: projectRoot,
-      project_config_path: deployConfigPath,
-      registry_path: registryPath,
+      project_root: toRepoRelativePath(projectRoot),
+      project_config_path: toRepoRelativePath(deployConfigPath),
+      registry_path: toRepoRelativePath(registryPath),
     },
-    outputs: { log_path: bringUpLogPath },
+    outputs: { log_path: toRepoRelativePath(bringUpLogPath) },
   };
   await writeFile(bringUpHandoffPath, JSON.stringify(bringUpHandoff, null, 2) + String.fromCharCode(10));
   const bringUpHeaders: Record<string, string> = accessHeaders(credentials);
-  await deps.runBringUp(bringUpHandoffPath, { accessHeaders: bringUpHeaders });
+  await deps.runBringUp(toRepoRelativePath(bringUpHandoffPath), { accessHeaders: bringUpHeaders });
   const bringupJson: LaunchJson = await readLaunchJson(launchJsonPath);
   bringupJson.bringup = { commit, workerTag, at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, bringupJson);
