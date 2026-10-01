@@ -104,7 +104,7 @@
     "tests/context-embed.test.ts": "74cdb38c9c183cf0df24514a928f6cbe349a3f471fe777483bb3ed1f9ef6a355",
     "tests/context7-connector.test.ts": "8b0da6e1001513921a9020d80a1f8b3ddb219d955215eed2166383ea7b210fde",
     "tests/contracts-verify.test.ts": "cca7bb4e4c1acd29de15768b6cddb290c5fe94c3f83e516c93eb3043622fc4a0",
-    "tests/declared-output-window.test.ts": "34b6a70b8423947f1799a70e6904e5493da8ed913e576e3d7a3b5ee160d29c43",
+    "tests/declared-output-window.test.ts": "48285528657bec586f631266dd913044495621f605313df4d08d6ce7130e3ff4",
     "tests/default-browser-policy.test.ts": "579d2bd5dc36f21cbce0972b7f69c3a05590ccf36ebdff725c89a809d461be65",
     "tests/deliverable-verification.test.ts": "2f9d0b70ff2019a184d5811d9133bbe16c0801ae75a67f53bc44e66b3bae635e",
     "tests/direct-variant-route.test.ts": "44f888bdc7243e224e01fbaf8594d346538ca023e56ae54bd0e1e39b230f431f",
@@ -123,7 +123,7 @@
     "tests/frontmatter-fence-closure.test.ts": "02d2e9aa77a5998fcf71778b49f311cfbe54ea966d569459c9da1c80e395a551",
     "tests/gate-repairs-adapter.test.ts": "27ff597a9e99ef3150aa15d801c6e54a03d77031bc1459888caee6150d707f92",
     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
-    "tests/handoff-resolver.test.ts": "395e9a5504f633b1c31e0ee85378922a76af65721511f3312969b4f33471daf9",
+    "tests/handoff-resolver.test.ts": "9717a6ff95624249d26d396575f21d7b1060165bb4930a6d202806bd5c6e9eb5",
     "tests/handoff.test.ts": "ca6c2cd65326f687c9b0c9be45293f0249c8a7bed393291dcfc3c376921b6726",
     "tests/harness/index.ts": "fc6281ddc75e7304516e52e3a27f8a10c356415779e08698d68e2ce4da935edc",
     "tests/harness/run-hook.ts": "1211fe1d68515cecdc5e89fb499498c00ad2f33cb05c93c89dd847f5adfd3a32",
@@ -248,6 +248,7 @@
     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
     "tests/handoff-route.test.ts": "b46e69627fe13b2a9a3bdc08686ef82b6964fb4cf29cd27747b339eeea5d27be",
     "infrastructure/walk-receipt.ts": "c8ed4d294652844076e8a743f1ed8212251644f4037b3ec6538cb4d2c8fc2863",
-    "tests/walk-receipt.test.ts": "ed2c7a29a1624ddc4c8066172812f200a4d549ae07094e820cf79e186e95aa9b"
+    "tests/walk-receipt.test.ts": "ed2c7a29a1624ddc4c8066172812f200a4d549ae07094e820cf79e186e95aa9b",
+    "tests/media-manifest-relocation.test.ts": "d8078d90a0a2380da2a9309f8ddcd25ba861e0c4af3a434b1f02fef428e4f1a3"
   }
 }

@@ -177,11 +177,11 @@ Navigation structure is produced as `_navigation-spec.json` inside `composition_
 **Mode:** Quick
 
 ```
-1. Glob: /.spec/shared/business/media/media-manifest.json
+1. Glob: /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json
    → Confirm manifest exists
 ```
 
-**Producer:** Orchestrator-generated
+**Producer:** `dev-build-astro`
 
 ### `analytics_config_path` (Analytics Configuration)
 

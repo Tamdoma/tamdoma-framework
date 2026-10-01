@@ -120,7 +120,7 @@ Document the variant selection decisions in the execution log.
    - `offer_slug` = `offer_slug` (forwarded only when bound, so photo destinations scope under `public/offers/<slug>/images/` and manifest values carry the `/offers/<slug>` prefix)
    - `page_list` = derived from content data files in `src/data/`
    - `content_data_path` = `src/data/` (for keyword matching)
-3. **If resolve-assets succeeds:** Emit `BREADCRUMB: resolve-assets completed. Files provisioned: [count]. Manifest: [path or "none"].` Set `media_manifest_path` = `/.spec/shared/business/media/media-manifest.json` (canonical output path) and proceed to Step 2
+3. **If resolve-assets succeeds:** Emit `BREADCRUMB: resolve-assets completed. Files provisioned: [count]. Manifest: [path or "none"].` Set `media_manifest_path` = `/.spec/workspaces/<ws>/deliverables/development/media/media-manifest.json` (canonical output path, resolved against the active workspace) and proceed to Step 2. Precondition: the running handoff's `outputs.deliverable_dir` covers `/.spec/workspaces/<ws>/deliverables/development/media/` so the existing declared-output-window gate admits the write; main-session writes stay denied.
 4. **If resolve-assets halts:** Propagate the halt (e.g., UNRESOLVED_MEDIA)
 5. **If resolve-assets returns empty-inventory** (prep found no files): emit `INFO: No photo files found in media_path - proceeding without photo integration` -> skip remaining steps
 6. **Provisioning verification:** Verify `public/images/` exists and contains files (`public/offers/<slug>/images/` when `offer_slug` is bound). If `media_path` was set and contained files but that images root is empty -> **HALT: PROVISIONING_FAILED - resolve-assets did not copy files**

@@ -2076,6 +2076,24 @@ describe('missing-output parity', () => {
   });
 });
 
+test('media manifest relocation resolves workspace path via canonical_path', () => {
+  const live = loadSkillDependencies();
+  const entry = live.input_producers?.media_manifest_path;
+  expect(entry?.canonical_paths?.[0], 'live canonical carries workspace placeholder at new path').toBe('/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json');
+  expect(entry?.output_path_pattern, 'live pattern carries workspace placeholder at new path').toBe('/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json');
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'direct',
+    workspace: 'acme',
+    manifest: { required: [{ key: 'media_manifest_path', type: 'path', description: 'Media manifest' }] },
+    dependencyRegistry: loadSkillDependencies(),
+    fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/development/media/media-manifest.json']),
+    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+  });
+  expect(report.draft_handoff.inputs?.media_manifest_path, 'resolves to acme-interpolated path').toBe('/.spec/workspaces/acme/deliverables/development/media/media-manifest.json');
+  expect(report.resolved_fields.find((field) => field.key === 'media_manifest_path')?.source, 'source is canonical_path').toBe('canonical_path');
+});
+
 afterAll(() => {
   cleanup();
   cleanupFixture();

@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-09-30'
+last_updated: '2026-10-01'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -171,20 +171,21 @@ input_producers:
     note: >-
       enum: auto (default, generates manifest from photos via media/resolve-assets) | require (halts if manifest
       missing) | skip (allows build without photos). Set to 'skip' for early dev iterations before photos are ready.
-      Auto mode invokes the shared resolver which delegates copy to prep/media-asset-preparation and produces a manifest
-      at /.spec/shared/business/media/media-manifest.json.
+      Auto mode invokes the shared resolver via the dev-build-astro declared subagent, which delegates copy to
+      prep/media-asset-preparation and produces a manifest at
+      /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json.
     output_path_pattern: null
     producer_skill: null
   media_manifest_path:
     canonical_paths:
-      - /.spec/shared/business/media/media-manifest.json
+      - /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json
     description: Photo-to-page mapping manifest for image integration
-    fallback_option: null
     note: >-
-      Created by orchestrator from /.spec/shared/business/media/ folder structure. Run prep/media-asset-preparation
-      subroutine BEFORE generating the manifest to ensure all source photos are copied into public/.
-    output_path_pattern: /.spec/shared/business/media/media-manifest.json
-    producer_skill: null
+      Created by the dev-build-astro declared subagent via media/resolve-assets from /.spec/shared/business/media/
+      folder structure. Run prep/media-asset-preparation subroutine BEFORE generating the manifest to ensure all source
+      photos are copied into public/.
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json
+    producer_skill: dev-build-astro
   media_path:
     canonical_paths:
       - /.spec/shared/business/media/photos/
