@@ -818,6 +818,86 @@ test('impeccable run-directory pair stays inside the declared deliverable_dir wi
   }
 });
 
+test('media manifest relocation admits declared subagent at workspace path', () => {
+  clearStateArtifacts();
+  const { resetWorkspaceCache } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+  const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
+  const newPath = '.spec/workspaces/acme/deliverables/development/media/media-manifest.json';
+  const siblingPath = '.spec/workspaces/acme/deliverables/development/other/media-manifest.json';
+  const oldPath = '.spec/shared/business/media/' + 'media-manifest.json';
+  try {
+    writeActiveWorkspaceState(path.join(TEMP_ROOT, '.spec', 'orchestrator', 'state.md'), 'acme');
+    openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), {
+      handoff_path: HANDOFF_PATH,
+      exact_paths: [],
+      directory_roots: ['.spec/workspaces/acme/deliverables/development/media']
+    });
+    expect(validateOrchestratorWork('Write', { file_path: newPath }, { agentId: 'worker-1' }).allowed, 'worker inside admitted').toBe(true);
+    const mainNoId = validateOrchestratorWork('Write', { file_path: newPath });
+    expect(mainNoId.allowed, 'main no-id blocked').toBe(false);
+    expect(mainNoId.message?.includes('caller=main'), 'main no-id caller').toBe(true);
+    const mainEmptyId = validateOrchestratorWork('Write', { file_path: newPath }, { agentId: '' });
+    expect(mainEmptyId.allowed, 'main empty-id blocked').toBe(false);
+    expect(mainEmptyId.message?.includes('caller=main'), 'main empty-id caller').toBe(true);
+    expect(validateOrchestratorWork('Write', { file_path: siblingPath }, { agentId: 'worker-1' }).allowed, 'worker outside blocked').toBe(false);
+    expect(matchDeclaredOutputWindow(oldPath), 'old path has no window').toBe(false);
+  } finally {
+    writeActiveWorkspaceState(path.join(TEMP_ROOT, '.spec', 'orchestrator', 'state.md'), null);
+    resetWorkspaceCache();
+    invalidateCache();
+    clearStateArtifacts();
+  }
+});
+
+test('media manifest relocation leaves no declared window for the old path', () => {
+  const { getSkillContract, getSkillRegistry, invalidateCache: invalidateSkillCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+  const { loadSkillDependencies } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
+  const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+  const oldNormalized = '.spec/shared/business/media/' + 'media-manifest.json';
+  const stripLeading = (value: string): string => value.replace(/^\/+/, '');
+  const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+  try {
+    process.env.CLAUDE_PROJECT_DIR = SOURCE_ROOT;
+    resetRepoRootCache();
+    invalidateSkillCache();
+    const skillHits: string[] = [];
+    for (const skill of getSkillRegistry().skills) {
+      for (const declaration of skill.produces ?? []) {
+        if (typeof declaration.output_path_pattern === 'string' && stripLeading(declaration.output_path_pattern) === oldNormalized) {
+          skillHits.push(`${skill.name}:${declaration.key}=${declaration.output_path_pattern}`);
+        }
+      }
+    }
+    for (const declaration of getSkillContract('dev-build-astro')?.produces ?? []) {
+      if (typeof declaration.output_path_pattern === 'string' && stripLeading(declaration.output_path_pattern) === oldNormalized && !skillHits.some((hit) => hit.startsWith('dev-build-astro:'))) {
+        skillHits.push(`dev-build-astro:${declaration.key}=${declaration.output_path_pattern}`);
+      }
+    }
+    expect(skillHits.length === 0, `Expected no produces entry for old path, got ${JSON.stringify(skillHits)}`).toBe(true);
+  } finally {
+    if (originalProjectDir === undefined) {
+      delete process.env.CLAUDE_PROJECT_DIR;
+    } else {
+      process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+    }
+    resetRepoRootCache();
+    invalidateSkillCache();
+  }
+  const dependencies = loadSkillDependencies(path.join(SOURCE_ROOT, '.claude', 'workflow', 'skill-dependencies.yaml'));
+  const yamlHits: string[] = [];
+  for (const [key, entry] of Object.entries(dependencies.input_producers ?? {})) {
+    if (typeof entry.output_path_pattern === 'string' && stripLeading(entry.output_path_pattern) === oldNormalized) {
+      yamlHits.push(`${key}:output_path_pattern=${entry.output_path_pattern}`);
+    }
+    for (const canonical of entry.canonical_paths ?? []) {
+      if (stripLeading(canonical) === oldNormalized) {
+        yamlHits.push(`${key}:canonical=${canonical}`);
+      }
+    }
+  }
+  expect(yamlHits.length === 0, `Expected no yaml entry for old path, got ${JSON.stringify(yamlHits)}`).toBe(true);
+});
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
