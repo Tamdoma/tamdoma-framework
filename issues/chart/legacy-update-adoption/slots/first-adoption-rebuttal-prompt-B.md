@@ -1,0 +1,2 @@
+Read issues/chart/legacy-update-adoption/slots/first-adoption-merged.md and the probes section of slots/first-adoption-A.md (P1-P4, F9-F14).
+Write disagreements only, with file:line or command evidence, to issues/chart/legacy-update-adoption/slots/first-adoption-rebuttal-B.md. One bullet per disagreement, keyed to M or F codes. If you have none, write "No disagreements." Do not edit any other file.

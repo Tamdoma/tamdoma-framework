@@ -59,3 +59,14 @@ Worker evidence paths lived in removed worker worktrees and are folded here. Ret
 ## Unverified criteria
 
 None. All four done-criteria verified at the committed head.
+
+## Repair round 1 (review-B F1, F2)
+
+Before: `469f9368eaf710f7bf526754ba327aba738e0290` (reviewed head with overlay-first binding and pre-overlay throw).
+After: `474e6a2353bd8f8dcd04ae8997be5274f6b24f68` (single post-overlay binding from the effective handoff client, explicit-conflict throw).
+
+Worker `498fddc8d` (brief-5) reproduced both failures on old code (new tests: 6 pass, 2 fail), then repaired. Before/after evidence: F1 returned `globex-corp` path with `acme` client before, `acme` in both fields after; F2 threw missing-client before, RESOLVED concrete after.
+
+Lane verification at the repair head: `bun run hooks:selftest` 2003 pass, 0 fail, 128 files, wall time 1m29s; `bun run hooks:parity` 17 pass; `bun run contracts:verify` ok; `bun run hooks:typecheck` exit 0; new-test file 8 pass, 263 expects.
+
+No Nit work done. Review-A N1 (precedence coverage) disappears incidentally: F1/F2 regressions now commit overlay and existing-handoff coverage.

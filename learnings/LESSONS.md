@@ -121,3 +121,7 @@
 - HTTP Host cannot restore TLS hostname semantics after replacing the URL host with an IP | 2026-10-01 | history/2026-10-01-hostname-preserving-resolve.md
 
 - Reference-scan extension allowlists leave other text formats unchecked. 2026-10-01. History: [case and evidence](history/2026-10-01-reference-scan-extension-coverage.md).
+
+- 2026-10-01: Exact prose assertions in discovery tests couple checks to editorial wording. Check fixed paths mechanically and judge instruction meaning through agent review. History: [discovery-prose-assertions](history/2026-10-01-discovery-prose-assertions.md).
+
+- 2026-10-01: Forwards for legacy entrypoints were tested with zero arguments, so the real two-SHA legacy call crashed. Test a forward with each shipped caller's exact arguments and repo state. History: [legacy-entrypoint-call-shape](history/2026-10-01-legacy-entrypoint-call-shape.md).

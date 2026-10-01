@@ -1,11 +1,36 @@
 slug: info-gathering-business-writes
-phase: plan.synthesis
-created: "2026-10-01"
+phase: check.review
+created: 2026-10-01
 repo: framework
 debate: "no"
-blocked-by:
+blocked-by: 
   - strategy-output-relocation
   - media-manifest-relocation
   - team-data-relocation
-sources:
+sources: 
   - "Tamdoma/tamdoma-framework#109"
+busy_since: 
+  A: 2026-10-01T10:25:21.402Z
+  B: 2026-10-01T10:25:25.431Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8E
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/info-gathering-business-writes
+pane: 
+  A: wA:pG9
+  B: wA:pGA
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-info-gathering-business-writes--/2026-10-01T09-24-49-483Z_01a0f6c7-e0cb-7293-aa7e-80a8544cfb38.jsonl
+prompted_at: 
+  A: 2026-10-01T10:25:21.402Z
+  B: 2026-10-01T10:25:25.431Z
+delivery_error: 
+  {}

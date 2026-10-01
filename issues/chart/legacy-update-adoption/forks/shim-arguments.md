@@ -10,3 +10,6 @@ Q1: How does the forward shim translate the legacy `"$pre_merge_sha" "$upstream_
 
 ## Findings
 See slots/map-merged.md F2.
+
+## Taken
+Operator 2026-10-01: "o1". Not fixed. Every failure is on the one-time legacy-to-snapshot crossover, and all known legacy consumers belong to the operator. #107 closes as not planned. Its manual workaround stays the documented crossover. The lasting test gap goes to learnings/LESSONS.md.

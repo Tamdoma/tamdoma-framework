@@ -77,3 +77,52 @@ Deferred because the current guide passes and this has no current behavior failu
 - Reviewed documentation targets exist. No AREA.md changed or was deleted, so no changed-area path listing is required. Raw business discovery rows remain unchanged. No peer review or learnings/LESSONS.md was read. No code was edited.
 
 Request: check.fix for F1 and F2.
+
+## Repair round 1 re-check
+
+Verdict: nits
+
+Repair base: `469f9368eaf710f7bf526754ba327aba738e0290`
+Reviewed repair head: `474e6a2353bd8f8dcd04ae8997be5274f6b24f68`
+
+Reviewed only the repair diff: resolver binding, two regression tests, and their surgical checksum updates. Read the updated implementation report and plan repair notes. No documentation or AREA.md changed in this repair.
+
+- F1 resolved. Binding now uses the effective handoff client after input resolution. The original probe using the real extension phase and real skill manifest returns `RESOLVED`, `client_slug: acme`, and `.spec/workspaces/website/deliverables/audit/journey-strategy/acme/distilled/`. The committed regression also checks rejection when explicit `clientSlug` contradicts the effective client.
+- F2 resolved. Binding now runs once after overlay application. The original probe using the real information-architecture contribution and real `arch-create-ia` manifest preserves the concrete Acme strategy path without requiring `client_slug` or leaving a placeholder. The committed regression catches the original premature throw.
+- F3 remains a deferred Nit with the same rationale and promotion evidence as above. No blocking defect introduced by the repair was found.
+
+Independently reran `bun test --isolate ./.claude/hooks/tests/strategy-output-relocation.test.ts`: 8 pass, 0 fail, 263 assertions. This includes the two regressions, the original 2x2 matrix, unresolved-token rejection, discovery references, and legacy-path scan. Independently reran both original real-registry/real-manifest probes as summarized above. Accepted report evidence at this repair head for full selftest (2003 pass), parity (17 pass), contracts (exit 0), and typecheck (exit 0). The worktree is clean and no code was edited during review.
+
+Request: merge with F3 deferred.
+
+## Merge verification
+
+Prior reviewed head: `474e6a2353bd8f8dcd04ae8997be5274f6b24f68`
+Old base: `e9b0104bd61490c3cbe5abf4145e93412c3bdc58`
+Rebase target and refreshed AKROGON_BASE: `1d690f22e6fbbeecd74e9703f8b0b41524370a5a`
+Reviewed rebased head: `50a0f06451ff1bd911997083dea288ed24b83bce`
+
+Rebased without conflicts. `git range-diff` reports all six commits equivalent:
+
+```text
+1: 774d66851 = 1: 3c575e389 U1: strategy path binding in handoff-resolver
+2: a29fb2594 = 2: c24e2eeea U2: relocate strategy outputs to workspace distilled template
+3: c6a951ece = 3: 67de2d3f6 U3: move strategy discovery to strategy_path lane
+4: a9cdbfcaa = 4: 6bb8ef2d4 Fix stale distill description to workspace distilled folder
+5: 469f9368e = 5: c3dfa6d56 U4: leaf tests for strategy output relocation
+6: 474e6a235 = 6: 50a0f0645 R1: repair review-B F1 and F2 strategy binding precedence
+```
+
+Every configured check ran at the rebased head:
+
+- `parity`: `bun run hooks:parity`, exit 0, 17 pass.
+- `contracts`: `bun run contracts:verify`, exit 0. Existing backlink frontmatter warnings remain unchanged.
+- `test`: `bun run hooks:parity && bun run contracts:verify`, exit 0.
+- `test_changed`: configured required-base assertion followed by parity and contracts, exit 0 with the refreshed base above.
+- `selftest`: initial run degraded into subprocess timeout failures and was terminated after more than 25 minutes. Operator requested diagnosis before pushing. The subsequent exact-command, exact-environment rerun passed: `bun run hooks:selftest`, exit 0, 2012 pass, 0 fail, 11893 assertions, 130 files, 90.46 seconds (90.48 seconds including wrapper). `/tmp/sor-original-runner.log` retains the successful output. An additional visible diagnostic run with a 60000-millisecond per-test timeout also passed in 90.74 seconds. Details and uncertainty are recorded in `implementation/selftest-hang.md`.
+
+No merge_checks or advisory commands are configured. `git diff --check origin/main..HEAD` passes, and the worktree is clean. The operator's subsequent merge prompt authorizes resuming the push after the diagnostic hold. A fresh fetch confirms the same remote target and unchanged code/integration, so the successful checks are reused.
+
+F3 was saved as an active lesson plus `learnings/history/2026-10-01-discovery-prose-assertions.md` in the registered checkout, left uncommitted for the operator. Gathered all four business-data-writes leaf briefs before completion. Broadcast is conditional on the phase command printing issue or epic completion.
+
+Push confirmed: `git push origin HEAD:main` exited 0 and advanced remote main fast-forward from `1d690f22e` to `50a0f0645`.

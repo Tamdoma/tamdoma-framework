@@ -1,5 +1,5 @@
 slug: emdash-content-fixes
-phase: implement
+phase: check.fix
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-01T08:17:53.403Z
+  A: 2026-10-01T10:08:16.545Z
 busy_notified: 
   {}
 attempts: 
@@ -16,7 +16,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8D
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-content-fixes--/2026-10-01T08-14-32-403Z_01a0f687-87d3-748d-bf65-4c47c5f9156c.jsonl
 prompted_at: 
-  A: 2026-10-01T08:17:53.403Z
+  A: 2026-10-01T10:08:16.545Z
 delivery_error: 
   {}
