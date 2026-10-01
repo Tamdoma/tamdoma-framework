@@ -210,7 +210,7 @@ const stubFetchFor = (fixture: SequenceFixture, calls: StubCalls, overrides: Fet
       const cols: Record<string, unknown> = overrides.manifestCols ?? { pages: {}, site: {} };
       return new Response(JSON.stringify({ success: true, data: { collections: cols } }), { status: 200 });
     }
-    if (urlStr === base + "/_emdash/api/setup" && method === "POST") {
+    if (urlStr === base + "/_emdash/api/setup/admin" && method === "POST") {
       const status: number = overrides.setupPostStatus ?? 400;
       const withCode: boolean = overrides.setupPostHasCode ?? true;
       const body: string = withCode ? JSON.stringify({ success: false, error: { code: "SETUP_COMPLETE" } }) : JSON.stringify({ success: false });

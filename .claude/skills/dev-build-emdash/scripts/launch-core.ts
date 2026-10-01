@@ -735,10 +735,10 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   }
   const closure = await deps.closeGate(client, record, recordPath);
   await sleepImpl(POST_CLOSE_WAIT_MS);
-  const setupPostRes = await fetchImpl(base + "/_emdash/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", redirect: "manual" });
+  const setupPostRes = await fetchImpl(base + "/_emdash/api/setup/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", redirect: "manual" });
   const setupPostText: string = await setupPostRes.text();
   if (setupPostRes.status !== 400 || !setupPostText.includes("SETUP_COMPLETE")) {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "post-close:setup-complete expected 400 SETUP_COMPLETE");
+    throw new CodedError("LAUNCH_GUARD_FAILED", "post-close:setup-complete expected 400 SETUP_COMPLETE, got " + String(setupPostRes.status) + " " + setupPostText.slice(0, 80));
   }
   const adminRes = await fetchImpl(base + "/_emdash/admin", { redirect: "manual" });
   await adminRes.body?.cancel().catch(() => undefined);
