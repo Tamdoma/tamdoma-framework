@@ -11,7 +11,10 @@
  * .emdash/media-plan.json image through POST /_emdash/api/media (verifying
  * contentHash equals sha1 of the source bytes) plus PUT alt, then
  * round-trips every entry in every seed collection with PUT {data,_rev}
- * plus X-EmDash-Request and POST publish {_rev}. Requires every
+ * plus X-EmDash-Request and POST publish {_rev}. PUT data comes from the
+ * regenerated .emdash/seed.json, not the live entry: dev-bypass reapplies
+ * the seed with onConflict skip, so pre-import src/data edits only reach
+ * the served page when fill writes seed data back. Requires every
  * seed/seed.json collection slug in GET /_emdash/api/manifest. Maps entries
  * by slug (site keeps id site:main) and writes src/emdash/entry-ids.json
  * plus page-entry-map.json at the project root (the live consumer path
@@ -328,6 +331,15 @@ async function main(): Promise<void> {
       walk(entry.data, []);
     }
   }
+  // Keyed collection/slug like recordsByEntry: applySeed gives slugged
+  // entries fresh IDs, so seed entry.id does not match the live item id.
+  const seedDataByKey = new Map<string, Record<string, unknown>>();
+  for (const [collectionSlug, entries] of Object.entries(content)) {
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      if (isRecord(entry.data)) seedDataByKey.set(collectionSlug + "/" + (entry.slug ?? ""), entry.data);
+    }
+  }
   await writeFile(fillSeedPath, JSON.stringify(fillSeed, null, 2) + "\n");
 
   const port = await freePort();
@@ -413,9 +425,13 @@ async function main(): Promise<void> {
         if (!isRecord(full) || !isRecord(full["data"]) || typeof envelopeData["_rev"] !== "string") {
           throw new CodedError("ENTRY_UPDATE_FAILED", "get " + collection.slug + "/" + item.id + " returned no data/_rev");
         }
-        const data = full["data"] as Record<string, unknown>;
+        const liveData = full["data"] as Record<string, unknown>;
         const rev = envelopeData["_rev"] as string;
         const key = collection.slug + "/" + (item.slug ?? "");
+        // Seed wins: rerun PUTs the regenerated seed entry so pre-import
+        // src/data edits replace stale live content. Live data only for
+        // entries the regenerated seed no longer contains.
+        const data = seedDataByKey.get(key) ?? liveData;
         const records = recordsByEntry.get(key) ?? [];
         for (const record of records) {
           const mediaId = mediaIdByUrl.get(record.url);

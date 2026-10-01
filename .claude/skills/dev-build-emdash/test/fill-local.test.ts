@@ -153,6 +153,52 @@ test("fill-local fills through a real local server", async () => {
   }
 }, 240000);
 
+test("fill-local rerun publishes edited seed content to the live page", async () => {
+  const projectDir = await setupProject();
+  const first = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(first.exitCode).toBe(0);
+
+  // Pre-import edit in the scratch copy only; the committed fixture stays
+  // untouched. dev-bypass skips existing entries, so the served page only
+  // shows the edit when fill PUTs the regenerated seed data.
+  const homePath = path.join(projectDir, "src", "data", "pages", "home.json");
+  const home = JSON.parse(readFileSync(homePath, "utf8")) as { sections: { hero: { heading: string } } };
+  const oldHeading = home.sections.hero.heading;
+  const newHeading = "Pre-import edited hero heading";
+  home.sections.hero.heading = newHeading;
+  await Bun.write(homePath, JSON.stringify(home, null, 2) + "\n");
+
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
+    "--redirect-map", path.join(projectDir, "inputs", "approved-redirect-map.json"),
+  ]);
+  expect(seed.exitCode).toBe(0);
+  const second = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(second.out).not.toContain("FAILED");
+  expect(second.exitCode).toBe(0);
+
+  const port = await freePort();
+  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  try {
+    await pollOrigin(server.origin);
+    const res = await fetch(server.origin + "/");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(newHeading);
+    expect(html).not.toContain(oldHeading);
+  } finally {
+    await server.stop();
+  }
+}, 600000);
+
 test("fill-local fails MANIFEST_COLLECTION_MISSING on a ghost collection", async () => {
   const projectDir = await setupProject();
   const setupPath = path.join(projectDir, "seed", "seed.json");
