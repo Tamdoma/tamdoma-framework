@@ -501,7 +501,7 @@ workspace: website
 mode: blueprint
 blueprint: local-business-website
 current_phase_index: 0
-phase: info-gathering
+phase: deployment-intake
 ---
 `);
     writeFile(path.join(TEMP_ROOT, '.claude', 'workspaces', 'website', 'manifest.yaml'), `name: website
@@ -516,7 +516,7 @@ workspace_scope: named
 artifact_root: website/
 planning_root: .spec/workspaces/website/
 phases:
-  - name: info-gathering
+  - name: deployment-intake
     skill: manual
     checkpoint: true
     actor: user
@@ -545,7 +545,7 @@ phases:
 
 test('Edit remains routed through the unchanged Write validation lane', () => {
   const source = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts'), 'utf8');
-  expect(source.includes("validateOrchestratorWork('Write', { file_path: filePath }, context.caller)"), 'Write/Edit guard coercion').toBe(true);
+  expect(source.includes("validateOrchestratorWork(operation, { file_path: filePath, content: content, target_exists: context.targetExists }, context.caller)"), 'Write/Edit guard carries operation, content and existence').toBe(true);
 });
 
 test('TTL is absolute, expiry prunes, and matching does not refresh it', () => {
