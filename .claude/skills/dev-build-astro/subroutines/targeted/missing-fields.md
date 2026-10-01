@@ -104,3 +104,5 @@ A repair unit whose `repair.kind` is `missing_fields`. `repair.items` names the 
 2. Add only the fields named in `repair.items`, written to the same standard as the surrounding data.
 3. Change nothing else: no rewrites of existing fields, no reflow, no manifest updates.
 4. Write the result to `output_path`.
+
+EmDash branch: when deploy.yaml has `worker.runtime: emdash` and L7's `import-receipt.json` exists at `.spec/workspaces/<ws>/deliverables/development/emdash/<project>/import-receipt.json`, stored values go through `scripts/run-content-fix-plan.ts` and `scripts/run-content-fix-apply.ts`, never `src/data` edits; code and generator fixes stay on the file path.

@@ -4,7 +4,7 @@ parent_skill: dev-build-emdash
 version: "1.0.0"
 description: |
   Focused src/data edit on a pre-import project by rerunning convert from changed files.
-  Halts with IMPORTED_USE_UPDATE_MODE after an import receipt exists.
+  After an import receipt exists, stored values use the content-fix-plan and content-fix-apply routes.
 inputs:
   required:
     - key: project_path
@@ -34,7 +34,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 - Use `project_path` as the project root.
 - Use `workspace` and `project` to resolve the evidence dir `/.spec/workspaces/<workspace>/deliverables/development/emdash/<project>/`.
-- If `import-receipt.json` exists in the evidence dir, halt with `IMPORTED_USE_UPDATE_MODE` and change nothing; post-import edits use the REST update path owned by a later leaf.
+- If `import-receipt.json` exists in the evidence dir, stored values go through `scripts/run-content-fix-plan.ts` and `scripts/run-content-fix-apply.ts`, never `src/data` edits; code and generator fixes stay on the file path.
 - Otherwise rerun `convert` from the changed `src/data` files before import: run the convert route scripts in order on the project with the edit applied, and halt on the first non-zero exit. Rerunning on already-converted output is supported: write-profile recognizes its own generated `src/middleware.ts` by marker comment, reads `dist-static/` in place of the moved `dist/`, and tolerates the rewritten layout. A `src/middleware.ts` without the marker is still a hand-written file and halts `MIDDLEWARE_EXISTS`. Rerun regenerates the EmDash profile files; only `src/data` edits survive.
 - Collect every modified project path as `affected_files`.
 
