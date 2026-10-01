@@ -793,3 +793,178 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   await deps.closeGate(client, record, recordPath);
   return { closed: true };
 }
+
+// ---------------------------------------------------------------------------
+// CLI (R1): --preflight | --launch | --recover-gate-close. Appended without
+// touching module logic above. The setup-claim driver loads through a
+// dynamic import, keeping the default-browser-policy gate green.
+// ---------------------------------------------------------------------------
+
+import { runBringUp as runBringUpReal, runPrep as runPrepReal } from "../../dev-cf-workers-deploy/scripts/deploy-core";
+import { closeGate as closeGateReal, openGate as openGateReal, proveGate as proveGateReal } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
+import { createCfRestClient as createCfRestClientReal } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import { runEmdashPreflight as runEmdashPreflightReal } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
+import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
+import { redact as redactCli } from "../../_shared/libraries/secret-env";
+import { runSiteImport as runSiteImportReal } from "./import";
+
+export type LaunchCliMode = "preflight" | "launch" | "recover";
+
+export interface LaunchCliArgs {
+  mode: LaunchCliMode;
+  project: string;
+  registry: string;
+  deployConfig: string;
+  evidenceDir: string;
+  conversionReceipt: string;
+  handoffs: string;
+}
+
+export interface LaunchCliDeps extends Partial<LaunchDeps> {
+  recoverClientFactory?: () => CfRestClient | Promise<CfRestClient>;
+}
+
+export function parseArgs(argv: string[]): LaunchCliArgs {
+  const args: LaunchCliArgs = { mode: "" as LaunchCliMode, project: "", registry: "", deployConfig: "", evidenceDir: "", conversionReceipt: "", handoffs: "" };
+  let modeCount = 0;
+  for (let i = 0; i < argv.length; i++) {
+    const flag: string = argv[i] as string;
+    const next: string | undefined = argv[i + 1] as string | undefined;
+    const take = (): string => {
+      if (next === undefined || next.startsWith("--")) throw new CodedError("USAGE", "missing value for " + flag);
+      i++;
+      return next;
+    };
+    const takeMode = (mode: LaunchCliMode): void => {
+      modeCount++;
+      args.mode = mode;
+    };
+    if (flag === "--preflight") takeMode("preflight");
+    else if (flag === "--launch") takeMode("launch");
+    else if (flag === "--recover-gate-close") takeMode("recover");
+    else if (flag === "--project") args.project = take();
+    else if (flag === "--registry") args.registry = take();
+    else if (flag === "--deploy-config") args.deployConfig = take();
+    else if (flag === "--evidence-dir") args.evidenceDir = take();
+    else if (flag === "--conversion-receipt") args.conversionReceipt = take();
+    else if (flag === "--handoffs") args.handoffs = take();
+    else if (flag.startsWith("--project=")) args.project = flag.slice("--project=".length);
+    else if (flag.startsWith("--registry=")) args.registry = flag.slice("--registry=".length);
+    else if (flag.startsWith("--deploy-config=")) args.deployConfig = flag.slice("--deploy-config=".length);
+    else if (flag.startsWith("--evidence-dir=")) args.evidenceDir = flag.slice("--evidence-dir=".length);
+    else if (flag.startsWith("--conversion-receipt=")) args.conversionReceipt = flag.slice("--conversion-receipt=".length);
+    else if (flag.startsWith("--handoffs=")) args.handoffs = flag.slice("--handoffs=".length);
+    else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
+  }
+  if (modeCount !== 1) throw new CodedError("USAGE", "required: exactly one of --preflight, --launch, --recover-gate-close");
+  if (args.mode === "preflight") {
+    if (args.conversionReceipt !== "" || args.handoffs !== "") throw new CodedError("USAGE", "--conversion-receipt and --handoffs need --launch");
+    if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "") {
+      throw new CodedError("USAGE", "required: --preflight --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir>");
+    }
+  } else if (args.mode === "launch") {
+    if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "" || args.conversionReceipt === "" || args.handoffs === "") {
+      throw new CodedError("USAGE", "required: --launch --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir> --conversion-receipt <path> --handoffs <dir>");
+    }
+  } else {
+    if (args.project !== "" || args.conversionReceipt !== "" || args.handoffs !== "") {
+      throw new CodedError("USAGE", "--recover-gate-close takes only --deploy-config, --evidence-dir, and optional --registry");
+    }
+    if (args.deployConfig === "" || args.evidenceDir === "") {
+      throw new CodedError("USAGE", "required: --recover-gate-close --deploy-config <path> --evidence-dir <dir>");
+    }
+  }
+  return args;
+}
+
+const REGISTRY_SIBLING_NAMES: string[] = ["deploy-registry.json", "deploy-registry.yaml", "deploy-registry.yml", "registry.json", "registry.yaml", "registry.yml"];
+
+const discoverSiblingRegistry = (deployConfigPath: string): string | null => {
+  const dir: string = path.dirname(path.resolve(deployConfigPath));
+  for (const name of REGISTRY_SIBLING_NAMES) {
+    const candidate: string = path.join(dir, name);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+};
+
+export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<void> {
+  const args: LaunchCliArgs = parseArgs(argv);
+  if (args.mode === "preflight") {
+    const result = await runLaunchPreflight({
+      projectRoot: path.resolve(args.project),
+      registryPath: path.resolve(args.registry),
+      deployConfigPath: path.resolve(args.deployConfig),
+      evidenceDir: path.resolve(args.evidenceDir),
+    });
+    console.log("preflight: ok path=" + result.evidencePath);
+    return;
+  }
+  if (args.mode === "launch") {
+    const { claimSetup } = await import("./setup-claim.playwright");
+    const real: LaunchDeps = {
+      runEmdashPreflight: runEmdashPreflightReal,
+      openGate: openGateReal,
+      proveGate: proveGateReal,
+      closeGate: closeGateReal,
+      runPrep: (handoffPath: string): Promise<unknown> => runPrepReal(handoffPath),
+      runBringUp: (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }): Promise<unknown> =>
+        runBringUpReal(handoffPath, bringDeps ?? {}),
+      runSiteImport: runSiteImportReal,
+      claimSetup,
+      createCfRestClient: createCfRestClientReal,
+    };
+    const effective: LaunchDeps = { ...real, ...deps };
+    const result = await runLaunch(
+      {
+        projectRoot: path.resolve(args.project),
+        registryPath: path.resolve(args.registry),
+        deployConfigPath: path.resolve(args.deployConfig),
+        evidenceDir: path.resolve(args.evidenceDir),
+        handoffDir: path.resolve(args.handoffs),
+        conversionReceiptPath: path.resolve(args.conversionReceipt),
+      },
+      effective,
+    );
+    console.log("launch: ok path=" + result.launchJsonPath);
+    return;
+  }
+  const deployConfigAbs: string = path.resolve(args.deployConfig);
+  const evidenceAbs: string = path.resolve(args.evidenceDir);
+  const recordPath: string = path.join(path.dirname(deployConfigAbs), "access-gate.json");
+  const registryOpt: string | null = args.registry === "" ? null : path.resolve(args.registry);
+  const result = await recoverGateClose(
+    { evidenceDir: evidenceAbs, recordPath },
+    {
+      closeGate: deps?.closeGate ?? closeGateReal,
+      createCfRestClient: deps?.recoverClientFactory ?? (async (): Promise<CfRestClient> => {
+        const registryPath: string | null = registryOpt ?? discoverSiblingRegistry(deployConfigAbs);
+        if (registryPath === null) {
+          throw new CodedError("USAGE", "recover needs --registry <path> (no deploy-registry beside the deploy config)");
+        }
+        const registry = validateRegistry(parseYamlFile(await readFile(registryPath, "utf8"), registryPath));
+        const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigAbs, "utf8"), deployConfigAbs));
+        return createCfRestClientReal(resolveAccount(registry, config), false);
+      }),
+    },
+  );
+  console.log("closed=" + String(result.closed));
+}
+
+if (import.meta.main) {
+  try {
+    await cliMain(process.argv.slice(2));
+  } catch (error: unknown) {
+    if (error instanceof CodedError) {
+      console.error(error.message);
+      process.exit(error.code === "USAGE" ? 2 : 1);
+    }
+    if (error instanceof DeployHalt) {
+      console.error(redactCli(error.message));
+      process.exit(1);
+    }
+    console.error("LAUNCH_FAILED: " + (error instanceof Error ? error.message : String(error)));
+    process.exit(1);
+  }
+}
+

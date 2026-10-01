@@ -41,7 +41,7 @@ Resolve the evidence dir once:
 Run the gated launch from `scripts/launch-core.ts`:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --launch --project <project_path> --registry <registry_path> --deploy-config <deploy_config_path> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --launch --project <project_path> --registry <registry_path> --deploy-config <deploy_config_path> --evidence-dir <evidence_dir> --conversion-receipt <conversion_receipt_path> --handoffs <handoffs_dir>
 ```
 
 Halt on non-zero with its code and detail. The run writes `launch.json` in the evidence dir before each next step. Never print env values, tokens, or header values; names only in errors.

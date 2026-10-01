@@ -38,7 +38,7 @@ bun .claude/skills/dev-build-emdash/scripts/run-acceptance.ts --site-url <site_u
 Then run the label check:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/acceptance-labels.playwright.ts --site-url <site_url> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/acceptance-labels.playwright.ts --site-url <site_url> --evidence-dir <evidence_dir> --client-env <path>
 ```
 
 Halt on the first non-zero exit with its code and detail. The run writes `acceptance.json` in the evidence dir. Never print env values, tokens, or header values; names only in errors.

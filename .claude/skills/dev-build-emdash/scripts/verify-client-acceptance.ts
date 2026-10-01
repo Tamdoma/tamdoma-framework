@@ -246,3 +246,145 @@ export async function verifyClientAcceptance(input: VerifyClientAcceptanceInput)
 
   return { ok: findings.length === 0, findings: findings };
 }
+
+// ---------------------------------------------------------------------------
+// CLI (R1): send the client invite, then verify acceptance when --user-id
+// is given (with --expected-text and --page-url). Appended without touching
+// module logic above. Token comes from EMDASH_TOKEN with --client-env as
+// the file fallback; never prints the token or invite URL.
+// ---------------------------------------------------------------------------
+
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export interface ClientAcceptanceCliArgs {
+  siteUrl: string;
+  email: string;
+  evidenceDir: string;
+  userId: string | null;
+  expectedText: string | null;
+  pageUrl: string | null;
+  clientEnv: string | null;
+}
+
+export function parseArgs(argv: string[]): ClientAcceptanceCliArgs {
+  const args: ClientAcceptanceCliArgs = { siteUrl: "", email: "", evidenceDir: "", userId: null, expectedText: null, pageUrl: null, clientEnv: null };
+  for (let i = 0; i < argv.length; i++) {
+    const flag: string = argv[i] as string;
+    const next: string | undefined = argv[i + 1] as string | undefined;
+    const take = (): string => {
+      if (next === undefined || next.startsWith("--")) throw new CodedError("USAGE", "missing value for " + flag);
+      i++;
+      return next;
+    };
+    if (flag === "--site-url") args.siteUrl = take();
+    else if (flag === "--email") args.email = take();
+    else if (flag === "--evidence-dir") args.evidenceDir = take();
+    else if (flag === "--user-id") args.userId = take();
+    else if (flag === "--expected-text") args.expectedText = take();
+    else if (flag === "--page-url") args.pageUrl = take();
+    else if (flag === "--client-env") args.clientEnv = take();
+    else if (flag.startsWith("--site-url=")) args.siteUrl = flag.slice("--site-url=".length);
+    else if (flag.startsWith("--email=")) args.email = flag.slice("--email=".length);
+    else if (flag.startsWith("--evidence-dir=")) args.evidenceDir = flag.slice("--evidence-dir=".length);
+    else if (flag.startsWith("--user-id=")) args.userId = flag.slice("--user-id=".length);
+    else if (flag.startsWith("--expected-text=")) args.expectedText = flag.slice("--expected-text=".length);
+    else if (flag.startsWith("--page-url=")) args.pageUrl = flag.slice("--page-url=".length);
+    else if (flag.startsWith("--client-env=")) args.clientEnv = flag.slice("--client-env=".length);
+    else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
+  }
+  if (args.siteUrl === "" || args.email === "" || args.evidenceDir === "") {
+    throw new CodedError("USAGE", "required: --site-url <url> --email <address> --evidence-dir <dir>");
+  }
+  if (args.userId !== null && (args.expectedText === null || args.expectedText === "" || args.pageUrl === null || args.pageUrl === "")) {
+    throw new CodedError("USAGE", "--user-id needs --expected-text <text> and --page-url <url>");
+  }
+  return args;
+}
+
+const readCliEnvValue = (envPath: string, key: string): string | null => {
+  const abs: string = path.resolve(envPath);
+  if (!existsSync(abs)) return null;
+  const content: string = readFileSync(abs, "utf8");
+  for (const line of content.split("\n")) {
+    const trimmed: string = line.trim();
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    let rest: string = trimmed;
+    if (rest.startsWith("export ")) rest = rest.slice("export ".length).trimStart();
+    const eq: number = rest.indexOf("=");
+    if (eq <= 0) continue;
+    if (rest.slice(0, eq).trim() !== key) continue;
+    let value: string = rest.slice(eq + 1).trim();
+    if (value.length >= 2 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))) {
+      value = value.slice(1, -1);
+    }
+    return value;
+  }
+  return null;
+};
+
+export async function cliMain(argv: string[]): Promise<void> {
+  const args: ClientAcceptanceCliArgs = parseArgs(argv);
+  let tokenSetHere = false;
+  if ((process.env["EMDASH_TOKEN"] ?? "") === "" && args.clientEnv !== null) {
+    const fromFile: string | null = readCliEnvValue(args.clientEnv, "EMDASH_TOKEN");
+    if (fromFile !== null && fromFile !== "") {
+      process.env["EMDASH_TOKEN"] = fromFile;
+      tokenSetHere = true;
+    }
+  }
+  try {
+    if ((process.env["EMDASH_TOKEN"] ?? "") === "") {
+      throw new CodedError("USAGE", "EMDASH_TOKEN is required in env or --client-env <path>");
+    }
+    const invite: SendClientInviteResult = await sendClientInvite(args.email, args.siteUrl);
+    let verification: VerifyClientAcceptanceResult | null = null;
+    if (args.userId !== null) {
+      verification = await verifyClientAcceptance({
+        siteUrl: args.siteUrl,
+        userId: args.userId,
+        expectedText: args.expectedText as string,
+        pageUrl: args.pageUrl as string,
+      });
+    }
+    const dir: string = path.resolve(args.evidenceDir);
+    await mkdir(dir, { recursive: true });
+    const outPath: string = path.join(dir, "client-acceptance.json");
+    await writeFile(
+      outPath,
+      JSON.stringify(
+        {
+          at: new Date().toISOString(),
+          siteUrl: args.siteUrl,
+          email: args.email,
+          invite: { userId: invite.userId, hasInviteUrl: invite.inviteUrl !== null },
+          verification,
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+    if (verification !== null && !verification.ok) {
+      const first = verification.findings[0] as ClientAcceptanceFinding;
+      throw new CodedError(first.code, first.detail);
+    }
+    console.log("client-acceptance: ok user=" + invite.userId + " verified=" + (verification === null ? "skipped" : String(verification.ok)));
+  } finally {
+    if (tokenSetHere) delete process.env["EMDASH_TOKEN"];
+  }
+}
+
+if (import.meta.main) {
+  try {
+    await cliMain(process.argv.slice(2));
+  } catch (error: unknown) {
+    if (error instanceof CodedError) {
+      console.error(error.message);
+      process.exit(error.code === "USAGE" ? 2 : 1);
+    }
+    console.error("CLIENT_INVITE_FAILED: " + (error instanceof Error ? error.message : String(error)));
+    process.exit(1);
+  }
+}
+

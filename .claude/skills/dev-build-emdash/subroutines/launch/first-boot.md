@@ -35,7 +35,7 @@ Resolve the evidence dir once:
 Run:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/verify-first-boot.ts --site-url <site_url> --project <project_path> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/verify-first-boot.ts --site-url <site_url> --project <project_path> --evidence-dir <evidence_dir> --client-env <path>
 ```
 
 Halt on non-zero with its code and detail. The run writes `first-boot.json` in the evidence dir. Never print env values, tokens, or header values; names only in errors.

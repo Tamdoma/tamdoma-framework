@@ -396,3 +396,123 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
 
   return { ok: findings.length === 0, findings };
 }
+
+// ---------------------------------------------------------------------------
+// CLI (R1): verify the domain after go-live. Appended without touching
+// module logic above. Token comes from --token-env (default EMDASH_TOKEN)
+// with --client-env as the file fallback; names only in errors.
+// ---------------------------------------------------------------------------
+
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export interface GoLiveCliArgs {
+  domain: string;
+  evidenceDir: string;
+  deployConfig: string;
+  goLiveEvidence: string;
+  adminUserId: string;
+  tokenEnv: string | null;
+  clientEnv: string | null;
+}
+
+export interface GoLiveCliDeps {
+  fetchImpl?: typeof fetch;
+  spawnImpl?: SpawnImpl;
+}
+
+export function parseArgs(argv: string[]): GoLiveCliArgs {
+  const args: GoLiveCliArgs = { domain: "", evidenceDir: "", deployConfig: "", goLiveEvidence: "", adminUserId: "", tokenEnv: null, clientEnv: null };
+  for (let i = 0; i < argv.length; i++) {
+    const flag: string = argv[i] as string;
+    const next: string | undefined = argv[i + 1] as string | undefined;
+    const take = (): string => {
+      if (next === undefined || next.startsWith("--")) throw new CodedError("USAGE", "missing value for " + flag);
+      i++;
+      return next;
+    };
+    if (flag === "--domain") args.domain = take();
+    else if (flag === "--evidence-dir") args.evidenceDir = take();
+    else if (flag === "--deploy-config") args.deployConfig = take();
+    else if (flag === "--go-live-evidence") args.goLiveEvidence = take();
+    else if (flag === "--admin-user-id") args.adminUserId = take();
+    else if (flag === "--token-env") args.tokenEnv = take();
+    else if (flag === "--client-env") args.clientEnv = take();
+    else if (flag.startsWith("--domain=")) args.domain = flag.slice("--domain=".length);
+    else if (flag.startsWith("--evidence-dir=")) args.evidenceDir = flag.slice("--evidence-dir=".length);
+    else if (flag.startsWith("--deploy-config=")) args.deployConfig = flag.slice("--deploy-config=".length);
+    else if (flag.startsWith("--go-live-evidence=")) args.goLiveEvidence = flag.slice("--go-live-evidence=".length);
+    else if (flag.startsWith("--admin-user-id=")) args.adminUserId = flag.slice("--admin-user-id=".length);
+    else if (flag.startsWith("--token-env=")) args.tokenEnv = flag.slice("--token-env=".length);
+    else if (flag.startsWith("--client-env=")) args.clientEnv = flag.slice("--client-env=".length);
+    else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
+  }
+  if (args.domain === "" || args.evidenceDir === "" || args.deployConfig === "" || args.goLiveEvidence === "" || args.adminUserId === "") {
+    throw new CodedError("USAGE", "required: --domain <host> --evidence-dir <dir> --deploy-config <path> --go-live-evidence <path> --admin-user-id <id>");
+  }
+  return args;
+}
+
+const readCliEnvValue = (envPath: string, key: string): string | null => {
+  const abs: string = path.resolve(envPath);
+  if (!existsSync(abs)) return null;
+  const content: string = readFileSync(abs, "utf8");
+  for (const line of content.split("\n")) {
+    const trimmed: string = line.trim();
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    let rest: string = trimmed;
+    if (rest.startsWith("export ")) rest = rest.slice("export ".length).trimStart();
+    const eq: number = rest.indexOf("=");
+    if (eq <= 0) continue;
+    if (rest.slice(0, eq).trim() !== key) continue;
+    let value: string = rest.slice(eq + 1).trim();
+    if (value.length >= 2 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))) {
+      value = value.slice(1, -1);
+    }
+    return value;
+  }
+  return null;
+};
+
+export async function cliMain(argv: string[], deps?: GoLiveCliDeps): Promise<void> {
+  const args: GoLiveCliArgs = parseArgs(argv);
+  const tokenName: string = args.tokenEnv ?? "EMDASH_TOKEN";
+  let token: string = process.env[tokenName] ?? "";
+  if (token === "" && args.clientEnv !== null) token = readCliEnvValue(args.clientEnv, tokenName) ?? "";
+  if (token === "") {
+    throw new CodedError("USAGE", "token missing: set " + tokenName + " or pass --client-env <path> carrying it");
+  }
+  const result: VerifyGoLiveResult = await verifyGoLive({
+    domain: args.domain,
+    goLiveEvidencePath: path.resolve(args.goLiveEvidence),
+    deployConfigPath: path.resolve(args.deployConfig),
+    adminUserId: args.adminUserId,
+    token,
+    ...(deps?.fetchImpl === undefined ? {} : { fetchImpl: deps.fetchImpl }),
+    ...(deps?.spawnImpl === undefined ? {} : { spawnImpl: deps.spawnImpl }),
+  });
+  const dir: string = path.resolve(args.evidenceDir);
+  await mkdir(dir, { recursive: true });
+  const outPath: string = path.join(dir, "go-live-checks.json");
+  await writeFile(outPath, JSON.stringify({ at: new Date().toISOString(), domain: args.domain, ok: result.ok, findings: result.findings }, null, 2) + "\n");
+  if (!result.ok) {
+    const first = result.findings[0] as GoLiveFinding;
+    throw new CodedError(first.code, first.detail);
+  }
+  console.log("go-live: ok findings=0");
+}
+
+if (import.meta.main) {
+  try {
+    await cliMain(process.argv.slice(2));
+  } catch (error: unknown) {
+    if (error instanceof CodedError) {
+      console.error(error.message);
+      process.exit(error.code === "USAGE" ? 2 : 1);
+    }
+    console.error("GO_LIVE_FETCH_FAILED: " + (error instanceof Error ? error.message : String(error)));
+    process.exit(1);
+  }
+}
+
