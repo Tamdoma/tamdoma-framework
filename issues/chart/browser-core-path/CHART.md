@@ -1,7 +1,7 @@
 # Chart: browser-core-path
 
 ## Destination
-The browser tool lives in its own open-source repo under a new name, linked from one checkout into Pi, Claude and Codex skills folders. The framework calls it from there, the hook allows that path and names the command, and `.claude/browser-core` leaves the framework and its consumers.
+The browser tool lives in its own open-source repo under Tamdoma (MIT, fresh history, name open), linked from one checkout into Pi, Claude and Codex skills folders. The framework calls it from there, the hook allows that path and names the command, and `.claude/browser-core` leaves the framework and its consumers.
 
 ## Forks taken
 - [adapter source](forks/adapter-source.md): standalone repo, renamed, linked into every agent; reverses L1

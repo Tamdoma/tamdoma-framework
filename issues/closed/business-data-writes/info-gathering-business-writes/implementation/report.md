@@ -83,6 +83,52 @@ U1 `454a632d5`, U2 `194358e3e`, U3 `8244fcfbb`; A commits `2cac1eedf`,
 - Plan read-first listed deployment-intake 26 as 27 (seo-audit-offer 44 as 45);
   tests assert resolved names, indices follow the live tree.
 
+## Repair round 3 (check.fix, review-B F8; A self-repair, final round)
+
+- Before commit: `ed03ea30b`. After commit: `f5579bc7c` (single commit incl.
+  checksums; no worker on the final allowed round).
+- R8: `ln` without `-s`/`--symbolic-link` denies business-related sources
+  every phase (normal/-t/single-operand forms); `ln -s` sources stay reads;
+  business dests unchanged. Updated the two F7 test assertions that encoded
+  the buggy hard-link-out allows, plus new -t/single-operand coverage.
+- A re-verified through the registered Bash entry: hard-link-out denies in
+  info-gathering and information-architecture (plain and `-t` forms);
+  `ln -s`-out and the F7 install export still allow.
+- Re-proof: classifier suite 30 pass, selftest 2054 pass / 0 fail (wall
+  1m31s), parity 17 pass, contracts ok, typecheck clean.
+- Nits got no work per check.fix rules.
+
+## Repair round 2 (check.fix, review-B F7)
+
+- Before commit: `85a9898dd`. After commit: `ed03ea30b` (FIX2 `d1712bca7` +
+  checksums `ed03ea30b`).
+- R7: install/ln gate only mutation destinations (last operand, -t expansion,
+  directory expansion, install -d operands, ln single-operand cwd/basename);
+  sources are reads. Verified `install -d -t` is a shell error, so ignoring
+  -t in -d mode is safe.
+- A re-verified B's exact F7 command through the registered Bash entry: allows
+  in info-gathering and information-architecture; install/ln INTO business
+  still deny; ln-out allows.
+- Re-proof: classifier suite 30 pass, process suite 7 pass, selftest 2054 pass
+  / 0 fail (wall 1m35s), parity 17 pass, contracts ok, typecheck clean.
+- Nits got no work per check.fix rules.
+
+## Repair round 1 (check.fix, review-B F1-F6)
+
+- Before commit: `e9aac949f`. After commit: `85a9898dd` (FIX1 `464109de4` +
+  checksums `85a9898dd`).
+- R1 cwd threading via `effectiveCwdChain`; R2 ancestor-or-self rule for
+  rm/mv-source/shred; R3 cp link-mode denial + real-`cp` inode test; R4
+  quote-decoded option parsing + ordinary-file cp sources; R5 external source
+  symlink rejection for business copies; R6 mutator branch
+  (truncate/touch/ln/install/shred/dd-of/sed-i/perl-i).
+- A re-verified all six B traces through the registered Bash entry: all deny
+  with `user-phase-write`; `cat` from a business cwd and plain `cp` in
+  info-gathering still allow.
+- Re-proof: C1 22+2 pass, C2/C3 27 pass (581 expects), C4 7 pass, selftest 2051
+  pass / 0 fail (wall 1m28s), parity 17 pass, contracts ok, typecheck clean.
+- Nits (A-N1..N3, report limitations) got no work per check.fix rules.
+
 ## Unverified criteria
 
 None. C1-C5 each link to a green suite above.

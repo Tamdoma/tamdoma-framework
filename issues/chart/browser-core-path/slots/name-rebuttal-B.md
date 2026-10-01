@@ -1,0 +1,1 @@
+- `issues/chart/browser-core-path/slots/name-merged.md:9`: Dromikon has 8 letters and Akrogon has 7, so they are not the same length. Evidence: `python3 -c 'print(len("dromikon"), len("akrogon"))'` returned `8 7` (exit 0).

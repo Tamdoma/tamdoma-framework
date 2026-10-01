@@ -81,3 +81,14 @@ None in leaf scope. Every criterion C1-C8 links to a passing test above.
 - U3 (e3ba5524): lock test, 2 pass, hand-encoded CBOR passkey over REST.
 - U4 (a409db70): spine stage 3 + test extension; found same-entry rev conflict, fixed with sequential plan-apply.
 - U5 (a2d81549): 13 doc/package paths, scans green. A added 2 SKILL.md catalog rows + un-staled 1 row (12bb20240).
+
+## Repair round 1 (check.fix, reviews A + B at f0d5023ad)
+
+Before: `f0d5023ad6cfd22ebf9fb978dc67c34f1c929275`. After: `3adf9045812e893cb6d695a2cc2308b9fd8eba17` (R1 + R2b, lane clean).
+
+- R1 (c5bbeadea, brief-R1): receipt soundness. `servedPageCheck` gains `ok`; apply CLI writes the receipt then exits `FIX_APPLY_FAILED` naming the item when any proof failed; verifier rejects applied items with `ok !== true` (`RECEIPT_PROOF_FAILED`); receipt identity is `dataPath|field|fieldPath` end to end (CLI rows, verifier keys, self-test); spine literal + assertions move with the shape. Fail-first: stub-origin CLI test (exit non-zero, `ok:false`, verifier rejects) and real two-section same-field plan (distinct fieldPaths, second item `conflict`, receipt verifies). Fixes A-F1/B-F1 and B-F3.
+- R2: mismatch, no edits. Brief assumed hero at nested `data[sectionId]`; live probe showed hero fields as top-level data keys. Brief corrected (R2b, plan IN8).
+- R2b (3928ec05, brief-R2b): hero top-level ownership for `sectionId === "hero"` with scalar-only guard (`fieldPath` `hero.<field>`, no `blockKey`, same PUT/publish/compare flow), strict non-home canonical audit. Real-fixture proof: hero heading edit through plan/apply/publish with served-page proof; `/about` canonical set to home URL listed with `canonical_differs`. Full C1 file 16 pass (14 prior + 2 new, red run first: 0 pass 2 fail). Fixes B-F2 and B-F4.
+- A verification at repair HEAD: `test:emdash-content-fixes` 24 pass 348 expects 140s + self-test ok; `bun run spine:emdash` ok stages=3 65s; `spine.test.ts` 2 pass 93 expects 76s; parity 17 pass + contracts ok. No doc/index updates needed (no field-level receipt docs exist to go stale; quickref `RECEIPT_*`/`FIX_APPLY_FAILED` already cover the new codes).
+- Nits A-N1/N2/N3: no separate work per protocol; none disappeared incidentally (repair touched scripts/tests only).
+- Known limitation added: `proveServedPage` matches raw strings, so values containing HTML-escaped characters (e.g. `&` served as `&amp;`) fail proof. Post-repair this fails loud (exit non-zero + receipt rejected) instead of silently passing; entity-aware matching was out of the findings' scope and is not implemented.

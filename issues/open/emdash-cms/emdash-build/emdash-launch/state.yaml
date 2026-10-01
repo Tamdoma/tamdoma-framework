@@ -1,7 +1,35 @@
 slug: emdash-launch
-phase: plan.synthesis
-created: '2026-09-30'
+phase: implement
+created: 2026-09-30
 repo: framework
-debate: 'no'
-blocked-by: [emdash-deploy-profile, emdash-access-gate, emdash-conversion, emdash-content-fixes]
-sources: []
+debate: "no"
+blocked-by: 
+  - emdash-deploy-profile
+  - emdash-access-gate
+  - emdash-conversion
+  - emdash-content-fixes
+sources: 
+  []
+busy_since: 
+  A: 2026-10-01T10:44:35.215Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8F
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch
+pane: 
+  A: wA:pGB
+  B: wA:pGC
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-launch--/2026-10-01T10-40-07-084Z_01a0f70c-cfac-7437-a9a0-f4ec47260613.jsonl
+prompted_at: 
+  A: 2026-10-01T10:44:35.216Z
+delivery_error: 
+  {}

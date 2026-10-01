@@ -96,3 +96,51 @@ Spine's passing worker evidence was inspected in the report and changed test. I 
 ## Nits and disposition
 
 No additional nits. The four reproduced defects require repair. Request `check.fix` with verdict `fix`.
+
+## Repair recheck, round 1 (2026-10-01)
+
+Verdict: **ready**
+
+Repair base: `f0d5023ad6cfd22ebf9fb978dc67c34f1c929275`
+Reviewed repair head: `3adf9045812e893cb6d695a2cc2308b9fd8eba17`
+Scope: the seven-file repair diff only, plus updated plan notes IN7-IN10 and the repair report. No new blocking defect was found in the repair.
+
+- F1 resolved. The CLI persists the actual `servedPageCheck.ok` and exits non-zero with `FIX_APPLY_FAILED` when a proof fails. The shared verifier rejects that receipt with `RECEIPT_PROOF_FAILED`. The new subprocess regression waited through the real 30-second polling timeout against a disclosed stub origin, asserted the failed receipt, and verified rejection. The CLI, verifier, and spine receipt producer all use the updated shape.
+- F2 resolved for the reported hero-heading scenario. Planning resolves L7's top-level scalar hero fields as EmDash-owned and applying writes the top-level field with the recorded revision. The real-fixture test passed planning, PUT, publish, compare read-back, and served-page proof. It also checked camelCase field translation and refusal of missing/non-scalar paths. The L7 fixture and map remain unchanged.
+- F3 resolved. EmDash receipts retain `fieldPath` for applied, apply-time returned, and plan-time returned items. The shared verifier includes that field in item identity. The real two-section CLI regression passed with distinct intro/story heading identities, the expected second-item conflict, and a valid receipt accounting for both items.
+- F4 resolved. Home-URL equivalence is limited to the `/` record. The real-fixture test saved `/about`'s canonical as the home URL, read it back, and confirmed a `canonical_differs` audit row.
+
+Verification at the reviewed repair head:
+
+- V6: `bun run test:emdash-content-fixes` passed. 24 tests, 0 failures, 348 assertions, 141.41 seconds. The receipt self-test also passed.
+- V7: `bun run hooks:parity` passed, 17 tests. `bun run contracts:verify` passed with the existing backlink-skill warnings. `git diff --check f0d5023ad HEAD` passed. Worktree remained clean and HEAD remained unchanged.
+- V8: Traced both receipt producers and the shared consumer for the new `ok` and `fieldPath` fields. The repair introduces no changed documentation or AREA files. Existing route documentation describes CLI failure and shared verification without duplicating receipt fields, so it has no newly stale field-level claim.
+- V9: The updated implementation report records passing `spine:emdash` and both spine tests at this exact repair head. Their changed producer/assertion lines were inspected. Those runs were not repeated here. The earlier full-framework verification limitation remains as recorded in the initial review.
+
+The disclosed raw-HTML string matching limitation remains. Escaped content now fails loudly and its receipt is rejected, which closes F1. Entity-aware matching is outside this repair diff.
+
+No new nits. Request `merge` with B verdict `ready`.
+
+## Merge verification (2026-10-01)
+
+Prior reviewed head: `3adf9045812e893cb6d695a2cc2308b9fd8eba17`
+Prior base: `27827b928e2781cbdd8afd4a8c354464123a72a9`
+Fetched rebase target: `origin/main` at `eaa4773c8f1a6eb83f967a802cd13ec3e30b3da7`
+Rebased head: `e756948db7c46ca57e353214c46ecd2ec0225ef2`
+Refreshed `AKROGON_BASE`: `eaa4773c8f1a6eb83f967a802cd13ec3e30b3da7`
+
+Rebase completed without conflicts. `git range-diff 27827b928..3adf90458 eaa4773c8..e756948db` marked all nine leaf commits unchanged (`=`). The new base contains unrelated business-data relocations and issue artifacts. No scoped outstanding code changes required committing.
+
+Every configured `checks` command passed in the rebased worktree:
+
+| Check | Command | Result |
+|---|---|---|
+| parity | `bun run hooks:parity` | Exit 0, 17 pass |
+| contracts | `bun run contracts:verify` | Exit 0, existing backlink-skill warnings only |
+| test | `bun run hooks:parity && bun run contracts:verify` | Exit 0, parity 17 pass, contracts ok |
+| test_changed | `: "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify` | Exit 0 with refreshed base supplied, parity 17 pass, contracts ok |
+| selftest | `bun run hooks:selftest` | Exit 0, 2012 pass, 0 fail, 11893 assertions across 130 files, 93.79 seconds |
+
+`merge_checks` and `advisory` are empty. Completion-owner briefs were gathered before the phase command. B has no remaining reusable nit to promote into a lesson.
+
+Push succeeded with exit 0: `git push origin HEAD:main` advanced `main` from `eaa4773c8` to `e756948db`. Local `origin/main` equals the pushed head and the ancestry check passed. The code worktree is clean. Proceeding to `akrogon phase emdash-content-fixes merged --slot B`.
