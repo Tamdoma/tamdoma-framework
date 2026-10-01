@@ -92,7 +92,7 @@ const setupFixture = async (): Promise<SequenceFixture> => {
   pkgJson.dependencies["emdash"] = "1.0.1";
   pkgJson.dependencies["@emdash-cms/cloudflare"] = "1.0.1";
   await writeFile(pkgPath, JSON.stringify(pkgJson, null, 2) + String.fromCharCode(10));
-  const seedDir: string = path.join(projectRoot, ".emdash");
+  const seedDir: string = path.join(projectRoot, "seed");
   await mkdir(seedDir, { recursive: true });
   const seedJson = { collections: SEED_SLUGS.map((slug) => ({ slug })) };
   await writeFile(path.join(seedDir, "seed.json"), JSON.stringify(seedJson, null, 2) + String.fromCharCode(10));

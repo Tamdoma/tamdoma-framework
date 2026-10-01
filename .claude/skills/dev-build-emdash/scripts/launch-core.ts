@@ -692,7 +692,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   if (usersRes.status !== 200 || role50Count !== 1) {
     throw new CodedError("LAUNCH_GUARD_FAILED", "import:users expected exactly one role-50 user");
   }
-  const seedPath: string = path.join(projectRoot, ".emdash", "seed.json");
+  const seedPath: string = path.join(projectRoot, "seed", "seed.json");
   let seedSlugs: string[] = [];
   try {
     const seedRaw: string = await readFile(seedPath, "utf8");
