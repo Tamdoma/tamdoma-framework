@@ -110,6 +110,8 @@ const gateClient = (
   connectRepository: unexpectedCall("connectRepository"),
   listBuildTokens: unexpectedCall("listBuildTokens"),
   listWorkerScripts: unexpectedCall("listWorkerScripts"),
+  listDeployments: unexpectedCall("listDeployments"),
+  listWorkerDomains: unexpectedCall("listWorkerDomains"),
   createBuildTrigger: unexpectedCall("createBuildTrigger"),
   setTriggerBuildVariables: unexpectedCall("setTriggerBuildVariables"),
   setTriggerBuildEnvironment: unexpectedCall("setTriggerBuildEnvironment"),

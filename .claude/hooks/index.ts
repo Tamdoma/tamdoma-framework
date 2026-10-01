@@ -61,7 +61,7 @@ function runProfiledCheck(hookId: string, run: (filePath: string, content: strin
   if (!isEnabled(hookId)) return true;
   const result = run(filePath, content) as { allowed: boolean; message?: string; fatal?: true; warnings?: string[] };
   results.push({ hook: hookId, ...result });
-  if (result.warnings) result.warnings.forEach((w: string) => console.warn(w));
+  if (result.warnings) for (const w of result.warnings) console.warn(w);
   if (!result.allowed) {
     if (result.fatal || shouldBlock(hookId)) return false;
     console.warn('[tamdoma][WARN][' + hookId + '] ' + result.message + ' (profile: ' + getProfile().name + ')');

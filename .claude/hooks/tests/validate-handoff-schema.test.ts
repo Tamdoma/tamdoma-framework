@@ -4846,18 +4846,22 @@ test('destructive sites leave live-root decoys byte-identical', () => {
     for (const f of plantedFiles) {
       fs.rmSync(f, { force: true });
     }
-    for (const dir of [...createdDirs].reverse()) {
-      try {
-        fs.rmdirSync(dir);
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code;
-        if (code !== 'ENOENT' && code !== 'ENOTEMPTY') {
-          throw error;
-        }
+    removeEmptyDirs([...createdDirs].reverse());
+  }
+});
+
+function removeEmptyDirs(dirs: string[]): void {
+  for (const dir of dirs) {
+    try {
+      fs.rmdirSync(dir);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTEMPTY') {
+        throw error;
       }
     }
   }
-});
+}
 
 test('placeholder values are rejected before type-specific validation', () => {
   const firstInput = routeRequiredInputs[0];

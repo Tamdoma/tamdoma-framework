@@ -244,9 +244,11 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
       const isHero = stem === 'hero' || stem.endsWith('-hero');
       const entrySlug = stem.replace(/-(hero|gallery)$/, '');
       const url = `${urlPrefix}/images/${rel}`;
-      const entry = (pages[`pages/${entrySlug}`] ??= {});
+      const key = `pages/${entrySlug}`;
+      const entry = pages[key] ?? {};
+      pages[key] = entry;
       if (isHero) entry.hero = url;
-      else (entry.gallery ??= []).push(url);
+      else entry.gallery = [...(entry.gallery ?? []), url];
     }
     const mediaManifest = { $schema: 'media-manifest-v1', services: {}, locations: {}, shared: {}, pages };
     plant(ctxDir, 'media-manifest.json', JSON.stringify(mediaManifest));

@@ -617,7 +617,9 @@ function validateDossierGeography(raw: unknown, clientName: string): void {
   if (!isRecord(raw) || typeof raw.target_city !== "string" || !Array.isArray(raw.providers)) {
     providersInvalid(`${cause} shape`);
   }
-  raw.providers.forEach((provider, index) => validateDossierProvider(provider, `geography ${raw.target_city} providers[${index}]`));
+  raw.providers.forEach((provider, index) => {
+    validateDossierProvider(provider, `geography ${raw.target_city} providers[${index}]`);
+  });
   validateDossierRanking(raw.ranking, `geography ${raw.target_city} ranking`);
   const geography = raw as unknown as DossierGeography;
   const names = geography.providers.map((provider) => provider.name);
@@ -676,7 +678,7 @@ export function loadProvidersDossier(providersPath: string): ProvidersDossier {
     providersInvalid("inactive dossier carries geographies");
   }
   if (raw.active === true) {
-    raw.geographies.forEach((geography) => validateDossierGeography(geography, (raw.client as { name: string }).name));
+    for (const geography of raw.geographies) validateDossierGeography(geography, (raw.client as { name: string }).name);
   }
   return raw as unknown as ProvidersDossier;
 }
@@ -992,7 +994,9 @@ export function buildReviewProperNounAllowlist(geography: DossierGeography, pers
     for (const key of ["credentials", "affiliations"]) {
       const list = persona[key];
       if (Array.isArray(list)) {
-        list.filter((entry): entry is string => typeof entry === "string").forEach((entry) => entries.add(entry));
+        list.filter((entry): entry is string => typeof entry === "string").forEach((entry) => {
+          entries.add(entry);
+        });
       }
     }
   }

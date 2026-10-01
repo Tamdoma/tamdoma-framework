@@ -37,8 +37,7 @@ function extractIdsFromText(text: string): string[] {
   ];
   for (const pattern of patterns) {
     pattern.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = pattern.exec(text)) !== null) {
+    for (const match of text.matchAll(pattern)) {
       const id: string = match[1];
       if (id && !ids.includes(id)) {
         ids.push(id);

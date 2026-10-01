@@ -203,7 +203,9 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: str
   const drip = readOptionalArtifact<DripArtifact>(join(siteRoot, '09-maintenance', 'drip-suggestions.json'), dripSchema, site, partials);
   const siteLog = ledger.phase_log.filter((entry) => entry.site_id === site.site_id);
   const latestByPhase = new Map<string, number>();
-  siteLog.forEach((entry, index) => latestByPhase.set(entry.phase, index));
+  siteLog.forEach((entry, index) => {
+    latestByPhase.set(entry.phase, index);
+  });
   const halt = siteLog.filter((entry, index) => entry.status === 'failed' && latestByPhase.get(entry.phase) === index).at(-1)?.error || null;
   return {
     site_id: site.site_id,
