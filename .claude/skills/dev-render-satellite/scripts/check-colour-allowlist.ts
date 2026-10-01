@@ -367,7 +367,11 @@ function checkColourDecl(
 	const prop = decl.prop.toLowerCase();
 	const selector = ruleSelector(decl);
 	const gen = generatedContext(decl);
-	if (prop.startsWith("--")) {
+	const alias = prop.match(/^--fg-(body|heading|muted|link|inverse)$/);
+	if (
+		prop.startsWith("--") &&
+		(gen.generated || alias !== null || tokens.varToToken.has(prop))
+	) {
 		if (gen.generated) {
 			const token = tokens.varToToken.get(prop);
 			if (token === undefined) {
@@ -391,7 +395,6 @@ function checkColourDecl(
 			}
 			return;
 		}
-		const alias = prop.match(/^--fg-(body|heading|muted|link|inverse)$/);
 		const carrierClass = selector
 			.split(/\s|,/)
 			.some((part) =>

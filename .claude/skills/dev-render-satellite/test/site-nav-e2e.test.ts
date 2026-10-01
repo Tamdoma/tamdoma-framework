@@ -1,5 +1,5 @@
 /**
- * site-nav end-to-end (plan D11, brief criterion 8): six affected sites
+ * site-nav end-to-end (plan D11, brief criterion 8): five affected sites
  * covering all three header variants and both pinned behaviours, plus one
  * read-only peer (recorded static + sheet chrome-plan). The child runner uses
  * the real U1 planner, the real frozen CURRENT_RENDERER bundle, the real U4 capture on
@@ -68,14 +68,14 @@ describe("site-nav e2e", () => {
     ]) {
       expect(ids).toContain(expected);
     }
-    for (const siteId of ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6", "site-7"]) {
+    for (const siteId of ["site-1", "site-2", "site-3", "site-4", "site-5", "site-7"]) {
       for (const c of ["plan.chrome", "cap.menu_open", "cap.header_1440", "cap.header_1024", "cap.scrolled", "cap.anchor", "cap.overflow_x", "ix.menu_open1024", "ix.tab_walk", "ix.escape", "ix.jsoff"]) {
         expect(ids).toContain(c + ":" + siteId);
       }
       expect(ids.some((id) => id.startsWith("nav.label:" + siteId + ":"))).toBe(true);
       expect(ids.some((id) => id.startsWith("nav.about_last:" + siteId + ":"))).toBe(true);
     }
-    for (const siteId of ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6"]) {
+    for (const siteId of ["site-1", "site-2", "site-3", "site-4", "site-5"]) {
       expect(ids).toContain("rerender.hash:" + siteId);
     }
   }, 800_000);

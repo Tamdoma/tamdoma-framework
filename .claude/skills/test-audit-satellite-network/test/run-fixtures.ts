@@ -584,7 +584,7 @@ function writeLocalQaPages(siteRoot: string, siteId: string, pages: LocalQaFixtu
   for (const page of pages) {
     const pagePath = page.slug === 'index' ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', page.slug, 'index.html');
     const clientLink = '<a class="text-role-link" href="https://client.example/">Client</a>';
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p><img src="/logo.jpg"></main><footer>${clientLink}</footer></body></html>`);
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}. ${secondSentence}</p><img src="/logo.jpg"></main><footer>${clientLink}</footer></body></html>`);
   }
 }
 
@@ -2789,8 +2789,9 @@ async function run(): Promise<CaseResult[]> {
         for (const page of m1.pages) {
           const slug = page.url_path === '/' ? 'home' : page.url_path === '/404' ? '404' : page.url_path.slice(1).replace(/\//g, '-');
           for (const capture of page.captures) {
-            if (capture.png !== slug + '-' + capture.width + '.png') return 'fail' as const;
-            if (capture.measured_json !== slug + '-' + capture.width + '.json') return 'fail' as const;
+            const stem = slug + '-' + capture.width + (capture.state === 'default' ? '' : '-' + capture.state);
+            if (capture.png !== stem + '.png') return 'fail' as const;
+            if (capture.measured_json !== stem + '.json') return 'fail' as const;
             const capDir = join(networkRoot, 'site-1', '08-review', 'capture');
             if (!existsSync(join(capDir, capture.png)) || !existsSync(join(capDir, capture.measured_json))) return 'fail' as const;
             if (capture.png_sha256 !== sha256(readFileSync(join(capDir, capture.png)))) return 'fail' as const;
@@ -2949,7 +2950,11 @@ async function run(): Promise<CaseResult[]> {
         const { networkId, networkRoot, controlRoot } = reviewNet('chrome-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [{
           siteId: 'site-1',
-          pages: [{ url_path: '/', page_kind: 'home' }]
+          pages: [{
+            url_path: '/',
+            page_kind: 'home',
+            html: '<html><head><title>site-1 /</title></head><body><header><details class="site-menu"><summary>Menu</summary><nav><a href="/">Home</a></nav></details></header><main><p>site-1 fixture body</p></main><footer>F</footer></body></html>'
+          }]
         }]);
         await prepareRenderedReview(networkId);
         const manifest = captureManifest(networkRoot, 'site-1');

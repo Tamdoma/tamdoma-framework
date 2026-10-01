@@ -132,6 +132,7 @@ const OWNER_TABLE: Record<string, Owner> = {
   [LEDGER + '/$defs/drip_state']: P('pending', 'active', 'paused', 'archived'),
   [LEDGER + '/$defs/domain_state/properties/mode']: L(LEDGER_TS, 'SiteLedgerDomain.mode'),
   [LEDGER + '/$defs/domain_state/properties/status']: L(LEDGER_TS, 'SiteLedgerDomain.status'),
+  [LEDGER + '/$defs/purchase_approval/properties/sites/items/properties/mode']: L(LEDGER_TS, 'PurchaseApprovalSite.mode'),
   [LEDGER + '/$defs/phase_log_item/properties/status']: L(LEDGER_TS, 'PhaseLogEntry.status'),
   [LEDGER + '/$defs/phase_log_item/properties/event_type']: P('force_reset', 'status_refresh', 'teardown_transition', 'handoff_marked', 'republish'),
   [LEDGER + '/$defs/teardown_state/properties/status']: P('requested', 'in_progress', 'completed'),
@@ -190,6 +191,9 @@ const OWNER_TABLE: Record<string, Owner> = {
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/planned_position']: P('body', 'footer'),
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/reason']: P('no_natural_host', 'topic_mismatch', 'anchor_text_mismatch', 'planned_position_impossible', 'deterministic_probe_rejected'),
   [SKILL('write-satellite-content/data/page-evidence.schema.json') + '::/$defs/refusal/properties/planned_position']: P('body', 'footer'),
+  // dossier_ref kind owner is ClaimBindingRefKind in content-weaver-contract.ts, but it is
+  // double-quoted (the L extractor reads single-quoted literals), so the pin stands in.
+  [SKILL('write-satellite-content/data/page-evidence.schema.json') + '::/$defs/claim_binding/properties/dossier_ref/properties/kind']: P('fact', 'google_rating', 'google_review_count', 'ranking_evidence'),
   [SKILL('write-satellite-content/data/page-evidence.schema.json') + '::/$defs/refusal/properties/reason']: P('no_natural_host', 'topic_mismatch', 'anchor_text_mismatch', 'planned_position_impossible', 'deterministic_probe_rejected'),
   [SKILL('write-satellite-content/data/weave-manifest.schema.json') + '::/$defs/drift_acceptance/properties/artifact']: P('persona', 'sitemap', 'link_plan', 'dilutors', 'model', 'voice_seed_schema'),
   [SKILL('write-satellite-content/data/weave-manifest.schema.json') + '::/$defs/page/properties/state']: P('completed', 'in_flight', 'not_started'),

@@ -17,8 +17,10 @@ type BabelPath = {
 
 export type DeployAccountsYaml = {
   _schema_version: "1.0.0";
-  accounts: Array<Record<string, string>>;
+  accounts: Array<Record<string, string | DeployAccountEmdashYaml>>;
 };
+
+export type DeployAccountEmdashYaml = Record<string, string | string[]>;
 
 export type SecretEnvDriftReport = {
   missingFromExample: string[];
@@ -131,7 +133,15 @@ export function collectDeployAccountEnvNamesFromRegistry(registry: DeployAccount
   const names = new Set<string>();
   for (const account of registry.accounts) {
     for (const [key, value] of Object.entries(account)) {
-      if (key.endsWith("_env")) names.add(value);
+      if (key.endsWith("_env") && typeof value === "string") names.add(value);
+      if (key === "emdash" && typeof value === "object") {
+        for (const [emdashKey, emdashValue] of Object.entries(value)) {
+          if (emdashKey.endsWith("_env") && typeof emdashValue === "string") names.add(emdashValue);
+          if (emdashKey === "worker_secret_envs" && Array.isArray(emdashValue)) {
+            for (const name of emdashValue) names.add(name);
+          }
+        }
+      }
     }
   }
   return names;

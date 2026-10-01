@@ -30,7 +30,7 @@ export const REJECT_SCRIPT = join(REPO, '.claude', 'skills', 'admin-satellite-re
 export const FIXTURE_NOW = '2026-10-01T12:00:00.000Z';
 // network-human-gate sits at index 11 in the satellite-network-v2 phase list;
 // gate-state fixtures pin that index the way boundRun pins review-prep at 8.
-export const GATE_PHASE_INDEX = 11;
+export const GATE_PHASE_INDEX = 12;
 export const INTENT_RECORDED_AT = '2026-09-20T00:00:00.000Z';
 export const REVIEWED_RENDER_HASH = 'f'.repeat(64);
 const SUGGESTIONS_HASH = 'e'.repeat(64);
@@ -278,7 +278,7 @@ function ledgerFor(networkId: string, sites: FixtureSite[], openSites: string[],
   };
 }
 
-function writeWorkspaceState(specRoot: string, networkId: string, phase = 'review-prep', phaseIndex = 8, enteredAtMs = 1759358400000): void {
+function writeWorkspaceState(specRoot: string, networkId: string, phase = 'review-prep', phaseIndex = 9, enteredAtMs = 1759358400000): void {
   hexFile(join(specRoot, 'workspaces', 'seo', 'orchestrator', 'state.md'), [
     '---',
     'mode: blueprint',
