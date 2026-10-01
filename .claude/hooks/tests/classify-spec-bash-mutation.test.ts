@@ -556,16 +556,20 @@ describe('classifySpecBashMutation business gating', () => {
       setPhase(bp, idx, ph);
       expect(getResolvedPhase(), 'resolved ' + ph).toBe(ph);
       expectAllow(classifySpecBashMutation('ln -s ' + brandFile2 + ' /tmp/l-f7', 'website', null), 'F7 ln -s out ' + ph);
-      expectAllow(classifySpecBashMutation('ln ' + brandFile2 + ' /tmp/l-f7b', 'website', null), 'F7 ln out ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln ' + brandFile2 + ' /tmp/l-f7b', 'website', null), ph, 'F8 ln hard out ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln ' + fcFile + ' /tmp/l-f8fc', 'website', null), ph, 'F8 ln hard out from-client ' + ph);
       expectBusinessDeny(classifySpecBashMutation('ln /tmp/a ' + mediaDest2, 'website', null), ph, 'F7 ln dest ' + ph);
       expectBusinessDeny(classifySpecBashMutation('ln -s /tmp/a ' + mediaDest2, 'website', null), ph, 'F7 ln -s dest ' + ph);
       expectBusinessDeny(classifySpecBashMutation('ln ' + fcFile + ' ' + mediaDest2, 'website', null), ph, 'F7 ln hard analog ' + ph);
       expectBusinessDeny(classifySpecBashMutation('ln -t ' + mediaDir2 + ' /tmp/a', 'website', null), ph, 'F7 ln -t dest ' + ph);
-      expectAllow(classifySpecBashMutation('ln -t /tmp ' + brandFile2, 'website', null), 'F7 ln -t out ' + ph);
+      expectBusinessDeny(classifySpecBashMutation('ln -t /tmp ' + brandFile2, 'website', null), ph, 'F8 ln -t hard out ' + ph);
+      expectAllow(classifySpecBashMutation('ln -s -t /tmp ' + brandFile2, 'website', null), 'F8 ln -s -t out ' + ph);
     }
     setPhase('local-business-website', 1, 'info-gathering');
     const bizCwd: string = businessRootDir();
     expectBusinessDeny(classifySpecBashMutation('ln x-f7', 'website', bizCwd), 'info-gathering', 'F7 ln single cwd info');
+    expectBusinessDeny(classifySpecBashMutation('ln ' + brandFile2, 'website', tempRoot), 'info-gathering', 'F8 ln single hard out info');
+    expectAllow(classifySpecBashMutation('ln -s ' + brandFile2, 'website', tempRoot), 'F8 ln -s single out info');
     setPhase('local-business-website', 2, 'information-architecture');
     expectBusinessDeny(classifySpecBashMutation('ln x-f7', 'website', bizCwd), 'information-architecture', 'F7 ln single cwd ia');
   });

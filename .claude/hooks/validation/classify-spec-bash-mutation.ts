@@ -1398,11 +1398,13 @@ function parseTouchOperands(tokens: string[]): string[] {
 interface LnBusinessParse {
   targetDirectory: string | null;
   operands: string[];
+  hasSymbolicLink: boolean;
 }
 
 function parseLnTargets(tokens: string[]): LnBusinessParse {
   const operands: string[] = [];
   let targetDirectory: string | null = null;
+  let hasSymbolicLink: boolean = false;
   let optionsEnded: boolean = false;
   for (let i: number = 0; i < tokens.length; i++) {
     const raw: string = tokens[i]!;
@@ -1417,6 +1419,13 @@ function parseLnTargets(tokens: string[]): LnBusinessParse {
     }
     const targetOption: TargetDirectoryOption | null = targetDirectoryOption(tokens, i);
     if (targetOption !== null) {
+      if (token.startsWith('-') && token.startsWith('--') === false) {
+        const lettersBeforeT: string = token.slice(1);
+        const tPos: number = lettersBeforeT.indexOf('t');
+        if (tPos >= 0 && lettersBeforeT.slice(0, tPos).includes('s')) {
+          hasSymbolicLink = true;
+        }
+      }
       if (targetOption.value !== null) {
         targetDirectory = unquote(targetOption.value);
       }
@@ -1424,7 +1433,9 @@ function parseLnTargets(tokens: string[]): LnBusinessParse {
       continue;
     }
     if (token.startsWith('--')) {
-      if (token === '--suffix') {
+      if (token === '--symbolic-link' || token.startsWith('--symbolic-link=')) {
+        hasSymbolicLink = true;
+      } else if (token === '--suffix') {
         i++;
       }
       continue;
@@ -1434,6 +1445,10 @@ function parseLnTargets(tokens: string[]): LnBusinessParse {
       let consumedNext: boolean = false;
       for (let j: number = 0; j < letters.length; j++) {
         const ch: string = letters[j]!;
+        if (ch === 's') {
+          hasSymbolicLink = true;
+          continue;
+        }
         if (ch === 'S') {
           if (j === letters.length - 1) {
             consumedNext = true;
@@ -1449,7 +1464,14 @@ function parseLnTargets(tokens: string[]): LnBusinessParse {
     }
     operands.push(unquote(raw));
   }
-  return { targetDirectory: targetDirectory, operands: operands };
+  return { targetDirectory: targetDirectory, operands: operands, hasSymbolicLink: hasSymbolicLink };
+}
+
+function lnBusinessSources(parse: LnBusinessParse): string[] {
+  if (parse.targetDirectory !== null || parse.operands.length <= 1) {
+    return parse.operands.slice();
+  }
+  return parse.operands.slice(0, parse.operands.length - 1);
 }
 
 interface InstallBusinessParse {
@@ -2208,7 +2230,12 @@ function decideBusinessSegment(segment: string, effectiveCwd: string | null): Bu
     const parsedLn: LnBusinessParse = parseLnTargets(cmd.arguments);
     const lnDests: string[] = lnBusinessDests(parsedLn, effectiveCwd);
     const firstLn: string | null = businessFirstRelatedCwd(lnDests, effectiveCwd);
-    const isWriteLn: boolean = firstLn !== null || redirBusiness !== null;
+    let hardSourceBusiness: string | null = null;
+    if (parsedLn.hasSymbolicLink === false) {
+      const lnSources: string[] = lnBusinessSources(parsedLn);
+      hardSourceBusiness = businessFirstRelatedCwd(lnSources, effectiveCwd);
+    }
+    const isWriteLn: boolean = firstLn !== null || redirBusiness !== null || hardSourceBusiness !== null;
     if (isWriteLn === false) {
       if ((hasSubst || hasGlob) && segment.includes('.spec/shared/business')) {
         const denyHiddenLn: SpecBashMutationResult | null = businessGateDeny('.spec/shared/business', 'bash-write');
@@ -2218,7 +2245,13 @@ function decideBusinessSegment(segment: string, effectiveCwd: string | null): Bu
       }
       return { isWrite: false, result: ALLOW, firstTarget: null };
     }
-    const firstTargetLn: string = firstLn !== null ? firstLn : (redirBusiness as string);
+    const firstTargetLn: string = firstLn !== null ? firstLn : (redirBusiness !== null ? redirBusiness : (hardSourceBusiness as string));
+    if (hardSourceBusiness !== null) {
+      const denyHardSrc: SpecBashMutationResult | null = businessGateDeny(hardSourceBusiness, 'bash-write');
+      if (denyHardSrc !== null) {
+        return { isWrite: true, result: denyHardSrc, firstTarget: firstTargetLn };
+      }
+    }
     if (hasSubst || hasGlob) {
       const denyForceLn: SpecBashMutationResult | null = businessGateDeny(firstTargetLn, 'bash-write');
       if (denyForceLn !== null) {
