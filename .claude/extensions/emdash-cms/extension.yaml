@@ -1,0 +1,31 @@
+id: emdash-cms
+version: "1.0.0"
+description: Launches the verified static site on EmDash through a gated deploy with first-boot, acceptance, and go-live readiness checks.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+  - name: emdash-launch-preflight
+    skill: dev-build-emdash
+    checkpoint: true
+    route: launch-preflight
+  - name: emdash-convert
+    skill: dev-build-emdash
+    checkpoint: true
+    route: convert
+  - name: emdash-launch
+    skill: dev-build-emdash
+    checkpoint: false
+    route: launch
+  - name: emdash-first-boot
+    skill: dev-build-emdash
+    checkpoint: true
+    route: first-boot
+  - name: emdash-acceptance
+    skill: dev-build-emdash
+    checkpoint: true
+    route: acceptance
+  - name: emdash-go-live-ready
+    skill: dev-build-emdash
+    checkpoint: true
+    route: go-live-ready
+contributions: []

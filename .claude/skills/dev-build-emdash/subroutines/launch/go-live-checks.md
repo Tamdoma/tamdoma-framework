@@ -1,0 +1,44 @@
+---
+name: go-live-checks
+parent_skill: dev-build-emdash
+version: "1.0.0"
+description: Verify the domain after go-live switches it.
+inputs:
+  required:
+    - key: domain
+      type: string
+      description: Production domain to verify.
+    - key: workspace
+      type: string
+      description: Active workspace name for evidence paths.
+    - key: project
+      type: string
+      description: Project identifier for evidence paths.
+    - key: deploy_config_path
+      type: path
+      description: Deploy config with workers_dev_post_go_live.
+    - key: go_live_evidence_path
+      type: path
+      description: Go-live evidence with custom domain results.
+outputs:
+  - key: go_live_checks_path
+    type: path
+---
+
+# Go Live Checks
+
+Resolve the evidence dir once:
+
+```text
+<repo_root>/.spec/workspaces/<workspace>/deliverables/development/emdash-launch/<project>/
+```
+
+`<repo_root>` is the repository root from `git rev-parse --show-toplevel` in the checkout holding `.spec`.
+
+Run after the operator signs in once with GitHub on the domain:
+
+```bash
+bun .claude/skills/dev-build-emdash/scripts/verify-go-live.ts --domain <domain> --evidence-dir <evidence_dir> --deploy-config <deploy_config_path> --go-live-evidence <go_live_evidence_path>
+```
+
+Halt on non-zero with its code and detail. The run writes `go-live-checks.json` in the evidence dir. Never print env values, tokens, or header values; names only in errors.

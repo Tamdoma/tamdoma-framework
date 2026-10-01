@@ -185,6 +185,10 @@ phases:
     checkpoint: false
     scope: go_live
     route: go-live
+extension_points:
+  - after_phase: analytics-apply-execute
+    extension_ids:
+      - emdash-cms
 ---
 
 # Advertising Landing Page
@@ -354,6 +358,8 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 33 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
 | 34 | `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
 | 35 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+
+**Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `analytics-apply-verify`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -883,6 +889,8 @@ There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is
 3. Skill writes `go_live.completed_at` only on a full route-check pass.
 
 **Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
+
+When `emdash-cms` is selected, run the on-demand `go-live-checks` route right after `deployment-go-live`, and `client-acceptance` after the client gets access.
 
 ### Analytics Apply Group (Phases 6a-6c)
 

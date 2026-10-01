@@ -67,6 +67,22 @@ routes:
     - targeted/content-fix-plan
   content-fix-apply:
     - targeted/content-fix-apply
+  launch-preflight:
+    - launch/launch-preflight
+  launch:
+    - launch/launch
+  first-boot:
+    - launch/first-boot
+  acceptance:
+    - launch/acceptance
+  go-live-ready:
+    - launch/go-live-ready
+  gate-close-recovery:
+    - launch/gate-close-recovery
+  go-live-checks:
+    - launch/go-live-checks
+  client-acceptance:
+    - launch/client-acceptance
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-emdash "$ARGUMENTS"`
@@ -85,6 +101,14 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `targeted/apply-change` | Rerun convert from changed src/data before import, or REST update mode after import exists. | A bounded src/data edit is requested on a pre-import project. | no | project_path, workspace, project | affected_files |
 | `targeted/content-fix-plan` | Plan stored-value fixes on an imported site through the entry map. | Stored values need planning on an imported EmDash site. | no | site_url, entry_map_path, fixes_path | plan_path |
 | `targeted/content-fix-apply` | Apply the approved content-fix plan through REST with served-page proof. | An approved content-fix plan needs applying to EmDash. | no | site_url, entry_map_path, plan_path | receipt_path |
+| `launch/launch-preflight` | Check registry keys, brand files, and the import guard before conversion. | A static site is about to convert to EmDash. | no | project_path, workspace, project | preflight_path |
+| `launch/launch` | Open the gate, deploy, claim setup, import once, and close the gate. | The converted package needs gated launch to workers.dev. | no | project_path, workspace, project | launch_path |
+| `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no | site_url, workspace, project | first_boot_path |
+| `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no | site_url, workspace, project | acceptance_path |
+| `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no | project_path, workspace, project | launch_path |
+| `launch/gate-close-recovery` | Close a gate left open by a crash. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
+| `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
+| `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
 
 ## Routes
 
@@ -95,6 +119,14 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `targeted/apply-change` | targeted/apply-change; see subroutines/targeted/apply-change.md. | A bounded src/data edit is requested on a pre-import project. |
 | `content-fix-plan` | targeted/content-fix-plan; see subroutines/targeted/content-fix-plan.md. Runs scripts/run-content-fix-plan.ts to write content-fix-plan.json. | Stored values need planning on an imported EmDash site. |
 | `content-fix-apply` | targeted/content-fix-apply; see subroutines/targeted/content-fix-apply.md. Runs scripts/run-content-fix-apply.ts to write content-fix-receipt.json. | An approved content-fix plan needs applying to EmDash. |
+| `launch-preflight` | launch/launch-preflight; see subroutines/launch/launch-preflight.md. Runs scripts/launch-core.ts preflight to write preflight.json. | A static site needs preflight before conversion. |
+| `launch` | launch/launch; see subroutines/launch/launch.md. Runs scripts/launch-core.ts launch to write launch.json. | The converted package needs gated launch. |
+| `first-boot` | launch/first-boot; see subroutines/launch/first-boot.md. Runs scripts/verify-first-boot.ts to write first-boot.json. | The launched site needs first-boot proof. |
+| `acceptance` | launch/acceptance; see subroutines/launch/acceptance.md. Runs scripts/run-acceptance.ts to write acceptance.json. | The deployed site needs agency acceptance. |
+| `go-live-ready` | launch/go-live-ready; see subroutines/launch/go-live-ready.md. Confirms the OAuth callback before go-live. | The accepted site is about to switch domains. |
+| `gate-close-recovery` | launch/gate-close-recovery; see subroutines/launch/gate-close-recovery.md. Runs scripts/launch-core.ts recovery against launch.json. | A launch crashed with the gate open. |
+| `go-live-checks` | launch/go-live-checks; see subroutines/launch/go-live-checks.md. Runs scripts/verify-go-live.ts to write go-live-checks.json. | Go-live just switched the domain. |
+| `client-acceptance` | launch/client-acceptance; see subroutines/launch/client-acceptance.md. Runs scripts/verify-client-acceptance.ts to write client-acceptance.json. | The client needs to accept on the domain. |
 
 ## Dispatch
 
