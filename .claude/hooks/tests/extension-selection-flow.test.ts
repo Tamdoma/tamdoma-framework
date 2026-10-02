@@ -80,7 +80,7 @@ test('startup and compact resume re-read extension selections from workspace sta
 });
 
 const EMDASH_ID = 'emdash-cms';
-const D1_ORDER = ['emdash-launch-preflight', 'emdash-convert', 'emdash-launch', 'emdash-first-boot', 'emdash-acceptance', 'emdash-go-live-ready'];
+const D1_ORDER = ['emdash-launch-preflight', 'emdash-convert', 'emdash-launch', 'emdash-first-boot', 'emdash-acceptance', 'emdash-fleet-register', 'emdash-restore-drill', 'emdash-go-live-ready'];
 const EMDASH_BLUEPRINTS = [
   { label: 'website/local-business-website', file: '.claude/workspaces/website/blueprints/local-business-website.md', attach: 'site-client-review' },
   { label: 'website/ecommerce-website', file: '.claude/workspaces/website/blueprints/ecommerce-website.md', attach: 'analytics-apply-execute' },
@@ -140,15 +140,15 @@ for (const bp of EMDASH_BLUEPRINTS) {
     const effective = result.phases.map((p) => p.name);
     const spliced = effective.slice(attachIndex + 1, attachIndex + 1 + D1_ORDER.length);
     expect(JSON.stringify(spliced) === JSON.stringify(D1_ORDER), 'splice order mismatch in ' + bp.label + ': ' + JSON.stringify(spliced)).toBe(true);
-    const skill = getSkillByName('dev-build-emdash');
-    expect(skill !== null && skill.routes !== null, 'dev-build-emdash routes must exist').toBe(true);
     for (const phase of ext.manifest.phases) {
+      const skill = getSkillByName(phase.skill);
+      expect(skill !== null && skill.routes !== null, phase.skill + ' routes must exist').toBe(true);
       const route = phase.route;
       expect(typeof route === 'string', 'phase ' + phase.name + ' must have a route').toBe(true);
       const entries = skill.routes[route];
-      expect(Array.isArray(entries), 'route ' + route + ' must exist in skill routes map').toBe(true);
+      expect(Array.isArray(entries), 'route ' + route + ' must exist in ' + phase.skill + ' routes map').toBe(true);
       for (const entry of entries) {
-        const filePath = path.join(process.cwd(), '.claude/skills/dev-build-emdash/subroutines', entry + '.md');
+        const filePath = path.join(process.cwd(), '.claude/skills', phase.skill, 'subroutines', entry + '.md');
         expect(fs.existsSync(filePath), 'subroutine file must exist: ' + entry).toBe(true);
       }
     }

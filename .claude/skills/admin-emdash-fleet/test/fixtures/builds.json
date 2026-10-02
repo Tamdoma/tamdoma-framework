@@ -1,0 +1,30 @@
+[
+  {
+    "build_uuid": "build-failed-newest",
+    "build_outcome": "fail",
+    "build_trigger_metadata": { "commit_hash": "cccccccccccccccccccccccccccccccccccccccc" },
+    "running_on": "2026-10-01T12:00:00.000Z",
+    "stopped_on": "2026-10-01T12:05:00.000Z"
+  },
+  {
+    "build_uuid": "build-success-newest",
+    "build_outcome": "success",
+    "build_trigger_metadata": { "commit_hash": "FIRST_COMMIT" },
+    "running_on": "2026-10-01T10:00:00.000Z",
+    "stopped_on": "2026-10-01T10:05:00.000Z"
+  },
+  {
+    "build_uuid": "build-success-older",
+    "build_outcome": "success",
+    "build_trigger_metadata": { "commit_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+    "running_on": "2026-09-20T10:00:00.000Z",
+    "stopped_on": "2026-09-20T10:05:00.000Z"
+  },
+  {
+    "build_uuid": "build-manual-newest",
+    "build_outcome": "success",
+    "build_trigger_metadata": { "build_trigger_source": "manual", "branch": "main", "commit_hash": "" },
+    "running_on": "2026-10-02T10:12:47.091Z",
+    "stopped_on": "2026-10-02T10:17:36.991Z"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/admin-emdash-fleet/fleet-heartbeat.schema.json",
+  "type": "object",
+  "required": ["run_id", "kind", "started_at", "finished_at", "sites"],
+  "properties": {
+    "run_id": { "type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$" },
+    "kind": { "const": "backup" },
+    "started_at": { "type": "string", "minLength": 1 },
+    "finished_at": { "type": "string", "minLength": 1 },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["worker", "status", "alert_inbox"],
+        "properties": {
+          "worker": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["ok", "failed"] },
+          "alert_inbox": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

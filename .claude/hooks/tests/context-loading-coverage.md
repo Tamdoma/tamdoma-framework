@@ -8,6 +8,7 @@
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
 | admin-create-resume-state | no_libraries | 0 | 0 | - |
 | admin-design-mini-blueprint | no_libraries | 0 | 0 | - |
+| admin-emdash-fleet | no_libraries | 0 | 0 | - |
 | admin-factory-update | no_libraries | 0 | 0 | - |
 | admin-project-init | no_libraries | 0 | 0 | - |
 | admin-project-status | no_libraries | 0 | 0 | - |

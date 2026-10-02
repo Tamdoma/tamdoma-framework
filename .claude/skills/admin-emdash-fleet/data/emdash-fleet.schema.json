@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/admin-emdash-fleet/emdash-fleet.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "sites"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["repo_root", "workspace"],
+        "properties": {
+          "repo_root": { "type": "string", "pattern": "^/" },
+          "workspace": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

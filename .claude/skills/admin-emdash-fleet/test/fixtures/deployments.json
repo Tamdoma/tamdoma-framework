@@ -1,0 +1,4 @@
+[
+  { "id": "deployment-newest", "created_on": "2026-10-01T10:03:00.000Z", "versions": [{ "version_id": "version-newest", "percentage": 100 }] },
+  { "id": "deployment-older", "created_on": "2026-09-20T10:03:00.000Z", "versions": [{ "version_id": "version-older", "percentage": 100 }] }
+]
