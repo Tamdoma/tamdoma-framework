@@ -8,7 +8,7 @@ import type { WranglerRunner } from "../../../dev-cf-workers-deploy/scripts/libr
 import alertSchema from "../../data/alert.schema.json";
 import runRecordSchema from "../../data/backup-run-record.schema.json";
 import heartbeatSchema from "../../data/fleet-heartbeat.schema.json";
-import type { Alert, BackupRunRecord, FleetHeartbeat } from "./contracts";
+import type { Alert, BackupRunRecord, FleetHeartbeat, HealthHeartbeat } from "./contracts";
 import { fleetHalt } from "./halt";
 
 const PHASE = "fleet/backup-store";
@@ -94,3 +94,6 @@ export const writeRunRecord = (runner: WranglerRunner, bucket: string, record: B
 
 export const writeHeartbeat = (runner: WranglerRunner, bucket: string, heartbeat: FleetHeartbeat): Promise<string> =>
   uploadJson(runner, bucket, "_runner/backup-heartbeat.json", heartbeatSchema, heartbeat, "fleet heartbeat");
+
+export const writeHealthHeartbeat = (runner: WranglerRunner, bucket: string, heartbeat: HealthHeartbeat): Promise<string> =>
+  uploadJson(runner, bucket, "_runner/health-heartbeat.json", heartbeatSchema, heartbeat, "fleet heartbeat");

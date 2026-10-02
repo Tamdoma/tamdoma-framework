@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "item-1",
+        "type": "posts",
+        "slug": "overdue-post",
+        "status": "scheduled",
+        "data": {},
+        "authorId": null,
+        "primaryBylineId": null,
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T12:00:00.000Z",
+        "publishedAt": null,
+        "scheduledAt": "2026-10-02T02:50:00.000Z",
+        "liveRevisionId": null,
+        "draftRevisionId": "rev-1",
+        "version": 1,
+        "locale": null,
+        "translationGroup": null
+      }
+    ],
+    "total": 1
+  }
+}

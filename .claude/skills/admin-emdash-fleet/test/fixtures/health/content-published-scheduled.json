@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "item-3",
+        "type": "posts",
+        "slug": "published-with-schedule",
+        "status": "published",
+        "data": {},
+        "authorId": null,
+        "primaryBylineId": null,
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-02T01:00:00.000Z",
+        "publishedAt": "2026-10-01T09:00:00.000Z",
+        "scheduledAt": "2026-10-02T04:00:00.000Z",
+        "liveRevisionId": "rev-3",
+        "draftRevisionId": "rev-4",
+        "version": 2,
+        "locale": null,
+        "translationGroup": null
+      }
+    ],
+    "total": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "data": {
+    "collections": [],
+    "mediaCount": 0,
+    "userCount": 1,
+    "recentItems": [],
+    "schedulerHealth": { "status": "stale", "lastCompletedAt": "2026-10-02T01:00:00.000Z" },
+    "policyRejectedScheduled": 0,
+    "policyRejections": []
+  }
+}

@@ -60,13 +60,42 @@ export type Alert = {
   body: string;
 };
 
+export type CheckStatus = "pass" | "fail" | "unknown";
+
+export type CheckId =
+  | "homepage"
+  | "sitemap"
+  | "admin-login"
+  | "latest-build"
+  | "scheduled-task"
+  | "worker-errors"
+  | "overdue-publications"
+  | "backup-freshness"
+  | "usage";
+
+export type CheckResult = { id: CheckId; status: CheckStatus; observed: string; raw_status: string | number | null };
+
+export type HealthRecord = {
+  _schema_version: "1.0.0";
+  worker: string;
+  run_id: string;
+  checked_at: string;
+  checks: CheckResult[];
+};
+
+export type WatchState = {
+  runner_alerts: Array<{ inbox: string; kind: "health" | "backup"; sent_for_heartbeat_finished_at: string }>;
+};
+
 export type FleetHeartbeat = {
   run_id: string;
-  kind: "backup";
+  kind: "backup" | "health";
   started_at: string;
   finished_at: string;
   sites: Array<{ worker: string; status: BackupRunStatus; alert_inbox: string }>;
 };
+
+export type HealthHeartbeat = FleetHeartbeat;
 
 export type SiteResult = {
   worker: string;

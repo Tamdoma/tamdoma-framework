@@ -80,7 +80,7 @@ test('startup and compact resume re-read extension selections from workspace sta
 });
 
 const EMDASH_ID = 'emdash-cms';
-const D1_ORDER = ['emdash-launch-preflight', 'emdash-convert', 'emdash-launch', 'emdash-first-boot', 'emdash-acceptance', 'emdash-fleet-register', 'emdash-restore-drill', 'emdash-go-live-ready'];
+const D1_ORDER = ['emdash-launch-preflight', 'emdash-convert', 'emdash-launch', 'emdash-first-boot', 'emdash-acceptance', 'emdash-fleet-register', 'emdash-restore-drill', 'emdash-alert-test', 'emdash-go-live-ready'];
 const EMDASH_BLUEPRINTS = [
   { label: 'website/local-business-website', file: '.claude/workspaces/website/blueprints/local-business-website.md', attach: 'site-client-review' },
   { label: 'website/ecommerce-website', file: '.claude/workspaces/website/blueprints/ecommerce-website.md', attach: 'analytics-apply-execute' },

@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "data": {
+    "collections": [
+      { "slug": "posts", "label": "Posts", "total": 12, "published": 10, "draft": 2, "scheduled": 0, "overdueScheduled": 0 }
+    ],
+    "mediaCount": 4,
+    "userCount": 1,
+    "recentItems": [],
+    "schedulerHealth": { "status": "healthy", "lastCompletedAt": "2026-10-02T02:58:00.000Z" },
+    "policyRejectedScheduled": 0,
+    "policyRejections": []
+  }
+}

@@ -5,6 +5,8 @@ import {
   FLEET_UNITS,
   checkLinger,
   installSchedule,
+  renderHealthService,
+  renderHealthTimer,
   renderService,
   renderTimer,
   type ScheduleDeps,
@@ -16,6 +18,12 @@ const UNIT_DIR = "/fake-home/.config/systemd/user";
 const TIMER_LISTING = [
   "NEXT                        LEFT     LAST PASSED UNIT                      ACTIVATES",
   "Sat 2026-10-03 03:00:00 UTC 5h 2min  -    -      emdash-fleet-backup.timer emdash-fleet-backup.service",
+  "",
+  "1 timers listed.",
+].join("\n");
+const HEALTH_TIMER_LISTING = [
+  "NEXT                        LEFT     LAST PASSED UNIT                      ACTIVATES",
+  "Sat 2026-10-03 04:00:00 UTC 23min    -    -      emdash-fleet-health.timer emdash-fleet-health.service",
   "",
   "1 timers listed.",
 ].join("\n");
@@ -48,7 +56,9 @@ const fakes = (responses: Record<string, string>): Fakes => {
 const happy: Record<string, string> = {
   "loginctl show-user op -p Linger": "Linger=yes\n",
   "systemctl --user list-timers emdash-fleet-backup.timer": TIMER_LISTING,
+  "systemctl --user list-timers emdash-fleet-health.timer": HEALTH_TIMER_LISTING,
   "systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus": SHOW_OK,
+  "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus": SHOW_OK,
 };
 
 describe("checkLinger (criterion 1)", () => {
@@ -92,16 +102,38 @@ describe("renderService (criterion 3)", () => {
   });
 });
 
+describe("health units (criterion 4)", () => {
+  test("the health timer is hourly UTC and persistent", () => {
+    const timer = renderHealthTimer();
+    expect(timer).toContain("OnCalendar=hourly UTC");
+    expect(timer).toContain("Persistent=true");
+    expect(timer).toMatch(/\[Install\]\s+WantedBy=timers\.target/);
+  });
+  test("the health service runs run-health.ts hourly from the consumer repo", () => {
+    const service = renderHealthService(ctx);
+    expect(service).toContain(
+      "ExecStart=/usr/bin/bun /repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-health.ts --fleet /home/op/emdash-fleet.yaml",
+    );
+    expect(service).toContain("WorkingDirectory=/repo/consumer");
+    expect(service).toContain("Type=oneshot");
+  });
+});
+
 describe("FLEET_UNITS (criterion 4)", () => {
-  test("holds the service and the timer", () => {
-    expect(FLEET_UNITS.map((unit) => unit.filename)).toEqual(["emdash-fleet-backup.service", "emdash-fleet-backup.timer"]);
-    expect(FLEET_UNITS[0].render(ctx)).toBe(renderService(ctx));
-    expect(FLEET_UNITS[1].render(ctx)).toBe(renderTimer());
+  test("holds a timer and service pair for backup and for health", () => {
+    expect(FLEET_UNITS.map((unit) => unit.service)).toEqual(["emdash-fleet-backup.service", "emdash-fleet-health.service"]);
+    expect(FLEET_UNITS.map((unit) => unit.timer)).toEqual(["emdash-fleet-backup.timer", "emdash-fleet-health.timer"]);
+    expect(FLEET_UNITS[0].renderService(ctx)).toBe(renderService(ctx));
+    expect(FLEET_UNITS[0].renderTimer()).toBe(renderTimer());
+    expect(FLEET_UNITS[1].renderService(ctx)).toBe(renderHealthService(ctx));
+    expect(FLEET_UNITS[1].renderTimer()).toBe(renderHealthTimer());
   });
   test("the installer writes every entry of the list", async () => {
     const { deps, writes } = fakes(happy);
     await installSchedule(ctx, deps);
-    expect(writes.map((write) => write.path)).toEqual(FLEET_UNITS.map((unit) => `${UNIT_DIR}/${unit.filename}`));
+    expect(writes.map((write) => write.path)).toEqual(
+      FLEET_UNITS.flatMap((unit) => [`${UNIT_DIR}/${unit.service}`, `${UNIT_DIR}/${unit.timer}`]),
+    );
   });
 });
 
@@ -113,11 +145,17 @@ describe("installSchedule (criterion 5)", () => {
       "loginctl show-user op -p Linger",
       `write ${UNIT_DIR}/emdash-fleet-backup.service`,
       `write ${UNIT_DIR}/emdash-fleet-backup.timer`,
+      `write ${UNIT_DIR}/emdash-fleet-health.service`,
+      `write ${UNIT_DIR}/emdash-fleet-health.timer`,
       "systemctl --user daemon-reload",
       "systemctl --user enable --now emdash-fleet-backup.timer",
       "systemctl --user list-timers emdash-fleet-backup.timer",
       "systemctl --user start emdash-fleet-backup.service",
       "systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus",
+      "systemctl --user enable --now emdash-fleet-health.timer",
+      "systemctl --user list-timers emdash-fleet-health.timer",
+      "systemctl --user start emdash-fleet-health.service",
+      "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus",
     ]);
   });
   test("Linger=no halts before any write or systemctl call", async () => {
@@ -133,6 +171,13 @@ describe("installSchedule (criterion 5)", () => {
     });
     await expect(installSchedule(ctx, deps)).rejects.toThrow("Result=exit-code");
   });
+  test("a failed health service run fails the install", async () => {
+    const { deps } = fakes({
+      ...happy,
+      "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus": "Result=exit-code\nExecMainStatus=1\n",
+    });
+    await expect(installSchedule(ctx, deps)).rejects.toThrow("emdash-fleet-health.service run failed");
+  });
   test("a non-zero ExecMainStatus fails the install", async () => {
     const { deps } = fakes({
       ...happy,
@@ -146,9 +191,11 @@ describe("installSchedule (criterion 5)", () => {
     const noNext = "NEXT LEFT LAST PASSED UNIT ACTIVATES\n-    -    -    -      emdash-fleet-backup.timer emdash-fleet-backup.service\n";
     await expect(installSchedule(ctx, fakes({ ...happy, [key]: noNext }).deps)).rejects.toThrow("next run");
   });
-  test("returns the timer's next run line", async () => {
+  test("returns each timer's next run line", async () => {
     const { deps } = fakes(happy);
-    expect(await installSchedule(ctx, deps)).toContain("Sat 2026-10-03 03:00:00 UTC");
+    const nextRuns = await installSchedule(ctx, deps);
+    expect(nextRuns[0]).toContain("Sat 2026-10-03 03:00:00 UTC");
+    expect(nextRuns[1]).toContain("Sat 2026-10-03 04:00:00 UTC");
   });
 });
 
