@@ -195,7 +195,8 @@ const GRAPHQL_INVOCATIONS = `query($accountTag: string!, $scriptName: string!, $
       dimensions { status }
       sum { requests }
     }
-  }}`;
+  }}
+}`;
 
 type InvocationsData = {
   viewer?: { accounts?: Array<{ workersInvocationsAdaptive?: Array<{ dimensions?: { status?: string }; sum?: { requests?: number } }> }> };
@@ -282,17 +283,18 @@ export const checkUsage = (deps: CheckDeps): Promise<CheckResult> =>
     });
     const fileSize = d1.result.file_size;
     if (typeof fileSize !== "number") throw new HealthEnvelopeError("d1 database response lacks file_size");
-    const r2Info = await deps.runner.text(["r2", "bucket", "info", deps.mediaBucket, "--remote"], `${PHASE}/usage-r2`, "EMDASH_RESOURCE_CREATE_FAILED");
+    const r2Info = await deps.runner.text(["r2", "bucket", "info", deps.mediaBucket, "--json"], `${PHASE}/usage-r2`, "EMDASH_RESOURCE_CREATE_FAILED");
     const since = new Date(deps.now.getTime() - 60 * 60 * 1000).toISOString();
-    const images = await io.graphql<{ viewer?: { accounts?: Array<{ imagesInvocationsAdaptive?: Array<{ sum?: { requests?: number } }> }> } }>(
+    const images = await io.graphql<{ viewer?: { accounts?: Array<{ imagesRequestsAdaptiveGroups?: Array<{ sum?: { requests?: number } }> }> } }>(
       `query($accountTag: string!, $since: ISO8601DateTime!) {
         viewer { accounts(filter: {accountTag: $accountTag}) {
-          imagesInvocationsAdaptive(filter: {datetime_gt: $since}, limit: 1) { sum { requests } }
-        }}`,
+          imagesRequestsAdaptiveGroups(filter: {datetime_gt: $since}, limit: 1) { sum { requests } }
+        }}
+      }`,
       { accountTag: deps.account.resolved_account_id, since },
       "health/usage-images",
     );
-    const imageRequests = images.viewer?.accounts?.[0]?.imagesInvocationsAdaptive?.[0]?.sum?.requests ?? 0;
+    const imageRequests = images.viewer?.accounts?.[0]?.imagesRequestsAdaptiveGroups?.[0]?.sum?.requests ?? 0;
     const ratio = fileSize / D1_LIMIT_BYTES;
     const d1GiB = (fileSize / 1024 ** 3).toFixed(2);
     if (ratio >= D1_WARN_RATIO) {

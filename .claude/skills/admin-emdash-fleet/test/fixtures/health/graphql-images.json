@@ -3,7 +3,7 @@
     "viewer": {
       "accounts": [
         {
-          "imagesInvocationsAdaptive": [
+          "imagesRequestsAdaptiveGroups": [
             { "sum": { "requests": 128 } }
           ]
         }

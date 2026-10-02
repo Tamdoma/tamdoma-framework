@@ -43,7 +43,9 @@ export const healthContext = (site: SiteContext): HealthSiteContext => {
     accountLabel: site.account.label,
     siteUrl: emdash.site_url,
     livenessRoutes: site.config.worker.liveness_routes ?? ["/"],
-    canonicalHost: site.config.worker.canonical_host,
+    // The sitemap is served from the deployed site_url host (workers.dev before go-live,
+    // the real domain after). The deploy config's canonical_host is the future domain.
+    canonicalHost: new URL(emdash.site_url).hostname,
     d1DatabaseId: emdash.resources?.d1_database_id ?? halt("INVALID_CONFIG", "worker.emdash.resources.d1_database_id is missing", PHASE, { worker: site.workerName }),
     mediaBucket: emdash.media_bucket_name,
     alertInbox: emdash.alert_inbox,
