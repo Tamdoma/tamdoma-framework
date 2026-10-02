@@ -328,6 +328,7 @@ export interface LaunchDeps {
   fetch?: typeof globalThis.fetch;
   sleep?: (milliseconds: number) => Promise<void>;
   commitExactFiles?: (input: { project_root: string; files: string[]; message: string; dry_run: boolean }) => Promise<string>;
+  listHeadFiles?: (input: { project_root: string; files: string[] }) => Promise<string[]>;
 }
 
 export interface RunLaunchInput {
@@ -445,6 +446,17 @@ const parseJsonBody = (text: string): unknown => {
   }
 };
 
+const listHeadFilesReal: NonNullable<LaunchDeps["listHeadFiles"]> = async ({ project_root, files }) => {
+  if (files.length === 0) return [];
+  const proc = Bun.spawn(["git", "ls-tree", "-r", "--name-only", "HEAD", "--", ...files], { cwd: project_root, stdout: "pipe", stderr: "pipe" });
+  const [exitCode, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+  if (exitCode !== 0) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt listHeadFiles failed: " + stderr.slice(0, 200));
+  }
+  const tracked: Set<string> = new Set(stdout.split("\n").map((line) => line.trim()).filter((line) => line !== ""));
+  return files.filter((file) => tracked.has(file));
+};
+
 export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promise<RunLaunchResult> {
   const projectRoot: string = path.resolve(input.projectRoot);
   const registryPath: string = path.resolve(input.registryPath);
@@ -455,6 +467,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const fetchImpl: typeof globalThis.fetch = deps.fetch ?? globalThis.fetch;
   const sleepImpl: (milliseconds: number) => Promise<void> = deps.sleep ?? Bun.sleep;
   const commitExactFilesImpl: NonNullable<LaunchDeps["commitExactFiles"]> = deps.commitExactFiles ?? commitExactFilesReal;
+  const listHeadFilesImpl: NonNullable<LaunchDeps["listHeadFiles"]> = deps.listHeadFiles ?? listHeadFilesReal;
   await mkdir(evidenceDir, { recursive: true });
   await mkdir(handoffDir, { recursive: true });
   const launchJsonPath: string = path.join(evidenceDir, LAUNCH_JSON_NAME);
@@ -596,7 +609,13 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
     throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt has no packagePath");
   }
   const packagePath: string = path.isAbsolute(packageRel) ? packageRel : path.resolve(projectRoot, packageRel);
-  const commit: string = await commitExactFilesImpl({ project_root: projectRoot, files: writtenPaths, message: COMMIT_MESSAGE, dry_run: false });
+  const removedPathsRaw: unknown = conversionParsed["removed_paths"];
+  if (removedPathsRaw !== undefined && (!Array.isArray(removedPathsRaw) || (removedPathsRaw as Array<unknown>).some((entry) => typeof entry !== "string" || entry === ""))) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt removed_paths must be an array of non-empty strings");
+  }
+  const removedPaths: string[] = Array.isArray(removedPathsRaw) ? (removedPathsRaw as Array<string>) : [];
+  const trackedRemovals: string[] = removedPaths.length === 0 ? [] : await listHeadFilesImpl({ project_root: projectRoot, files: removedPaths });
+  const commit: string = await commitExactFilesImpl({ project_root: projectRoot, files: writtenPaths.concat(trackedRemovals), message: COMMIT_MESSAGE, dry_run: false });
   const bringUpHandoffPath: string = path.join(handoffDir, BRING_UP_HANDOFF_NAME);
   const bringUpLogPath: string = path.join(evidenceDir, "bring-up.log");
   const bringUpHandoff: BringUpHandoff = {
