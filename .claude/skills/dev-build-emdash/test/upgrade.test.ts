@@ -712,6 +712,20 @@ test("go halts UPGRADE_DRILL_COMMIT_MISMATCH when the backup manifest commit dif
   expect(harness.calls.order).toContain("runBackupSite");
 });
 
+test("rollback prints the manual restore command with the recovery bookmark", async () => {
+  const harness: RunHarness = await newRunHarness({ decisions: { bump: "go", push: "no-go" }, commitSha: BUMP_COMMIT });
+  const originalLog: typeof console.log = console.log;
+  const output: string[] = [];
+  console.log = (...args: unknown[]): void => { output.push(args.map(String).join(" ")); };
+  try {
+    const error: { code: string; message: string } = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
+    expect(error.code).toBe("UPGRADE_NO_GO");
+  } finally {
+    console.log = originalLog;
+  }
+  expect(output.some((line) => line.includes("wrangler d1 time-travel restore <db> --bookmark bk-1"))).toBe(true);
+});
+
 // ---------- 10. no credential leakage ----------
 
 test("upgrade record, gate record and logs contain neither access credential", async () => {
