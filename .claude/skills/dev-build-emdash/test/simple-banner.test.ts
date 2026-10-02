@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture } from "./helpers/index";
@@ -24,8 +24,12 @@ process.env["TEST_EMDASH_FOOTER_LABEL"] ??= FOOTER_VALUE;
 process.env["TEST_EMDASH_SENDER_DOMAIN"] ??= "mail.banner-test.invalid";
 // Peer worktrees share the default browser-core runtime profile; an
 // isolated runtime dir keeps the script-execution gate's browser launch
-// free of profile-lock collisions when suites run concurrently.
-process.env["BROWSER_CORE_RUNTIME_DIR"] ??= path.join(os.tmpdir(), "browser-core-emdash-fixture-simple-banner");
+// free of profile-lock collisions when suites run concurrently. Kept under
+// /tmp because the daemon's Unix socket path must stay under Node's ~107 char
+// limit, which a long TMPDIR (akrogon seats) exceeds.
+const browserRuntimeDir: string = mkdtempSync("/tmp/bc-sb-");
+scratchRoots.push(browserRuntimeDir);
+process.env["BROWSER_CORE_RUNTIME_DIR"] ??= browserRuntimeDir;
 
 interface RunResult {
   exitCode: number | null;
