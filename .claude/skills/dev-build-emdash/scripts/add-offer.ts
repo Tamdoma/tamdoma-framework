@@ -1,0 +1,647 @@
+#!/usr/bin/env bun
+/**
+ * add-offer.ts -- add one offer to a launched EmDash hub through its REST API.
+ *
+ * Usage:
+ *   bun add-offer.ts <check|schema> --project <path> --workspace <name>
+ *     --offer <slug> --site-url <url> --evidence-dir <dir>
+ *     [--composition-maps <dir>]
+ *
+ * check   refuses unless the hub is ready: hub-check.json passed, the join prep
+ *         evidence (when present) names this offer, deploy.yaml worker.runtime is
+ *         emdash and setup is complete. Writes add-offer-check.json.
+ * schema  runs check, then block types, collection and fields, manifest check,
+ *         media and the draft entry as one resumable run. --composition-maps is
+ *         required: the offer's sections come from custom/<offer>.json.
+ *
+ * Every step is recorded in <evidence-dir>/add-offer-receipt.json. A done step
+ * never runs again. On resume each recorded id is read back from the hub first:
+ * a missing id stops the run with RECEIPT_DRIFT and creates nothing. The token
+ * comes from EMDASH_TOKEN and is never printed.
+ */
+
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { load as loadYaml } from "js-yaml";
+import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
+import { resolveSecret } from "../../_shared/libraries/secret-env";
+import { checkSelectOptions } from "../../dev-build-astro/scripts/verify-emdash-seed";
+import type { ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import type { JoinPrepEvidence } from "../../dev-cf-workers-deploy/scripts/deploy-core";
+import { HUB_CHECK_FILE_NAME, type HubCheckResult } from "../../dev-cf-workers-deploy/scripts/libraries/hub-check";
+import { PREP_EVIDENCE_NAME } from "../../dev-cf-workers-deploy/scripts/libraries/paths";
+import {
+  captureSite,
+  compareSites,
+  type DeclaredAdditions,
+  type SiteCapture,
+} from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
+import type { BlockMapRow, BlockTypePlan, CollectionSchemaPlan, SchemaField, SectionSpec } from "./lib/block-mapping";
+import { IMAGE_SIZE_BUDGET } from "./lib/compare";
+import {
+  createEmDashApi,
+  EmDashApiError,
+  type CreateCollectionInput,
+  type EmDashApi,
+  type JsonObject,
+  type JsonValue,
+} from "./lib/emdash-api";
+import { extractHtmlLang, loadLabelCatalog, resolveLabel, type LabelCatalog } from "./lib/labels";
+import {
+  buildOfferEntry,
+  CodedError,
+  offerMediaPlan,
+  planOfferCollection,
+  sectionRole,
+  type Boundary,
+  type BuiltEntry,
+  type ContentContext,
+  type CustomComposition,
+  type MediaImage,
+} from "./lib/offer-content";
+
+const SKILLS_DIR = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..", "..");
+const KIT_EMDASH = path.join(SKILLS_DIR, "dev-build-astro", "kit", "emdash");
+const METADATA_BOUNDARY_PATH = path.join(SKILLS_DIR, "_shared", "constants", "metadata-boundary.json");
+const API_PREFIX = "/_emdash/api";
+const RECEIPT_FILE_NAME = "add-offer-receipt.json";
+const CHECK_FILE_NAME = "add-offer-check.json";
+const TOKEN_ENV = "EMDASH_TOKEN";
+const NO_ADDITIONS: DeclaredAdditions = { routes: [], folders: [], sitemapUrls: [], formEntries: [] };
+
+export interface AddOfferInput {
+  project: string;
+  workspace: string;
+  offerSlug: string;
+  siteUrl: string;
+  evidenceDir: string;
+}
+
+export interface AddOfferSchemaInput extends AddOfferInput {
+  compositionMaps: string;
+}
+
+// ---- check ----
+
+const checkSchema = {
+  type: "object",
+  required: ["pass", "offer_slug", "hub_check_path", "deploy_path", "setup", "checked_at"],
+  properties: {
+    pass: { const: true },
+    offer_slug: { type: "string" },
+    hub_check_path: { type: "string" },
+    deploy_path: { type: "string" },
+    setup: { type: "string" },
+    checked_at: { type: "string" },
+  },
+  additionalProperties: false,
+} as const;
+
+/** .spec/workspaces/<workspace>/infrastructure/deploy.yaml, with .spec found from the evidence dir. */
+export function deployConfigPath(evidenceDir: string, workspace: string): string {
+  const workspacesDir = path.resolve(evidenceDir, "..", "..", "..", "..");
+  return path.join(workspacesDir, workspace, "infrastructure", "deploy.yaml");
+}
+
+async function assertHubSetupClaimed(siteUrl: string): Promise<void> {
+  const route = API_PREFIX + "/setup/admin";
+  const res = await fetch(siteUrl.replace(/\/+$/, "") + route, { method: "POST", headers: { "X-EmDash-Request": "1" } });
+  const body = await res.text();
+  if (res.status !== 400 || !body.includes("SETUP_COMPLETE")) {
+    throw new CodedError("SETUP_NOT_COMPLETE", "POST " + route + " answered " + String(res.status) + " " + body.slice(0, 200) + ", expected 400 SETUP_COMPLETE");
+  }
+}
+
+export async function runAddOfferCheck(input: Omit<AddOfferInput, "project">): Promise<string> {
+  const hubCheckPath = path.join(input.evidenceDir, HUB_CHECK_FILE_NAME);
+  if (!existsSync(hubCheckPath)) throw new CodedError("HUB_CHECK_NOT_PASSED", hubCheckPath + " is missing");
+  const hubCheck = await readJsonFile<HubCheckResult>(hubCheckPath);
+  if (!hubCheck.pass) throw new CodedError("HUB_CHECK_NOT_PASSED", hubCheckPath + " has pass false");
+  const prepPath = path.join(input.evidenceDir, PREP_EVIDENCE_NAME);
+  if (existsSync(prepPath)) {
+    const prep = await readJsonFile<JoinPrepEvidence>(prepPath);
+    if (prep.offer_slug !== input.offerSlug) {
+      throw new CodedError("HUB_CHECK_NOT_PASSED", prepPath + " names offer " + prep.offer_slug + ", not " + input.offerSlug);
+    }
+  }
+  const deployPath = deployConfigPath(input.evidenceDir, input.workspace);
+  const deploy = loadYaml(readFileSync(deployPath, "utf8")) as ProjectDeployConfig;
+  if (deploy.worker.runtime !== "emdash") {
+    throw new CodedError("RUNTIME_NOT_EMDASH", deployPath + " worker.runtime is " + JSON.stringify(deploy.worker.runtime ?? null));
+  }
+  await assertHubSetupClaimed(input.siteUrl);
+  const checkPath = path.join(input.evidenceDir, CHECK_FILE_NAME);
+  await writeJsonAtomic(
+    checkPath,
+    { pass: true, offer_slug: input.offerSlug, hub_check_path: hubCheckPath, deploy_path: deployPath, setup: "SETUP_COMPLETE", checked_at: new Date().toISOString() },
+    checkSchema,
+  );
+  return checkPath;
+}
+
+// ---- schema plan ----
+
+export type SchemaWrite =
+  | { kind: "block_type"; blockType: BlockTypePlan }
+  | { kind: "collection"; collection: CreateCollectionInput }
+  | { kind: "field"; collection: string; field: SchemaField };
+
+export interface OfferSchemaPlan {
+  collection: string;
+  /** Block types first, then the collection, then its fields. */
+  writes: readonly SchemaWrite[];
+}
+
+export interface OfferSchemaInput {
+  offerSlug: string;
+  sections: readonly SectionSpec[];
+  blockMap: readonly BlockMapRow[];
+  labels: LabelCatalog;
+}
+
+function createCollectionInput(plan: CollectionSchemaPlan): CreateCollectionInput {
+  const { slug, label, urlPattern, group, supports } = plan.collection;
+  if (urlPattern === null || group === null) {
+    throw new CodedError("COLLECTION_PLAN_INVALID", "offer collection " + slug + " has no urlPattern or group");
+  }
+  return { slug, label, urlPattern, group, supports };
+}
+
+export function schemaFromCollectionPlan(plan: CollectionSchemaPlan, labels: LabelCatalog): OfferSchemaPlan {
+  const title: SchemaField = { slug: "title", label: resolveLabel(labels, "title", "Title"), type: "string", required: true };
+  return {
+    collection: plan.collection.slug,
+    writes: [
+      ...plan.blockTypes.map((blockType): SchemaWrite => ({ kind: "block_type", blockType })),
+      { kind: "collection", collection: createCollectionInput(plan) },
+      ...[title, ...plan.fields].map((field): SchemaWrite => ({ kind: "field", collection: plan.collection.slug, field })),
+    ],
+  };
+}
+
+export function planOfferSchema(input: OfferSchemaInput): OfferSchemaPlan {
+  return schemaFromCollectionPlan(planOfferCollection(input), input.labels);
+}
+
+const blockTypeWrites = (plan: OfferSchemaPlan): BlockTypePlan[] =>
+  plan.writes.flatMap((write) => (write.kind === "block_type" ? [write.blockType] : []));
+const collectionWrites = (plan: OfferSchemaPlan): CreateCollectionInput[] =>
+  plan.writes.flatMap((write) => (write.kind === "collection" ? [write.collection] : []));
+const fieldWrites = (plan: OfferSchemaPlan): SchemaField[] =>
+  plan.writes.flatMap((write) => (write.kind === "field" ? [write.field] : []));
+
+// ---- offer source (reads files only, no hub call) ----
+
+export interface OfferSource {
+  projectDir: string;
+  offerSlug: string;
+  schemaPlan: OfferSchemaPlan;
+  entry: BuiltEntry;
+  media: MediaImage[];
+}
+
+function detectLang(projectDir: string): string {
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  const layout = existsSync(layoutPath) ? readFileSync(layoutPath, "utf8") : "";
+  const declared = /lang\s*=\s*["']([A-Za-z-]+)["']/.exec(layout)?.[1] ?? extractHtmlLang(layout);
+  if (declared === null || declared === undefined) {
+    throw new CodedError("LANG_UNDETECTED", "no html lang in " + layoutPath);
+  }
+  return declared.split(/[-_]/)[0] as string;
+}
+
+function loadOfferComposition(compositionMaps: string, offerSlug: string): { file: string; comp: CustomComposition } {
+  const customDir = path.join(compositionMaps, "custom");
+  const files = existsSync(customDir) ? readdirSync(customDir).filter((name) => name.endsWith(".json")).sort() : [];
+  for (const file of files) {
+    const comp = JSON.parse(readFileSync(path.join(customDir, file), "utf8")) as CustomComposition;
+    if (comp.page === "/" + offerSlug) return { file: "custom/" + file, comp };
+  }
+  throw new CodedError("OFFER_COMPOSITION_MISSING", "no custom composition for page /" + offerSlug + " in " + customDir);
+}
+
+export function loadOfferSource(input: { projectDir: string; offerSlug: string; compositionMaps: string }): OfferSource {
+  const { projectDir, offerSlug } = input;
+  const blockMap = JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
+  const ctx: ContentContext = {
+    projectDir,
+    rows: new Map(blockMap.map((row): [string, BlockMapRow] => [row.role, row])),
+    boundary: JSON.parse(readFileSync(METADATA_BOUNDARY_PATH, "utf8")) as Boundary,
+    media: new Map(),
+    seo: new Map(),
+  };
+  const { file, comp } = loadOfferComposition(input.compositionMaps, offerSlug);
+  const labels = loadLabelCatalog(detectLang(projectDir));
+  const collectionPlan = planOfferCollection({
+    offerSlug,
+    sections: comp.sections.map((section, index): SectionSpec => ({ id: file + ":" + String(index), role: sectionRole(section, file) })),
+    blockMap,
+    labels,
+  });
+  const entry = buildOfferEntry({ ctx, plan: collectionPlan, offerSlug, sections: comp.sections, file });
+  return { projectDir, offerSlug, schemaPlan: schemaFromCollectionPlan(collectionPlan, labels), entry, media: offerMediaPlan(ctx) };
+}
+
+// ---- receipt ----
+
+export interface ReceiptStep {
+  name: string;
+  status: "in_progress" | "done";
+  ids: string[];
+  rev?: string;
+  at: string;
+}
+
+export interface AddOfferReceipt {
+  offer_slug: string;
+  collection: string;
+  steps: ReceiptStep[];
+  captures_before: SiteCapture | null;
+  captures_after: SiteCapture | null;
+}
+
+const nullableObject = { anyOf: [{ type: "object" }, { type: "null" }] } as const;
+
+const receiptSchema = {
+  type: "object",
+  required: ["offer_slug", "collection", "steps", "captures_before", "captures_after"],
+  properties: {
+    offer_slug: { type: "string" },
+    collection: { type: "string" },
+    steps: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["name", "status", "ids", "at"],
+        properties: {
+          name: { type: "string" },
+          status: { enum: ["in_progress", "done"] },
+          ids: { type: "array", items: { type: "string" } },
+          rev: { type: "string" },
+          at: { type: "string" },
+        },
+        additionalProperties: false,
+      },
+    },
+    captures_before: nullableObject,
+    captures_after: nullableObject,
+  },
+  additionalProperties: false,
+} as const;
+
+export const receiptPath = (evidenceDir: string): string => path.join(evidenceDir, RECEIPT_FILE_NAME);
+
+export async function readReceipt(evidenceDir: string, offerSlug: string, collection: string): Promise<AddOfferReceipt> {
+  const file = receiptPath(evidenceDir);
+  if (!existsSync(file)) return { offer_slug: offerSlug, collection, steps: [], captures_before: null, captures_after: null };
+  const receipt = await readJsonFile<AddOfferReceipt>(file);
+  if (receipt.offer_slug !== offerSlug || receipt.collection !== collection) {
+    throw new CodedError("RECEIPT_DRIFT", file + " belongs to offer " + receipt.offer_slug + " collection " + receipt.collection);
+  }
+  return receipt;
+}
+
+export async function writeReceipt(evidenceDir: string, receipt: AddOfferReceipt): Promise<AddOfferReceipt> {
+  await writeJsonAtomic(receiptPath(evidenceDir), receipt, receiptSchema);
+  return receipt;
+}
+
+export const stepOf = (receipt: AddOfferReceipt, name: string): ReceiptStep | undefined => receipt.steps.find((step) => step.name === name);
+export const isDone = (receipt: AddOfferReceipt, name: string): boolean => stepOf(receipt, name)?.status === "done";
+
+/** Replaces the step of the same name (or appends it) and writes the receipt. */
+export function recordReceiptStep(evidenceDir: string, receipt: AddOfferReceipt, step: ReceiptStep): Promise<AddOfferReceipt> {
+  return writeReceipt(evidenceDir, { ...receipt, steps: [...receipt.steps.filter((existing) => existing.name !== step.name), step] });
+}
+
+interface WriteItem<T> {
+  /** Identifies the item in the receipt: recorded ids are `key` or `key=extra`. */
+  key: string;
+  value: T;
+}
+
+const isRecorded = (ids: readonly string[], key: string): boolean => ids.some((id) => id === key || id.startsWith(key + "="));
+
+/**
+ * Runs `write` once per item the step has not recorded, writing the receipt after
+ * every item so a crash between items resumes at the next one. `write` returns
+ * the id to record.
+ */
+async function writeItems<T>(
+  evidenceDir: string,
+  receipt: AddOfferReceipt,
+  name: string,
+  items: readonly WriteItem<T>[],
+  write: (value: T) => Promise<string>,
+): Promise<AddOfferReceipt> {
+  if (isDone(receipt, name)) return receipt;
+  let current: AddOfferReceipt = receipt;
+  let ids: string[] = stepOf(receipt, name)?.ids ?? [];
+  for (const item of items) {
+    if (isRecorded(ids, item.key)) continue;
+    ids = [...ids, await write(item.value)];
+    current = await recordReceiptStep(evidenceDir, current, { name, status: ids.length === items.length ? "done" : "in_progress", ids, at: new Date().toISOString() });
+  }
+  return isDone(current, name) ? current : recordReceiptStep(evidenceDir, current, { name, status: "done", ids, at: new Date().toISOString() });
+}
+
+// ---- hub reads ----
+
+const isObject = (value: JsonValue | undefined): value is JsonObject => typeof value === "object" && value !== null && !Array.isArray(value);
+
+export interface ManifestSlugs {
+  /** collection slug -> its group and urlPattern. */
+  collections: Map<string, { group: string | null; urlPattern: string | null }>;
+  /** Block types attached to a blocks field. EmDash lists a block type only there. */
+  blockTypes: Set<string>;
+  fields: Map<string, Set<string>>;
+}
+
+const stringOrNull = (value: JsonValue | undefined): string | null => (typeof value === "string" ? value : null);
+
+export function manifestSlugs(manifest: JsonObject): ManifestSlugs {
+  const collections = manifest["collections"];
+  if (!isObject(collections)) throw new CodedError("MANIFEST_SHAPE", "manifest has no collections object");
+  const out: ManifestSlugs = { collections: new Map(), blockTypes: new Set(), fields: new Map() };
+  for (const [slug, collection] of Object.entries(collections)) {
+    if (!isObject(collection) || !isObject(collection["fields"])) {
+      throw new CodedError("MANIFEST_SHAPE", "manifest collection " + slug + " has no fields object");
+    }
+    out.collections.set(slug, { group: stringOrNull(collection["group"]), urlPattern: stringOrNull(collection["urlPattern"]) });
+    out.fields.set(slug, new Set(Object.keys(collection["fields"])));
+    for (const field of Object.values(collection["fields"])) {
+      const blockTypes = isObject(field) ? field["blockTypes"] : undefined;
+      if (!Array.isArray(blockTypes)) continue;
+      for (const blockType of blockTypes) {
+        const blockSlug = isObject(blockType) ? blockType["slug"] : undefined;
+        if (typeof blockSlug === "string") out.blockTypes.add(blockSlug);
+      }
+    }
+  }
+  return out;
+}
+
+function driftIf(missing: readonly string[], what: string): void {
+  if (missing.length > 0) throw new CodedError("RECEIPT_DRIFT", "hub no longer holds " + what + ": " + missing.join(", "));
+}
+
+/** Reads every recorded id back from the hub. Throws RECEIPT_DRIFT before anything is created. */
+export async function verifyReceipt(api: EmDashApi, receipt: AddOfferReceipt): Promise<void> {
+  const recorded = (name: string): string[] => stepOf(receipt, name)?.ids ?? [];
+  const collections = recorded("collection");
+  if (collections.length > 0) {
+    const listed = new Set((await api.listCollections()).items.map((item) => item.slug));
+    driftIf(collections.filter((slug) => !listed.has(slug)), "collection");
+  }
+  const blockTypes = recorded("block_types");
+  const fields = recorded("fields");
+  if (blockTypes.length + fields.length > 0) {
+    const slugs = manifestSlugs(await api.getManifest());
+    // A block type shows in the manifest only once the blocks field lists it.
+    if (fields.includes("blocks")) driftIf(blockTypes.filter((slug) => !slugs.blockTypes.has(slug)), "block types");
+    driftIf(fields.filter((slug) => !(slugs.fields.get(receipt.collection)?.has(slug) ?? false)), "fields of " + receipt.collection);
+  }
+  for (const id of recorded("draft_entry")) {
+    try {
+      await api.getEntry(receipt.collection, id);
+    } catch (error: unknown) {
+      if (error instanceof EmDashApiError && error.status === 404) driftIf([id], "entry in " + receipt.collection);
+      throw error;
+    }
+  }
+}
+
+// ---- schema ----
+
+function assertSelectOptions(plan: OfferSchemaPlan): void {
+  const issues = [...blockTypeWrites(plan).flatMap((blockType) => checkSelectOptions(blockType.fields)), ...checkSelectOptions(fieldWrites(plan))];
+  if (issues.length > 0) {
+    throw new CodedError("NON_STRING_OPTION", issues.map((issue) => issue.code + ": " + issue.detail).join("; "));
+  }
+}
+
+export async function applyOfferSchema(plan: OfferSchemaPlan, api: EmDashApi, receipt: AddOfferReceipt, evidenceDir: string): Promise<AddOfferReceipt> {
+  assertSelectOptions(plan);
+  const blockTypes = blockTypeWrites(plan);
+  let current = receipt;
+  if (!isDone(current, "manifest")) {
+    const slugs = manifestSlugs(await api.getManifest());
+    current = await recordReceiptStep(evidenceDir, current, { name: "manifest", status: "done", ids: [...slugs.collections.keys()].sort(), at: new Date().toISOString() });
+  }
+  current = await writeItems(evidenceDir, current, "block_types", blockTypes.map((blockType) => ({ key: blockType.slug, value: blockType })), async (blockType) => {
+    await api.createBlockType(blockType);
+    return blockType.slug;
+  });
+  current = await writeItems(evidenceDir, current, "collection", collectionWrites(plan).map((collection) => ({ key: collection.slug, value: collection })), async (collection) => {
+    await api.createCollection(collection);
+    return collection.slug;
+  });
+  current = await writeItems(evidenceDir, current, "fields", fieldWrites(plan).map((field) => ({ key: field.slug, value: field })), async (field) => {
+    await api.createField(plan.collection, field);
+    return field.slug;
+  });
+  if (isDone(current, "manifest_check")) return current;
+  const slugs = manifestSlugs(await api.getManifest());
+  const missing = [
+    ...blockTypes.filter((blockType) => !slugs.blockTypes.has(blockType.slug)).map((blockType) => "block type " + blockType.slug),
+    ...(slugs.collections.has(plan.collection) ? [] : ["collection " + plan.collection]),
+  ];
+  if (missing.length > 0) throw new CodedError("MANIFEST_MISSING_SLUG", "manifest does not list " + missing.join(", "));
+  return recordReceiptStep(evidenceDir, current, {
+    name: "manifest_check",
+    status: "done",
+    ids: [...blockTypes.map((blockType) => blockType.slug), plan.collection],
+    at: new Date().toISOString(),
+  });
+}
+
+// ---- media ----
+
+/** The data-file URL an image is referenced by: public/offers/x.jpg is /offers/x.jpg. */
+export const publicUrl = (source: string): string => "/" + source.replace(/^public\//, "");
+
+export async function uploadOfferMedia(
+  source: Pick<OfferSource, "projectDir" | "media">,
+  api: EmDashApi,
+  receipt: AddOfferReceipt,
+  evidenceDir: string,
+): Promise<AddOfferReceipt> {
+  const files = source.media.map((image) => {
+    const abs = path.join(source.projectDir, image.source);
+    return { image, abs, bytes: readFileSync(abs) };
+  });
+  const oversize = files.filter((file) => file.bytes.length > IMAGE_SIZE_BUDGET);
+  if (oversize.length > 0) {
+    throw new CodedError("IMAGE_TOO_LARGE", oversize.map((file) => file.image.source + " is " + String(file.bytes.length) + " bytes").join(", ") + ", over the 20 MB limit");
+  }
+  return writeItems(evidenceDir, receipt, "media", files.map((file) => ({ key: file.image.source, value: file })), async (file) => {
+    const uploaded = await api.uploadMedia({ bytes: file.bytes, filename: path.basename(file.abs), mimeType: Bun.file(file.abs).type });
+    const expected = "sha1:" + createHash("sha1").update(file.bytes).digest("hex");
+    if (uploaded.item.contentHash !== expected) {
+      throw new CodedError("MEDIA_HASH_MISMATCH", file.image.source + " contentHash " + JSON.stringify(uploaded.item.contentHash) + " != " + JSON.stringify(expected));
+    }
+    if (file.image.alt !== null && file.image.alt !== "") await api.setMediaAlt(uploaded.item.id, file.image.alt);
+    return file.image.source + "=" + uploaded.item.id;
+  });
+}
+
+/** media step ids are `public/<path>=<media id>`; returns data URL -> media id. */
+export function mediaIdsByUrl(receipt: AddOfferReceipt): Map<string, string> {
+  return new Map(
+    (stepOf(receipt, "media")?.ids ?? []).map((recorded): [string, string] => {
+      const at = recorded.lastIndexOf("=");
+      return [publicUrl(recorded.slice(0, at)), recorded.slice(at + 1)];
+    }),
+  );
+}
+
+/** Copy of `node` with every string equal to an uploaded image URL replaced by `{id}`, as fill-local does. */
+export function withMediaRefs(node: unknown, idByUrl: ReadonlyMap<string, string>): JsonValue {
+  if (typeof node === "string") {
+    const id = idByUrl.get(node);
+    return id === undefined ? node : { id };
+  }
+  if (typeof node === "number" || typeof node === "boolean" || node === null) return node;
+  if (Array.isArray(node)) return node.map((item): JsonValue => withMediaRefs(item, idByUrl));
+  if (typeof node === "object") {
+    return Object.fromEntries(Object.entries(node).map(([key, value]): [string, JsonValue] => [key, withMediaRefs(value, idByUrl)]));
+  }
+  throw new CodedError("CONTENT_SHAPE_INVALID", "entry data holds a " + typeof node + " value");
+}
+
+// ---- draft entry ----
+
+export async function createDraftEntry(
+  source: Pick<OfferSource, "schemaPlan" | "entry">,
+  api: EmDashApi,
+  receipt: AddOfferReceipt,
+  evidenceDir: string,
+): Promise<AddOfferReceipt> {
+  if (isDone(receipt, "draft_entry")) return receipt;
+  const { collection } = source.schemaPlan;
+  const existing = (await api.listEntries(collection)).find((item) => item.slug === source.entry.slug);
+  if (existing !== undefined) {
+    throw new CodedError("ENTRY_ID_CONFLICT", collection + "/" + source.entry.slug + " already exists as " + existing.id + " and the receipt does not record it");
+  }
+  const data = withMediaRefs(source.entry.data, mediaIdsByUrl(receipt));
+  const created = await api.createEntry(collection, { slug: source.entry.slug, data: data as JsonObject });
+  const at = new Date().toISOString();
+  const withEntry = await recordReceiptStep(evidenceDir, receipt, { name: "draft_entry", status: "done", ids: [created.item.id], rev: created._rev, at });
+  return recordReceiptStep(evidenceDir, withEntry, { name: "entry_id", status: "done", ids: [created.item.id], rev: created._rev, at });
+}
+
+// ---- first offer proof ----
+
+/** Routes of every other collection in the same group: the offers already on the hub. */
+export function existingOfferRoutes(manifest: JsonObject, collection: string, group: string): string[] {
+  return [...manifestSlugs(manifest).collections.entries()]
+    .flatMap(([slug, info]) => (slug !== collection && info.group === group && info.urlPattern !== null ? [info.urlPattern] : []))
+    .sort();
+}
+
+const collectionGroup = (plan: OfferSchemaPlan): string => collectionWrites(plan)[0]?.group ?? "";
+
+async function captureExistingOffers(plan: OfferSchemaPlan, api: EmDashApi, siteUrl: string): Promise<SiteCapture> {
+  const routes = existingOfferRoutes(await api.getManifest(), plan.collection, collectionGroup(plan));
+  return captureSite({ baseUrl: siteUrl, routes });
+}
+
+// ---- run ----
+
+export function createHubApi(siteUrl: string): EmDashApi {
+  return createEmDashApi({ siteUrl, token: resolveSecret(TOKEN_ENV) });
+}
+
+export async function runAddOfferSchema(input: AddOfferSchemaInput): Promise<AddOfferReceipt> {
+  await runAddOfferCheck(input);
+  const source = loadOfferSource({ projectDir: path.resolve(input.project), offerSlug: input.offerSlug, compositionMaps: input.compositionMaps });
+  const api = createHubApi(input.siteUrl);
+  let receipt = await readReceipt(input.evidenceDir, input.offerSlug, source.schemaPlan.collection);
+  await verifyReceipt(api, receipt);
+  if (receipt.captures_before === null) {
+    receipt = await writeReceipt(input.evidenceDir, { ...receipt, captures_before: await captureExistingOffers(source.schemaPlan, api, input.siteUrl) });
+  }
+  receipt = await applyOfferSchema(source.schemaPlan, api, receipt, input.evidenceDir);
+  receipt = await uploadOfferMedia(source, api, receipt, input.evidenceDir);
+  receipt = await createDraftEntry(source, api, receipt, input.evidenceDir);
+  const after = await captureExistingOffers(source.schemaPlan, api, input.siteUrl);
+  receipt = await writeReceipt(input.evidenceDir, { ...receipt, captures_after: after });
+  const gate = compareSites(receipt.captures_before as SiteCapture, after, NO_ADDITIONS);
+  if (!gate.pass) {
+    throw new CodedError("FIRST_OFFER_CHANGED", gate.diffs.map((diff) => diff.route + " " + diff.kind + ": " + diff.detail).join("; "));
+  }
+  return receipt;
+}
+
+// ---- CLI ----
+
+interface CliArgs extends AddOfferInput {
+  compositionMaps: string | null;
+}
+
+const CLI_OPTIONS = {
+  project: { type: "string" },
+  workspace: { type: "string" },
+  offer: { type: "string" },
+  "site-url": { type: "string" },
+  "evidence-dir": { type: "string" },
+  "composition-maps": { type: "string" },
+} as const;
+
+function parseCliArgs(argv: readonly string[]): { mode: string; args: CliArgs } {
+  const { values, positionals } = parseArgs({ args: [...argv], options: CLI_OPTIONS, allowPositionals: true, strict: true });
+  const [mode, ...rest] = positionals;
+  if (mode === undefined || rest.length > 0) throw new CodedError("USAGE", "expected one mode word: " + Object.keys(MODES).join(", "));
+  const need = (name: keyof typeof CLI_OPTIONS): string => {
+    const value = values[name];
+    if (value === undefined) throw new CodedError("USAGE", "--" + name + " is required");
+    return value;
+  };
+  return {
+    mode,
+    args: {
+      project: need("project"),
+      workspace: need("workspace"),
+      offerSlug: need("offer"),
+      siteUrl: need("site-url"),
+      evidenceDir: path.resolve(need("evidence-dir")),
+      compositionMaps: values["composition-maps"] === undefined ? null : path.resolve(values["composition-maps"]),
+    },
+  };
+}
+
+const MODES: Record<string, (args: CliArgs) => Promise<string>> = {
+  check: (args) => runAddOfferCheck(args),
+  schema: async (args) => {
+    if (args.compositionMaps === null) throw new CodedError("USAGE", "--composition-maps is required for schema");
+    await runAddOfferSchema({ ...args, compositionMaps: args.compositionMaps });
+    return receiptPath(args.evidenceDir);
+  },
+};
+
+export async function cliMain(argv: readonly string[]): Promise<string> {
+  const { mode, args } = parseCliArgs(argv);
+  const run = MODES[mode];
+  if (run === undefined) throw new CodedError("UNKNOWN_MODE", JSON.stringify(mode) + " is not one of " + Object.keys(MODES).join(", "));
+  return run(args);
+}
+
+if (import.meta.main) {
+  try {
+    console.log("add-offer: ok path=" + (await cliMain(process.argv.slice(2))));
+  } catch (error: unknown) {
+    if (error instanceof CodedError) {
+      console.error(error.message);
+      process.exit(error.code === "USAGE" ? 2 : 1);
+    }
+    if (error instanceof EmDashApiError) {
+      console.error(
+        JSON.stringify({ code: error.code, method: error.method, path: error.path, status: error.status, emdashCode: error.emdashCode, body: error.body }),
+      );
+      process.exit(1);
+    }
+    throw error;
+  }
+}
