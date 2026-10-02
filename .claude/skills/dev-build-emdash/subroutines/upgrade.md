@@ -71,7 +71,7 @@ bun .claude/skills/dev-build-emdash/scripts/run-upgrade.ts record-db-restore --p
 Any halt that left the freeze open is closed by:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/run-upgrade.ts unfreeze --project-path <project_path> --workspace <workspace> --deploy-config <deploy_config_path>
+bun .claude/skills/dev-build-emdash/scripts/run-upgrade.ts unfreeze --project-path <project_path> --workspace <workspace> --deploy-config <deploy_config_path> --registry <registry_path>
 ```
 
 Run the agency canary site first with `--canary`; a non-canary run halts `UPGRADE_CANARY_MISSING` without a successful canary record. One client repo per run.
