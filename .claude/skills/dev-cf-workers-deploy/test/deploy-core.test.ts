@@ -7111,16 +7111,10 @@ test("capture resolves past a request the server never answers", async () => {
   const served = await serveHttp((req, res) => {
     const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
     if (pathname === "/") {
-      // The hung image and navigation happen only on the second (1440px)
-      // visit: the first visit must reach networkidle so its response body
-      // is still attached when captureSite reads it, while the second
-      // visit's goto is abandoned by the in-page navigation instead.
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><script>'
-          + 'if (window.innerWidth >= 1000) {'
+        '<!doctype html><h1>original</h1><script>'
           + '  new Image().src = "/hung.png";'
           + '  fetch("/gate").then(() => { location.href = "/second"; });'
-          + '}'
           + "</script>",
       );
       return;
@@ -7157,6 +7151,8 @@ test("capture resolves past a request the server never answers", async () => {
   });
   try {
     const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    expect(capture.routes["/"].htmlNormalized).toContain("<h1>original</h1>");
+    expect(capture.routes["/"].htmlNormalized).not.toContain("<h1>second</h1>");
     expect(capture.routes["/"].responses.some((r) => new URL(r.url).pathname === "/hung.png")).toBe(false);
     expect(imageSocketCloses.length).toBeGreaterThan(0);
     let timedOut = false;
