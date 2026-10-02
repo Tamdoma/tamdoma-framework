@@ -744,13 +744,13 @@ test("sitemap presence then absence passes", async () => {
   expect(draftId !== "").toBe(true);
   expect(stub.state.deletes.includes("pages/" + draftId)).toBe(true);
 }, 30000);
-test("draft probe does not poison the published URL with a cached 404", async () => {
+test("draft publication fails when the same URL keeps a cached 404", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, { edgeCaches404: true });
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
-  expect(result.findings.filter((f) => f.detail.includes("temp not visible"))).toEqual([]);
-  expect(result.ok).toBe(true);
+  expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW" && f.detail.includes("temp not visible"))).toBe(true);
+  expect(result.ok).toBe(false);
 }, 60000);
 test("sitemap read right after delete may be stale and still passes within the window", async () => {
   const root: string = writeProject();
@@ -817,12 +817,12 @@ function makeAcceptanceFetch(base: string): typeof fetch {
     return new Response("unexpected " + method + " " + u, { status: 501 });
   }) as unknown as typeof fetch;
 }
-test("acceptance draft probe does not poison the published URL with a cached 404", async () => {
+test("acceptance draft publication fails when the same URL keeps a cached 404", async () => {
   const base = "https://acceptance.invalid";
   const realFetch: typeof fetch = globalThis.fetch;
   globalThis.fetch = makeAcceptanceFetch(base);
   try {
-    await expect(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-")) }))).rejects.toThrow("media upload status 500");
+    await expect(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-")) }))).rejects.toThrow("draft-publish: draft not served");
   } finally {
     globalThis.fetch = realFetch;
   }

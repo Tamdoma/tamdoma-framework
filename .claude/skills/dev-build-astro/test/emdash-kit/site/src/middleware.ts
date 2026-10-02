@@ -1,7 +1,7 @@
 /**
  * EmDash middleware (src/middleware.ts in the project).
  *
- * Two jobs, both response-side:
+ * Response-side behavior:
  * 1. Merge the security headers from src/emdash/security-headers.json (the
  *    same map the static pipeline writes to _headers) into every response
  *    that does not already carry them. Responses that set their own values
@@ -10,6 +10,8 @@
  *    max-age=3600 (no stale-while-revalidate) when the response
  *    Content-Type starts with image/ and the path is under
  *    /_emdash/api/media/file/ or /_image.
+ * 3. Not-found responses bypass route caching so a draft URL can serve its
+ *    published page immediately. Successful public pages retain caching.
  */
 
 import { defineMiddleware } from "astro:middleware";
@@ -33,6 +35,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const isMedia = MEDIA_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
   if (isMedia && contentType.startsWith("image/")) {
     response.headers.set("Cache-Control", MEDIA_CACHE_CONTROL);
+  }
+
+  if (response.status === 404) {
+    context.cache.set(false);
+    response.headers.set("Cache-Control", "no-store");
   }
 
   return response;

@@ -734,8 +734,7 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
         tempIdForCleanup = newId;
         const tempUrl: string = base + "/" + slug;
         try {
-          // The edge keeps an anonymous 404 for its exact URL after publish, so probe a distinct cache key.
-          const pre = await fetchText(fetchFn, tempUrl + "?first-boot-draft-probe=1");
+          const pre = await fetchText(fetchFn, tempUrl);
           if (pre.text.includes(draftMarker)) {
             fail("4", "FIRST_BOOT_DRAFT_VISIBLE", "temp draft visible anonymously");
           }
