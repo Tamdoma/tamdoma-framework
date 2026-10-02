@@ -284,6 +284,7 @@ export type BringUpHandoff = BaseHandoff & {
     project_root: string;
     project_config_path: string;
     registry_path: string;
+    join_stage?: "draft";
     dry_run?: boolean;
   };
 };

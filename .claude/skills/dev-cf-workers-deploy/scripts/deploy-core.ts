@@ -1283,7 +1283,7 @@ type OfferSlugInputs = { offer_slug?: string };
 
 const offerSlugOf = (inputs: object): string | undefined => (inputs as OfferSlugInputs).offer_slug;
 
-export type JoinRouteStatus = { url: string; status: number };
+export type JoinRouteStatus = { url: string; status: number; detail?: string };
 
 export type JoinPrepEvidence = {
   _schema_version: "3.0.0";
@@ -1310,6 +1310,7 @@ export type JoinBringUpEvidence = {
   prep_at: string;
   route_statuses: JoinRouteStatus[];
   correlation_limit: string;
+  join_stage?: "draft";
   iso_timestamp: string;
 };
 
@@ -1452,8 +1453,13 @@ const joinRoutesFor = (config: ProjectDeployConfig, offers: OffersFile, offerSlu
   return { required: [...required], optional: [...optional] };
 };
 
-const joinRouteStatusFails = (status: number, optional: boolean): boolean =>
-  optional ? status !== 200 && status !== 404 : status !== 200;
+type JoinRouteExpectation = "required" | "optional" | "draft";
+
+const joinRouteStatusFails = (status: number, expectation: JoinRouteExpectation): boolean => {
+  if (expectation === "draft") return status !== 404;
+  if (expectation === "optional") return status !== 200 && status !== 404;
+  return status !== 200;
+};
 
 // Optional routes the candidate emitted must be live (200); optional routes it
 // did not emit (shared-privacy case) may 404. Prep evidence without a valid
@@ -1467,29 +1473,35 @@ const applyEmittedOptional = (routes: JoinRoutes, emittedOptional: string[]): Jo
   };
 };
 
-export const fetchJoinRouteStatuses = async (hostnames: string[], routes: JoinRoutes, phase: string): Promise<{ statuses: JoinRouteStatus[]; failing: JoinRouteStatus[] }> => {
+export const fetchJoinRouteStatuses = async (hostnames: string[], routes: JoinRoutes, phase: string, draftRoutes: string[] = []): Promise<{ statuses: JoinRouteStatus[]; failing: JoinRouteStatus[] }> => {
+  const draft = new Set(draftRoutes.map(normalizeRoute));
   const checks = hostnames.flatMap((hostname) =>
-    [...routes.required.map((route) => ({ route, optional: false })), ...routes.optional.map((route) => ({ route, optional: true }))]
-      .map(({ route, optional }) => ({ url: new URL(route, `https://${hostname}`).toString(), optional })));
+    [
+      ...routes.required.map((route) => ({ route, expectation: draft.has(normalizeRoute(route)) ? "draft" as const : "required" as const })),
+      ...routes.optional.map((route) => ({ route, expectation: "optional" as const })),
+    ].map(({ route, expectation }) => ({ url: new URL(route, `https://${hostname}`).toString(), expectation })));
   const statuses: JoinRouteStatus[] = [];
   const failing: JoinRouteStatus[] = [];
-  for (const { url, optional } of checks) {
+  for (const { url, expectation } of checks) {
     let status = 0;
+    let detail: string | undefined;
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       try {
         const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
         status = response.status;
-        if (!joinRouteStatusFails(status, optional)) break;
-      } catch {
+        detail = undefined;
+        if (!joinRouteStatusFails(status, expectation)) break;
+      } catch (error) {
         status = 0;
+        detail = error instanceof Error ? error.message : String(error);
       }
       if (attempt < 5) await Bun.sleep(15000);
     }
-    const entry = { url, status };
+    const entry: JoinRouteStatus = { url, status, ...(detail === undefined ? {} : { detail }) };
     statuses.push(entry);
-    if (joinRouteStatusFails(status, optional)) {
+    if (joinRouteStatusFails(status, expectation)) {
       failing.push(entry);
-      console.warn(JSON.stringify({ event: "join_route_check_failed", url, status, phase }));
+      console.warn(JSON.stringify({ event: "join_route_check_failed", url, status, phase, ...(detail === undefined ? {} : { detail }) }));
     }
   }
   return { statuses, failing };
@@ -1712,6 +1724,13 @@ export const runJoinBringUp = async (
   offerSlug: string,
   join: JoinContext,
 ): Promise<JoinBringUpEvidence> => {
+  const joinStage = handoff.inputs.join_stage;
+  if (joinStage !== undefined && joinStage !== "draft") {
+    halt("INVALID_HANDOFF", 'join_stage is only "draft"', "validation/join-bring-up", { join_stage: String(joinStage) });
+  }
+  if (joinStage === "draft" && join.config.worker.runtime !== "emdash") {
+    halt("INVALID_HANDOFF", "join_stage draft requires an emdash worker runtime", "validation/join-bring-up", {});
+  }
   const dryRun = handoff.inputs.dry_run === true;
   const evidenceDir = path.dirname(handoff.outputs.log_path);
   const { candidate_sha: candidateSha, prep_at: prepAt, emitted_optional_routes: emittedOptional } = await readJoinPrepEvidence(evidenceDir);
@@ -1737,10 +1756,13 @@ export const runJoinBringUp = async (
   );
   await assertCandidateIsHead();
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
+  const draftRoutes = joinStage === "draft"
+    ? offerEntryFor(offers, offerSlug, handoff.inputs.project_config_path).routes.map(normalizeRoute)
+    : [];
   const routes = applyEmittedOptional(joinRoutesFor(join.config, offers, offerSlug, handoff.inputs.project_config_path), emittedOptional);
   const { statuses: routeStatuses, failing } = dryRun
     ? { statuses: [] as JoinRouteStatus[], failing: [] as JoinRouteStatus[] }
-    : await fetchJoinRouteStatuses([join.config.worker.canonical_host], routes, "validation/join-bring-up");
+    : await fetchJoinRouteStatuses([join.config.worker.canonical_host], routes, "validation/join-bring-up", draftRoutes);
   const evidence: JoinBringUpEvidence = {
     _schema_version: "2.0.0",
     _deploy_run_id: runId,
@@ -1752,6 +1774,7 @@ export const runJoinBringUp = async (
     prep_at: prepAt,
     route_statuses: routeStatuses,
     correlation_limit: JOIN_CORRELATION_LIMIT,
+    ...(joinStage === undefined ? {} : { join_stage: joinStage }),
     iso_timestamp: new Date().toISOString(),
   };
   const evidencePath = path.join(evidenceDir, BRING_UP_EVIDENCE_NAME);
@@ -1761,7 +1784,7 @@ export const runJoinBringUp = async (
   }
   if (failing.length > 0) {
     halt("CUSTOM_DOMAIN_HTTP_FAILED", "join bring_up route checks failed on the custom domain", "validation/join-bring-up", {
-      failed_routes: failing.map((entry) => `${entry.url} -> ${entry.status}`).join(", "),
+      failed_routes: failing.map((entry) => `${entry.url} -> ${entry.status}${entry.detail === undefined ? "" : ` (${entry.detail})`}`).join(", "),
     });
   }
   await writeDone(handoff.outputs.log_path, evidencePath);
@@ -2552,6 +2575,9 @@ export const runBringUp = async (
   const recovery: RecoveryResources = { readback_status: "not_attempted_recorded_state_primary" };
   try {
     const offerSlug = offerSlugOf(handoff.inputs);
+    if (handoff.inputs.join_stage !== undefined && offerSlug === undefined) {
+      halt("INVALID_HANDOFF", "join_stage requires offer_slug", "phases/bring-up", {});
+    }
     const join = offerSlug === undefined
       ? null
       : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
