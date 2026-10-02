@@ -35,7 +35,7 @@ Checks `health-site.ts` runs for one site, each yielding a `CheckResult {id, sta
 6. `worker-errors`: GraphQL `workersInvocationsAdaptive` for the worker over the last hour, grouped by status. Any non-`success` group with `sum.requests > 0` fails. The GraphQL call posts to `client/v4/graphql` directly — it has no `success` envelope.
 7. `overdue-publications`: for every dashboard collection with `overdueScheduled > 0`, walk `GET /_emdash/api/content/{slug}?status=scheduled` and `status=published` pages (`limit=50`, `nextCursor`) and collect every `scheduledAt` (camelCase; a `scheduled_at` key is tolerated). Any `scheduledAt` more than `OVERDUE_GRACE_MINUTES` (5) past fails.
 8. `backup-freshness`: `_runner/backup/<worker>.json` via `readRunRecord`. Missing record, `status !== "ok"`, or `finished_at` older than `BACKUP_MAX_AGE_MINUTES` (1560) fails.
-9. `usage`: D1 `GET /d1/database/{id}` `file_size` fails at >= 80% of `D1_LIMIT_BYTES` (10 GiB), boundary included. `wrangler r2 bucket info <media_bucket>` and the GraphQL `imagesInvocationsAdaptive` count are recorded in `observed`.
+9. `usage`: D1 `GET /d1/database/{id}` `file_size` fails at >= 80% of `D1_LIMIT_BYTES` (10 GiB), boundary included. `wrangler r2 bucket info <media_bucket>` and the GraphQL `imagesRequestsAdaptiveGroups` count are recorded in `observed`.
 
 A check that cannot observe its target (transport error, credential failure, broken envelope) reports `unknown` with `raw_status` naming the error — never `fail` and never `pass`. Only `fail` marks the site's `SiteResult.status` as `failed`.
 
