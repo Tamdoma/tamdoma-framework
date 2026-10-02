@@ -1,0 +1,516 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
+import { renderEmdashDrillConfig, type EmdashWranglerConfig } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
+import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contracts";
+import { FleetHalt, type FleetHaltCode } from "../scripts/libraries/halt";
+import { runDrill, type DrillDeps, type DrillEvidence, type DrillInput } from "../scripts/run-restore-drill";
+import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
+
+const SKILL = path.join(import.meta.dir, "..");
+const RAW_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-raw.sql"), "utf8");
+const WORKER = "fleet-site";
+const BACKUP_BUCKET = "fleet-backups";
+const RUN_ID = "20261002T030000Z";
+const OLDER_RUN_ID = "20261001T030000Z";
+const NOW = new Date("2026-10-02T04:00:00Z");
+const TS = "20261002T040000Z";
+const DRILL = `drill-${WORKER}-${TS}`;
+const SUBDOMAIN = "fleet-test";
+const COMMIT = "a".repeat(40);
+const MEDIA_KEY = "01ABC.png";
+const MEDIA_BYTES = Buffer.from("png bytes");
+const MEDIA_SHA1 = createHash("sha1").update(MEDIA_BYTES).digest("hex");
+const NOT_FOUND = "The specified key does not exist";
+
+type World = {
+  store: Map<string, Buffer>;
+  d1: Array<{ uuid: string; name: string }>;
+  kv: Array<{ id: string; title: string }>;
+  buckets: string[];
+  workers: string[];
+  events: string[];
+  executedSql: string | null;
+  evidenceAtKvCreate: DrillEvidence | null;
+  config: EmdashWranglerConfig | null;
+};
+
+type Knobs = {
+  haveCommit: boolean;
+  exportBody: string;
+  stubbornD1: boolean;
+  stubbornObject: boolean;
+  objectGetError: string;
+  builtBindings: "complete" | "no-images";
+  builtCrons: string[];
+  pageStatus: number;
+  mediaBytes: Buffer;
+  settingsBindings: Array<{ type: string; name: string }>;
+};
+
+const defaultKnobs = (): Knobs => ({
+  haveCommit: true,
+  exportBody: RAW_EXPORT,
+  stubbornD1: false,
+  stubbornObject: false,
+  objectGetError: NOT_FOUND,
+  builtBindings: "complete",
+  builtCrons: [],
+  pageStatus: 200,
+  mediaBytes: MEDIA_BYTES,
+  settingsBindings: [{ type: "d1", name: "DB" }],
+});
+
+const manifestFor = (runId: string): BackupManifest => ({
+  _schema_version: "1.0.0",
+  worker: WORKER,
+  run_id: runId,
+  created_at: "2026-10-02T03:00:00Z",
+  d1_database_id: "prod-d1-id",
+  time_travel_bookmark: "bookmark",
+  deployed_commit: COMMIT,
+  build_id: "build-1",
+  active_worker_version: "version-1",
+  emdash_version: "1.0.1",
+  emdash_cloudflare_version: "1.0.1",
+  lockfile_sha256: "b".repeat(64),
+  export_key: `sites/${WORKER}/${runId}/d1.sql`,
+  export_sha256: "c".repeat(64),
+  media_prefix: `sites/${WORKER}/${runId}/media/`,
+  media: [{ storage_key: MEDIA_KEY, sha1: MEDIA_SHA1 }],
+});
+
+const runRecord = (runId: string, overrides: Partial<BackupRunRecord> = {}): BackupRunRecord => ({
+  _schema_version: "1.0.0",
+  run_id: runId,
+  worker: WORKER,
+  status: "ok",
+  started_at: "2026-10-02T03:00:00Z",
+  finished_at: "2026-10-02T03:05:00Z",
+  manifest_key: `sites/${WORKER}/${runId}/manifest.json`,
+  alert_inbox: "ops@example.com",
+  error: null,
+  ...overrides,
+});
+
+const seedBackup = (store: Map<string, Buffer>, runId: string): void => {
+  const manifest = manifestFor(runId);
+  store.set(`${BACKUP_BUCKET}/sites/${WORKER}/${runId}/manifest.json`, Buffer.from(JSON.stringify(manifest)));
+  store.set(`${BACKUP_BUCKET}/${manifest.export_key}`, Buffer.from(RAW_EXPORT));
+  store.set(`${BACKUP_BUCKET}/${manifest.media_prefix}${MEDIA_KEY}`, MEDIA_BYTES);
+};
+
+let repoRoot: string;
+let world: World;
+let knobs: Knobs;
+let repoRunner: FakeRunner;
+let deployRunnerFake: FakeRunner;
+let gitCalls: string[][];
+
+const evidencePath = (): string => path.join(repoRoot, ".spec/workspaces/ws/infrastructure", `restore-drill-${TS}.json`);
+const readEvidence = (): DrillEvidence => JSON.parse(readFileSync(evidencePath(), "utf8")) as DrillEvidence;
+
+const argsKey = (args: string[]): string => args.join(" ");
+const fileArg = (args: string[]): string => args[args.indexOf("--file") + 1];
+
+const respond = (args: string[]): string => {
+  world.events.push(argsKey(args).replace(repoRoot, "<repo>"));
+  const [group, sub, third, fourth] = args;
+  if (group === "r2" && sub === "object") {
+    const key = third === "get" || third === "put" || third === "delete" ? args[3] : "";
+    if (third === "get") {
+      const body = world.store.get(key);
+      if (body === undefined) throw new DeployHalt("WORKER_ESTABLISH_FAILED", knobs.objectGetError, "test");
+      writeFileSync(fileArg(args), body);
+      return "";
+    }
+    if (third === "put") {
+      world.store.set(key, readFileSync(fileArg(args)));
+      return "";
+    }
+    if (!knobs.stubbornObject) world.store.delete(key);
+    return "Delete complete";
+  }
+  if (group === "r2" && sub === "bucket") {
+    if (third === "create") world.buckets.push(args[3]);
+    else world.buckets = world.buckets.filter((name) => name !== args[3]);
+    return "";
+  }
+  if (group === "d1" && sub === "create") {
+    world.d1.push({ uuid: "drill-d1-id", name: third });
+    return "";
+  }
+  if (group === "d1" && sub === "execute") {
+    world.executedSql = readFileSync(args[args.indexOf("--file") + 1], "utf8");
+    return "";
+  }
+  if (group === "d1" && sub === "delete") {
+    if (!knobs.stubbornD1) world.d1 = world.d1.filter((db) => db.name !== third);
+    return "";
+  }
+  if (group === "kv" && third === "create") {
+    world.evidenceAtKvCreate = existsSync(evidencePath()) ? readEvidence() : null;
+    world.kv.push({ id: "drill-kv-id", title: fourth });
+    return "";
+  }
+  if (group === "kv" && third === "delete") {
+    world.kv = world.kv.filter((namespace) => namespace.id !== args[args.indexOf("--namespace-id") + 1]);
+    return "";
+  }
+  if (group === "delete") {
+    world.workers = world.workers.filter((name) => name !== args[args.indexOf("--name") + 1]);
+    return "";
+  }
+  throw new Error(`unexpected wrangler call: ${argsKey(args)}`);
+};
+
+const makeDeps = (): DrillDeps => {
+  repoRunner = fakeRunner({ respond, exportBody: knobs.exportBody, projectRoot: repoRoot });
+  deployRunnerFake = fakeRunner({
+    respond: (args) => {
+      world.events.push(`deploy-runner ${argsKey(args)}`);
+      if (args[0] !== "deploy") throw new Error(`unexpected deploy call: ${argsKey(args)}`);
+      world.workers.push(DRILL);
+      return "";
+    },
+  });
+  return {
+    runner: repoRunner,
+    deployRunner: () => deployRunnerFake,
+    client: {
+      listWorkerScripts: async () => world.workers.map((id) => ({ id, tag: `tag-${id}` })),
+      listD1Databases: async () => world.d1,
+      listKvNamespaces: async () => world.kv,
+      listR2Buckets: async () => world.buckets.map((name) => ({ name })),
+      workerSettings: async () => ({ vars: {}, bindings: knobs.settingsBindings }),
+    },
+    git: async (args) => {
+      gitCalls.push(args);
+      world.events.push(`git ${args.slice(0, 2).join(" ")}`);
+      if (args[0] === "cat-file") return { exitCode: knobs.haveCommit ? 0 : 128, stderr: "" };
+      if (args[0] === "worktree" && args[1] === "add") {
+        mkdirSync(path.join(args[2], "src"), { recursive: true });
+        writeFileSync(path.join(args[2], "src/worker.ts"), "export default {};\n");
+        return { exitCode: 0, stderr: "" };
+      }
+      if (args[0] === "worktree" && args[1] === "remove") {
+        rmSync(args[3], { recursive: true, force: true });
+        return { exitCode: 0, stderr: "" };
+      }
+      throw new Error(`unexpected git call: ${argsKey(args)}`);
+    },
+    build: async (command, cwd) => {
+      world.events.push(`build ${command.join(" ")}`);
+      if (command[1] === "install") return;
+      world.config = JSON.parse(readFileSync(path.join(cwd, "wrangler.jsonc"), "utf8")) as EmdashWranglerConfig;
+      const { d1_databases, kv_namespaces, r2_buckets, images } = world.config;
+      mkdirSync(path.join(cwd, ".wrangler/deploy"), { recursive: true });
+      mkdirSync(path.join(cwd, "dist/server"), { recursive: true });
+      writeFileSync(path.join(cwd, ".wrangler/deploy/config.json"), JSON.stringify({ configPath: "../../dist/server/wrangler.json" }));
+      writeFileSync(path.join(cwd, "dist/server/entry.mjs"), "export default {};\n");
+      writeFileSync(
+        path.join(cwd, "dist/server/wrangler.json"),
+        JSON.stringify({
+          main: "entry.mjs",
+          d1_databases,
+          kv_namespaces,
+          r2_buckets,
+          ...(knobs.builtBindings === "complete" ? { images } : {}),
+          triggers: { crons: knobs.builtCrons },
+        }),
+      );
+    },
+    fetchUrl: async (url) => {
+      world.events.push(`fetch ${url}`);
+      return url.includes("/_emdash/api/media/file/")
+        ? { status: 200, bytes: new Uint8Array(knobs.mediaBytes) }
+        : { status: knobs.pageStatus, bytes: new Uint8Array() };
+    },
+    now: () => NOW,
+  };
+};
+
+const input = (overrides: Partial<DrillInput> = {}): DrillInput => ({
+  repoRoot,
+  workspace: "ws",
+  worker: WORKER,
+  backupBucket: BACKUP_BUCKET,
+  compatibilityDate: "2026-06-11",
+  buildCommand: "bun run build",
+  workersDevSubdomain: SUBDOMAIN,
+  runId: RUN_ID,
+  ...overrides,
+});
+
+const expectHalt = async (promise: Promise<unknown>, code: FleetHaltCode): Promise<void> => {
+  const error = await promise.then(
+    () => null,
+    (caught: Error) => caught,
+  );
+  expect(error).toBeInstanceOf(FleetHalt);
+  expect((error as FleetHalt).code).toBe(code);
+};
+
+const indexOfEvent = (prefix: string): number => world.events.findIndex((event) => event.startsWith(prefix));
+
+beforeEach(() => {
+  repoRoot = mkdtempSync(path.join(tmpdir(), "restore-drill-test-"));
+  world = { store: new Map(), d1: [], kv: [], buckets: [], workers: [], events: [], executedSql: null, evidenceAtKvCreate: null, config: null };
+  knobs = defaultKnobs();
+  gitCalls = [];
+  seedBackup(world.store, RUN_ID);
+});
+
+afterEach(() => rmSync(repoRoot, { recursive: true, force: true }));
+
+describe("criterion 1 and 2: the drill", () => {
+  test("a passing drill runs the steps in order, proves all three conditions and leaves nothing behind", async () => {
+    const evidence = await runDrill(makeDeps(), input());
+
+    expect(evidence.status).toBe("passed");
+    const order = [
+      "r2 object get fleet-backups/sites/fleet-site/20261002T030000Z/manifest.json",
+      "git cat-file",
+      "git worktree add",
+      "build bun install --frozen-lockfile",
+      `d1 create ${DRILL}`,
+      `d1 execute ${DRILL} --remote --file`,
+      `r2 bucket create ${DRILL}`,
+      `r2 object put ${DRILL}/${MEDIA_KEY}`,
+      `kv namespace create ${DRILL}-session`,
+      "build bun run build",
+      "deploy-runner deploy",
+      `fetch https://${DRILL}.${SUBDOMAIN}.workers.dev/`,
+      `delete --name ${DRILL} --force`,
+      `d1 delete ${DRILL} -y`,
+      "kv namespace delete --namespace-id drill-kv-id -y",
+      `r2 object delete ${DRILL}/${MEDIA_KEY} --remote`,
+      `r2 bucket delete ${DRILL}`,
+      "git worktree remove",
+    ];
+    const positions = order.map(indexOfEvent);
+    expect(order.filter((_, index) => positions[index] < 0)).toEqual([]);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(world.d1).toEqual([]);
+    expect(world.kv).toEqual([]);
+    expect(world.buckets).toEqual([]);
+    expect(world.workers).toEqual([]);
+    expect([...world.store.keys()].filter((key) => key.startsWith(DRILL))).toEqual([]);
+  });
+
+  test("restores the reordered export, re-exports the drill D1 and compares sorted statements", async () => {
+    await runDrill(makeDeps(), input());
+    const executed = world.executedSql ?? "";
+    expect(executed.indexOf("CREATE TABLE IF NOT EXISTS \"media_folders\"")).toBeLessThan(executed.indexOf("INSERT INTO \"media\""));
+    const exportCall = repoRunner.calls.find((args) => args[0] === "d1" && args[1] === "export") ?? [];
+    expect(exportCall.slice(0, 4)).toEqual(["d1", "export", DRILL, "--remote"]);
+    expect(exportCall[4]).toBe("--output");
+    expect(exportCall[5].endsWith("/reexport.sql")).toBe(true);
+    const evidence = readEvidence();
+    expect(evidence.reorder_check).toEqual({ reorder: "ok", check: "ok" });
+    expect(evidence.sorted_equal?.a).toBe(evidence.sorted_equal?.b ?? -1);
+    expect(evidence.sorted_equal?.a).toBeGreaterThan(50);
+  });
+
+  test("an unequal re-export throws RESTORE_COMPARE_FAILED and cleanup still runs", async () => {
+    knobs.exportBody = RAW_EXPORT.replace("PRAGMA defer_foreign_keys=TRUE;", "PRAGMA defer_foreign_keys=FALSE;");
+    await expectHalt(runDrill(makeDeps(), input()), "RESTORE_COMPARE_FAILED");
+    expect(world.events.some((event) => event.startsWith("deploy-runner"))).toBe(false);
+    expect(world.d1).toEqual([]);
+    expect(world.buckets).toEqual([]);
+    expect(readEvidence().status).toBe("failed");
+  });
+
+  test("drill resources come from renderEmdashDrillConfig with the workers.dev site url", async () => {
+    await runDrill(makeDeps(), input());
+    expect(world.config).toEqual(
+      renderEmdashDrillConfig({
+        name: DRILL,
+        compatibilityDate: "2026-06-11",
+        d1Name: DRILL,
+        d1Id: "drill-d1-id",
+        mediaBucket: DRILL,
+        kvId: "drill-kv-id",
+        siteUrl: `https://${DRILL}.${SUBDOMAIN}.workers.dev`,
+      }),
+    );
+    expect(world.config?.triggers.crons).toEqual([]);
+    expect(world.config?.send_email).toBeUndefined();
+  });
+
+  test("assertEmdashDeployedConfig runs before wrangler deploy: a missing drill binding stops the deploy", async () => {
+    knobs.builtBindings = "no-images";
+    const error = await runDrill(makeDeps(), input()).then(
+      () => null,
+      (caught: Error) => caught,
+    );
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("EMDASH_ENTRY_PROOF_FAILED");
+    expect(deployRunnerFake.calls).toEqual([]);
+    expect(world.d1).toEqual([]);
+    expect(world.kv).toEqual([]);
+    expect(world.buckets).toEqual([]);
+  });
+
+  test("a cron in the built drill config stops the deploy", async () => {
+    knobs.builtCrons = ["* * * * *"];
+    await expect(runDrill(makeDeps(), input())).rejects.toBeInstanceOf(DeployHalt);
+    expect(deployRunnerFake.calls).toEqual([]);
+  });
+
+  test("the drill bundle is built with the project build command in the worktree", async () => {
+    await runDrill(makeDeps(), input({ buildCommand: "npm run build:site" }));
+    expect(world.events).toContain("build npm run build:site");
+  });
+
+  test("a page that is not 200 fails the drill and cleanup still proves every resource gone", async () => {
+    knobs.pageStatus = 503;
+    await expect(runDrill(makeDeps(), input())).rejects.toBeInstanceOf(DeployHalt);
+    expect(world.workers).toEqual([]);
+    expect(world.d1).toEqual([]);
+    expect(readEvidence().page).toEqual({ status: 503 });
+  });
+
+  test("a media sha1 that differs from the manifest fails with MEDIA_HASH_MISMATCH", async () => {
+    knobs.mediaBytes = Buffer.from("other bytes");
+    await expectHalt(runDrill(makeDeps(), input()), "MEDIA_HASH_MISMATCH");
+    expect(readEvidence().media).toEqual({ storage_key: MEDIA_KEY, sha1_match: false });
+  });
+
+  test("a drill Worker that declares send_email fails", async () => {
+    knobs.settingsBindings = [{ type: "send_email", name: "EMAIL" }];
+    await expect(runDrill(makeDeps(), input())).rejects.toBeInstanceOf(DeployHalt);
+    expect(world.workers).toEqual([]);
+  });
+
+  test("without --run-id the newest backup run comes from the backup run record", async () => {
+    seedBackup(world.store, OLDER_RUN_ID);
+    world.store.set(`${BACKUP_BUCKET}/_runner/backup/${WORKER}.json`, Buffer.from(JSON.stringify(runRecord(RUN_ID))));
+    const evidence = await runDrill(makeDeps(), input({ runId: undefined }));
+    expect(evidence.run_id).toBe(RUN_ID);
+    expect(world.events.some((event) => event.includes(OLDER_RUN_ID))).toBe(false);
+  });
+
+  test("without --run-id a failed newest run halts before anything is created", async () => {
+    world.store.set(`${BACKUP_BUCKET}/_runner/backup/${WORKER}.json`, Buffer.from(JSON.stringify(runRecord(RUN_ID, { status: "failed", manifest_key: null, error: { code: "X", message: "y" } }))));
+    await expect(runDrill(makeDeps(), input({ runId: undefined }))).rejects.toBeInstanceOf(DeployHalt);
+    expect(repoRunner.calls.filter((args) => args.includes("create"))).toEqual([]);
+  });
+});
+
+describe("criterion 2b: deployed commit must be local", () => {
+  test("a missing commit halts before any create call and spawns no fetch", async () => {
+    knobs.haveCommit = false;
+    await expectHalt(runDrill(makeDeps(), input()), "DEPLOYED_COMMIT_MISSING_LOCALLY");
+    expect(gitCalls[0]).toEqual(["cat-file", "-e", `${COMMIT}^{commit}`]);
+    expect(gitCalls.map((args) => args[0])).not.toContain("fetch");
+    expect(gitCalls.some((args) => args[0] === "worktree")).toBe(false);
+    expect(repoRunner.calls.filter((args) => args.includes("create"))).toEqual([]);
+    expect(repoRunner.calls.filter((args) => args[0] === "d1" || args[1] === "bucket" || args[1] === "namespace")).toEqual([]);
+    expect(deployRunnerFake.calls).toEqual([]);
+  });
+});
+
+describe("criterion 3: cleanup is proven by read-back", () => {
+  test("a D1 that is still listed after its delete command throws DRILL_CLEANUP_UNPROVEN", async () => {
+    knobs.stubbornD1 = true;
+    await expectHalt(runDrill(makeDeps(), input()), "DRILL_CLEANUP_UNPROVEN");
+    const cleanup = readEvidence().cleanup ?? [];
+    expect(cleanup.find((step) => step.resource === "d1")?.proven).toBe(false);
+    expect(cleanup.find((step) => step.resource === "bucket")?.proven).toBe(true);
+    expect(readEvidence().status).toBe("failed");
+  });
+
+  test("an object that survives its delete command is unproven", async () => {
+    knobs.stubbornObject = true;
+    await expectHalt(runDrill(makeDeps(), input()), "DRILL_CLEANUP_UNPROVEN");
+    expect((readEvidence().cleanup ?? []).find((step) => step.resource === `object:${MEDIA_KEY}`)?.proven).toBe(false);
+  });
+
+  test("a read-back error that is not a not-found message leaves the object unproven", async () => {
+    knobs.objectGetError = "Access Denied";
+    await expectHalt(runDrill(makeDeps(), input()), "DRILL_CLEANUP_UNPROVEN");
+    const step = (readEvidence().cleanup ?? []).find((entry) => entry.resource === `object:${MEDIA_KEY}`);
+    expect(step?.proven).toBe(false);
+    expect(step?.detail).toContain("Access Denied");
+  });
+
+  test("when the drill itself failed, the original error is rethrown even if cleanup is unproven", async () => {
+    knobs.pageStatus = 500;
+    knobs.stubbornD1 = true;
+    const error = await runDrill(makeDeps(), input()).then(
+      () => null,
+      (caught: Error) => caught,
+    );
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("EMDASH_ENTRY_PROOF_FAILED");
+    expect((readEvidence().cleanup ?? []).find((step) => step.resource === "d1")?.proven).toBe(false);
+  });
+
+  test("the temporary directory and worktree are gone after the drill", async () => {
+    await runDrill(makeDeps(), input());
+    const worktreeAdd = gitCalls.find((args) => args[0] === "worktree" && args[1] === "add") ?? [];
+    expect(worktreeAdd.slice(3)).toEqual([COMMIT]);
+    expect(existsSync(worktreeAdd[2])).toBe(false);
+    expect(existsSync(path.dirname(worktreeAdd[2]))).toBe(false);
+  });
+});
+
+describe("criterion 4: evidence", () => {
+  test("names are written before each later create so a crashed drill can be cleaned", async () => {
+    await runDrill(makeDeps(), input());
+    const atKv = world.evidenceAtKvCreate;
+    expect(atKv?.status).toBe("running");
+    expect(atKv?.resources.d1).toBe(DRILL);
+    expect(atKv?.resources.bucket).toBe(DRILL);
+    expect(atKv?.resources.objects).toEqual([MEDIA_KEY]);
+    expect(atKv?.resources.kv).toBe(`${DRILL}-session`);
+  });
+
+  test("the final file holds manifest summary, tool results, page, media, config read-back and cleanup read-backs", async () => {
+    await runDrill(makeDeps(), input());
+    const evidence = readEvidence();
+    expect(evidence.manifest).toMatchObject({ run_id: RUN_ID, deployed_commit: COMMIT, media_count: 1 });
+    expect(evidence.page).toEqual({ status: 200 });
+    expect(evidence.media).toEqual({ storage_key: MEDIA_KEY, sha1_match: true });
+    expect(evidence.drill_config).toEqual({ built_crons: 0, send_email_binding: false });
+    expect((evidence.cleanup ?? []).map((step) => step.resource)).toEqual(["worker", "d1", "kv", `object:${MEDIA_KEY}`, "bucket", "worktree"]);
+    expect((evidence.cleanup ?? []).every((step) => step.proven)).toBe(true);
+    expect(evidence.error).toBeNull();
+    expect(evidence.status).toBe("passed");
+  });
+
+  test("the failed halt is recorded with its code", async () => {
+    knobs.haveCommit = false;
+    await expect(runDrill(makeDeps(), input())).rejects.toBeInstanceOf(FleetHalt);
+    expect(readEvidence().error?.code).toBe("DEPLOYED_COMMIT_MISSING_LOCALLY");
+  });
+});
+
+describe("criterion 5: forbidden commands and leaked URLs", () => {
+  test("the script text holds no restore command, no git remote update and no linger command", () => {
+    const text = readFileSync(path.join(SKILL, "scripts", "run-restore-drill.ts"), "utf8");
+    expect(text.includes("time-travel restore")).toBe(false);
+    expect(text.includes("git fetch")).toBe(false);
+    expect(text.includes("enable-linger")).toBe(false);
+  });
+
+  test("a leaky d1 export stdout never reaches an invocation record or the evidence file", async () => {
+    const deps = makeDeps();
+    const leaky = "Uploading to https://x.r2.cloudflarestorage.com/d1-export/abc.sql?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=deadbeef";
+    const leakyRunner = fakeRunner({
+      respond: (args) => (args[0] === "d1" && args[1] === "export" ? leaky : respond(args)),
+      exportBody: knobs.exportBody,
+      projectRoot: repoRoot,
+    });
+    await runDrill({ ...deps, runner: leakyRunner }, input());
+    const records = JSON.stringify([...leakyRunner.invocations, ...deployRunnerFake.invocations]);
+    expect(records).not.toContain("X-Amz-");
+    expect(records).not.toContain("r2.cloudflarestorage.com");
+    expect(readFileSync(evidencePath(), "utf8")).not.toContain("X-Amz-");
+    expect(leakyRunner.calls.some((args) => args[0] === "d1" && args[1] === "export")).toBe(true);
+  });
+});
