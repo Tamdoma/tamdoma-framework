@@ -504,22 +504,26 @@ const captureRoute = async (page: Page, url: string, route: string): Promise<Rou
   const seen = new Set<string>();
   const documentUrls = new Set<string>();
   const pending: Promise<void>[] = [];
-  const onResponse = (res: { url: () => string; request: () => { resourceType: () => string }; body: () => Promise<Buffer> }): void => {
-    if (res.request().resourceType() === "document") documentUrls.add(res.url());
+  // Bodies are read only for finished requests: a response cut off by the next
+  // navigation may never finish, and its body() would never settle.
+  const onFinished = (req: { url: () => string; resourceType: () => string; response: () => Promise<{ body: () => Promise<Buffer> } | null> }): void => {
+    if (req.resourceType() === "document") documentUrls.add(req.url());
     pending.push(
-      res
-        .body()
+      req
+        .response()
+        .then((res) => (res === null ? null : res.body()))
         .then((body) => {
-          const key = `${res.url()}\n${sha256Hex(body)}`;
+          if (body === null) return;
+          const key = `${req.url()}\n${sha256Hex(body)}`;
           if (!seen.has(key)) {
             seen.add(key);
-            responses.push({ url: res.url(), sha256: sha256Hex(body) });
+            responses.push({ url: req.url(), sha256: sha256Hex(body) });
           }
         })
         .catch(() => undefined),
     );
   };
-  page.on("response", onResponse);
+  page.on("requestfinished", onFinished);
 
   let html = "";
   try {
@@ -529,7 +533,7 @@ const captureRoute = async (page: Page, url: string, route: string): Promise<Rou
       if (width === WIDTHS[0] && nav) html = await nav.text();
     }
   } finally {
-    page.removeListener("response", onResponse);
+    page.removeListener("requestfinished", onFinished);
   }
   await Promise.all(pending);
 
