@@ -34,10 +34,13 @@ import {
 } from "../../dev-build-astro/kit/emdash/worker-redirects";
 import type { PrepHandoff, BringUpHandoff, ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { commitExactFiles, pushProductionBranch, resolveTransportRemote } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
-import { captureSite, compareSites, type GateResult, type SiteCapture } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
+import { compareSites, type GateResult, type SiteCapture } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
 import { createHubApi, deployConfigPath } from "./add-offer";
 import { EmDashApiError, type CreateRedirectInput, type EmDashApi } from "./lib/emdash-api";
 import { CodedError } from "./lib/offer-content";
+import { captureRoutes } from "./lib/site-capture";
+
+export { captureRoutes };
 
 const RECEIPT_FILE_NAME = "end-offer-receipt.json";
 const CHECKS_FILE_NAME = "ended-checks.json";
@@ -394,21 +397,6 @@ async function sitemapPaths(siteUrl: string): Promise<string[]> {
 
 const expectedAnswer = (target: EndTarget): string =>
   target.kind === "gone" ? "410" : "301 " + (target.kind === "on_site" ? target.path : new URL(target.url).href);
-
-/**
- * Captures each route in its own browser, so every route records its full set of loaded assets. One shared
- * browser records an asset only on the first route that loads it, and which route that is differs between
- * captures of an unchanged dev server.
- */
-export async function captureRoutes(baseUrl: string, routes: readonly string[]): Promise<SiteCapture> {
-  const captures: SiteCapture[] = [];
-  for (const route of routes) captures.push(await captureSite({ baseUrl, routes: [route] }));
-  return {
-    routes: Object.assign({}, ...captures.map((capture) => capture.routes)),
-    sitemaps: Object.assign({}, ...captures.map((capture) => capture.sitemaps)),
-    closedRouteSet: false,
-  };
-}
 
 /** The routes the hub keeps serving: its sitemap minus the offer's own paths, plus the kept legal routes. */
 export async function otherRoutes(siteUrl: string, plan: OfferEndPlan): Promise<string[]> {

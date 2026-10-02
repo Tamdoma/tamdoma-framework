@@ -42,7 +42,6 @@ import { HUB_CHECK_FILE_NAME, type HubCheckResult } from "../../dev-cf-workers-d
 import { PREP_EVIDENCE_NAME } from "../../dev-cf-workers-deploy/scripts/libraries/paths";
 import { commitExactFiles } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
 import {
-  captureSite,
   compareSites,
   serveDistDir,
   type DeclaredAdditions,
@@ -74,6 +73,7 @@ import {
   type MediaImage,
 } from "./lib/offer-content";
 import { offerRouteWrites } from "./lib/offer-routes";
+import { captureRoutes } from "./lib/site-capture";
 import { addRegistryEntries, assertComponentFiles, offerRegistryEntries } from "./lib/offer-registry";
 
 const SKILLS_DIR = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..", "..");
@@ -575,7 +575,7 @@ const collectionGroup = (plan: OfferSchemaPlan): string => collectionWrites(plan
 
 async function captureExistingOffers(plan: OfferSchemaPlan, api: EmDashApi, siteUrl: string): Promise<SiteCapture> {
   const routes = existingOfferRoutes(await api.getManifest(), plan.collection, collectionGroup(plan));
-  return captureSite({ baseUrl: siteUrl, routes });
+  return captureRoutes(siteUrl, routes);
 }
 
 // ---- run ----
@@ -930,7 +930,7 @@ export async function servedChecks(input: ServedChecksInput, evidenceDir: string
   for (const route of runningPaths) {
     runningRoutes.push({ route, status: (await capturePolled(new URL(route, input.siteUrl))).status });
   }
-  const after = await captureSite({ baseUrl: input.siteUrl, routes: runningPaths });
+  const after = await captureRoutes(input.siteUrl, runningPaths);
   const declared: DeclaredAdditions = {
     routes: [...input.routes],
     folders: [],
