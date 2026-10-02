@@ -24,6 +24,14 @@ phases:
     skill: dev-build-emdash
     checkpoint: true
     route: acceptance
+  - name: emdash-fleet-register
+    skill: admin-emdash-fleet
+    checkpoint: false
+    route: register
+  - name: emdash-restore-drill
+    skill: admin-emdash-fleet
+    checkpoint: false
+    route: restore-drill
   - name: emdash-go-live-ready
     skill: dev-build-emdash
     checkpoint: true
