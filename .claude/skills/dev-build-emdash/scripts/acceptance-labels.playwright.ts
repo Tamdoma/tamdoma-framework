@@ -67,7 +67,8 @@ export async function checkAdminLabels(input: CheckAdminLabelsInput): Promise<Ch
       await shot(page, "labels-01-admin.png");
       const aside = page.locator("aside");
       for (const name of SIDEBAR_COLLECTIONS) {
-        const link = aside.getByRole("link", { name, exact: true });
+        // The live admin wraps the sidebar in an aria-hidden container, so role queries see no links.
+        const link = aside.locator("a").getByText(name, { exact: true });
         const count: number = await link.count();
         if (count === 0) throw new CodedError("ACCEPTANCE_LABELS_FAILED", "sidebar missing " + JSON.stringify(name));
       }
@@ -94,6 +95,9 @@ export async function checkAdminLabels(input: CheckAdminLabelsInput): Promise<Ch
       if (homeId === "") throw new CodedError("ACCEPTANCE_LABELS_FAILED", "no page id for form check");
       await page.goto(base + "/_emdash/admin/content/pages/" + homeId, { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.getByText(KIND_LABEL, { exact: true }).first().waitFor({ timeout: 60000 });
+      // A first sign-in shows a welcome dialog whose backdrop blocks every click.
+      const welcome = page.getByRole("button", { name: "Get Started" });
+      if (await welcome.isVisible()) await welcome.click();
       for (const label of FIELD_LABELS) {
         const c: number = await page.getByText(label, { exact: true }).count();
         if (c === 0) throw new CodedError("ACCEPTANCE_LABELS_FAILED", "field label missing " + JSON.stringify(label));
