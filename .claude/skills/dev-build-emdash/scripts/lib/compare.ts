@@ -236,7 +236,16 @@ function scriptSources(root: HTMLElement): string[] {
       out.push("src:" + src);
     } else {
       const body = node.innerHTML.trim();
-      if (body.length > 0) out.push("inline:" + collapsedText(body));
+      if (body.length === 0) continue;
+      const type = attr(node, "type");
+      if (type !== null && type.toLowerCase() === "module") {
+        let markers = 0;
+        if (body.indexOf("data-motion-armed") !== -1) markers++;
+        if (body.indexOf("motion-visible") !== -1) markers++;
+        if (body.indexOf("prefers-reduced-motion") !== -1) markers++;
+        if (markers >= 2) continue;
+      }
+      out.push("inline:" + collapsedText(body));
     }
   }
   return out;

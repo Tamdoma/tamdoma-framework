@@ -2909,6 +2909,8 @@ const attachEmdashGoLiveConfig = async ({
   });
   const productionTriggerUuid = config.builds.production_trigger_uuid
     ?? halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "connectors/builds-wiring");
+  // The Astro site origin (sitemap, canonicals) is the build's SITE variable, so the go-live build must see the domain.
+  await assertEmdashTriggerVars(client, productionTriggerUuid, siteUrl, emdash.bun_version);
   const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
   const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
   if (buildStatus !== "success") {

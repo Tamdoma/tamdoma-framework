@@ -803,17 +803,29 @@ test("cf-rest account read methods hit their exact paths and map results", async
   expect(await client.listAccessServiceTokens()).toEqual([{ id: "token-1" }]);
   expect(await client.accountSubscriptions()).toEqual(await SUBSCRIPTIONS_FULL);
   expect(calls.map((call) => ({ method: call.method, url: call.url }))).toEqual([
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database?per_page=100&page=1" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database?per_page=50&page=1" },
     { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces?per_page=100&page=1" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps?per_page=100&page=1" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens?per_page=100&page=1" },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions?per_page=100&page=1" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces?per_page=50&page=1" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps?per_page=50&page=1" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens?per_page=50&page=1" },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions?per_page=50&page=1" },
   ]);
 });
 
+test("cf-rest paginated lists request at most 50 per page (live /subscriptions cap)", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => []);
+  const client = restClient();
+  await client.accountSubscriptions();
+  await client.listD1Databases();
+  expect(calls).toHaveLength(2);
+  for (const call of calls) {
+    expect(new URL(call.url).searchParams.get("per_page")).toBe("50");
+  }
+});
+
 test("cf-rest paginated lists return a target on a later page", async () => {
-  const pageOne = Array.from({ length: 100 }, (_, index) => ({ filler: index }));
+  const pageOne = Array.from({ length: 50 }, (_, index) => ({ filler: index }));
   const cases: Array<{
     call: (client: CfRestClient) => Promise<Array<Record<string, unknown>>>;
     base: string;
@@ -850,20 +862,20 @@ test("cf-rest paginated lists return a target on a later page", async () => {
     installFetchStub(calls, (call) => {
       expect(call.url.startsWith(entry.base + "?")).toBe(true);
       const params = new URL(call.url).searchParams;
-      expect(params.get("per_page")).toBe("100");
+      expect(params.get("per_page")).toBe("50");
       const page = Number(params.get("page"));
       return page === 1 ? pageOne : page === 2 ? [entry.target] : [];
     });
     const result = await entry.call(restClient());
     expect(calls).toHaveLength(2);
     expect(calls.map((call) => new URL(call.url).searchParams.get("page"))).toEqual(["1", "2"]);
-    expect(result).toHaveLength(101);
+    expect(result).toHaveLength(51);
     expect(result[result.length - 1]).toEqual(entry.target);
   }
 });
 
 test("cf-rest paginated lists return a target past the fiftieth page", async () => {
-  const fullPage = Array.from({ length: 100 }, (_, index) => ({ filler: index }));
+  const fullPage = Array.from({ length: 50 }, (_, index) => ({ filler: index }));
   const cases: Array<{
     call: (client: CfRestClient) => Promise<Array<Record<string, unknown>>>;
     base: string;
@@ -890,13 +902,13 @@ test("cf-rest paginated lists return a target past the fiftieth page", async () 
     installFetchStub(calls, (call) => {
       expect(call.url.startsWith(entry.base + "?")).toBe(true);
       const params = new URL(call.url).searchParams;
-      expect(params.get("per_page")).toBe("100");
+      expect(params.get("per_page")).toBe("50");
       const page = Number(params.get("page"));
       return page <= 50 ? fullPage : page === 51 ? [entry.target] : [];
     });
     const result = await entry.call(restClient());
     expect(calls).toHaveLength(51);
-    expect(result).toHaveLength(5001);
+    expect(result).toHaveLength(2501);
     expect(result[result.length - 1]).toEqual(entry.target);
   }
 });

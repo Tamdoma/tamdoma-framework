@@ -1,5 +1,7 @@
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
 import net from 'node:net';
 import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -220,6 +222,33 @@ test('getOrStartTabDaemon connects when owned', async () => {
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
     rmSync(homeDir, { recursive: true, force: true });
+  }
+});
+
+test('getOrStartTabDaemon starts the CDP engine when invoked through the canonical adapter', async () => {
+  const saved = saveEnv();
+  const callerPath = process.argv[1];
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-own-rt-'));
+  const spawnStopped = new Error('captured daemon spawn');
+  const spawn = mock.method(childProcess, 'spawn', () => { throw spawnStopped; });
+  syncBuiltinESMExports();
+  try {
+    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
+    const core = await loadCore('canonical-daemon-start');
+    process.argv[1] = fileURLToPath(new URL('../../scripts/browser-core.mjs', import.meta.url));
+    const targetId = 'CANONICAL12345678';
+    await assert.rejects(() => core.getOrStartTabDaemon(targetId), spawnStopped);
+    assert.deepEqual(spawn.mock.calls[0].arguments, [
+      process.execPath,
+      [thisAdapterPath(), '_daemon', targetId],
+      { detached: true, stdio: 'ignore' },
+    ]);
+  } finally {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+    process.argv[1] = callerPath;
+    restoreEnv(saved);
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });
 

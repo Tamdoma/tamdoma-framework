@@ -251,6 +251,9 @@ extension_points:
   - after_phase: development-page-assembly
     extension_ids:
       - redirect-continuity
+  - after_phase: site-client-review
+    extension_ids:
+      - emdash-cms
 ---
 
 # Local Business Website
@@ -532,6 +535,8 @@ content-writing (no checkpoint)
 | 47 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+
+**Extension point.** `emdash-cms` may attach after `site-client-review`. When the operator selects it, the six launch phases run between `site-client-review` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
 ## Architecture
 
@@ -1096,6 +1101,8 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 4. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host
 
 **Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
+
+When `emdash-cms` is selected, run the on-demand `go-live-checks` route right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` after the client gets access.
 
 ### Phase 6r: Site Client Review
 - **Skill:** dev-lens-connector (checkpoint owner), with explicit earlier-phase dispatches to dev-cf-workers-deploy and dev-build-astro

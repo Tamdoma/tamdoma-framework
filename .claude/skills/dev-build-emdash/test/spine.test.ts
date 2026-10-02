@@ -7,6 +7,7 @@ import path from "node:path";
 const HERE = import.meta.dir;
 const SPINE = path.join(HERE, "..", "scripts", "spine.ts");
 const FIXTURE_DIR = path.join(HERE, "fixture");
+const repoRootDir = path.resolve(HERE, "..", "..", "..", "..");
 
 interface SpineReportFile {
   stages: Array<{
@@ -80,7 +81,7 @@ test("spine exits 1 naming the conversion stage on a broken fill seed", async ()
   console.log("broken spine wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
 }, 600000);
 
-test("spine runs three stages real and leaves the committed fixture identical", async () => {
+test("spine runs four stages with real and recorded modes and leaves the committed fixture identical", async () => {
   const wallStart = Date.now();
   const fixtureHashBefore = hashTree(FIXTURE_DIR);
   const runRoot = await mkdtemp(path.join(scratchRoot, "full-"));
@@ -92,14 +93,12 @@ test("spine runs three stages real and leaves the committed fixture identical", 
   const reportPath = (reportLine as string).split("report=")[1] as string;
   expect(reportPath.startsWith(runRoot)).toBe(true);
   const report = JSON.parse(readFileSync(reportPath, "utf8")) as SpineReportFile;
-  expect(report.stages.map((s) => s.name)).toEqual(["conversion", "local-import", "content-fixes"]);
+  expect(report.stages.map((s) => s.name)).toEqual(["conversion", "gated-launch", "content-fixes", "launch-checks"]);
+  expect(report.stages.map((s) => s.owner)).toEqual(["emdash-conversion", "emdash-launch", "emdash-content-fixes", "emdash-launch"]);
+  expect(report.stages.map((s) => s.mode)).toEqual(["real", "recorded", "real", "recorded"]);
   for (const stage of report.stages) {
-    expect(stage.mode).toBe("real");
     expect(stage.error).toBeUndefined();
   }
-  expect(report.stages[0]?.owner).toBe("emdash-conversion");
-  expect(report.stages[1]?.owner).toBe("emdash-conversion");
-  expect(report.stages[2]?.owner).toBe("emdash-content-fixes");
   const projectDir = report.stages[0]?.source["fixture"] as string;
   expect(projectDir.startsWith(runRoot)).toBe(true);
   const scripts = report.stages[0]?.source["scripts"] as string[][];
@@ -115,11 +114,28 @@ test("spine runs three stages real and leaves the committed fixture identical", 
     expect(argv).toContain(projectDir);
   }
   const importSource = report.stages[1]?.source as Record<string, unknown>;
+  const replays = importSource["replays"] as Array<{ call: string; recording: string; date: string; deployedEmdash: string; capture: string }>;
+  expect(replays.map((r) => r.call)).toEqual(["runEmdashPreflight", "runPrep", "runBringUp", "openGate", "proveGate", "closeGate"]);
+  expect(replays.map((r) => path.basename(r.recording))).toEqual(["l4-preflight.json", "l4-prep.json", "l4-bringup.json", "l5-gate.json", "l5-gate.json", "l5-gate.json"]);
+  for (const replay of replays) {
+    expect(replay.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(replay.deployedEmdash).toBe("1.0.1");
+    expect(replay.capture.length).toBeGreaterThan(0);
+    expect(statSync(path.join(repoRootDir, replay.recording)).isFile()).toBe(true);
+  }
+  expect(importSource["real"]).toEqual(["runLaunch guards", "claimSetup", "runSiteImport"]);
+  expect(importSource["devBypass"]).toBeUndefined();
+  expect(String(importSource["siteUrl"])).toStartWith("http://localhost:");
+  const launch = importSource["launch"] as { gate?: unknown; claim?: { skipped: boolean }; import?: { verification: string }; gateClose?: unknown };
+  expect(launch.gate).toBeDefined();
+  expect(launch.claim?.skipped).toBe(false);
+  expect(launch.import?.verification).toBe("verified");
+  expect(launch.gateClose).toBeDefined();
   expect(importSource["packagePath"]).toBe(path.join(projectDir, ".emdash", "site-package.emdash"));
   expect(importSource["entryIdsPath"]).toBe(path.join(projectDir, "src", "emdash", "entry-ids.json"));
   expect(importSource["pageEntryMapPath"]).toBe(path.join(projectDir, "page-entry-map.json"));
+  expect(importSource["call"]).toContain("runLaunch");
   expect(importSource["call"]).toContain("runSiteImport");
-  expect(importSource["devBypass"]).toContain("content=0");
   expect(String(importSource["localId"])).toContain("emdash-dst");
   const receipt = importSource["receipt"] as {
     state: string;
@@ -178,6 +194,16 @@ test("spine runs three stages real and leaves the committed fixture identical", 
   expect(setting["status"]).toBe("applied");
   expect(setting["key"]).toBe("title");
   expect((setting["proof"] as { ok: boolean }).ok).toBe(true);
+  const checksSource = report.stages[3]?.source as Record<string, unknown>;
+  expect(checksSource["live"]).toEqual(["check 1", "check 4", "check 5", "check 6 admin sign-in (openAdminSession)"]);
+  const recordedChecks = checksSource["recorded"] as Array<{ check: string; recording: string; date: string; deployedEmdash: string; capture: string }>;
+  expect(recordedChecks.map((c) => c.check)).toEqual(["2", "3"]);
+  expect(recordedChecks.map((c) => path.basename(c.recording))).toEqual(["check2-crawl-compare.json", "check3-cache.json"]);
+  for (const recorded of recordedChecks) {
+    expect(recorded.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(recorded.deployedEmdash).toBe("1.0.1");
+    expect(recorded.capture.length).toBeGreaterThan(0);
+  }
   expect(hashTree(FIXTURE_DIR)).toBe(fixtureHashBefore);
   expect(readFileSync(reportPath, "utf8")).not.toContain("Bearer ");
   expect(result.out).not.toContain("Bearer ");

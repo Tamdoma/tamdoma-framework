@@ -36,6 +36,7 @@ import path from "node:path";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
 import { recordStep } from "./lib/step-record";
+import { defaultSpawn, makePinnedFetch } from "./verify-go-live";
 
 const POLL_TIMEOUT_MS = 180000;
 const POLL_INTERVAL_MS = 2000;
@@ -130,19 +131,7 @@ function installingResolve(pin: string): () => void {
   const host = parts[0] as string;
   const ip = parts[2] as string;
   const original = globalThis.fetch;
-  const patched = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
-    if (typeof input === "string" || input instanceof URL) {
-      const url = new URL(String(input));
-      if (url.hostname === host) {
-        url.hostname = ip;
-        const headers = new Headers(init?.headers);
-        if (!headers.has("host")) headers.set("host", host);
-        return original(url.toString(), { ...init, headers });
-      }
-    }
-    return original(input, init);
-  }) as typeof fetch;
-  globalThis.fetch = patched;
+  globalThis.fetch = makePinnedFetch(host, ip, defaultSpawn, original);
   return () => { globalThis.fetch = original; };
 }
 

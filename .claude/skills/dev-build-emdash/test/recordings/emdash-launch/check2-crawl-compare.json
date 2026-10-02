@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-01",
+  "deployed_emdash": "1.0.1",
+  "worker": "https://emdash-launch-r10.withered-silence-050f.workers.dev",
+  "capture": "bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts --project <r10 project> --base-url https://emdash-launch-r10.withered-silence-050f.workers.dev (read-only GETs, at 21047002d plus the pending-draft guard)",
+  "exit_code": 0,
+  "stdout": "crawl-compare: ok routes=3 issues=0",
+  "compare_report": {
+    "version": 1,
+    "routes": [
+      {
+        "route": "/",
+        "statusEmdash": 200,
+        "statusApproved": 200
+      },
+      {
+        "route": "/404",
+        "statusEmdash": 404,
+        "statusApproved": 404
+      },
+      {
+        "route": "/locations/north-town",
+        "statusEmdash": 200,
+        "statusApproved": 200
+      }
+    ],
+    "issues": []
+  },
+  "crawl_manifest": [
+    {
+      "route": "/",
+      "status": 200
+    },
+    {
+      "route": "/404",
+      "status": 404
+    },
+    {
+      "route": "/__emdash-unknown-404-probe",
+      "status": 404
+    },
+    {
+      "route": "/locations/north-town",
+      "status": 200
+    },
+    {
+      "route": "/old-home",
+      "status": 301,
+      "location": "/"
+    },
+    {
+      "route": "/robots.txt",
+      "status": 200
+    },
+    {
+      "route": "/sitemap-locations.xml",
+      "status": 404
+    },
+    {
+      "route": "/sitemap-pages.xml",
+      "status": 404
+    },
+    {
+      "route": "/sitemap-site.xml",
+      "status": 404
+    },
+    {
+      "route": "/sitemap.xml",
+      "status": 200
+    }
+  ]
+}

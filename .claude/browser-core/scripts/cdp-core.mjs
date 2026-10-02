@@ -2413,7 +2413,7 @@ export async function getOrStartTabDaemon(targetId) {
   if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
   try { unlinkSync(op); } catch {}
 
-  const child = spawn(process.execPath, [process.argv[1], '_daemon', targetId], {
+  const child = spawn(process.execPath, [ADAPTER_PATH, '_daemon', targetId], {
     detached: true,
     stdio: 'ignore',
   });

@@ -240,6 +240,9 @@ extension_points:
   - after_phase: development-page-assembly
     extension_ids:
       - redirect-continuity
+  - after_phase: analytics-apply-execute
+    extension_ids:
+      - emdash-cms
 ---
 
 # E-Commerce Website
@@ -512,6 +515,8 @@ content-writing (no checkpoint)
 | 6f | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+
+**Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
 ## Architecture
 
@@ -1064,6 +1069,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 3. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host
 
 **Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
+
+When `emdash-cms` is selected, run the on-demand `go-live-checks` route right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` after the client gets access.
 
 ---
 

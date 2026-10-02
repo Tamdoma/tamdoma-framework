@@ -1,0 +1,83 @@
+{
+  "date": "2026-10-01",
+  "deployed_emdash": "1.0.1",
+  "worker": "https://emdash-launch-r10.withered-silence-050f.workers.dev",
+  "capture": "read-only capture from live r10 worker (no mutations)",
+  "sequence": [
+    {
+      "path": "/",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "8a842a7a6d4484f21043626a8122a69e9eb0418629a13d1a92c178906ac9b77a",
+      "bytes": 6413
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "8a842a7a6d4484f21043626a8122a69e9eb0418629a13d1a92c178906ac9b77a",
+      "bytes": 6413
+    },
+    {
+      "path": "/locations/north-town",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "4a7d027d0295814855cfe7a2f70c9f0d99e1007ff7eaac746ea3f697438e458d",
+      "bytes": 6346
+    },
+    {
+      "path": "/locations/north-town",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null,
+      "content_type": "text/html",
+      "location": null,
+      "sha256": "4a7d027d0295814855cfe7a2f70c9f0d99e1007ff7eaac746ea3f697438e458d",
+      "bytes": 6346
+    }
+  ],
+  "cold_pairs": [
+    {
+      "path": "/?cold=162570",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "MISS",
+      "cache_tag": null
+    },
+    {
+      "path": "/?cold=162570",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null
+    },
+    {
+      "path": "/locations/north-town?cold=162570",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "MISS",
+      "cache_tag": null
+    },
+    {
+      "path": "/locations/north-town?cold=162570",
+      "status": 200,
+      "cache_control": "no-cache",
+      "cf_cache_status": "HIT",
+      "cache_tag": null
+    }
+  ],
+  "cold_note": "cache-busted query keys (fresh edge keys): first read MISS, repeat HIT; read-only, no purge needed"
+}

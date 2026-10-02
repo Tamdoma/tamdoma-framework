@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -62,6 +62,42 @@ async function setupFilledProject(): Promise<string> {
   expect(fill.exitCode).toBe(0);
   return projectDir;
 }
+
+test("remote pinned crawl keeps the HTTPS hostname through curl", async () => {
+  const projectDir: string = await setupFilledProject();
+  const binDir: string = path.join(projectDir, "test-bin");
+  const requestsPath: string = path.join(projectDir, "curl-requests.jsonl");
+  await mkdir(binDir);
+  const curlPath: string = path.join(binDir, "curl");
+  await writeFile(curlPath, `#!/usr/bin/env bun
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+const argv = process.argv.slice(2);
+appendFileSync(${JSON.stringify(requestsPath)}, JSON.stringify(argv) + "\\n");
+const url = new URL(argv[argv.indexOf("-o") + 2]);
+const root = ${JSON.stringify(path.join(projectDir, "dist-static"))};
+const rel = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
+const file = [path.join(root, rel), path.join(root, rel + ".html")].find(existsSync);
+const status = file === undefined || url.pathname === "/404" ? 404 : 200;
+const body = file === undefined ? Buffer.from("not found") : readFileSync(file);
+process.stdout.write("HTTP/1.1 " + status + " Response\\r\\nContent-Type: text/html\\r\\n\\r\\n");
+process.stdout.write(body);
+`);
+  await chmod(curlPath, 0o755);
+  const proc = Bun.spawnSync([process.execPath, CRAWL_COMPARE, "--project", projectDir,
+    "--base-url", "https://pinned.invalid", "--resolve", "pinned.invalid:443:127.0.0.1"], {
+    env: { ...process.env, PATH: binDir + path.delimiter + process.env.PATH }, stdout: "pipe", stderr: "pipe",
+  });
+  expect(proc.stderr.toString()).toBe("");
+  expect(proc.exitCode).toBe(0);
+  const requests: string[][] = readFileSync(requestsPath, "utf8").trim().split("\n")
+    .map((line: string): string[] => JSON.parse(line) as string[]);
+  expect(requests.length).toBeGreaterThan(0);
+  for (const argv of requests) {
+    expect(argv[argv.indexOf("--resolve") + 1]).toBe("pinned.invalid:443:127.0.0.1");
+    expect(argv[argv.indexOf("-o") + 2]).toStartWith("https://pinned.invalid/");
+  }
+}, 180000);
 
 async function pollOrigin(origin: string): Promise<void> {
   const deadline = Date.now() + 180000;

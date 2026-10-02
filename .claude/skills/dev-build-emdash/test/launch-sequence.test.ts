@@ -1,0 +1,737 @@
+import { afterEach, expect, test } from "bun:test";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { dump as dumpYaml, load as loadYaml } from "js-yaml";
+import { CodedError, recoverGateClose, runLaunch, toRepoRelativePath } from "../scripts/launch-core";
+import type { LaunchDeps, LaunchJson } from "../scripts/launch-core";
+import { accessHeaders, emdashHeadersValue } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
+import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
+import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import type { EmdashPreflightEvidence } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import type { ImportReceipt, RunSiteImportInput } from "../scripts/import";
+type ClaimSetupOpts = import("../scripts/setup-claim.playwright").ClaimSetupOpts;
+type ClaimSetupResult = import("../scripts/setup-claim.playwright").ClaimSetupResult;
+import { copyFixture } from "./helpers/index";
+import { repoRoot } from "../../_shared/libraries/repo-paths";
+const TEST_ACCESS_ID = "TEST-ACCESS-ID-9f2c";
+const TEST_ACCESS_SECRET = "TEST-ACCESS-SECRET-7d1a";
+const TEST_TOKEN = "TEST-EMDASH-TOKEN-4b8e";
+const TEST_ADMIN_ID = "admin-u4-1";
+const TEST_WORKER_TAG = "worker-tag-u4-1";
+const TEST_COMMIT = "commit-u4-sha-1";
+const CF_ACCOUNT_ENV = "TEST_U4_CF_ACCOUNT_ID";
+const CF_TOKEN_ENV = "TEST_U4_CF_API_TOKEN";
+const SENDER_ENV = "TEST_U4_SENDER_DOMAIN";
+const ADMIN_ENV = "TEST_U4_ADMIN_EMAIL";
+const ADMIN_EMAIL = "admin@u4-sequence.invalid";
+const SENDER_DOMAIN = "mail.u4-sequence.invalid";
+const SEED_SLUGS = ["pages", "site"];
+const scratchRoots: string[] = [];
+const originalEnv: Record<string, string | undefined> = { ...process.env };
+afterEach(async () => {
+  process.env = { ...originalEnv };
+  for (const root of scratchRoots.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+const captureCoded = async (fn: () => Promise<unknown>): Promise<CodedError> => {
+  try {
+    await fn();
+  } catch (error: unknown) {
+    if (error instanceof CodedError) return error;
+    throw error;
+  }
+  throw new Error("expected CodedError");
+};
+interface SequenceFixture {
+  projectRoot: string;
+  registryPath: string;
+  deployConfigPath: string;
+  evidenceDir: string;
+  handoffDir: string;
+  conversionReceiptPath: string;
+  workerName: string;
+  baseUrl: string;
+  writtenPaths: string[];
+  packageRel: string;
+}
+const setupFixture = async (): Promise<SequenceFixture> => {
+  const tmpProject: string = await copyFixture("fixture", os.tmpdir());
+  scratchRoots.push(path.dirname(tmpProject));
+  const repoScratch: string = await mkdtemp(path.join(repoRoot(), ".temp", "launch-seq-"));
+  scratchRoots.push(repoScratch);
+  const projectRoot: string = path.join(repoScratch, "project");
+  await cp(tmpProject, projectRoot, { recursive: true });
+  const registryPath: string = path.join(projectRoot, "inputs", "deploy-registry.json");
+  const deployConfigPath: string = path.join(projectRoot, "inputs", "deploy.yaml");
+  const evidenceDir: string = path.join(projectRoot, "evidence-u4");
+  const handoffDir: string = path.join(projectRoot, "handoffs-u4");
+  await mkdir(evidenceDir, { recursive: true });
+  await mkdir(handoffDir, { recursive: true });
+  const registryRaw: string = await readFile(registryPath, "utf8");
+  const registryJson = JSON.parse(registryRaw) as { accounts: Array<Record<string, unknown>> };
+  const account = registryJson.accounts[0] as Record<string, unknown>;
+  account["cf_account_id_env"] = CF_ACCOUNT_ENV;
+  account["cf_api_token_env"] = CF_TOKEN_ENV;
+  const emdashBlock = account["emdash"] as Record<string, unknown>;
+  emdashBlock["email_sender_domain_env"] = SENDER_ENV;
+  emdashBlock["admin_email_env"] = ADMIN_ENV;
+  await writeFile(registryPath, JSON.stringify(registryJson, null, 2) + String.fromCharCode(10));
+  const configRaw: string = await readFile(deployConfigPath, "utf8");
+  const configJson = loadYaml(configRaw) as Record<string, unknown>;
+  const workerBlock = configJson["worker"] as Record<string, unknown>;
+  const workerName: string = workerBlock["name"] as string;
+  const baseUrl: string = workerBlock["workers_dev_url"] as string;
+  process.env[CF_ACCOUNT_ENV] = "u4-cf-account-id";
+  process.env[CF_TOKEN_ENV] = "u4-cf-api-token";
+  process.env[SENDER_ENV] = SENDER_DOMAIN;
+  process.env[ADMIN_ENV] = ADMIN_EMAIL;
+  const pkgPath: string = path.join(projectRoot, "package.json");
+  const pkgJson = JSON.parse(await readFile(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  pkgJson.dependencies["emdash"] = "1.0.1";
+  pkgJson.dependencies["@emdash-cms/cloudflare"] = "1.0.1";
+  await writeFile(pkgPath, JSON.stringify(pkgJson, null, 2) + String.fromCharCode(10));
+  const seedDir: string = path.join(projectRoot, "seed");
+  await mkdir(seedDir, { recursive: true });
+  const seedJson = { collections: SEED_SLUGS.map((slug) => ({ slug })) };
+  await writeFile(path.join(seedDir, "seed.json"), JSON.stringify(seedJson, null, 2) + String.fromCharCode(10));
+  const writtenPaths: string[] = ["src/worker-u4.ts", "seed/seed-u4.json", "wrangler.jsonc"];
+  const packageRel: string = ".emdash/site-package.emdash";
+  const receiptPath: string = path.join(projectRoot, "conversion-receipt.json");
+  const receiptJson = { written_paths: writtenPaths, packagePath: packageRel };
+  await writeFile(receiptPath, JSON.stringify(receiptJson, null, 2) + String.fromCharCode(10));
+  const pkgAbs: string = path.join(projectRoot, packageRel);
+  await mkdir(path.dirname(pkgAbs), { recursive: true });
+  await writeFile(pkgAbs, JSON.stringify({ ok: true }) + String.fromCharCode(10));
+  return { projectRoot, registryPath, deployConfigPath, evidenceDir, handoffDir, conversionReceiptPath: receiptPath, workerName, baseUrl, writtenPaths, packageRel };
+};
+interface FetchCall {
+  url: string;
+  method: string;
+  hasAccess: boolean;
+  hasAuth: boolean;
+}
+interface StubCalls {
+  order: string[];
+  runPrepPath: string;
+  commitFiles: string[];
+  bringUpPath: string;
+  bringUpHeaders: Record<string, string>;
+  claimHeaders: Record<string, string>;
+  claimOpts: ClaimSetupOpts | null;
+  importInput: RunSiteImportInput | null;
+  sleeps: number[];
+  fetchCalls: FetchCall[];
+}
+const newCalls = (): StubCalls => ({
+  order: [],
+  runPrepPath: "",
+  commitFiles: [],
+  bringUpPath: "",
+  bringUpHeaders: {},
+  claimHeaders: {},
+  claimOpts: null,
+  importInput: null,
+  sleeps: [],
+  fetchCalls: [],
+});
+interface ClientOverrides {
+  badDestinations?: boolean;
+  badPolicies?: boolean;
+}
+const stubClientFor = (fixture: SequenceFixture, calls: StubCalls, overrides: ClientOverrides = {}): CfRestClient => {
+  const goodPolicies: unknown = [
+    { name: "gate-admin", decision: "allow", include: [{ email: { email: ADMIN_EMAIL } }] },
+    { name: "gate-service-token", decision: "non_identity", include: [{ service_token: { token_id: "token-1" } }] },
+  ];
+  const badPolicies: unknown = [
+    { name: "gate-admin", decision: "allow", include: [{ email: { email: ADMIN_EMAIL } }] },
+  ];
+  const goodDests: unknown = [{ type: "worker", worker_id: TEST_WORKER_TAG }];
+  const badDests: unknown = [{ type: "public", uri: "example.test" }];
+  const client = {
+    listWorkerScripts: async () => [{ id: fixture.workerName, tag: TEST_WORKER_TAG }],
+    getAccessApp: async (id: string) => ({
+      id,
+      destinations: (overrides.badDestinations === true ? badDests : goodDests) as Array<{ type: string }>,
+      policies: (overrides.badPolicies === true ? badPolicies : goodPolicies) as Array<Record<string, unknown>>,
+    }),
+  };
+  return client as unknown as CfRestClient;
+};
+interface FetchOverrides {
+  setupStatusStep?: string;
+  authMeRole?: number;
+  tokenScopes?: string[][];
+  userRoles?: number[];
+  manifestCols?: Record<string, unknown> | null;
+  setupPostStatus?: number;
+  setupPostHasCode?: boolean;
+  adminStatus?: number;
+  adminLocation?: string | null;
+}
+const stubFetchFor = (fixture: SequenceFixture, calls: StubCalls, overrides: FetchOverrides = {}): typeof globalThis.fetch => {
+  let base: string = fixture.baseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  const impl = async (input: unknown, init?: { method?: string; headers?: unknown; body?: unknown; redirect?: string }): Promise<Response> => {
+    let urlStr: string = "";
+    if (typeof input === "string") urlStr = input;
+    else if (input instanceof URL) urlStr = input.href;
+    else if (typeof input === "object" && input !== null && "url" in input && typeof (input as { url: unknown }).url === "string") urlStr = (input as { url: string }).url;
+    const method: string = init?.method ?? "GET";
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const hasAccess: boolean = typeof headers["CF-Access-Client-Id"] === "string" && headers["CF-Access-Client-Id"] !== "";
+    const authVal: unknown = headers["Authorization"];
+    const hasAuth: boolean = typeof authVal === "string" && (authVal as string).startsWith("Bearer ");
+    calls.fetchCalls.push({ url: urlStr, method, hasAccess, hasAuth });
+    if (urlStr === base + "/_emdash/api/setup/status" && method === "GET") {
+      const step: string = overrides.setupStatusStep ?? "start";
+      return new Response(JSON.stringify({ success: true, data: { step } }), { status: 200 });
+    }
+    if (urlStr === base + "/_emdash/api/auth/me" && method === "GET") {
+      const role: number = overrides.authMeRole ?? 50;
+      return new Response(JSON.stringify({ success: true, data: { role, id: TEST_ADMIN_ID } }), { status: 200 });
+    }
+    if (urlStr === base + "/_emdash/api/admin/api-tokens" && method === "GET") {
+      const scopesList: string[][] = overrides.tokenScopes ?? [["admin"]];
+      const items = scopesList.map((scopes) => ({ name: "tok", scopes }));
+      return new Response(JSON.stringify({ success: true, data: { items } }), { status: 200 });
+    }
+    if (urlStr.startsWith(base + "/_emdash/api/admin/users") && method === "GET") {
+      const roles: number[] = overrides.userRoles ?? [50];
+      const items = roles.map((role, idx) => ({ id: "user-" + String(idx), role }));
+      return new Response(JSON.stringify({ success: true, data: { items } }), { status: 200 });
+    }
+    if (urlStr === base + "/_emdash/api/manifest" && method === "GET") {
+      if (overrides.manifestCols === null) {
+        return new Response(JSON.stringify({ success: true, data: {} }), { status: 200 });
+      }
+      const cols: Record<string, unknown> = overrides.manifestCols ?? { pages: {}, site: {} };
+      return new Response(JSON.stringify({ success: true, data: { collections: cols } }), { status: 200 });
+    }
+    if (urlStr === base + "/_emdash/api/setup/admin" && method === "POST") {
+      const status: number = overrides.setupPostStatus ?? 400;
+      const withCode: boolean = overrides.setupPostHasCode ?? true;
+      const body: string = withCode ? JSON.stringify({ success: false, error: { code: "SETUP_COMPLETE" } }) : JSON.stringify({ success: false });
+      return new Response(body, { status });
+    }
+    if (urlStr === base + "/_emdash/admin" && method === "GET") {
+      const status: number = overrides.adminStatus ?? 302;
+      const loc: string | null = overrides.adminLocation === undefined ? "https://login.test/_emdash/admin/login" : overrides.adminLocation;
+      const hdrs: Record<string, string> = loc === null ? {} : { Location: loc };
+      return new Response("", { status, headers: hdrs });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  return impl as unknown as typeof globalThis.fetch;
+};
+interface DepsOverrides {
+  failPreflight?: boolean;
+  failProveCall?: boolean;
+  badProveChecks?: boolean;
+  badPlanKind?: boolean;
+  badImportReceipt?: boolean;
+}
+const stubDepsFor = (fixture: SequenceFixture, calls: StubCalls, client: CfRestClient, fetchImpl: typeof globalThis.fetch, overrides: DepsOverrides = {}): LaunchDeps => {
+  const sleepImpl = async (milliseconds: number): Promise<void> => {
+    calls.sleeps.push(milliseconds);
+  };
+  const runEmdashPreflight = async (): Promise<EmdashPreflightEvidence> => {
+    calls.order.push("runEmdashPreflight");
+    if (overrides.failPreflight === true) {
+      throw new CodedError("PREFLIGHT_FAIL", "preflight failed");
+    }
+    return { workers_paid: true, images_paid: true, sender_domain: SENDER_DOMAIN, secret_envs: [], wrangler_version: "4.0.0", d1_count: 0 };
+  };
+  const openGate = async (clientArg: CfRestClient, plan: GatePlan, recordPath: string): Promise<{ record: GateRecord; credentials: AccessCredentials }> => {
+    calls.order.push("openGate");
+    const creds: AccessCredentials = { clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET };
+    let usePlan: GatePlan = plan;
+    if (overrides.badPlanKind === true) {
+      usePlan = { kind: "paths", hosts: ["example.test"], paths: ["_emdash"] } as unknown as GatePlan;
+    }
+    const record: GateRecord = { plan: usePlan, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+    await mkdir(path.dirname(recordPath), { recursive: true });
+    await writeFile(recordPath, JSON.stringify(record, null, 2) + String.fromCharCode(10));
+    return { record, credentials: creds };
+  };
+  const proveGate = async (record: GateRecord, credentials: AccessCredentials): Promise<GateProof> => {
+    calls.order.push("proveGate");
+    if (overrides.failProveCall === true) {
+      throw new CodedError("PROVE_CALL_FAILED", "prove call failed");
+    }
+    let base: string = fixture.baseUrl;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    if (overrides.badProveChecks === true) {
+      const badProof: GateProof = { checks: [], proved_at: new Date().toISOString() };
+      record.proofs.prove = badProof;
+      return badProof;
+    }
+    const goodProof: GateProof = {
+      checks: [
+        { url: base + "/", method: "GET", authed: false, status: 302, location_host: "team.cloudflareaccess.com", verdict: "gated" },
+        { url: base + "/_emdash/admin/setup", method: "GET", authed: false, status: 302, location_host: "team.cloudflareaccess.com", verdict: "gated" },
+        { url: base + "/_emdash/api/setup/admin", method: "POST", authed: false, status: 302, location_host: "team.cloudflareaccess.com", verdict: "gated" },
+        { url: base + "/", method: "GET", authed: true, status: 200, location_host: null, verdict: "passed" },
+      ],
+      proved_at: new Date().toISOString(),
+    };
+    record.proofs.prove = goodProof;
+    return goodProof;
+  };
+  const runPrep = async (handoffPath: string): Promise<unknown> => {
+    calls.order.push("runPrep");
+    calls.runPrepPath = handoffPath;
+    return {};
+  };
+  const commitExactFiles = async (input: { project_root: string; files: string[]; message: string; dry_run: boolean }): Promise<string> => {
+    calls.order.push("commitExactFiles");
+    calls.commitFiles = input.files;
+    return TEST_COMMIT;
+  };
+  const runBringUp = async (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }): Promise<unknown> => {
+    calls.order.push("runBringUp");
+    calls.bringUpPath = handoffPath;
+    calls.bringUpHeaders = bringDeps?.accessHeaders ?? {};
+    return {};
+  };
+  const claimSetup = async (siteUrl: string, headers: Record<string, string>, opts: ClaimSetupOpts): Promise<ClaimSetupResult> => {
+    calls.order.push("claimSetup");
+    calls.claimHeaders = headers;
+    calls.claimOpts = opts;
+    await mkdir(path.dirname(opts.clientEnvPath), { recursive: true });
+    const content: string = "EMDASH_TOKEN=" + TEST_TOKEN + String.fromCharCode(10) + "EMDASH_ADMIN_PASSKEY=" + JSON.stringify({ credentialId: "cred-u4" }) + String.fromCharCode(10);
+    await writeFile(opts.clientEnvPath, content);
+    return { token: TEST_TOKEN, adminId: TEST_ADMIN_ID };
+  };
+  const runSiteImport = async (input: RunSiteImportInput): Promise<ImportReceipt> => {
+    calls.order.push("runSiteImport");
+    calls.importInput = input;
+    if (overrides.badImportReceipt === true) {
+      return { operationId: "op-bad", state: "complete", packageDigest: "pkg-bad", planDigest: "plan-bad", verification: "failed", receiptDigestValid: false, logicalDigest: "logic-bad", counts: {}, completedAt: new Date().toISOString(), principals: [], principalMappings: {}, firstAnalyzeArgv: [], mappedAnalyzeArgv: null, confirmArgv: [], plan: {}, receipt: {}, resolvedEntries: [] } as unknown as ImportReceipt;
+    }
+    return { operationId: "op-good", state: "complete", packageDigest: "pkg-good", planDigest: "plan-good", verification: "verified", receiptDigestValid: true, logicalDigest: "logic-good", counts: {}, completedAt: new Date().toISOString(), principals: [], principalMappings: {}, firstAnalyzeArgv: [], mappedAnalyzeArgv: null, confirmArgv: [], plan: {}, receipt: {}, resolvedEntries: [] } as unknown as ImportReceipt;
+  };
+  const closeGate = async (clientArg: CfRestClient, record: GateRecord, recordPath: string): Promise<{ app_ids_absent: string[]; token_absent: boolean; closed_at: string }> => {
+    calls.order.push("closeGate");
+    const closedAt: string = new Date().toISOString();
+    record.closed_at = closedAt;
+    record.proofs.close = { app_ids_absent: record.app_ids, token_absent: true, closed_at: closedAt };
+    await mkdir(path.dirname(recordPath), { recursive: true });
+    await writeFile(recordPath, JSON.stringify(record, null, 2) + String.fromCharCode(10));
+    return { app_ids_absent: record.app_ids, token_absent: true, closed_at: closedAt };
+  };
+  const createCfRestClient = (): CfRestClient => client;
+  return { runEmdashPreflight, openGate, proveGate, closeGate, runPrep, runBringUp, runSiteImport, claimSetup, createCfRestClient: createCfRestClient as unknown as LaunchDeps["createCfRestClient"], fetch: fetchImpl, sleep: sleepImpl, commitExactFiles };
+};
+const listFilesRecursive = async (dir: string): Promise<string[]> => {
+  const out: string[] = [];
+  if (!existsSync(dir)) return out;
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full: string = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const sub: string[] = await listFilesRecursive(full);
+      for (const item of sub) out.push(item);
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+  return out;
+};
+test("runLaunch orders stubs and passes gated headers", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const result = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  expect(calls.order).toEqual(["runEmdashPreflight", "openGate", "proveGate", "runPrep", "commitExactFiles", "runBringUp", "claimSetup", "runSiteImport", "closeGate"]);
+  expect(calls.commitFiles).toEqual(fixture.writtenPaths);
+  const expectedAccess = accessHeaders({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET });
+  expect(calls.bringUpHeaders).toEqual(expectedAccess);
+  const expectedEmdash = emdashHeadersValue({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET });
+  expect(calls.importInput?.emdashHeaders).toBe(expectedEmdash);
+  expect(calls.importInput?.token).toBe(TEST_TOKEN);
+  expect(calls.sleeps).toEqual([20000]);
+  const launchRaw: string = await readFile(result.launchJsonPath, "utf8");
+  const launchJson = JSON.parse(launchRaw) as LaunchJson;
+  expect(launchJson.version).toBe(1);
+  expect(Object.keys(launchJson).sort()).toEqual(["bringup", "claim", "gate", "gateClose", "import", "preflight", "prep", "version"]);
+  expect(launchJson.bringup?.commit).toBe(TEST_COMMIT);
+  expect(launchJson.bringup?.workerTag).toBe(TEST_WORKER_TAG);
+  expect(launchJson.claim?.adminId).toBe(TEST_ADMIN_ID);
+  expect(launchJson.claim?.skipped).toBe(false);
+  expect(launchJson.import?.verification).toBe("verified");
+  const prepRaw: string = await readFile(calls.runPrepPath, "utf8");
+  const prepJson = JSON.parse(prepRaw) as { inputs: Record<string, unknown> };
+  expect(prepJson.inputs["runtime"]).toBe("emdash");
+  expect(prepJson.inputs["emdash_alert_inbox"]).toBe(ADMIN_EMAIL);
+  const bringRaw: string = await readFile(calls.bringUpPath, "utf8");
+  const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown> };
+  expect(bringJson.inputs["deploy_action"]).toBe("bring_up");
+});
+test("runLaunch writes repo-relative handoff paths for L4", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  expect(path.isAbsolute(calls.runPrepPath)).toBe(false);
+  expect(path.isAbsolute(calls.bringUpPath)).toBe(false);
+  const prepRaw: string = await readFile(path.resolve(calls.runPrepPath), "utf8");
+  const prepJson = JSON.parse(prepRaw) as { inputs: Record<string, unknown>; outputs: Record<string, unknown> };
+  for (const key of ["project_root", "project_config_path"]) {
+    expect(path.isAbsolute(String(prepJson.inputs[key]))).toBe(false);
+  }
+  expect(path.isAbsolute(String(prepJson.outputs["log_path"]))).toBe(false);
+  const bringRaw: string = await readFile(path.resolve(calls.bringUpPath), "utf8");
+  const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown>; outputs: Record<string, unknown> };
+  for (const key of ["project_root", "project_config_path", "registry_path"]) {
+    expect(path.isAbsolute(String(bringJson.inputs[key]))).toBe(false);
+  }
+  expect(path.isAbsolute(String(bringJson.outputs["log_path"]))).toBe(false);
+});
+test("runLaunch persists the import receipt beside the conversion package", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  const receiptRaw: string = await readFile(path.join(fixture.projectRoot, ".emdash", "import-receipt.json"), "utf8");
+  const receiptJson = JSON.parse(receiptRaw) as { verification: string; receiptDigestValid: boolean };
+  expect(receiptJson.verification).toBe("verified");
+  expect(receiptJson.receiptDigestValid).toBe(true);
+});
+test("toRepoRelativePath rejects paths outside the repository", () => {
+  expect(toRepoRelativePath(path.join(repoRoot(), ".temp", "x.json"))).toBe(path.join(".temp", "x.json"));
+  expect(() => toRepoRelativePath(path.join(os.tmpdir(), "outside-repo.json"))).toThrow("escapes the repository");
+});
+test("runLaunch pushes nothing before prove passes", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failProveCall: true });
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("PROVE_CALL_FAILED");
+  expect(calls.order).toEqual(["runEmdashPreflight", "openGate", "proveGate"]);
+});
+test("prove guard fails on paths plan", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { badPlanKind: true });
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("prove");
+  expect(calls.order).toEqual(["runEmdashPreflight", "openGate", "proveGate"]);
+});
+test("prove guard fails on public destination", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls, { badDestinations: true });
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("prove");
+});
+test("prove guard fails on single policy", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls, { badPolicies: true });
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("prove");
+});
+test("claim guard fails on claimed status", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { setupStatusStep: "claimed" });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("claim");
+});
+test("claim guard retries cold setup status then proceeds", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const inner = stubFetchFor(fixture, calls);
+  let statusCalls = 0;
+  const flaky = (async (input: unknown, init?: unknown): Promise<Response> => {
+    const urlStr: string = String(typeof input === "string" ? input : (input as { url: string }).url);
+    if (urlStr.endsWith("/_emdash/api/setup/status")) {
+      statusCalls += 1;
+      if (statusCalls <= 2) return new Response("cold", { status: 500 });
+    }
+    return (inner as (i: unknown, x?: unknown) => Promise<Response>)(input, init);
+  }) as unknown as typeof globalThis.fetch;
+  const deps = stubDepsFor(fixture, calls, client, flaky);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  expect(statusCalls).toBe(3);
+  expect(calls.order).toContain("claimSetup");
+});
+test("claim guard fails on non-admin role", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { authMeRole: 40 });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("claim");
+});
+test("claim guard fails on viewer scopes", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { tokenScopes: [["viewer"]] });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("claim");
+});
+test("import guard fails on two admins", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { userRoles: [50, 50] });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("import");
+});
+test("import guard fails on missing collection", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { manifestCols: { pages: {} } });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("import");
+});
+test("import guard fails on unverified receipt without close", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { badImportReceipt: true });
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("receipt");
+  expect(calls.order).not.toContain("closeGate");
+});
+test("post-close guard fails on live setup", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { setupPostStatus: 200 });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("post-close");
+});
+test("post-close guard fails on missing login redirect", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { adminStatus: 200 });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("post-close");
+});
+test("prove guard fails on missing anonymous checks", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { badProveChecks: true });
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("prove");
+});
+test("rerun skips recorded claim on role 50", async () => {
+  const fixture = await setupFixture();
+  const calls1 = newCalls();
+  const client1 = stubClientFor(fixture, calls1);
+  const fetch1 = stubFetchFor(fixture, calls1);
+  const deps1 = stubDepsFor(fixture, calls1, client1, fetch1);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps1);
+  const calls2 = newCalls();
+  const client2 = stubClientFor(fixture, calls2);
+  const fetch2 = stubFetchFor(fixture, calls2);
+  const deps2 = stubDepsFor(fixture, calls2, client2, fetch2);
+  const result2 = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps2);
+  expect(calls2.order).not.toContain("claimSetup");
+  const launchRaw: string = await readFile(result2.launchJsonPath, "utf8");
+  const launchJson = JSON.parse(launchRaw) as LaunchJson;
+  expect(launchJson.claim?.skipped).toBe(true);
+});
+test("full run leaks no credentials", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const origLog = console.log;
+  const origError = console.error;
+  const captures: string[] = [];
+  console.log = (...args: unknown[]) => { captures.push(args.map((a) => String(a)).join(" ")); };
+  console.error = (...args: unknown[]) => { captures.push(args.map((a) => String(a)).join(" ")); };
+  try {
+    await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  } finally {
+    console.log = origLog;
+    console.error = origError;
+  }
+  const joined: string = captures.join(" ");
+  expect(joined.includes(TEST_ACCESS_ID)).toBe(false);
+  expect(joined.includes(TEST_ACCESS_SECRET)).toBe(false);
+  expect(joined.includes(TEST_TOKEN)).toBe(false);
+  const clientEnvPath: string = path.join(fixture.projectRoot, ".env");
+  const clientEnv: string = await readFile(clientEnvPath, "utf8");
+  expect(clientEnv.includes(TEST_ACCESS_ID)).toBe(false);
+  expect(clientEnv.includes(TEST_ACCESS_SECRET)).toBe(false);
+  expect(clientEnv.includes("EMDASH_ACCESS_")).toBe(false);
+  expect(clientEnv.includes(TEST_TOKEN)).toBe(true);
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  const recordText: string = await readFile(recordPath, "utf8");
+  expect(recordText.includes(TEST_ACCESS_ID)).toBe(false);
+  expect(recordText.includes(TEST_ACCESS_SECRET)).toBe(false);
+  expect(recordText.includes(TEST_TOKEN)).toBe(false);
+  const evidenceFiles: string[] = await listFilesRecursive(fixture.evidenceDir);
+  const handoffFiles: string[] = await listFilesRecursive(fixture.handoffDir);
+  for (const file of evidenceFiles.concat(handoffFiles)) {
+    const text: string = await readFile(file, "utf8");
+    expect(text.includes(TEST_ACCESS_ID)).toBe(false);
+    expect(text.includes(TEST_ACCESS_SECRET)).toBe(false);
+    expect(text.includes(TEST_TOKEN)).toBe(false);
+  }
+});
+test("invalid pin blocks openGate", async () => {
+  const fixture = await setupFixture();
+  const pkgPath: string = path.join(fixture.projectRoot, "package.json");
+  const pkgJson = JSON.parse(await readFile(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  pkgJson.dependencies["emdash"] = "^1.0.1";
+  await writeFile(pkgPath, JSON.stringify(pkgJson) + String.fromCharCode(10));
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("EMDASH_PIN_INVALID");
+  expect(calls.order).toEqual(["runEmdashPreflight"]);
+});
+test("failed preflight runs before pin", async () => {
+  const fixture = await setupFixture();
+  const pkgPath: string = path.join(fixture.projectRoot, "package.json");
+  const pkgJson = JSON.parse(await readFile(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  pkgJson.dependencies["emdash"] = "^1.0.1";
+  await writeFile(pkgPath, JSON.stringify(pkgJson) + String.fromCharCode(10));
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failPreflight: true });
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("PREFLIGHT_FAIL");
+  expect(calls.order).toEqual(["runEmdashPreflight"]);
+});
+test("recovery closes when launch lacks bringup", async () => {
+  const fixture = await setupFixture();
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
+  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify({ version: 1, preflight: { at: new Date().toISOString() } }) + String.fromCharCode(10));
+  let closeCalls = 0;
+  const closeGate = async () => {
+    closeCalls += 1;
+    return { app_ids_absent: ["app-1"], token_absent: true, closed_at: new Date().toISOString() };
+  };
+  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
+  const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
+  expect(result.closed).toBe(true);
+  expect(closeCalls).toBe(1);
+});
+test("recovery closes when launch records verified import", async () => {
+  const fixture = await setupFixture();
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
+  const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() }, import: { verification: "verified", receiptDigestValid: true, packageDigest: "p", at: new Date().toISOString() } };
+  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));
+  let closeCalls = 0;
+  const closeGate = async () => {
+    closeCalls += 1;
+    return { app_ids_absent: ["app-1"], token_absent: true, closed_at: new Date().toISOString() };
+  };
+  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
+  const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
+  expect(result.closed).toBe(true);
+  expect(closeCalls).toBe(1);
+});
+test("recovery halts when bringup lacks claim", async () => {
+  const fixture = await setupFixture();
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
+  const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() } };
+  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));
+  let closeCalls = 0;
+  const closeGate = async () => {
+    closeCalls += 1;
+    return { app_ids_absent: [], token_absent: true, closed_at: new Date().toISOString() };
+  };
+  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
+  const error = await captureCoded(() => recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient }));
+  expect(error.code).toBe("LAUNCH_RECOVERY_UNSAFE");
+  expect(closeCalls).toBe(0);
+});
+test("crash during bringup leaves recovery unsafe", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const crashing: LaunchDeps = { ...deps, runBringUp: async (): Promise<unknown> => { calls.order.push("runBringUp"); throw new CodedError("BRINGUP_CRASH", "bringup crashed"); } };
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, crashing));
+  expect(error.code).toBe("BRINGUP_CRASH");
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  let closeCalls = 0;
+  const closeGate = async () => {
+    closeCalls += 1;
+    return { app_ids_absent: [], token_absent: true, closed_at: new Date().toISOString() };
+  };
+  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
+  const recoveryError = await captureCoded(() => recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient }));
+  expect(recoveryError.code).toBe("LAUNCH_RECOVERY_UNSAFE");
+  expect(closeCalls).toBe(0);
+});
+test("recovery closes when launch records claim", async () => {
+  const fixture = await setupFixture();
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
+  const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() }, claim: { adminId: "a", claimedAt: new Date().toISOString(), skipped: false } };
+  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));
+  let closeCalls = 0;
+  const closeGate = async () => {
+    closeCalls += 1;
+    return { app_ids_absent: ["app-1"], token_absent: true, closed_at: new Date().toISOString() };
+  };
+  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
+  const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
+  expect(result.closed).toBe(true);
+  expect(closeCalls).toBe(1);
+});

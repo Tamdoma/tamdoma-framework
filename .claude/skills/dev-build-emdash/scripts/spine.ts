@@ -9,19 +9,26 @@
  *
  * Stage 1 "conversion" runs the six convert scripts (write-profile,
  * build-seed, fill-local, crawl-compare, run-gates, export) on a scratch
- * copy of test/fixture, all real. Stage 2 "local-import" runs the real
- * local-to-local import: a second local EmDash on the same converted
- * project under a new local ID (emdash-dst), a dev-bypass token with
- * content=0, then runSiteImport from scripts/import.ts. Stage 3
+ * copy of test/fixture, all real. Stage 2 "gated-launch" runs runLaunch
+ * (scripts/launch-core.ts) against a second local EmDash under a new
+ * local ID on a localhost origin, with the real headless-Chromium
+ * claimSetup and the real runSiteImport. The L4 calls (runEmdashPreflight,
+ * runPrep, runBringUp) and L5 calls (openGate, proveGate, closeGate) replay
+ * the r10 recordings in test/recordings/emdash-launch/, each recorded with
+ * date, deployed emdash version and capture command. Stage 3
  * "content-fixes" runs real plan/apply/menu/setting fixes in-process
  * against the stage 2 site, verifies the receipt, and proves each fix
- * on the served page.
+ * on the served page. Stage 4 "launch-checks" runs verifyFirstBoot checks
+ * 1, 4, 5 and the admin sign-in of check 6 live on the stage 2 site; checks
+ * 2 and 3 replay the recorded deployed crawl and cache responses.
  *
  * Writes spine-report.json (default: next to the scratch copy) holding
- * {stages: [{name, owner, mode: "real", source}]}; a failed stage also
- * carries its error. Prints the report path. Exits non-zero on any failed
- * stage naming it. The committed fixture is never touched; copyFixture
- * refuses scratch roots inside a git repo.
+ * {stages: [{name, owner, mode: "real" | "recorded", source}]}; a stage is
+ * "recorded" when any of its calls replays a recording, and its source
+ * names each replay's recording file. A failed stage also carries its
+ * error. Prints the report path. Exits non-zero on any failed stage naming
+ * it. The committed fixture is never touched; copyFixture refuses scratch
+ * roots inside a git repo.
  *
  * --break-fill-seed-collection <slug> removes that collection (and its
  * content) from .emdash/seed.json between build-seed and fill-local, so
@@ -33,12 +40,26 @@
  */
 
 import { readFileSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, symlink, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { copyFixture, freePort } from "../test/helpers/index";
-import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import { runSiteImport, type ImportReceipt } from "./import";
+import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
+import { repoRoot } from "../../_shared/libraries/repo-paths";
+import type {
+  AccessCredentials,
+  GateClosure,
+  GatePlan,
+  GateProof,
+  GateRecord,
+} from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
+import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import type { EmdashPreflightEvidence } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import { runSiteImport, type ImportReceipt, type RunSiteImportInput } from "./import";
+import { runLaunch, type LaunchDeps, type LaunchJson } from "./launch-core";
+import { openAdminSession } from "./admin-session";
+import { verifyFirstBoot, type FirstBootFinding, type OpenSessionFn } from "./verify-first-boot";
 import {
   applyContentFix,
   planContentFixes,
@@ -72,8 +93,8 @@ export interface ConversionOutput {
   receiptPath: string;
 }
 
-export interface LocalImportOutput {
-  kind: "local-import";
+export interface GatedLaunchOutput {
+  kind: "gated-launch";
   siteUrl: string;
   token: string;
   receipt: ImportReceipt;
@@ -85,7 +106,13 @@ export interface ContentFixesOutput {
   receipt: ContentFixReceipt;
 }
 
-export type StageOutput = ConversionOutput | LocalImportOutput | ContentFixesOutput;
+export interface LaunchChecksOutput {
+  kind: "launch-checks";
+}
+
+export type StageMode = "real" | "recorded";
+
+export type StageOutput = ConversionOutput | GatedLaunchOutput | ContentFixesOutput | LaunchChecksOutput;
 
 const CONTENT_FIX_PROOF_TIMEOUT_MS = 30000;
 const CONTENT_FIX_DATA_NEW = "Spine Intro Heading Fixed";
@@ -105,13 +132,14 @@ export interface StageRun {
 export interface SpineStage {
   name: string;
   owner: string;
+  mode: StageMode;
   run: (input: StageOutput | null, ctx: SpineContext) => Promise<StageRun>;
 }
 
 interface StageReportEntry {
   name: string;
   owner: string;
-  mode: "real";
+  mode: StageMode;
   source: Record<string, unknown>;
   error?: string;
 }
@@ -190,6 +218,8 @@ const CONVERSION_STEPS: ConversionStep[] = [
 function setFixtureEnvDefaults(): void {
   process.env["TEST_EMDASH_FOOTER_LABEL"] ??= "Spine Footer";
   process.env["TEST_EMDASH_SENDER_DOMAIN"] ??= "mail.spine.invalid";
+  process.env["TEST_CF_ACCOUNT_ID"] ??= "spine-inert-account-id";
+  process.env["TEST_CF_API_TOKEN"] ??= "spine-inert-api-token";
 }
 
 function runStep(name: string, argv: string[]): void {
@@ -239,14 +269,14 @@ async function pollOrigin(origin: string): Promise<void> {
 
 function expectConversion(input: StageOutput | null): ConversionOutput {
   if (input === null || input.kind !== "conversion") {
-    throw new CodedError("SPINE_FAILED", "local-import needs stage 1 conversion output");
+    throw new CodedError("SPINE_FAILED", "gated-launch needs stage 1 conversion output");
   }
   return input;
 }
 
-function expectLocalImport(input: StageOutput | null): LocalImportOutput {
-  if (input === null || input.kind !== "local-import") {
-    throw new CodedError("SPINE_FAILED", "content-fixes needs stage 2 local-import output");
+function expectGatedLaunch(input: StageOutput | null): GatedLaunchOutput {
+  if (input === null || input.kind !== "gated-launch") {
+    throw new CodedError("SPINE_FAILED", "content-fixes needs stage 2 gated-launch output");
   }
   return input;
 }
@@ -290,40 +320,237 @@ async function runConversion(_input: StageOutput | null, ctx: SpineContext): Pro
   };
 }
 
-async function runLocalImport(input: StageOutput | null, ctx: SpineContext): Promise<StageRun> {
+const RECORDINGS_DIR = path.join(HERE, "..", "test", "recordings", "emdash-launch");
+const RECORDINGS_REL = ".claude/skills/dev-build-emdash/test/recordings/emdash-launch";
+const CLIENT_ENV_NAME = "spine-client.env";
+const LAUNCH_EVIDENCE_REL = path.join(".emdash", "launch");
+const ADMIN_EMAIL_ENV = "TEST_EMDASH_ADMIN_EMAIL";
+const SLEEP_CAP_MS = 2000;
+
+/** Token and admin passkey file, beside the project: a write inside the project root restarts the Vite dev server. */
+function clientEnvPathFor(projectDir: string): string {
+  return path.join(path.dirname(projectDir), CLIENT_ENV_NAME);
+}
+
+interface RecordingMeta {
+  date: string;
+  deployed_emdash: string;
+  capture: string;
+}
+
+interface Recording<T> {
+  file: string;
+  meta: RecordingMeta;
+  body: T;
+}
+
+interface ReplaySource {
+  call: string;
+  recording: string;
+  date: string;
+  deployedEmdash: string;
+  capture: string;
+}
+
+interface L4PreflightFile extends RecordingMeta { output: EmdashPreflightEvidence }
+interface L4PrepFile extends RecordingMeta { output: unknown }
+interface L4BringupFile extends RecordingMeta { output: { worker_tag: string } }
+interface L5GateFile extends RecordingMeta {
+  record: GateRecord;
+  launch_gate: { openedAt: string };
+  launch_close: { closedAt: string };
+}
+
+interface RecordedResponse {
+  path: string;
+  status: number;
+  cache_control: string;
+  cf_cache_status: string;
+  cache_tag: string | null;
+  location?: string | null;
+}
+interface Check2CrawlCompareFile extends RecordingMeta {
+  exit_code: number;
+  stdout: string;
+  compare_report: { routes: unknown[]; issues: unknown[] };
+}
+interface Check3CacheFile extends RecordingMeta {
+  sequence: RecordedResponse[];
+  cold_pairs: RecordedResponse[];
+}
+
+function loadRecording<T extends RecordingMeta>(file: string): Recording<T> {
+  const body = JSON.parse(readFileSync(path.join(RECORDINGS_DIR, file), "utf8")) as T;
+  return { file: RECORDINGS_REL + "/" + file, meta: { date: body.date, deployed_emdash: body.deployed_emdash, capture: body.capture }, body };
+}
+
+function replaySource<T>(call: string, recording: Recording<T>): ReplaySource {
+  return { call, recording: recording.file, date: recording.meta.date, deployedEmdash: recording.meta.deployed_emdash, capture: recording.meta.capture };
+}
+
+/** Same as startLocalEmDash but on a localhost origin: WebAuthn refuses an IP address as RP ID. */
+async function startLocalhostEmDash(input: { projectPath: string; port: number; localId: string }): Promise<{ origin: string; stop: () => Promise<void> }> {
+  const origin = "http://localhost:" + String(input.port);
+  const emdashDir = path.join(input.projectPath, ".emdash");
+  const configPath = path.join(emdashDir, "wrangler.local.jsonc");
+  await mkdir(emdashDir, { recursive: true });
+  const config = renderLocalWranglerConfig({ localId: input.localId, port: input.port });
+  config.vars.EMDASH_SITE_URL = origin;
+  await writeFile(configPath, JSON.stringify(config, null, 2) + "\n");
+  Bun.spawn(["bunx", "astro", "dev", "--host", "127.0.0.1", "--port", String(input.port)], {
+    cwd: input.projectPath,
+    env: { ...process.env, EMDASH_LOCAL_WRANGLER_CONFIG: configPath, SITE: origin, EMDASH_SITE_URL: origin },
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  return {
+    origin,
+    stop: async (): Promise<void> => {
+      const stopped = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: input.projectPath });
+      if (!stopped.success) throw new CodedError("SPINE_FAILED", "astro dev stop exited " + String(stopped.exitCode));
+      await unlink(configPath);
+    },
+  };
+}
+
+interface LaunchReplay {
+  deps: LaunchDeps;
+  sources: ReplaySource[];
+  claimedToken: () => string;
+  importReceipt: () => ImportReceipt;
+}
+
+/** L4/L5 replay deps over the r10 recordings; claimSetup and runSiteImport stay real and are captured. */
+function buildLaunchReplay(workerName: string, clientEnvPath: string): LaunchReplay {
+  const preflight = loadRecording<L4PreflightFile>("l4-preflight.json");
+  const prep = loadRecording<L4PrepFile>("l4-prep.json");
+  const bringup = loadRecording<L4BringupFile>("l4-bringup.json");
+  const gate = loadRecording<L5GateFile>("l5-gate.json");
+  const recorded: GateRecord = gate.body.record;
+  const recordedProve: GateProof = recorded.proofs.prove as GateProof;
+  const recordedClose: GateClosure = recorded.proofs.close as GateClosure;
+  const recordedPlan = recorded.plan as Extract<GatePlan, { kind: "worker" }>;
+  let token: string | null = null;
+  let receipt: ImportReceipt | null = null;
+  const writeRecord = async (recordPath: string, record: GateRecord): Promise<void> => {
+    await mkdir(path.dirname(recordPath), { recursive: true });
+    await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
+  };
+  const client = {
+    listWorkerScripts: async () => [{ id: workerName, tag: bringup.body.output.worker_tag }],
+    getAccessApp: async (id: string) => ({
+      id,
+      destinations: [{ type: "worker", worker_id: recordedPlan.workerTag }],
+      policies: [
+        { name: "gate-admin", decision: "allow", include: [{ email: { email: recordedPlan.adminEmail } }] },
+        { name: "gate-service-token", decision: "non_identity", include: [{ service_token: { token_id: recorded.token_id } }] },
+      ],
+    }),
+  } as unknown as CfRestClient;
+  const deps: LaunchDeps = {
+    runEmdashPreflight: async () => preflight.body.output,
+    runPrep: async () => prep.body.output,
+    runBringUp: async () => bringup.body.output,
+    openGate: async (_client: CfRestClient, plan: GatePlan, recordPath: string) => {
+      const record: GateRecord = { ...recorded, plan, proofs: { prove: null, close: null }, closed_at: null };
+      await writeRecord(recordPath, record);
+      const credentials: AccessCredentials = { clientId: "spine-replay-access-id", clientSecret: "spine-replay-access-secret" };
+      return { record, credentials };
+    },
+    proveGate: async (record: GateRecord) => {
+      record.proofs.prove = recordedProve;
+      return recordedProve;
+    },
+    closeGate: async (_client: CfRestClient, record: GateRecord, recordPath: string) => {
+      record.proofs.close = recordedClose;
+      record.closed_at = recordedClose.closed_at;
+      await writeRecord(recordPath, record);
+      return recordedClose;
+    },
+    createCfRestClient: () => client,
+    commitExactFiles: async () => "spine-replay-no-commit",
+    sleep: (milliseconds: number) => Bun.sleep(Math.min(milliseconds, SLEEP_CAP_MS)),
+    runSiteImport: async (input: RunSiteImportInput) => {
+      receipt = await runSiteImport(input);
+      return receipt;
+    },
+    claimSetup: async (siteUrl, headers, opts) => {
+      const { claimSetup } = await import("./setup-claim.playwright");
+      const claimed = await claimSetup(siteUrl, headers, { ...opts, clientEnvPath });
+      token = claimed.token;
+      return claimed;
+    },
+  };
+  return {
+    deps,
+    sources: [
+      replaySource("runEmdashPreflight", preflight),
+      replaySource("runPrep", prep),
+      replaySource("runBringUp", bringup),
+      replaySource("openGate", gate),
+      replaySource("proveGate", gate),
+      replaySource("closeGate", gate),
+    ],
+    claimedToken: () => token as string,
+    importReceipt: () => receipt as ImportReceipt,
+  };
+}
+
+async function runGatedLaunch(input: StageOutput | null, ctx: SpineContext): Promise<StageRun> {
   const conversion = expectConversion(input);
+  const projectConfigPath = path.join(ctx.projectDir, "inputs", "deploy.yaml");
+  const workerName = (loadYaml(await readFile(projectConfigPath, "utf8")) as { worker: { name: string } }).worker.name;
+  const replay = buildLaunchReplay(workerName, clientEnvPathFor(ctx.projectDir));
+  const recordedAdminEmail: string = (loadRecording<L5GateFile>("l5-gate.json").body.record.plan as Extract<GatePlan, { kind: "worker" }>).adminEmail;
   const port = await freePort();
   const localId = "emdash-dst-" + Date.now().toString(36);
-  const server = await startLocalEmDash({ projectPath: ctx.projectDir, port, localId });
-  const stop = async (): Promise<void> => { await server.stop(); };
+  const server = await startLocalhostEmDash({ projectPath: ctx.projectDir, port, localId });
+  // runLaunch hands repo-relative paths to the deploy handoffs, so it sees the scratch project through a link under the repo's gitignored .temp.
+  const linkPath = path.join(repoRoot(), ".temp", "spine-" + localId);
+  const stop = async (): Promise<void> => {
+    await server.stop();
+    await unlink(linkPath);
+  };
   try {
     await pollOrigin(server.origin);
-    const bypassUrl = server.origin + "/_emdash/api/setup/dev-bypass?token=1&content=0";
-    const bypassRes = await fetch(bypassUrl);
-    if (!bypassRes.ok) {
-      throw new CodedError("SPINE_FAILED", "dev-bypass content=0 returned " + String(bypassRes.status));
-    }
-    const bypass = (await bypassRes.json()) as { data?: { token?: unknown } };
-    const token = bypass.data?.token;
-    if (typeof token !== "string" || token === "") {
-      throw new CodedError("SPINE_FAILED", "dev-bypass returned no token");
-    }
-    const receipt = await runSiteImport({
-      projectRoot: ctx.projectDir,
-      siteUrl: server.origin,
-      packagePath: conversion.packagePath,
-      token,
-    });
+    await mkdir(path.dirname(linkPath), { recursive: true });
+    await symlink(ctx.projectDir, linkPath, "dir");
+    const registryPath = path.join(linkPath, "inputs", "deploy-registry.json");
+    const deployConfigPath = path.join(linkPath, "inputs", "deploy.yaml");
+    const registry = JSON.parse(await readFile(registryPath, "utf8")) as { accounts: Array<{ emdash: Record<string, string> }> };
+    for (const account of registry.accounts) account.emdash["admin_email_env"] = ADMIN_EMAIL_ENV;
+    await writeFile(registryPath, JSON.stringify(registry, null, 2) + "\n");
+    process.env[ADMIN_EMAIL_ENV] = recordedAdminEmail;
+    const config = loadYaml(await readFile(deployConfigPath, "utf8")) as { worker: Record<string, unknown> };
+    config.worker["workers_dev_url"] = server.origin;
+    await writeFile(deployConfigPath, dumpYaml(config, { lineWidth: 120, noRefs: true }));
+    const evidenceDir = path.join(linkPath, LAUNCH_EVIDENCE_REL);
+    const { launchJsonPath } = await runLaunch(
+      {
+        projectRoot: linkPath,
+        registryPath,
+        deployConfigPath,
+        evidenceDir,
+        handoffDir: path.join(evidenceDir, "handoffs"),
+        conversionReceiptPath: conversion.receiptPath,
+      },
+      replay.deps,
+    );
+    const launchJson = JSON.parse(await readFile(launchJsonPath, "utf8")) as LaunchJson;
+    const receipt = replay.importReceipt();
     return {
-      output: { kind: "local-import", siteUrl: server.origin, token, receipt },
+      output: { kind: "gated-launch", siteUrl: server.origin, token: replay.claimedToken(), receipt },
       source: {
         fixture: ctx.projectDir,
         packagePath: conversion.packagePath,
         entryIdsPath: conversion.entryIdsPath,
         pageEntryMapPath: conversion.pageEntryMapPath,
         localId,
-        devBypass: bypassUrl,
-        call: "runSiteImport (scripts/import.ts, module import)",
+        siteUrl: server.origin,
+        call: "runLaunch (scripts/launch-core.ts, module import) with real claimSetup (headless Chromium) and real runSiteImport (scripts/import.ts)",
+        real: ["runLaunch guards", "claimSetup", "runSiteImport"],
+        replays: replay.sources,
+        launch: launchJson,
         receipt: {
           state: receipt.state,
           verification: receipt.verification,
@@ -342,7 +569,7 @@ async function runLocalImport(input: StageOutput | null, ctx: SpineContext): Pro
 }
 
 async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Promise<StageRun> {
-  const prev: LocalImportOutput = expectLocalImport(input);
+  const prev: GatedLaunchOutput = expectGatedLaunch(input);
   const siteUrl: string = prev.siteUrl;
   const token: string = prev.token;
   const base: string = siteBase(siteUrl);
@@ -456,10 +683,96 @@ async function runContentFixes(input: StageOutput | null, ctx: SpineContext): Pr
   }
 }
 
+const LIVE_CHECKS: ReadonlySet<string> = new Set(["1", "4", "5", "6"]);
+const CRON_TAIL_CODE = "FIRST_BOOT_CRON_MISSING";
+
+/**
+ * Check 2 spawn stand-in: replays the recorded result of the real crawl-compare run against the
+ * deployed r10 site (live responses against its approved build). Nothing is compared locally, since
+ * the recorded site and the spine fixture are different projects. A recording whose exit code
+ * disagrees with its own compare report is rejected.
+ */
+function recordedCrawlSpawn(recording: Recording<Check2CrawlCompareFile>): (argv: string[]) => { exitCode: number; out: string } {
+  return (): { exitCode: number; out: string } => {
+    const report = recording.body.compare_report;
+    const consistent = report.routes.length > 0 && (recording.body.exit_code === 0) === (report.issues.length === 0);
+    return consistent
+      ? { exitCode: recording.body.exit_code, out: recording.body.stdout }
+      : { exitCode: 1, out: "recording " + recording.file + " is inconsistent: exit_code " + String(recording.body.exit_code) + ", routes " + String(report.routes.length) + ", issues " + String(report.issues.length) };
+  };
+}
+
+/** Check 3 on the recorded edge: warm reads are 200, no-cache, untagged, HIT; each cold pair is MISS then HIT. */
+function recordedCacheProblems(recording: Recording<Check3CacheFile>): string[] {
+  const unhealthy = (row: RecordedResponse): boolean =>
+    row.status !== 200 || !row.cache_control.toLowerCase().includes("no-cache") || row.cache_tag !== null;
+  const warm = recording.body.sequence.flatMap((row): string[] =>
+    unhealthy(row) || row.cf_cache_status !== "HIT" ? ["sequence " + row.path + " not a healthy HIT: " + JSON.stringify(row)] : []);
+  const pairs = recording.body.cold_pairs;
+  const cold = pairs.flatMap((first, index): string[] => {
+    if (index % 2 === 1) return [];
+    const second = pairs[index + 1];
+    return second === undefined || first.path !== second.path || unhealthy(first) || unhealthy(second) || first.cf_cache_status !== "MISS" || second.cf_cache_status !== "HIT"
+      ? ["cold pair " + first.path + " is not MISS then HIT"]
+      : [];
+  });
+  return [...(recording.body.sequence.length === 0 || pairs.length === 0 ? ["recording has no sequence or cold pairs"] : []), ...warm, ...cold];
+}
+
+/** First browser visit to a Vite dev server re-optimizes dependencies and reloads the page; a throwaway visit absorbs that reload before the sign-in. */
+const openAdminSessionOnWarmedDevServer: OpenSessionFn = async (siteUrl, opts) => {
+  const { chromium } = await import("@playwright/test");
+  const browser = await chromium.launch({ channel: "chromium", headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.goto(siteUrl.replace(/\/+$/, "") + "/", { waitUntil: "networkidle" });
+  } finally {
+    await browser.close();
+  }
+  return await openAdminSession(siteUrl, opts);
+};
+
+async function runLaunchChecks(input: StageOutput | null, ctx: SpineContext): Promise<StageRun> {
+  if (input === null || input.kind !== "content-fixes") {
+    throw new CodedError("SPINE_FAILED", "launch-checks needs stage 3 content-fixes output");
+  }
+  const crawl = loadRecording<Check2CrawlCompareFile>("check2-crawl-compare.json");
+  const cache = loadRecording<Check3CacheFile>("check3-cache.json");
+  const result = await verifyFirstBoot({
+    siteUrl: input.siteUrl,
+    projectRoot: ctx.projectDir,
+    tailText: "",
+    clientEnvPath: clientEnvPathFor(ctx.projectDir),
+    spawnImpl: recordedCrawlSpawn(crawl),
+    openSession: openAdminSessionOnWarmedDevServer,
+  });
+  // Check 3 on a local site have no Cloudflare edge; the recorded cache replay below owns that check. A local site has no cron tail.
+  const failed: FirstBootFinding[] = result.findings.filter((finding) => (finding.check === "2" || LIVE_CHECKS.has(finding.check)) && finding.code !== CRON_TAIL_CODE);
+  const cacheProblems = recordedCacheProblems(cache);
+  if (failed.length > 0 || cacheProblems.length > 0) {
+    throw new CodedError("SPINE_FAILED", "launch-checks failed: " + JSON.stringify({ findings: failed, cacheProblems }));
+  }
+  console.log("spine: launch-checks ok");
+  return {
+    output: { kind: "launch-checks" },
+    source: {
+      siteUrl: input.siteUrl,
+      call: "verifyFirstBoot (scripts/verify-first-boot.ts, module import)",
+      live: ["check 1", "check 4", "check 5", "check 6 admin sign-in (openAdminSession)"],
+      recorded: [
+        { check: "2", ...replaySource("recorded crawl-compare result", crawl), routes: crawl.body.compare_report.routes.length },
+        { check: "3", ...replaySource("cache sequence and cold pairs", cache), sequence: cache.body.sequence.length, coldPairs: cache.body.cold_pairs.length },
+      ],
+      notRun: ["check 3 live (a local site has no Cloudflare edge)", "check 6 cron tail (a local site has no cron)"],
+    },
+  };
+}
+
 export const SPINE_STAGES: SpineStage[] = [
-  { name: "conversion", owner: "emdash-conversion", run: runConversion },
-  { name: "local-import", owner: "emdash-conversion", run: runLocalImport },
-  { name: "content-fixes", owner: "emdash-content-fixes", run: runContentFixes },
+  { name: "conversion", owner: "emdash-conversion", mode: "real", run: runConversion },
+  { name: "gated-launch", owner: "emdash-launch", mode: "recorded", run: runGatedLaunch },
+  { name: "content-fixes", owner: "emdash-content-fixes", mode: "real", run: runContentFixes },
+  { name: "launch-checks", owner: "emdash-launch", mode: "recorded", run: runLaunchChecks },
 ];
 
 export async function runSpine(input: RunSpineInput): Promise<SpineResult> {
@@ -481,15 +794,16 @@ export async function runSpine(input: RunSpineInput): Promise<SpineResult> {
       const ran = await stage.run(prev, ctx);
       prev = ran.output;
       if (ran.cleanup !== undefined) cleanups.push(ran.cleanup);
-      report.stages.push({ name: stage.name, owner: stage.owner, mode: "real", source: ran.source });
+      report.stages.push({ name: stage.name, owner: stage.owner, mode: stage.mode, source: ran.source });
     }
   } catch (error: unknown) {
     ok = false;
+    console.error(error instanceof Error ? error.stack : error);
     const failed = SPINE_STAGES[report.stages.length] as SpineStage;
     report.stages.push({
       name: failed.name,
       owner: failed.owner,
-      mode: "real",
+      mode: failed.mode,
       source: {},
       error: error instanceof Error ? error.message : String(error),
     });

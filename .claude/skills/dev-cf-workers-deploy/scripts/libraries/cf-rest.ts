@@ -168,12 +168,12 @@ export const createCfRestClient = (
   };
 
   const listPaginated = async <T>(listPath: string, phase: string, dryRunResult: T[]): Promise<T[]> => {
-    // Continue while a page arrives full (per_page=100), stop at the first short page.
+    // Continue while a page arrives full (per_page=50; /subscriptions rejects more), stop at the first short page.
     const items: T[] = [];
     for (let page = 1; ; page += 1) {
-      const response = await request<T[]>(accountBase, listPath + "?per_page=100&page=" + page, { method: "GET" }, phase, dryRunResult);
+      const response = await request<T[]>(accountBase, listPath + "?per_page=50&page=" + page, { method: "GET" }, phase, dryRunResult);
       items.push(...response.result);
-      if (response.result.length < 100) return items;
+      if (response.result.length < 50) return items;
     }
   };
 
