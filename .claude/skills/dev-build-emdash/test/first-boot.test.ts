@@ -4,6 +4,7 @@ import { join } from "node:path";
 import os from "node:os";
 import { freePort } from "./helpers/index";
 import { verifyFirstBoot } from "../scripts/verify-first-boot";
+import { runAcceptance } from "../scripts/run-acceptance";
 import type { OpenSessionFn } from "../scripts/verify-first-boot";
 const stubSession = (async () => {
   const page = { goto: async () => {}, content: async () => "", close: async () => {} };
@@ -766,6 +767,65 @@ test("sitemap that keeps listing a deleted slug fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "SITEMAP_STALE" && f.detail.includes("deleted slug"))).toBe(true);
+}, 60000);
+/** Minimal site for runAcceptance: home edits plus a temp page, and an edge that keeps an anonymous 404 per exact URL. Media upload fails so the run ends right after the draft steps. */
+function makeAcceptanceFetch(base: string): typeof fetch {
+  let homeData: Record<string, unknown> = { blocks: [{ _key: "b1", _type: "body_prose", heading: "Intro heading" }] };
+  let rev = 1;
+  const temps: Record<string, { slug: string; data: Record<string, unknown>; published: boolean; deleted: boolean }> = {};
+  const cached404: string[] = [];
+  const json = (obj: unknown, status: number): Response => jsonRes(obj, status);
+  const page = (data: Record<string, unknown>): Response => new Response("<html><body>" + JSON.stringify(data) + "</body></html>", { status: 200, headers: { "cf-cache-status": "HIT" } });
+  return (async (url: unknown, init?: RequestInit): Promise<Response> => {
+    const u: string = String(url);
+    const method: string = (init?.method ?? "GET").toUpperCase();
+    const body: Record<string, unknown> = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    const apiRev = (): string => "rev-" + String(++rev);
+    if (method === "GET" && u === base + "/") return page(homeData);
+    if (method === "GET" && u === base + "/_emdash/api/content/pages?limit=100") return json({ success: true, data: { items: [{ id: "home-id", slug: "home" }] } }, 200);
+    if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeData }, _rev: "rev-" + String(rev) } }, 200);
+    if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
+      homeData = body["data"] as Record<string, unknown>;
+      return json({ success: true, data: { item: { id: "home-id" }, _rev: apiRev() } }, 200);
+    }
+    if (method === "POST" && u === base + "/_emdash/api/content/pages") {
+      const id = "temp-" + String(Object.keys(temps).length + 1);
+      temps[id] = { slug: body["slug"] as string, data: body["data"] as Record<string, unknown>, published: false, deleted: false };
+      return json({ success: true, data: { item: { id }, _rev: apiRev() } }, 201);
+    }
+    const publish = /\/_emdash\/api\/content\/pages\/([^/]+)\/publish$/.exec(u);
+    if (method === "POST" && publish !== null) {
+      const temp = temps[publish[1] as string];
+      if (temp !== undefined) temp.published = true;
+      return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
+    }
+    const del = /\/_emdash\/api\/content\/pages\/([^/]+)$/.exec(u);
+    if (method === "DELETE" && del !== null) {
+      const temp = temps[del[1] as string];
+      if (temp !== undefined) temp.deleted = true;
+      return json({ success: true, data: {} }, 200);
+    }
+    if (method === "POST" && u === base + "/_emdash/api/media") return new Response("media down", { status: 500 });
+    if (method === "GET" && !u.startsWith(base + "/_emdash/")) {
+      if (cached404.includes(u)) return new Response("nf", { status: 404, headers: { "cf-cache-status": "HIT" } });
+      const slug: string = u.slice((base + "/").length).split("?")[0] as string;
+      const temp = Object.values(temps).find((t) => t.slug === slug);
+      if (temp !== undefined && temp.published && !temp.deleted) return page(temp.data);
+      cached404.push(u);
+      return new Response("nf", { status: 404 });
+    }
+    return new Response("unexpected " + method + " " + u, { status: 501 });
+  }) as unknown as typeof fetch;
+}
+test("acceptance draft probe does not poison the published URL with a cached 404", async () => {
+  const base = "https://acceptance.invalid";
+  const realFetch: typeof fetch = globalThis.fetch;
+  globalThis.fetch = makeAcceptanceFetch(base);
+  try {
+    await expect(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-")) }))).rejects.toThrow("media upload status 500");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 }, 60000);
 test("stale rev is rejected", async () => {
   const base = "https://first-boot.invalid";

@@ -173,7 +173,8 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
   if (!isRecord(tmpItem) || typeof tmpItem["id"] !== "string" || typeof tmpRev0 !== "string") throw new CodedError("ACCEPTANCE_FAILED", "draft create has no id/_rev");
   const tmpId: string = tmpItem["id"] as string;
   const tmpUrl: string = base + "/" + draftSlug;
-  const tmpAnon: string = await (await fetch(tmpUrl)).text().catch(() => "");
+  // The edge keeps an anonymous 404 for its exact URL after publish, so probe a distinct cache key.
+  const tmpAnon: string = await (await fetch(tmpUrl + "?acceptance-draft-probe=1")).text().catch(() => "");
   mark("hidden-draft", !tmpAnon.includes(draftMarker), tmpAnon.includes(draftMarker) ? "draft leaked" : "draft hidden");
   const tmpPub = await publishRevision("pages", tmpId, tmpRev0, base);
   void tmpPub;
