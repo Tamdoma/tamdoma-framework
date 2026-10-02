@@ -291,6 +291,10 @@ const stubDepsFor = (fixture: SequenceFixture, calls: StubCalls, client: CfRestC
     calls.commitFiles = input.files;
     return TEST_COMMIT;
   };
+  const listHeadFiles = async (input: { project_root: string; files: string[] }): Promise<string[]> => {
+    calls.order.push("listHeadFiles");
+    return input.files;
+  };
   const runBringUp = async (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }): Promise<unknown> => {
     calls.order.push("runBringUp");
     calls.bringUpPath = handoffPath;
@@ -324,7 +328,7 @@ const stubDepsFor = (fixture: SequenceFixture, calls: StubCalls, client: CfRestC
     return { app_ids_absent: record.app_ids, token_absent: true, closed_at: closedAt };
   };
   const createCfRestClient = (): CfRestClient => client;
-  return { runEmdashPreflight, openGate, proveGate, closeGate, runPrep, runBringUp, runSiteImport, claimSetup, createCfRestClient: createCfRestClient as unknown as LaunchDeps["createCfRestClient"], fetch: fetchImpl, sleep: sleepImpl, commitExactFiles };
+  return { runEmdashPreflight, openGate, proveGate, closeGate, runPrep, runBringUp, runSiteImport, claimSetup, createCfRestClient: createCfRestClient as unknown as LaunchDeps["createCfRestClient"], fetch: fetchImpl, sleep: sleepImpl, commitExactFiles, listHeadFiles };
 };
 const listFilesRecursive = async (dir: string): Promise<string[]> => {
   const out: string[] = [];
@@ -372,6 +376,67 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   const bringRaw: string = await readFile(calls.bringUpPath, "utf8");
   const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown> };
   expect(bringJson.inputs["deploy_action"]).toBe("bring_up");
+});
+const gitStdout = async (args: string[], cwd: string): Promise<string> => {
+  const proc = Bun.spawn(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+  const [exitCode, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+  if (exitCode !== 0) {
+    throw new Error("git " + args.join(" ") + " failed: " + stderr);
+  }
+  return stdout;
+};
+test("runLaunch commits tracked removed paths", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  delete deps.commitExactFiles;
+  delete deps.listHeadFiles;
+  const root: string = fixture.projectRoot;
+  await gitStdout(["init"], root);
+  await gitStdout(["config", "user.email", "test@test"], root);
+  await gitStdout(["config", "user.name", "test"], root);
+  await writeFile(path.join(root, "notes.txt"), "notes\n");
+  await gitStdout(["add", "--", "src/pages/about.astro", "notes.txt", "dist/.build-origin.json"], root);
+  await gitStdout(["commit", "-m", "init"], root);
+  await rm(path.join(root, "src/pages/about.astro"));
+  await writeFile(path.join(root, "notes.txt"), "notes changed\n");
+  const newPageRel: string = "src/pages/new-page.astro";
+  await writeFile(path.join(root, newPageRel), "---\ntitle: New\n---\n");
+  const receiptJson = { written_paths: [newPageRel], removed_paths: ["src/pages/about.astro", "dist/about.html", "dist/missing.html"], packagePath: fixture.packageRel };
+  await writeFile(fixture.conversionReceiptPath, JSON.stringify(receiptJson) + String.fromCharCode(10));
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  const headFiles: string[] = (await gitStdout(["ls-tree", "-r", "--name-only", "HEAD"], root)).split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  expect(headFiles).not.toContain("src/pages/about.astro");
+  expect(headFiles).toContain("src/pages/new-page.astro");
+  const statusLines: string[] = (await gitStdout(["status", "--porcelain"], root)).split("\n").filter((line) => line !== "");
+  expect(statusLines).toContain(" M notes.txt");
+  expect(statusLines).toContain("?? dist/about.html");
+});
+test("runLaunch commits only written paths when removed_paths is empty", async () => {
+  const fixture = await setupFixture();
+  const receiptJson = { written_paths: fixture.writtenPaths, removed_paths: [], packagePath: fixture.packageRel };
+  await writeFile(fixture.conversionReceiptPath, JSON.stringify(receiptJson) + String.fromCharCode(10));
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+  expect(calls.commitFiles).toEqual(fixture.writtenPaths);
+  expect(calls.order).not.toContain("listHeadFiles");
+});
+test("runLaunch rejects malformed removed_paths", async () => {
+  const fixture = await setupFixture();
+  const receiptJson = { written_paths: fixture.writtenPaths, removed_paths: "oops", packagePath: fixture.packageRel };
+  await writeFile(fixture.conversionReceiptPath, JSON.stringify(receiptJson) + String.fromCharCode(10));
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("removed_paths");
 });
 test("runLaunch writes repo-relative handoff paths for L4", async () => {
   const fixture = await setupFixture();
