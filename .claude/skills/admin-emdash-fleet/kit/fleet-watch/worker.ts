@@ -91,11 +91,28 @@ const runnerAlert = (runner: RunnerAlert, env: WatchEnv, now: Date): Alert => ({
     "The fleet runner may be down; this alert was sent by the emdash-fleet-watch worker.",
 });
 
+// Runner alerts are synthetic (never queued), so the sent record is the only durable proof of delivery.
 const deliverRunner = async (env: WatchEnv, runner: RunnerAlert, now: Date): Promise<boolean> => {
+  const alert = runnerAlert(runner, env, now);
   try {
-    const result = await env.ALERT.send(buildSend(runnerAlert(runner, env, now), env));
-    return Boolean(result?.messageId ?? result?.message_id);
-  } catch {
+    const result = await env.ALERT.send(buildSend(alert, env));
+    const messageId = result?.messageId ?? result?.message_id;
+    if (!messageId) throw new Error("send returned no messageId");
+    await env.BACKUP.put(
+      `_alerts/sent/${alert.id}.json`,
+      JSON.stringify({ ok: true, message_id: messageId, sent_at: now.toISOString() }),
+    );
+    return true;
+  } catch (error) {
+    await env.BACKUP.put(
+      `_alerts/failed/${alert.id}.json`,
+      JSON.stringify({
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        attempts: 1,
+        last_attempt_at: now.toISOString(),
+      }),
+    );
     return false;
   }
 };

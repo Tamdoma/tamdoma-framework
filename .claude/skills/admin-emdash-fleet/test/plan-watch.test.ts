@@ -241,6 +241,9 @@ describe("fleet-watch worker", () => {
     expect(state.runner_alerts).toEqual([
       { inbox: "ops@example.test", kind: "health", sent_for_heartbeat_finished_at: minutesAgo(300) },
     ]);
+    const sentKeys = [...store.keys()].filter((key) => key.startsWith("_alerts/sent/runner-health-"));
+    expect(sentKeys).toHaveLength(1);
+    expect(JSON.parse(store.get(sentKeys[0])!)).toMatchObject({ ok: true, message_id: "msg-1" });
   });
 
   test("recorded runner alert suppresses resend for same stale period", async () => {
@@ -264,6 +267,9 @@ describe("fleet-watch worker", () => {
     });
     await runWatch(env);
     expect(store.has("_runner/watch-state.json")).toBe(false);
+    const failedKeys = [...store.keys()].filter((key) => key.startsWith("_alerts/failed/runner-health-"));
+    expect(failedKeys).toHaveLength(1);
+    expect(JSON.parse(store.get(failedKeys[0])!)).toMatchObject({ ok: false, error: "smtp down", attempts: 1 });
     const ok = fakeEnv(store, okSend);
     await runWatch(ok.env);
     expect(calls).toBe(1);
