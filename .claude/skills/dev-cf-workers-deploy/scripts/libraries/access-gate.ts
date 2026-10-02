@@ -282,7 +282,7 @@ export const proveGate = async (
       };
       checks.push(check);
       if (satisfied(check, expectation.expected)) break;
-      if (expectation.expected !== "gated" || attempt >= PROVE_ATTEMPTS || Date.now() >= deadline) {
+      if (attempt >= PROVE_ATTEMPTS || Date.now() >= deadline) {
         halt("ACCESS_PROOF_FAILED", `gate proof failed for ${expectation.method} ${url}`, PHASE, {
           url,
           method: expectation.method,

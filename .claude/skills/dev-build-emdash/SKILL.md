@@ -44,6 +44,9 @@ inputs:
     - key: analytics_config_path
       type: path
       description: "Analytics config with security headers for middleware output."
+    - key: registry_path
+      type: path
+      description: "Deploy accounts registry with the emdash block."
   optional:
     - key: redirect_map_path
       type: path
@@ -51,6 +54,14 @@ inputs:
     - key: offer_slug
       type: string
       description: "Landing offer slug for per-offer collection and routes."
+    - key: window_minutes
+      type: integer
+      description: "Scheduled-publication conflict window in minutes."
+      default: 120
+    - key: canary
+      type: boolean
+      description: "Mark the run as the agency canary whose record gates later upgrades."
+      default: false
 kit:
   quickref: kit/quickref.md
 routes:
@@ -83,6 +94,8 @@ routes:
     - launch/go-live-checks
   client-acceptance:
     - launch/client-acceptance
+  upgrade:
+    - upgrade
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-emdash "$ARGUMENTS"`
@@ -127,6 +140,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `gate-close-recovery` | launch/gate-close-recovery; see subroutines/launch/gate-close-recovery.md. Runs scripts/launch-core.ts recovery against launch.json. | A launch crashed with the gate open. |
 | `go-live-checks` | launch/go-live-checks; see subroutines/launch/go-live-checks.md. Runs scripts/verify-go-live.ts to write go-live-checks.json. | Go-live just switched the domain. |
 | `client-acceptance` | launch/client-acceptance; see subroutines/launch/client-acceptance.md. Runs scripts/verify-client-acceptance.ts to write client-acceptance.json. | The client needs to accept on the domain. |
+| `upgrade` | upgrade; see subroutines/upgrade.md. Runs scripts/run-upgrade.ts through run, decide, record-db-restore, and unfreeze to write the upgrade record. | The deployed site needs the pinned EmDash pair bumped, canary first. |
 
 ## Dispatch
 

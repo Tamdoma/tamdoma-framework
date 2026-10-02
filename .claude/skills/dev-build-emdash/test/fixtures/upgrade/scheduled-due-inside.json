@@ -1,0 +1,4 @@
+[
+  { "status": "scheduled", "scheduledAt": "+30" },
+  { "status": "published", "scheduledAt": null }
+]
