@@ -37,7 +37,8 @@ export const parseBuilds = (raw: RawBuild[]): Build[] => {
   return raw.map((build) => ({
     build_uuid: build.build_uuid,
     build_outcome: build.build_outcome ?? null,
-    build_trigger_metadata: { commit_hash: build.build_trigger_metadata?.commit_hash ?? null },
+    // Builds started through the Builds API ("manual" trigger) record an empty commit_hash.
+    build_trigger_metadata: { commit_hash: build.build_trigger_metadata?.commit_hash || null },
     running_on: build.running_on ?? null,
     stopped_on: build.stopped_on ?? null,
   }));

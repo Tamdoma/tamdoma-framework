@@ -125,6 +125,13 @@ describe("resolveDeployedCommit", () => {
     expect(() => resolveDeployedCommit(builds("a".repeat(40)), outside)).toThrow(/outside/);
   });
 
+  test("halts DEPLOYED_COMMIT_UNVERIFIED when the newest successful Build was started manually with an empty commit_hash", () => {
+    const manual = parseBuilds([{ build_uuid: "manual-build", build_outcome: "success", build_trigger_metadata: { commit_hash: "" }, running_on: "2026-10-02T10:00:00.000Z", stopped_on: "2026-10-02T10:05:00.000Z" }]);
+    const inWindow = [{ id: "deployment-1", created_on: "2026-10-02T10:04:00.000Z" }];
+    expect(() => resolveDeployedCommit(manual, inWindow)).toThrow(FleetHalt);
+    expect(() => resolveDeployedCommit(manual, inWindow)).toThrow(/no commit_hash/);
+  });
+
   test("halts when there is no successful Build or no deployment", () => {
     expect(() => resolveDeployedCommit([], deployments())).toThrow(FleetHalt);
     expect(() => resolveDeployedCommit(builds("a".repeat(40)), [])).toThrow(FleetHalt);
