@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { chromium, request, type APIResponse, type BrowserContext } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
@@ -6887,6 +6888,69 @@ test("capture reset asset rejects naming its URL and settles every handler", asy
     slowRes?.end("console.log('late');");
     await expectNoUnhandledRejection();
   } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture cancels a fetched response disposed during its own context close", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let bodyStarted: boolean = false;
+  let releaseBody!: () => void;
+  const contextClosed: Promise<void> = new Promise((resolve) => { releaseBody = resolve; });
+  const served = await serveHttp((req, res) => {
+    if (req.url === "/") {
+      res.writeHead(200, { "content-type": "text/html" }).end(
+        '<script>const controller = new AbortController(); fetch("/late", {signal: controller.signal}).catch(() => {});'
+          + 'fetch("/abort").then(() => controller.abort());</script>',
+      );
+    } else if (req.url === "/abort") {
+      const timer: ReturnType<typeof setInterval> = setInterval(() => {
+        if (bodyStarted) {
+          clearInterval(timer);
+          res.end("abort");
+        }
+      }, 5);
+      req.socket.on("close", () => clearInterval(timer));
+    } else if (req.url === "/late" || req.url === "/sample") {
+      res.end("retained bytes");
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  const samplingContext = await request.newContext();
+  const sample: APIResponse = await samplingContext.get(served.url + "/sample");
+  const responsePrototype: APIResponse = Object.getPrototypeOf(sample);
+  const originalBody: APIResponse["body"] = responsePrototype.body;
+  const bodySpy = spyOn(responsePrototype, "body").mockImplementation(async function (this: APIResponse): Promise<Buffer> {
+    if (this.url() === served.url + "/late") {
+      bodyStarted = true;
+      await contextClosed;
+    }
+    return originalBody.call(this);
+  });
+  const originalLaunch: typeof chromium.launch = chromium.launch.bind(chromium);
+  const launchSpy = spyOn(chromium, "launch").mockImplementation(async (options) => {
+    const browser = await originalLaunch(options);
+    const originalNewContext: typeof browser.newContext = browser.newContext.bind(browser);
+    browser.newContext = async (contextOptions): Promise<BrowserContext> => {
+      const context: BrowserContext = await originalNewContext(contextOptions);
+      const originalClose: typeof context.close = context.close.bind(context);
+      context.close = async (closeOptions): Promise<void> => {
+        await originalClose(closeOptions);
+        releaseBody();
+      };
+      return context;
+    };
+    return browser;
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    expect(bodyStarted).toBe(true);
+    expect(capture.routes["/"].responses.some((response) => new URL(response.url).pathname === "/late")).toBe(false);
+  } finally {
+    launchSpy.mockRestore();
+    bodySpy.mockRestore();
+    await samplingContext.dispose();
     await served.close();
   }
 }, 300000);
