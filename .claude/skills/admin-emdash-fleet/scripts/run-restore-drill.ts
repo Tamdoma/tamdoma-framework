@@ -32,7 +32,7 @@ export type DrillDeps = {
   deployRunner: (worktree: string) => WranglerRunner;
   client: Pick<CfRestClient, "listWorkerScripts" | "listD1Databases" | "listKvNamespaces" | "listR2Buckets" | "workerSettings">;
   git: (args: string[], cwd: string) => Promise<GitResult>;
-  build: (command: string[], cwd: string) => Promise<void>;
+  build: (command: string[], cwd: string, env: Record<string, string>) => Promise<void>;
   fetchUrl: (url: string) => Promise<{ status: number; bytes: Uint8Array }>;
   now: () => Date;
 };
@@ -189,7 +189,7 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     if (added.exitCode !== 0) {
       halt("EMDASH_BUILD_FAILED", `git worktree add failed: ${added.stderr.trim()}`, PHASE, { deployed_commit: manifest.deployed_commit });
     }
-    await deps.build(["bun", "install", "--frozen-lockfile"], worktree);
+    await deps.build(["bun", "install", "--frozen-lockfile"], worktree, {});
 
     const reordered = path.join(tmp, "reordered.sql");
     await runExportTool(["reorder", backupExport, reordered]);
@@ -224,7 +224,7 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
 
     const config = renderEmdashDrillConfig({ name, compatibilityDate: input.compatibilityDate, d1Name: name, d1Id, mediaBucket: name, kvId, siteUrl });
     writeFileSync(path.join(worktree, WRANGLER_CONFIG_NAME), `${JSON.stringify(config, null, 2)}\n`);
-    await deps.build(buildArgs(input.buildCommand), worktree);
+    await deps.build(buildArgs(input.buildCommand), worktree, { SITE: siteUrl });
     const proof = await assertEmdashDeployedConfig(worktree, EMDASH_DRILL_BINDINGS);
     const builtCrons = readJson<{ triggers?: { crons?: string[] } }>(proof.config_path).triggers?.crons ?? [];
     if (builtCrons.length > 0) {
@@ -302,8 +302,8 @@ const gitInRepo = async (args: string[], cwd: string): Promise<GitResult> => {
   return { exitCode, stderr: redact(stripVTControlCharacters(stderr)) };
 };
 
-const runBuildCommand = async (command: string[], cwd: string): Promise<void> => {
-  const proc = Bun.spawn({ cmd: command, cwd, stdout: "pipe", stderr: "pipe" });
+const runBuildCommand = async (command: string[], cwd: string, env: Record<string, string>): Promise<void> => {
+  const proc = Bun.spawn({ cmd: command, cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   if (exitCode !== 0) {
     halt("EMDASH_BUILD_FAILED", `${command.join(" ")} failed with exit code ${exitCode}: ${redact(stderr.length > 0 ? stderr : stdout)}`, PHASE, { exit_code: exitCode });

@@ -34,6 +34,7 @@ type World = {
   buckets: string[];
   workers: string[];
   events: string[];
+  buildEnvs: Array<Record<string, string>>;
   executedSql: string | null;
   evidenceAtKvCreate: DrillEvidence | null;
   config: EmdashWranglerConfig | null;
@@ -206,8 +207,9 @@ const makeDeps = (): DrillDeps => {
       }
       throw new Error(`unexpected git call: ${argsKey(args)}`);
     },
-    build: async (command, cwd) => {
+    build: async (command, cwd, env) => {
       world.events.push(`build ${command.join(" ")}`);
+      world.buildEnvs.push(env);
       if (command[1] === "install") return;
       world.config = JSON.parse(readFileSync(path.join(cwd, "wrangler.jsonc"), "utf8")) as EmdashWranglerConfig;
       const { d1_databases, kv_namespaces, r2_buckets, images } = world.config;
@@ -262,7 +264,7 @@ const indexOfEvent = (prefix: string): number => world.events.findIndex((event) 
 
 beforeEach(() => {
   repoRoot = mkdtempSync(path.join(tmpdir(), "restore-drill-test-"));
-  world = { store: new Map(), d1: [], kv: [], buckets: [], workers: [], events: [], executedSql: null, evidenceAtKvCreate: null, config: null };
+  world = { store: new Map(), d1: [], kv: [], buckets: [], workers: [], events: [], buildEnvs: [], executedSql: null, evidenceAtKvCreate: null, config: null };
   knobs = defaultKnobs();
   gitCalls = [];
   seedBackup(world.store, RUN_ID);
@@ -363,6 +365,11 @@ describe("criterion 1 and 2: the drill", () => {
     knobs.builtCrons = ["* * * * *"];
     await expect(runDrill(makeDeps(), input())).rejects.toBeInstanceOf(DeployHalt);
     expect(deployRunnerFake.calls).toEqual([]);
+  });
+
+  test("the build gets SITE set to the drill Worker URL, like a Builds trigger variable", async () => {
+    await runDrill(makeDeps(), input());
+    expect(world.buildEnvs.at(-1)).toEqual({ SITE: `https://${DRILL}.${SUBDOMAIN}.workers.dev` });
   });
 
   test("the drill bundle is built with the project build command in the worktree", async () => {
