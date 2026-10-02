@@ -1,0 +1,13 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "workersInvocationsAdaptive": [
+            { "dimensions": { "status": "success" }, "sum": { "requests": 41 } }
+          ]
+        }
+      ]
+    }
+  }
+}
