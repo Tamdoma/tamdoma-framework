@@ -350,9 +350,9 @@ describe("criterion 5: extension phases", () => {
 
   test("inserts register then restore-drill directly after acceptance and keeps go-live-ready last", () => {
     const acceptance = names.indexOf("emdash-acceptance");
-    expect(names.slice(acceptance, acceptance + 4)).toEqual(["emdash-acceptance", "emdash-fleet-register", "emdash-restore-drill", "emdash-go-live-ready"]);
+    expect(names.slice(acceptance, acceptance + 5)).toEqual(["emdash-acceptance", "emdash-fleet-register", "emdash-restore-drill", "emdash-alert-test", "emdash-go-live-ready"]);
     expect(names[names.length - 1]).toBe("emdash-go-live-ready");
-    expect(names).toHaveLength(8);
+    expect(names).toHaveLength(9);
   });
 
   test("routes and checkpoints", () => {

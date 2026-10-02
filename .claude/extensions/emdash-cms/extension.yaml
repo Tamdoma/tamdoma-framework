@@ -32,6 +32,10 @@ phases:
     skill: admin-emdash-fleet
     checkpoint: false
     route: restore-drill
+  - name: emdash-alert-test
+    skill: admin-emdash-fleet
+    checkpoint: true
+    route: alert-test
   - name: emdash-go-live-ready
     skill: dev-build-emdash
     checkpoint: true

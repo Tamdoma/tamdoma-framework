@@ -3,7 +3,7 @@ name: admin-emdash-fleet
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Backs up every EmDash site in an agency fleet file to its Cloudflare account's R2 backup bucket and proves restores. Sets up the locked backup bucket, runs the daily D1, media and manifest backup with one heartbeat per account, restores a backup into throwaway Workers, D1, KV and R2 resources, registers new sites in the fleet file, and installs the systemd user timer.
+  Backs up every EmDash site in an agency fleet file to its Cloudflare account's R2 backup bucket and proves restores. Sets up the locked backup bucket, runs the daily D1, media and manifest backup with one heartbeat per account, restores a backup into throwaway Workers, D1, KV and R2 resources, registers new sites in the fleet file, and installs the systemd user timers. Runs hourly health checks per site with alerts through the emdash-fleet-watch Worker, and proves alert delivery with a sent-record read-back.
 model: claude-opus-5-5
 effort: medium
 output-type: log
@@ -25,6 +25,12 @@ routes:
     - phases/register
   schedule-install:
     - phases/schedule-install
+  health:
+    - phases/health
+  watch-install:
+    - phases/watch-install
+  alert-test:
+    - phases/alert-test
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-emdash-fleet "$ARGUMENTS"`
@@ -34,7 +40,7 @@ routes:
 
 ## Purpose
 
-Protect every EmDash site the agency runs. Each account keeps one locked R2 backup bucket. A daily run writes each site's D1 export, media copies and manifest there, and a restore drill proves a backup rebuilds a serving site in throwaway resources that are deleted with read-back proof.
+Protect every EmDash site the agency runs. Each account keeps one locked R2 backup bucket. A daily run writes each site's D1 export, media copies and manifest there, and a restore drill proves a backup rebuilds a serving site in throwaway resources that are deleted with read-back proof. An hourly health run checks every site and queues alerts to each project's inbox; the emdash-fleet-watch Worker delivers them, and the alert test proves one delivered alert end to end.
 
 ## Subroutines
 
@@ -44,7 +50,10 @@ Protect every EmDash site the agency runs. Each account keeps one locked R2 back
 | `phases/backup` | Back up every fleet site to its account bucket and write one heartbeat per account. | The daily timer fires or the operator backs up by hand. | no | fleet_path | backup_exit_code |
 | `phases/restore-drill` | Restore one backup into throwaway resources, prove it serves, and delete everything with read-back proof. | The operator proves a backup restores. | no | workspace, run_id | restore_drill_evidence_path |
 | `phases/register` | Add the site to the fleet file and prove one backup for it. | The account bucket exists and a site joins the fleet. | no | workspace, EMDASH_FLEET_FILE | fleet_file, backup_run_record |
-| `phases/schedule-install` | Install and prove the daily systemd user timer. | The fleet file exists and the operator schedules the daily backup. | no | fleet_path | schedule_installed |
+| `phases/schedule-install` | Install and prove the daily backup and hourly health systemd user timers. | The fleet file exists and the operator schedules the fleet runs. | no | fleet_path | schedule_installed |
+| `phases/health` | Run the hourly health checks on every fleet site and write one health heartbeat per account. | The hourly health timer fires or the operator checks by hand. | no | fleet_path | health_exit_code |
+| `phases/watch-install` | Deploy the emdash-fleet-watch Worker and prove it runs on its cron. | The account has no watch Worker yet; once per account. | no | workspace | watch_installed |
+| `phases/alert-test` | Queue a test alert and prove the watch Worker delivers it. | Alert delivery must be proven before handoff, after watch-install. | no | workspace | alert_test_passed |
 
 When the resolved route carries no entries, run `phases/backup`.
 
@@ -59,8 +68,11 @@ Each route runs its one Bash command. Read the matching `subroutines/phases/<nam
 | `restore-drill` | `bun .claude/skills/admin-emdash-fleet/scripts/run-restore-drill.ts --workspace <workspace> [--run-id <run_id>]` |
 | `register` | `bun .claude/skills/admin-emdash-fleet/scripts/run-register.ts --workspace <workspace>` |
 | `schedule-install` | `bun .claude/skills/admin-emdash-fleet/scripts/run-schedule-install.ts --fleet <abs path>` |
+| `health` | `bun .claude/skills/admin-emdash-fleet/scripts/run-health.ts --fleet <abs path>` |
+| `watch-install` | `bun .claude/skills/admin-emdash-fleet/scripts/run-watch-install.ts --workspace <workspace>` |
+| `alert-test` | `bun .claude/skills/admin-emdash-fleet/scripts/run-alert-test.ts --workspace <workspace>` |
 
-Run `restore-drill` and `register` with the client repo as the working directory. `register` reads the fleet file path from `EMDASH_FLEET_FILE`.
+Run `restore-drill`, `register`, `watch-install` and `alert-test` with the client repo as the working directory. `register` reads the fleet file path from `EMDASH_FLEET_FILE`.
 
 ## Dispatch
 
