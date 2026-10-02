@@ -1,0 +1,10 @@
+{
+  "name": "fixture-upgrade-site",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "dependencies": {
+    "emdash": "^1.0.1",
+    "@emdash-cms/cloudflare": "^1.0.1"
+  }
+}

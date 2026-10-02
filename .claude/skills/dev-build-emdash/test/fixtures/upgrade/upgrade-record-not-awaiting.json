@@ -1,0 +1,11 @@
+{
+  "run_id": "upgrade-1.0.2-seed0",
+  "target_version": "1.0.2",
+  "workspace": "ws-upgrade",
+  "canary": true,
+  "created_at": "2026-09-30T00:00:00.000Z",
+  "pre_bump_head": "sha-pre-1",
+  "bump_commit": null,
+  "awaiting": null,
+  "decisions": {}
+}
