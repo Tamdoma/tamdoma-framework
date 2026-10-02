@@ -34,6 +34,7 @@ export type DrillDeps = {
   git: (args: string[], cwd: string) => Promise<GitResult>;
   build: (command: string[], cwd: string, env: Record<string, string>) => Promise<void>;
   fetchUrl: (url: string) => Promise<{ status: number; bytes: Uint8Array }>;
+  sleep: (milliseconds: number) => Promise<void>;
   now: () => Date;
 };
 
@@ -125,6 +126,19 @@ const newestManifestKey = async (runner: WranglerRunner, bucket: string, worker:
   return record.status === "ok" && record.manifest_key !== null
     ? record.manifest_key
     : halt("INVALID_CONFIG", "the newest backup run did not succeed, pass --run-id of a good run", PHASE, { worker, run_id: record.run_id, status: record.status });
+};
+
+const PROBE_ATTEMPTS = 12;
+const PROBE_DELAY_MS = 5000;
+
+// A freshly deployed workers.dev hostname can answer with an edge 404 for a short while.
+const fetchUntilOk = async (deps: DrillDeps, url: string): Promise<{ status: number; bytes: Uint8Array }> => {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await deps.fetchUrl(url);
+    if (response.status === 200 || attempt === PROBE_ATTEMPTS) return response;
+    console.warn("drill probe not ready", { path: new URL(url).pathname, status: response.status, attempt });
+    await deps.sleep(PROBE_DELAY_MS);
+  }
 };
 
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
@@ -233,10 +247,10 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     createResource({ worker: name });
     await deps.deployRunner(worktree).text(["deploy"], PHASE, "WRANGLER_DEPLOY_FAILED");
 
-    const page = await deps.fetchUrl(`${siteUrl}/`);
+    const page = await fetchUntilOk(deps, `${siteUrl}/`);
     record({ page: { status: page.status } });
     if (page.status !== 200) halt("EMDASH_ENTRY_PROOF_FAILED", `drill page returned HTTP ${page.status}`, PHASE, { status_code: page.status });
-    const media = await deps.fetchUrl(`${siteUrl}/_emdash/api/media/file/${encodeURI(probe.storage_key)}`);
+    const media = await fetchUntilOk(deps, `${siteUrl}/_emdash/api/media/file/${encodeURI(probe.storage_key)}`);
     if (media.status !== 200) halt("EMDASH_ENTRY_PROOF_FAILED", `drill media returned HTTP ${media.status}`, PHASE, { status_code: media.status, storage_key: probe.storage_key });
     const sha1Match = createHash("sha1").update(media.bytes).digest("hex") === probe.sha1;
     record({ media: { storage_key: probe.storage_key, sha1_match: sha1Match } });
@@ -328,6 +342,7 @@ const main = async (): Promise<void> => {
       git: gitInRepo,
       build: runBuildCommand,
       fetchUrl: fetchOnce,
+      sleep: Bun.sleep,
       now: () => new Date(),
     },
     {

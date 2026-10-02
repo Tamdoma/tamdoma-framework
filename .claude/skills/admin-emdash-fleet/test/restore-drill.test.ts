@@ -49,6 +49,7 @@ type Knobs = {
   builtBindings: "complete" | "no-images";
   builtCrons: string[];
   pageStatus: number;
+  pageNotReadyFetches: number;
   mediaBytes: Buffer;
   settingsBindings: Array<{ type: string; name: string }>;
 };
@@ -62,6 +63,7 @@ const defaultKnobs = (): Knobs => ({
   builtBindings: "complete",
   builtCrons: [],
   pageStatus: 200,
+  pageNotReadyFetches: 0,
   mediaBytes: MEDIA_BYTES,
   settingsBindings: [{ type: "d1", name: "DB" }],
 });
@@ -233,8 +235,9 @@ const makeDeps = (): DrillDeps => {
       world.events.push(`fetch ${url}`);
       return url.includes("/_emdash/api/media/file/")
         ? { status: 200, bytes: new Uint8Array(knobs.mediaBytes) }
-        : { status: knobs.pageStatus, bytes: new Uint8Array() };
+        : { status: knobs.pageNotReadyFetches-- > 0 ? 404 : knobs.pageStatus, bytes: new Uint8Array() };
     },
+    sleep: async () => {},
     now: () => NOW,
   };
 };
@@ -370,6 +373,13 @@ describe("criterion 1 and 2: the drill", () => {
   test("the build gets SITE set to the drill Worker URL, like a Builds trigger variable", async () => {
     await runDrill(makeDeps(), input());
     expect(world.buildEnvs.at(-1)).toEqual({ SITE: `https://${DRILL}.${SUBDOMAIN}.workers.dev` });
+  });
+
+  test("a fresh drill hostname that answers 404 a few times before 200 still passes", async () => {
+    knobs.pageNotReadyFetches = 3;
+    const evidence = await runDrill(makeDeps(), input());
+    expect(evidence.status).toBe("passed");
+    expect(world.events.filter((event) => event === `fetch https://${DRILL}.${SUBDOMAIN}.workers.dev/`)).toHaveLength(4);
   });
 
   test("the drill bundle is built with the project build command in the worktree", async () => {
