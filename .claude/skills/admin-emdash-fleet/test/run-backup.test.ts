@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { writeHeartbeat } from "../scripts/libraries/backup-store";
-import type { Fleet, FleetHeartbeat, SiteResult } from "../scripts/libraries/contracts";
-import { dump } from "js-yaml";
+import type { BackupRunRecord, Fleet, FleetHeartbeat, SiteResult } from "../scripts/libraries/contracts";
+import { dump, load } from "js-yaml";
 import { bunSpawn, childEnv, runBackup, type RunBackupDeps, type Spawn } from "../scripts/run-backup";
 import { toHeartbeat, type HeartbeatInput } from "../scripts/write-heartbeat";
 import { fakeRunner } from "./helpers/fake-runner";
@@ -269,6 +269,44 @@ const staticClientRepo = (repoRoot: string, storeDir: string): void => {
 
 const storedJson = <T>(storeDir: string, key: string): T => JSON.parse(readFileSync(path.join(storeDir, "u11-backups", key), "utf8"));
 
+// A schema-valid static profile has no worker.emdash block.
+const dropEmdashBlock = (repoRoot: string): void => {
+  const file = path.join(repoRoot, ".spec", "workspaces", WORKSPACE, "infrastructure", "deploy.yaml");
+  const config = load(readFileSync(file, "utf8")) as { worker: Record<string, unknown> };
+  delete config.worker.emdash;
+  writeFileSync(file, dump(config));
+};
+
+const priorRunRecord: BackupRunRecord = {
+  _schema_version: "1.0.0",
+  run_id: "20261001T030000Z",
+  worker: "static-site",
+  status: "ok",
+  started_at: "2026-10-01T03:00:00.000Z",
+  finished_at: "2026-10-01T03:05:00.000Z",
+  manifest_key: "sites/static-site/20261001T030000Z/manifest.json",
+  alert_inbox: "prior-ops@example.test",
+  error: null,
+};
+
+const storePriorRunRecord = (storeDir: string): void => {
+  const file = path.join(storeDir, "u11-backups", "_runner/backup/static-site.json");
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(priorRunRecord)}\n`);
+};
+
+const runBackupSiteCli = async (repoRoot: string): Promise<{ stdout: string; stderr: string; code: number }> => {
+  const proc = Bun.spawn({
+    cmd: ["bun", BACKUP_SITE, "--workspace", WORKSPACE],
+    cwd: repoRoot,
+    env: { PATH: process.env.PATH, [ENV_NAMES.account]: "synthetic-account", [ENV_NAMES.token]: "synthetic-token", [ENV_NAMES.bucket]: "u11-backups" },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  return { stdout, stderr, code };
+};
+
 describe("static rollback refusal (F5)", () => {
   let repoRoot: string;
   let storeDir: string;
@@ -301,5 +339,34 @@ describe("static rollback refusal (F5)", () => {
     expect(await runBackup(fleet([repoRoot, WORKSPACE]), deps(bunSpawn))).toBe(1);
     const heartbeat = storedJson<FleetHeartbeat>(storeDir, "_runner/backup-heartbeat.json");
     expect(heartbeat.sites).toEqual([{ worker: "static-site", status: "failed", alert_inbox: "ops@example.test" }]);
+  });
+
+  describe("without a worker.emdash block", () => {
+    beforeEach(() => dropEmdashBlock(repoRoot));
+
+    test("the inbox comes from the prior run record: failed run record keeps it, one alert goes to it, the heartbeat lists the site as failed", async () => {
+      storePriorRunRecord(storeDir);
+      const { stdout, code } = await runBackupSiteCli(repoRoot);
+      const last: SiteResult = JSON.parse(stdout.trim().split("\n").at(-1) ?? "");
+      expect(code).toBe(1);
+      expect(last).toEqual({ worker: "static-site", status: "failed", alert_inbox: "prior-ops@example.test", account_label: "u11-account", run_id: expect.stringMatching(/^\d{8}T\d{6}Z$/) });
+      expect(storedJson(storeDir, "_runner/backup/static-site.json")).toMatchObject({ status: "failed", manifest_key: null, run_id: last.run_id, alert_inbox: "prior-ops@example.test", error: { code: "RUNTIME_NOT_EMDASH" } });
+      const alerts = readdirSync(path.join(storeDir, "u11-backups", "_alerts"));
+      expect(alerts).toEqual([`${last.run_id}-static-site.json`]);
+      expect(storedJson(storeDir, `_alerts/${alerts[0]}`)).toMatchObject({ source: "backup", worker: "static-site", alert_inbox: "prior-ops@example.test" });
+
+      rmSync(path.join(storeDir, "u11-backups", "_alerts"), { recursive: true });
+      expect(await runBackup(fleet([repoRoot, WORKSPACE]), deps(bunSpawn))).toBe(1);
+      const heartbeat = storedJson<FleetHeartbeat>(storeDir, "_runner/backup-heartbeat.json");
+      expect(heartbeat.sites).toEqual([{ worker: "static-site", status: "failed", alert_inbox: "prior-ops@example.test" }]);
+    });
+
+    test("with no prior run record the original refusal propagates: non-zero exit, no result line, no run record, no alert", async () => {
+      const { stdout, stderr, code } = await runBackupSiteCli(repoRoot);
+      expect(code).not.toBe(0);
+      expect(stdout).toBe("");
+      expect(stderr).toContain("RUNTIME_NOT_EMDASH");
+      expect(existsSync(path.join(storeDir, "u11-backups"))).toBe(false);
+    });
   });
 });

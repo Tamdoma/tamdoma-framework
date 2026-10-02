@@ -35,6 +35,20 @@ export const readBackupObject = (runner: WranglerRunner, bucket: string, key: st
     return readFileSync(file, "utf8");
   });
 
+const NOT_FOUND = /does not exist|not found|NoSuchKey|404/i;
+
+// The worker's last run record, or null when the bucket has none. Any other read failure propagates.
+export const readRunRecord = async (runner: WranglerRunner, bucket: string, worker: string): Promise<BackupRunRecord | null> => {
+  const text = await readBackupObject(runner, bucket, `_runner/backup/${worker}.json`).catch((error: Error) => {
+    if (error instanceof DeployHalt && NOT_FOUND.test(error.message)) return null;
+    throw error;
+  });
+  if (text === null) return null;
+  const record: BackupRunRecord = JSON.parse(text);
+  assertValidSchema(runRecordSchema, record, "backup run record");
+  return record;
+};
+
 export const objectExists = (runner: WranglerRunner, bucket: string, key: string): Promise<boolean> =>
   withTempDir(async (dir) => {
     try {

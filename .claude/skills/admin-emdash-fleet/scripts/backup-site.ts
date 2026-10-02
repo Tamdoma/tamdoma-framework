@@ -9,7 +9,7 @@ import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
 import manifestSchema from "../data/backup-manifest.schema.json";
-import { uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
+import { readRunRecord, uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
 import { listBuilds, listDeployments } from "./libraries/cf-builds";
 import type { BackupManifest, BackupMediaEntry, SiteContext, SiteResult } from "./libraries/contracts";
 import { newestDeployment, resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "./libraries/deployed-commit";
@@ -243,12 +243,14 @@ export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {
   }
 };
 
-// A registered site that is no longer an emdash runtime still gets its failed run record, alert and result. Without an alert inbox it has no identity to report, so the refusal propagates.
-const refuseSite = (site: SiteContext, refusal: FleetHalt, now: Date): Promise<SiteResult> => {
-  const alertInbox = site.config.worker.emdash?.alert_inbox;
+// A registered site that is no longer an emdash runtime still gets its failed run record, alert and result.
+// The alert inbox comes from the config, else from the site's own prior run record. With neither the refusal propagates.
+const refuseSite = async (site: SiteContext, refusal: FleetHalt, now: Date): Promise<SiteResult> => {
+  const runner = createWranglerRunner(site.account, false, site.site.repo_root);
+  const alertInbox = site.config.worker.emdash?.alert_inbox ?? (await readRunRecord(runner, site.bucket, site.workerName))?.alert_inbox;
   if (alertInbox === undefined) throw refusal;
   const identity: SiteIdentity = { bucket: site.bucket, workerName: site.workerName, accountLabel: site.account.label, alertInbox };
-  return recordFailure(createWranglerRunner(site.account, false, site.site.repo_root), identity, now, new Date(), refusal);
+  return recordFailure(runner, identity, now, new Date(), refusal);
 };
 
 const runBackupSite = (site: SiteContext, repoRoot: string): Promise<SiteResult> => {
