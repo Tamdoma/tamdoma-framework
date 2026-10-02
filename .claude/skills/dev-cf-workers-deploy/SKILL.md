@@ -145,6 +145,10 @@ inputs:
     - key: offer_slug
       type: string
       description: "Bound offer slug on prep, bring_up or go_live. Runs join mode on the recorded hub; absent runs today's create flow."
+    - key: join_stage
+      type: enum
+      values: [draft]
+      description: "Bring_up-only; valid only on a join handoff with `offer_slug` whose project config has `worker.runtime: emdash`. In the draft stage each joining offer route must answer exactly 404 while other join-set routes keep their rules."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -203,7 +207,7 @@ Run startup before dispatch. A resolved route with entries executes exact target
 
 ## Join Mode
 
-When the handoff binds `offer_slug`, the action joins an offer onto the workspace's recorded hub instead of creating a site. `deployModeFor` in `scripts/libraries/hub-check.ts` picks the mode: no recorded `go_live.completed_at` hub means create, a recorded hub that passes `runHubCheck` means join, and a recorded hub that fails halts `HUB_CHECK_FAILED`. The check passes only when GitHub returns the recorded repo id, `workers/scripts` lists the Worker, `workers/domains` attaches every recorded custom domain to it via `service`, and every `liveness_routes` path returns 200 on every domain; it writes `hub-check.json` with per-part results. A missing receipt or evidence file never selects create, and `go_live.durability_model` is configuration, never live proof.
+When the handoff binds `offer_slug`, the action joins an offer onto the workspace's recorded hub instead of creating a site. `deployModeFor` in `scripts/libraries/hub-check.ts` picks the mode: no recorded `go_live.completed_at` hub means create, a recorded hub that passes `runHubCheck` means join, and a recorded hub that fails halts `HUB_CHECK_FAILED`. The check passes only when GitHub returns the recorded repo id, `workers/scripts` lists the Worker, `workers/domains` attaches every recorded custom domain to it via `service`, and every `liveness_routes` path returns 200 on every domain; it writes `hub-check.json` with per-part results. A missing receipt or evidence file never selects create, and `go_live.durability_model` is configuration, never live proof. When `join_stage: draft` is set on the join handoff, each joining offer route must answer exactly 404 while other join-set routes keep their rules, and bring-up evidence records `join_stage`.
 
 ## Startup
 
