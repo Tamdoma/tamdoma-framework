@@ -423,6 +423,24 @@ describe("criterion 1 and 2: the drill", () => {
   });
 });
 
+describe("manifests written before deployed_commit_source existed", () => {
+  const manifestKey = `${BACKUP_BUCKET}/sites/${WORKER}/${RUN_ID}/manifest.json`;
+
+  test("a stored manifest without the field is accepted and the drill passes", async () => {
+    const { deployed_commit_source: _absent, ...storedBeforeTheField } = manifestFor(RUN_ID);
+    world.store.set(manifestKey, Buffer.from(JSON.stringify(storedBeforeTheField)));
+    const evidence = await runDrill(makeDeps(), input({ runId: RUN_ID }));
+    expect(evidence.status).toBe("passed");
+    expect(world.events.some((event) => event.startsWith("git cat-file"))).toBe(true);
+  });
+
+  test("a manifest with a value outside build and inferred is still rejected before anything is created", async () => {
+    world.store.set(manifestKey, Buffer.from(JSON.stringify({ ...manifestFor(RUN_ID), deployed_commit_source: "guess" })));
+    await expect(runDrill(makeDeps(), input({ runId: RUN_ID }))).rejects.toThrow("deployed_commit_source");
+    expect(repoRunner.calls.filter((args) => args.includes("create"))).toEqual([]);
+  });
+});
+
 describe("criterion 2b: deployed commit must be local", () => {
   test("a missing commit halts before any create call and spawns no fetch", async () => {
     knobs.haveCommit = false;
