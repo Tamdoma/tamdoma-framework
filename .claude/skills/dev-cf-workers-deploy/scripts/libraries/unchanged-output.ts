@@ -694,30 +694,42 @@ export const captureSite = async (source: CaptureSource): Promise<SiteCapture> =
   const { chromium } = await import("@playwright/test");
   const browser = await chromium.launch({ headless: true });
   try {
-    const context = await browser.newContext();
-    const interception = createRouteInterception();
-    let loopError: unknown;
+    // One context per route: an asset request the previous page defers past
+    // networkidle is cancelled by that context's close instead of bleeding
+    // into the next route's capture window.
+    let firstFailure: unknown;
+    const captured: Record<string, RouteCapture> = {};
     try {
-      const page = await context.newPage();
-      const captured: Record<string, RouteCapture> = {};
       for (const route of routes) {
-        captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception);
+        const context = await browser.newContext();
+        const interception = createRouteInterception();
+        let routeError: unknown;
+        try {
+          const page = await context.newPage();
+          captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception);
+        } catch (err) {
+          routeError = err;
+        } finally {
+          // context.close() is the terminator for in-flight route fetches;
+          // their handlers then settle, and context-disposal cancellations
+          // are ignored.
+          await context.close();
+          while (interception.handlers.size > 0) {
+            for (const result of await Promise.allSettled([...interception.handlers])) {
+              if (result.status === "rejected" && !isContextDisposed(result.reason)) interception.fail(result.reason);
+            }
+          }
+        }
+        const failure = routeError ?? interception.firstFailure;
+        if (failure !== undefined) {
+          firstFailure = failure;
+          throw failure;
+        }
       }
       return { routes: captured, sitemaps, closedRouteSet: distMode };
     } catch (err) {
-      loopError = err;
-      throw err;
-    } finally {
-      // context.close() is the terminator for in-flight route fetches; their
-      // handlers then settle, and context-disposal cancellations are ignored.
-      await context.close();
-      while (interception.handlers.size > 0) {
-        for (const result of await Promise.allSettled([...interception.handlers])) {
-          if (result.status === "rejected" && !isContextDisposed(result.reason)) interception.fail(result.reason);
-        }
-      }
-      const firstFailure = loopError ?? interception.firstFailure;
-      if (firstFailure !== undefined) throw firstFailure;
+      firstFailure ??= err;
+      throw firstFailure;
     }
   } finally {
     await browser.close();
