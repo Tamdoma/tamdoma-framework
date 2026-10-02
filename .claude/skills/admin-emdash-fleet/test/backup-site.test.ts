@@ -7,9 +7,9 @@ import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-c
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import { backupSite, type BackupSiteContext, type BackupSiteDeps } from "../scripts/backup-site";
-import { parseBuilds } from "../scripts/libraries/cf-builds";
+import { parseBuilds, parseDeployments } from "../scripts/libraries/cf-builds";
 import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contracts";
-import { resolveDeployedCommit, type Deployment } from "../scripts/libraries/deployed-commit";
+import { resolveDeployedCommit, servingVersionId, type Deployment } from "../scripts/libraries/deployed-commit";
 import { FleetHalt } from "../scripts/libraries/halt";
 import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
 
@@ -120,14 +120,14 @@ describe("resolveDeployedCommit", () => {
   });
 
   test("halts DEPLOYED_COMMIT_UNVERIFIED when the newest deployment is outside the Build window (criterion 2)", () => {
-    const outside = [{ id: "direct-deploy", created_on: "2026-10-01T11:00:00.000Z" }];
+    const outside: Deployment[] = [{ id: "direct-deploy", created_on: "2026-10-01T11:00:00.000Z", versions: [{ version_id: "v", percentage: 100 }] }];
     expect(() => resolveDeployedCommit(builds("a".repeat(40)), outside)).toThrow(FleetHalt);
     expect(() => resolveDeployedCommit(builds("a".repeat(40)), outside)).toThrow(/outside/);
   });
 
   test("halts DEPLOYED_COMMIT_UNVERIFIED when the newest successful Build was started manually with an empty commit_hash", () => {
     const manual = parseBuilds([{ build_uuid: "manual-build", build_outcome: "success", build_trigger_metadata: { commit_hash: "" }, running_on: "2026-10-02T10:00:00.000Z", stopped_on: "2026-10-02T10:05:00.000Z" }]);
-    const inWindow = [{ id: "deployment-1", created_on: "2026-10-02T10:04:00.000Z" }];
+    const inWindow: Deployment[] = [{ id: "deployment-1", created_on: "2026-10-02T10:04:00.000Z", versions: [{ version_id: "v", percentage: 100 }] }];
     expect(() => resolveDeployedCommit(manual, inWindow)).toThrow(FleetHalt);
     expect(() => resolveDeployedCommit(manual, inWindow)).toThrow(/no commit_hash/);
   });
@@ -135,6 +135,53 @@ describe("resolveDeployedCommit", () => {
   test("halts when there is no successful Build or no deployment", () => {
     expect(() => resolveDeployedCommit([], deployments())).toThrow(FleetHalt);
     expect(() => resolveDeployedCommit(builds("a".repeat(40)), [])).toThrow(FleetHalt);
+  });
+});
+
+// Shape of a real GET /workers/scripts/<name>/deployments result: the deployment id and the serving version id differ.
+const CF_DEPLOYMENTS_RESULT = {
+  deployments: [
+    {
+      id: "d689449c-5fda-4617-89c3-6dea050340a9",
+      source: "api",
+      strategy: "percentage",
+      author_email: "ops@example.com",
+      created_on: "2026-10-01T10:03:00.000Z",
+      annotations: { "workers/triggered_by": "upload" },
+      versions: [{ version_id: "056412bf-9c7f-42a4-99a6-61d1236cfc01", percentage: 100 }],
+    },
+  ],
+};
+
+describe("active Worker version", () => {
+  test("parseDeployments keeps the deployment id, created_on and the serving versions", () => {
+    expect(parseDeployments(CF_DEPLOYMENTS_RESULT)).toEqual([
+      { id: "d689449c-5fda-4617-89c3-6dea050340a9", created_on: "2026-10-01T10:03:00.000Z", versions: [{ version_id: "056412bf-9c7f-42a4-99a6-61d1236cfc01", percentage: 100 }] },
+    ]);
+  });
+
+  test("the manifest records the version serving 100%, not the deployment id", async () => {
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const live = parseDeployments({ deployments: [{ ...CF_DEPLOYMENTS_RESULT.deployments[0], created_on: "2026-10-01T10:03:00.000Z" }] });
+    expect((await backupSite(deps(runner, { readDeployments: async () => live }))).status).toBe("ok");
+    expect(stored<BackupManifest>(store, `${PREFIX}manifest.json`).active_worker_version).toBe("056412bf-9c7f-42a4-99a6-61d1236cfc01");
+  });
+
+  test("servingVersionId picks the version at 100% of the newest deployment", () => {
+    expect(servingVersionId(deployments()[0])).toBe("version-newest");
+  });
+
+  test.each([
+    ["no version at 100%", [{ version_id: "a", percentage: 60 }, { version_id: "b", percentage: 40 }]],
+    ["no versions", []],
+    ["two versions at 100%", [{ version_id: "a", percentage: 100 }, { version_id: "b", percentage: 100 }]],
+  ])("a newest deployment with %s halts DEPLOYED_COMMIT_UNVERIFIED naming the deployment and writes no manifest", async (_label, versions) => {
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const split: Deployment[] = [{ ...deployments()[0], versions }];
+    expect(() => servingVersionId(split[0])).toThrow(/deployment-newest/);
+    expect((await backupSite(deps(runner, { readDeployments: async () => split }))).status).toBe("failed");
+    expect(manifestPutCalls(runner)).toEqual([]);
+    expect(stored<BackupRunRecord>(store, "_runner/backup/site-a.json")).toMatchObject({ status: "failed", error: { code: "DEPLOYED_COMMIT_UNVERIFIED" } });
   });
 });
 
@@ -152,6 +199,7 @@ describe("backupSite", () => {
     expect(manifest.emdash_cloudflare_version).toBe("1.0.1");
     expect(manifest.lockfile_sha256).toBe(sha("sha256", "lock-v1\n"));
     expect(manifest.active_worker_version).toBe("version-newest");
+    expect(manifest.active_worker_version).not.toBe("deployment-newest");
     expect(manifest.time_travel_bookmark).toBe("00000003-aaaa");
     expect(manifest.export_key).toBe(`${PREFIX}d1.sql`);
     expect(manifest.export_sha256).toBe(sha("sha256", GOOD_EXPORT));
@@ -175,7 +223,7 @@ describe("backupSite", () => {
 
   test("a deployment outside the Build window fails the site, writes no manifest, one alert (criteria 2, 4)", async () => {
     const runner = bucketRunner(store, GOOD_EXPORT);
-    const result = await backupSite(deps(runner, { readDeployments: async () => [{ id: "direct-deploy", created_on: "2026-10-01T11:00:00.000Z" }] }));
+    const result = await backupSite(deps(runner, { readDeployments: async () => [{ id: "direct-deploy", created_on: "2026-10-01T11:00:00.000Z", versions: [{ version_id: "v", percentage: 100 }] }] }));
     expect(result.status).toBe("failed");
     expect(manifestPutCalls(runner)).toEqual([]);
     expect(stored<BackupRunRecord>(store, "_runner/backup/site-a.json")).toMatchObject({ status: "failed", manifest_key: null, error: { code: "DEPLOYED_COMMIT_UNVERIFIED" } });

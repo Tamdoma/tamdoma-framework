@@ -6,7 +6,7 @@ import { createWranglerRunner } from "../../dev-cf-workers-deploy/scripts/librar
 import { halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { writeHeartbeat } from "./libraries/backup-store";
 import type { FleetHeartbeat, SiteResult } from "./libraries/contracts";
-import { siteContext } from "./libraries/fleet";
+import { resolveSite } from "./libraries/fleet";
 
 const PHASE = "backup/heartbeat";
 
@@ -26,7 +26,7 @@ const main = async (): Promise<void> => {
   const resultsPath = values.results ?? halt("INVALID_CONFIG", "--results is required", PHASE);
   const input = JSON.parse(readFileSync(resultsPath, "utf8")) as HeartbeatInput;
   const repoRoot = process.cwd();
-  const ctx = siteContext({ repo_root: repoRoot, workspace });
+  const ctx = resolveSite({ repo_root: repoRoot, workspace });
   await writeHeartbeat(createWranglerRunner(ctx.account, false, repoRoot), ctx.bucket, toHeartbeat(input));
   console.log(`heartbeat ok: ${input.sites.length} site(s) in account ${ctx.account.label}`);
 };

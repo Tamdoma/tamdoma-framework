@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -46,8 +46,21 @@ const lastLineResult = (stdout: string): SiteResult | null => {
 // A child that dies before its result line has no account or inbox to report. It still counts as failed and is left out of the heartbeats.
 const deadResult = (site: FleetSite): SiteResult => ({ worker: site.workspace, status: "failed", alert_inbox: "", account_label: "", run_id: "" });
 
+export class RepoRootMissingError extends Error {
+  constructor(repoRoot: string) {
+    super(`repo_root ${repoRoot} does not exist`);
+    this.name = "RepoRootMissingError";
+  }
+}
+
 const backupOne = async (site: FleetSite, spawn: Spawn): Promise<SiteOutcome> => {
-  const { code, stdout } = await spawn(["bun", BACKUP_SITE, "--workspace", site.workspace], site.repo_root);
+  const child = await spawn(["bun", BACKUP_SITE, "--workspace", site.workspace], site.repo_root).catch((error: Error) => {
+    if (!(error instanceof RepoRootMissingError)) throw error;
+    console.error(`${site.workspace}: ${error.message}`);
+    return null;
+  });
+  if (child === null) return { site, result: deadResult(site) };
+  const { code, stdout } = child;
   const reported = lastLineResult(stdout);
   if (reported === null) console.error(`${site.workspace}: backup-site exited ${code} without a result line`);
   return { site, result: reported === null ? deadResult(site) : { ...reported, status: code === 0 ? reported.status : "failed" } };
@@ -83,8 +96,15 @@ export const runBackup = async (fleet: Fleet, deps: RunBackupDeps): Promise<numb
   return outcomes.every(({ result }) => result.status === "ok") && heartbeatCodes.every((code) => code === 0) ? 0 : 1;
 };
 
-const bunSpawn: Spawn = async (cmd, cwd) => {
-  const proc = Bun.spawn({ cmd, cwd, env: process.env, stdout: "pipe", stderr: "inherit" });
+const ORDINARY_ENV = /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_ALL|TMPDIR|TZ|BUN_INSTALL|TERM|XDG_.+)$/;
+
+export const childEnv = (parent: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(Object.entries(parent).filter((entry): entry is [string, string] => ORDINARY_ENV.test(entry[0]) && entry[1] !== undefined));
+
+// Each child loads its own client repo's .env from cwd. Bun keeps inherited values over .env values, so the parent's credentials must not be inherited.
+export const bunSpawn: Spawn = async (cmd, cwd) => {
+  if (!existsSync(cwd)) throw new RepoRootMissingError(cwd);
+  const proc = Bun.spawn({ cmd, cwd, env: childEnv(process.env), stdout: "pipe", stderr: "inherit" });
   const [stdout, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
   return { code, stdout };
 };

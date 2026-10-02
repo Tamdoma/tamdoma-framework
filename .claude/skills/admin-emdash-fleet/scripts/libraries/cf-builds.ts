@@ -1,7 +1,7 @@
 import type { ResolvedCloudflareAccount } from "../../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { assertValidSchema } from "../../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import { requestCf } from "../../../_shared/libraries/cf-transport";
-import type { Build } from "./deployed-commit";
+import type { Build, Deployment } from "./deployed-commit";
 
 const PAGE_SIZE = 50;
 
@@ -43,6 +43,55 @@ export const parseBuilds = (raw: RawBuild[]): Build[] => {
     stopped_on: build.stopped_on ?? null,
   }));
 };
+
+const rawDeploymentsSchema = {
+  type: "object",
+  required: ["deployments"],
+  properties: {
+    deployments: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "created_on", "versions"],
+        properties: {
+          id: { type: "string", minLength: 1 },
+          created_on: { type: "string", minLength: 1 },
+          versions: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["version_id", "percentage"],
+              properties: { version_id: { type: "string", minLength: 1 }, percentage: { type: "number" } },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+export const parseDeployments = (raw: { deployments: Deployment[] }): Deployment[] => {
+  assertValidSchema(rawDeploymentsSchema, raw, "Cloudflare deployments list");
+  return raw.deployments.map(({ id, created_on, versions }) => ({
+    id,
+    created_on,
+    versions: versions.map(({ version_id, percentage }) => ({ version_id, percentage })),
+  }));
+};
+
+export const listDeployments = async (account: ResolvedCloudflareAccount, workerName: string): Promise<Deployment[]> =>
+  parseDeployments(
+    (
+      await requestCf<{ deployments: Deployment[] }>({
+        auth: { apiToken: account.resolved_api_token, baseUrl: `https://api.cloudflare.com/client/v4/accounts/${account.resolved_account_id}` },
+        path: `/workers/scripts/${encodeURIComponent(workerName)}/deployments`,
+        init: { method: "GET" },
+        operation: "backup/deployments-list",
+        dryRun: false,
+        dryRunResult: { deployments: [] },
+      })
+    ).result,
+  );
 
 export const listBuilds = async (account: ResolvedCloudflareAccount, workerTag: string): Promise<Build[]> => {
   const raw: RawBuild[] = [];

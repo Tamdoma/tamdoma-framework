@@ -10,7 +10,7 @@ import backupRunRecordSchema from "../data/backup-run-record.schema.json";
 import fleetSchema from "../data/emdash-fleet.schema.json";
 import heartbeatSchema from "../data/fleet-heartbeat.schema.json";
 import type { Alert, BackupManifest, BackupRunRecord, Fleet, FleetHeartbeat } from "../scripts/libraries/contracts";
-import { addSite, readFleet, siteContext } from "../scripts/libraries/fleet";
+import { addSite, readFleet, resolveSite, runtimeRefusal, siteContext } from "../scripts/libraries/fleet";
 import { FleetHalt, type FleetHaltCode } from "../scripts/libraries/halt";
 
 const ENV_NAMES = ["FLEET_TEST_ACCOUNT_ID", "FLEET_TEST_API_TOKEN", "FLEET_TEST_BACKUP_BUCKET"] as const;
@@ -155,6 +155,15 @@ describe("criterion 2: siteContext", () => {
   test("halts RUNTIME_NOT_EMDASH for a static worker", async () => {
     const site = await writeSite("static");
     expect(haltCodeOf(() => siteContext(site))).toBe("RUNTIME_NOT_EMDASH");
+  });
+
+  test("resolveSite keeps a static worker's identity, account and bucket and runtimeRefusal names the refusal", async () => {
+    const context = resolveSite(await writeSite("static"));
+    expect(context.workerName).toBe("fleet-site");
+    expect(context.account.label).toBe("fleet-test");
+    expect(context.bucket).toBe("backups-bucket");
+    expect(runtimeRefusal(context)).toMatchObject({ code: "RUNTIME_NOT_EMDASH", context: { worker: "fleet-site", runtime: "static" } });
+    expect(runtimeRefusal(resolveSite(await writeSite("emdash")))).toBeNull();
   });
 
   test("halts BACKUP_BUCKET_ENV_EMPTY when the env is unset", async () => {

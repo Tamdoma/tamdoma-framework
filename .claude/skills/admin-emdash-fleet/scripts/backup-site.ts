@@ -5,16 +5,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs, stripVTControlCharacters } from "node:util";
-import { createCfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import { uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
-import { listBuilds } from "./libraries/cf-builds";
+import { listBuilds, listDeployments } from "./libraries/cf-builds";
 import type { BackupManifest, BackupMediaEntry, SiteContext, SiteResult } from "./libraries/contracts";
-import { newestDeployment, resolveDeployedCommit, type Build, type Deployment } from "./libraries/deployed-commit";
-import { siteContext } from "./libraries/fleet";
+import { newestDeployment, resolveDeployedCommit, servingVersionId, type Build, type Deployment } from "./libraries/deployed-commit";
+import { resolveSite, runtimeRefusal } from "./libraries/fleet";
 import { FleetHalt, fleetHalt } from "./libraries/halt";
 
 const PHASE = "backup/site";
@@ -155,7 +154,7 @@ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): P
     time_travel_bookmark: bookmark,
     deployed_commit: commit,
     build_id: buildId,
-    active_worker_version: newestDeployment(deployments).id,
+    active_worker_version: servingVersionId(newestDeployment(deployments)),
     emdash_version: dependencyVersion(pkg, "emdash", commit),
     emdash_cloudflare_version: dependencyVersion(pkg, "@emdash-cms/cloudflare", commit),
     lockfile_sha256: digest("sha256", await gitShow(ctx.repoRoot, commit, "bun.lock")),
@@ -180,54 +179,86 @@ const describeFailure = (error: Error): { code: string; message: string } => ({
   message: stripVTControlCharacters(error.message) || error.name,
 });
 
+// The identity and bucket a run record, alert and SiteResult need. A refused site has no more than this.
+type SiteIdentity = Pick<BackupSiteContext, "bucket" | "workerName" | "accountLabel" | "alertInbox">;
+
+const baseRecord = (identity: SiteIdentity, startedAt: Date) => ({
+  _schema_version: "1.0.0" as const,
+  run_id: compactTimestamp(startedAt),
+  worker: identity.workerName,
+  started_at: startedAt.toISOString(),
+  alert_inbox: identity.alertInbox,
+});
+
+const resultOf = (identity: SiteIdentity, status: SiteResult["status"], startedAt: Date): SiteResult => ({
+  worker: identity.workerName,
+  status,
+  alert_inbox: identity.alertInbox,
+  account_label: identity.accountLabel,
+  run_id: compactTimestamp(startedAt),
+});
+
+const recordFailure = async (runner: WranglerRunner, identity: SiteIdentity, startedAt: Date, finishedAt: Date, error: Error): Promise<SiteResult> => {
+  const failure = describeFailure(error);
+  const base = baseRecord(identity, startedAt);
+  await writeRunRecord(runner, identity.bucket, { ...base, status: "failed", finished_at: finishedAt.toISOString(), manifest_key: null, error: failure });
+  await writeAlert(runner, identity.bucket, {
+    _schema_version: "1.0.0",
+    id: `${base.run_id}-${identity.workerName}`,
+    created_at: finishedAt.toISOString(),
+    source: "backup",
+    worker: identity.workerName,
+    alert_inbox: identity.alertInbox,
+    subject: `Backup failed: ${identity.workerName}`,
+    body: `${failure.code}: ${failure.message} (run ${base.run_id})`,
+  });
+  console.error(`${identity.workerName} backup failed: ${failure.code}: ${failure.message}`);
+  return resultOf(identity, "failed", startedAt);
+};
+
 export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {
   const { ctx, runner } = deps;
   const startedAt = deps.now();
-  const runId = compactTimestamp(startedAt);
   const dir = mkdtempSync(path.join(deps.tmpRoot, "backup-site-"));
-  const base = { _schema_version: "1.0.0" as const, run_id: runId, worker: ctx.workerName, started_at: startedAt.toISOString(), alert_inbox: ctx.alertInbox };
-  const result = (status: SiteResult["status"]): SiteResult => ({ worker: ctx.workerName, status, alert_inbox: ctx.alertInbox, account_label: ctx.accountLabel, run_id: runId });
   try {
-    const manifestKey = await uploadManifest(deps, dir, await createBackup(deps, dir, runId));
-    await writeRunRecord(runner, ctx.bucket, { ...base, status: "ok", finished_at: deps.now().toISOString(), manifest_key: manifestKey, error: null });
-    return result("ok");
+    const manifestKey = await uploadManifest(deps, dir, await createBackup(deps, dir, compactTimestamp(startedAt)));
+    await writeRunRecord(runner, ctx.bucket, { ...baseRecord(ctx, startedAt), status: "ok", finished_at: deps.now().toISOString(), manifest_key: manifestKey, error: null });
+    return resultOf(ctx, "ok", startedAt);
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    const failure = describeFailure(error);
-    const finishedAt = deps.now().toISOString();
-    await writeRunRecord(runner, ctx.bucket, { ...base, status: "failed", finished_at: finishedAt, manifest_key: null, error: failure });
-    await writeAlert(runner, ctx.bucket, {
-      _schema_version: "1.0.0",
-      id: `${runId}-${ctx.workerName}`,
-      created_at: finishedAt,
-      source: "backup",
-      worker: ctx.workerName,
-      alert_inbox: ctx.alertInbox,
-      subject: `Backup failed: ${ctx.workerName}`,
-      body: `${failure.code}: ${failure.message} (run ${runId})`,
-    });
-    console.error(`${ctx.workerName} backup failed: ${failure.code}: ${failure.message}`);
-    return result("failed");
+    return await recordFailure(runner, ctx, startedAt, deps.now(), error);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+};
+
+// A registered site that is no longer an emdash runtime still gets its failed run record, alert and result. Without an alert inbox it has no identity to report, so the refusal propagates.
+const refuseSite = (site: SiteContext, refusal: FleetHalt, now: Date): Promise<SiteResult> => {
+  const alertInbox = site.config.worker.emdash?.alert_inbox;
+  if (alertInbox === undefined) throw refusal;
+  const identity: SiteIdentity = { bucket: site.bucket, workerName: site.workerName, accountLabel: site.account.label, alertInbox };
+  return recordFailure(createWranglerRunner(site.account, false, site.site.repo_root), identity, now, new Date(), refusal);
+};
+
+const runBackupSite = (site: SiteContext, repoRoot: string): Promise<SiteResult> => {
+  const ctx = backupContext(site);
+  return backupSite({
+    ctx,
+    runner: createWranglerRunner(site.account, false, repoRoot),
+    readBuilds: () => listBuilds(site.account, ctx.workerTag),
+    readDeployments: () => listDeployments(site.account, ctx.workerName),
+    now: () => new Date(),
+    tmpRoot: tmpdir(),
+  });
 };
 
 const main = async (): Promise<void> => {
   const { values } = parseArgs({ options: { workspace: { type: "string" } }, strict: true });
   const workspace = values.workspace ?? halt("INVALID_CONFIG", "--workspace is required", PHASE);
   const repoRoot = process.cwd();
-  const site = siteContext({ repo_root: repoRoot, workspace });
-  const ctx = backupContext(site);
-  const client = createCfRestClient(site.account, false);
-  const result = await backupSite({
-    ctx,
-    runner: createWranglerRunner(site.account, false, repoRoot),
-    readBuilds: () => listBuilds(site.account, ctx.workerTag),
-    readDeployments: () => client.listDeployments(ctx.workerName),
-    now: () => new Date(),
-    tmpRoot: tmpdir(),
-  });
+  const site = resolveSite({ repo_root: repoRoot, workspace });
+  const refusal = runtimeRefusal(site);
+  const result = refusal === null ? await runBackupSite(site, repoRoot) : await refuseSite(site, refusal, new Date());
   console.log(JSON.stringify(result));
   process.exit(result.status === "ok" ? 0 : 1);
 };

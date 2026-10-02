@@ -8,7 +8,7 @@ export type Build = {
   stopped_on: string | null;
 };
 
-export type Deployment = { id: string; created_on: string };
+export type Deployment = { id: string; created_on: string; versions: Array<{ version_id: string; percentage: number }> };
 
 export type DeployedCommit = { commit: string; build_id: string };
 
@@ -22,6 +22,13 @@ const newest = <T>(items: T[], startedAt: (item: T) => number): T | undefined =>
 
 export const newestDeployment = (deployments: Deployment[]): Deployment =>
   newest(deployments, (deployment) => millis(deployment.created_on)) ?? unverified("worker has no deployments");
+
+export const servingVersionId = (deployment: Deployment): string => {
+  const serving = deployment.versions.filter(({ percentage }) => percentage === 100);
+  return serving.length === 1
+    ? serving[0].version_id
+    : unverified(`newest deployment ${deployment.id} does not serve exactly one version at 100%`, { deployment_id: deployment.id, version_count: String(deployment.versions.length) });
+};
 
 export const resolveDeployedCommit = (builds: Build[], deployments: Deployment[]): DeployedCommit => {
   const build =
