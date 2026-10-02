@@ -1400,6 +1400,11 @@ const cmdRun = async (args: CliArgs, deps: UpgradeDeps): Promise<void> => {
     if (bumpResult === "none") {
       record.results = await noopVerification(ctx, credentials, scheduled.collections);
       await saveRecord(ctx, recordPath, record);
+      const verification = record.results as JsonObject;
+      const checks: JsonObject[] = [verification["migrate_check"] as JsonObject, ...Object.values(verification["smoke"] as Record<string, JsonObject>)];
+      if (checks.some((check) => check["ok"] !== true)) {
+        throw new CodedError("UPGRADE_VERIFICATION_FAILED", "no-op verification failed; freeze stays open for unfreeze, see results in " + recordPath);
+      }
       const { preHead } = bumpInfo(record);
       await goSequence(ctx, recordPath, record, preHead ?? "");
       await finalizeRun(ctx, recordPath, record);

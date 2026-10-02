@@ -18,7 +18,7 @@ import type { UpgradeDeps } from "../scripts/run-upgrade";
 import { closeGate, pathFreezePlan } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessAppInput, CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
-import type { ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import type { HttpLivenessCheck, ProjectDeployConfig, SitemapVerification } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 
 const HERE = import.meta.dir;
 const FIXTURES = path.join(HERE, "fixtures", "upgrade");
@@ -420,6 +420,8 @@ const newRunHarness = async (opts: RunHarnessOptions = {}): Promise<RunHarness> 
       calls.order.push("runMigrate");
       return { exit_code: 0, pending: 0, unknownApplied: 0 };
     },
+    checkLiveness: async (): Promise<HttpLivenessCheck> => ({ skipped: false, attempts: 1, status_code: 200, url: `https://${fixture.host}/`, title: "fixture", duration_seconds: 0 }),
+    verifyDeployedSitemap: async (): Promise<SitemapVerification> => ({ skipped: false, shape: "flat", resolved_url: `https://${fixture.host}/sitemap.xml`, expected_host: fixture.host, chunk_count: 0, leaf_entry_count: 1, status: "ok" }),
     bunInstall: async () => {
       calls.order.push("bunInstall");
     },
@@ -561,11 +563,9 @@ for (const failure of ["migration", "sitemap"] as const) {
     argv[argv.indexOf("--target-version") + 1] = "1.0.1";
     let canaryWrites: number = 0;
     harness.deps.writeCanaryRecord = async (): Promise<void> => { canaryWrites += 1; };
-    harness.deps.checkLiveness = async (): Promise<Awaited<ReturnType<NonNullable<UpgradeDeps["checkLiveness"]>>>> => ({} as Awaited<ReturnType<NonNullable<UpgradeDeps["checkLiveness"]>>>);
-    harness.deps.verifyDeployedSitemap = async (): Promise<Awaited<ReturnType<NonNullable<UpgradeDeps["verifyDeployedSitemap"]>>>> => {
-      if (failure === "sitemap") throw new Error("SITEMAP_HOST_MISMATCH");
-      return {} as Awaited<ReturnType<NonNullable<UpgradeDeps["verifyDeployedSitemap"]>>>;
-    };
+    if (failure === "sitemap") {
+      harness.deps.verifyDeployedSitemap = async (): Promise<never> => { throw new Error("SITEMAP_HOST_MISMATCH"); };
+    }
     if (failure === "migration") harness.deps.runMigrate = async () => ({ exit_code: 1 });
     const error: { code: string; message: string } = await captureCode(() => cliMain(argv, harness.deps));
     expect(error.code).toBe("UPGRADE_VERIFICATION_FAILED");
