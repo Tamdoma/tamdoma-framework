@@ -381,3 +381,30 @@ error: setViewportSize: Target page, context or browser has been closed
 Exact commands, exit codes and log paths are in merge-B-repaired-evidence.json. No push, merged transition or broadcast was attempted. N1 remains deferred and its lesson was not duplicated. This pass requests check.fix for the required gate failure.
 
 The first repair transition was rejected because verification generated one tracked row in context-loading-coverage.md for admin-emdash-fleet. That scoped generated report update was committed as 1b95a0cfcedefc3451451e39be09a67e3ebe6190. No other file changed. The test run above is at 2c5c2e691; the repair handoff and the head from which B must compare the later repair are now 1b95a0cfcedefc3451451e39be09a67e3ebe6190. The capture code and failure are unchanged.
+
+
+## Final merge retry: 2026-10-02
+
+Prior reviewed head: `1b95a0cfcedefc3451451e39be09a67e3ebe6190`.
+Old base: `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`.
+Fetched rebase target: `origin/main` at `87fd5dbf137b1bd72b8de237816e30b21c0d1c52`.
+Resolved head: `4acc4a0b5ec414f3635decdf07f3cccf0fb3e44d`.
+Refreshed AKROGON_BASE: `2cb00d537847d1851753275c7770db466301e51f`.
+
+Fetch and rebase succeeded without conflicts. `git range-diff ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af..1b95a0cfcedefc3451451e39be09a67e3ebe6190 origin/main..HEAD` confirms all 25 leaf patches unchanged. Main now includes the upstream capture fix `2cb00d537`, which stops hangs on cut-off responses.
+
+Every configured check passed: parity, contracts, test, test_changed, selftest. Selftest: 2059 pass, 0 fail. The initial check runner used the rebase target as AKROGON_BASE; test_changed was rerun successfully with the exact refreshed config value above. The complete configured merge gate `bun run framework:verify` exited 0, including the deployment browser suite and renderer end-to-end test. F9 is resolved by the upstream fix and the complete green gate. Existing Lighthouse and contract warnings did not fail their fixture checks. No advisory commands are configured.
+
+Exact commands, results and log paths: `merge-B-final-evidence.json`. The worktree is clean. No leaf code changes were needed. N1 remains deferred, and its previously recorded lesson was not duplicated. Completion-owner briefs were gathered before the lifecycle transition. Push and phase results follow below.
+
+
+### Fast-forward refusal and second integration
+
+The first push was refused as non-fast-forward. A subsequent fetch and rebase onto `87fd5dbf137b1bd72b8de237816e30b21c0d1c52` succeeded without conflicts. The first check run actually integrated `2cb00d537847d1851753275c7770db466301e51f`; the remote-tracking ref advanced to `87fd5dbf1` before its head/target metadata was captured. This corrects the rebase-target label in the preceding section. The earlier successful gate results remain accurate for head `4acc4a0b5ec414f3635decdf07f3cccf0fb3e44d`.
+
+New integrated head: `f8668fbccf057d8eedbd9147899ced04150b92ab`.
+Refreshed AKROGON_BASE and target: `87fd5dbf137b1bd72b8de237816e30b21c0d1c52`.
+The intervening upstream commit changes issue artifacts and learnings only. All configured checks and the full framework gate are being repeated on the new integrated head. Evidence: `merge-B-push-retry-evidence.json`.
+
+
+All six configured checks/gates in the second integration run exited 0, including `framework:verify`. Exact evidence: `merge-B-push-retry-evidence.json`. No code or generated report changes occurred during verification. Fast-forward push succeeded: `origin/main` advanced from `87fd5dbf1` to `f8668fbccf057d8eedbd9147899ced04150b92ab`. No force push was used. The earlier non-fast-forward refusal was handled by fetch, rebase and complete repeated verification.

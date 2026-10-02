@@ -1,0 +1,32 @@
+slug: capture-asset-bytes
+phase: implement
+created: 2026-10-02
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  A: 2026-10-02T18:31:24.436Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8Z
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/capture-asset-bytes
+pane: 
+  A: wA:pH2
+  B: wA:pH3
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-capture-asset-bytes--/2026-10-02T18-23-56-113Z_01a0fddb-ced1-759e-954e-928a47111544.jsonl
+prompted_at: 
+  A: 2026-10-02T18:31:24.436Z
+delivery_error: 
+  {}

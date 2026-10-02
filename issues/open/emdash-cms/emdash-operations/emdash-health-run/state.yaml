@@ -1,7 +1,34 @@
 slug: emdash-health-run
-phase: plan.synthesis
-created: '2026-09-30'
+phase: implement
+created: 2026-09-30
 repo: framework
-debate: 'no'
-blocked-by: [emdash-deploy-profile, emdash-launch, emdash-fleet-backup]
-sources: []
+debate: "no"
+blocked-by: 
+  - emdash-deploy-profile
+  - emdash-launch
+  - emdash-fleet-backup
+sources: 
+  []
+busy_since: 
+  A: 2026-10-02T16:47:08.408Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8X
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-health-run
+pane: 
+  A: wA:pGY
+  B: wA:pGZ
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-health-run--/2026-10-02T16-43-55-862Z_01a0fd80-4056-73e0-95ac-29fa37cdcaf2.jsonl
+prompted_at: 
+  A: 2026-10-02T16:47:08.408Z
+delivery_error: 
+  {}

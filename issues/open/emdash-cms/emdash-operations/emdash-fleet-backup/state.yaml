@@ -1,5 +1,5 @@
 slug: emdash-fleet-backup
-phase: merge
+phase: merged
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-10-02T16:07:05.349Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -28,6 +28,6 @@ pane:
 prompted: 
   {}
 prompted_at: 
-  B: 2026-10-02T16:07:05.349Z
+  {}
 delivery_error: 
   {}

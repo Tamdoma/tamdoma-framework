@@ -1,0 +1,43 @@
+{
+  "base": "87fd5dbf137b1bd72b8de237816e30b21c0d1c52",
+  "head": "f8668fbccf057d8eedbd9147899ced04150b92ab",
+  "AKROGON_BASE": "87fd5dbf137b1bd72b8de237816e30b21c0d1c52",
+  "checks": [
+    {
+      "name": "parity",
+      "command": "bun run hooks:parity",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-retry-mybgrfo7/parity.log"
+    },
+    {
+      "name": "contracts",
+      "command": "bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-retry-mybgrfo7/contracts.log"
+    },
+    {
+      "name": "test",
+      "command": "bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-retry-mybgrfo7/test.log"
+    },
+    {
+      "name": "test_changed",
+      "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-retry-mybgrfo7/test_changed.log"
+    },
+    {
+      "name": "selftest",
+      "command": "bun run hooks:selftest",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-retry-mybgrfo7/selftest.log"
+    },
+    {
+      "name": "verify",
+      "command": "bun run framework:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-retry-mybgrfo7/verify.log"
+    }
+  ]
+}

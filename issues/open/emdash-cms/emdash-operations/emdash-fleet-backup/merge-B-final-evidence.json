@@ -1,0 +1,49 @@
+{
+  "base": "87fd5dbf137b1bd72b8de237816e30b21c0d1c52",
+  "head": "4acc4a0b5ec414f3635decdf07f3cccf0fb3e44d",
+  "checks": [
+    {
+      "name": "parity",
+      "command": "bun run hooks:parity",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/parity.log"
+    },
+    {
+      "name": "contracts",
+      "command": "bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/contracts.log"
+    },
+    {
+      "name": "test",
+      "command": "bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/test.log"
+    },
+    {
+      "name": "test_changed",
+      "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/test_changed.log"
+    },
+    {
+      "name": "selftest",
+      "command": "bun run hooks:selftest",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/selftest.log"
+    },
+    {
+      "name": "verify",
+      "command": "bun run framework:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/verify.log"
+    },
+    {
+      "name": "test_changed_refreshed",
+      "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-final-rwgvl27r/test_changed-refreshed.log"
+    }
+  ],
+  "AKROGON_BASE": "2cb00d537847d1851753275c7770db466301e51f"
+}

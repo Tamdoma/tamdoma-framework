@@ -1,7 +1,7 @@
 # Intake: capture-hang
 
 ## Scope
-A full deploy-core run completes its gate-wiring captures within budget or fails fast with the stalled stage named, releasing browsers and servers, while keeping the loaded-asset guarantee. One standalone issue, completion owner for #113.
+A full deploy-core run completes its gate-wiring captures, or a capture rejects on an observed failure with its stage named, releasing browsers and servers, while keeping the loaded-asset guarantee. No time budget decides pass or fail. One standalone issue, completion owner for #113.
 
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#113
