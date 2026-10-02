@@ -28,7 +28,7 @@ bun .claude/skills/admin-emdash-fleet/scripts/run-health.ts --fleet <abs path>
 Checks `health-site.ts` runs for one site, each yielding a `CheckResult {id, status, observed, raw_status}`:
 
 1. `homepage`: `checkLiveness` on `worker.emdash.site_url` with the configured `liveness_routes`, 120 s timeout and 1 attempt. A `DeployHalt` carrying an HTTP status is `fail` with `raw_status` the code; a transport failure is `unknown`.
-2. `sitemap`: `verifyDeployedSitemap` against `canonical_host`. Same fail/unknown rule.
+2. `sitemap`: `verifyDeployedSitemap` against the hostname of `worker.emdash.site_url` (`workers.dev` before go-live, the real domain after). Same fail/unknown rule.
 3. `admin-login`: anonymous `GET <site_url>/_emdash/admin` with `redirect: manual`. Passes only on a redirect (301/302/303/307/308) whose `Location` pathname is `/_emdash/admin/login` (emdash appends `?redirect=`). Anything else is `fail` with `raw_status` the HTTP status.
 4. `latest-build`: newest `listBuilds` entry by its `stopped_on`/`running_on` window must have `build_outcome === "success"`.
 5. `scheduled-task`: `GET /_emdash/api/dashboard` with `Authorization: Bearer $EMDASH_TOKEN`. Passes only on `schedulerHealth.status === "healthy"`; `stale` and `unknown` fail. A non-200 response or a `success: false` envelope is `unknown` — that is a transport/observation failure, not a site failure.
