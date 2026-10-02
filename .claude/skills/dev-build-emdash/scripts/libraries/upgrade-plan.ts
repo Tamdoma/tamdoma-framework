@@ -78,7 +78,7 @@ export const freezePlan = (config: ProjectDeployConfig): FreezePlan => ({
 
 export type ScheduledItem = {
   status: string;
-  scheduledAt?: string | null;
+  scheduledAt: string | null;
 } & Record<string, unknown>;
 
 /**
@@ -128,21 +128,28 @@ const isRangeSpecifier = (target: string): boolean => {
  */
 export const assertExactPair = (pkg: UpgradePackageJson, target: string): void => {
   const trimmed = target.trim();
-  if (EXACT_VERSION.test(trimmed)) {
-    for (const name of EMDASH_PACKAGES) {
-      const pin = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];
-      if (typeof pin !== "string") {
-        halt("UPGRADE_BUMP_VERSION_MISMATCH", `package.json has no ${name} dependency to bump`, PHASE, { package: name });
-      }
+  if (!EXACT_VERSION.test(trimmed)) {
+    if (isRangeSpecifier(trimmed)) {
+      halt("UPGRADE_BUMP_VERSION_RANGE", `upgrade target must be one exact semver, got range specifier ${JSON.stringify(target)}`, PHASE, {
+        target,
+      });
     }
-    return;
+    halt("UPGRADE_BUMP_VERSION_MISMATCH", `upgrade target must be one exact semver, got ${JSON.stringify(target)}`, PHASE, { target });
   }
-  if (isRangeSpecifier(trimmed)) {
-    halt("UPGRADE_BUMP_VERSION_RANGE", `upgrade target must be one exact semver, got range specifier ${JSON.stringify(target)}`, PHASE, {
-      target,
+  const pins: string[] = [];
+  for (const name of EMDASH_PACKAGES) {
+    const pin = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];
+    if (typeof pin !== "string" || !EXACT_VERSION.test(pin)) {
+      halt("UPGRADE_BUMP_VERSION_MISMATCH", `package.json has no exact ${name} pin to bump`, PHASE, { package: name });
+    }
+    pins.push(pin);
+  }
+  if (pins[0] !== pins[1]) {
+    halt("UPGRADE_BUMP_VERSION_MISMATCH", "emdash and @emdash-cms/cloudflare pins already differ; refuse to bump", PHASE, {
+      emdash: pins[0] as string,
+      cloudflare: pins[1] as string,
     });
   }
-  halt("UPGRADE_BUMP_VERSION_MISMATCH", `upgrade target must be one exact semver, got ${JSON.stringify(target)}`, PHASE, { target });
 };
 
 export type UpgradeAwaitingStep = "bump" | "push";
@@ -216,7 +223,7 @@ export const applyDecision = (
 
 /** A non-canary run needs a canary record showing success for the target. */
 export const assertCanaryRecord = (record: unknown): asserts record is UpgradeRecord => {
-  if (!isRecord(record) || record["status"] !== "ok") {
+  if (!isRecord(record) || (record["status"] !== "ok" && record["status"] !== "success")) {
     halt("UPGRADE_CANARY_MISSING", "no successful canary upgrade record in the backup bucket", PHASE);
   }
 };
