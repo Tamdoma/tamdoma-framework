@@ -131,7 +131,7 @@ const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
 
 export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<DrillEvidence> => {
   const ts = compactTimestamp(deps.now());
-  const name = `drill-${input.worker}-${ts}`;
+  const name = `drill-${input.worker}-${ts}`.toLowerCase();
   const kvTitle = `${name}-session`;
   const siteUrl = `https://${name}.${input.workersDevSubdomain}.workers.dev`;
   const tmp = mkdtempSync(path.join(tmpdir(), "restore-drill-"));

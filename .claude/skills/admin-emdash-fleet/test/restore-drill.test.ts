@@ -18,7 +18,8 @@ const RUN_ID = "20261002T030000Z";
 const OLDER_RUN_ID = "20261001T030000Z";
 const NOW = new Date("2026-10-02T04:00:00Z");
 const TS = "20261002T040000Z";
-const DRILL = `drill-${WORKER}-${TS}`;
+const DRILL = `drill-${WORKER}-${TS}`.toLowerCase();
+const R2_BUCKET_NAME = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const SUBDOMAIN = "fleet-test";
 const COMMIT = "a".repeat(40);
 const MEDIA_KEY = "01ABC.png";
@@ -135,7 +136,10 @@ const respond = (args: string[]): string => {
     return "Delete complete";
   }
   if (group === "r2" && sub === "bucket") {
-    if (third === "create") world.buckets.push(args[3]);
+    if (third === "create") {
+      if (!R2_BUCKET_NAME.test(args[3])) throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", `The bucket name "${args[3]}" is invalid`, "test");
+      world.buckets.push(args[3]);
+    }
     else world.buckets = world.buckets.filter((name) => name !== args[3]);
     return "";
   }
