@@ -5717,7 +5717,7 @@ const joinRegistryPathFor = (fixture: Fixture): string =>
 const joinIntakePathFor = (fixture: Fixture, slug: string): string =>
   path.join(joinSpecRootDir(fixture), "shared", "business", "integrations", "offers", slug, "form-access-key.txt");
 
-const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number; liveness_routes?: string[] }): ProjectDeployConfig => ({
+const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number; liveness_routes?: string[]; runtime?: "emdash" }): ProjectDeployConfig => ({
   _schema_version: "4.0.0",
   account_label: "primary",
   repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
@@ -5736,6 +5736,18 @@ const joinProjectConfig = (overrides?: { live_commit_sha?: string; build_poll_bu
     canonical_host: "www.example.test",
     workers_dev_post_go_live: "disable_after_config_sync",
     ...(overrides?.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: overrides.build_poll_budget_seconds }),
+    ...(overrides?.runtime === "emdash" ? {
+      runtime: "emdash" as const,
+      emdash: {
+        d1_database_name: "fixture-db",
+        media_bucket_name: "fixture-media",
+        session_kv_title: "fixture-kv",
+        placement: { mode: "smart" as const },
+        site_url: "https://www.example.test",
+        bun_version: "1.0.0",
+        alert_inbox: "alerts@example.test",
+      },
+    } : {}),
   },
   builds: {},
   ...(overrides?.live_commit_sha === undefined ? {} : { live_commit_sha: overrides.live_commit_sha, live_commit_at: "2026-10-01T09:00:00.000Z" }),
@@ -5821,7 +5833,7 @@ const writeJoinOffers = async (fixture: Fixture): Promise<void> => {
 
 const writeJoinFixture = async (
   fixture: Fixture,
-  overrides?: { live_commit_sha?: string; build_poll_budget_seconds?: number },
+  overrides?: Parameters<typeof joinProjectConfig>[0],
 ): Promise<void> => {
   await writeFixtureRegistry(fixture.registryPath);
   await writeFixtureRegistry(joinRegistryPathFor(fixture));
@@ -5891,6 +5903,7 @@ type JoinFetchOptions = {
   deployments?: Array<{ id: string; created_on: string }>;
   workerDomains?: Array<{ hostname: string; service: string }>;
   routeStatuses?: Record<string, number>;
+  routeErrors?: Record<string, string>;
 };
 
 // Real CfRestClient/GithubRestClient over a stubbed fetch: tests parsing and
@@ -5912,6 +5925,7 @@ const installJoinFetch = (options: JoinFetchOptions = {}): CloudflareRequest[] =
     { hostname: "example.test", service: "fixture-site" },
   ];
   const routeStatuses = options.routeStatuses ?? {};
+  const routeErrors = options.routeErrors ?? {};
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
     const url = String(input);
     const request = { method: init?.method ?? "GET", url, body: init?.body === undefined ? null : String(init.body) };
@@ -5947,6 +5961,7 @@ const installJoinFetch = (options: JoinFetchOptions = {}): CloudflareRequest[] =
     }
     if (url.startsWith("https://")) {
       const pathname = new URL(url).pathname;
+      if (routeErrors[pathname] !== undefined) throw new Error(routeErrors[pathname]);
       return new Response("<html><title>ok</title></html>", {
         status: routeStatuses[pathname] ?? 200,
         headers: { "content-type": "text/html" },
@@ -6648,6 +6663,251 @@ test("join phases halt on prep evidence without an emission record before any em
   const after = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(after.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
   expect(after.live_commit_sha).toBe("a".repeat(40));
+});
+
+describe("join draft stage", () => {
+  const JOINING_ROUTES = ["/offer-b", "/offer-b/v/a", "/offer-b/disclaimer", "/offer-b/thank-you"];
+
+  const readBringUpHandoffMutable = async (handoffPath: string): Promise<Parameters<typeof runJoinBringUp>[1]> => {
+    const handoff = await readHandoff(handoffPath) as { inputs: Record<string, unknown>; outputs: object };
+    handoff.inputs.join_stage = "draft";
+    return handoff as Parameters<typeof runJoinBringUp>[1];
+  };
+
+  // Bring-up half of runJoinPhases with join_stage injected into the parsed
+  // handoff; null leaves the handoff untouched for the no-stage regression pin.
+  const runJoinDraftBringUp = async (
+    fixture: Fixture,
+    options: JoinFetchOptions,
+    joinStage: "draft" | null = "draft",
+  ): Promise<JoinBringUpEvidence> => {
+    const candidateSha = "b".repeat(40);
+    await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+      candidate_sha: candidateSha,
+      prep_at: "2026-10-01T09:00:00.000Z",
+      emitted_optional_routes: [],
+    });
+    installJoinFetch(options);
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+    const { bringUpJoin } = await joinPhaseContexts(fixture, candidateSha, [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+    const handoff = joinStage === null
+      ? await readHandoff(fixture.bringUpHandoffPath)
+      : await readBringUpHandoffMutable(fixture.bringUpHandoffPath);
+    return await runJoinBringUp("join-draft-bring-up", handoff, "offer-b", bringUpJoin);
+  };
+
+  const readBringUpEvidence = async (fixture: Fixture): Promise<{ join_stage?: string; route_statuses: Array<{ url: string; status: number; detail?: string }> }> =>
+    JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8")) as { join_stage?: string; route_statuses: Array<{ url: string; status: number; detail?: string }> };
+
+  test("join draft bring_up passes with joining routes at 404 and records join_stage", async () => {
+    const fixture = await createFixture("join-draft-stage-pass");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    await reserveJoinOffers(fixture);
+
+    await runJoinDraftBringUp(fixture, {
+      routeStatuses: {
+        "/offer-b": 404,
+        "/offer-b/v/a": 404,
+        "/offer-b/disclaimer": 404,
+        "/offer-b/thank-you": 404,
+      },
+    });
+
+    const evidence = await readBringUpEvidence(fixture);
+    expect(evidence.join_stage).toBe("draft");
+    expect(evidence.route_statuses.length).toBe(11);
+    for (const status of evidence.route_statuses) {
+      expect(status.status).toBe(JOINING_ROUTES.includes(new URL(status.url).pathname) ? 404 : 200);
+    }
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("join draft bring_up fails a joining route answering 200", async () => {
+    const fixture = await createFixture("join-draft-route-200");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    await reserveJoinOffers(fixture);
+
+    let thrown: unknown;
+    try {
+      await runJoinDraftBringUp(fixture, {
+        routeStatuses: {
+          "/offer-b/v/a": 404,
+          "/offer-b/disclaimer": 404,
+          "/offer-b/thank-you": 404,
+        },
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(DeployHalt);
+    const haltError = thrown as DeployHalt;
+    expect(haltError.code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+    const failedRoutes = haltError.context.failed_routes;
+    expect(typeof failedRoutes).toBe("string");
+    expect(String(failedRoutes)).toContain("https://www.example.test/offer-b -> 200");
+  });
+
+  test("join draft bring_up still fails a running route answering 404", async () => {
+    const fixture = await createFixture("join-draft-running-404");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    await reserveJoinOffers(fixture);
+
+    let thrown: unknown;
+    try {
+      await runJoinDraftBringUp(fixture, {
+        routeStatuses: {
+          "/offer-b": 404,
+          "/offer-b/v/a": 404,
+          "/offer-b/disclaimer": 404,
+          "/offer-b/thank-you": 404,
+          "/offer-a": 404,
+        },
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(DeployHalt);
+    const haltError = thrown as DeployHalt;
+    expect(haltError.code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+    expect(String(haltError.context.failed_routes)).toContain("https://www.example.test/offer-a -> 404");
+  });
+
+  test("join draft bring_up handoff without offer_slug halts INVALID_HANDOFF before any fetch", async () => {
+    const fixture = await createFixture("join-draft-no-offer-slug");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    const rawHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+    delete rawHandoff.inputs.offer_slug;
+    rawHandoff.inputs.join_stage = "draft";
+    await writeJson(fixture.bringUpHandoffPath, rawHandoff);
+
+    const requests = installJoinFetch();
+    await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(requests).toEqual([]);
+    expect(validateWithSchema(deployHandoffSchema, rawHandoff)).toBe(true);
+  });
+
+  test("join draft bring_up halts INVALID_HANDOFF on a non-emdash project before any fetch", async () => {
+    const fixture = await createFixture("join-draft-static-runtime");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+    await reserveJoinOffers(fixture);
+    const candidateSha = "b".repeat(40);
+    await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+      candidate_sha: candidateSha,
+      prep_at: "2026-10-01T09:00:00.000Z",
+      emitted_optional_routes: [],
+    });
+    const requests = installJoinFetch();
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+    const { bringUpJoin } = await joinPhaseContexts(fixture, candidateSha, [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+    let deploymentPolls = 0;
+    const baseCfClient = bringUpJoin.cfClient;
+    const countingCfClient: CfRestClient = {
+      ...baseCfClient,
+      listDeployments: async (workerName: string) => {
+        deploymentPolls += 1;
+        return await baseCfClient.listDeployments(workerName);
+      },
+    };
+    const handoff = await readBringUpHandoffMutable(fixture.bringUpHandoffPath);
+
+    await expect(runJoinBringUp("join-draft-static-bring-up", handoff, "offer-b", { ...bringUpJoin, cfClient: countingCfClient }))
+      .rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(deploymentPolls).toBe(0);
+    expect(requests).toEqual([]);
+  });
+
+  test("join_stage live fails schema and join bring_up halts INVALID_HANDOFF before any fetch", async () => {
+    const fixture = await createFixture("join-draft-live-stage");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    await reserveJoinOffers(fixture);
+    const candidateSha = "b".repeat(40);
+    await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+      candidate_sha: candidateSha,
+      prep_at: "2026-10-01T09:00:00.000Z",
+      emitted_optional_routes: [],
+    });
+    const requests = installJoinFetch();
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+    const { bringUpJoin } = await joinPhaseContexts(fixture, candidateSha, [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }]);
+    let deploymentPolls = 0;
+    const baseCfClient = bringUpJoin.cfClient;
+    const countingCfClient: CfRestClient = {
+      ...baseCfClient,
+      listDeployments: async (workerName: string) => {
+        deploymentPolls += 1;
+        return await baseCfClient.listDeployments(workerName);
+      },
+    };
+    const handoff = await readHandoff(fixture.bringUpHandoffPath) as { inputs: Record<string, unknown>; outputs: object };
+    handoff.inputs.join_stage = "live";
+    expect(validateWithSchema(deployHandoffSchema, handoff)).toBe(false);
+
+    await expect(runJoinBringUp("join-draft-live-bring-up", handoff as Parameters<typeof runJoinBringUp>[1], "offer-b", { ...bringUpJoin, cfClient: countingCfClient }))
+      .rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(deploymentPolls).toBe(0);
+    expect(requests).toEqual([]);
+  });
+
+  test("join bring_up without join_stage keeps 200-only checks and records no join_stage", async () => {
+    const fixture = await createFixture("join-draft-no-stage-regression");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    await reserveJoinOffers(fixture);
+
+    let thrown: unknown;
+    try {
+      await runJoinDraftBringUp(fixture, {
+        routeStatuses: {
+          "/offer-b": 404,
+          "/offer-b/v/a": 404,
+          "/offer-b/disclaimer": 404,
+          "/offer-b/thank-you": 404,
+        },
+      }, null);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(DeployHalt);
+    expect((thrown as DeployHalt).code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+    const evidence = await readBringUpEvidence(fixture);
+    expect("join_stage" in evidence).toBe(false);
+  });
+
+  test("join draft bring_up records socket hangup detail on an unreachable running route", async () => {
+    const fixture = await createFixture("join-draft-route-error");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40), runtime: "emdash" });
+    await reserveJoinOffers(fixture);
+    const warnings: string[] = [];
+    const originalWarn = console.warn;
+    console.warn = ((...args: unknown[]): void => {
+      warnings.push(args.map(String).join(" "));
+    }) as typeof console.warn;
+
+    let thrown: unknown;
+    try {
+      await runJoinDraftBringUp(fixture, { routeErrors: { "/offer-a": "socket hangup" } });
+    } catch (error) {
+      thrown = error;
+    } finally {
+      console.warn = originalWarn;
+    }
+    expect(thrown).toBeInstanceOf(DeployHalt);
+    const haltError = thrown as DeployHalt;
+    expect(haltError.code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+    const failedRoutes = String(haltError.context.failed_routes);
+    expect(failedRoutes).toContain("https://www.example.test/offer-a");
+    expect(failedRoutes).toContain("socket hangup");
+
+    const evidence = await readBringUpEvidence(fixture);
+    const offerA = evidence.route_statuses.find((status) => status.url === "https://www.example.test/offer-a");
+    expect(offerA?.status).toBe(0);
+    expect(offerA?.detail).toContain("socket hangup");
+
+    const joined = warnings
+      .map((line) => { try { return JSON.parse(line) as { event?: string; url?: string; status?: number; detail?: string }; } catch { return null; } })
+      .find((entry) => entry?.event === "join_route_check_failed" && entry.url === "https://www.example.test/offer-a");
+    expect(joined?.status).toBe(0);
+    expect(joined?.detail).toContain("socket hangup");
+  });
 });
 
 test("create go-live with review-on records the review-off sha and the gate builds it", async () => {
