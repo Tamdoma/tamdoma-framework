@@ -117,7 +117,8 @@ const WATCH_INVOCATIONS = `query($accountTag: string!, $scriptName: string!, $si
     workersInvocationsAdaptive(filter: {scriptName: $scriptName, datetime_gt: $since}, limit: 100) {
       sum { requests }
     }
-  }}`;
+  }}
+}`;
 
 const invocationCount = (data: InvocationsData): number =>
   (data.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []).reduce(
