@@ -503,10 +503,14 @@ const formKeysFromHtml = (html: string): string[] => {
   return keys.sort();
 };
 
-const CONTEXT_DISPOSED = "Request context disposed";
+const CONTEXT_DISPOSAL_ERRORS = [
+  "Request context disposed",
+  "Response has been disposed",
+  "Target page, context or browser has been closed",
+];
 
 const isContextDisposed = (err: unknown): boolean =>
-  String(err instanceof Error ? err.message : err).includes(CONTEXT_DISPOSED);
+  CONTEXT_DISPOSAL_ERRORS.some((message) => String(err instanceof Error ? err.message : err).includes(message));
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -515,6 +519,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 // genuine failure, and the deferred any in-flight navigation races.
 type RouteInterception = {
   handlers: Set<Promise<void>>;
+  closing: boolean;
   failed: Promise<never>;
   fail: (err: unknown) => void;
   firstFailure: unknown;
@@ -530,6 +535,7 @@ const createRouteInterception = (): RouteInterception => {
   failed.catch(() => undefined);
   const interception: RouteInterception = {
     handlers: new Set(),
+    closing: false,
     failed,
     fail: (err: unknown) => {
       if (interception.firstFailure === undefined) interception.firstFailure = err;
@@ -573,11 +579,11 @@ const captureRoute = async (page: Page, url: string, route: string, interception
       );
       await r.fulfill({ response: fetched, body, headers });
     } catch (err) {
-      if (isContextDisposed(err)) return;
+      if (interception.closing && isContextDisposed(err)) return;
       interception.fail(new Error(`asset fetch failed for ${request.url()}: ${err instanceof Error ? err.message : err}`, { cause: err }));
       // Leave the page's request handled; the failure rejects the capture.
       await r.fulfill({ status: 500 }).catch((fallbackErr: unknown) => {
-        if (!isContextDisposed(fallbackErr)) interception.fail(fallbackErr);
+        if (!(interception.closing && isContextDisposed(fallbackErr))) interception.fail(fallbackErr);
       });
     }
   };
@@ -630,7 +636,7 @@ const captureRoute = async (page: Page, url: string, route: string, interception
     page.removeListener("requestfinished", onFinished);
     context.off("serviceworker", onServiceWorker);
     await context.unroute("**/*", invoke).catch((err: unknown) => {
-      if (!isContextDisposed(err)) interception.fail(err);
+      if (!(interception.closing && isContextDisposed(err))) interception.fail(err);
     });
   }
 
@@ -713,10 +719,11 @@ export const captureSite = async (source: CaptureSource): Promise<SiteCapture> =
           // context.close() is the terminator for in-flight route fetches;
           // their handlers then settle, and context-disposal cancellations
           // are ignored.
+          interception.closing = true;
           await context.close();
           while (interception.handlers.size > 0) {
             for (const result of await Promise.allSettled([...interception.handlers])) {
-              if (result.status === "rejected" && !isContextDisposed(result.reason)) interception.fail(result.reason);
+              if (result.status === "rejected" && !(interception.closing && isContextDisposed(result.reason))) interception.fail(result.reason);
             }
           }
         }
