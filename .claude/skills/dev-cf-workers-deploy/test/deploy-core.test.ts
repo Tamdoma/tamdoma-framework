@@ -6786,6 +6786,43 @@ describe("join draft stage", () => {
     expect(validateWithSchema(deployHandoffSchema, rawHandoff)).toBe(true);
   });
 
+  test("join draft public bring_up rejects a static hub before any fetch", async () => {
+    const fixture: Fixture = await createFixture("join-draft-public-static");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+    await writeJson(fixture.bringUpHandoffPath, await readBringUpHandoffMutable(fixture.bringUpHandoffPath));
+    const requests: CloudflareRequest[] = installJoinFetch({ routeStatuses: { "/": 404 } });
+
+    await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(requests).toEqual([]);
+  });
+
+  for (const runtime of ["emdash", undefined] as const) {
+    test(`join draft public bring_up rejects an unrecorded ${runtime ?? "static"} hub`, async () => {
+      const fixture: Fixture = await createFixture(`join-draft-public-unrecorded-${runtime ?? "static"}`);
+      await writeJoinFixture(fixture, { runtime });
+      const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      const { completed_at, ...goLive }: ProjectDeployConfig["go_live"] = config.go_live;
+      await writeYaml(fixture.projectConfigPath, { ...config, go_live: goLive });
+      const handoff: Parameters<typeof runJoinBringUp>[1] = await readBringUpHandoffMutable(fixture.bringUpHandoffPath);
+      await writeJson(fixture.bringUpHandoffPath, { ...handoff, inputs: { ...handoff.inputs, dry_run: true } });
+      const requests: CloudflareRequest[] = installJoinFetch();
+
+      await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+      expect(requests).toEqual([]);
+    });
+  }
+
+  test("join draft public bring_up rejects a missing project config before any fetch", async () => {
+    const fixture: Fixture = await createFixture("join-draft-public-missing-config");
+    await writeJoinFixture(fixture, { runtime: "emdash" });
+    await rm(fixture.projectConfigPath);
+    await writeJson(fixture.bringUpHandoffPath, await readBringUpHandoffMutable(fixture.bringUpHandoffPath));
+    const requests: CloudflareRequest[] = installJoinFetch();
+
+    await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(requests).toEqual([]);
+  });
+
   test("join draft bring_up halts INVALID_HANDOFF on a non-emdash project before any fetch", async () => {
     const fixture = await createFixture("join-draft-static-runtime");
     await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
