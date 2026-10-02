@@ -211,6 +211,7 @@
         "deploy_action": { "const": "bring_up" },
         "worker_name": { "type": "string" },
         "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+        "join_stage": { "const": "draft" },
         "deployment_id": { "type": "string" },
         "candidate_sha": { "type": "string" },
         "prep_at": { "type": "string" },
@@ -241,7 +242,8 @@
       "required": ["url", "status"],
       "properties": {
         "url": { "type": "string" },
-        "status": { "type": "integer" }
+        "status": { "type": "integer" },
+        "detail": { "type": "string" }
       },
       "additionalProperties": false
     },
