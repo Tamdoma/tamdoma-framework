@@ -5,11 +5,11 @@
  * `bun install --frozen-lockfile` and `bun run build` every build uses.
  * captureSite serves a dist dir (or takes a base URL) and loads each route in
  * headless Chromium at 390px and 1440px, recording the URL and sha256 of every
- * response loaded at network level — which covers srcset picks, fonts and
- * files fetched by scripts. HTML normalization replaces each loaded-URL
- * reference with `sha256:<digest>` and nothing else; substitution is scoped
- * to URL attributes (href, src, srcset, action, poster) and script/style
- * element text, so prose is never rewritten.
+ * response body fetched through a context route intercept, covering srcset
+ * picks, fonts and files fetched by scripts. HTML normalization replaces
+ * each loaded-URL reference with `sha256:<digest>` and nothing else;
+ * substitution is scoped to URL attributes (href, src, srcset, action,
+ * poster) and script/style element text, so prose is never rewritten.
  * compareSites passes only when every non-declared route and asset matches;
  * only reserved routes, files under reserved folders, declared sitemap_urls
  * and declared form_entries may differ. Sitemap locs compare as full URLs,
@@ -203,6 +203,10 @@ const sitemapsFromBaseUrl = async (baseUrl: string): Promise<Record<string, stri
 
 type Chromium = Awaited<ReturnType<(typeof import("@playwright/test"))["chromium"]["launch"]>>;
 type Page = Awaited<ReturnType<Chromium["newPage"]>>;
+type BrowserContext = ReturnType<Page["context"]>;
+type Route = Parameters<Parameters<BrowserContext["route"]>[1]>[0];
+type Request = Parameters<Parameters<BrowserContext["route"]>[1]>[1];
+type Worker = ReturnType<BrowserContext["serviceWorkers"]>[number];
 
 // Per-route form keys: the ?form=<key> value carried on a form's _redirect
 // hidden input (forms.yaml entry keys per R4b). Only input controls named
@@ -499,43 +503,136 @@ const formKeysFromHtml = (html: string): string[] => {
   return keys.sort();
 };
 
-const captureRoute = async (page: Page, url: string, route: string): Promise<RouteCapture> => {
+const CONTEXT_DISPOSED = "Request context disposed";
+
+const isContextDisposed = (err: unknown): boolean =>
+  String(err instanceof Error ? err.message : err).includes(CONTEXT_DISPOSED);
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+// Route interception shared by every route a captureSite call visits: the
+// handler promises captureSite drains after context.close(), the first
+// genuine failure, and the deferred any in-flight navigation races.
+type RouteInterception = {
+  handlers: Set<Promise<void>>;
+  failed: Promise<never>;
+  fail: (err: unknown) => void;
+  firstFailure: unknown;
+};
+
+const createRouteInterception = (): RouteInterception => {
+  let reject!: (err: unknown) => void;
+  const failed = new Promise<never>((_resolve, r) => {
+    reject = r;
+  });
+  // Marks the deferred observed so a failure with no active race is not an
+  // unhandled rejection; the settled value is read from firstFailure.
+  failed.catch(() => undefined);
+  const interception: RouteInterception = {
+    handlers: new Set(),
+    failed,
+    fail: (err: unknown) => {
+      if (interception.firstFailure === undefined) interception.firstFailure = err;
+      reject(interception.firstFailure);
+    },
+    firstFailure: undefined,
+  };
+  return interception;
+};
+
+const captureRoute = async (page: Page, url: string, route: string, interception: RouteInterception): Promise<RouteCapture> => {
+  const context = page.context();
   const responses: CapturedResponse[] = [];
   const seen = new Set<string>();
   const documentUrls = new Set<string>();
-  const pending: Promise<void>[] = [];
-  // Bodies are read only for finished requests: a response cut off by the next
-  // navigation may never finish, and its body() would never settle.
-  const onFinished = (req: { url: () => string; resourceType: () => string; response: () => Promise<{ body: () => Promise<Buffer> } | null> }): void => {
-    if (req.resourceType() === "document") documentUrls.add(req.url());
-    pending.push(
-      req
-        .response()
-        .then((res) => (res === null ? null : res.body()))
-        .then((body) => {
-          if (body === null) return;
-          const key = `${req.url()}\n${sha256Hex(body)}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            responses.push({ url: req.url(), sha256: sha256Hex(body) });
-          }
-        })
-        .catch(() => undefined),
-    );
+  const digests = new Map<Request, string>();
+
+  // Every context request is re-fetched through route.fetch (the context's
+  // request context sends the browser's own headers) so the digest covers
+  // decoded response bytes the browser itself may not retain, then the same
+  // bytes are fulfilled back to the page. Redirect statuses are replayed
+  // as-is so the browser follows them; every other status contributes a
+  // digest keyed by its Request object.
+  const handle = async (r: Route): Promise<void> => {
+    const request = r.request();
+    try {
+      const fetched = await r.fetch({ maxRedirects: 0, timeout: 0 });
+      if (REDIRECT_STATUSES.has(fetched.status())) {
+        await r.fulfill({ response: fetched });
+        return;
+      }
+      const body = await fetched.body();
+      digests.set(request, sha256Hex(body));
+      // route.fetch already decoded the body, so the wire framing headers
+      // must not be replayed over decoded bytes.
+      const headers = Object.fromEntries(
+        Object.entries(fetched.headers()).filter(([name]) => {
+          const lower = name.toLowerCase();
+          return lower !== "content-encoding" && lower !== "content-length";
+        }),
+      );
+      await r.fulfill({ response: fetched, body, headers });
+    } catch (err) {
+      if (isContextDisposed(err)) return;
+      interception.fail(new Error(`asset fetch failed for ${request.url()}: ${err instanceof Error ? err.message : err}`, { cause: err }));
+      // Leave the page's request handled; the failure rejects the capture.
+      await r.fulfill({ status: 500 }).catch((fallbackErr: unknown) => {
+        if (!isContextDisposed(fallbackErr)) interception.fail(fallbackErr);
+      });
+    }
   };
+  const invoke = (r: Route): Promise<void> => {
+    const tracked = handle(r);
+    interception.handlers.add(tracked);
+    tracked.then(
+      () => interception.handlers.delete(tracked),
+      () => interception.handlers.delete(tracked),
+    );
+    return tracked;
+  };
+  // A digest lands only when the request actually finished: a response cut
+  // off by the next navigation never emits requestfinished.
+  const onFinished = (req: Request): void => {
+    if (req.resourceType() === "document") documentUrls.add(req.url());
+    const sha256 = digests.get(req);
+    if (sha256 === undefined) return;
+    const key = `${req.url()}\n${sha256}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    responses.push({ url: req.url(), sha256 });
+  };
+  const onServiceWorker = (worker: Worker): void => {
+    interception.fail(new Error(`service worker registered during capture: ${worker.url()}`));
+  };
+
+  await context.route("**/*", invoke);
+  context.on("serviceworker", onServiceWorker);
   page.on("requestfinished", onFinished);
 
   let html = "";
   try {
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-      const nav = await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
-      if (width === WIDTHS[0] && nav) html = await nav.text();
-    }
+    const navigate = async (): Promise<void> => {
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        try {
+          const nav = await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+          if (width === WIDTHS[0] && nav) html = await nav.text();
+        } catch (err) {
+          // The page navigated away from this URL; that width is skipped.
+          // Any other goto rejection propagates.
+          if (err instanceof Error && err.message.includes("interrupted by another navigation")) continue;
+          throw err;
+        }
+      }
+    };
+    await Promise.race([navigate(), interception.failed]);
   } finally {
     page.removeListener("requestfinished", onFinished);
+    context.off("serviceworker", onServiceWorker);
+    await context.unroute("**/*", invoke).catch((err: unknown) => {
+      if (!isContextDisposed(err)) interception.fail(err);
+    });
   }
-  await Promise.all(pending);
 
   // Relative needles cover refs written relative to the route URL under both
   // base interpretations (route-as-file and route-as-directory), query
@@ -598,13 +695,30 @@ export const captureSite = async (source: CaptureSource): Promise<SiteCapture> =
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext();
-    const page = await context.newPage();
-    const captured: Record<string, RouteCapture> = {};
-    for (const route of routes) {
-      captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route);
+    const interception = createRouteInterception();
+    let loopError: unknown;
+    try {
+      const page = await context.newPage();
+      const captured: Record<string, RouteCapture> = {};
+      for (const route of routes) {
+        captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception);
+      }
+      return { routes: captured, sitemaps, closedRouteSet: distMode };
+    } catch (err) {
+      loopError = err;
+      throw err;
+    } finally {
+      // context.close() is the terminator for in-flight route fetches; their
+      // handlers then settle, and context-disposal cancellations are ignored.
+      await context.close();
+      while (interception.handlers.size > 0) {
+        for (const result of await Promise.allSettled([...interception.handlers])) {
+          if (result.status === "rejected" && !isContextDisposed(result.reason)) interception.fail(result.reason);
+        }
+      }
+      const firstFailure = loopError ?? interception.firstFailure;
+      if (firstFailure !== undefined) throw firstFailure;
     }
-    await context.close();
-    return { routes: captured, sitemaps, closedRouteSet: distMode };
   } finally {
     await browser.close();
     close();
