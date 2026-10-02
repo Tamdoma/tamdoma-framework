@@ -4,9 +4,9 @@
 On an EmDash hub, join bring-up for an offer whose entry is still a draft passes when the candidate deployment is live, running offers and liveness routes answer 200, and the joining offer's routes answer in the declared draft state. Every existing caller keeps its published-route 200 checks. A broken deploy still fails bring-up with CUSTOM_DOMAIN_HTTP_FAILED or a named halt.
 
 ## Forks taken
+- [draft readiness](forks/draft-readiness.md): declared `join_stage: "draft"`, joining routes exactly 404 anonymous, running routes 200, live probe pending
 
 ## Open forks
-- [draft readiness](forks/draft-readiness.md): how the caller declares the draft stage, and what bring-up must observe on the joining routes
 
 ## Fog
 None.

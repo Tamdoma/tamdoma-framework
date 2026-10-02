@@ -6,7 +6,7 @@ Leaf branch: `capture-asset-bytes` worktree `/home/ivan/Work/infra/tamdoma/frame
 
 ## Verdict
 
-Implementation landed and every check that ran is green, but the pass ends `failed` for a locked-design conflict, not for code quality: the leaf's live probe falsified design premise "the browser loads the redirect target as its own request" (asset-bytes 1b / design.md "Redirects"). See Operator blocker below.
+Implementation landed and every proof is green on head `fcdfea3f2` (full file 247/247), but the pass ends `failed` for a locked-design conflict, not for code quality: the leaf's live probe falsified design premise "the browser loads the redirect target as its own request" (asset-bytes 1b / design.md "Redirects"). See Operator blocker below.
 
 ## Changed files and reasons
 
@@ -16,6 +16,7 @@ All in `.claude/skills/dev-cf-workers-deploy/`:
 - `test/fixtures/unchanged-output/31-fetch-blob-changed/**` (5 files, same commit): same shape, only `data.json` bytes differ, `expect.json` pass:false. Done-criterion 1 (changed case).
 - `scripts/libraries/unchanged-output.ts` (commit `4b584ec3d`): `captureRoute`/`captureSite` rewritten to design 1b — context routes `**/*`, each request is `route.fetch({maxRedirects:0, timeout:0})`ed once, body read and hashed, fulfilled back with `content-encoding`/`content-length` stripped (decoded bytes over the wire labels). Digests keyed by `Request` object land only on `requestfinished`; redirect statuses (301/302/303/307/308) replayed with no digest; first genuine failure (`route.fetch`/`body()` rejection or `serviceworker` event) rejects via a raced deferred naming the URL; `goto` "interrupted by another navigation" tolerated per width; `captureSite` closes the context then drains every tracked handler, ignoring `Request context disposed` cancellations. Header comment updated to name the intercepted fetch as the byte source.
 - `test/deploy-core.test.ts` (commit `f49c0e076`): `http`/`crypto`/`zlib` imports, `serveHttp` helper, `expectNoUnhandledRejection` settle probe, six `capture <behavior>` tests covering done-criteria 2-7.
+- `scripts/libraries/unchanged-output.ts` (commit `fcdfea3f2`, in-pass repair): one browser context per route in `captureSite`, closing a route's context before the next route's capture starts. Fixes the cross-route bleed flake found by the full-file runs (deferred post-`networkidle` asset requests landing in the next route's capture window).
 
 ## Fail-first proof (criterion 1, recorded)
 
@@ -29,12 +30,18 @@ After the rewrite: both green — 31 now correctly computes `pass:false`.
 - `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "fetch-blob"`: 2 pass / 0 fail [4.57s] — criteria 1, after-fix.
 - `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "URL capture equals dist capture"`: 1 pass / 14 expects [6.47s] — criterion 8 spot.
 - `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "capture "` (lane, final head): 7 pass / 0 fail / 28 expects [11.22s] — criteria 2-7 plus URL-equality match. Observed errors: `asset fetch failed for <baseUrl>/app.js: fetch: aborted`; `service worker registered during capture: <baseUrl>/sw.js`.
-- `bun run hooks:parity`: 17 pass / 0 fail [924ms] — criterion 9.
+- `bun run hooks:parity`: 17 pass / 0 fail [1021ms] — criterion 9.
 - `bun run contracts:verify`: `contracts: ok` (pre-existing warnings in test-audit-backlink-portfolio, unrelated) — criterion 9.
 - `bun run hooks:selftest`: 2059 pass / 0 fail / 13136 expects [88.69s] — criterion 9.
-- Full `deploy-core.test.ts` run (criterion 8 whole-file): see Commands below; log at `$TMPDIR/full-deploy-core.log` = `/tmp/akrogon-1000/capture-asset-bytes-dbe6ca349e9a/full-deploy-core.log`.
+- Full `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` (criterion 8): four runs.
+  - Run 1 (head `f49c0e076`): 246/247, one flake `15-offer-privacy-route` pass:false. Log: `/tmp/akrogon-1000/capture-asset-bytes-dbe6ca349e9a/full-deploy-core.log` [235.00s].
+  - Run 2 (same head): 246/247, different flake `04-renamed-asset-same-bytes` pass:false. Log: `full-deploy-core-2.log` [226.31s].
+  - Flake diagnosis: reproduced in a 12-iteration capture loop — `/`'s deferred srcset image request is issued after `networkidle` and finishes inside the next route's capture window, recording `/hero-base.png` under `/about`. Repair `fcdfea3f2` gives each route its own browser context so `context.close()` cancels the straggler before the next route's capture starts. Same 12-iteration loop on base (`a3d08d1e3`) was 12/12 clean, and on the repaired head the mechanism is structurally impossible (cross-context requests cannot exist).
+  - Run 3 (head `fcdfea3f2`): 234/247 — all 13 failures were `browser doesn't exist` launch errors; the pinned `chromium_headless_shell-1243` had been removed from `~/.cache/ms-playwright` by a concurrent `playwright install` from another agent's worktree (observed live in process list). Log: `full-deploy-core-3.log` [199.14s]. Not a code failure.
+  - Run 4 (head `fcdfea3f2`, browser reinstalled via `playwright install --only-shell chromium`): **247 pass / 0 fail / 1168 expects [236.67s]** — criterion 8 green. Log: `full-deploy-core-4.log`.
+  - Base-worktree run per protocol (detached at `a3d08d1e3`, deps installed with `bun install --frozen-lockfile`): 239/239 pass [183.76s]. Log: `base-deploy-core.log`. Base worktree removed after.
 
-Wall times for minutes-sized commands are the bracketed durations above; the full-file run's wall time is recorded with its result.
+Wall times are the bracketed durations.
 
 ## Worker deviations folded in (each verified in passing tests)
 
@@ -63,4 +70,4 @@ Wall times for minutes-sized commands are the bracketed durations above; the ful
 ## Unverified criteria
 
 - Criterion 6 in its through-redirect form (see blocker). The landed test proves the letter — redirect URL records nothing, target asset digest recorded — via a direct target load.
-- Criterion 8 pending the full-file run result (recording alongside its output).
+- Criterion 8: green on final head (247/247, run 4 above). Two earlier flake failures were diagnosed and repaired (`fcdfea3f2`); one run was invalidated by an externally removed browser binary, not by the diff.

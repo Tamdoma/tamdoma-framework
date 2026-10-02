@@ -1,5 +1,5 @@
 slug: capture-asset-bytes
-phase: implement
+phase: failed
 created: 2026-10-02
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-02T18:31:24.436Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,14 @@ pane:
   A: wA:pH2
   B: wA:pH3
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-capture-asset-bytes--/2026-10-02T18-23-56-113Z_01a0fddb-ced1-759e-954e-928a47111544.jsonl
+  {}
 prompted_at: 
-  A: 2026-10-02T18:31:24.436Z
+  {}
 delivery_error: 
   {}
+failure: 
+  cause: blocked
+  phase: implement
+  slot: A
+  reason: "Locked decision conflict (asset-bytes 1b redirect clause): leaf probe + playwright-core 1.63.0 source (coreBundle.js:36251 auto-continues every redirectedFrom requestPaused) show redirect hops never reach route handlers, so criterion 6's 'target asset records the target's digest' cannot hold through a redirect; every remedy (refetch Location, fulfill final response) is foreclosed or contradicts locked text. Design says stop and report; 1c CDP is the named operator alternative. See implementation/report.md Operator blocker."
+  delivery: shown

@@ -1,7 +1,7 @@
 # Chart: emdash-prep-compare
 
 ## Destination
-On an EmDash hub, join prep either compares the running offers' rendered output between the live commit and the candidate before the candidate reaches production, or it does not claim a pass. `unchanged-output.json` never says `pass: true` with `routesCompared: 0`.
+On an EmDash hub, join prep either compares the running offers' rendered output between the live commit and the candidate before the candidate reaches production, or it refuses with a named error. `unchanged-output.json` never says `pass: true` with `routesCompared: 0`.
 
 ## Forks taken
 

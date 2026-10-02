@@ -27,3 +27,8 @@ Q2. What must bring-up observe on the joining offer's routes in the draft stage?
 On a live EmDash hub with the leaf's identity: anonymous GET with `redirect: "manual"` of (i) a deployed draft offer route, (ii) a never-deployed path, (iii) the same draft route with its signed `_preview`. Record status, location and cache-control. Needs a hub (old ones deleted, emdash-offer-join report.md:163-165) and EMDASH_TOKEN for (iii). Earlier attempt was denied at the permission prompt.
 
 ## Taken
+Operator 2026-10-02: "01a | 02a | ok"
+
+- Q1 1a: optional `join_stage: "draft"` on join bring_up, valid only with `offer_slug` and `worker.runtime: emdash`. Absent keeps today's checks for every caller. No authenticated entry read (B's extra declined), so the check is anonymous visibility only (B1). Foreclosed: 1b runtime inference.
+- Q2 2a: every joining route answers exactly 404 to an anonymous `redirect: "manual"` GET. Running offers, setup and liveness stay 200. Existing optional-route policy kept. Joining-route deployment and rendering stay unproven until add-offer's preview compare, which blocks before publish (B2, recorded at B's request). Foreclosed: 2b signed preview in bring-up, 2c skip.
+- Q3 ok: live probe approved. Remaining scope: anonymous `redirect: "manual"` GET of a deployed draft route and of a never-deployed path on a live EmDash hub. No token needed.
