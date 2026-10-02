@@ -35,7 +35,7 @@ export const readBackupObject = (runner: WranglerRunner, bucket: string, key: st
     return readFileSync(file, "utf8");
   });
 
-const NOT_FOUND = /does not exist|not found|NoSuchKey|404/i;
+export const NOT_FOUND = /does not exist|not found|NoSuchKey|404/i;
 
 // The worker's last run record, or null when the bucket has none. Any other read failure propagates.
 export const readRunRecord = async (runner: WranglerRunner, bucket: string, worker: string): Promise<BackupRunRecord | null> => {

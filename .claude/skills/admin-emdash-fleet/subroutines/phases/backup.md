@@ -37,6 +37,7 @@ Steps `backup-site.ts` runs for one site:
    - A push Build has a `commit_hash`: it is `deployed_commit` and `deployed_commit_source` is `build`.
    - A manual Build (started through the Builds API) has an empty `commit_hash` and a `branch`: `deployed_commit` is `git rev-list -1 --first-parent --before=<running_on> origin/<branch>` run in the client repo from local history, with no `git fetch`, and `deployed_commit_source` is `inferred`.
    - A missing `origin/<branch>` ref, a git failure, an empty result, or a Build with neither `commit_hash` nor `branch` halts `DEPLOYED_COMMIT_UNVERIFIED` with the branch and `running_on`.
+   - Every new manifest carries `deployed_commit_source`. A manifest written before the field existed has none and means `build`. The drill reads both.
 8. `emdash` and `@emdash-cms/cloudflare` versions and the `bun.lock` sha256 come from `git show <deployed_commit>:<file>`. A commit missing locally halts `DEPLOYED_COMMIT_MISSING_LOCALLY`.
 9. Write `sites/<worker>/<run_id>/manifest.json`, then the run record `_runner/backup/<worker>.json`.
 

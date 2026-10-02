@@ -15,13 +15,12 @@ import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-
 import runRecordSchema from "../data/backup-run-record.schema.json";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import type { BackupManifest, BackupRunRecord } from "./libraries/contracts";
-import { readBackupObject } from "./libraries/backup-store";
+import { NOT_FOUND, readBackupObject } from "./libraries/backup-store";
 import { siteContext } from "./libraries/fleet";
 import { FleetHalt, fleetHalt } from "./libraries/halt";
 
 const PHASE = "fleet/restore-drill";
 const EXPORT_TOOL = path.join(import.meta.dir, "export-tool.py");
-const NOT_FOUND = /does not exist|not found|NoSuchKey|404/i;
 const BUILD_COMMAND = /^(bun|npm) run [A-Za-z0-9:_-]+$/;
 const FETCH_TIMEOUT_MS = 30000;
 
