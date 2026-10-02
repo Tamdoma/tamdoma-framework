@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/admin-emdash-fleet/alert.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "id", "created_at", "source", "worker", "alert_inbox", "subject", "body"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "id": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "minLength": 1 },
+    "source": { "enum": ["backup", "health", "runner"] },
+    "worker": { "type": "string", "minLength": 1 },
+    "alert_inbox": { "type": "string", "minLength": 1 },
+    "subject": { "type": "string", "minLength": 1 },
+    "body": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}
