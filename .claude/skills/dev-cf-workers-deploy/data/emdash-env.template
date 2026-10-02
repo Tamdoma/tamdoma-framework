@@ -33,3 +33,5 @@ EMDASH_OAUTH_GITHUB_CLIENT_ID=<oauth-client-id>
 EMDASH_OAUTH_GITHUB_CLIENT_SECRET=<oauth-client-secret>
 # Read by the site import script; admin transfer token sent via EMDASH_HEADERS.
 EMDASH_TOKEN=<transfer-token>
+# Read by the fleet register route: absolute path of the agency fleet file.
+EMDASH_FLEET_FILE=<absolute-fleet-file-path>
