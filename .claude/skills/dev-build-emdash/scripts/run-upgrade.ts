@@ -1165,6 +1165,7 @@ const rollbackSequence = async (
     + (bookmark ?? "<bookmark>")
     + " manually, then run-upgrade.ts record-db-restore --undo-bookmark <b>";
   record.rollback = rollback;
+  console.log(rollback["time_travel_instructions"]);
   record["unfreeze"] = await closeFreeze(ctx);
   record.status = "rolled_back";
 };
