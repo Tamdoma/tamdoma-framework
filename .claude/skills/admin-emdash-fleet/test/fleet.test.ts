@@ -198,6 +198,7 @@ describe("criterion 4: schemas", () => {
     d1_database_id: "d1-id",
     time_travel_bookmark: "bookmark",
     deployed_commit: "ac98d5c13991aa8455a7a42ba0e8a5a591e3b50f",
+    deployed_commit_source: "build",
     build_id: "build-1",
     active_worker_version: "version-1",
     emdash_version: "1.0.0",

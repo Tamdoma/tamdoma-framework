@@ -3,14 +3,19 @@ import { fleetHalt } from "./halt";
 export type Build = {
   build_uuid: string;
   build_outcome: string | null;
-  build_trigger_metadata: { commit_hash: string | null };
+  build_trigger_metadata: { commit_hash: string | null; branch: string | null };
   running_on: string | null;
   stopped_on: string | null;
 };
 
 export type Deployment = { id: string; created_on: string; versions: Array<{ version_id: string; percentage: number }> };
 
-export type DeployedCommit = { commit: string; build_id: string };
+export type DeployedCommitSource = "build" | "inferred";
+
+export type DeployedCommit = { commit: string; build_id: string; source: DeployedCommitSource };
+
+// The tip of origin/<branch> at the instant `before`, read from local history. Null when no commit is that old.
+export type LocalTipAt = (branch: string, before: string) => Promise<string | null>;
 
 const unverified = (message: string, context: Record<string, string> = {}): never =>
   fleetHalt("DEPLOYED_COMMIT_UNVERIFIED", message, context);
@@ -30,14 +35,14 @@ export const servingVersionId = (deployment: Deployment): string => {
     : unverified(`newest deployment ${deployment.id} does not serve exactly one version at 100%`, { deployment_id: deployment.id, version_count: String(deployment.versions.length) });
 };
 
-export const resolveDeployedCommit = (builds: Build[], deployments: Deployment[]): DeployedCommit => {
+export const resolveDeployedCommit = async (builds: Build[], deployments: Deployment[], localTipAt: LocalTipAt): Promise<DeployedCommit> => {
   const build =
     newest(
       builds.filter((candidate) => candidate.build_outcome === "success"),
       (candidate) => millis(candidate.running_on),
     ) ?? unverified("no successful Build");
   const buildId = build.build_uuid;
-  const commit = build.build_trigger_metadata.commit_hash ?? unverified("newest successful Build has no commit_hash", { build_id: buildId });
+  const { commit_hash: buildCommit, branch } = build.build_trigger_metadata;
   const deployment = newestDeployment(deployments);
   const created = millis(deployment.created_on);
   if (build.running_on === null || build.stopped_on === null || created < millis(build.running_on) || created > millis(build.stopped_on)) {
@@ -49,5 +54,11 @@ export const resolveDeployedCommit = (builds: Build[], deployments: Deployment[]
       stopped_on: build.stopped_on ?? "null",
     });
   }
-  return { commit, build_id: buildId };
+  if (buildCommit !== null) return { commit: buildCommit, build_id: buildId, source: "build" };
+  if (branch === null) return unverified("newest successful Build has neither commit_hash nor branch", { build_id: buildId });
+  const inferred = await localTipAt(branch, build.running_on);
+  if (inferred === null) {
+    return unverified("origin/<branch> has no commit at the Build's running_on", { build_id: buildId, branch, running_on: build.running_on });
+  }
+  return { commit: inferred, build_id: buildId, source: "inferred" };
 };

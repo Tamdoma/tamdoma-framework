@@ -76,6 +76,7 @@ const manifestFor = (runId: string): BackupManifest => ({
   d1_database_id: "prod-d1-id",
   time_travel_bookmark: "bookmark",
   deployed_commit: COMMIT,
+  deployed_commit_source: "build",
   build_id: "build-1",
   active_worker_version: "version-1",
   emdash_version: "1.0.1",

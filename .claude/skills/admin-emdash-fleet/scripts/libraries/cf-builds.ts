@@ -8,7 +8,7 @@ const PAGE_SIZE = 50;
 type RawBuild = {
   build_uuid: string;
   build_outcome?: string | null;
-  build_trigger_metadata?: { commit_hash?: string | null } | null;
+  build_trigger_metadata?: { commit_hash?: string | null; branch?: string | null } | null;
   running_on?: string | null;
   stopped_on?: string | null;
 };
@@ -24,7 +24,7 @@ const rawBuildsSchema = {
       build_uuid: { type: "string", minLength: 1 },
       build_outcome: nullableString,
       build_trigger_metadata: {
-        anyOf: [{ type: "object", properties: { commit_hash: nullableString } }, { type: "null" }],
+        anyOf: [{ type: "object", properties: { commit_hash: nullableString, branch: nullableString } }, { type: "null" }],
       },
       running_on: nullableString,
       stopped_on: nullableString,
@@ -37,8 +37,8 @@ export const parseBuilds = (raw: RawBuild[]): Build[] => {
   return raw.map((build) => ({
     build_uuid: build.build_uuid,
     build_outcome: build.build_outcome ?? null,
-    // Builds started through the Builds API ("manual" trigger) record an empty commit_hash.
-    build_trigger_metadata: { commit_hash: build.build_trigger_metadata?.commit_hash || null },
+    // Builds started through the Builds API ("manual" trigger) record an empty commit_hash and a branch.
+    build_trigger_metadata: { commit_hash: build.build_trigger_metadata?.commit_hash || null, branch: build.build_trigger_metadata?.branch || null },
     running_on: build.running_on ?? null,
     stopped_on: build.stopped_on ?? null,
   }));

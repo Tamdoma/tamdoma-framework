@@ -4,7 +4,7 @@
   "type": "object",
   "required": [
     "_schema_version", "worker", "run_id", "created_at", "d1_database_id", "time_travel_bookmark",
-    "deployed_commit", "build_id", "active_worker_version", "emdash_version", "emdash_cloudflare_version",
+    "deployed_commit", "deployed_commit_source", "build_id", "active_worker_version", "emdash_version", "emdash_cloudflare_version",
     "lockfile_sha256", "export_key", "export_sha256", "media_prefix", "media"
   ],
   "properties": {
@@ -15,6 +15,7 @@
     "d1_database_id": { "type": "string", "minLength": 1 },
     "time_travel_bookmark": { "type": "string", "minLength": 1 },
     "deployed_commit": { "type": "string", "minLength": 1 },
+    "deployed_commit_source": { "enum": ["build", "inferred"] },
     "build_id": { "type": "string", "minLength": 1 },
     "active_worker_version": { "type": "string", "minLength": 1 },
     "emdash_version": { "type": "string", "minLength": 1 },

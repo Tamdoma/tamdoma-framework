@@ -23,6 +23,7 @@ export type BackupManifest = {
   d1_database_id: string;
   time_travel_bookmark: string;
   deployed_commit: string;
+  deployed_commit_source: "build" | "inferred";
   build_id: string;
   active_worker_version: string;
   emdash_version: string;

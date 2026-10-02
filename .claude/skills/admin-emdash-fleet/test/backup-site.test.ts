@@ -6,10 +6,10 @@ import path from "node:path";
 import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import manifestSchema from "../data/backup-manifest.schema.json";
-import { backupSite, type BackupSiteContext, type BackupSiteDeps } from "../scripts/backup-site";
+import { backupSite, gitLocalTipAt, type BackupSiteContext, type BackupSiteDeps } from "../scripts/backup-site";
 import { parseBuilds, parseDeployments } from "../scripts/libraries/cf-builds";
 import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contracts";
-import { resolveDeployedCommit, servingVersionId, type Deployment } from "../scripts/libraries/deployed-commit";
+import { resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "../scripts/libraries/deployed-commit";
 import { FleetHalt } from "../scripts/libraries/halt";
 import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
 
@@ -32,7 +32,15 @@ const exportBody = (rows: Array<[string, string, string | null]>): string =>
     .join("\n")}\n`;
 const GOOD_EXPORT = exportBody([["1", "ab/logo.png", `sha1:${sha("sha1", LOGO)}`]]);
 
-const builds = (commit: string) => parseBuilds(JSON.parse(readFileSync(path.join(FIXTURES, "builds.json"), "utf8").replaceAll("FIRST_COMMIT", commit)));
+const MANUAL_BUILD = "build-manual-newest";
+const MANUAL_RUNNING_ON = "2026-10-02T10:12:47.091Z";
+const allBuilds = (commit: string) => parseBuilds(JSON.parse(readFileSync(path.join(FIXTURES, "builds.json"), "utf8").replaceAll("FIRST_COMMIT", commit)));
+const builds = (commit: string) => allBuilds(commit).filter((build) => build.build_uuid !== MANUAL_BUILD);
+const manualBuilds = (): Build[] => allBuilds("a".repeat(40));
+const manualDeployments = (createdOn: string): Deployment[] => [{ id: "manual-deploy", created_on: createdOn, versions: [{ version_id: "version-manual", percentage: 100 }] }];
+const noGit: LocalTipAt = async () => {
+  throw new Error("a push Build must not read git history");
+};
 const deployments = (): Deployment[] => JSON.parse(readFileSync(path.join(FIXTURES, "deployments.json"), "utf8"));
 
 const git = (cwd: string, ...args: string[]): string => {
@@ -107,6 +115,7 @@ const deps = (runner: FakeRunner, overrides: Partial<BackupSiteDeps> = {}): Back
   runner,
   readBuilds: async () => builds(firstCommit),
   readDeployments: async () => deployments(),
+  localTipAt: noGit,
   now: () => new Date("2026-10-02T03:00:00Z"),
   tmpRoot,
   ...overrides,
@@ -115,26 +124,46 @@ const deps = (runner: FakeRunner, overrides: Partial<BackupSiteDeps> = {}): Back
 const manifestPutCalls = (runner: FakeRunner): string[][] => runner.calls.filter((args) => args[2] === "put" && args[3].endsWith("/manifest.json"));
 
 describe("resolveDeployedCommit", () => {
-  test("picks the newest successful Build and skips a newer failed one (criterion 1)", () => {
-    expect(resolveDeployedCommit(builds("a".repeat(40)), deployments())).toEqual({ commit: "a".repeat(40), build_id: "build-success-newest" });
+  test("picks the newest successful Build and skips a newer failed one (criterion 1)", async () => {
+    expect(await resolveDeployedCommit(builds("a".repeat(40)), deployments(), noGit)).toEqual({ commit: "a".repeat(40), build_id: "build-success-newest", source: "build" });
   });
 
-  test("halts DEPLOYED_COMMIT_UNVERIFIED when the newest deployment is outside the Build window (criterion 2)", () => {
+  test("halts DEPLOYED_COMMIT_UNVERIFIED when the newest deployment is outside the Build window (criterion 2)", async () => {
     const outside: Deployment[] = [{ id: "direct-deploy", created_on: "2026-10-01T11:00:00.000Z", versions: [{ version_id: "v", percentage: 100 }] }];
-    expect(() => resolveDeployedCommit(builds("a".repeat(40)), outside)).toThrow(FleetHalt);
-    expect(() => resolveDeployedCommit(builds("a".repeat(40)), outside)).toThrow(/outside/);
+    await expect(resolveDeployedCommit(builds("a".repeat(40)), outside, noGit)).rejects.toThrow(FleetHalt);
+    await expect(resolveDeployedCommit(builds("a".repeat(40)), outside, noGit)).rejects.toThrow(/outside/);
   });
 
-  test("halts DEPLOYED_COMMIT_UNVERIFIED when the newest successful Build was started manually with an empty commit_hash", () => {
-    const manual = parseBuilds([{ build_uuid: "manual-build", build_outcome: "success", build_trigger_metadata: { commit_hash: "" }, running_on: "2026-10-02T10:00:00.000Z", stopped_on: "2026-10-02T10:05:00.000Z" }]);
-    const inWindow: Deployment[] = [{ id: "deployment-1", created_on: "2026-10-02T10:04:00.000Z", versions: [{ version_id: "v", percentage: 100 }] }];
-    expect(() => resolveDeployedCommit(manual, inWindow)).toThrow(FleetHalt);
-    expect(() => resolveDeployedCommit(manual, inWindow)).toThrow(/no commit_hash/);
+  test("infers the commit of a manual Build from the local tip of its branch at running_on", async () => {
+    const calls: Array<[string, string]> = [];
+    const localTipAt: LocalTipAt = async (branch, before) => {
+      calls.push([branch, before]);
+      return "d".repeat(40);
+    };
+    expect(await resolveDeployedCommit(manualBuilds(), manualDeployments("2026-10-02T10:15:00.000Z"), localTipAt)).toEqual({ commit: "d".repeat(40), build_id: MANUAL_BUILD, source: "inferred" });
+    expect(calls).toEqual([["main", MANUAL_RUNNING_ON]]);
   });
 
-  test("halts when there is no successful Build or no deployment", () => {
-    expect(() => resolveDeployedCommit([], deployments())).toThrow(FleetHalt);
-    expect(() => resolveDeployedCommit(builds("a".repeat(40)), [])).toThrow(FleetHalt);
+  test("the window check still applies to a manual Build", async () => {
+    const outside = manualDeployments("2026-10-02T11:00:00.000Z");
+    await expect(resolveDeployedCommit(manualBuilds(), outside, async () => "d".repeat(40))).rejects.toThrow(/outside/);
+  });
+
+  test("a Build with neither commit nor branch halts DEPLOYED_COMMIT_UNVERIFIED", async () => {
+    const bare = parseBuilds([{ build_uuid: "bare", build_outcome: "success", build_trigger_metadata: { commit_hash: "", branch: "" }, running_on: "2026-10-02T10:00:00.000Z", stopped_on: "2026-10-02T10:05:00.000Z" }]);
+    await expect(resolveDeployedCommit(bare, manualDeployments("2026-10-02T10:04:00.000Z"), noGit)).rejects.toThrow(FleetHalt);
+  });
+
+  test("an empty tip halts DEPLOYED_COMMIT_UNVERIFIED naming the branch and running_on", async () => {
+    const error = await resolveDeployedCommit(manualBuilds(), manualDeployments("2026-10-02T10:15:00.000Z"), async () => null).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(FleetHalt);
+    expect((error as FleetHalt).code).toBe("DEPLOYED_COMMIT_UNVERIFIED");
+    expect((error as FleetHalt).context).toMatchObject({ branch: "main", running_on: MANUAL_RUNNING_ON });
+  });
+
+  test("halts when there is no successful Build or no deployment", async () => {
+    await expect(resolveDeployedCommit([], deployments(), noGit)).rejects.toThrow(FleetHalt);
+    await expect(resolveDeployedCommit(builds("a".repeat(40)), [], noGit)).rejects.toThrow(FleetHalt);
   });
 });
 
@@ -152,6 +181,58 @@ const CF_DEPLOYMENTS_RESULT = {
     },
   ],
 };
+
+describe("gitLocalTipAt", () => {
+  const dated = (cwd: string, date: string, ...args: string[]): string => {
+    const proc = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
+      cwd,
+      env: { ...process.env, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date },
+    });
+    if (proc.exitCode !== 0) throw new Error(proc.stderr.toString());
+    return proc.stdout.toString().trim();
+  };
+  const commitAt = (cwd: string, date: string): string => {
+    dated(cwd, date, "commit", "--allow-empty", "-m", date);
+    return git(cwd, "rev-parse", "HEAD");
+  };
+  let tipRepo: string;
+  let second: string;
+  let third: string;
+
+  beforeEach(() => {
+    tipRepo = mkdtempSync(path.join(tmpdir(), "backup-site-tip-"));
+    git(tipRepo, "init", "-q", "-b", "main");
+    commitAt(tipRepo, "2026-10-01T10:00:00Z");
+    second = commitAt(tipRepo, "2026-10-01T10:10:00Z");
+    third = commitAt(tipRepo, "2026-10-01T10:30:00Z");
+    git(tipRepo, "update-ref", "refs/remotes/origin/main", third);
+  });
+
+  afterEach(() => rmSync(tipRepo, { recursive: true, force: true }));
+
+  test("returns the origin/<branch> tip before running_on, not a later commit", async () => {
+    expect(await gitLocalTipAt(tipRepo)("main", "2026-10-01T10:20:00.500Z")).toBe(second);
+  });
+
+  test("never picks a local-only commit ahead of origin/<branch>", async () => {
+    git(tipRepo, "checkout", "-q", "-b", "local-only", "HEAD~2");
+    const localOnly = commitAt(tipRepo, "2026-10-01T10:19:00Z");
+    expect(git(tipRepo, "rev-parse", "HEAD")).toBe(localOnly);
+    expect(await gitLocalTipAt(tipRepo)("main", "2026-10-01T10:20:00.500Z")).toBe(second);
+  });
+
+  test("a missing origin/<branch> ref halts DEPLOYED_COMMIT_UNVERIFIED with the branch and running_on", async () => {
+    const error = await gitLocalTipAt(tipRepo)("release", "2026-10-01T10:20:00.500Z").catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(FleetHalt);
+    expect((error as FleetHalt).code).toBe("DEPLOYED_COMMIT_UNVERIFIED");
+    expect((error as FleetHalt).context).toMatchObject({ branch: "release", running_on: "2026-10-01T10:20:00.500Z" });
+  });
+
+  test("a running_on before the first commit halts DEPLOYED_COMMIT_UNVERIFIED", async () => {
+    const early = manualBuilds().filter((build) => build.build_uuid === MANUAL_BUILD).map((build) => ({ ...build, running_on: "2026-10-01T09:00:00.000Z", stopped_on: "2026-10-01T09:05:00.000Z" }));
+    await expect(resolveDeployedCommit(early, manualDeployments("2026-10-01T09:01:00.000Z"), gitLocalTipAt(tipRepo))).rejects.toThrow(FleetHalt);
+  });
+});
 
 describe("active Worker version", () => {
   test("parseDeployments keeps the deployment id, created_on and the serving versions", () => {
@@ -194,6 +275,7 @@ describe("backupSite", () => {
     expect(result).toEqual({ worker: "site-a", status: "ok", alert_inbox: "ops@example.com", account_label: "TAMDOMA", run_id: RUN_ID });
     expect(head).not.toBe(firstCommit);
     expect(manifest.deployed_commit).toBe(firstCommit);
+    expect(manifest.deployed_commit_source).toBe("build");
     expect(manifest.build_id).toBe("build-success-newest");
     expect(manifest.emdash_version).toBe("1.0.1");
     expect(manifest.emdash_cloudflare_version).toBe("1.0.1");
@@ -210,6 +292,31 @@ describe("backupSite", () => {
     expect(stored<BackupRunRecord>(store, "_runner/backup/site-a.json")).toMatchObject({ status: "ok", manifest_key: `${PREFIX}manifest.json`, error: null });
     expect(runner.calls).toContainEqual(["d1", "time-travel", "info", "site-a-db", "--json"]);
     expect(runner.calls[1].slice(0, 5)).toEqual(["d1", "export", "site-a-db", "--remote", "--output"]);
+  });
+
+  test("a manual Build records the inferred commit with source inferred", async () => {
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const result = await backupSite(
+      deps(runner, {
+        readBuilds: async () => manualBuilds(),
+        readDeployments: async () => manualDeployments("2026-10-02T10:15:00.000Z"),
+        localTipAt: async () => firstCommit,
+      }),
+    );
+    expect(result.status).toBe("ok");
+    const manifest = stored<BackupManifest>(store, `${PREFIX}manifest.json`);
+    expect(manifest).toMatchObject({ deployed_commit: firstCommit, deployed_commit_source: "inferred", build_id: MANUAL_BUILD, active_worker_version: "version-manual" });
+    assertValidSchema(manifestSchema, manifest, "manifest");
+  });
+
+  test("a deployment outside a manual Build's window fails the site and writes no manifest", async () => {
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const result = await backupSite(
+      deps(runner, { readBuilds: async () => manualBuilds(), readDeployments: async () => manualDeployments("2026-10-02T11:00:00.000Z"), localTipAt: async () => firstCommit }),
+    );
+    expect(result.status).toBe("failed");
+    expect(manifestPutCalls(runner)).toEqual([]);
+    expect(stored<BackupRunRecord>(store, "_runner/backup/site-a.json")).toMatchObject({ status: "failed", error: { code: "DEPLOYED_COMMIT_UNVERIFIED" } });
   });
 
   test("a failure message holding terminal color codes is stored and alerted without them", async () => {
@@ -275,6 +382,7 @@ describe("backupSite", () => {
       expect(source).not.toContain("object delete");
       expect(source).not.toContain("time-travel restore");
       expect(source).not.toContain('"restore"');
+      expect(source).not.toContain("git fetch");
     }
   });
 });

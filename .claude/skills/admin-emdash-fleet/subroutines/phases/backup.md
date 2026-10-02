@@ -33,7 +33,10 @@ Steps `backup-site.ts` runs for one site:
 4. `export-tool.py media-keys` on the export. Every `content_hash` must be `sha1:<hex>`. A null or other value fails the site with `MEDIA_HASH_UNVERIFIABLE`.
 5. For each key: `r2 object get` from the media bucket, sha1 compared to `content_hash` (`MEDIA_HASH_MISMATCH` on a difference), upload to `sites/<worker>/<run_id>/media/<key>` and read back.
 6. Active version is the Worker version ID serving 100% in the newest deployment (`versions[].version_id`, not the deployment `id`). A newest deployment without exactly one version at 100% fails the site with `DEPLOYED_COMMIT_UNVERIFIED`.
-7. `deployed_commit` is the commit of the newest successful Build, never local `HEAD`. The newest deployment's `created_on` must fall inside that Build's `running_on` to `stopped_on` window, else `DEPLOYED_COMMIT_UNVERIFIED` and no manifest is written.
+7. `deployed_commit` is never local `HEAD`. The newest deployment's `created_on` must fall inside the newest successful Build's `running_on` to `stopped_on` window, else `DEPLOYED_COMMIT_UNVERIFIED` and no manifest is written. Then:
+   - A push Build has a `commit_hash`: it is `deployed_commit` and `deployed_commit_source` is `build`.
+   - A manual Build (started through the Builds API) has an empty `commit_hash` and a `branch`: `deployed_commit` is `git rev-list -1 --first-parent --before=<running_on> origin/<branch>` run in the client repo from local history, with no `git fetch`, and `deployed_commit_source` is `inferred`.
+   - A missing `origin/<branch>` ref, a git failure, an empty result, or a Build with neither `commit_hash` nor `branch` halts `DEPLOYED_COMMIT_UNVERIFIED` with the branch and `running_on`.
 8. `emdash` and `@emdash-cms/cloudflare` versions and the `bun.lock` sha256 come from `git show <deployed_commit>:<file>`. A commit missing locally halts `DEPLOYED_COMMIT_MISSING_LOCALLY`.
 9. Write `sites/<worker>/<run_id>/manifest.json`, then the run record `_runner/backup/<worker>.json`.
 

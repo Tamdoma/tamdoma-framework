@@ -12,7 +12,7 @@ import manifestSchema from "../data/backup-manifest.schema.json";
 import { uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
 import { listBuilds, listDeployments } from "./libraries/cf-builds";
 import type { BackupManifest, BackupMediaEntry, SiteContext, SiteResult } from "./libraries/contracts";
-import { newestDeployment, resolveDeployedCommit, servingVersionId, type Build, type Deployment } from "./libraries/deployed-commit";
+import { newestDeployment, resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "./libraries/deployed-commit";
 import { resolveSite, runtimeRefusal } from "./libraries/fleet";
 import { FleetHalt, fleetHalt } from "./libraries/halt";
 
@@ -37,6 +37,7 @@ export type BackupSiteDeps = {
   runner: WranglerRunner;
   readBuilds: () => Promise<Build[]>;
   readDeployments: () => Promise<Deployment[]>;
+  localTipAt: LocalTipAt;
   now: () => Date;
   tmpRoot: string;
 };
@@ -94,6 +95,15 @@ const gitShow = async (repoRoot: string, commit: string, file: string): Promise<
   return new Uint8Array(stdout);
 };
 
+export const gitLocalTipAt =
+  (repoRoot: string): LocalTipAt =>
+  async (branch, before) => {
+    const proc = Bun.spawn({ cmd: ["git", "rev-list", "-1", "--first-parent", `--before=${before}`, `origin/${branch}`], cwd: repoRoot, stdout: "pipe", stderr: "pipe" });
+    const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+    if (exitCode !== 0) fleetHalt("DEPLOYED_COMMIT_UNVERIFIED", stderr.trim(), { branch, running_on: before, exit_code: exitCode });
+    return stdout.trim() || null;
+  };
+
 const dependencyVersion = (pkg: PackageJson, name: string, commit: string): string =>
   pkg.dependencies?.[name] ?? pkg.devDependencies?.[name] ?? fleetHalt("DEPLOYED_COMMIT_UNVERIFIED", "package.json at the deployed commit does not list the dependency", { commit, dependency: name });
 
@@ -143,7 +153,7 @@ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): P
   const media: BackupMediaEntry[] = [];
   for (const [index, key] of mediaKeys.entries()) media.push(await copyMedia(deps, dir, mediaPrefix, key, index));
   const deployments = await deps.readDeployments();
-  const { commit, build_id: buildId } = resolveDeployedCommit(await deps.readBuilds(), deployments);
+  const { commit, build_id: buildId, source } = await resolveDeployedCommit(await deps.readBuilds(), deployments, deps.localTipAt);
   const pkg = parseJson<PackageJson>(new TextDecoder().decode(await gitShow(ctx.repoRoot, commit, "package.json")), packageJsonSchema, "package.json");
   return {
     _schema_version: "1.0.0",
@@ -153,6 +163,7 @@ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): P
     d1_database_id: ctx.d1DatabaseId,
     time_travel_bookmark: bookmark,
     deployed_commit: commit,
+    deployed_commit_source: source,
     build_id: buildId,
     active_worker_version: servingVersionId(newestDeployment(deployments)),
     emdash_version: dependencyVersion(pkg, "emdash", commit),
@@ -247,6 +258,7 @@ const runBackupSite = (site: SiteContext, repoRoot: string): Promise<SiteResult>
     runner: createWranglerRunner(site.account, false, repoRoot),
     readBuilds: () => listBuilds(site.account, ctx.workerTag),
     readDeployments: () => listDeployments(site.account, ctx.workerName),
+    localTipAt: gitLocalTipAt(repoRoot),
     now: () => new Date(),
     tmpRoot: tmpdir(),
   });
