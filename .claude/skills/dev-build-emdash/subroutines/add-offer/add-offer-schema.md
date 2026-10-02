@@ -17,6 +17,9 @@ inputs:
     - key: site_url
       type: string
       description: Hub URL of the launched EmDash site.
+    - key: composition_maps
+      type: path
+      description: Directory of the walk's composition maps (custom/<offer>.json holds the offer's sections).
 outputs:
   - key: receipt_path
     type: path
@@ -35,7 +38,7 @@ Resolve the evidence dir once:
 Run:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/add-offer.ts schema --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/add-offer.ts schema --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir> --composition-maps <composition_maps>
 ```
 
 The run writes `add-offer-receipt.json` in the evidence dir and resumes from its last verified step. Resume codes: `RECEIPT_DRIFT`, `ENTRY_ID_CONFLICT`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.

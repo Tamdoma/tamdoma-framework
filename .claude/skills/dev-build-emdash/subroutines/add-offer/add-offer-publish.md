@@ -17,6 +17,9 @@ inputs:
     - key: site_url
       type: string
       description: Hub URL of the launched EmDash site.
+    - key: approved_dist
+      type: path
+      description: Static build holding the offer's approved routes, the approved side of the preview compare.
 outputs:
   - key: receipt_path
     type: path
@@ -35,7 +38,7 @@ Resolve the evidence dir once:
 Run:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/add-offer.ts publish --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/add-offer.ts publish --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir> --approved-dist <approved_dist>
 ```
 
 The run writes `add-offer-receipt.json`, `preview-compare.json`, and `served-checks.json` in the evidence dir and resumes from its last verified step. Resume codes: `RECEIPT_DRIFT`, `ENTRY_ID_CONFLICT`, `PREVIEW_MISMATCH`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.
