@@ -554,6 +554,30 @@ test("bump to the current pair records bump none and never commits", async () =>
   expect(harness.calls.order).not.toContain("pushProductionBranch");
 });
 
+for (const failure of ["migration", "sitemap"] as const) {
+  test(`no-op ${failure} failure halts without publishing canary success`, async () => {
+    const harness: RunHarness = await newRunHarness();
+    const argv: string[] = harness.runArgv();
+    argv[argv.indexOf("--target-version") + 1] = "1.0.1";
+    let canaryWrites: number = 0;
+    harness.deps.writeCanaryRecord = async (): Promise<void> => { canaryWrites += 1; };
+    harness.deps.checkLiveness = async (): Promise<Awaited<ReturnType<NonNullable<UpgradeDeps["checkLiveness"]>>>> => ({} as Awaited<ReturnType<NonNullable<UpgradeDeps["checkLiveness"]>>>);
+    harness.deps.verifyDeployedSitemap = async (): Promise<Awaited<ReturnType<NonNullable<UpgradeDeps["verifyDeployedSitemap"]>>>> => {
+      if (failure === "sitemap") throw new Error("SITEMAP_HOST_MISMATCH");
+      return {} as Awaited<ReturnType<NonNullable<UpgradeDeps["verifyDeployedSitemap"]>>>;
+    };
+    if (failure === "migration") harness.deps.runMigrate = async () => ({ exit_code: 1 });
+    const error: { code: string; message: string } = await captureCode(() => cliMain(argv, harness.deps));
+    expect(error.code).toBe("UPGRADE_VERIFICATION_FAILED");
+    const record: Record<string, unknown> = await harness.latestRecord();
+    expect(record["status"]).toBe("halted");
+    expect(record["closed"]).toBe(false);
+    expect(canaryWrites).toBe(0);
+    expect(harness.calls.order).not.toContain("closeGate");
+    expect(harness.calls.order).not.toContain("runRestoreDrill");
+  });
+}
+
 test("commitExactFiles returning pre_bump_head halts UPGRADE_BUMP_NO_CHANGE", async () => {
   const harness = await newRunHarness({ commitSha: PRE_BUMP_HEAD });
   const error = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
