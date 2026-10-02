@@ -1,0 +1,56 @@
+{
+  "base": "ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af",
+  "rebased_head": "e212f06f6a059817aa5660b3488ec43295dd1780",
+  "checks": [
+    {
+      "name": "parity",
+      "command": "bun run hooks:parity",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-pmp_8gxu/parity.log"
+    },
+    {
+      "name": "contracts",
+      "command": "bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-pmp_8gxu/contracts.log"
+    },
+    {
+      "name": "test",
+      "command": "bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-pmp_8gxu/test.log"
+    },
+    {
+      "name": "test_changed",
+      "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-pmp_8gxu/test_changed.log"
+    },
+    {
+      "name": "selftest",
+      "command": "bun run hooks:selftest",
+      "exit_code": 1,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-pmp_8gxu/selftest.log"
+    }
+  ],
+  "merge_check": {
+    "command": "bun run framework:verify",
+    "status": "not run because checks.selftest failed"
+  },
+  "push": "not attempted",
+  "selftest_summary": {
+    "pass": 2054,
+    "fail": 5,
+    "assertions": 12963,
+    "files": 131,
+    "tests": 2059,
+    "failures": [
+      "(fail) emdash-cms splices after site-client-review in website/local-business-website [2.79ms]",
+      "(fail) emdash-cms splices after analytics-apply-execute in website/ecommerce-website [1.11ms]",
+      "(fail) emdash-cms splices after analytics-apply-execute in website/national-brand-website [0.90ms]",
+      "(fail) emdash-cms splices after analytics-apply-execute in landing-pages/advertising-landing-page [0.76ms]",
+      "(fail) live pins match the design table [1.78ms]"
+    ]
+  },
+  "range_diff_log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-pmp_8gxu/range-diff.log"
+}

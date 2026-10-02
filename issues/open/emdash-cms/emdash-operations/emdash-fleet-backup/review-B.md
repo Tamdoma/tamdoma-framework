@@ -160,3 +160,224 @@ Contract/gap: D5's explicit run selection and the design's retained 30-day indep
 - Temporary reproduction helpers were removed. Reproduction results are saved in `review-B-recheck-evidence.json`.
 
 F1–F4 are resolved. F5 remains open, and F6 is introduced by the repair. The aggregate verdict remains `fix`.
+
+
+## Second repair re-check: 2026-10-02
+
+Verdict: **nits**.
+
+Base: `ac98d5c13991aa8455a7a42ba0e8a5a591e3b50f`.
+Prior reviewed head: `f19bbd933c6fa36273a811d38898c65cfc882851`.
+Repair head: `cb677aae23d5fa58be0e70f90cdb254a17389af8`.
+
+Reviewed only the eight-file repair diff, the affected backup and restore-drill documentation, and the current repair report. No peer review was read. No blocking defect was introduced by this repair.
+
+### Finding results
+
+| Finding | Result | Evidence |
+|---|---|---|
+| F1 | Resolved previously, unchanged | Registration lock tests remain green. |
+| F2 | Resolved previously, unchanged | Serving-version parser is unchanged. Prior live read-back remains applicable. |
+| F3 | Resolved previously, unchanged | Child environment isolation is unchanged and used by the actual subprocess verification here. |
+| F4 | Resolved previously, unchanged | Missing-checkout handling is unchanged. Prior real-spawn evidence remains applicable. |
+| F5 | Resolved | The actual static-profile CLI without `worker.emdash` reads its prior run record, prints a failed SiteResult, writes a failed run record and one alert to the retained inbox. Actual `runBackup` with real backup and heartbeat children lists the site as failed. |
+| F6 | Resolved | The schema and TypeScript reader accept a missing provenance field while validating its enum when present. Both the actual retained V2 manifest and the newer inferred manifest validate. The full drill regression accepts an old-shape manifest and rejects an invalid provenance value before creating resources. |
+
+F5 now obtains the known inbox from the site's own schema-validated prior run record. With no config inbox and no prior record, it propagates the original refusal without inventing an identity. That guard was also checked. Non-missing read failures propagate in the new reader. The original registered-site case with a retained backup identity is repaired.
+
+F6 preserves the current writer's provenance field and version 1.0.0 while restoring support for the immutable older manifest. The read-only check used `sites/emdash-fleet-v0/20261002T102946Z/manifest.json`, with no provenance field, and `sites/emdash-fleet-v0/20261002T113106Z/manifest.json`, with `inferred`. Both pass the current schema. This resolves the actual stored-object failure from the prior review without rewriting backups.
+
+### Verification and documentation
+
+- Targeted suite: **129 pass, 0 fail**, 376 assertions across 8 files.
+- `bun run skills:typecheck`: exit 0.
+- `bun run hooks:parity`: exit 0, 17 pass.
+- `bun run contracts:verify`: exit 0, existing unrelated backlink warnings.
+- Persistent results, exact commands and log paths: `review-B-recheck2-evidence.json`.
+- The report records the complete fleet suite at 165 pass, 0 fail. This seat again omitted `run-backup.test.ts`, which creates temporary `.env` fixtures, and independently checked the changed F5 scenario through actual child processes with a synthetic `credential.cfg`. No credential file was opened or printed, and no `.env` file was written.
+- The new refusal reporting and historical-manifest claims in `subroutines/phases/backup.md` match the observed behavior. The unchanged restore-drill route still supports explicit retained-run selection. No `AREA.md` changed.
+- Only read-only live object reads were performed. No Cloudflare or systemd mutation was rerun.
+- Temporary reproduction helpers and their synthetic client/store were removed after saving the results.
+
+N1 remains deferred under its original concern and promotion evidence: the object-existence helper still treats every Wrangler halt as absence, but no protected overwrite or incorrect successful result is demonstrated. This repair does not change that helper.
+
+All F1–F6 are resolved. The remaining N1 does not block merge.
+
+
+## Merge pass: 2026-10-02
+
+Prior reviewed head: `cb677aae23d5fa58be0e70f90cdb254a17389af8`.
+Old base: `ac98d5c13991aa8455a7a42ba0e8a5a591e3b50f`.
+Fetched rebase target: `origin/main` at `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`.
+Rebased head: `e212f06f6a059817aa5660b3488ec43295dd1780`.
+Refreshed `AKROGON_BASE`: `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`.
+
+`git fetch origin` and `git rebase origin/main` succeeded. No conflict occurred. Git dropped the operator's settings-only commit `f19bbd933` because its patch was already upstream. The worktree was clean before the rebase. No push has been attempted, and no completion or broadcast has run.
+
+### Operator blocker: required merge gate conflicts with the skill's file boundary
+
+Configured `merge_checks.verify` is `bun run framework:verify`. The live package command invokes `validators:verify-secret-env-index`, whose CLI unconditionally runs `fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8")` at `.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:127`. This trace was inspected in source only. The template itself was not opened or printed.
+
+`/home/ivan/.codex/skills/merge-issue/SKILL.md` says: "The merge seat never opens, prints, appends to, or writes `.env` or `.env.*` with any tool". The exact rule includes `.env.example`, so the required command cannot run under the current skill instructions. This is an instruction blocker, not a red check or a defect in the leaf. Post-rebase checks were not run, and the previously green checks are not presented as post-rebase evidence. Pushing without this configured gate would not complete the authorized merge workflow.
+
+Exact operator action: explicitly authorize the configured verification command to read the committed non-secret `.env.example` template, or update the merge skill to exempt committed env templates while retaining the credential-file boundary. Then recover with `akrogon phase emdash-fleet-backup merge` without `--slot` and reissue `merge-issue emdash-fleet-backup slot=B phase=merge leaf=/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-operations/emdash-fleet-backup`. The existing rebase can be resumed. All configured checks and merge checks remain required before push.
+
+Per the skill's operator-blocker rule, this pass requests `failed`. N1's reusable existence-probe lesson was recorded in the registered checkout's learnings and left uncommitted for the operator.
+
+
+## Resumed merge: 2026-10-02
+
+The operator updated the merge skill to allow configured checks to read the committed non-secret `.env.example`. The instruction blocker is resolved. Fetch succeeded, and rebase reported the branch already current.
+
+Rebase target and refreshed `AKROGON_BASE`: `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`.
+Rebased head, and the head from which repair review must compare: `e212f06f6a059817aa5660b3488ec43295dd1780`.
+Prior reviewed head: `cb677aae23d5fa58be0e70f90cdb254a17389af8`.
+
+Range-diff confirms all 23 issue patches unchanged. The single omitted settings patch was already upstream. Its log is recorded in `merge-B-evidence.json`.
+
+### Required checks
+
+| Configured check | Result |
+|---|---|
+| parity | exit 0 |
+| contracts | exit 0 |
+| test | exit 0 |
+| test_changed | exit 0, with refreshed AKROGON_BASE |
+| selftest | exit 1: 2054 pass, 5 fail, 12963 assertions, 131 files |
+
+The configured merge check `bun run framework:verify` was not run because the required selftest is red. No advisory commands are configured. No push or completion command was attempted. Exact commands, exit codes and log paths are in `merge-B-evidence.json`.
+
+### F7. Extension flow tests retain the pre-backup phase list
+
+The four blueprint cases in `.claude/hooks/tests/extension-selection-flow.test.ts:135` compare the live manifest's phase names with `D1_ORDER`. The issue correctly inserts `emdash-fleet-register` and `emdash-restore-drill` before `emdash-go-live-ready`, but the existing expected order excludes both. This makes the required hook selftest fail on local-business-website, ecommerce-website, national-brand-website and advertising-landing-page.
+
+Check hit: `checks.selftest`, which always blocks on failure. Repair the expected integration contract to include the two implemented phases and retain the blueprint attachment/order assertions.
+
+### F8. The skill count is stale after integration
+
+`.claude/hooks/tests/skill-effort-pins.test.ts:141` expects 92 pins. The rebased tree has 93, including this issue's new registered skill. Pin validation itself passes, but the exact count assertion fails.
+
+Check hit: `checks.selftest`. Update the integration expectation for the actual registered skill set and rerun the required checks.
+
+### Failing output
+
+- (fail) emdash-cms splices after site-client-review in website/local-business-website [2.79ms]
+- (fail) emdash-cms splices after analytics-apply-execute in website/ecommerce-website [1.11ms]
+- (fail) emdash-cms splices after analytics-apply-execute in website/national-brand-website [0.90ms]
+- (fail) emdash-cms splices after analytics-apply-execute in landing-pages/advertising-landing-page [0.76ms]
+- (fail) live pins match the design table [1.78ms]
+
+```text
+(pass) startup and compact resume re-read extension selections from workspace state [0.04ms]
+130 |     expect(offered, EMDASH_ID + ' must be offered after ' + bp.attach + ' in ' + bp.label).toBe(true);
+131 |     const registry = readExtensionRegistry(process.cwd());
+132 |     const ext = registry.extensions.find((e) => e.id === EMDASH_ID);
+133 |     expect(ext !== undefined, EMDASH_ID + ' must be registered').toBe(true);
+134 |     const manifestNames = ext.manifest.phases.map((p) => p.name);
+135 |     expect(JSON.stringify(manifestNames) === JSON.stringify(D1_ORDER), 'D1 order mismatch: ' + JSON.stringify(manifestNames)).toBe(true);
+                                                                                                                                    ^
+error: D1 order mismatch: ["emdash-launch-preflight","emdash-convert","emdash-launch","emdash-first-boot","emdash-acceptance","emdash-fleet-register","emdash-restore-drill","emdash-go-live-ready"]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-fleet-backup/.claude/hooks/tests/extension-selection-flow.test.ts:135:127)
+(fail) emdash-cms splices after site-client-review in website/local-business-website [2.79ms]
+130 |     expect(offered, EMDASH_ID + ' must be offered after ' + bp.attach + ' in ' + bp.label).toBe(true);
+131 |     const registry = readExtensionRegistry(process.cwd());
+137 | });
+138 | 
+139 | test('live pins match the design table', () => {
+140 |   const pins = assertSkillPins(REPO_ROOT);
+141 |   expect(pins.length).toBe(92);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 92
+Received: 93
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-fleet-backup/.claude/hooks/tests/skill-effort-pins.test.ts:141:23)
+(fail) live pins match the design table [1.78ms]
+(pass) scan ignores nested SKILL.md files [4.96ms]
+(pass) make-batch-slots.sh regenerates the committed slots byte-identically [17.14ms]
+
+.claude/hooks/tests/skill-invocation-guard.test.ts:
+```
+
+Per merge-issue, the red required check routes this rebased head to check.fix. Existing F1–F6 repairs remain intact. N1 remains deferred. The prior lesson was not duplicated.
+
+
+## Merge repair re-check: 2026-10-02
+
+Verdict: **nits**.
+
+Base: `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`.
+Prior reviewed rebased head: `e212f06f6a059817aa5660b3488ec43295dd1780`.
+Repair head: `2c5c2e69197c751d611d01d40ed5f64d38d6456c`.
+
+Reviewed only the two-file repair diff and the current report. No peer's current review was read.
+
+- F7 resolved. The expected phase order includes register and restore-drill before go-live-ready. The test checks each phase against its declared skill's routes and subroutine files, so the two admin-emdash-fleet phases are validated against their actual owner. All four blueprint attachment, order and route cases pass. The assertions retain their integration checks.
+- F8 resolved. The rebased skill inventory is 93, with 61 medium-effort pins. The updated expectations match it. Individual model and effort validation and negative fixture tests remain present and pass.
+- F1–F6 remain resolved and unchanged. N1 remains deferred under the original concern and promotion evidence. No blocking defect was introduced by this repair.
+
+### Verification
+
+- Affected files: `bun test --isolate ./.claude/hooks/tests/extension-selection-flow.test.ts ./.claude/hooks/tests/skill-effort-pins.test.ts`, exit 0, **15 pass, 0 fail**, 243 assertions.
+- `bun run hooks:parity`: exit 0, 17 pass.
+- `bun run contracts:verify`: exit 0, existing unrelated backlink warnings.
+- The repair report records the full `hooks:selftest` at 2059 pass, 0 fail. This review reran the two affected files rather than duplicating the unchanged broader suite. The required merge gate `framework:verify` still runs at merge.
+- Exact commands, exit codes and logs: `review-B-merge-repair-evidence.json`.
+- No documented behavior changed. Opened the existing extension manifest and extension.md: the two new phases, their owning skill and their order match the repaired tests. No AREA.md changed.
+- The worktree is clean. No credential file was opened, printed or written, and no live mutation was performed.
+
+F7 and F8 are resolved. The remaining N1 does not block merge.
+
+
+## Merge after F7/F8 repair: 2026-10-02
+
+Prior reviewed and current head: `2c5c2e69197c751d611d01d40ed5f64d38d6456c`.
+Fetched rebase target and refreshed `AKROGON_BASE`: `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`.
+Fetch succeeded, and rebase reported the branch current. No conflict or code change occurred.
+
+All configured `checks` commands ran: parity, contracts, test and test_changed exited 0. The full `hooks:selftest` exited 0: 2059 pass, 0 fail, 13136 assertions across 131 files. F7/F8 remain resolved.
+
+The configured `merge_checks.verify` command, `bun run framework:verify`, reported the concrete failure below. It passed the hook suite and earlier verification stages, then failed during `test:cf-workers-deploy`. Another capture later stalled. The already-failed verifier's owned process tree was stopped with SIGTERM, with outer exit code 143. The remainder of framework verification was not completed. This is recorded as a failed, interrupted gate, not a successful or fully completed check.
+
+### F9. Required framework gate times out in deployment capture
+
+The failing test is `gate wiring: 04-renamed-asset-same-bytes verdict loads declared additions through the join reader` in `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:6764`. It timed out after 300000 ms. The asynchronous capture then reported `setViewportSize: Target page, context or browser has been closed` at `scripts/libraries/unchanged-output.ts:527` after Bun killed a dangling process. The initial reason for the stalled capture is not established.
+
+Contract hit: required `merge_checks.verify` is red, which blocks push independently of whether the defect originates in this leaf. The capture test and library are unchanged by the leaf. This pass does not claim that the same failure reproduces on the detached base.
+
+Repair action: reproduce the named fixture capture, establish the reason for the hang or transient browser failure, and obtain a complete green configured framework gate. Do not remove the asset-equality check or treat the timeout as a pass. Any repair must preserve both sides of the integrated branch.
+
+### Failing output
+
+```text
+killed 1 dangling process
+(fail) gate wiring: 04-renamed-asset-same-bytes verdict loads declared additions through the join reader [300000.30ms]
+  ^ this test timed out after 300000ms.
+
+# Unhandled error between tests
+-------------------------------
+522 |   page.on("response", onResponse);
+523 | 
+524 |   let html = "";
+525 |   try {
+526 |     for (const width of WIDTHS) {
+527 |       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+                       ^
+error: setViewportSize: Target page, context or browser has been closed
+ log: [],
+
+      at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-fleet-backup/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts:527:18
+      at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-fleet-backup/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts:600:31
+      at processTicksAndRejections (native:7:39)
+-------------------------------
+
+```
+
+Exact commands, exit codes and log paths are in merge-B-repaired-evidence.json. No push, merged transition or broadcast was attempted. N1 remains deferred and its lesson was not duplicated. This pass requests check.fix for the required gate failure.
+
+The first repair transition was rejected because verification generated one tracked row in context-loading-coverage.md for admin-emdash-fleet. That scoped generated report update was committed as 1b95a0cfcedefc3451451e39be09a67e3ebe6190. No other file changed. The test run above is at 2c5c2e691; the repair handoff and the head from which B must compare the later repair are now 1b95a0cfcedefc3451451e39be09a67e3ebe6190. The capture code and failure are unchanged.

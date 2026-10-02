@@ -1,0 +1,64 @@
+{
+  "base": "ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af",
+  "reviewed_head": "2c5c2e69197c751d611d01d40ed5f64d38d6456c",
+  "rebase": "already up to date",
+  "checks": [
+    {
+      "name": "parity",
+      "command": "bun run hooks:parity",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-repaired-4ul0ej5a/parity.log"
+    },
+    {
+      "name": "contracts",
+      "command": "bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-repaired-4ul0ej5a/contracts.log"
+    },
+    {
+      "name": "test",
+      "command": "bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-repaired-4ul0ej5a/test.log"
+    },
+    {
+      "name": "test_changed",
+      "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-repaired-4ul0ej5a/test_changed.log"
+    },
+    {
+      "name": "selftest",
+      "command": "bun run hooks:selftest",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-repaired-4ul0ej5a/selftest.log"
+    },
+    {
+      "name": "verify",
+      "command": "bun run framework:verify",
+      "exit_code": 143,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/merge-B-repaired-4ul0ej5a/verify.log"
+    }
+  ],
+  "push": "not attempted",
+  "selftest": {
+    "pass": 2059,
+    "fail": 0,
+    "assertions": 13136,
+    "files": 131
+  },
+  "verify_failure": {
+    "test": "gate wiring: 04-renamed-asset-same-bytes verdict loads declared additions through the join reader",
+    "timeout_ms": 300000,
+    "reported_duration_ms": 300000.3,
+    "after_timeout": "setViewportSize: Target page, context or browser has been closed",
+    "termination": "The gate had already reported a concrete failed test. After another capture stalled, only the owned verifier process tree was terminated with SIGTERM. The outer command exited 143. The remaining framework suite was not completed.",
+    "base_comparison": "Capture test and library are unchanged by this leaf. No detached-base rerun was performed in this merge pass, and no claim of a reproduced base failure is made."
+  },
+  "repair_handoff_head": "1b95a0cfcedefc3451451e39be09a67e3ebe6190",
+  "generated_coverage_commit": {
+    "head": "1b95a0cfcedefc3451451e39be09a67e3ebe6190",
+    "path": ".claude/hooks/tests/context-loading-coverage.md",
+    "change": "One generated row for admin-emdash-fleet, produced by the verification tests."
+  }
+}

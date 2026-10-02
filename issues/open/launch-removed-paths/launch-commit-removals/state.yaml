@@ -1,0 +1,32 @@
+slug: launch-commit-removals
+phase: plan.synthesis
+created: 2026-10-02
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#119"
+busy_since: 
+  A: 2026-10-02T16:06:50.455Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8W
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/launch-commit-removals
+pane: 
+  A: wA:pGW
+  B: wA:pGX
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-launch-commit-removals--/2026-10-02T16-06-47-399Z_01a0fd5e-3f66-725c-a1c5-a3b85678a89d.jsonl
+prompted_at: 
+  A: 2026-10-02T16:06:50.456Z
+delivery_error: 
+  {}

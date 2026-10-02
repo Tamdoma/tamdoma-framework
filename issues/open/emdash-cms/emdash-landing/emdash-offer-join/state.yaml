@@ -1,5 +1,5 @@
 slug: emdash-offer-join
-phase: implement
+phase: failed
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -17,7 +17,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8N
@@ -26,8 +26,14 @@ pane:
   A: wA:pGJ
   B: wA:pGK
 prompted: 
-  A: 5c1ea373-7133-4a16-a52f-c7a0ff0fd323
+  {}
 prompted_at: 
-  A: 2026-10-02T11:30:10.908Z
+  {}
 delivery_error: 
   {}
+failure: 
+  cause: blocked
+  phase: check.fix
+  slot: A
+  reason: "join bring-up in dev-cf-workers-deploy requires 200 on the joining offer's routes, which 404 until publish (D14, R2/N5); blocks criteria 10 and 12; see implementation/report.md"
+  delivery: shown

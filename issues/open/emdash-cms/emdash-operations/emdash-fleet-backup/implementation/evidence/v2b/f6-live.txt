@@ -1,0 +1,3 @@
+stored V2 manifest has deployed_commit_source: false
+CHECK stored V2 manifest validates against current schema: true
+CHECK new inferred manifest validates against current schema: true inferred

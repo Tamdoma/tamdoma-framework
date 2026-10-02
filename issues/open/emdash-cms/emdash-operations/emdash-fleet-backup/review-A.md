@@ -61,3 +61,16 @@ Base `ac98d5c13`. Prior reviewed head `8095ca722`, reviewed head `f19bbd933` (co
 ## Verdict (re-check)
 
 `nits`. F1 is fixed and no defect was introduced by the repair.
+
+## Re-check after merge-pass repair (2026-10-02)
+
+Base `ab700d4cc` (refreshed by the merge seat). Prior reviewed head `e212f06f6`, reviewed head `2c5c2e691`. I read only the repair diff (two hook test files, 7 insertions, 7 deletions) and the report's round 3 section. I did not rerun checks: the report records `hooks:selftest` 2059 pass, 0 fail plus parity, contracts, the fleet suite, typecheck and scan green on this head, and the diff is test-only.
+
+- F7 confirmed fixed. `D1_ORDER` now lists `emdash-fleet-register` and `emdash-restore-drill` before `emdash-go-live-ready`, matching `extension.yaml`. The route check now resolves each phase's own `skill` and subroutine folder, so every phase still must have a route in its skill's route map and an existing subroutine file. The attachment, order and splice assertions are unchanged.
+- F8 confirmed fixed. The pin count is 93 and `medium` is 61, matching the one added skill (`admin-emdash-fleet`, pinned `medium`). No other assertion was loosened.
+- Defect introduced by the repair: none found. Documented behavior: no doc changed.
+- N6 and N7 from the earlier re-check stand unchanged.
+
+## Verdict (re-check 2)
+
+`nits`. F7 and F8 are fixed and nothing blocking was introduced.

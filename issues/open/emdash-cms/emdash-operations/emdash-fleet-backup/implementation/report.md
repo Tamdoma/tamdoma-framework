@@ -143,3 +143,68 @@ Final head `f19bbd933` (U12 at `489f60bbb`, then the operator's settings commit)
 Still open: V3 and V5 live evidence predate the F3 env isolation and were not rerun. The register path above passes parent env to its child, so it does not exercise `childEnv`.
 
 Operator cleanup list: GitHub `Tamdoma/emdash-fleet-v0`, Worker `emdash-fleet-v0`, D1 `emdash-fleet-v0-emdash`, KV `emdash-fleet-v0-emdash-session`, R2 `emdash-fleet-v0-emdash-media`, Builds trigger and connection, the backup bucket (locked until 2026-11-01), the fleet file created by this run (path in `EMDASH_FLEET_FILE`).
+
+## check.fix round 2, repair of B re-check findings (2026-10-02)
+
+Before head `f19bbd933`, after head `cb677aae2`. Findings: review B re-check F5 (retained) and F6 (new). Briefs `brief-13.md`, `brief-14.md`. Worker worktrees removed.
+
+| Finding | Result | Commit | Proof |
+|---|---|---|---|
+| B-F5 static rollback without a `worker.emdash` block drops the site | Fixed. `refuseSite` takes the inbox from the config, else from the site's own prior run record (`readRunRecord` in `backup-store.ts`, null only on "does not exist"), else the refusal propagates. No inbox is invented | `1fd386170` (U13) | Red: real `backup-site.ts` CLI printed no result line (`JSON Parse error: Unexpected EOF`). Green: failed run record, one alert to the prior-record inbox, failed `SiteResult`, heartbeat lists the site as failed. Guard test: no block and no prior record still propagates the refusal (passed before the fix too) |
+| B-F6 required `deployed_commit_source` rejects retained backups | Fixed. Field optional in `backup-manifest.schema.json` and `BackupManifest`, still an enum when present, `_schema_version` stays `1.0.0`. Writer unchanged. Absent means `build` (documented in `backup.md` step 7) | `15a3c5093` (U14), doc in `cb677aae2` | Red: `restore-drill.test.ts` 26 pass, 1 fail with `data must have required property 'deployed_commit_source'`. Green: drill with `--run-id` passes on an old-shape manifest, `"guess"` still rejected. Live read-only: the real stored V2 manifest `sites/emdash-fleet-v0/20261002T102946Z/manifest.json` (no field) and the new inferred manifest both validate against the current schema (`evidence/v2b/f6-live.txt`) |
+
+Also committed `cb677aae2`: the worker duplicated the `NOT_FOUND` pattern, now one export from `backup-store.ts` used by the drill, and the `backup.md` line.
+
+Re-proof at head `cb677aae2` (wall times): `bun run test:emdash-fleet` 165 pass, 0 fail, 4 s. `bun run skills:typecheck` rc 0, 1 s. `bun run skills:scan` 92 compliant, 0 failures, 0 s. `bun run hooks:parity` 17 pass, 1 s. `bun run contracts:verify` ok, 0 s. Criterion 3 live proof (V2b) stands: the later commits change the refusal path, the manifest schema (field now optional) and docs, not the backup path. The new manifest from V2b validates against the changed schema.
+
+Limitations: F5 is proven by the real-CLI test with a fake store. It was not run live because that needs a deployed static rollback. The "does not exist" match in `readRunRecord` and the drill uses one pattern (`/does not exist|not found|NoSuchKey|404/i`). V3 and V5 live evidence still predates the credential isolation. Fixture and fleet file cleanup list is in the section above.
+
+## check.fix round 3, repair of merge-pass findings (2026-10-02)
+
+Before head `e212f06f6` (leaf rebased onto `origin/main` `ab700d4cc` by the merge seat, earlier hashes in this report are pre-rebase), after head see below. `AKROGON_BASE` is `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`. Findings: review B merge pass F7 and F8, both from `checks.selftest`.
+
+| Finding | Result | Proof |
+|---|---|---|
+| B-F7 extension flow tests keep the pre-backup phase list | Fixed in `.claude/hooks/tests/extension-selection-flow.test.ts`: `D1_ORDER` includes `emdash-fleet-register` and `emdash-restore-drill` before `emdash-go-live-ready`. The route check now reads each phase's own `skill` (the two new phases belong to `admin-emdash-fleet`, not `dev-build-emdash`) and its subroutine files, so the attachment, order and route assertions all stay | The four blueprint cases failed on the order, then on `route register must exist` after the order fix, now green |
+| B-F8 stale skill count | Fixed in `.claude/hooks/tests/skill-effort-pins.test.ts`: 93 pins and `medium: 61` (the new skill is pinned `medium`, `claude-opus-5-5`) | `live pins match the design table` green |
+
+Checks at the new head (wall times): `bun run hooks:selftest` exit 0, 2059 pass, 0 fail, 93 s (was 5 fail). `bun run hooks:parity` 17 pass, 1 s. `bun run contracts:verify` ok, 0 s. `bun run test:emdash-fleet` 165 pass, 0 fail, 4 s. `bun run skills:typecheck` rc 0, 1 s. `bun run skills:scan` 92 compliant, 0 failures, 1 s. `framework:verify` runs at merge only.
+
+Limitations: the edits are to hook tests outside the skill folder, no L8/L4 file changed. Live criteria evidence (V2b manual-Build proof, F6 read-back) predates the rebase and does not depend on it.
+
+## check.fix round 4: F9 red on base (2026-10-02)
+
+Head `1b95a0cfc` (only a generated context-loading row on top of `2c5c2e691`). Finding: review B F9, `merge_checks.verify` (`bun run framework:verify`) times out in `dev-cf-workers-deploy` deployment capture.
+
+The failing code is outside this leaf. `unchanged-output.ts` and `deploy-core.test.ts` are unchanged by the leaf diff (`git diff ab700d4cc..HEAD` touches only `data/emdash-env.template` in that skill), and the folder is an L8/L4 surface I may not edit. Per the base-run rule I ran the same command, `bun run test:cf-workers-deploy` (`bun test ./.claude/skills/dev-cf-workers-deploy/test/`), once on each tree.
+
+| Tree | Result | Failing tests |
+|---|---|---|
+| Leaf head `1b95a0cfc` | exit 0 reported by the wrapper, 319 pass, 1 fail, 475 s | `gate wiring: URL capture equals dist capture` (300000 ms timeout). B saw `gate wiring: 04-renamed-asset-same-bytes ...` fail on the same command, so the failing test differs run to run |
+| Detached base `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`, deps installed with `bun install --frozen-lockfile` | Killed by the background time limit after about 25 min, no final counts. Five tests had failed by then | `join prep reads the branch head as live commit when none is recorded` (300000 ms), `gate wiring: 03-changed-shared-layout ...` (300000 ms), `04-renamed-asset-same-bytes ...` (300000 ms), `10-request-time-routes ...` (300000 ms), `14-relative-asset-rename ...` (219026 ms) |
+
+Common tail on both trees: `error: setViewportSize: Target page, context or browser has been closed` at `.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts:527` after `this test timed out after 300000ms`. Logs: `evidence/f9/cf-workers-deploy-leaf-2c5c2e691.log` and `evidence/f9/cf-workers-deploy-base-ab700d4cc.log`. The base worktree is removed.
+
+Cause (unconfirmed): the browser capture in the Playwright-based gate tests hangs on this machine and the page closes after Bun kills the test. It happens on the base commit, so it is not caused by this leaf. No leaf change can repair it. `framework:verify` cannot go green here until the capture is fixed in `dev-cf-workers-deploy` or the machine's browser state is fixed.
+
+Operator action: fix or re-run the `dev-cf-workers-deploy` capture tests on the base (check the Playwright Chromium install and any stuck browser processes), then rerun `bun run framework:verify` on this leaf and merge. Leaf checks are green: `hooks:selftest` 2059 pass, 0 fail, parity, contracts, fleet suite 165 pass, typecheck, scan.
+
+Rerun after the operator reset the phase (head `1b95a0cfc`, wall 478 s): `bun run test:cf-workers-deploy` exit 1, 319 pass, 1 fail. Failing test `gate wiring: 13-wrong-sitemap-host verdict loads declared additions through the join reader` (300000 ms timeout), a different capture test again. Log: `evidence/f9/cf-workers-deploy-leaf-1b95a0cfc-rerun.log`. Base `ab700d4cc` was red on the same command with the same `setViewportSize` tail (above), so the capture failure is not caused by this leaf and is unchanged. No leaf change was made.
+
+## check.fix round 4 continued: F9 base-run confirmed again (2026-10-02)
+
+Head `1b95a0cfc` unchanged; no leaf edit made. Reproduced the named fixture and ran the same failing scope on both trees.
+
+| Scope | Leaf `1b95a0cfc` | Detached base `ab700d4cc` (`bun install --frozen-lockfile`) |
+|---|---|---|
+| `bun test .../deploy-core.test.ts -t "04-renamed-asset-same-bytes"` | exit 0, 5.4 s | not run |
+| `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` (whole file) | exit 1, 238 pass, 1 fail, 478 s | exit 1, 238 pass, 1 fail, 476 s |
+
+Failing names and tails:
+
+- Leaf: `gate wiring: 07-changed-js-file verdict loads declared additions through the join reader`, 300000 ms timeout, then `setViewportSize: Target page, context or browser has been closed` at `unchanged-output.ts:527`. B's merge run had `04-renamed-asset-same-bytes` on the same command, so the failing fixture differs run to run.
+- Base: `gate wiring: 13-wrong-sitemap-host verdict loads declared additions through the join reader`, 300000 ms timeout, identical `setViewportSize` tail at `unchanged-output.ts:527`.
+
+Logs: `evidence/f9/leaf-single-04-1b95a0cfc.log`, `evidence/f9/cf-workers-deploy-leaf-1b95a0cfc-file-rerun2.log`, `evidence/f9/cf-workers-deploy-base-ab700d4cc-file-rerun2.log`. Base worktree removed.
+
+`bun run test:cf-workers-deploy` is red on base `ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af`. The flaky Playwright capture in `unchanged-output.ts` is unchanged by this leaf and not repairable within the leaf's owned surfaces. Pass ends failed; merge stays blocked until the capture flake is fixed outside this leaf.

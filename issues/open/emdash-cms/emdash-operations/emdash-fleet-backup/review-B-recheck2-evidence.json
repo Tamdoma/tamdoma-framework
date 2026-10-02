@@ -1,0 +1,105 @@
+{
+  "base": "ac98d5c13991aa8455a7a42ba0e8a5a591e3b50f",
+  "prior_reviewed_head": "f19bbd933c6fa36273a811d38898c65cfc882851",
+  "reviewed_head": "cb677aae23d5fa58be0e70f90cdb254a17389af8",
+  "verdict": "nits",
+  "resolved": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6"
+  ],
+  "deferred": [
+    "N1"
+  ],
+  "checks": {
+    "unit": {
+      "command": "bun test ./.claude/skills/admin-emdash-fleet/test/backup-site.test.ts ./.claude/skills/admin-emdash-fleet/test/backup-store.test.ts ./.claude/skills/admin-emdash-fleet/test/export-tool.test.ts ./.claude/skills/admin-emdash-fleet/test/fleet.test.ts ./.claude/skills/admin-emdash-fleet/test/fleet-lock.test.ts ./.claude/skills/admin-emdash-fleet/test/register.test.ts ./.claude/skills/admin-emdash-fleet/test/restore-drill.test.ts ./.claude/skills/admin-emdash-fleet/test/schedule-install.test.ts",
+      "exit_code": 0,
+      "pass": 129,
+      "fail": 0,
+      "assertions": 376,
+      "files": 8,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck2-ft12k5jf/unit.log"
+    },
+    "typecheck": {
+      "command": "bun run skills:typecheck",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck2-ft12k5jf/typecheck.log"
+    },
+    "parity": {
+      "command": "bun run hooks:parity",
+      "exit_code": 0,
+      "pass": 17,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck2-ft12k5jf/parity.log"
+    },
+    "contracts": {
+      "command": "bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck2-ft12k5jf/contracts.log"
+    }
+  },
+  "runner": {
+    "static_without_emdash": {
+      "cli_exit": 1,
+      "site_result": {
+        "worker": "static-site",
+        "status": "failed",
+        "alert_inbox": "prior-ops@example.test",
+        "account_label": "u11-account",
+        "run_id": "20261002T115502Z"
+      },
+      "failed_record": {
+        "_schema_version": "1.0.0",
+        "run_id": "20261002T115502Z",
+        "worker": "static-site",
+        "started_at": "2026-10-02T11:55:02.929Z",
+        "alert_inbox": "prior-ops@example.test",
+        "status": "failed",
+        "finished_at": "2026-10-02T11:55:02.933Z",
+        "manifest_key": null,
+        "error": {
+          "code": "RUNTIME_NOT_EMDASH",
+          "message": "worker.runtime is not emdash"
+        }
+      },
+      "one_alert": true,
+      "runner_exit": 1,
+      "heartbeat_sites": [
+        {
+          "worker": "static-site",
+          "status": "failed",
+          "alert_inbox": "prior-ops@example.test"
+        }
+      ]
+    },
+    "no_prior_record": {
+      "nonzero": true,
+      "no_result": true,
+      "no_new_records": true
+    }
+  },
+  "live": {
+    "retained_manifests": [
+      {
+        "key": "sites/emdash-fleet-v0/20261002T102946Z/manifest.json",
+        "schema_valid": true,
+        "source": "absent (legacy build)"
+      },
+      {
+        "key": "sites/emdash-fleet-v0/20261002T113106Z/manifest.json",
+        "schema_valid": true,
+        "source": "inferred"
+      }
+    ]
+  },
+  "verification_scope": {
+    "f5": "Actual backup-site CLI and actual runBackup/bunSpawn/heartbeat subprocesses. Only the project-local Wrangler object store is a filesystem stand-in. Synthetic credential.cfg is explicitly loaded with --env-file, and no .env file is created.",
+    "f6": "Two read-only Cloudflare R2 object reads through the current backup-store library, with credentials loaded by bun --env-file. No live mutation.",
+    "omitted_suite": "run-backup.test.ts writes .env fixtures, prohibited by the review-seat credential boundary. Its changed scenario was verified by the isolated subprocess reproduction instead.",
+    "author_full_suite": "Report records 165 pass, 0 fail at the reviewed head.",
+    "preparation": "An initial unit invocation used filters without ./ and selected no tests. The corrected explicit-path command passed. The temporary reproduction initially had a generated string-literal parse error, corrected before execution. Neither preparation attempt executed a failing test or check."
+  }
+}

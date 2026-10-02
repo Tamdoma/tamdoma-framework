@@ -168,3 +168,12 @@ Constraints found at implement start. None changes a locked decision.
   - SEO `createDraftEntry` sets no entry SEO, while the static page carries a meta description, so the real preview compare would fail on a faithful static side. R1 sets the SEO the way `fill-local.ts` does.
   - M2 `test/add-offer.test.ts` used `publish` as its unknown-mode word. R1 changes it to a word that is not a mode.
   - R2: the end-offer "hub's other routes match their earlier captureSite" and `ended-checks.json passes` tests fail on the leaf branch (4 fail twice, 57 pass), although U6 reported 61 pass in its worktree. `captureSite` attributes cached Vite assets to the first route in its run, so before and after captures must use the same routes in the same order.
+
+## Implementation notes (check.fix round 1, 2026-10-02)
+
+Repairs for review-A F1 and review-B F2, F3, F4. None changes a locked decision. Review-A F2 and review-B F1 (U7, criteria 10 and 12 real) are not code: U7 runs after the repair unit R3.
+- I11 refines D10: the join prep writes `hub-check.json` and `workers-prep.json` into `dirname(handoff.outputs.log_path)` of the deploy handoff (`deploy-core.ts:1560,1592,1652`), not into `deliverables/emdash/<offer>/`. The `check` and `schema` CLI modes take `--deploy-evidence-dir <dir>` (required) and read both files there. `add-offer-check.json` and the receipt stay in `--evidence-dir`. Subroutine inputs gain `deploy_evidence_dir`. The fixture harness writes the join evidence into a separate deploy-shaped folder, never into the evidence dir.
+- I12 refines D6: `verifyReceipt` also reads each recorded media id back with `GET /media/{id}`. A 404 is `RECEIPT_DRIFT`. `EmDashApi` gains `getMedia`.
+- I13 refines D6: `createDraftEntry` finishes a missing `entry_id` step from the recorded `draft_entry` id and rev, and never creates a second entry.
+- I14 refines D12: the before baseline and the served checks cover each running offer's variant routes (`/<slug>/v/<variant>`, names from that offer's `src/offers/<slug>/variants.ts`) next to its `urlPattern` route.
+- R3 (`brief-9.md`) is the one repair unit for I11 to I14. It edits `add-offer.ts`, `emdash-api.ts` and their tests, so it cannot run in parallel with another unit.

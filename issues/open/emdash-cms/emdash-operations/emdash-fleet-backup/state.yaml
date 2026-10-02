@@ -1,5 +1,5 @@
 slug: emdash-fleet-backup
-phase: check.fix
+phase: merge
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  {}
+  B: 2026-10-02T16:07:05.349Z
 busy_notified: 
   {}
 attempts: 
@@ -17,17 +17,17 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 1
+fix_rounds: 0
 verdict: 
   {}
-tab: wA:t8P
+tab: wA:t8V
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-fleet-backup
 pane: 
-  A: wA:pGM
-  B: wA:pGN
+  A: wA:pGT
+  B: wA:pGV
 prompted: 
-  A: adc47027-2a34-45c1-a4b9-b536d5dbfa4b
+  {}
 prompted_at: 
-  A: 2026-10-02T11:41:27.028Z
+  B: 2026-10-02T16:07:05.349Z
 delivery_error: 
   {}

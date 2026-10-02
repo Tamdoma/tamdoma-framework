@@ -1,0 +1,44 @@
+{
+  "base": "ab700d4cc16dba4c5dd5c3ef9bbd63aa0e6136af",
+  "prior_reviewed_head": "e212f06f6a059817aa5660b3488ec43295dd1780",
+  "reviewed_head": "2c5c2e69197c751d611d01d40ed5f64d38d6456c",
+  "verdict": "nits",
+  "resolved": [
+    "F7",
+    "F8"
+  ],
+  "deferred": [
+    "N1"
+  ],
+  "checks": [
+    {
+      "name": "affected",
+      "command": "bun test --isolate ./.claude/hooks/tests/extension-selection-flow.test.ts ./.claude/hooks/tests/skill-effort-pins.test.ts",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-merge-repair-cook8zq6/affected.log"
+    },
+    {
+      "name": "parity",
+      "command": "bun run hooks:parity",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-merge-repair-cook8zq6/parity.log"
+    },
+    {
+      "name": "contracts",
+      "command": "bun run contracts:verify",
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-merge-repair-cook8zq6/contracts.log"
+    }
+  ],
+  "affected_suite": {
+    "pass": 15,
+    "fail": 0,
+    "assertions": 243,
+    "files": 2
+  },
+  "author_selftest": {
+    "pass": 2059,
+    "fail": 0,
+    "source": "implementation/report.md, check.fix round 3"
+  }
+}
