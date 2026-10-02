@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-build-emdash/upgrade-record.schema.json",
+  "type": "object",
+  "required": [
+    "record_version",
+    "target_version",
+    "worker",
+    "started_at",
+    "status",
+    "canary",
+    "awaiting",
+    "decisions"
+  ],
+  "properties": {
+    "record_version": { "const": "1.0.0" },
+    "target_version": { "type": "string", "minLength": 1 },
+    "worker": { "type": "string", "minLength": 1 },
+    "workspace": { "type": "string", "minLength": 1 },
+    "window_minutes": { "type": "integer" },
+    "canary": { "type": "boolean" },
+    "status": { "type": "string", "minLength": 1 },
+    "started_at": { "type": "string", "minLength": 1 },
+    "finished_at": { "type": ["string", "null"] },
+    "awaiting": { "enum": ["bump", "push", null] },
+    "decisions": {
+      "type": "object",
+      "properties": {
+        "bump": { "$ref": "#/$defs/decision" },
+        "push": { "$ref": "#/$defs/decision" }
+      },
+      "additionalProperties": false
+    },
+    "closed": { "type": "boolean" },
+    "freeze": { "type": ["object", "null"] },
+    "prove": { "type": ["object", "null"] },
+    "scheduled": { "type": ["object", "null"] },
+    "recovery": { "type": ["object", "null"] },
+    "bump": {
+      "anyOf": [
+        { "const": "none" },
+        { "type": "object" },
+        { "type": "null" }
+      ]
+    },
+    "push": { "type": ["object", "null"] },
+    "results": { "type": ["object", "null"] },
+    "rollback": { "type": ["object", "null"] },
+    "unfreeze": { "type": ["object", "null"] },
+    "db_restore": {
+      "anyOf": [
+        { "const": "not_run" },
+        { "type": "object" },
+        { "type": "null" }
+      ]
+    },
+    "time_travel": { "type": ["object", "null"] },
+    "error": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "string", "minLength": 1 },
+            "message": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "decision": {
+      "type": "object",
+      "required": ["decision", "decided_at"],
+      "properties": {
+        "decision": { "enum": ["go", "no-go"] },
+        "decided_at": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

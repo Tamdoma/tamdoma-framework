@@ -51,6 +51,18 @@ inputs:
     - key: offer_slug
       type: string
       description: "Landing offer slug for per-offer collection and routes."
+    - key: window_minutes
+      type: integer
+      description: "Scheduled-publication conflict window in minutes."
+      default: 120
+    - key: canary
+      type: boolean
+      description: "Mark the run as the agency canary whose record gates later upgrades."
+      default: false
+    - key: registry_path
+      type: path
+      description: "Deploy accounts registry with the emdash block."
+      default: .spec/shared/infrastructure/deploy-accounts.yaml
 kit:
   quickref: kit/quickref.md
 routes:
@@ -83,6 +95,8 @@ routes:
     - launch/go-live-checks
   client-acceptance:
     - launch/client-acceptance
+  upgrade:
+    - upgrade
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-emdash "$ARGUMENTS"`
@@ -109,6 +123,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `launch/gate-close-recovery` | Close a gate left open by a crash. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
 | `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
 | `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
+| `upgrade` | Freeze the deployed site, bump the pinned version pair, push through Builds, and unfreeze behind go or no-go checkpoints. | The deployed site needs the pinned EmDash pair bumped to a new release, agency canary first. | no | project_path, workspace, project, deploy_config_path, target_version | upgrade_path |
 
 ## Routes
 
@@ -127,6 +142,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `gate-close-recovery` | launch/gate-close-recovery; see subroutines/launch/gate-close-recovery.md. Runs scripts/launch-core.ts recovery against launch.json. | A launch crashed with the gate open. |
 | `go-live-checks` | launch/go-live-checks; see subroutines/launch/go-live-checks.md. Runs scripts/verify-go-live.ts to write go-live-checks.json. | Go-live just switched the domain. |
 | `client-acceptance` | launch/client-acceptance; see subroutines/launch/client-acceptance.md. Runs scripts/verify-client-acceptance.ts to write client-acceptance.json. | The client needs to accept on the domain. |
+| `upgrade` | upgrade; see subroutines/upgrade.md. Runs scripts/run-upgrade.ts through run, decide, record-db-restore, and unfreeze to write the upgrade record. | The deployed site needs the pinned EmDash pair bumped, canary first. |
 
 ## Dispatch
 
