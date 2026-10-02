@@ -67,6 +67,14 @@ export type FleetHeartbeat = {
   sites: Array<{ worker: string; status: BackupRunStatus; alert_inbox: string }>;
 };
 
+export type SiteResult = {
+  worker: string;
+  status: BackupRunStatus;
+  alert_inbox: string;
+  account_label: string;
+  run_id: string;
+};
+
 export type SiteContext = {
   site: FleetSite;
   config: ProjectDeployConfig;

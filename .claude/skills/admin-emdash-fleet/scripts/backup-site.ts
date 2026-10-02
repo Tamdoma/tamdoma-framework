@@ -1,0 +1,235 @@
+#!/usr/bin/env bun
+
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { createCfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
+import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
+import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import manifestSchema from "../data/backup-manifest.schema.json";
+import { uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
+import { listBuilds } from "./libraries/cf-builds";
+import type { BackupManifest, BackupMediaEntry, SiteContext, SiteResult } from "./libraries/contracts";
+import { newestDeployment, resolveDeployedCommit, type Build, type Deployment } from "./libraries/deployed-commit";
+import { siteContext } from "./libraries/fleet";
+import { FleetHalt, fleetHalt } from "./libraries/halt";
+
+const PHASE = "backup/site";
+const EXPORT_TOOL = path.join(import.meta.dir, "export-tool.py");
+const SHA1_PREFIX = "sha1:";
+
+export type BackupSiteContext = {
+  repoRoot: string;
+  bucket: string;
+  workerName: string;
+  workerTag: string;
+  accountLabel: string;
+  d1DatabaseName: string;
+  d1DatabaseId: string;
+  mediaBucket: string;
+  alertInbox: string;
+};
+
+export type BackupSiteDeps = {
+  ctx: BackupSiteContext;
+  runner: WranglerRunner;
+  readBuilds: () => Promise<Build[]>;
+  readDeployments: () => Promise<Deployment[]>;
+  now: () => Date;
+  tmpRoot: string;
+};
+
+type MediaKey = { storage_key: string; content_hash: string | null };
+type PackageJson = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+
+const bookmarkSchema = { type: "object", required: ["bookmark"], properties: { bookmark: { type: "string", minLength: 1 } } };
+const mediaKeysSchema = {
+  type: "array",
+  items: {
+    type: "object",
+    required: ["storage_key", "content_hash"],
+    properties: { storage_key: { type: "string", minLength: 1 }, content_hash: { anyOf: [{ type: "string" }, { type: "null" }] } },
+  },
+};
+const packageJsonSchema = {
+  type: "object",
+  properties: {
+    dependencies: { type: "object", additionalProperties: { type: "string" } },
+    devDependencies: { type: "object", additionalProperties: { type: "string" } },
+  },
+};
+
+export const backupContext = (site: SiteContext): BackupSiteContext => {
+  const emdash = site.config.worker.emdash ?? halt("INVALID_CONFIG", "worker.emdash is missing", PHASE, { worker: site.workerName });
+  return {
+    repoRoot: site.site.repo_root,
+    bucket: site.bucket,
+    workerName: site.workerName,
+    workerTag: emdash.resources?.worker_tag ?? halt("INVALID_CONFIG", "worker.emdash.resources.worker_tag is missing", PHASE, { worker: site.workerName }),
+    accountLabel: site.account.label,
+    d1DatabaseName: emdash.d1_database_name,
+    d1DatabaseId: emdash.resources?.d1_database_id ?? halt("INVALID_CONFIG", "worker.emdash.resources.d1_database_id is missing", PHASE, { worker: site.workerName }),
+    mediaBucket: emdash.media_bucket_name,
+    alertInbox: emdash.alert_inbox,
+  };
+};
+
+export const compactTimestamp = (now: Date): string => now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+
+const digest = (algorithm: "sha1" | "sha256", content: Uint8Array): string => createHash(algorithm).update(content).digest("hex");
+
+const mediaKeysOf = async (sqlFile: string): Promise<MediaKey[]> => {
+  const proc = Bun.spawn({ cmd: ["python3", EXPORT_TOOL, "media-keys", sqlFile], stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  if (exitCode !== 0) halt("EMDASH_RESOURCE_CREATE_FAILED", stderr.trim(), `${PHASE}/media-keys`, { exit_code: exitCode });
+  return parseJson<MediaKey[]>(stdout, mediaKeysSchema, "export-tool media-keys");
+};
+
+const gitShow = async (repoRoot: string, commit: string, file: string): Promise<Uint8Array> => {
+  const proc = Bun.spawn({ cmd: ["git", "show", `${commit}:${file}`], cwd: repoRoot, stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).arrayBuffer(), new Response(proc.stderr).text(), proc.exited]);
+  if (exitCode !== 0) fleetHalt("DEPLOYED_COMMIT_MISSING_LOCALLY", stderr.trim(), { commit, file, exit_code: exitCode });
+  return new Uint8Array(stdout);
+};
+
+const dependencyVersion = (pkg: PackageJson, name: string, commit: string): string =>
+  pkg.dependencies?.[name] ?? pkg.devDependencies?.[name] ?? fleetHalt("DEPLOYED_COMMIT_UNVERIFIED", "package.json at the deployed commit does not list the dependency", { commit, dependency: name });
+
+const parseJson = <T>(text: string, schema: object, label: string): T => {
+  const value: T = JSON.parse(text);
+  assertValidSchema(schema, value, label);
+  return value;
+};
+
+const sha1Of = (key: MediaKey): string => {
+  if (key.content_hash === null || !key.content_hash.startsWith(SHA1_PREFIX)) {
+    fleetHalt("MEDIA_HASH_UNVERIFIABLE", "media content_hash is null or not a sha1: value", {
+      storage_key: key.storage_key,
+      content_hash_prefix: key.content_hash === null ? null : key.content_hash.split(":")[0],
+    });
+  }
+  return key.content_hash!.slice(SHA1_PREFIX.length).toLowerCase();
+};
+
+const copyMedia = async (deps: BackupSiteDeps, dir: string, mediaPrefix: string, key: MediaKey, index: number): Promise<BackupMediaEntry> => {
+  const expected = sha1Of(key);
+  const file = path.join(dir, `media-${index}`);
+  await deps.runner.text(["r2", "object", "get", `${deps.ctx.mediaBucket}/${key.storage_key}`, "--file", file, "--remote"], `${PHASE}/media`, "EMDASH_RESOURCE_CREATE_FAILED");
+  const actual = digest("sha1", readFileSync(file));
+  if (actual !== expected) {
+    fleetHalt("MEDIA_HASH_MISMATCH", "downloaded media sha1 differs from content_hash", { storage_key: key.storage_key, expected_sha1: expected, actual_sha1: actual });
+  }
+  await uploadBackupObject(deps.runner, deps.ctx.bucket, `${mediaPrefix}${key.storage_key}`, file);
+  rmSync(file);
+  return { storage_key: key.storage_key, sha1: actual };
+};
+
+const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): Promise<BackupManifest> => {
+  const { ctx, runner } = deps;
+  const prefix = `sites/${ctx.workerName}/${runId}/`;
+  const bookmark = parseJson<{ bookmark: string }>(
+    await runner.text(["d1", "time-travel", "info", ctx.d1DatabaseName, "--json"], `${PHASE}/time-travel`, "EMDASH_RESOURCE_CREATE_FAILED"),
+    bookmarkSchema,
+    "d1 time-travel info",
+  ).bookmark;
+  const exportFile = path.join(dir, "d1.sql");
+  await runner.exportToFile(["d1", "export", ctx.d1DatabaseName, "--remote", "--output", exportFile], exportFile);
+  const exportKey = `${prefix}d1.sql`;
+  const exportSha256 = await uploadBackupObject(runner, ctx.bucket, exportKey, exportFile);
+  const mediaKeys = await mediaKeysOf(exportFile);
+  const mediaPrefix = `${prefix}media/`;
+  const media: BackupMediaEntry[] = [];
+  for (const [index, key] of mediaKeys.entries()) media.push(await copyMedia(deps, dir, mediaPrefix, key, index));
+  const deployments = await deps.readDeployments();
+  const { commit, build_id: buildId } = resolveDeployedCommit(await deps.readBuilds(), deployments);
+  const pkg = parseJson<PackageJson>(new TextDecoder().decode(await gitShow(ctx.repoRoot, commit, "package.json")), packageJsonSchema, "package.json");
+  return {
+    _schema_version: "1.0.0",
+    worker: ctx.workerName,
+    run_id: runId,
+    created_at: deps.now().toISOString(),
+    d1_database_id: ctx.d1DatabaseId,
+    time_travel_bookmark: bookmark,
+    deployed_commit: commit,
+    build_id: buildId,
+    active_worker_version: newestDeployment(deployments).id,
+    emdash_version: dependencyVersion(pkg, "emdash", commit),
+    emdash_cloudflare_version: dependencyVersion(pkg, "@emdash-cms/cloudflare", commit),
+    lockfile_sha256: digest("sha256", await gitShow(ctx.repoRoot, commit, "bun.lock")),
+    export_key: exportKey,
+    export_sha256: exportSha256,
+    media_prefix: mediaPrefix,
+    media,
+  };
+};
+
+const uploadManifest = async (deps: BackupSiteDeps, dir: string, manifest: BackupManifest): Promise<string> => {
+  assertValidSchema(manifestSchema, manifest, "backup manifest");
+  const file = path.join(dir, "manifest.json");
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+  const key = `sites/${manifest.worker}/${manifest.run_id}/manifest.json`;
+  await uploadBackupObject(deps.runner, deps.ctx.bucket, key, file);
+  return key;
+};
+
+const describeFailure = (error: Error): { code: string; message: string } => ({
+  code: error instanceof FleetHalt || error instanceof DeployHalt ? error.code : error.name,
+  message: error.message || error.name,
+});
+
+export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {
+  const { ctx, runner } = deps;
+  const startedAt = deps.now();
+  const runId = compactTimestamp(startedAt);
+  const dir = mkdtempSync(path.join(deps.tmpRoot, "backup-site-"));
+  const base = { _schema_version: "1.0.0" as const, run_id: runId, worker: ctx.workerName, started_at: startedAt.toISOString(), alert_inbox: ctx.alertInbox };
+  const result = (status: SiteResult["status"]): SiteResult => ({ worker: ctx.workerName, status, alert_inbox: ctx.alertInbox, account_label: ctx.accountLabel, run_id: runId });
+  try {
+    const manifestKey = await uploadManifest(deps, dir, await createBackup(deps, dir, runId));
+    await writeRunRecord(runner, ctx.bucket, { ...base, status: "ok", finished_at: deps.now().toISOString(), manifest_key: manifestKey, error: null });
+    return result("ok");
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    const failure = describeFailure(error);
+    const finishedAt = deps.now().toISOString();
+    await writeRunRecord(runner, ctx.bucket, { ...base, status: "failed", finished_at: finishedAt, manifest_key: null, error: failure });
+    await writeAlert(runner, ctx.bucket, {
+      _schema_version: "1.0.0",
+      id: `${runId}-${ctx.workerName}`,
+      created_at: finishedAt,
+      source: "backup",
+      worker: ctx.workerName,
+      alert_inbox: ctx.alertInbox,
+      subject: `Backup failed: ${ctx.workerName}`,
+      body: `${failure.code}: ${failure.message} (run ${runId})`,
+    });
+    console.error(`${ctx.workerName} backup failed: ${failure.code}: ${failure.message}`);
+    return result("failed");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+const main = async (): Promise<void> => {
+  const { values } = parseArgs({ options: { workspace: { type: "string" } }, strict: true });
+  const workspace = values.workspace ?? halt("INVALID_CONFIG", "--workspace is required", PHASE);
+  const repoRoot = process.cwd();
+  const site = siteContext({ repo_root: repoRoot, workspace });
+  const ctx = backupContext(site);
+  const client = createCfRestClient(site.account, false);
+  const result = await backupSite({
+    ctx,
+    runner: createWranglerRunner(site.account, false, repoRoot),
+    readBuilds: () => listBuilds(site.account, ctx.workerTag),
+    readDeployments: () => client.listDeployments(ctx.workerName),
+    now: () => new Date(),
+    tmpRoot: tmpdir(),
+  });
+  console.log(JSON.stringify(result));
+  process.exit(result.status === "ok" ? 0 : 1);
+};
+
+if (import.meta.main) await main();
