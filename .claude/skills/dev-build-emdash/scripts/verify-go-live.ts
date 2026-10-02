@@ -44,7 +44,8 @@ export class CodedError extends Error {
   }
 }
 
-export type SpawnImpl = (argv: string[]) => Promise<{ stdout: string; stderr: string; exitCode: number }>;
+type SpawnResult = { stdout: string | Uint8Array; stderr: string; exitCode: number };
+export type SpawnImpl = (argv: string[]) => Promise<SpawnResult>;
 
 export interface GoLiveContentDeps {
   applyContentFix: typeof realApplyContentFix;
@@ -83,10 +84,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const DOH_BASE = "https://cloudflare-dns.com/dns-query";
 
-const defaultSpawn: SpawnImpl = async (argv: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }> => {
+export const defaultSpawn: SpawnImpl = async (argv: string[]): Promise<SpawnResult> => {
   const proc = Bun.spawn(argv, { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
+    new Response(proc.stdout).arrayBuffer().then((buffer: ArrayBuffer): Uint8Array => new Uint8Array(buffer)),
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
@@ -154,15 +155,16 @@ const curlPinned = async (
     url,
   ];
   if (opts.token !== undefined) argv.push("-H", "Authorization: Bearer " + opts.token);
-  const res: { stdout: string; stderr: string; exitCode: number } = await spawn(argv);
+  const res: SpawnResult = await spawn(argv);
   if (res.exitCode !== 0) {
     throw new CodedError("GO_LIVE_FETCH_FAILED", "curl to " + host + reqPath + " exited " + String(res.exitCode));
   }
+  const stdout: string = typeof res.stdout === "string" ? res.stdout : new TextDecoder().decode(res.stdout);
   if (!opts.wantBody) {
-    const parsed: ParsedHeaders = parseHeaderBlock(res.stdout, host + reqPath);
+    const parsed: ParsedHeaders = parseHeaderBlock(stdout, host + reqPath);
     return { status: parsed.status, headers: parsed.headers, body: "" };
   }
-  const parts: { headerBlock: string; body: string } = splitHeadersBody(res.stdout);
+  const parts: { headerBlock: string; body: string } = splitHeadersBody(stdout);
   const parsed: ParsedHeaders = parseHeaderBlock(parts.headerBlock, host + reqPath);
   return { status: parsed.status, headers: parsed.headers, body: parts.body };
 };
@@ -217,7 +219,7 @@ const bodyUrlHosts = (body: string): string[] => {
 
 // R6: curl-backed fetch for L9 calls. Domain URLs go via curl --resolve
 // (pinned path); all other hosts delegate to fetchImpl (DoH only in tests).
-const makePinnedFetch = (domain: string, domainIp: string, spawn: SpawnImpl, fetchImpl: typeof fetch): typeof fetch => {
+export const makePinnedFetch = (domain: string, domainIp: string, spawn: SpawnImpl, fetchImpl: typeof fetch): typeof fetch => {
   const fn = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const urlStr: string = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
     let parsed: URL;
@@ -240,13 +242,14 @@ const makePinnedFetch = (domain: string, domainIp: string, spawn: SpawnImpl, fet
     if (method !== "GET") argv.push("-X", method);
     for (const [k, v] of headers.entries()) argv.push("-H", k + ": " + v);
     if (bodyStr !== undefined) argv.push("--data", bodyStr);
-    const res: { stdout: string; stderr: string; exitCode: number } = await spawn(argv);
+    const res: SpawnResult = await spawn(argv);
     if (res.exitCode !== 0) throw new Error("curl exited " + String(res.exitCode));
-    const parts: { headerBlock: string; body: string } = splitHeadersBody(res.stdout);
+    const stdout: Buffer = typeof res.stdout === "string" ? Buffer.from(res.stdout, "utf8") : Buffer.from(res.stdout);
+    const parts: { headerBlock: string; body: string } = splitHeadersBody(stdout.toString("latin1"));
     const parsedHeaders: ParsedHeaders = parseHeaderBlock(parts.headerBlock, domain + parsed.pathname);
     const respHeaders = new Headers();
     for (const [k, v] of parsedHeaders.headers.entries()) respHeaders.set(k, v);
-    return new Response(parts.body, { status: parsedHeaders.status, headers: respHeaders });
+    return new Response(Buffer.from(parts.body, "latin1"), { status: parsedHeaders.status, headers: respHeaders });
   }) as unknown as typeof fetch;
   return fn;
 };
@@ -478,7 +481,7 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
   try {
     const crawlPath: string = path.join(import.meta.dir, "crawl-compare.ts");
     const crawlArgv: string[] = [process.execPath, crawlPath, "--project", projectRootResolved, "--base-url", siteBase, "--resolve", input.domain + ":443:" + domainIp];
-    const crawlRes: { stdout: string; stderr: string; exitCode: number } = await spawn(crawlArgv);
+    const crawlRes: SpawnResult = await spawn(crawlArgv);
     if (crawlRes.exitCode !== 0) {
       findings.push({ check: "crawl", code: "GO_LIVE_CRAWL", detail: "crawl-compare exit " + String(crawlRes.exitCode) });
     }
@@ -824,4 +827,3 @@ if (import.meta.main) {
     process.exit(1);
   }
 }
-
