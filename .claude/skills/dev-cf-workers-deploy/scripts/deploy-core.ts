@@ -1557,8 +1557,11 @@ const joinConfigOrNull = async (projectConfigPath: string): Promise<ProjectDeplo
   return await readProjectConfig(projectConfigPath);
 };
 
-const joinContextFor = async (projectConfigPath: string, evidenceDir: string, dryRun: boolean): Promise<JoinContext | null> => {
+const joinContextFor = async (projectConfigPath: string, evidenceDir: string, dryRun: boolean, joinStage?: "draft"): Promise<JoinContext | null> => {
   const config = await joinConfigOrNull(projectConfigPath);
+  if (joinStage === "draft" && (config === null || config.worker.runtime !== "emdash")) {
+    halt("INVALID_HANDOFF", "join_stage draft requires a recorded emdash join hub", "validation/join-bring-up", {});
+  }
   if (config === null) return null;
   const registry = await readRegistry(joinRegistryPath(projectConfigPath));
   const account = resolveAccount(registry, config);
@@ -2580,7 +2583,7 @@ export const runBringUp = async (
     }
     const join = offerSlug === undefined
       ? null
-      : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
+      : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true, handoff.inputs.join_stage);
     if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
       return await runJoinBringUp(runId, handoff, offerSlug, join);
     }
