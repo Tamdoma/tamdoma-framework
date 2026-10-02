@@ -69,6 +69,7 @@ import {
   type ContentContext,
   type CustomComposition,
 } from "./lib/offer-content";
+import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
 import { recordStep } from "./lib/step-record";
 
@@ -128,10 +129,6 @@ interface SeedField {
   type: string;
   required?: boolean;
   validation?: Record<string, unknown>;
-}
-
-function toCompImportName(component: string): string {
-  return component.split(/[-_]/).map((part: string): string => part.slice(0, 1).toUpperCase() + part.slice(1)).join("");
 }
 
 function labelFor(catalog: LabelCatalog, key: string): string {

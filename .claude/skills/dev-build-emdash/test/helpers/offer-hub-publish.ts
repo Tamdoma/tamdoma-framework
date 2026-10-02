@@ -7,8 +7,6 @@
  *    routes step commits through commitExactFiles;
  *  - static autumn-promo page files are planted, so the routes step has static
  *    files to delete;
- *  - the new offer's block types are registered in block-registry.ts. add-offer
- *    has no step that does this, so without it the new offer cannot render at all;
  *  - the approved static side: the static fixture plus the autumn-promo static
  *    pages, built with `astro build` and kept in a dist folder the tests serve.
  * Nothing is recorded or replayed.
@@ -23,9 +21,6 @@ import { copyFixture } from "./index";
 import { startOfferHub, SECOND_OFFER, type OfferHub } from "./offer-hub";
 
 const ADD_OFFER_FIXTURE = path.join(import.meta.dir, "..", "fixtures", "add-offer");
-const REGISTRY_FILE = path.join("src", "emdash", "block-registry.ts");
-const REGISTRY_ANCHOR = "  spring_sale_body_prose: CompSectionBody,\n";
-const OFFER_BLOCKS = "  autumn_promo_body_prose: CompSectionBody,\n  autumn_promo_client_gallery: CompSectionGallery,\n";
 const CHANGED_SENTENCE = "Autumn promo body changed on the static side.";
 const ORIGINAL_SENTENCE = "Autumn promo body with unicode jesen.";
 
@@ -57,7 +52,7 @@ const story = data.sections.story;
 const gallery = data.sections.gallery;
 const images = gallery.images.map((image) => ({ slot: image.slot, mediaPath: { src: image.media_path, alt: image.media_path_alt } }));
 ---
-<BaseLayout title={data.meta.title}>
+<BaseLayout title={data.meta.title} description={data.meta.description}>
 <CompHero />
 <CompSectionBody heading={story.heading} body={story.body} blocks={story.blocks} />
 <CompSectionGallery images={images} items={gallery.items} blocks={gallery.blocks} disclaimer={gallery.disclaimer} />
@@ -79,7 +74,7 @@ const story = data.sections.story;
 const gallery = data.sections.gallery;
 const images = gallery.images.map((image) => ({ slot: image.slot, mediaPath: { src: image.media_path, alt: image.media_path_alt } }));
 ---
-<BaseLayout title={data.meta.title}>
+<BaseLayout title={data.meta.title} description={data.meta.description}>
 <CompHero heading={variant.heading} ctaText={variant.ctaText} ctaHref={variant.ctaHref} />
 <CompSectionBody heading={story.heading} body={story.body} blocks={story.blocks} />
 <CompSectionGallery images={images} items={gallery.items} blocks={gallery.blocks} disclaimer={gallery.disclaimer} />
@@ -139,6 +134,13 @@ export async function recaptureBefore(hub: OfferHub, offerSlug: string, collecti
   await writeReceipt(hub.evidenceDir, { ...receipt, captures_before: captures });
 }
 
+/** The hub dev server's log so far. */
+export function hubLog(projectDir: string): string {
+  const proc = Bun.spawnSync(["bunx", "astro", "dev", "logs"], { cwd: projectDir, stdout: "pipe", stderr: "pipe" });
+  if (proc.exitCode !== 0) throw new Error("astro dev logs exited " + String(proc.exitCode) + ": " + proc.stderr.toString());
+  return proc.stdout.toString();
+}
+
 /** Runs git in the hub project and returns trimmed stdout; a failing command throws with its stderr. */
 export function git(projectDir: string, ...args: string[]): string {
   const proc = Bun.spawnSync(["git", ...args], { cwd: projectDir, stdout: "pipe", stderr: "pipe" });
@@ -160,13 +162,6 @@ async function plantStaticPages(projectDir: string): Promise<void> {
   const pages = path.join(projectDir, "src", "pages");
   await writeFile(path.join(pages, SECOND_OFFER + ".astro"), STATIC_OFFER_PAGE);
   await Bun.write(path.join(pages, SECOND_OFFER, "v", "[variant].astro"), STATIC_VARIANT_PAGE);
-}
-
-async function registerOfferBlocks(projectDir: string): Promise<void> {
-  const file = path.join(projectDir, REGISTRY_FILE);
-  const source = await readFile(file, "utf8");
-  if (!source.includes(REGISTRY_ANCHOR)) throw new Error(file + " has no spring_sale_body_prose entry to register the offer blocks after");
-  await writeFile(file, source.replace(REGISTRY_ANCHOR, REGISTRY_ANCHOR + OFFER_BLOCKS));
 }
 
 function commitBaseline(projectDir: string): void {
@@ -224,7 +219,6 @@ export async function startPublishHub(): Promise<PublishHub> {
   };
   try {
     await plantStaticPages(hub.projectDir);
-    await registerOfferBlocks(hub.projectDir);
     commitBaseline(hub.projectDir);
     const approved = await buildApprovedDist(hub.projectDir);
     scratchRoots.push(approved.root);

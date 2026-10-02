@@ -162,6 +162,13 @@ test("criterion 6: createEntry without slug omits it, getEntry returns item and 
   expect(got._rev).toBe("r9");
 });
 
+test("createEntry with seo sends the seo object beside data and status", async () => {
+  seen.length = 0;
+  respond = () => Response.json({ data: { item: { id: "e1", slug: "s", status: "draft", data: {} }, _rev: "r1" } });
+  await api.createEntry("c", { slug: "s", data: { a: "b" }, seo: { title: "T", description: "D" } });
+  expect(JSON.parse(last().body)).toEqual({ slug: "s", status: "draft", data: { a: "b" }, seo: { title: "T", description: "D" } });
+});
+
 test("criterion 3: listEntries pages with limit=100 and cursor until nextCursor is absent", async () => {
   seen.length = 0;
   respond = (_req, url) => {

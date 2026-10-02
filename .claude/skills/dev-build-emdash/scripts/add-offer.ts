@@ -13,9 +13,10 @@
  * schema  runs check, then block types, collection and fields, manifest check,
  *         media and the draft entry as one resumable run. --composition-maps is
  *         required: the offer's sections come from custom/<offer>.json.
- * routes  needs draft_entry and entry_id done. Writes the entry id and the offer's
- *         route files, deletes its static page files, adds the routeRules and makes
- *         one commit of exactly those files.
+ * routes  needs draft_entry and entry_id done. --composition-maps is required: the
+ *         offer's sections name the block renderers. Writes the entry id, the
+ *         offer's block registry entries and route files, deletes its static page
+ *         files, adds the routeRules and makes one commit of exactly those files.
  * publish needs route_commit done. Runs preview compare, publish and served checks
  *         in that order. --approved-dist is the static build holding the offer's
  *         approved routes, required.
@@ -34,7 +35,7 @@ import { load as loadYaml } from "js-yaml";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { resolveSecret } from "../../_shared/libraries/secret-env";
 import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
-import { checkSelectOptions } from "../../dev-build-astro/scripts/verify-emdash-seed";
+import { checkSelectOptions, readRegistryKeys } from "../../dev-build-astro/scripts/verify-emdash-seed";
 import type { ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { JoinPrepEvidence } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { HUB_CHECK_FILE_NAME, type HubCheckResult } from "../../dev-cf-workers-deploy/scripts/libraries/hub-check";
@@ -73,6 +74,7 @@ import {
   type MediaImage,
 } from "./lib/offer-content";
 import { offerRouteWrites } from "./lib/offer-routes";
+import { addRegistryEntries, assertComponentFiles, offerRegistryEntries } from "./lib/offer-registry";
 
 const SKILLS_DIR = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..", "..");
 const KIT_EMDASH = path.join(SKILLS_DIR, "dev-build-astro", "kit", "emdash");
@@ -211,6 +213,8 @@ export interface OfferSource {
   offerSlug: string;
   schemaPlan: OfferSchemaPlan;
   entry: BuiltEntry;
+  /** The entry's stored SEO record (meta title and description), as fill-local sends it. */
+  seo: JsonObject | null;
   media: MediaImage[];
 }
 
@@ -234,9 +238,18 @@ function loadOfferComposition(compositionMaps: string, offerSlug: string): { fil
   throw new CodedError("OFFER_COMPOSITION_MISSING", "no custom composition for page /" + offerSlug + " in " + customDir);
 }
 
+const loadBlockMap = (): BlockMapRow[] => JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
+
+/** Registry key -> component for the offer's sections, from its composition. */
+export function loadOfferRegistryEntries(input: { offerSlug: string; compositionMaps: string }): Map<string, string> {
+  const { file, comp } = loadOfferComposition(input.compositionMaps, input.offerSlug);
+  const rows = new Map(loadBlockMap().map((row): [string, BlockMapRow] => [row.role, row]));
+  return offerRegistryEntries({ offerSlug: input.offerSlug, sections: comp.sections, rows, file });
+}
+
 export function loadOfferSource(input: { projectDir: string; offerSlug: string; compositionMaps: string }): OfferSource {
   const { projectDir, offerSlug } = input;
-  const blockMap = JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
+  const blockMap = loadBlockMap();
   const ctx: ContentContext = {
     projectDir,
     rows: new Map(blockMap.map((row): [string, BlockMapRow] => [row.role, row])),
@@ -253,7 +266,8 @@ export function loadOfferSource(input: { projectDir: string; offerSlug: string; 
     labels,
   });
   const entry = buildOfferEntry({ ctx, plan: collectionPlan, offerSlug, sections: comp.sections, file });
-  return { projectDir, offerSlug, schemaPlan: schemaFromCollectionPlan(collectionPlan, labels), entry, media: offerMediaPlan(ctx) };
+  const seo = ctx.seo.get(collectionPlan.collection.slug + "/" + offerSlug) as JsonObject | undefined;
+  return { projectDir, offerSlug, schemaPlan: schemaFromCollectionPlan(collectionPlan, labels), entry, seo: seo ?? null, media: offerMediaPlan(ctx) };
 }
 
 // ---- receipt ----
@@ -526,7 +540,7 @@ export function withMediaRefs(node: unknown, idByUrl: ReadonlyMap<string, string
 // ---- draft entry ----
 
 export async function createDraftEntry(
-  source: Pick<OfferSource, "schemaPlan" | "entry">,
+  source: Pick<OfferSource, "schemaPlan" | "entry" | "seo">,
   api: EmDashApi,
   receipt: AddOfferReceipt,
   evidenceDir: string,
@@ -538,7 +552,11 @@ export async function createDraftEntry(
     throw new CodedError("ENTRY_ID_CONFLICT", collection + "/" + source.entry.slug + " already exists as " + existing.id + " and the receipt does not record it");
   }
   const data = withMediaRefs(source.entry.data, mediaIdsByUrl(receipt));
-  const created = await api.createEntry(collection, { slug: source.entry.slug, data: data as JsonObject });
+  const created = await api.createEntry(collection, {
+    slug: source.entry.slug,
+    data: data as JsonObject,
+    ...(source.seo === null ? {} : { seo: source.seo }),
+  });
   const at = new Date().toISOString();
   const withEntry = await recordReceiptStep(evidenceDir, receipt, { name: "draft_entry", status: "done", ids: [created.item.id], rev: created._rev, at });
   return recordReceiptStep(evidenceDir, withEntry, { name: "entry_id", status: "done", ids: [created.item.id], rev: created._rev, at });
@@ -590,6 +608,7 @@ export async function runAddOfferSchema(input: AddOfferSchemaInput): Promise<Add
 // ---- routes ----
 
 const ENTRY_IDS_FILE = path.join("src", "emdash", "entry-ids.json");
+const REGISTRY_FILE = path.join("src", "emdash", "block-registry.ts");
 const ASTRO_CONFIG_FILE = "astro.config.mjs";
 const ROUTE_RULES_ANCHOR = "    '/sitemap.xml': { maxAge: 300, swr: 86400 },";
 const BUILD_ORIGIN_FILE = path.join("dist-static", ".build-origin.json");
@@ -648,11 +667,22 @@ function addRouteRules(projectDir: string, rules: readonly string[]): void {
 }
 
 /**
- * Writes the entry id and the offer's route files, deletes its static page files
- * first, adds the routeRules and makes one commit of exactly those files.
+ * Writes the entry id, the offer's block registry entries and route files, deletes
+ * its static page files first, adds the routeRules and makes one commit of exactly
+ * those files. A missing component file is BLOCK_RENDERER_MISSING before any write.
  */
-export async function applyOfferRoutes(projectDir: string, offerSlug: string, receipt: AddOfferReceipt, evidenceDir: string): Promise<AddOfferReceipt> {
+export async function applyOfferRoutes(
+  projectDir: string,
+  offerSlug: string,
+  receipt: AddOfferReceipt,
+  evidenceDir: string,
+  registryEntries: ReadonlyMap<string, string>,
+): Promise<AddOfferReceipt> {
   if (isDone(receipt, "route_commit")) return receipt;
+  assertComponentFiles(projectDir, registryEntries);
+  const registryFile = path.join(projectDir, REGISTRY_FILE);
+  const registrySource = readFileSync(registryFile, "utf8");
+  const registry = addRegistryEntries(registrySource, registryEntries, readRegistryKeys(registryFile));
   await writeOfferEntryId(projectDir, offerSlug, receipt);
   const routes = offerRouteWrites({
     slug: offerSlug,
@@ -666,21 +696,28 @@ export async function applyOfferRoutes(projectDir: string, offerSlug: string, re
     writeFileSync(path.join(projectDir, file), content);
   }
   addRouteRules(projectDir, routes.routeRules);
+  if (registry !== registrySource) writeFileSync(registryFile, registry);
   const commit = await commitExactFiles({
     project_root: projectDir,
-    files: [...new Set([...routes.deletes, ...routes.writes.keys(), ASTRO_CONFIG_FILE, ENTRY_IDS_FILE])],
+    files: [...new Set([...routes.deletes, ...routes.writes.keys(), ASTRO_CONFIG_FILE, ENTRY_IDS_FILE, REGISTRY_FILE])],
     message: "Add " + offerSlug + " offer routes and entry id",
     dry_run: false,
   });
   return recordReceiptStep(evidenceDir, receipt, { name: "route_commit", status: "done", ids: [commit], at: new Date().toISOString() });
 }
 
-export async function runAddOfferRoutes(input: AddOfferInput): Promise<AddOfferReceipt> {
+export async function runAddOfferRoutes(input: AddOfferSchemaInput): Promise<AddOfferReceipt> {
   const api = createHubApi(input.siteUrl);
   const receipt = await readReceipt(input.evidenceDir, input.offerSlug, toSchemaSlug(input.offerSlug));
   requireDone(receipt, ["draft_entry", "entry_id"], "routes");
   await verifyReceipt(api, receipt);
-  return applyOfferRoutes(path.resolve(input.project), input.offerSlug, receipt, input.evidenceDir);
+  return applyOfferRoutes(
+    path.resolve(input.project),
+    input.offerSlug,
+    receipt,
+    input.evidenceDir,
+    loadOfferRegistryEntries({ offerSlug: input.offerSlug, compositionMaps: input.compositionMaps }),
+  );
 }
 
 // ---- preview compare ----
@@ -1009,7 +1046,8 @@ const MODES: Record<string, (args: CliArgs) => Promise<string>> = {
     return receiptPath(args.evidenceDir);
   },
   routes: async (args) => {
-    await runAddOfferRoutes(args);
+    if (args.compositionMaps === null) throw new CodedError("USAGE", "--composition-maps is required for routes");
+    await runAddOfferRoutes({ ...args, compositionMaps: args.compositionMaps });
     return receiptPath(args.evidenceDir);
   },
   publish: async (args) => {

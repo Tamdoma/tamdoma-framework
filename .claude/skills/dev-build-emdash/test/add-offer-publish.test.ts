@@ -28,13 +28,14 @@ import {
 import { createEmDashApi, type EmDashApi } from "../scripts/lib/emdash-api";
 import { CodedError } from "../scripts/lib/offer-content";
 import { SECOND_OFFER } from "./helpers/offer-hub";
-import { git, recaptureBefore, startPublishHub, waitForRestart, type PublishHub } from "./helpers/offer-hub-publish";
+import { git, hubLog, recaptureBefore, startPublishHub, waitForRestart, type PublishHub } from "./helpers/offer-hub-publish";
 
 const HOOK_TIMEOUT_MS = 900000;
 const COLLECTION = toSchemaSlug(SECOND_OFFER);
 const FIRST_COLLECTION = "spring_sale";
 const OFFER_ROUTES = ["/" + SECOND_OFFER, "/" + SECOND_OFFER + "/v/early", "/" + SECOND_OFFER + "/v/late"];
 const ENTRY_IDS = path.join("src", "emdash", "entry-ids.json");
+const OFFER_DATA = path.join(import.meta.dir, "fixtures", "add-offer", "src", "offers", SECOND_OFFER, "data", "pages", SECOND_OFFER + ".json");
 
 let publishHub: PublishHub;
 let api: EmDashApi;
@@ -44,6 +45,7 @@ const hubPath = (...parts: string[]): string => path.join(publishHub.hub.project
 const readText = (file: string): string => readFileSync(file, "utf8");
 
 const routesInput = (): Parameters<typeof runAddOfferRoutes>[0] => ({
+  compositionMaps: publishHub.hub.compositionMaps,
   project: publishHub.hub.projectDir,
   workspace: publishHub.hub.workspace,
   offerSlug: SECOND_OFFER,
@@ -172,6 +174,7 @@ describe("routes", () => {
         "M\tastro.config.mjs",
         "M\t" + ENTRY_IDS,
         "D\tsrc/pages/" + SECOND_OFFER + ".astro",
+        "M\tsrc/emdash/block-registry.ts",
         "M\tsrc/pages/" + SECOND_OFFER + "/v/[variant].astro",
         "A\tsrc/pages/" + SECOND_OFFER + "/index.astro",
       ].sort(),
@@ -214,6 +217,39 @@ describe("routes", () => {
       .flatMap((folder) => filesUnder(hubPath("src", folder)))
       .filter((file) => readText(file).includes("Astro.cache.set"));
     expect(offenders).toEqual([]);
+  });
+});
+
+// ---- rendered offer ----
+
+describe("rendered offer", () => {
+  test("the new offer renders its sections with every block type registered", async () => {
+    const entryId = stepOf(await readReceipt(publishHub.hub.evidenceDir, SECOND_OFFER, COLLECTION), "entry_id")?.ids[0] as string;
+    const url = new URL((await api.previewUrl(COLLECTION, entryId)).url, publishHub.hub.origin);
+    const page = await fetch(new URL("/" + SECOND_OFFER, publishHub.hub.origin) + "?_preview=" + (url.searchParams.get("_preview") as string));
+    const html = await page.text();
+    expect(page.status).toBe(200);
+    expect(html).toContain("Autumn details");
+    expect(html).toContain("Autumn promo gallery item.");
+    expect(hubLog(publishHub.hub.projectDir)).not.toContain("no component registered for block type");
+  }, HOOK_TIMEOUT_MS);
+
+  test("the draft entry carries the offer's meta title and description as its SEO and the approved page carries the same description", async () => {
+    const { title, description } = (JSON.parse(readText(OFFER_DATA)) as { meta: { title: string; description: string } }).meta;
+    const entryId = stepOf(await readReceipt(publishHub.hub.evidenceDir, SECOND_OFFER, COLLECTION), "entry_id")?.ids[0] as string;
+    const seo = ((await api.getEntry(COLLECTION, entryId)).item as unknown as { seo: { title: string; description: string } }).seo;
+    expect({ title: seo.title, description: seo.description }).toEqual({ title, description });
+    const approved = readText(path.join(publishHub.approvedDist, SECOND_OFFER, "index.html"));
+    expect(approved).toMatch(new RegExp('<meta name="?description"? content="?' + description));
+  }, HOOK_TIMEOUT_MS);
+
+  test("the route commit holds the offer's registry entries and keeps the first offer's", () => {
+    const registry = readText(hubPath("src", "emdash", "block-registry.ts"));
+    expect(registry).toContain("  autumn_promo_body_prose: CompSectionBody,");
+    expect(registry).toContain("  autumn_promo_client_gallery: CompSectionGallery,");
+    expect(registry).toContain("  spring_sale_body_prose: CompSectionBody,");
+    expect(registry.split("autumn_promo_body_prose:").length - 1).toBe(1);
+    expect(git(publishHub.hub.projectDir, "show", "--name-only", "--format=", "HEAD")).toContain("src/emdash/block-registry.ts");
   });
 });
 

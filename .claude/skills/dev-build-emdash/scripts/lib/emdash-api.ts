@@ -62,6 +62,8 @@ export interface EntryResult {
 export interface CreateEntryInput {
   slug?: string;
   data: JsonObject;
+  /** Stored SEO record, the same `seo` object fill-local sends with its entry PUT. */
+  seo?: JsonObject;
 }
 
 export interface ListEntriesOptions {
@@ -205,7 +207,12 @@ export function createEmDashApi(input: { siteUrl: string; token: string }): EmDa
     },
     setMediaAlt: (id, alt) => request<JsonObject>("PUT", `/media/${encodeURIComponent(id)}`, { alt }),
     createEntry: (collection, create) =>
-      request<EntryResult>("POST", content(collection), { ...(create.slug === undefined ? {} : { slug: create.slug }), status: "draft", data: create.data }),
+      request<EntryResult>("POST", content(collection), {
+        ...(create.slug === undefined ? {} : { slug: create.slug }),
+        status: "draft",
+        data: create.data,
+        ...(create.seo === undefined ? {} : { seo: create.seo }),
+      }),
     getEntry: (collection, id) => request<EntryResult>("GET", entry(collection, id)),
     listEntries: async (collection, options) => {
       const items: EntryItem[] = [];

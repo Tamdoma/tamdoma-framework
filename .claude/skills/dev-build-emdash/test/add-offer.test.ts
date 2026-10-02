@@ -233,7 +233,7 @@ describe("cli", () => {
   const flags = ["--project", "p", "--workspace", "w", "--offer", SECOND_OFFER, "--site-url", "http://127.0.0.1:1", "--evidence-dir", "e"];
 
   test("an unknown mode word exits 1 with UNKNOWN_MODE", () => {
-    const result = run(["publish", ...flags]);
+    const result = run(["bogus", ...flags]);
     expect(result.exitCode).toBe(1);
     expect(result.out).toContain("UNKNOWN_MODE");
   });
