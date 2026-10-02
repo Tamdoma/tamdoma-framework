@@ -880,9 +880,20 @@ const makeRunMigrate = (ctx: RunContext): NonNullable<UpgradeDeps["runMigrate"]>
       cwd: ctx.projectRoot,
       env: { CLOUDFLARE_API_TOKEN: account.resolved_api_token, CLOUDFLARE_ACCOUNT_ID: account.resolved_account_id },
     });
-    const parsed = parseJsonSafe(result.stdout);
+    // emdash migrate prints human banner lines before its JSON payload on
+    // stdout, so scan lines from the end for the first parseable object.
+    const parsed = parseJsonSafe(result.stdout)
+      ?? result.stdout.split("\n").map((line) => parseJsonSafe(line)).filter(isRecord).at(-1) ?? null;
     const data = isRecord(parsed) && isRecord(parsed["data"]) ? parsed["data"] : parsed;
-    const num = (key: string): number | undefined => (isRecord(data) && typeof data[key] === "number" ? (data[key] as number) : undefined);
+    // emdash reports pending/unknownApplied as migration-name arrays; a bare
+    // count is also accepted.
+    const num = (key: string): number | undefined => {
+      if (!isRecord(data)) return undefined;
+      const value = data[key];
+      if (typeof value === "number") return value;
+      if (Array.isArray(value)) return value.length;
+      return undefined;
+    };
     return { exit_code: result.exit_code, pending: num("pending"), unknownApplied: num("unknownApplied") };
   });
 
