@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/admin-emdash-fleet/health-record.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "worker", "run_id", "checked_at", "checks"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "worker": { "type": "string", "minLength": 1 },
+    "run_id": { "type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$" },
+    "checked_at": { "type": "string", "minLength": 1 },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "observed", "raw_status"],
+        "properties": {
+          "id": {
+            "enum": [
+              "homepage",
+              "sitemap",
+              "admin-login",
+              "latest-build",
+              "scheduled-task",
+              "worker-errors",
+              "overdue-publications",
+              "backup-freshness",
+              "usage"
+            ]
+          },
+          "status": { "enum": ["pass", "fail", "unknown"] },
+          "observed": { "type": "string" },
+          "raw_status": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

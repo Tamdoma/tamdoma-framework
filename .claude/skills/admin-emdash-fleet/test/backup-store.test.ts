@@ -182,7 +182,7 @@ test("criterion 6: writeHeartbeat validates and writes _runner/backup-heartbeat.
   const store: Bucket = new Map();
   await writeHeartbeat(bucketRunner(store), BUCKET, heartbeat);
   expect(JSON.parse(store.get("_runner/backup-heartbeat.json")!.toString())).toEqual(heartbeat);
-  await expect(writeHeartbeat(bucketRunner(store), BUCKET, { ...heartbeat, kind: "health" } as unknown as FleetHeartbeat)).rejects.toThrow(/schema validation failed/);
+  await expect(writeHeartbeat(bucketRunner(store), BUCKET, { ...heartbeat, kind: "bogus" } as unknown as FleetHeartbeat)).rejects.toThrow(/schema validation failed/);
 });
 
 test("criterion 7: no invocation holds X-Amz- or r2.cloudflarestorage.com after export plus store helpers", async () => {
