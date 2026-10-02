@@ -39,6 +39,10 @@ interface StubOpts {
   tailMode?: "pass" | "fail";
   strictRev?: boolean;
   pendingDraft?: boolean;
+  /** Live edge behavior: an anonymous 404 stays cached for its exact URL after publish. */
+  edgeCaches404?: boolean;
+  /** Live edge behavior: sitemap reads right after a delete return the pre-delete copy this many times. */
+  staleSitemapReadsAfterDelete?: number;
 }
 interface TempRec {
   id: string;
@@ -65,9 +69,19 @@ interface StubState {
   temps: Record<string, TempRec>;
   callOrder: string[];
   tempCounter: number;
+  cached404: string[];
+  staleSitemap: { xml: string; reads: number };
 }
 function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spawnImpl: (argv: string[]) => { exitCode: number; out: string }; state: StubState } {
-  const state: StubState = { marker: "", published: false, rev: 1, homeCalls: 0, publishes: [], deletes: [], sitemapCalls: 0, mediaListCalls: 0, mediaFileCalls: 0, mediaUploadCalls: 0, mediaDeletes: [], homeNoIndex: false, revs: { "pages/home-id-1": "rev-1", "site/site-id-1": "rev-1" }, temps: {}, callOrder: [], tempCounter: 0 };
+  const state: StubState = { marker: "", published: false, rev: 1, homeCalls: 0, publishes: [], deletes: [], sitemapCalls: 0, mediaListCalls: 0, mediaFileCalls: 0, mediaUploadCalls: 0, mediaDeletes: [], homeNoIndex: false, revs: { "pages/home-id-1": "rev-1", "site/site-id-1": "rev-1" }, temps: {}, callOrder: [], tempCounter: 0, cached404: [], staleSitemap: { xml: "", reads: 0 } };
+  const currentSitemapXml = (): string => {
+    let xml: string = "<urlset>";
+    if (!state.homeNoIndex) xml += "<url><loc>" + base + "/</loc></url>";
+    for (const t of Object.values(state.temps)) {
+      if (t.published && !t.deleted) xml += "<url><loc>" + base + "/" + t.slug + "</loc></url>";
+    }
+    return xml + "</urlset>";
+  };
   let storedData: Record<string, unknown> = { title: "Home title", eyebrow: "Home eyebrow", heading: "Home heading", subheadline: "Home subheadline", body: "Home body", kind: "page", cta_text: "Start", cta_href: "/contact", blocks: [{ _key: "b1", _type: "body_prose", heading: "Intro heading", body: "Hero body first paragraph" }, { _key: "b2", _type: "body_prose", body: "Second block body" }] };
   const strict: boolean = opts.strictRev !== false;
   function nextRev(): string {
@@ -128,13 +142,11 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       if (opts.sitemapMode === "stale") {
         return new Response("<urlset><url><loc>" + base + "/</loc></url></urlset>", { status: 200, headers: { "Content-Type": "application/xml" } });
       }
-      let xml: string = "<urlset>";
-      if (!state.homeNoIndex) xml += "<url><loc>" + base + "/</loc></url>";
-      for (const t of Object.values(state.temps)) {
-        if (t.published && !t.deleted) xml += "<url><loc>" + base + "/" + t.slug + "</loc></url>";
+      if (state.staleSitemap.reads > 0) {
+        state.staleSitemap.reads -= 1;
+        return new Response(state.staleSitemap.xml, { status: 200, headers: { "Content-Type": "application/xml", "cf-cache-status": "HIT" } });
       }
-      xml += "</urlset>";
-      return new Response(xml, { status: 200, headers: { "Content-Type": "application/xml" } });
+      return new Response(currentSitemapXml(), { status: 200, headers: { "Content-Type": "application/xml" } });
     }
     if (u.startsWith(base + "/_emdash/api/media/file/") && method === "GET") {
       state.mediaFileCalls += 1;
@@ -167,13 +179,15 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       return jsonRes({ success: true, data: { hasChanges: opts.pendingDraft === true && u.includes("/pages/home-id-1/") } }, 200);
     }
     if (u.startsWith(base + "/") && method === "GET" && !u.startsWith(base + "/_emdash/") && u !== base + "/" && u !== base + "/sitemap.xml" && !u.startsWith(base + "/images/")) {
-      const slug: string = u.slice((base + "/").length);
+      if (state.cached404.includes(u)) return new Response("nf", { status: 404, headers: { "cf-cache-status": "HIT" } });
+      const slug: string = u.slice((base + "/").length).split("?")[0] as string;
       let found: TempRec | null = null;
       for (const t of Object.values(state.temps)) {
         if (t.slug === slug) found = t;
       }
       if (found === null || found.deleted) return new Response("nf", { status: 404 });
       if (!found.published) {
+        if (opts.edgeCaches404 === true) state.cached404.push(u);
         if (opts.draftLeak === true && slug.startsWith("first-boot-draft-")) {
           return new Response("<html><body><p>" + JSON.stringify(found.data) + "</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
         }
@@ -240,7 +254,10 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
         state.deletes.push(ek.key);
         state.callOrder.push("delete:" + ek.key);
         const tmp: TempRec | undefined = state.temps[ek.entryId];
-        if (tmp !== undefined && ek.collection === "pages") tmp.deleted = true;
+        if (tmp !== undefined && ek.collection === "pages") {
+          state.staleSitemap = { xml: currentSitemapXml(), reads: opts.staleSitemapReadsAfterDelete ?? 0 };
+          tmp.deleted = true;
+        }
       }
       return jsonRes({ success: true, data: {} }, 200);
     }
@@ -726,6 +743,30 @@ test("sitemap presence then absence passes", async () => {
   expect(draftId !== "").toBe(true);
   expect(stub.state.deletes.includes("pages/" + draftId)).toBe(true);
 }, 30000);
+test("draft probe does not poison the published URL with a cached 404", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { edgeCaches404: true });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
+  expect(result.findings.filter((f) => f.detail.includes("temp not visible"))).toEqual([]);
+  expect(result.ok).toBe(true);
+}, 60000);
+test("sitemap read right after delete may be stale and still passes within the window", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { staleSitemapReadsAfterDelete: 1 });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
+  expect(result.findings.filter((f) => f.detail.includes("deleted slug"))).toEqual([]);
+  expect(result.ok).toBe(true);
+}, 60000);
+test("sitemap that keeps listing a deleted slug fails", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { staleSitemapReadsAfterDelete: 1000 });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
+  expect(result.ok).toBe(false);
+  expect(result.findings.some((f) => f.code === "SITEMAP_STALE" && f.detail.includes("deleted slug"))).toBe(true);
+}, 60000);
 test("stale rev is rejected", async () => {
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, {});

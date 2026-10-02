@@ -22,7 +22,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { probeReviewWidget } from "../../dev-cf-workers-deploy/scripts/deploy-core";
-import { applyContentFix, publishRevision, proveServedPage, type PlannedEmdashFix } from "./content-update";
+import { applyContentFix, publishRevision, proveServedPage, type PlannedEmdashFix, type ServedPagePoll } from "./content-update";
 import { PENDING_DRAFT_DETAIL, parseHasChanges } from "./lib/pending-draft";
 import { openAdminSession } from "./admin-session";
 import { readSecret, redact } from "../../_shared/libraries/secret-env";
@@ -734,7 +734,8 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
         tempIdForCleanup = newId;
         const tempUrl: string = base + "/" + slug;
         try {
-          const pre = await fetchText(fetchFn, tempUrl);
+          // The edge keeps an anonymous 404 for its exact URL after publish, so probe a distinct cache key.
+          const pre = await fetchText(fetchFn, tempUrl + "?first-boot-draft-probe=1");
           if (pre.text.includes(draftMarker)) {
             fail("4", "FIRST_BOOT_DRAFT_VISIBLE", "temp draft visible anonymously");
           }
@@ -778,10 +779,12 @@ async function checkFour(base: string, projectRoot: string, fetchFn: typeof fetc
           tempIdForCleanup = null;
         }
         try {
-          const sm2 = await fetchText(fetchFn, base + "/sitemap.xml");
-          if (sm2.status !== 200) {
-            fail("4", "SITEMAP_STALE", "sitemap after delete status " + String(sm2.status));
-          } else if (sm2.text.includes(slug)) {
+          // Delete does not purge the sitemap, so the cached copy is served for a few seconds.
+          const gone = await withPatchedFetch(fetchImpl, async () => await proveServedPage(base + "/sitemap.xml", { present: [], absent: [slug] }, 15000));
+          const lastStatus: number = (gone.polls[gone.polls.length - 1] as ServedPagePoll).status;
+          if (lastStatus !== 200) {
+            fail("4", "SITEMAP_STALE", "sitemap after delete status " + String(lastStatus));
+          } else if (!gone.ok) {
             fail("4", "SITEMAP_STALE", "sitemap still lists deleted slug");
           }
         } catch (error: unknown) {
