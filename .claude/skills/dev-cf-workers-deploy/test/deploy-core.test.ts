@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { chromium, request, type APIResponse, type BrowserContext } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
@@ -12,6 +13,9 @@ import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
 import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
+import http from "node:http";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient, type GithubRestClient } from "../scripts/libraries/github-rest";
@@ -6801,6 +6805,376 @@ test("gate wiring: URL capture equals dist capture", async () => {
     expect(urlRoute.formKeys).toEqual(distRoute.formKeys);
   }
   expect(byUrl.sitemaps).toEqual(byDist.sitemaps);
+}, 300000);
+
+// Minimal local HTTP server for capture-behavior tests: the handler owns
+// every response, close() drops held sockets so bun:test can exit.
+const serveHttp = async (
+  handler: (req: http.IncomingMessage, res: http.ServerResponse) => void,
+): Promise<{ url: string; server: http.Server; close: () => Promise<void> }> => {
+  const server = http.createServer((req, res) => {
+    res.on("error", () => undefined);
+    handler(req, res);
+  });
+  server.on("connection", (socket) => socket.on("error", () => undefined));
+  server.on("clientError", (err, socket) => socket.destroy());
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+  const addr = server.address();
+  const url = "http://127.0.0.1:" + (typeof addr === "object" && addr !== null ? addr.port : 0);
+  return {
+    url,
+    server,
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+};
+
+// D10 settle negative: once captureSite has rejected, flushing a held
+// response must not surface a late rejection — every route handler is
+// drained before the failure propagates.
+const expectNoUnhandledRejection = async (): Promise<void> => {
+  const late: unknown[] = [];
+  const onUnhandled = (reason: unknown): void => {
+    late.push(reason);
+  };
+  process.once("unhandledRejection", onUnhandled);
+  for (let i = 0; i < 10; i += 1) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+  process.removeListener("unhandledRejection", onUnhandled);
+  expect(late).toEqual([]);
+};
+
+test("capture reset asset rejects naming its URL and settles every handler", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let slowRes: http.ServerResponse | undefined;
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>fetch("/app.js"); fetch("/slow.js");</script>',
+      );
+      return;
+    }
+    if (pathname === "/app.js") {
+      res.writeHead(200, { "content-type": "text/javascript" });
+      res.flushHeaders();
+      req.socket.destroy();
+      return;
+    }
+    if (pathname === "/slow.js") {
+      res.writeHead(200, { "content-type": "text/javascript" });
+      res.flushHeaders();
+      slowRes = res;
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"] }).then(
+      () => {
+        throw new Error("captureSite resolved despite reset /app.js");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    // observed: "asset fetch failed for <baseUrl>/app.js: fetch: aborted"
+    expect(message).toContain(served.url + "/app.js");
+    slowRes?.end("console.log('late');");
+    await expectNoUnhandledRejection();
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture cancels a fetched response disposed during its own context close", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let bodyStarted: boolean = false;
+  let releaseBody!: () => void;
+  const contextClosed: Promise<void> = new Promise((resolve) => { releaseBody = resolve; });
+  const served = await serveHttp((req, res) => {
+    if (req.url === "/") {
+      res.writeHead(200, { "content-type": "text/html" }).end(
+        '<script>const controller = new AbortController(); fetch("/late", {signal: controller.signal}).catch(() => {});'
+          + 'fetch("/abort").then(() => controller.abort());</script>',
+      );
+    } else if (req.url === "/abort") {
+      const timer: ReturnType<typeof setInterval> = setInterval(() => {
+        if (bodyStarted) {
+          clearInterval(timer);
+          res.end("abort");
+        }
+      }, 5);
+      req.socket.on("close", () => clearInterval(timer));
+    } else if (req.url === "/late" || req.url === "/sample") {
+      res.end("retained bytes");
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  const samplingContext = await request.newContext();
+  const sample: APIResponse = await samplingContext.get(served.url + "/sample");
+  const responsePrototype: APIResponse = Object.getPrototypeOf(sample);
+  const originalBody: APIResponse["body"] = responsePrototype.body;
+  const bodySpy = spyOn(responsePrototype, "body").mockImplementation(async function (this: APIResponse): Promise<Buffer> {
+    if (this.url() === served.url + "/late") {
+      bodyStarted = true;
+      await contextClosed;
+    }
+    return originalBody.call(this);
+  });
+  const originalLaunch: typeof chromium.launch = chromium.launch.bind(chromium);
+  const launchSpy = spyOn(chromium, "launch").mockImplementation(async (options) => {
+    const browser = await originalLaunch(options);
+    const originalNewContext: typeof browser.newContext = browser.newContext.bind(browser);
+    browser.newContext = async (contextOptions): Promise<BrowserContext> => {
+      const context: BrowserContext = await originalNewContext(contextOptions);
+      const originalClose: typeof context.close = context.close.bind(context);
+      context.close = async (closeOptions): Promise<void> => {
+        await originalClose(closeOptions);
+        releaseBody();
+      };
+      return context;
+    };
+    return browser;
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    expect(bodyStarted).toBe(true);
+    expect(capture.routes["/"].responses.some((response) => new URL(response.url).pathname === "/late")).toBe(false);
+  } finally {
+    launchSpy.mockRestore();
+    bodySpy.mockRestore();
+    await samplingContext.dispose();
+    await served.close();
+  }
+}, 300000);
+
+test("capture records the sha256 of a zero-byte response", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script src="/empty.js"></script>',
+      );
+      return;
+    }
+    if (pathname === "/empty.js") {
+      res.writeHead(200, { "content-type": "text/javascript" }).end();
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const empty = capture.routes["/"].responses.find((r) => new URL(r.url).pathname === "/empty.js");
+    expect(empty?.sha256).toBe(createHash("sha256").digest("hex"));
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture fulfills the page with decoded gzip bytes and digests them", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const css = "#marker { --applied: yes }";
+  const gzipped = gzipSync(Buffer.from(css));
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><link rel="stylesheet" href="/style.css"><div id="marker"></div><script>'
+          + 'if (getComputedStyle(document.getElementById("marker")).getPropertyValue("--applied").trim() === "yes") fetch("/style-applied");'
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/style.css") {
+      res.writeHead(200, { "content-type": "text/css", "content-encoding": "gzip" }).end(gzipped);
+      return;
+    }
+    if (pathname === "/style-applied") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const responses = capture.routes["/"].responses;
+    const style = responses.find((r) => new URL(r.url).pathname === "/style.css");
+    expect(style?.sha256).toBe(createHash("sha256").update(css).digest("hex"));
+    expect(responses.some((r) => new URL(r.url).pathname === "/style-applied")).toBe(true);
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture rejects naming a registered service worker and settles every handler", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let holdRes: http.ServerResponse | undefined;
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>navigator.serviceWorker.register("/sw.js"); fetch("/hold");</script>',
+      );
+      return;
+    }
+    if (pathname === "/sw.js") {
+      res.writeHead(200, { "content-type": "text/javascript" }).end("self.addEventListener('fetch', () => undefined);");
+      return;
+    }
+    if (pathname === "/hold") {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.flushHeaders();
+      holdRes = res;
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"] }).then(
+      () => {
+        throw new Error("captureSite resolved despite service worker registration");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    // observed: "service worker registered during capture: <baseUrl>/sw.js"
+    expect(message).toContain(served.url + "/sw.js");
+    holdRes?.end("released");
+    await expectNoUnhandledRejection();
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture replays redirect statuses for the browser and digests non-redirect bodies", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const multiBody = "multi body bytes";
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      // The page proves the 302 was replayed by fetching /redirect-ok only
+      // after reading the target bytes it received through the redirect.
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>'
+          + 'fetch("/redirected").then((r) => r.text()).then((t) => {'
+          + '  if (t === "target body") fetch("/redirect-ok");'
+          + '}); fetch("/multi"); fetch("/target.txt");'
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/redirected") {
+      res.writeHead(302, { location: "/target.txt" }).end();
+      return;
+    }
+    if (pathname === "/target.txt") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("target body");
+      return;
+    }
+    if (pathname === "/redirect-ok") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+    if (pathname === "/multi") {
+      res.writeHead(300, { location: "/target.txt", "content-type": "text/plain" }).end(multiBody);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const responses = capture.routes["/"].responses;
+    expect(responses.some((r) => new URL(r.url).pathname === "/redirected")).toBe(false);
+    const target = responses.find((r) => new URL(r.url).pathname === "/target.txt");
+    expect(target?.sha256).toBe(createHash("sha256").update("target body").digest("hex"));
+    const multi = responses.find((r) => new URL(r.url).pathname === "/multi");
+    expect(multi?.sha256).toBe(createHash("sha256").update(multiBody).digest("hex"));
+    expect(responses.some((r) => new URL(r.url).pathname === "/redirect-ok")).toBe(true);
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+test("capture resolves past a request the server never answers", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const imageSocketCloses: Promise<unknown>[] = [];
+  let imageSeen = false;
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><h1>original</h1><script>'
+          + '  new Image().src = "/hung.png";'
+          + '  fetch("/gate").then(() => { location.href = "/second"; });'
+          + "</script>",
+      );
+      return;
+    }
+    if (pathname === "/second") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><h1>second</h1>");
+      return;
+    }
+    if (pathname === "/gate") {
+      // Hold the gate until the image request has arrived, so navigation
+      // always happens while /hung.png is pending.
+      const release = (): void => {
+        res.writeHead(200, { "content-type": "text/plain" }).end("go");
+      };
+      if (imageSeen) release();
+      else {
+        const check = setInterval(() => {
+          if (imageSeen) {
+            clearInterval(check);
+            release();
+          }
+        }, 5);
+        check.unref();
+        req.socket.on("close", () => clearInterval(check));
+      }
+      return;
+    }
+    if (pathname === "/hung.png") {
+      imageSeen = true;
+      imageSocketCloses.push(new Promise((resolve) => req.socket.once("close", resolve)));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    expect(capture.routes["/"].htmlNormalized).toContain("<h1>original</h1>");
+    expect(capture.routes["/"].htmlNormalized).not.toContain("<h1>second</h1>");
+    expect(capture.routes["/"].responses.some((r) => new URL(r.url).pathname === "/hung.png")).toBe(false);
+    expect(imageSocketCloses.length).toBeGreaterThan(0);
+    let timedOut = false;
+    const guard = setTimeout(() => {
+      timedOut = true;
+    }, 10000);
+    await Promise.race([
+      Promise.all(imageSocketCloses),
+      new Promise<void>((resolve) => {
+        const tick = setInterval(() => {
+          if (timedOut) {
+            clearInterval(tick);
+            resolve();
+          }
+        }, 10);
+      }),
+    ]);
+    clearTimeout(guard);
+    expect(timedOut).toBe(false);
+  } finally {
+    await served.close();
+  }
 }, 300000);
 
 test("gate wiring: buildAtCommit builds each recorded commit in its own worktree", async () => {
