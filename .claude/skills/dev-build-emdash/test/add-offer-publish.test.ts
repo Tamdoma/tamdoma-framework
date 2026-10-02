@@ -21,6 +21,7 @@ import {
   runAddOfferPublish,
   runAddOfferRoutes,
   runAddOfferSchema,
+  servedChecks,
   stepOf,
   writeOfferEntryId,
   type AddOfferReceipt,
@@ -35,6 +36,8 @@ const COLLECTION = toSchemaSlug(SECOND_OFFER);
 const FIRST_COLLECTION = "spring_sale";
 const OFFER_ROUTES = ["/" + SECOND_OFFER, "/" + SECOND_OFFER + "/v/early", "/" + SECOND_OFFER + "/v/late"];
 const ENTRY_IDS = path.join("src", "emdash", "entry-ids.json");
+const RUNNING_VARIANT_ROUTE = "/spring-sale/v/alt";
+const RUNNING_VARIANT_FILE = path.join("src", "offers", "spring-sale", "variants.ts");
 const OFFER_DATA = path.join(import.meta.dir, "fixtures", "add-offer", "src", "offers", SECOND_OFFER, "data", "pages", SECOND_OFFER + ".json");
 
 let publishHub: PublishHub;
@@ -51,6 +54,7 @@ const routesInput = (): Parameters<typeof runAddOfferRoutes>[0] => ({
   offerSlug: SECOND_OFFER,
   siteUrl: publishHub.hub.origin,
   evidenceDir: publishHub.hub.evidenceDir,
+  deployEvidenceDir: publishHub.hub.deployEvidenceDir,
 });
 
 async function scratchDir(): Promise<string> {
@@ -359,6 +363,7 @@ describe("publish and served checks", () => {
     expect(served.ok).toBe(true);
     expect(served.offer_routes.map((offer) => [offer.route, offer.status, offer.issues])).toEqual(OFFER_ROUTES.map((route) => [route, 200, []]));
     expect(served.running_routes.map((running) => running.route)).toContain("/spring-sale");
+    expect(served.running_routes.map((running) => running.route)).toContain(RUNNING_VARIANT_ROUTE);
     expect(served.running_routes.every((running) => running.status === 200)).toBe(true);
     expect(served.diffs).toEqual([]);
     expect(receipt.captures_after).not.toBeNull();
@@ -379,6 +384,43 @@ describe("publish and served checks", () => {
       expect(await codeOf(runAddOfferPublish({ ...routesInput(), approvedDist: publishHub.approvedDist }))).toBe("RECEIPT_DRIFT");
     } finally {
       await api.publish(COLLECTION, entryId, (await api.getEntry(COLLECTION, entryId))._rev);
+    }
+  }, HOOK_TIMEOUT_MS);
+});
+
+// ---- running offer variants ----
+
+describe("served checks on a running offer's variant", () => {
+  test("a change only on the running variant's page fails with SERVED_CHECK_FAILED naming that route and not the main route", async () => {
+    const receipt = await readReceipt(publishHub.hub.evidenceDir, SECOND_OFFER, COLLECTION);
+    const before = receipt.captures_before;
+    if (before === null) throw new Error("the receipt holds no captures_before");
+    expect(Object.keys(before.routes)).toContain(RUNNING_VARIANT_ROUTE);
+
+    const variantsFile = hubPath(RUNNING_VARIANT_FILE);
+    const original = readText(variantsFile);
+    const changedHeading = "Spring Sale heading changed after the before capture";
+    await Bun.write(variantsFile, original.replace("Spring Sale alternate headline", changedHeading));
+    const approved = await serveDistDir(publishHub.approvedDist);
+    try {
+      const deadline = Date.now() + 60000;
+      while (!(await (await fetch(new URL(RUNNING_VARIANT_ROUTE, publishHub.hub.origin))).text()).includes(changedHeading)) {
+        if (Date.now() > deadline) throw new Error(RUNNING_VARIANT_ROUTE + " never showed the changed heading");
+        await Bun.sleep(250);
+      }
+      const evidenceDir = await scratchDir();
+      let message = "";
+      try {
+        await servedChecks({ siteUrl: publishHub.hub.origin, collection: COLLECTION, routes: OFFER_ROUTES, approvedBaseUrl: approved.url, before }, evidenceDir);
+      } catch (error: unknown) {
+        if (!(error instanceof CodedError) || error.code !== "SERVED_CHECK_FAILED") throw error;
+        message = error.message;
+      }
+      expect(message).toContain(RUNNING_VARIANT_ROUTE);
+      expect(message).not.toContain("/spring-sale ");
+    } finally {
+      approved.close();
+      await Bun.write(variantsFile, original);
     }
   }, HOOK_TIMEOUT_MS);
 });

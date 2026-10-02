@@ -70,6 +70,7 @@ test("criterion 1: no delete or remove method, no DELETE sent", () => {
       "createRedirect",
       "getEntry",
       "getManifest",
+      "getMedia",
       "listCollections",
       "listEntries",
       "previewUrl",
@@ -105,6 +106,7 @@ test("criteria 2 and 6: every route has the documented method, path, body and he
   await api.publish("spring_sale", "e1", "r1");
   await api.unpublish("spring_sale", "e1");
   await api.createRedirect({ source: "/a", destination: "/b", type: 301, groupName: "offer-end-x" });
+  await api.getMedia("m/1");
 
   const rows = seen.map((s) => `${s.method} ${s.path}`);
   expect(rows).toEqual([
@@ -122,6 +124,7 @@ test("criteria 2 and 6: every route has the documented method, path, body and he
     "POST /_emdash/api/content/spring_sale/e1/publish",
     "POST /_emdash/api/content/spring_sale/e1/unpublish",
     "POST /_emdash/api/redirects",
+    "GET /_emdash/api/media/m%2F1",
   ]);
 
   for (const row of seen) {
@@ -160,6 +163,21 @@ test("criterion 6: createEntry without slug omits it, getEntry returns item and 
   const got = await api.getEntry("c", "e1");
   expect(got.item.id).toBe("e1");
   expect(got._rev).toBe("r9");
+});
+
+test("getMedia reads GET /media/{id} without a body and returns the item", async () => {
+  seen.length = 0;
+  respond = () => Response.json({ data: { item: { id: "m 1", contentHash: "sha1:abc" } } });
+  const media = await api.getMedia("m 1");
+  expect(media.item).toEqual({ id: "m 1", contentHash: "sha1:abc" });
+  expect([last().method, last().path, last().body]).toEqual(["GET", "/_emdash/api/media/m%201", ""]);
+});
+
+test("getMedia on a missing id throws EmDashApiError with status 404", async () => {
+  respond = () => Response.json({ error: { code: "NOT_FOUND", message: "Media not found" } }, { status: 404 });
+  const error = await failure(() => api.getMedia("gone"));
+  expect(error.status).toBe(404);
+  expect(error.path).toBe("/_emdash/api/media/gone");
 });
 
 test("createEntry with seo sends the seo object beside data and status", async () => {

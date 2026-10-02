@@ -26,6 +26,7 @@ import {
   stepOf,
   uploadOfferMedia,
   verifyReceipt,
+  writeReceipt,
   type AddOfferReceipt,
   type OfferSchemaPlan,
 } from "../scripts/add-offer";
@@ -83,30 +84,44 @@ interface EvidenceOptions {
   runtime: "emdash" | "static";
 }
 
-/** The .spec layout the check reads: deploy.yaml plus hub-check.json and workers-prep.json. */
-async function writeEvidence(root: string, options: EvidenceOptions): Promise<string> {
+interface EvidenceDirs {
+  evidenceDir: string;
+  deployEvidenceDir: string;
+}
+
+/**
+ * The .spec layout the check reads: deploy.yaml, plus hub-check.json and workers-prep.json in the deploy
+ * handoff's log folder (where the join prep writes them), apart from the evidence folder.
+ */
+async function writeEvidence(root: string, options: EvidenceOptions): Promise<EvidenceDirs> {
   const workspaceDir = path.join(root, ".spec", "workspaces", "test-ws");
   const evidenceDir = path.join(workspaceDir, "deliverables", "emdash", SECOND_OFFER);
+  const deployEvidenceDir = path.join(workspaceDir, "logs", "development", "dev-cf-workers-deploy");
   await mkdir(evidenceDir, { recursive: true });
+  await mkdir(deployEvidenceDir, { recursive: true });
   await mkdir(path.join(workspaceDir, "infrastructure"), { recursive: true });
   await writeFile(path.join(workspaceDir, "infrastructure", "deploy.yaml"), dumpYaml({ worker: { runtime: options.runtime } }));
   if (options.hubCheck !== "missing") {
-    await writeFile(path.join(evidenceDir, "hub-check.json"), JSON.stringify({ pass: options.hubCheck === "pass", parts: {}, checkedAt: new Date().toISOString() }));
+    await writeFile(path.join(deployEvidenceDir, "hub-check.json"), JSON.stringify({ pass: options.hubCheck === "pass", parts: {}, checkedAt: new Date().toISOString() }));
   }
   if (options.prepOffer !== null) {
-    await writeFile(path.join(evidenceDir, "workers-prep.json"), JSON.stringify({ offer_slug: options.prepOffer }));
+    await writeFile(path.join(deployEvidenceDir, "workers-prep.json"), JSON.stringify({ offer_slug: options.prepOffer }));
   }
-  return evidenceDir;
+  return { evidenceDir, deployEvidenceDir };
 }
 
-async function codeOf(run: Promise<unknown>): Promise<string> {
+async function codedErrorOf(run: Promise<unknown>): Promise<CodedError> {
   try {
     await run;
   } catch (error: unknown) {
-    if (error instanceof CodedError) return error.code;
+    if (error instanceof CodedError) return error;
     throw error;
   }
   throw new Error("expected a CodedError, the call succeeded");
+}
+
+async function codeOf(run: Promise<unknown>): Promise<string> {
+  return (await codedErrorOf(run)).code;
 }
 
 const emptyReceipt = (collection: string): AddOfferReceipt => ({ offer_slug: SECOND_OFFER, collection, steps: [], captures_before: null, captures_after: null });
@@ -118,6 +133,7 @@ function hubInput(hub: OfferHub): Parameters<typeof runAddOfferSchema>[0] {
     offerSlug: SECOND_OFFER,
     siteUrl: hub.origin,
     evidenceDir: hub.evidenceDir,
+    deployEvidenceDir: hub.deployEvidenceDir,
     compositionMaps: hub.compositionMaps,
   };
 }
@@ -133,6 +149,29 @@ async function adminFetch(hub: OfferHub, method: "GET" | "DELETE", route: string
   if (!res.ok) throw new Error(method + " " + route + " " + String(res.status) + " " + JSON.stringify(body));
   return body;
 }
+
+interface HubRequest {
+  method: string;
+  path: string;
+}
+
+/** Runs `run` with global fetch wrapped, and returns its result with what reached the hub, in order. The real hub still answers every request. */
+async function hubRequestsDuring<T>(hub: OfferHub, run: () => Promise<T>): Promise<{ result: T; requests: HubRequest[] }> {
+  const realFetch = globalThis.fetch;
+  const seen: HubRequest[] = [];
+  globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): ReturnType<typeof fetch> => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.origin === hub.origin) seen.push({ method: init?.method ?? "GET", path: url.pathname + url.search });
+    return realFetch(input, init);
+  }) as typeof fetch;
+  try {
+    return { result: await run(), requests: seen };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+const writesOf = (requests: readonly HubRequest[]): HubRequest[] => requests.filter((request) => request.method !== "GET" && !request.path.endsWith("/setup/admin"));
 
 const sha1Of = (file: string): string => "sha1:" + createHash("sha1").update(readFileSync(file)).digest("hex");
 
@@ -200,8 +239,8 @@ describe("runAddOfferCheck refusals", () => {
   const refusal = async (options: EvidenceOptions): Promise<{ code: string; requests: number; wrote: boolean }> => {
     const counter = startRequestCounter();
     try {
-      const evidenceDir = await writeEvidence(await scratchDir(), options);
-      const code = await codeOf(runAddOfferCheck({ workspace: "test-ws", offerSlug: SECOND_OFFER, siteUrl: counter.url, evidenceDir }));
+      const { evidenceDir, deployEvidenceDir } = await writeEvidence(await scratchDir(), options);
+      const code = await codeOf(runAddOfferCheck({ workspace: "test-ws", offerSlug: SECOND_OFFER, siteUrl: counter.url, evidenceDir, deployEvidenceDir }));
       return { code, requests: counter.count(), wrote: existsSync(path.join(evidenceDir, "add-offer-check.json")) };
     } finally {
       counter.stop();
@@ -223,6 +262,20 @@ describe("runAddOfferCheck refusals", () => {
   test("RUNTIME_NOT_EMDASH when deploy.yaml worker.runtime is static", async () => {
     expect(await refusal({ hubCheck: "pass", prepOffer: SECOND_OFFER, runtime: "static" })).toEqual({ code: "RUNTIME_NOT_EMDASH", requests: 0, wrote: false });
   });
+
+  test("HUB_CHECK_NOT_PASSED when the two files sit only in the evidence dir, not in the deploy dir", async () => {
+    const counter = startRequestCounter();
+    try {
+      const { evidenceDir, deployEvidenceDir } = await writeEvidence(await scratchDir(), { hubCheck: "missing", prepOffer: null, runtime: "emdash" });
+      await writeFile(path.join(evidenceDir, "hub-check.json"), JSON.stringify({ pass: true, parts: {}, checkedAt: new Date().toISOString() }));
+      await writeFile(path.join(evidenceDir, "workers-prep.json"), JSON.stringify({ offer_slug: SECOND_OFFER }));
+      expect(await codeOf(runAddOfferCheck({ workspace: "test-ws", offerSlug: SECOND_OFFER, siteUrl: counter.url, evidenceDir, deployEvidenceDir }))).toBe("HUB_CHECK_NOT_PASSED");
+      expect(counter.count()).toBe(0);
+      expect(existsSync(path.join(evidenceDir, "add-offer-check.json"))).toBe(false);
+    } finally {
+      counter.stop();
+    }
+  });
 });
 
 describe("cli", () => {
@@ -231,6 +284,7 @@ describe("cli", () => {
     return { exitCode: proc.exitCode, out: proc.stdout.toString() + proc.stderr.toString() };
   };
   const flags = ["--project", "p", "--workspace", "w", "--offer", SECOND_OFFER, "--site-url", "http://127.0.0.1:1", "--evidence-dir", "e"];
+  const deployFlags = [...flags, "--deploy-evidence-dir", "d"];
 
   test("an unknown mode word exits 1 with UNKNOWN_MODE", () => {
     const result = run(["bogus", ...flags]);
@@ -244,8 +298,16 @@ describe("cli", () => {
     expect(result.out).toContain("USAGE");
   });
 
+  test("check and schema without --deploy-evidence-dir exit 2 with USAGE", () => {
+    for (const mode of ["check", "schema"]) {
+      const result = run([mode, ...flags]);
+      expect(result.exitCode).toBe(2);
+      expect(result.out).toContain("--deploy-evidence-dir");
+    }
+  });
+
   test("schema without --composition-maps exits 2 with USAGE", () => {
-    const result = run(["schema", ...flags]);
+    const result = run(["schema", ...deployFlags]);
     expect(result.exitCode).toBe(2);
     expect(result.out).toContain("--composition-maps");
   });
@@ -261,8 +323,8 @@ describe("setup not complete", () => {
   test("SETUP_NOT_COMPLETE on a real hub whose setup was never claimed", async () => {
     const hub = await startUnclaimedHub();
     try {
-      const evidenceDir = await writeEvidence(await scratchDir(), { hubCheck: "pass", prepOffer: SECOND_OFFER, runtime: "emdash" });
-      expect(await codeOf(runAddOfferCheck({ workspace: "test-ws", offerSlug: SECOND_OFFER, siteUrl: hub.origin, evidenceDir }))).toBe("SETUP_NOT_COMPLETE");
+      const { evidenceDir, deployEvidenceDir } = await writeEvidence(await scratchDir(), { hubCheck: "pass", prepOffer: SECOND_OFFER, runtime: "emdash" });
+      expect(await codeOf(runAddOfferCheck({ workspace: "test-ws", offerSlug: SECOND_OFFER, siteUrl: hub.origin, evidenceDir, deployEvidenceDir }))).toBe("SETUP_NOT_COMPLETE");
       expect(existsSync(path.join(evidenceDir, "add-offer-check.json"))).toBe(false);
     } finally {
       await hub.stop();
@@ -287,7 +349,10 @@ describe("full run on a real hub", () => {
 
   test("the check passes on the claimed hub and writes add-offer-check.json", async () => {
     const checkPath = await runAddOfferCheck(hubInput(hub));
-    expect((JSON.parse(readFileSync(checkPath, "utf8")) as { pass: boolean }).pass).toBe(true);
+    const check = JSON.parse(readFileSync(checkPath, "utf8")) as { pass: boolean; hub_check_path: string };
+    expect(check.pass).toBe(true);
+    expect(path.dirname(checkPath)).toBe(hub.evidenceDir);
+    expect(check.hub_check_path).toBe(path.join(hub.deployEvidenceDir, "hub-check.json"));
   });
 
   test("the manifest lists the collection and every new block type", async () => {
@@ -324,6 +389,7 @@ describe("full run on a real hub", () => {
     const after = receipt.captures_after;
     if (before === null || after === null) throw new Error("receipt holds no captures");
     expect(Object.keys(before.routes)).toContain("/spring-sale");
+    expect(Object.keys(before.routes)).toContain("/spring-sale/v/alt");
     expect(before.routes["/spring-sale"]?.htmlNormalized.length ?? 0).toBeGreaterThan(0);
     expect(compareSites(before, after, NO_ADDITIONS).pass).toBe(true);
   });
@@ -395,5 +461,57 @@ describe("resume", () => {
       delete process.env["EMDASH_TOKEN"];
       await hub.stop();
     }
+  }, HOOK_TIMEOUT_MS);
+});
+
+describe("resume from a stopped run", () => {
+  let hub: OfferHub;
+  let done: AddOfferReceipt;
+
+  beforeAll(async () => {
+    hub = await startOfferHub();
+    process.env["EMDASH_TOKEN"] = hub.token;
+    done = await runAddOfferSchema(hubInput(hub));
+  }, HOOK_TIMEOUT_MS);
+
+  afterAll(async () => {
+    delete process.env["EMDASH_TOKEN"];
+    await hub.stop();
+  }, HOOK_TIMEOUT_MS);
+
+  test("a receipt with draft_entry but no entry_id resumes to entry_id with no create request and no listing", async () => {
+    const draft = stepOf(done, "draft_entry");
+    if (draft === undefined) throw new Error("the finished receipt has no draft_entry");
+    const crashed: AddOfferReceipt = { ...done, steps: done.steps.filter((step) => step.name !== "entry_id") };
+    const source = loadOfferSource({ projectDir: hub.projectDir, offerSlug: SECOND_OFFER, compositionMaps: hub.compositionMaps });
+    const { requests: direct } = await hubRequestsDuring(hub, async () => {
+      const finished = await createDraftEntry(source, hubApi(hub), crashed, hub.evidenceDir);
+      const entryId = stepOf(finished, "entry_id");
+      expect([entryId?.status, entryId?.ids, entryId?.rev]).toEqual(["done", draft.ids, draft.rev]);
+      expect(await createDraftEntry(source, hubApi(hub), finished, hub.evidenceDir)).toBe(finished);
+    });
+    expect(direct).toEqual([]);
+
+    await writeReceipt(hub.evidenceDir, crashed);
+    const { requests } = await hubRequestsDuring(hub, async () => {
+      const resumed = await runAddOfferSchema(hubInput(hub));
+      expect(stepOf(resumed, "entry_id")?.ids).toEqual(draft.ids);
+      expect(stepOf(resumed, "entry_id")?.rev).toBe(draft.rev);
+    });
+    expect(requests.filter((request) => request.path.includes("/content/") && request.method === "POST")).toEqual([]);
+    expect(writesOf(requests)).toEqual([]);
+    expect(await hubApi(hub).listEntries(AUTUMN_COLLECTION)).toHaveLength(1);
+  }, HOOK_TIMEOUT_MS);
+
+  test("a recorded media id the site no longer returns stops with RECEIPT_DRIFT naming it, before any create request", async () => {
+    const recorded = (stepOf(done, "media")?.ids ?? [])[0];
+    if (recorded === undefined) throw new Error("the finished receipt has no media id");
+    const mediaId = recorded.slice(recorded.lastIndexOf("=") + 1);
+    await adminFetch(hub, "DELETE", "/media/" + mediaId);
+
+    const { result: error, requests } = await hubRequestsDuring(hub, () => codedErrorOf(runAddOfferSchema(hubInput(hub))));
+    expect(error.code).toBe("RECEIPT_DRIFT");
+    expect(error.message).toContain(mediaId);
+    expect(writesOf(requests)).toEqual([]);
   }, HOOK_TIMEOUT_MS);
 });

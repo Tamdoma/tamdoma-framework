@@ -15,8 +15,8 @@ import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { captureSite } from "../../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
 import { readReceipt, writeReceipt } from "../../scripts/add-offer";
+import { captureRoutes } from "../../scripts/lib/site-capture";
 import { copyFixture } from "./index";
 import { startOfferHub, SECOND_OFFER, type OfferHub } from "./offer-hub";
 
@@ -124,13 +124,14 @@ export async function waitForRestart(origin: string): Promise<string> {
  * The restart gives the dev server a new /@vite/client (its bytes carry a
  * per-start token), so a capture taken before it can never equal one taken
  * after it. A deployed hub has no such token. This takes the receipt's
- * captures_before again, on the restarted server, for the same routes, so the
- * publish run compares two captures from one server lifetime.
+ * captures_before again, on the restarted server, for the same routes and the
+ * same per-route capture, so the publish run compares two captures from one
+ * server lifetime.
  */
 export async function recaptureBefore(hub: OfferHub, offerSlug: string, collection: string): Promise<void> {
   const receipt = await readReceipt(hub.evidenceDir, offerSlug, collection);
   if (receipt.captures_before === null) throw new Error("the receipt has no captures_before to take again");
-  const captures = await captureSite({ baseUrl: hub.origin, routes: Object.keys(receipt.captures_before.routes) });
+  const captures = await captureRoutes(hub.origin, Object.keys(receipt.captures_before.routes));
   await writeReceipt(hub.evidenceDir, { ...receipt, captures_before: captures });
 }
 

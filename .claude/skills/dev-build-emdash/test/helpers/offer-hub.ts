@@ -6,7 +6,9 @@
  * launched offer collection (spring-sale), adds the source files of a second
  * offer (autumn-promo) and starts a real EmDash dev server. The join evidence
  * the check reads (hub-check.json, workers-prep.json, deploy.yaml with
- * worker.runtime emdash) sits in the .spec workspace layout next to the project.
+ * worker.runtime emdash) sits in the .spec workspace layout next to the project:
+ * the two join prep files in the deploy handoff's log folder, never in the
+ * evidence folder.
  * Nothing is recorded or replayed: every request is answered by the server.
  */
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
@@ -39,8 +41,10 @@ export interface OfferHub {
   origin: string;
   token: string;
   projectDir: string;
-  /** <root>/.spec/workspaces/<workspace>/deliverables/emdash/<second offer>; holds the join evidence. */
+  /** <root>/.spec/workspaces/<workspace>/deliverables/emdash/<second offer>; holds the add-offer receipt. */
   evidenceDir: string;
+  /** <root>/.spec/workspaces/<workspace>/logs/development/dev-cf-workers-deploy; holds hub-check.json and workers-prep.json. */
+  deployEvidenceDir: string;
   workspace: string;
   /** Composition maps dir holding custom/autumn-promo.json (not inside the project, so the first offer's maps stay apart). */
   compositionMaps: string;
@@ -91,10 +95,17 @@ async function convertFirstOffer(projectDir: string): Promise<void> {
   run(path.join(SCRIPTS_DIR, "fill-local.ts"), ["--project", projectDir]);
 }
 
-async function writeJoinEvidence(root: string, projectDir: string): Promise<string> {
+interface JoinEvidenceDirs {
+  evidenceDir: string;
+  deployEvidenceDir: string;
+}
+
+async function writeJoinEvidence(root: string, projectDir: string): Promise<JoinEvidenceDirs> {
   const workspaceDir = path.join(root, ".spec", "workspaces", WORKSPACE);
   const evidenceDir = path.join(workspaceDir, "deliverables", "emdash", SECOND_OFFER);
+  const deployEvidenceDir = path.join(workspaceDir, "logs", "development", "dev-cf-workers-deploy");
   await mkdir(evidenceDir, { recursive: true });
+  await mkdir(deployEvidenceDir, { recursive: true });
   await mkdir(path.join(workspaceDir, "infrastructure"), { recursive: true });
   const deploy = loadYaml(readFileSync(path.join(projectDir, "inputs", "deploy.yaml"), "utf8")) as { worker: Record<string, unknown> };
   deploy.worker["runtime"] = "emdash";
@@ -105,7 +116,7 @@ async function writeJoinEvidence(root: string, projectDir: string): Promise<stri
     parts: { recorded_hub: part, github_repo: part, worker_script: part, worker_domains: part, liveness_routes: part },
     checkedAt: new Date().toISOString(),
   };
-  await writeFile(path.join(evidenceDir, HUB_CHECK_FILE_NAME), JSON.stringify(hubCheck, null, 2) + "\n");
+  await writeFile(path.join(deployEvidenceDir, HUB_CHECK_FILE_NAME), JSON.stringify(hubCheck, null, 2) + "\n");
   const prep: JoinPrepEvidence = {
     _schema_version: "3.0.0",
     _deploy_run_id: "offer-hub-fixture",
@@ -113,20 +124,21 @@ async function writeJoinEvidence(root: string, projectDir: string): Promise<stri
     offer_slug: SECOND_OFFER,
     candidate_sha: "0".repeat(40),
     prep_at: hubCheck.checkedAt,
-    hub_check_path: path.join(evidenceDir, HUB_CHECK_FILE_NAME),
-    gate_result_path: path.join(evidenceDir, "unchanged-output.json"),
+    hub_check_path: path.join(deployEvidenceDir, HUB_CHECK_FILE_NAME),
+    gate_result_path: path.join(deployEvidenceDir, "unchanged-output.json"),
     branch_head_read: false,
     emitted_optional_routes: [],
     iso_timestamp: hubCheck.checkedAt,
   };
-  await writeFile(path.join(evidenceDir, PREP_EVIDENCE_NAME), JSON.stringify(prep, null, 2) + "\n");
-  return evidenceDir;
+  await writeFile(path.join(deployEvidenceDir, PREP_EVIDENCE_NAME), JSON.stringify(prep, null, 2) + "\n");
+  return { evidenceDir, deployEvidenceDir };
 }
 
 interface PreparedHub {
   projectDir: string;
   root: string;
   evidenceDir: string;
+  deployEvidenceDir: string;
   compositionMaps: string;
 }
 
@@ -139,8 +151,8 @@ async function prepareHub(): Promise<PreparedHub> {
     await cp(path.join(ADD_OFFER_FIXTURE, "public"), path.join(projectDir, "public"), { recursive: true });
     const compositionMaps = path.join(root, "composition-maps");
     await cp(path.join(ADD_OFFER_FIXTURE, "composition-maps"), compositionMaps, { recursive: true });
-    const evidenceDir = await writeJoinEvidence(root, projectDir);
-    return { projectDir, root, evidenceDir, compositionMaps };
+    const { evidenceDir, deployEvidenceDir } = await writeJoinEvidence(root, projectDir);
+    return { projectDir, root, evidenceDir, deployEvidenceDir, compositionMaps };
   } catch (error: unknown) {
     await rm(root, { recursive: true, force: true });
     throw error;
@@ -176,7 +188,7 @@ export async function startOfferHub(): Promise<OfferHub> {
   const { server, stop } = await launchHub(prepared, "emdash-src");
   try {
     const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
-    return { origin: server.origin, token: bypass.data.token, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, stop };
+    return { origin: server.origin, token: bypass.data.token, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, stop };
   } catch (error: unknown) {
     await stop();
     throw error;

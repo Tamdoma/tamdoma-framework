@@ -124,6 +124,7 @@ export interface EmDashApi {
   updateCollection: (slug: string, input: UpdateCollectionInput) => Promise<JsonObject>;
   createField: (collection: string, field: SchemaField) => Promise<JsonObject>;
   uploadMedia: (input: UploadMediaInput) => Promise<MediaResult>;
+  getMedia: (id: string) => Promise<MediaResult>;
   setMediaAlt: (id: string, alt: string) => Promise<JsonObject>;
   createEntry: (collection: string, input: CreateEntryInput) => Promise<EntryResult>;
   getEntry: (collection: string, id: string) => Promise<EntryResult>;
@@ -205,6 +206,7 @@ export function createEmDashApi(input: { siteUrl: string; token: string }): EmDa
       form.append("file", new Blob([new Uint8Array(media.bytes)], { type: media.mimeType }), media.filename);
       return request<MediaResult>("POST", "/media", form);
     },
+    getMedia: (id) => request<MediaResult>("GET", `/media/${encodeURIComponent(id)}`),
     setMediaAlt: (id, alt) => request<JsonObject>("PUT", `/media/${encodeURIComponent(id)}`, { alt }),
     createEntry: (collection, create) =>
       request<EntryResult>("POST", content(collection), {

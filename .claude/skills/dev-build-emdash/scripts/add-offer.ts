@@ -5,14 +5,18 @@
  * Usage:
  *   bun add-offer.ts <check|schema|routes|publish> --project <path> --workspace <name>
  *     --offer <slug> --site-url <url> --evidence-dir <dir>
- *     [--composition-maps <dir>] [--approved-dist <dir>]
+ *     [--deploy-evidence-dir <dir>] [--composition-maps <dir>] [--approved-dist <dir>]
  *
  * check   refuses unless the hub is ready: hub-check.json passed, the join prep
  *         evidence (when present) names this offer, deploy.yaml worker.runtime is
- *         emdash and setup is complete. Writes add-offer-check.json.
- * schema  runs check, then block types, collection and fields, manifest check,
- *         media and the draft entry as one resumable run. --composition-maps is
- *         required: the offer's sections come from custom/<offer>.json.
+ *         emdash and setup is complete. Both files are read from
+ *         --deploy-evidence-dir, required: the folder the join prep wrote them to
+ *         (the dirname of the deployment-prep handoff log_path). Writes
+ *         add-offer-check.json to --evidence-dir.
+ * schema  takes --deploy-evidence-dir too, runs check, then block types,
+ *         collection and fields, manifest check, media and the draft entry as one
+ *         resumable run. --composition-maps is required: the offer's sections come
+ *         from custom/<offer>.json.
  * routes  needs draft_entry and entry_id done. --composition-maps is required: the
  *         offer's sections name the block renderers. Writes the entry id, the
  *         offer's block registry entries and route files, deletes its static page
@@ -93,7 +97,12 @@ export interface AddOfferInput {
   evidenceDir: string;
 }
 
-export interface AddOfferSchemaInput extends AddOfferInput {
+export interface AddOfferCheckInput extends Omit<AddOfferInput, "project"> {
+  /** Folder the join prep wrote hub-check.json and workers-prep.json to. */
+  deployEvidenceDir: string;
+}
+
+export interface AddOfferSchemaInput extends AddOfferInput, AddOfferCheckInput {
   compositionMaps: string;
 }
 
@@ -128,12 +137,12 @@ async function assertHubSetupClaimed(siteUrl: string): Promise<void> {
   }
 }
 
-export async function runAddOfferCheck(input: Omit<AddOfferInput, "project">): Promise<string> {
-  const hubCheckPath = path.join(input.evidenceDir, HUB_CHECK_FILE_NAME);
+export async function runAddOfferCheck(input: AddOfferCheckInput): Promise<string> {
+  const hubCheckPath = path.join(input.deployEvidenceDir, HUB_CHECK_FILE_NAME);
   if (!existsSync(hubCheckPath)) throw new CodedError("HUB_CHECK_NOT_PASSED", hubCheckPath + " is missing");
   const hubCheck = await readJsonFile<HubCheckResult>(hubCheckPath);
   if (!hubCheck.pass) throw new CodedError("HUB_CHECK_NOT_PASSED", hubCheckPath + " has pass false");
-  const prepPath = path.join(input.evidenceDir, PREP_EVIDENCE_NAME);
+  const prepPath = path.join(input.deployEvidenceDir, PREP_EVIDENCE_NAME);
   if (existsSync(prepPath)) {
     const prep = await readJsonFile<JoinPrepEvidence>(prepPath);
     if (prep.offer_slug !== input.offerSlug) {
@@ -413,6 +422,16 @@ function driftIf(missing: readonly string[], what: string): void {
   if (missing.length > 0) throw new CodedError("RECEIPT_DRIFT", "hub no longer holds " + what + ": " + missing.join(", "));
 }
 
+/** Runs the read-back of one recorded id: a 404 is RECEIPT_DRIFT, any other error propagates. */
+async function assertReadable(read: () => Promise<unknown>, id: string, what: string): Promise<void> {
+  try {
+    await read();
+  } catch (error: unknown) {
+    if (error instanceof EmDashApiError && error.status === 404) driftIf([id], what);
+    throw error;
+  }
+}
+
 /** Reads every recorded id back from the hub. Throws RECEIPT_DRIFT before anything is created. */
 export async function verifyReceipt(api: EmDashApi, receipt: AddOfferReceipt): Promise<void> {
   const recorded = (name: string): string[] => stepOf(receipt, name)?.ids ?? [];
@@ -429,13 +448,10 @@ export async function verifyReceipt(api: EmDashApi, receipt: AddOfferReceipt): P
     if (fields.includes("blocks")) driftIf(blockTypes.filter((slug) => !slugs.blockTypes.has(slug)), "block types");
     driftIf(fields.filter((slug) => !(slugs.fields.get(receipt.collection)?.has(slug) ?? false)), "fields of " + receipt.collection);
   }
-  for (const id of recorded("draft_entry")) {
-    try {
-      await api.getEntry(receipt.collection, id);
-    } catch (error: unknown) {
-      if (error instanceof EmDashApiError && error.status === 404) driftIf([id], "entry in " + receipt.collection);
-      throw error;
-    }
+  for (const id of recorded("draft_entry")) await assertReadable(() => api.getEntry(receipt.collection, id), id, "entry in " + receipt.collection);
+  for (const recordedMedia of recorded("media")) {
+    const id = mediaIdOf(recordedMedia);
+    await assertReadable(() => api.getMedia(id), id, "media");
   }
 }
 
@@ -513,13 +529,13 @@ export async function uploadOfferMedia(
   });
 }
 
+/** media step ids are `public/<path>=<media id>`: the media id follows the last `=`. */
+const mediaIdOf = (recorded: string): string => recorded.slice(recorded.lastIndexOf("=") + 1);
+
 /** media step ids are `public/<path>=<media id>`; returns data URL -> media id. */
 export function mediaIdsByUrl(receipt: AddOfferReceipt): Map<string, string> {
   return new Map(
-    (stepOf(receipt, "media")?.ids ?? []).map((recorded): [string, string] => {
-      const at = recorded.lastIndexOf("=");
-      return [publicUrl(recorded.slice(0, at)), recorded.slice(at + 1)];
-    }),
+    (stepOf(receipt, "media")?.ids ?? []).map((recorded): [string, string] => [publicUrl(recorded.slice(0, recorded.lastIndexOf("="))), mediaIdOf(recorded)]),
   );
 }
 
@@ -545,7 +561,8 @@ export async function createDraftEntry(
   receipt: AddOfferReceipt,
   evidenceDir: string,
 ): Promise<AddOfferReceipt> {
-  if (isDone(receipt, "draft_entry")) return receipt;
+  const draft = stepOf(receipt, "draft_entry");
+  if (draft?.status === "done") return isDone(receipt, "entry_id") ? receipt : recordReceiptStep(evidenceDir, receipt, { ...draft, name: "entry_id" });
   const { collection } = source.schemaPlan;
   const existing = (await api.listEntries(collection)).find((item) => item.slug === source.entry.slug);
   if (existing !== undefined) {
@@ -573,9 +590,11 @@ export function existingOfferRoutes(manifest: JsonObject, collection: string, gr
 
 const collectionGroup = (plan: OfferSchemaPlan): string => collectionWrites(plan)[0]?.group ?? "";
 
-async function captureExistingOffers(plan: OfferSchemaPlan, api: EmDashApi, siteUrl: string): Promise<SiteCapture> {
-  const routes = existingOfferRoutes(await api.getManifest(), plan.collection, collectionGroup(plan));
-  return captureRoutes(siteUrl, routes);
+/** Each running offer's urlPattern route followed by its variant routes, names from the project's src/offers/<slug>/variants.ts. */
+async function captureExistingOffers(plan: OfferSchemaPlan, api: EmDashApi, siteUrl: string, projectDir: string): Promise<SiteCapture> {
+  const slugs = existingOfferRoutes(await api.getManifest(), plan.collection, collectionGroup(plan)).map((route) => route.slice(1));
+  const routes = await Promise.all(slugs.map(async (slug) => offerRoutePaths(slug, await loadVariantNames(projectDir, slug))));
+  return captureRoutes(siteUrl, routes.flat());
 }
 
 // ---- run ----
@@ -591,12 +610,12 @@ export async function runAddOfferSchema(input: AddOfferSchemaInput): Promise<Add
   let receipt = await readReceipt(input.evidenceDir, input.offerSlug, source.schemaPlan.collection);
   await verifyReceipt(api, receipt);
   if (receipt.captures_before === null) {
-    receipt = await writeReceipt(input.evidenceDir, { ...receipt, captures_before: await captureExistingOffers(source.schemaPlan, api, input.siteUrl) });
+    receipt = await writeReceipt(input.evidenceDir, { ...receipt, captures_before: await captureExistingOffers(source.schemaPlan, api, input.siteUrl, source.projectDir) });
   }
   receipt = await applyOfferSchema(source.schemaPlan, api, receipt, input.evidenceDir);
   receipt = await uploadOfferMedia(source, api, receipt, input.evidenceDir);
   receipt = await createDraftEntry(source, api, receipt, input.evidenceDir);
-  const after = await captureExistingOffers(source.schemaPlan, api, input.siteUrl);
+  const after = await captureExistingOffers(source.schemaPlan, api, input.siteUrl, source.projectDir);
   receipt = await writeReceipt(input.evidenceDir, { ...receipt, captures_after: after });
   const gate = compareSites(receipt.captures_before as SiteCapture, after, NO_ADDITIONS);
   if (!gate.pass) {
@@ -1001,6 +1020,7 @@ export async function runAddOfferPublish(input: AddOfferPublishInput): Promise<A
 // ---- CLI ----
 
 interface CliArgs extends AddOfferInput {
+  deployEvidenceDir: string | null;
   compositionMaps: string | null;
   approvedDist: string | null;
 }
@@ -1011,6 +1031,7 @@ const CLI_OPTIONS = {
   offer: { type: "string" },
   "site-url": { type: "string" },
   "evidence-dir": { type: "string" },
+  "deploy-evidence-dir": { type: "string" },
   "composition-maps": { type: "string" },
   "approved-dist": { type: "string" },
 } as const;
@@ -1032,6 +1053,7 @@ function parseCliArgs(argv: readonly string[]): { mode: string; args: CliArgs } 
       offerSlug: need("offer"),
       siteUrl: need("site-url"),
       evidenceDir: path.resolve(need("evidence-dir")),
+      deployEvidenceDir: values["deploy-evidence-dir"] === undefined ? null : path.resolve(values["deploy-evidence-dir"]),
       compositionMaps: values["composition-maps"] === undefined ? null : path.resolve(values["composition-maps"]),
       approvedDist: values["approved-dist"] === undefined ? null : path.resolve(values["approved-dist"]),
     },
@@ -1039,10 +1061,14 @@ function parseCliArgs(argv: readonly string[]): { mode: string; args: CliArgs } 
 }
 
 const MODES: Record<string, (args: CliArgs) => Promise<string>> = {
-  check: (args) => runAddOfferCheck(args),
+  check: async (args) => {
+    if (args.deployEvidenceDir === null) throw new CodedError("USAGE", "--deploy-evidence-dir is required for check");
+    return runAddOfferCheck({ ...args, deployEvidenceDir: args.deployEvidenceDir });
+  },
   schema: async (args) => {
+    if (args.deployEvidenceDir === null) throw new CodedError("USAGE", "--deploy-evidence-dir is required for schema");
     if (args.compositionMaps === null) throw new CodedError("USAGE", "--composition-maps is required for schema");
-    await runAddOfferSchema({ ...args, compositionMaps: args.compositionMaps });
+    await runAddOfferSchema({ ...args, deployEvidenceDir: args.deployEvidenceDir, compositionMaps: args.compositionMaps });
     return receiptPath(args.evidenceDir);
   },
   routes: async (args) => {

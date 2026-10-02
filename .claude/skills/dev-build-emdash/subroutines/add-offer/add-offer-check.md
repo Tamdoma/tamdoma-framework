@@ -17,6 +17,9 @@ inputs:
     - key: site_url
       type: string
       description: Hub URL of the launched EmDash site.
+    - key: deploy_evidence_dir
+      type: path
+      description: Directory the join prep wrote hub-check.json to, the dirname of the deployment-prep handoff log_path.
 outputs:
   - key: check_path
     type: path
@@ -35,7 +38,7 @@ Resolve the evidence dir once:
 Run:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/add-offer.ts check --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/add-offer.ts check --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir> --deploy-evidence-dir <deploy_evidence_dir>
 ```
 
-The run writes `add-offer-check.json` in the evidence dir. Refusal codes: `HUB_CHECK_NOT_PASSED`, `RUNTIME_NOT_EMDASH`, `SETUP_NOT_COMPLETE`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.
+The run reads `hub-check.json` and `workers-prep.json` from the deploy evidence dir and writes `add-offer-check.json` in the evidence dir. Refusal codes: `HUB_CHECK_NOT_PASSED`, `RUNTIME_NOT_EMDASH`, `SETUP_NOT_COMPLETE`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.

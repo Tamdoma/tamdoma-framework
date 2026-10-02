@@ -132,8 +132,8 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `launch/gate-close-recovery` | Close a gate left open by a crash. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
 | `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
 | `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
-| `add-offer/add-offer-check` | Refuse unless the hub check passed, the runtime is EmDash, and setup is complete. | A later offer is about to join a launched EmDash hub. | no | project_path, workspace, offer_slug, site_url | check_path |
-| `add-offer/add-offer-schema` | Create the offer schema, media, and draft entry. | The hub check passed for the offer. | no | project_path, workspace, offer_slug, site_url | receipt_path |
+| `add-offer/add-offer-check` | Refuse unless the hub check passed, the runtime is EmDash, and setup is complete. | A later offer is about to join a launched EmDash hub. | no | project_path, workspace, offer_slug, site_url, deploy_evidence_dir | check_path |
+| `add-offer/add-offer-schema` | Create the offer schema, media, and draft entry. | The hub check passed for the offer. | no | project_path, workspace, offer_slug, site_url, deploy_evidence_dir | receipt_path |
 | `add-offer/add-offer-routes` | Write the entry ID and commit the offer routes. | The offer draft entry exists. | no | project_path, workspace, offer_slug, site_url | receipt_path |
 | `add-offer/add-offer-publish` | Compare the preview, publish, and prove served routes. | The join deploy finished for the offer. | no | project_path, workspace, offer_slug, site_url | receipt_path |
 | `end-offer/end-offer` | End one offer after the operator confirms its ads are stopped. | The operator asks to end one EmDash offer. | no | project_path, workspace, offer_slug, site_url, end_target | end_receipt_path |
