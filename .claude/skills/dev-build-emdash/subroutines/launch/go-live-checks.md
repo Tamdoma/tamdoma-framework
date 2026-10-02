@@ -35,7 +35,7 @@ Resolve the evidence dir once:
 
 `<repo_root>` is the repository root from `git rev-parse --show-toplevel` in the checkout holding `.spec`.
 
-Run after the operator signs in once with GitHub on the domain:
+Run after go-live deploy evidence confirms the domain exists. Crawl, cache and mutation-purge checks run before human GitHub sign-in when the domain preconditions pass. An unlinked setup admin still produces `GO_LIVE_OAUTH_UNLINKED` and a non-zero exit. After the operator signs in once with GitHub on the domain, rerun to verify the complete launch:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/verify-go-live.ts --domain <domain> --project <path> --evidence-dir <evidence_dir> --deploy-config <deploy_config_path> --go-live-evidence <go_live_evidence_path> --admin-user-id <admin_user_id> --client-env <path>

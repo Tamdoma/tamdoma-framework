@@ -460,6 +460,9 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
   const oauth: unknown = isRecord(item) ? item["oauthAccounts"] : undefined;
   const linked: boolean = Array.isArray(oauth) && oauth.some((a: unknown) =>
     isRecord(a) && typeof a["provider"] === "string" && (a["provider"] as string).toLowerCase() === "github");
+
+  // Unsafe domain state stops mutation proofs; missing human OAuth does not.
+  if (findings.length > 0) return { ok: false, findings };
   if (!linked) {
     findings.push({
       check: "oauth-linked",
@@ -468,9 +471,6 @@ export const verifyGoLive = async (input: VerifyGoLiveInput): Promise<VerifyGoLi
     });
   }
 
-  // R6b: projectRoot is required (GO_LIVE_NO_PROJECT halts at entry);
-  // domain proofs run after current checks pass.
-  if (findings.length > 0) return { ok: false, findings };
   const projectRootResolved: string = path.resolve(input.projectRoot);
   const siteBase: string = "https://" + input.domain;
 

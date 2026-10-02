@@ -480,6 +480,53 @@ const r6Content = (opts: { proveOk?: boolean; applyCalls?: { count: number } }):
   proveServedPage: (async () => ({ ok: opts.proveOk ?? true, url: "", polls: [] })) as unknown as GoLiveContentDeps["proveServedPage"],
 });
 
+test.each([true, false])("unlinked OAuth runs agent domain proofs and retains their result (proof ok: %s)", async (proveOk: boolean) => {
+  const fix: Fixture = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec: { urls: string[]; accepts: Array<string | null> } = { urls: [], accepts: [] };
+  const spawnRec: { argvs: string[][]; homeReads?: string[] } = { argvs: [] };
+  const routes: Routes = r6Routes();
+  routes["https://" + DOMAIN + "/_emdash/api/admin/users/" + ADMIN_ID] = {
+    status: 200, body: JSON.stringify({ data: { item: { id: ADMIN_ID, oauthAccounts: [] } } }),
+  };
+  const applyCalls: { count: number } = { count: 0 };
+  const res: Awaited<ReturnType<typeof verifyGoLive>> = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({ proveOk, applyCalls }),
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toEqual(proveOk ? ["GO_LIVE_OAUTH_UNLINKED"] : ["GO_LIVE_OAUTH_UNLINKED", "GO_LIVE_PURGE"]);
+  expect(spawnRec.argvs.some((argv: string[]) => argv.includes(path.join(import.meta.dir, "../scripts/crawl-compare.ts")))).toBe(true);
+  expect(spawnRec.homeReads).toEqual(["MISS", "MISS", "HIT"]);
+  expect(applyCalls.count).toBe(2);
+});
+
+test("unlinked OAuth does not bypass unsafe domain preconditions", async () => {
+  const fix: Fixture = await writeFixture({});
+  await writeR6Project(fix.dir);
+  const fetchRec: { urls: string[]; accepts: Array<string | null> } = { urls: [], accepts: [] };
+  const spawnRec: { argvs: string[][]; homeReads?: string[] } = { argvs: [] };
+  const routes: Routes = r6Routes();
+  routes["https://" + DOMAIN + "/_emdash/api/admin/users/" + ADMIN_ID] = {
+    status: 200, body: JSON.stringify({ data: { item: { id: ADMIN_ID, oauthAccounts: [] } } }),
+  };
+  routes["https://" + DOMAIN + "/_emdash/api/manifest"] = { status: 403 };
+  const applyCalls: { count: number } = { count: 0 };
+  const res: Awaited<ReturnType<typeof verifyGoLive>> = await verifyGoLive({
+    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
+    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec),
+    spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0 }),
+    projectRoot: fix.dir, contentDeps: r6Content({ applyCalls }),
+  });
+  expect(res.ok).toBe(false);
+  expect(codes(res.findings)).toContain("GO_LIVE_MANIFEST");
+  expect(spawnRec.argvs.every((argv: string[]) => argv[0] === "curl")).toBe(true);
+  expect(spawnRec.homeReads).toEqual([]);
+  expect(applyCalls.count).toBe(0);
+});
+
 test("GO_LIVE_CRAWL fails on non-zero crawl exit", async () => {
   const fix = await writeFixture({});
   await writeR6Project(fix.dir);
