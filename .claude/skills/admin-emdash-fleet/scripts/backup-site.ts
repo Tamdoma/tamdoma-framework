@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, stripVTControlCharacters } from "node:util";
 import { createCfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
@@ -177,7 +177,7 @@ const uploadManifest = async (deps: BackupSiteDeps, dir: string, manifest: Backu
 
 const describeFailure = (error: Error): { code: string; message: string } => ({
   code: error instanceof FleetHalt || error instanceof DeployHalt ? error.code : error.name,
-  message: error.message || error.name,
+  message: stripVTControlCharacters(error.message) || error.name,
 });
 
 export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {

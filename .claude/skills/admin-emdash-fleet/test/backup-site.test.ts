@@ -164,6 +164,15 @@ describe("backupSite", () => {
     expect(runner.calls[1].slice(0, 5)).toEqual(["d1", "export", "site-a-db", "--remote", "--output"]);
   });
 
+  test("a failure message holding terminal color codes is stored and alerted without them", async () => {
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const result = await backupSite(deps(runner, { readBuilds: async () => { throw new Error("\u001b[31m✘ \u001b[1mCouldn't find a D1 DB\u001b[0m"); } }));
+    expect(result.status).toBe("failed");
+    const record = stored<BackupRunRecord>(store, "_runner/backup/site-a.json");
+    expect(record.error?.message).toBe("✘ Couldn't find a D1 DB");
+    expect(JSON.stringify(stored(store, `_alerts/${RUN_ID}-site-a.json`))).not.toContain("\u001b");
+  });
+
   test("a deployment outside the Build window fails the site, writes no manifest, one alert (criteria 2, 4)", async () => {
     const runner = bucketRunner(store, GOOD_EXPORT);
     const result = await backupSite(deps(runner, { readDeployments: async () => [{ id: "direct-deploy", created_on: "2026-10-01T11:00:00.000Z" }] }));
