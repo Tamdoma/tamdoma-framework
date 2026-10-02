@@ -8,7 +8,8 @@ import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries
 import fleetSchema from "../data/emdash-fleet.schema.json";
 import type { BackupRunRecord, Fleet } from "../scripts/libraries/contracts";
 import { FleetHalt } from "../scripts/libraries/halt";
-import { runRegister, type RegisterDeps, type SiteResult, type SpawnResult } from "../scripts/run-register";
+import type { SiteResult } from "../scripts/libraries/contracts";
+import { runRegister, type RegisterDeps, type SpawnResult } from "../scripts/run-register";
 import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
 
 const ENV_NAMES = ["FLEET_TEST_ACCOUNT_ID", "FLEET_TEST_API_TOKEN", "FLEET_TEST_BACKUP_BUCKET"] as const;

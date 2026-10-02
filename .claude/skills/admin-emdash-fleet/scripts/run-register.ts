@@ -11,17 +11,9 @@ import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries
 import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
 import runRecordSchema from "../data/backup-run-record.schema.json";
 import { readBackupObject } from "./libraries/backup-store";
-import type { BackupRunRecord, Fleet, FleetSite, SiteContext } from "./libraries/contracts";
+import type { BackupRunRecord, Fleet, FleetSite, SiteContext, SiteResult } from "./libraries/contracts";
 import { addSite, readFleet, siteContext } from "./libraries/fleet";
 import { fleetHalt } from "./libraries/halt";
-
-export type SiteResult = {
-  worker: string;
-  status: "ok" | "failed";
-  alert_inbox: string;
-  account_label: string;
-  run_id: string;
-};
 
 export type SpawnResult = { stdout: string; stderr: string; exitCode: number };
 
