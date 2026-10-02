@@ -14,12 +14,15 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
-import { captureSite, type SiteCapture } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
+import type { SiteCapture } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
 import { matchWorkerRedirect, type WorkerRedirectTable } from "../../dev-build-astro/kit/emdash/worker-redirects";
 import {
   applyOfferEnd,
   assertAdsConfirmed,
+  captureRoutes,
   cliMain,
   endedChecks,
   END_STEPS,
@@ -58,6 +61,7 @@ const MARK_WRITE_TABLE = "DEP writeWorkerTable";
 const MARK_JOIN_DEPLOY = "DEP joinDeploy";
 const API = "/_emdash/api";
 const ENDED_COLLECTION = "spring_sale";
+const SCRIPT_ETAG = '"v1"';
 
 const OFFER = { slug: "spring-sale", variants: ["alt", "beta"] } as const;
 const STEP_ORDER: EndStepName[] = [...END_STEPS];
@@ -224,7 +228,7 @@ function endSuite(target: EndTarget, cliTarget: string | null): void {
         receipt = JSON.parse(readFileSync(endReceiptPath(hub.evidenceDir), "utf8")) as EndOfferReceipt;
         checks = JSON.parse(readFileSync(path.join(hub.evidenceDir, "ended-checks.json"), "utf8")) as EndedChecks;
       } else {
-        const before: SiteCapture = await captureSite({ baseUrl: hub.origin, routes: await otherRoutes(hub.origin, plan) });
+        const before: SiteCapture = await captureRoutes(hub.origin, await otherRoutes(hub.origin, plan));
         const api: EmDashApi = createEmDashApi({ siteUrl: proxy.url, token: hub.token });
         receipt = await applyOfferEnd(plan, api, await loadEndRun(hub.evidenceDir, plan, true), recordedDeps(hub, proxy, plan));
         const worker: KitWorker | null = target.kind === "off_site" ? await startKitWorker(hub.projectDir) : null;
@@ -454,6 +458,86 @@ describe("refusals", () => {
     const args: string[] = ["--project", "p", "--workspace", "ws", "--offer", ENDED_OFFER, "--site-url", "http://127.0.0.1:1", "--evidence-dir", "e", "--target", "nowhere", "--confirm-ads-stopped"];
     expect(await codeOf(cliMain(args))).toBe("END_TARGET_INVALID");
   });
+});
+
+/**
+ * A site whose pages share one script that the browser revalidates with If-None-Match. captureSite records only
+ * the full (200) answers, so in one shared browser the script lands on the route that got the full answer. A
+ * dev server decides that on its own (a changed ETag), so it differs between two captures of an unchanged site.
+ * Here the test picks which script request gets a full answer.
+ */
+interface RevalidatingSite {
+  url: string;
+  /** Count script requests from zero again and answer request number `n` in full even to a revalidation. */
+  fullAnswerAt: (n: number) => void;
+  stop: () => void;
+}
+
+function startRevalidatingSite(): RevalidatingSite {
+  let scriptRequests = 0;
+  let fullAt = 0;
+  const server = Bun.serve({
+    port: 0,
+    fetch: (request: Request): Response => {
+      const route: string = new URL(request.url).pathname;
+      if (route === "/shared.js") {
+        scriptRequests += 1;
+        const revalidating: boolean = request.headers.get("if-none-match") === SCRIPT_ETAG;
+        if (revalidating && scriptRequests !== fullAt) return new Response(null, { status: 304, headers: { etag: SCRIPT_ETAG, "cache-control": "no-cache" } });
+        return new Response("window.shared = 1;", { headers: { "content-type": "text/javascript", etag: SCRIPT_ETAG, "cache-control": "no-cache" } });
+      }
+      if (route === "/sitemap.xml") {
+        const origin: string = new URL(request.url).origin;
+        return new Response("<urlset><url><loc>" + origin + "/a</loc></url><url><loc>" + origin + "/b</loc></url></urlset>", { headers: { "content-type": "application/xml" } });
+      }
+      if (route.startsWith("/spring-sale") && route !== "/spring-sale/disclaimer") return new Response(null, { status: 301, headers: { location: "/a" } });
+      return new Response("<!doctype html><html><head><title>" + route + '</title></head><body><script src="/shared.js"></script></body></html>', { headers: { "content-type": "text/html" } });
+    },
+  });
+  return {
+    url: "http://127.0.0.1:" + String(server.port),
+    fullAnswerAt: (n) => {
+      scriptRequests = 0;
+      fullAt = n;
+    },
+    stop: () => void server.stop(true),
+  };
+}
+
+describe("captures of the other routes", () => {
+  test("an unchanged site matches its earlier capture when a different route gets the full script answer in the second capture", async () => {
+    const site: RevalidatingSite = startRevalidatingSite();
+    const evidenceDir: string = await mkdtemp(path.join(os.tmpdir(), "end-offer-cache-"));
+    try {
+      const plan: OfferEndPlan = planOfferEnd({ slug: "spring-sale", variants: ["alt"] }, { kind: "on_site", path: "/a" });
+      site.fullAnswerAt(0);
+      const before: SiteCapture = await captureRoutes(site.url, await otherRoutes(site.url, plan));
+      site.fullAnswerAt(4);
+      const checks: EndedChecks = await endedChecks({ plan, siteUrl: site.url, sourceOrigin: site.url, workerTable: null, capturesBefore: before, evidenceDir, timeoutMs: 1000 });
+      expect(checks.unchanged.routesCompared).toBe(4);
+      expect(checks.unchanged.diffs).toEqual([]);
+      expect(checks.pass).toBe(true);
+    } finally {
+      site.stop();
+      await rm(evidenceDir, { recursive: true, force: true });
+    }
+  }, 120000);
+
+  test("a changed route still fails the comparison", async () => {
+    const site: RevalidatingSite = startRevalidatingSite();
+    const evidenceDir: string = await mkdtemp(path.join(os.tmpdir(), "end-offer-changed-"));
+    try {
+      const plan: OfferEndPlan = planOfferEnd({ slug: "spring-sale", variants: ["alt"] }, { kind: "on_site", path: "/a" });
+      const before: SiteCapture = await captureRoutes(site.url, await otherRoutes(site.url, plan));
+      const changed: SiteCapture = { ...before, routes: { ...before.routes, "/b": { ...(before.routes["/b"] as SiteCapture["routes"][string]), htmlNormalized: "changed" } } };
+      const checks: EndedChecks = await endedChecks({ plan, siteUrl: site.url, sourceOrigin: site.url, workerTable: null, capturesBefore: changed, evidenceDir, timeoutMs: 1000 });
+      expect(checks.unchanged.diffs.map((diff) => diff.route + " " + diff.kind)).toEqual(["/b html"]);
+      expect(checks.pass).toBe(false);
+    } finally {
+      site.stop();
+      await rm(evidenceDir, { recursive: true, force: true });
+    }
+  }, 120000);
 });
 
 describe("parseEndTarget", () => {

@@ -15,7 +15,7 @@
  * resume each recorded entry id is read back first: a missing id stops the run
  * with RECEIPT_DRIFT. endedChecks then writes ended-checks.json. The captures
  * of the hub's other routes are taken once, before the first write, and kept in
- * end-offer-captures-before.json. The token comes from EMDASH_TOKEN and is
+ * end-offer-captures-before.json. Both captures take each route in its own browser. The token comes from EMDASH_TOKEN and is
  * never printed. Without --confirm-ads-stopped the run throws ADS_NOT_CONFIRMED
  * before any request.
  */
@@ -395,6 +395,21 @@ async function sitemapPaths(siteUrl: string): Promise<string[]> {
 const expectedAnswer = (target: EndTarget): string =>
   target.kind === "gone" ? "410" : "301 " + (target.kind === "on_site" ? target.path : new URL(target.url).href);
 
+/**
+ * Captures each route in its own browser, so every route records its full set of loaded assets. One shared
+ * browser records an asset only on the first route that loads it, and which route that is differs between
+ * captures of an unchanged dev server.
+ */
+export async function captureRoutes(baseUrl: string, routes: readonly string[]): Promise<SiteCapture> {
+  const captures: SiteCapture[] = [];
+  for (const route of routes) captures.push(await captureSite({ baseUrl, routes: [route] }));
+  return {
+    routes: Object.assign({}, ...captures.map((capture) => capture.routes)),
+    sitemaps: Object.assign({}, ...captures.map((capture) => capture.sitemaps)),
+    closedRouteSet: false,
+  };
+}
+
 /** The routes the hub keeps serving: its sitemap minus the offer's own paths, plus the kept legal routes. */
 export async function otherRoutes(siteUrl: string, plan: OfferEndPlan): Promise<string[]> {
   const own: Set<string> = new Set(plan.sources);
@@ -440,7 +455,7 @@ export async function endedChecks(input: EndedChecksInput): Promise<EndedChecks>
       timeoutMs,
     ),
   );
-  const after: SiteCapture = await captureSite({ baseUrl: site, routes: Object.keys(input.capturesBefore.routes) });
+  const after: SiteCapture = await captureRoutes(site, Object.keys(input.capturesBefore.routes));
   const unchanged: GateResult = compareSites(
     { ...input.capturesBefore, sitemaps: NO_SITEMAPS },
     { ...after, sitemaps: NO_SITEMAPS },
@@ -549,7 +564,7 @@ export interface EndOfferInput {
 async function capturesBefore(input: EndOfferInput, plan: OfferEndPlan): Promise<SiteCapture> {
   const file: string = path.join(input.evidenceDir, CAPTURES_FILE_NAME);
   if (existsSync(file)) return readJsonFile<SiteCapture>(file);
-  const captured: SiteCapture = await captureSite({ baseUrl: input.siteUrl, routes: await otherRoutes(input.siteUrl, plan) });
+  const captured: SiteCapture = await captureRoutes(input.siteUrl, await otherRoutes(input.siteUrl, plan));
   await writeJsonAtomic(file, captured, { type: "object" });
   return captured;
 }
