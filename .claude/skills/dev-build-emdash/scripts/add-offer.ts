@@ -3,9 +3,9 @@
  * add-offer.ts -- add one offer to a launched EmDash hub through its REST API.
  *
  * Usage:
- *   bun add-offer.ts <check|schema> --project <path> --workspace <name>
+ *   bun add-offer.ts <check|schema|routes|publish> --project <path> --workspace <name>
  *     --offer <slug> --site-url <url> --evidence-dir <dir>
- *     [--composition-maps <dir>]
+ *     [--composition-maps <dir>] [--approved-dist <dir>]
  *
  * check   refuses unless the hub is ready: hub-check.json passed, the join prep
  *         evidence (when present) names this offer, deploy.yaml worker.runtime is
@@ -13,6 +13,12 @@
  * schema  runs check, then block types, collection and fields, manifest check,
  *         media and the draft entry as one resumable run. --composition-maps is
  *         required: the offer's sections come from custom/<offer>.json.
+ * routes  needs draft_entry and entry_id done. Writes the entry id and the offer's
+ *         route files, deletes its static page files, adds the routeRules and makes
+ *         one commit of exactly those files.
+ * publish needs route_commit done. Runs preview compare, publish and served checks
+ *         in that order. --approved-dist is the static build holding the offer's
+ *         approved routes, required.
  *
  * Every step is recorded in <evidence-dir>/add-offer-receipt.json. A done step
  * never runs again. On resume each recorded id is read back from the hub first:
@@ -21,30 +27,35 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { load as loadYaml } from "js-yaml";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { resolveSecret } from "../../_shared/libraries/secret-env";
+import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
 import { checkSelectOptions } from "../../dev-build-astro/scripts/verify-emdash-seed";
 import type { ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { JoinPrepEvidence } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { HUB_CHECK_FILE_NAME, type HubCheckResult } from "../../dev-cf-workers-deploy/scripts/libraries/hub-check";
 import { PREP_EVIDENCE_NAME } from "../../dev-cf-workers-deploy/scripts/libraries/paths";
+import { commitExactFiles } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
 import {
   captureSite,
   compareSites,
+  serveDistDir,
   type DeclaredAdditions,
+  type GateDiff,
   type SiteCapture,
 } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
 import type { BlockMapRow, BlockTypePlan, CollectionSchemaPlan, SchemaField, SectionSpec } from "./lib/block-mapping";
-import { IMAGE_SIZE_BUDGET } from "./lib/compare";
+import { capturePage, comparePages, IMAGE_SIZE_BUDGET, type CapturedPage, type CompareIssue } from "./lib/compare";
 import {
   createEmDashApi,
   EmDashApiError,
   type CreateCollectionInput,
   type EmDashApi,
+  type EntryItem,
   type JsonObject,
   type JsonValue,
 } from "./lib/emdash-api";
@@ -61,6 +72,7 @@ import {
   type CustomComposition,
   type MediaImage,
 } from "./lib/offer-content";
+import { offerRouteWrites } from "./lib/offer-routes";
 
 const SKILLS_DIR = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..", "..");
 const KIT_EMDASH = path.join(SKILLS_DIR, "dev-build-astro", "kit", "emdash");
@@ -575,10 +587,385 @@ export async function runAddOfferSchema(input: AddOfferSchemaInput): Promise<Add
   return receipt;
 }
 
+// ---- routes ----
+
+const ENTRY_IDS_FILE = path.join("src", "emdash", "entry-ids.json");
+const ASTRO_CONFIG_FILE = "astro.config.mjs";
+const ROUTE_RULES_ANCHOR = "    '/sitemap.xml': { maxAge: 300, swr: 86400 },";
+const BUILD_ORIGIN_FILE = path.join("dist-static", ".build-origin.json");
+
+const entryIdsSchema = { type: "object", required: ["offers"], properties: { offers: { type: "object" } } } as const;
+
+function requireDone(receipt: AddOfferReceipt, names: readonly string[], mode: string): void {
+  const missing = names.filter((name) => !isDone(receipt, name));
+  if (missing.length > 0) throw new CodedError("STEP_NOT_DONE", mode + " needs these receipt steps done first: " + missing.join(", "));
+}
+
+function recordedEntryId(receipt: AddOfferReceipt): string {
+  const entryId = stepOf(receipt, "entry_id")?.ids[0];
+  if (entryId === undefined) throw new CodedError("STEP_NOT_DONE", "the receipt has no entry_id step");
+  return entryId;
+}
+
+/** Records the receipt's entry id as offers[<schema slug>]. Keeps every other key. A different id already there is ENTRY_ID_CONFLICT and nothing is written. */
+export async function writeOfferEntryId(projectDir: string, offerSlug: string, receipt: AddOfferReceipt): Promise<void> {
+  const entryId = recordedEntryId(receipt);
+  const file = path.join(projectDir, ENTRY_IDS_FILE);
+  const ids = await readJsonFile<JsonObject>(file);
+  const offers = ids["offers"];
+  if (!isObject(offers)) throw new CodedError("ENTRY_IDS_SHAPE", file + " has no offers object");
+  const key = toSchemaSlug(offerSlug);
+  const existing = offers[key];
+  if (existing === entryId) return;
+  if (existing !== undefined) {
+    throw new CodedError("ENTRY_ID_CONFLICT", file + " offers." + key + " is " + JSON.stringify(existing) + ", the receipt records " + entryId);
+  }
+  await writeJsonAtomic(file, { ...ids, offers: { ...offers, [key]: entryId } }, entryIdsSchema);
+}
+
+/** The origin the static build pinned its canonicals to; the first offer's routes carry the same literal. */
+function readStaticOrigin(projectDir: string): string {
+  const file = path.join(projectDir, BUILD_ORIGIN_FILE);
+  if (!existsSync(file)) throw new CodedError("STATIC_ORIGIN_MISSING", file + " is missing, the offer routes pin their canonical to it");
+  return (JSON.parse(readFileSync(file, "utf8")) as { site: string }).site.replace(/\/+$/, "");
+}
+
+const offerPageFiles = (offerSlug: string): string[] => [
+  path.join("src", "pages", offerSlug + ".astro"),
+  path.join("src", "pages", offerSlug, "index.astro"),
+  path.join("src", "pages", offerSlug, "v", "[variant].astro"),
+];
+
+function addRouteRules(projectDir: string, rules: readonly string[]): void {
+  const file = path.join(projectDir, ASTRO_CONFIG_FILE);
+  const source = readFileSync(file, "utf8");
+  const missing = rules.filter((rule) => !source.includes(rule));
+  if (missing.length === 0) return;
+  if (!source.includes(ROUTE_RULES_ANCHOR)) {
+    throw new CodedError("ROUTE_RULES_ANCHOR_MISSING", file + " has no sitemap routeRules line to add the offer rules after");
+  }
+  writeFileSync(file, source.replace(ROUTE_RULES_ANCHOR, () => ROUTE_RULES_ANCHOR + "\n" + missing.join("\n")));
+}
+
+/**
+ * Writes the entry id and the offer's route files, deletes its static page files
+ * first, adds the routeRules and makes one commit of exactly those files.
+ */
+export async function applyOfferRoutes(projectDir: string, offerSlug: string, receipt: AddOfferReceipt, evidenceDir: string): Promise<AddOfferReceipt> {
+  if (isDone(receipt, "route_commit")) return receipt;
+  await writeOfferEntryId(projectDir, offerSlug, receipt);
+  const routes = offerRouteWrites({
+    slug: offerSlug,
+    shape: "index",
+    staticOrigin: readStaticOrigin(projectDir),
+    existingFiles: offerPageFiles(offerSlug).filter((file) => existsSync(path.join(projectDir, file))),
+  });
+  for (const file of routes.deletes) rmSync(path.join(projectDir, file));
+  for (const [file, content] of routes.writes) {
+    mkdirSync(path.dirname(path.join(projectDir, file)), { recursive: true });
+    writeFileSync(path.join(projectDir, file), content);
+  }
+  addRouteRules(projectDir, routes.routeRules);
+  const commit = await commitExactFiles({
+    project_root: projectDir,
+    files: [...new Set([...routes.deletes, ...routes.writes.keys(), ASTRO_CONFIG_FILE, ENTRY_IDS_FILE])],
+    message: "Add " + offerSlug + " offer routes and entry id",
+    dry_run: false,
+  });
+  return recordReceiptStep(evidenceDir, receipt, { name: "route_commit", status: "done", ids: [commit], at: new Date().toISOString() });
+}
+
+export async function runAddOfferRoutes(input: AddOfferInput): Promise<AddOfferReceipt> {
+  const api = createHubApi(input.siteUrl);
+  const receipt = await readReceipt(input.evidenceDir, input.offerSlug, toSchemaSlug(input.offerSlug));
+  requireDone(receipt, ["draft_entry", "entry_id"], "routes");
+  await verifyReceipt(api, receipt);
+  return applyOfferRoutes(path.resolve(input.project), input.offerSlug, receipt, input.evidenceDir);
+}
+
+// ---- preview compare ----
+
+const PREVIEW_DIR_NAME = "preview-compare";
+const PREVIEW_FILE_NAME = "preview-compare.json";
+const PREVIEW_PARAM = "_preview";
+const PREVIEW_CACHE_CONTROL = "private, no-store";
+const PREVIEW_PREFIX_CHARS = 6;
+
+/** Variant names the offer's variant route accepts: the keys of src/offers/<slug>/variants.ts. */
+export async function loadVariantNames(projectDir: string, offerSlug: string): Promise<string[]> {
+  const file = path.join(projectDir, "src", "offers", offerSlug, "variants.ts");
+  const { variants } = (await import(file)) as { variants: Record<string, object> };
+  return Object.keys(variants).sort();
+}
+
+/** The offer route followed by one route per variant. */
+export const offerRoutePaths = (offerSlug: string, variants: readonly string[]): string[] => [
+  "/" + offerSlug,
+  ...variants.map((variant) => "/" + offerSlug + "/v/" + variant),
+];
+
+const routeFileStem = (route: string): string => route.replace(/^\/+/, "").replaceAll("/", "__");
+
+const formatIssue = (issue: CompareIssue): string => issue.route + " " + issue.aspect + ": " + issue.detail;
+
+export interface PreviewCompareInput {
+  api: EmDashApi;
+  collection: string;
+  entryId: string;
+  /** Hub base url. */
+  siteUrl: string;
+  routes: readonly string[];
+  /** Base url of the static build of the same routes. */
+  approvedBaseUrl: string;
+  evidenceDir: string;
+}
+
+export interface PreviewCompareEvidence {
+  ok: true;
+  routes: string[];
+  /** The _preview value cut to its first characters. */
+  preview: string;
+  captures: { route: string; emdash: string; approved: string }[];
+  trace: string;
+}
+
+const previewEvidenceSchema = {
+  type: "object",
+  required: ["ok", "routes", "preview", "captures", "trace"],
+  properties: { ok: { const: true }, routes: { type: "array" }, preview: { type: "string" }, captures: { type: "array" }, trace: { type: "string" } },
+} as const;
+
+/**
+ * Loads the offer route and every variant route with one _preview value in
+ * headless Chromium, requires cache-control private, no-store and compares each
+ * capture with the approved static capture. Captures and the trace are kept in
+ * <evidence-dir>/preview-compare/. Any issue throws PREVIEW_MISMATCH.
+ */
+export async function previewCompare(input: PreviewCompareInput): Promise<PreviewCompareEvidence> {
+  const { url } = await input.api.previewUrl(input.collection, input.entryId);
+  const preview = new URL(url, input.siteUrl).searchParams.get(PREVIEW_PARAM);
+  if (preview === null) throw new CodedError("PREVIEW_URL_INVALID", "the preview url carries no " + PREVIEW_PARAM + " value");
+  const dir = path.join(input.evidenceDir, PREVIEW_DIR_NAME);
+  mkdirSync(dir, { recursive: true });
+  const trace = path.join(dir, "trace.zip");
+  const issues: string[] = [];
+  const captures: PreviewCompareEvidence["captures"] = [];
+  const { chromium } = await import("@playwright/test");
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    await context.tracing.start({ screenshots: true, snapshots: true });
+    try {
+      const page = await context.newPage();
+      for (const route of input.routes) {
+        const emdashUrl = new URL(route, input.siteUrl);
+        emdashUrl.searchParams.set(PREVIEW_PARAM, preview);
+        const response = await page.goto(emdashUrl.href, { waitUntil: "load" });
+        const cacheControl = response?.headers()["cache-control"];
+        if (cacheControl !== PREVIEW_CACHE_CONTROL) {
+          issues.push(route + " cache-control: " + JSON.stringify(cacheControl ?? null) + " != " + JSON.stringify(PREVIEW_CACHE_CONTROL));
+        }
+        const emdash = await capturePage(emdashUrl);
+        const approved = await capturePage(new URL(route, input.approvedBaseUrl));
+        const stem = routeFileStem(route);
+        const paths = { route, emdash: path.join(dir, stem + ".emdash.json"), approved: path.join(dir, stem + ".approved.json") };
+        writeFileSync(paths.emdash, JSON.stringify(emdash, null, 2).replaceAll(preview, preview.slice(0, PREVIEW_PREFIX_CHARS)) + "\n");
+        writeFileSync(paths.approved, JSON.stringify(approved, null, 2) + "\n");
+        captures.push(paths);
+        issues.push(...comparePages(emdash, approved).map(formatIssue));
+      }
+    } finally {
+      await context.tracing.stop({ path: trace });
+    }
+  } finally {
+    await browser.close();
+  }
+  if (issues.length > 0) throw new CodedError("PREVIEW_MISMATCH", issues.join("; ") + ". Captures and trace are in " + dir);
+  const evidence: PreviewCompareEvidence = { ok: true, routes: [...input.routes], preview: preview.slice(0, PREVIEW_PREFIX_CHARS), captures, trace };
+  await writeJsonAtomic(path.join(input.evidenceDir, PREVIEW_FILE_NAME), evidence, previewEvidenceSchema);
+  return evidence;
+}
+
+// ---- publish ----
+
+const PUBLISH_FILE_NAME = "publish.json";
+
+const publishEvidenceSchema = {
+  type: "object",
+  required: ["collection", "entry_id", "rev", "updated_at"],
+  properties: { collection: { type: "string" }, entry_id: { type: "string" }, rev: { type: "string" }, updated_at: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+function updatedAtOf(item: EntryItem): string {
+  const updatedAt = (item as EntryItem & { updatedAt?: JsonValue }).updatedAt;
+  if (typeof updatedAt !== "string") throw new CodedError("ENTRY_SHAPE_DRIFT", "entry " + item.id + " has no updatedAt string");
+  return updatedAt;
+}
+
+/**
+ * Publishes the draft entry at its current _rev. Evidence is entry id, _rev and
+ * updated_at, never published_at. After a done step the entry is read back and
+ * must be published; nothing is published twice.
+ */
+export async function publishEntry(api: EmDashApi, receipt: AddOfferReceipt, evidenceDir: string): Promise<AddOfferReceipt> {
+  const { collection } = receipt;
+  const entryId = recordedEntryId(receipt);
+  if (isDone(receipt, "publish")) {
+    const entry = await api.getEntry(collection, entryId);
+    if (entry.item.status !== "published") {
+      throw new CodedError("RECEIPT_DRIFT", collection + "/" + entryId + " is " + entry.item.status + " but the receipt records publish done");
+    }
+    return receipt;
+  }
+  const current = await api.getEntry(collection, entryId);
+  const published = await api.publish(collection, entryId, current._rev);
+  if (published.item.status !== "published") {
+    throw new CodedError("PUBLISH_NOT_APPLIED", collection + "/" + entryId + " is " + published.item.status + " after publish");
+  }
+  await writeJsonAtomic(
+    path.join(evidenceDir, PUBLISH_FILE_NAME),
+    { collection, entry_id: entryId, rev: published._rev, updated_at: updatedAtOf(published.item) },
+    publishEvidenceSchema,
+  );
+  return recordReceiptStep(evidenceDir, receipt, { name: "publish", status: "done", ids: [entryId], rev: published._rev, at: new Date().toISOString() });
+}
+
+// ---- served checks ----
+
+const SERVED_FILE_NAME = "served-checks.json";
+const SERVED_POLL_MS = 60000;
+const SERVED_POLL_INTERVAL_MS = 2000;
+
+export interface ServedChecksInput {
+  siteUrl: string;
+  collection: string;
+  /** The new offer's own routes: the offer route and each variant route. */
+  routes: readonly string[];
+  /** Base url of the static build of the same routes. */
+  approvedBaseUrl: string;
+  /** captures_before of the receipt: the running offers before the run. */
+  before: SiteCapture;
+}
+
+export interface ServedResult {
+  ok: boolean;
+  offer_routes: { route: string; status: number; issues: string[] }[];
+  running_routes: { route: string; status: number }[];
+  diffs: GateDiff[];
+}
+
+const servedResultSchema = {
+  type: "object",
+  required: ["ok", "offer_routes", "running_routes", "diffs"],
+  properties: { ok: { type: "boolean" }, offer_routes: { type: "array" }, running_routes: { type: "array" }, diffs: { type: "array" } },
+  additionalProperties: false,
+} as const;
+
+/** Captures the page, polling while the status is not 200 (a new route can take a while to purge). */
+async function capturePolled(url: URL): Promise<CapturedPage> {
+  const deadline = Date.now() + SERVED_POLL_MS;
+  for (;;) {
+    const page = await capturePage(url);
+    if (page.status === 200 || Date.now() >= deadline) return page;
+    await Bun.sleep(SERVED_POLL_INTERVAL_MS);
+  }
+}
+
+/**
+ * Anonymous GET of the new offer's routes: 200 and equal to the approved static
+ * capture. Every route captured before the run: 200 and equal to that capture,
+ * with the new routes declared as additions. Writes served-checks.json, then
+ * throws SERVED_CHECK_FAILED when anything differs.
+ */
+export async function servedChecks(input: ServedChecksInput, evidenceDir: string): Promise<{ result: ServedResult; after: SiteCapture }> {
+  const offerRoutes: ServedResult["offer_routes"] = [];
+  for (const route of input.routes) {
+    const served = await capturePolled(new URL(route, input.siteUrl));
+    const issues =
+      served.status === 200
+        ? comparePages(served, await capturePage(new URL(route, input.approvedBaseUrl))).map(formatIssue)
+        : [route + " status " + String(served.status) + " != 200"];
+    offerRoutes.push({ route, status: served.status, issues });
+  }
+  const runningPaths = Object.keys(input.before.routes);
+  const runningRoutes: ServedResult["running_routes"] = [];
+  for (const route of runningPaths) {
+    runningRoutes.push({ route, status: (await capturePolled(new URL(route, input.siteUrl))).status });
+  }
+  const after = await captureSite({ baseUrl: input.siteUrl, routes: runningPaths });
+  const declared: DeclaredAdditions = {
+    routes: [...input.routes],
+    folders: [],
+    sitemapUrls: [...input.routes, "/sitemap-" + input.collection + ".xml"],
+    formEntries: [],
+  };
+  const gate = compareSites(input.before, after, declared);
+  const result: ServedResult = {
+    ok: offerRoutes.every((offer) => offer.issues.length === 0) && runningRoutes.every((running) => running.status === 200) && gate.pass,
+    offer_routes: offerRoutes,
+    running_routes: runningRoutes,
+    diffs: gate.diffs,
+  };
+  await writeJsonAtomic(path.join(evidenceDir, SERVED_FILE_NAME), result, servedResultSchema);
+  if (!result.ok) {
+    const problems = [
+      ...offerRoutes.flatMap((offer) => offer.issues),
+      ...runningRoutes.filter((running) => running.status !== 200).map((running) => running.route + " status " + String(running.status) + " != 200"),
+      ...gate.diffs.map((diff) => diff.route + " " + diff.kind + ": " + diff.detail),
+    ];
+    throw new CodedError("SERVED_CHECK_FAILED", problems.join("; "));
+  }
+  return { result, after };
+}
+
+export interface AddOfferPublishInput extends AddOfferInput {
+  /** Directory of the static build that holds the offer's approved routes. */
+  approvedDist: string;
+}
+
+/** preview_compare, publish, served_checks in that order; stops at the first failure. */
+export async function runAddOfferPublish(input: AddOfferPublishInput): Promise<AddOfferReceipt> {
+  const projectDir = path.resolve(input.project);
+  const collection = toSchemaSlug(input.offerSlug);
+  const api = createHubApi(input.siteUrl);
+  let receipt = await readReceipt(input.evidenceDir, input.offerSlug, collection);
+  requireDone(receipt, ["route_commit"], "publish");
+  await verifyReceipt(api, receipt);
+  const entryId = recordedEntryId(receipt);
+  const routes = offerRoutePaths(input.offerSlug, await loadVariantNames(projectDir, input.offerSlug));
+  const approved = await serveDistDir(input.approvedDist);
+  try {
+    if (!isDone(receipt, "preview_compare")) {
+      await previewCompare({ api, collection, entryId, siteUrl: input.siteUrl, routes, approvedBaseUrl: approved.url, evidenceDir: input.evidenceDir });
+      receipt = await recordReceiptStep(input.evidenceDir, receipt, { name: "preview_compare", status: "done", ids: routes, at: new Date().toISOString() });
+    }
+    receipt = await publishEntry(api, receipt, input.evidenceDir);
+    if (!isDone(receipt, "served_checks")) {
+      if (receipt.captures_before === null) throw new CodedError("STEP_NOT_DONE", "the receipt has no captures_before, run schema first");
+      const { result, after } = await servedChecks(
+        { siteUrl: input.siteUrl, collection, routes, approvedBaseUrl: approved.url, before: receipt.captures_before },
+        input.evidenceDir,
+      );
+      receipt = await writeReceipt(input.evidenceDir, { ...receipt, captures_after: after });
+      receipt = await recordReceiptStep(input.evidenceDir, receipt, {
+        name: "served_checks",
+        status: "done",
+        ids: [...result.offer_routes.map((offer) => offer.route), ...result.running_routes.map((running) => running.route)],
+        at: new Date().toISOString(),
+      });
+    }
+  } finally {
+    approved.close();
+  }
+  return receipt;
+}
+
 // ---- CLI ----
 
 interface CliArgs extends AddOfferInput {
   compositionMaps: string | null;
+  approvedDist: string | null;
 }
 
 const CLI_OPTIONS = {
@@ -588,6 +975,7 @@ const CLI_OPTIONS = {
   "site-url": { type: "string" },
   "evidence-dir": { type: "string" },
   "composition-maps": { type: "string" },
+  "approved-dist": { type: "string" },
 } as const;
 
 function parseCliArgs(argv: readonly string[]): { mode: string; args: CliArgs } {
@@ -608,6 +996,7 @@ function parseCliArgs(argv: readonly string[]): { mode: string; args: CliArgs } 
       siteUrl: need("site-url"),
       evidenceDir: path.resolve(need("evidence-dir")),
       compositionMaps: values["composition-maps"] === undefined ? null : path.resolve(values["composition-maps"]),
+      approvedDist: values["approved-dist"] === undefined ? null : path.resolve(values["approved-dist"]),
     },
   };
 }
@@ -617,6 +1006,15 @@ const MODES: Record<string, (args: CliArgs) => Promise<string>> = {
   schema: async (args) => {
     if (args.compositionMaps === null) throw new CodedError("USAGE", "--composition-maps is required for schema");
     await runAddOfferSchema({ ...args, compositionMaps: args.compositionMaps });
+    return receiptPath(args.evidenceDir);
+  },
+  routes: async (args) => {
+    await runAddOfferRoutes(args);
+    return receiptPath(args.evidenceDir);
+  },
+  publish: async (args) => {
+    if (args.approvedDist === null) throw new CodedError("USAGE", "--approved-dist is required for publish");
+    await runAddOfferPublish({ ...args, approvedDist: args.approvedDist });
     return receiptPath(args.evidenceDir);
   },
 };
