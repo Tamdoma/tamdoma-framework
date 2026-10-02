@@ -140,7 +140,28 @@ All four blocked-by leaves are merged (`emdash-deploy-profile`, `emdash-access-g
 - D6 refinement: if deploy.yaml has no `review` block, preflight leaves it absent (nothing to turn off); the `review.mode: off` write applies when the block exists. Reason: `wrapper_path` is required by the contract, so a block cannot be synthesized.
 - Execution order: spine (checklist 21) lands after the criterion 8 live run, because its L4/L5 replays and checks 2/3 recordings come from that run.
 
+## Repair notes (check.fix round 1, 2026-10-01)
+
+Findings map (A-F1..F7, B-F1..F10; Nits get no work):
+
+- RB1: A-F1 + B-F3 (missing CLIs: launch-core 3 modes, verify-go-live, verify-client-acceptance; functional CLI coverage) + B-F8 docs part (`--client-env` into first-boot/acceptance/go-live-checks/client-acceptance docs).
+- RB5: B-F7 (labels from actual converted schema/project, language-aware; pure expectation function + unit test).
+- RB6: B-F10 (go-live-checks: crawl + cache + L9 purge proof on domain with pinned resolution; project input).
+- RB234: B-F8 code part (first-boot CLI requires `--client-env`) + A-F2/B-F4 (check-4 revision handling + required revert + restored proof) + A-F3/B-F5 (check-5 real seeded round-trip) + A-F4 (check-3 cold-cache step) + A-F5/B-F6 (image probe on real media URL) + B-F9 (warm-sitemap membership tests + code).
+- Live rerun (A, after code repairs): A-F6/B-F1 (fresh fixture, full flow, complete cleanup). Exactly one full attempt; new failures are recorded, not chased.
+- U8 (existing `implementation/brief-8.md`, after live rerun): A-F7/B-F2 (spine). Recording paths confirmed from the live run before spawn.
+
+No criterion weakened; no locked decision changed. L6 untouched (B-F6 explicitly in-leaf).
+
 ## Credentials (checked 2026-10-01, framework `.env`, names only)
 
 Present: `TAMDOMA_CF_ACCOUNT_ID`, `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN`, `TAMDOMA_EMAIL_SENDER_DOMAIN`, `TAMDOMA_EMDASH_ADMIN_EMAIL`, `TAMDOMA_EMDASH_FOOTER_LABEL`, `TAMDOMA_GITHUB_REPO_TOKEN`. No plan blocker.
 Per-site `EMDASH_OAUTH_GITHUB_CLIENT_ID` / `EMDASH_OAUTH_GITHUB_CLIENT_SECRET` are created by the operator at the preflight checkpoint (GitHub has no API); `EMDASH_TOKEN` and `EMDASH_ADMIN_PASSKEY` are created by the run itself. Human-only prerequisites (Workers/ Images Paid, sender domain onboarded, Zero Trust opened once, fixture OAuth app + hostname) stay operator-owned and are recorded before implement runs C8.
+
+## Implementation notes — 2026-10-02 direct repair
+
+The operator instructed B to perform the recorded fixes directly instead of handing them back. This authorizes the necessary cache-owner middleware repair and canonical browser daemon repair alongside the leaf verifier changes. Public 200-page caching, the hidden-draft/publication contract, human GitHub sign-in boundary and full cleanup criteria remain unchanged. Three independent worker units own cache/verifier probes (brief-9), domain proof sequencing (brief-10), and daemon startup (brief-11). B owns final checks, a fresh image-bearing two-page live fixture, provider cleanup and final reporting. No lifecycle failed transition was submitted before this instruction.
+
+### Direct repair follow-up — domain TLS pinning
+
+The fresh domain verifier exposed L7 crawl rewriting HTTPS URLs to the pinned IP, causing `ERR_TLS_CERT_ALTNAME_INVALID` on the real Cloudflare domain. D8/D11 require verified TLS with the original hostname. B repairs this directly by reusing the existing curl-backed pinned fetch from the domain verifier, adds a CLI regression at the external curl boundary, and reruns the changed stages and consumers. No TLS verification or criterion is weakened. The deployed Worker code is unchanged. Partial cleanup stopped after Builds wiring/domain deletion, and the same Worker domain is restored for proof before final cleanup.

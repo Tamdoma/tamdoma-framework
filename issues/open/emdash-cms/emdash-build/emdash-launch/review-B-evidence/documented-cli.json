@@ -1,0 +1,42 @@
+{
+  "head": "1c29370ab373e4308c88d8491b078d2185574819",
+  "cases": [
+    {
+      "case": "preflight",
+      "exit": 0,
+      "output": "",
+      "evidence_created": false
+    },
+    {
+      "case": "launch",
+      "exit": 0,
+      "output": "",
+      "evidence_created": false
+    },
+    {
+      "case": "recovery",
+      "exit": 0,
+      "output": "",
+      "evidence_created": false
+    },
+    {
+      "case": "go-live",
+      "exit": 0,
+      "output": "",
+      "evidence_created": false
+    },
+    {
+      "case": "client",
+      "exit": 0,
+      "output": "",
+      "evidence_created": false
+    },
+    {
+      "case": "labels",
+      "exit": 2,
+      "output": "USAGE: required: --site-url <url> --evidence-dir <dir> --client-env <path>\n",
+      "evidence_created": false
+    }
+  ],
+  "method": "Run the documented CLI arguments with nonexistent project/config/evidence paths and review.invalid URLs. Five modules have no entry point, so no external requests or launch mutations occur. The label command fails argument parsing before network access."
+}

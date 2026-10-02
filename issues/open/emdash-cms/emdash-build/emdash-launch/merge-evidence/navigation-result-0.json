@@ -1,0 +1,1196 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "id": "pools",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "plan.upstream",
+      "ok": true,
+      "detail": "all-affected plan run completed"
+    },
+    {
+      "id": "plan.chrome:site-1",
+      "ok": true,
+      "detail": "{\"_schema_version\":\"1.0.0\",\"header_behaviour\":\"pinned\",\"mobile_menu\":\"drawer\",\"site_id\":\"site-1\"} want {\"header_behaviour\":\"pinned\",\"mobile_menu\":\"drawer\"}"
+    },
+    {
+      "id": "plan.chrome:site-2",
+      "ok": true,
+      "detail": "{\"_schema_version\":\"1.0.0\",\"header_behaviour\":\"pinned-bar\",\"mobile_menu\":\"overlay\",\"site_id\":\"site-2\"} want {\"header_behaviour\":\"pinned-bar\",\"mobile_menu\":\"overlay\"}"
+    },
+    {
+      "id": "plan.chrome:site-3",
+      "ok": true,
+      "detail": "{\"_schema_version\":\"1.0.0\",\"header_behaviour\":\"pinned\",\"mobile_menu\":\"sheet\",\"site_id\":\"site-3\"} want {\"header_behaviour\":\"pinned\",\"mobile_menu\":\"sheet\"}"
+    },
+    {
+      "id": "plan.chrome:site-4",
+      "ok": true,
+      "detail": "{\"_schema_version\":\"1.0.0\",\"header_behaviour\":\"pinned-bar\",\"mobile_menu\":\"drawer\",\"site_id\":\"site-4\"} want {\"header_behaviour\":\"pinned-bar\",\"mobile_menu\":\"drawer\"}"
+    },
+    {
+      "id": "plan.chrome:site-5",
+      "ok": true,
+      "detail": "{\"_schema_version\":\"1.0.0\",\"header_behaviour\":\"pinned\",\"mobile_menu\":\"overlay\",\"site_id\":\"site-5\"} want {\"header_behaviour\":\"pinned\",\"mobile_menu\":\"overlay\"}"
+    },
+    {
+      "id": "plan.chrome:site-7",
+      "ok": true,
+      "detail": "{\"_schema_version\":\"1.0.0\",\"site_id\":\"site-7\",\"header_behaviour\":\"static\",\"mobile_menu\":\"sheet\"} want {\"header_behaviour\":\"static\",\"mobile_menu\":\"sheet\"}"
+    },
+    {
+      "id": "plan.mix",
+      "ok": true,
+      "detail": "{\"pinned\":3,\"pinned-bar\":2,\"static\":1,\"drawer\":2,\"overlay\":2,\"sheet\":2}"
+    },
+    {
+      "id": "render.all",
+      "ok": true,
+      "detail": "{\"sites\":[\"site-1\",\"site-2\",\"site-3\",\"site-4\",\"site-5\",\"site-7\"],\"comparison\":\"pass\"}"
+    },
+    {
+      "id": "nav.label:site-1:index.html:/on-demand-repairs",
+      "ok": true,
+      "detail": "label \"Nimbar One xxxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-1:index.html:/industrial-pipe-jetting",
+      "ok": true,
+      "detail": "label \"Nimbar Two xxxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-1:index.html:/instant-hot-water-taps",
+      "ok": true,
+      "detail": "label \"Nimbar Three xxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-1:index.html:/mission-vision-and-values",
+      "ok": true,
+      "detail": "label \"Nimbar Four xxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.about_last:site-1:index.html",
+      "ok": true,
+      "detail": "about=/mission-vision-and-values hrefs=[\"/on-demand-repairs\",\"/industrial-pipe-jetting\",\"/instant-hot-water-taps\",\"/mission-vision-and-values\"]"
+    },
+    {
+      "id": "nav.label:site-1:on-demand-repairs/index.html:/on-demand-repairs",
+      "ok": true,
+      "detail": "label \"Nimbar One xxxxxxxxxxx\" absent from on-demand-repairs/index.html"
+    },
+    {
+      "id": "nav.label:site-1:on-demand-repairs/index.html:/industrial-pipe-jetting",
+      "ok": true,
+      "detail": "label \"Nimbar Two xxxxxxxxxxx\" absent from on-demand-repairs/index.html"
+    },
+    {
+      "id": "nav.label:site-1:on-demand-repairs/index.html:/instant-hot-water-taps",
+      "ok": true,
+      "detail": "label \"Nimbar Three xxxxxxxxx\" absent from on-demand-repairs/index.html"
+    },
+    {
+      "id": "nav.label:site-1:on-demand-repairs/index.html:/mission-vision-and-values",
+      "ok": true,
+      "detail": "label \"Nimbar Four xxxxxxxxxx\" absent from on-demand-repairs/index.html"
+    },
+    {
+      "id": "nav.about_last:site-1:on-demand-repairs/index.html",
+      "ok": true,
+      "detail": "about=/mission-vision-and-values hrefs=[\"/on-demand-repairs\",\"/industrial-pipe-jetting\",\"/instant-hot-water-taps\",\"/mission-vision-and-values\"]"
+    },
+    {
+      "id": "nav.label:site-1:industrial-pipe-jetting/index.html:/on-demand-repairs",
+      "ok": true,
+      "detail": "label \"Nimbar One xxxxxxxxxxx\" absent from industrial-pipe-jetting/index.html"
+    },
+    {
+      "id": "nav.label:site-1:industrial-pipe-jetting/index.html:/industrial-pipe-jetting",
+      "ok": true,
+      "detail": "label \"Nimbar Two xxxxxxxxxxx\" absent from industrial-pipe-jetting/index.html"
+    },
+    {
+      "id": "nav.label:site-1:industrial-pipe-jetting/index.html:/instant-hot-water-taps",
+      "ok": true,
+      "detail": "label \"Nimbar Three xxxxxxxxx\" absent from industrial-pipe-jetting/index.html"
+    },
+    {
+      "id": "nav.label:site-1:industrial-pipe-jetting/index.html:/mission-vision-and-values",
+      "ok": true,
+      "detail": "label \"Nimbar Four xxxxxxxxxx\" absent from industrial-pipe-jetting/index.html"
+    },
+    {
+      "id": "nav.about_last:site-1:industrial-pipe-jetting/index.html",
+      "ok": true,
+      "detail": "about=/mission-vision-and-values hrefs=[\"/on-demand-repairs\",\"/industrial-pipe-jetting\",\"/instant-hot-water-taps\",\"/mission-vision-and-values\"]"
+    },
+    {
+      "id": "nav.label:site-1:instant-hot-water-taps/index.html:/on-demand-repairs",
+      "ok": true,
+      "detail": "label \"Nimbar One xxxxxxxxxxx\" absent from instant-hot-water-taps/index.html"
+    },
+    {
+      "id": "nav.label:site-1:instant-hot-water-taps/index.html:/industrial-pipe-jetting",
+      "ok": true,
+      "detail": "label \"Nimbar Two xxxxxxxxxxx\" absent from instant-hot-water-taps/index.html"
+    },
+    {
+      "id": "nav.label:site-1:instant-hot-water-taps/index.html:/instant-hot-water-taps",
+      "ok": true,
+      "detail": "label \"Nimbar Three xxxxxxxxx\" absent from instant-hot-water-taps/index.html"
+    },
+    {
+      "id": "nav.label:site-1:instant-hot-water-taps/index.html:/mission-vision-and-values",
+      "ok": true,
+      "detail": "label \"Nimbar Four xxxxxxxxxx\" absent from instant-hot-water-taps/index.html"
+    },
+    {
+      "id": "nav.about_last:site-1:instant-hot-water-taps/index.html",
+      "ok": true,
+      "detail": "about=/mission-vision-and-values hrefs=[\"/on-demand-repairs\",\"/industrial-pipe-jetting\",\"/instant-hot-water-taps\",\"/mission-vision-and-values\"]"
+    },
+    {
+      "id": "nav.label:site-1:mission-vision-and-values/index.html:/on-demand-repairs",
+      "ok": true,
+      "detail": "label \"Nimbar One xxxxxxxxxxx\" absent from mission-vision-and-values/index.html"
+    },
+    {
+      "id": "nav.label:site-1:mission-vision-and-values/index.html:/industrial-pipe-jetting",
+      "ok": true,
+      "detail": "label \"Nimbar Two xxxxxxxxxxx\" absent from mission-vision-and-values/index.html"
+    },
+    {
+      "id": "nav.label:site-1:mission-vision-and-values/index.html:/instant-hot-water-taps",
+      "ok": true,
+      "detail": "label \"Nimbar Three xxxxxxxxx\" absent from mission-vision-and-values/index.html"
+    },
+    {
+      "id": "nav.label:site-1:mission-vision-and-values/index.html:/mission-vision-and-values",
+      "ok": true,
+      "detail": "label \"Nimbar Four xxxxxxxxxx\" absent from mission-vision-and-values/index.html"
+    },
+    {
+      "id": "nav.about_last:site-1:mission-vision-and-values/index.html",
+      "ok": true,
+      "detail": "about=/mission-vision-and-values hrefs=[\"/on-demand-repairs\",\"/industrial-pipe-jetting\",\"/instant-hot-water-taps\",\"/mission-vision-and-values\"]"
+    },
+    {
+      "id": "nav.label:site-2:index.html:/tank-water-heater-sizing",
+      "ok": true,
+      "detail": "label \"Zellix One xxxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-2:index.html:/brisk-elbow-entry",
+      "ok": true,
+      "detail": "label \"Zellix Two xxxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-2:index.html:/juniper-flange-entry",
+      "ok": true,
+      "detail": "label \"Zellix Three xxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-2:index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Zellix Four xxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.about_last:site-2:index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/tank-water-heater-sizing\",\"/brisk-elbow-entry\",\"/juniper-flange-entry\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-2:tank-water-heater-sizing/index.html:/tank-water-heater-sizing",
+      "ok": true,
+      "detail": "label \"Zellix One xxxxxxxxxxx\" absent from tank-water-heater-sizing/index.html"
+    },
+    {
+      "id": "nav.label:site-2:tank-water-heater-sizing/index.html:/brisk-elbow-entry",
+      "ok": true,
+      "detail": "label \"Zellix Two xxxxxxxxxxx\" absent from tank-water-heater-sizing/index.html"
+    },
+    {
+      "id": "nav.label:site-2:tank-water-heater-sizing/index.html:/juniper-flange-entry",
+      "ok": true,
+      "detail": "label \"Zellix Three xxxxxxxxx\" absent from tank-water-heater-sizing/index.html"
+    },
+    {
+      "id": "nav.label:site-2:tank-water-heater-sizing/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Zellix Four xxxxxxxxxx\" absent from tank-water-heater-sizing/index.html"
+    },
+    {
+      "id": "nav.about_last:site-2:tank-water-heater-sizing/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/tank-water-heater-sizing\",\"/brisk-elbow-entry\",\"/juniper-flange-entry\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-2:brisk-elbow-entry/index.html:/tank-water-heater-sizing",
+      "ok": true,
+      "detail": "label \"Zellix One xxxxxxxxxxx\" absent from brisk-elbow-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-2:brisk-elbow-entry/index.html:/brisk-elbow-entry",
+      "ok": true,
+      "detail": "label \"Zellix Two xxxxxxxxxxx\" absent from brisk-elbow-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-2:brisk-elbow-entry/index.html:/juniper-flange-entry",
+      "ok": true,
+      "detail": "label \"Zellix Three xxxxxxxxx\" absent from brisk-elbow-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-2:brisk-elbow-entry/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Zellix Four xxxxxxxxxx\" absent from brisk-elbow-entry/index.html"
+    },
+    {
+      "id": "nav.about_last:site-2:brisk-elbow-entry/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/tank-water-heater-sizing\",\"/brisk-elbow-entry\",\"/juniper-flange-entry\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-2:juniper-flange-entry/index.html:/tank-water-heater-sizing",
+      "ok": true,
+      "detail": "label \"Zellix One xxxxxxxxxxx\" absent from juniper-flange-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-2:juniper-flange-entry/index.html:/brisk-elbow-entry",
+      "ok": true,
+      "detail": "label \"Zellix Two xxxxxxxxxxx\" absent from juniper-flange-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-2:juniper-flange-entry/index.html:/juniper-flange-entry",
+      "ok": true,
+      "detail": "label \"Zellix Three xxxxxxxxx\" absent from juniper-flange-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-2:juniper-flange-entry/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Zellix Four xxxxxxxxxx\" absent from juniper-flange-entry/index.html"
+    },
+    {
+      "id": "nav.about_last:site-2:juniper-flange-entry/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/tank-water-heater-sizing\",\"/brisk-elbow-entry\",\"/juniper-flange-entry\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-2:unique-selling-points/index.html:/tank-water-heater-sizing",
+      "ok": true,
+      "detail": "label \"Zellix One xxxxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.label:site-2:unique-selling-points/index.html:/brisk-elbow-entry",
+      "ok": true,
+      "detail": "label \"Zellix Two xxxxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.label:site-2:unique-selling-points/index.html:/juniper-flange-entry",
+      "ok": true,
+      "detail": "label \"Zellix Three xxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.label:site-2:unique-selling-points/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Zellix Four xxxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.about_last:site-2:unique-selling-points/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/tank-water-heater-sizing\",\"/brisk-elbow-entry\",\"/juniper-flange-entry\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-3:index.html:/grove-spigot-entry",
+      "ok": true,
+      "detail": "label \"Quorva One xxxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-3:index.html:/water-heater-upkeep-hub",
+      "ok": true,
+      "detail": "label \"Quorva Two xxxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-3:index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Quorva Three xxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.about_last:site-3:index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/grove-spigot-entry\",\"/water-heater-upkeep-hub\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-3:grove-spigot-entry/index.html:/grove-spigot-entry",
+      "ok": true,
+      "detail": "label \"Quorva One xxxxxxxxxxx\" absent from grove-spigot-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-3:grove-spigot-entry/index.html:/water-heater-upkeep-hub",
+      "ok": true,
+      "detail": "label \"Quorva Two xxxxxxxxxxx\" absent from grove-spigot-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-3:grove-spigot-entry/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Quorva Three xxxxxxxxx\" absent from grove-spigot-entry/index.html"
+    },
+    {
+      "id": "nav.about_last:site-3:grove-spigot-entry/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/grove-spigot-entry\",\"/water-heater-upkeep-hub\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-3:water-heater-upkeep-hub/index.html:/grove-spigot-entry",
+      "ok": true,
+      "detail": "label \"Quorva One xxxxxxxxxxx\" absent from water-heater-upkeep-hub/index.html"
+    },
+    {
+      "id": "nav.label:site-3:water-heater-upkeep-hub/index.html:/water-heater-upkeep-hub",
+      "ok": true,
+      "detail": "label \"Quorva Two xxxxxxxxxxx\" absent from water-heater-upkeep-hub/index.html"
+    },
+    {
+      "id": "nav.label:site-3:water-heater-upkeep-hub/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Quorva Three xxxxxxxxx\" absent from water-heater-upkeep-hub/index.html"
+    },
+    {
+      "id": "nav.about_last:site-3:water-heater-upkeep-hub/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/grove-spigot-entry\",\"/water-heater-upkeep-hub\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-3:unique-selling-points/index.html:/grove-spigot-entry",
+      "ok": true,
+      "detail": "label \"Quorva One xxxxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.label:site-3:unique-selling-points/index.html:/water-heater-upkeep-hub",
+      "ok": true,
+      "detail": "label \"Quorva Two xxxxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.label:site-3:unique-selling-points/index.html:/unique-selling-points",
+      "ok": true,
+      "detail": "label \"Quorva Three xxxxxxxxx\" absent from unique-selling-points/index.html"
+    },
+    {
+      "id": "nav.about_last:site-3:unique-selling-points/index.html",
+      "ok": true,
+      "detail": "about=/unique-selling-points hrefs=[\"/grove-spigot-entry\",\"/water-heater-upkeep-hub\",\"/unique-selling-points\"]"
+    },
+    {
+      "id": "nav.label:site-4:index.html:/maintenance-and-prevention",
+      "ok": true,
+      "detail": "label \"Fennelbrook One xxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-4:index.html:/bathroom-plumbing",
+      "ok": true,
+      "detail": "label \"Fennelbrook Two xxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-4:index.html:/drain-and-sewer",
+      "ok": true,
+      "detail": "label \"Fennelbrook Three xxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-4:index.html:/bernalillo-county",
+      "ok": true,
+      "detail": "label \"Fennelbrook Four xxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-4:index.html:/testimonials",
+      "ok": true,
+      "detail": "label \"Fennelbrook Five xxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.about_last:site-4:index.html",
+      "ok": true,
+      "detail": "about=/testimonials hrefs=[\"/maintenance-and-prevention\",\"/bathroom-plumbing\",\"/drain-and-sewer\",\"/bernalillo-county\",\"/testimonials\"]"
+    },
+    {
+      "id": "nav.label:site-4:maintenance-and-prevention/index.html:/maintenance-and-prevention",
+      "ok": true,
+      "detail": "label \"Fennelbrook One xxxxxx\" absent from maintenance-and-prevention/index.html"
+    },
+    {
+      "id": "nav.label:site-4:maintenance-and-prevention/index.html:/bathroom-plumbing",
+      "ok": true,
+      "detail": "label \"Fennelbrook Two xxxxxx\" absent from maintenance-and-prevention/index.html"
+    },
+    {
+      "id": "nav.label:site-4:maintenance-and-prevention/index.html:/drain-and-sewer",
+      "ok": true,
+      "detail": "label \"Fennelbrook Three xxxx\" absent from maintenance-and-prevention/index.html"
+    },
+    {
+      "id": "nav.label:site-4:maintenance-and-prevention/index.html:/bernalillo-county",
+      "ok": true,
+      "detail": "label \"Fennelbrook Four xxxxx\" absent from maintenance-and-prevention/index.html"
+    },
+    {
+      "id": "nav.label:site-4:maintenance-and-prevention/index.html:/testimonials",
+      "ok": true,
+      "detail": "label \"Fennelbrook Five xxxxx\" absent from maintenance-and-prevention/index.html"
+    },
+    {
+      "id": "nav.about_last:site-4:maintenance-and-prevention/index.html",
+      "ok": true,
+      "detail": "about=/testimonials hrefs=[\"/maintenance-and-prevention\",\"/bathroom-plumbing\",\"/drain-and-sewer\",\"/bernalillo-county\",\"/testimonials\"]"
+    },
+    {
+      "id": "nav.label:site-4:bathroom-plumbing/index.html:/maintenance-and-prevention",
+      "ok": true,
+      "detail": "label \"Fennelbrook One xxxxxx\" absent from bathroom-plumbing/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bathroom-plumbing/index.html:/bathroom-plumbing",
+      "ok": true,
+      "detail": "label \"Fennelbrook Two xxxxxx\" absent from bathroom-plumbing/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bathroom-plumbing/index.html:/drain-and-sewer",
+      "ok": true,
+      "detail": "label \"Fennelbrook Three xxxx\" absent from bathroom-plumbing/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bathroom-plumbing/index.html:/bernalillo-county",
+      "ok": true,
+      "detail": "label \"Fennelbrook Four xxxxx\" absent from bathroom-plumbing/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bathroom-plumbing/index.html:/testimonials",
+      "ok": true,
+      "detail": "label \"Fennelbrook Five xxxxx\" absent from bathroom-plumbing/index.html"
+    },
+    {
+      "id": "nav.about_last:site-4:bathroom-plumbing/index.html",
+      "ok": true,
+      "detail": "about=/testimonials hrefs=[\"/maintenance-and-prevention\",\"/bathroom-plumbing\",\"/drain-and-sewer\",\"/bernalillo-county\",\"/testimonials\"]"
+    },
+    {
+      "id": "nav.label:site-4:drain-and-sewer/index.html:/maintenance-and-prevention",
+      "ok": true,
+      "detail": "label \"Fennelbrook One xxxxxx\" absent from drain-and-sewer/index.html"
+    },
+    {
+      "id": "nav.label:site-4:drain-and-sewer/index.html:/bathroom-plumbing",
+      "ok": true,
+      "detail": "label \"Fennelbrook Two xxxxxx\" absent from drain-and-sewer/index.html"
+    },
+    {
+      "id": "nav.label:site-4:drain-and-sewer/index.html:/drain-and-sewer",
+      "ok": true,
+      "detail": "label \"Fennelbrook Three xxxx\" absent from drain-and-sewer/index.html"
+    },
+    {
+      "id": "nav.label:site-4:drain-and-sewer/index.html:/bernalillo-county",
+      "ok": true,
+      "detail": "label \"Fennelbrook Four xxxxx\" absent from drain-and-sewer/index.html"
+    },
+    {
+      "id": "nav.label:site-4:drain-and-sewer/index.html:/testimonials",
+      "ok": true,
+      "detail": "label \"Fennelbrook Five xxxxx\" absent from drain-and-sewer/index.html"
+    },
+    {
+      "id": "nav.about_last:site-4:drain-and-sewer/index.html",
+      "ok": true,
+      "detail": "about=/testimonials hrefs=[\"/maintenance-and-prevention\",\"/bathroom-plumbing\",\"/drain-and-sewer\",\"/bernalillo-county\",\"/testimonials\"]"
+    },
+    {
+      "id": "nav.label:site-4:bernalillo-county/index.html:/maintenance-and-prevention",
+      "ok": true,
+      "detail": "label \"Fennelbrook One xxxxxx\" absent from bernalillo-county/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bernalillo-county/index.html:/bathroom-plumbing",
+      "ok": true,
+      "detail": "label \"Fennelbrook Two xxxxxx\" absent from bernalillo-county/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bernalillo-county/index.html:/drain-and-sewer",
+      "ok": true,
+      "detail": "label \"Fennelbrook Three xxxx\" absent from bernalillo-county/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bernalillo-county/index.html:/bernalillo-county",
+      "ok": true,
+      "detail": "label \"Fennelbrook Four xxxxx\" absent from bernalillo-county/index.html"
+    },
+    {
+      "id": "nav.label:site-4:bernalillo-county/index.html:/testimonials",
+      "ok": true,
+      "detail": "label \"Fennelbrook Five xxxxx\" absent from bernalillo-county/index.html"
+    },
+    {
+      "id": "nav.about_last:site-4:bernalillo-county/index.html",
+      "ok": true,
+      "detail": "about=/testimonials hrefs=[\"/maintenance-and-prevention\",\"/bathroom-plumbing\",\"/drain-and-sewer\",\"/bernalillo-county\",\"/testimonials\"]"
+    },
+    {
+      "id": "nav.label:site-4:testimonials/index.html:/maintenance-and-prevention",
+      "ok": true,
+      "detail": "label \"Fennelbrook One xxxxxx\" absent from testimonials/index.html"
+    },
+    {
+      "id": "nav.label:site-4:testimonials/index.html:/bathroom-plumbing",
+      "ok": true,
+      "detail": "label \"Fennelbrook Two xxxxxx\" absent from testimonials/index.html"
+    },
+    {
+      "id": "nav.label:site-4:testimonials/index.html:/drain-and-sewer",
+      "ok": true,
+      "detail": "label \"Fennelbrook Three xxxx\" absent from testimonials/index.html"
+    },
+    {
+      "id": "nav.label:site-4:testimonials/index.html:/bernalillo-county",
+      "ok": true,
+      "detail": "label \"Fennelbrook Four xxxxx\" absent from testimonials/index.html"
+    },
+    {
+      "id": "nav.label:site-4:testimonials/index.html:/testimonials",
+      "ok": true,
+      "detail": "label \"Fennelbrook Five xxxxx\" absent from testimonials/index.html"
+    },
+    {
+      "id": "nav.about_last:site-4:testimonials/index.html",
+      "ok": true,
+      "detail": "about=/testimonials hrefs=[\"/maintenance-and-prevention\",\"/bathroom-plumbing\",\"/drain-and-sewer\",\"/bernalillo-county\",\"/testimonials\"]"
+    },
+    {
+      "id": "nav.label:site-5:index.html:/orbit-offset-entry",
+      "ok": true,
+      "detail": "label \"Dorvale One xxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-5:index.html:/orbit-offset-folio",
+      "ok": true,
+      "detail": "label \"Dorvale Two xxxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-5:index.html:/vault-zurn-entry",
+      "ok": true,
+      "detail": "label \"Dorvale Three xxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-5:index.html:/amber-anchor-notes",
+      "ok": true,
+      "detail": "label \"Dorvale Four xxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-5:index.html:/warranty-and-promise",
+      "ok": true,
+      "detail": "label \"Dorvale Five xxxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.about_last:site-5:index.html",
+      "ok": true,
+      "detail": "about=/warranty-and-promise hrefs=[\"/orbit-offset-entry\",\"/orbit-offset-folio\",\"/vault-zurn-entry\",\"/amber-anchor-notes\",\"/warranty-and-promise\"]"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-entry/index.html:/orbit-offset-entry",
+      "ok": true,
+      "detail": "label \"Dorvale One xxxxxxxxxx\" absent from orbit-offset-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-entry/index.html:/orbit-offset-folio",
+      "ok": true,
+      "detail": "label \"Dorvale Two xxxxxxxxxx\" absent from orbit-offset-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-entry/index.html:/vault-zurn-entry",
+      "ok": true,
+      "detail": "label \"Dorvale Three xxxxxxxx\" absent from orbit-offset-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-entry/index.html:/amber-anchor-notes",
+      "ok": true,
+      "detail": "label \"Dorvale Four xxxxxxxxx\" absent from orbit-offset-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-entry/index.html:/warranty-and-promise",
+      "ok": true,
+      "detail": "label \"Dorvale Five xxxxxxxxx\" absent from orbit-offset-entry/index.html"
+    },
+    {
+      "id": "nav.about_last:site-5:orbit-offset-entry/index.html",
+      "ok": true,
+      "detail": "about=/warranty-and-promise hrefs=[\"/orbit-offset-entry\",\"/orbit-offset-folio\",\"/vault-zurn-entry\",\"/amber-anchor-notes\",\"/warranty-and-promise\"]"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-folio/index.html:/orbit-offset-entry",
+      "ok": true,
+      "detail": "label \"Dorvale One xxxxxxxxxx\" absent from orbit-offset-folio/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-folio/index.html:/orbit-offset-folio",
+      "ok": true,
+      "detail": "label \"Dorvale Two xxxxxxxxxx\" absent from orbit-offset-folio/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-folio/index.html:/vault-zurn-entry",
+      "ok": true,
+      "detail": "label \"Dorvale Three xxxxxxxx\" absent from orbit-offset-folio/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-folio/index.html:/amber-anchor-notes",
+      "ok": true,
+      "detail": "label \"Dorvale Four xxxxxxxxx\" absent from orbit-offset-folio/index.html"
+    },
+    {
+      "id": "nav.label:site-5:orbit-offset-folio/index.html:/warranty-and-promise",
+      "ok": true,
+      "detail": "label \"Dorvale Five xxxxxxxxx\" absent from orbit-offset-folio/index.html"
+    },
+    {
+      "id": "nav.about_last:site-5:orbit-offset-folio/index.html",
+      "ok": true,
+      "detail": "about=/warranty-and-promise hrefs=[\"/orbit-offset-entry\",\"/orbit-offset-folio\",\"/vault-zurn-entry\",\"/amber-anchor-notes\",\"/warranty-and-promise\"]"
+    },
+    {
+      "id": "nav.label:site-5:vault-zurn-entry/index.html:/orbit-offset-entry",
+      "ok": true,
+      "detail": "label \"Dorvale One xxxxxxxxxx\" absent from vault-zurn-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:vault-zurn-entry/index.html:/orbit-offset-folio",
+      "ok": true,
+      "detail": "label \"Dorvale Two xxxxxxxxxx\" absent from vault-zurn-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:vault-zurn-entry/index.html:/vault-zurn-entry",
+      "ok": true,
+      "detail": "label \"Dorvale Three xxxxxxxx\" absent from vault-zurn-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:vault-zurn-entry/index.html:/amber-anchor-notes",
+      "ok": true,
+      "detail": "label \"Dorvale Four xxxxxxxxx\" absent from vault-zurn-entry/index.html"
+    },
+    {
+      "id": "nav.label:site-5:vault-zurn-entry/index.html:/warranty-and-promise",
+      "ok": true,
+      "detail": "label \"Dorvale Five xxxxxxxxx\" absent from vault-zurn-entry/index.html"
+    },
+    {
+      "id": "nav.about_last:site-5:vault-zurn-entry/index.html",
+      "ok": true,
+      "detail": "about=/warranty-and-promise hrefs=[\"/orbit-offset-entry\",\"/orbit-offset-folio\",\"/vault-zurn-entry\",\"/amber-anchor-notes\",\"/warranty-and-promise\"]"
+    },
+    {
+      "id": "nav.label:site-5:amber-anchor-notes/index.html:/orbit-offset-entry",
+      "ok": true,
+      "detail": "label \"Dorvale One xxxxxxxxxx\" absent from amber-anchor-notes/index.html"
+    },
+    {
+      "id": "nav.label:site-5:amber-anchor-notes/index.html:/orbit-offset-folio",
+      "ok": true,
+      "detail": "label \"Dorvale Two xxxxxxxxxx\" absent from amber-anchor-notes/index.html"
+    },
+    {
+      "id": "nav.label:site-5:amber-anchor-notes/index.html:/vault-zurn-entry",
+      "ok": true,
+      "detail": "label \"Dorvale Three xxxxxxxx\" absent from amber-anchor-notes/index.html"
+    },
+    {
+      "id": "nav.label:site-5:amber-anchor-notes/index.html:/amber-anchor-notes",
+      "ok": true,
+      "detail": "label \"Dorvale Four xxxxxxxxx\" absent from amber-anchor-notes/index.html"
+    },
+    {
+      "id": "nav.label:site-5:amber-anchor-notes/index.html:/warranty-and-promise",
+      "ok": true,
+      "detail": "label \"Dorvale Five xxxxxxxxx\" absent from amber-anchor-notes/index.html"
+    },
+    {
+      "id": "nav.about_last:site-5:amber-anchor-notes/index.html",
+      "ok": true,
+      "detail": "about=/warranty-and-promise hrefs=[\"/orbit-offset-entry\",\"/orbit-offset-folio\",\"/vault-zurn-entry\",\"/amber-anchor-notes\",\"/warranty-and-promise\"]"
+    },
+    {
+      "id": "nav.label:site-5:warranty-and-promise/index.html:/orbit-offset-entry",
+      "ok": true,
+      "detail": "label \"Dorvale One xxxxxxxxxx\" absent from warranty-and-promise/index.html"
+    },
+    {
+      "id": "nav.label:site-5:warranty-and-promise/index.html:/orbit-offset-folio",
+      "ok": true,
+      "detail": "label \"Dorvale Two xxxxxxxxxx\" absent from warranty-and-promise/index.html"
+    },
+    {
+      "id": "nav.label:site-5:warranty-and-promise/index.html:/vault-zurn-entry",
+      "ok": true,
+      "detail": "label \"Dorvale Three xxxxxxxx\" absent from warranty-and-promise/index.html"
+    },
+    {
+      "id": "nav.label:site-5:warranty-and-promise/index.html:/amber-anchor-notes",
+      "ok": true,
+      "detail": "label \"Dorvale Four xxxxxxxxx\" absent from warranty-and-promise/index.html"
+    },
+    {
+      "id": "nav.label:site-5:warranty-and-promise/index.html:/warranty-and-promise",
+      "ok": true,
+      "detail": "label \"Dorvale Five xxxxxxxxx\" absent from warranty-and-promise/index.html"
+    },
+    {
+      "id": "nav.about_last:site-5:warranty-and-promise/index.html",
+      "ok": true,
+      "detail": "about=/warranty-and-promise hrefs=[\"/orbit-offset-entry\",\"/orbit-offset-folio\",\"/vault-zurn-entry\",\"/amber-anchor-notes\",\"/warranty-and-promise\"]"
+    },
+    {
+      "id": "nav.label:site-7:index.html:/vetch-valve-register",
+      "ok": true,
+      "detail": "label \"Fernbrook One xxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-7:index.html:/ember-elbow-record",
+      "ok": true,
+      "detail": "label \"Fernbrook Two xxxxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.label:site-7:index.html:/our-story",
+      "ok": true,
+      "detail": "label \"Fernbrook Three xxxxxx\" absent from index.html"
+    },
+    {
+      "id": "nav.about_last:site-7:index.html",
+      "ok": true,
+      "detail": "about=/our-story hrefs=[\"/vetch-valve-register\",\"/ember-elbow-record\",\"/our-story\"]"
+    },
+    {
+      "id": "nav.label:site-7:vetch-valve-register/index.html:/vetch-valve-register",
+      "ok": true,
+      "detail": "label \"Fernbrook One xxxxxxxx\" absent from vetch-valve-register/index.html"
+    },
+    {
+      "id": "nav.label:site-7:vetch-valve-register/index.html:/ember-elbow-record",
+      "ok": true,
+      "detail": "label \"Fernbrook Two xxxxxxxx\" absent from vetch-valve-register/index.html"
+    },
+    {
+      "id": "nav.label:site-7:vetch-valve-register/index.html:/our-story",
+      "ok": true,
+      "detail": "label \"Fernbrook Three xxxxxx\" absent from vetch-valve-register/index.html"
+    },
+    {
+      "id": "nav.about_last:site-7:vetch-valve-register/index.html",
+      "ok": true,
+      "detail": "about=/our-story hrefs=[\"/vetch-valve-register\",\"/ember-elbow-record\",\"/our-story\"]"
+    },
+    {
+      "id": "nav.label:site-7:ember-elbow-record/index.html:/vetch-valve-register",
+      "ok": true,
+      "detail": "label \"Fernbrook One xxxxxxxx\" absent from ember-elbow-record/index.html"
+    },
+    {
+      "id": "nav.label:site-7:ember-elbow-record/index.html:/ember-elbow-record",
+      "ok": true,
+      "detail": "label \"Fernbrook Two xxxxxxxx\" absent from ember-elbow-record/index.html"
+    },
+    {
+      "id": "nav.label:site-7:ember-elbow-record/index.html:/our-story",
+      "ok": true,
+      "detail": "label \"Fernbrook Three xxxxxx\" absent from ember-elbow-record/index.html"
+    },
+    {
+      "id": "nav.about_last:site-7:ember-elbow-record/index.html",
+      "ok": true,
+      "detail": "about=/our-story hrefs=[\"/vetch-valve-register\",\"/ember-elbow-record\",\"/our-story\"]"
+    },
+    {
+      "id": "nav.label:site-7:our-story/index.html:/vetch-valve-register",
+      "ok": true,
+      "detail": "label \"Fernbrook One xxxxxxxx\" absent from our-story/index.html"
+    },
+    {
+      "id": "nav.label:site-7:our-story/index.html:/ember-elbow-record",
+      "ok": true,
+      "detail": "label \"Fernbrook Two xxxxxxxx\" absent from our-story/index.html"
+    },
+    {
+      "id": "nav.label:site-7:our-story/index.html:/our-story",
+      "ok": true,
+      "detail": "label \"Fernbrook Three xxxxxx\" absent from our-story/index.html"
+    },
+    {
+      "id": "nav.about_last:site-7:our-story/index.html",
+      "ok": true,
+      "detail": "about=/our-story hrefs=[\"/vetch-valve-register\",\"/ember-elbow-record\",\"/our-story\"]"
+    },
+    {
+      "id": "nav.variants",
+      "ok": true,
+      "detail": "brand-left,brand-center,nav-minimal,brand-left,brand-center"
+    },
+    {
+      "id": "rerender.targets",
+      "ok": true,
+      "detail": "affected sites [\"site-1\",\"site-2\",\"site-3\",\"site-4\",\"site-5\"]"
+    },
+    {
+      "id": "peer.readonly",
+      "ok": true,
+      "detail": "site-7 touched"
+    },
+    {
+      "id": "rerender.hash:site-1",
+      "ok": true,
+      "detail": "dist hash drifted"
+    },
+    {
+      "id": "rerender.hash:site-2",
+      "ok": true,
+      "detail": "dist hash drifted"
+    },
+    {
+      "id": "rerender.hash:site-3",
+      "ok": true,
+      "detail": "dist hash drifted"
+    },
+    {
+      "id": "rerender.hash:site-4",
+      "ok": true,
+      "detail": "dist hash drifted"
+    },
+    {
+      "id": "rerender.hash:site-5",
+      "ok": true,
+      "detail": "dist hash drifted"
+    },
+    {
+      "id": "stale.chrome_plan",
+      "ok": true,
+      "detail": "[\"chrome_plan\"]"
+    },
+    {
+      "id": "stale.clean",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "cap.menu_open:site-1",
+      "ok": true,
+      "detail": "{\"open\":true,\"controls\":5,\"last_link_visible\":true}"
+    },
+    {
+      "id": "cap.header_1440:site-1",
+      "ok": true,
+      "detail": "{\"rows\":1,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.header_1024:site-1",
+      "ok": true,
+      "detail": "{\"rows\":0,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.scrolled:site-1",
+      "ok": true,
+      "detail": "pinned {\"scroll_y\":1200,\"pinned_visible\":true}"
+    },
+    {
+      "id": "cap.anchor:site-1",
+      "ok": true,
+      "detail": "{\"target_visible\":true,\"covered_by_pinned\":false}"
+    },
+    {
+      "id": "cap.overflow_x:site-1",
+      "ok": true,
+      "detail": "overflow_x_px=0"
+    },
+    {
+      "id": "cap.menu_open:site-2",
+      "ok": true,
+      "detail": "{\"open\":true,\"controls\":5,\"last_link_visible\":true}"
+    },
+    {
+      "id": "cap.header_1440:site-2",
+      "ok": true,
+      "detail": "{\"rows\":1,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.header_1024:site-2",
+      "ok": true,
+      "detail": "{\"rows\":0,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.scrolled:site-2",
+      "ok": true,
+      "detail": "pinned-bar {\"scroll_y\":1200,\"pinned_visible\":true}"
+    },
+    {
+      "id": "cap.anchor:site-2",
+      "ok": true,
+      "detail": "{\"target_visible\":true,\"covered_by_pinned\":false}"
+    },
+    {
+      "id": "cap.overflow_x:site-2",
+      "ok": true,
+      "detail": "overflow_x_px=0"
+    },
+    {
+      "id": "cap.menu_open:site-3",
+      "ok": true,
+      "detail": "{\"open\":true,\"controls\":4,\"last_link_visible\":true}"
+    },
+    {
+      "id": "cap.header_1440:site-3",
+      "ok": true,
+      "detail": "{\"rows\":1,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.header_1024:site-3",
+      "ok": true,
+      "detail": "{\"rows\":0,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.scrolled:site-3",
+      "ok": true,
+      "detail": "pinned {\"scroll_y\":1200,\"pinned_visible\":true}"
+    },
+    {
+      "id": "cap.anchor:site-3",
+      "ok": true,
+      "detail": "{\"target_visible\":true,\"covered_by_pinned\":false}"
+    },
+    {
+      "id": "cap.overflow_x:site-3",
+      "ok": true,
+      "detail": "overflow_x_px=0"
+    },
+    {
+      "id": "cap.menu_open:site-4",
+      "ok": true,
+      "detail": "{\"open\":true,\"controls\":6,\"last_link_visible\":true}"
+    },
+    {
+      "id": "cap.header_1440:site-4",
+      "ok": true,
+      "detail": "{\"rows\":1,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.header_1024:site-4",
+      "ok": true,
+      "detail": "{\"rows\":0,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.scrolled:site-4",
+      "ok": true,
+      "detail": "pinned-bar {\"scroll_y\":1200,\"pinned_visible\":true}"
+    },
+    {
+      "id": "cap.anchor:site-4",
+      "ok": true,
+      "detail": "{\"target_visible\":true,\"covered_by_pinned\":false}"
+    },
+    {
+      "id": "cap.overflow_x:site-4",
+      "ok": true,
+      "detail": "overflow_x_px=0"
+    },
+    {
+      "id": "cap.menu_open:site-5",
+      "ok": true,
+      "detail": "{\"open\":true,\"controls\":6,\"last_link_visible\":true}"
+    },
+    {
+      "id": "cap.header_1440:site-5",
+      "ok": true,
+      "detail": "{\"rows\":1,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.header_1024:site-5",
+      "ok": true,
+      "detail": "{\"rows\":0,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.scrolled:site-5",
+      "ok": true,
+      "detail": "pinned {\"scroll_y\":1200,\"pinned_visible\":true}"
+    },
+    {
+      "id": "cap.anchor:site-5",
+      "ok": true,
+      "detail": "{\"target_visible\":true,\"covered_by_pinned\":false}"
+    },
+    {
+      "id": "cap.overflow_x:site-5",
+      "ok": true,
+      "detail": "overflow_x_px=0"
+    },
+    {
+      "id": "cap.menu_open:site-7",
+      "ok": true,
+      "detail": "{\"open\":true,\"controls\":4,\"last_link_visible\":true}"
+    },
+    {
+      "id": "cap.header_1440:site-7",
+      "ok": true,
+      "detail": "{\"rows\":1,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.header_1024:site-7",
+      "ok": true,
+      "detail": "{\"rows\":0,\"overflow_px\":0}"
+    },
+    {
+      "id": "cap.scrolled:site-7",
+      "ok": true,
+      "detail": "static {\"scroll_y\":1200,\"pinned_visible\":false}"
+    },
+    {
+      "id": "cap.anchor:site-7",
+      "ok": true,
+      "detail": "{\"target_visible\":true,\"covered_by_pinned\":false}"
+    },
+    {
+      "id": "cap.overflow_x:site-7",
+      "ok": true,
+      "detail": "overflow_x_px=0"
+    },
+    {
+      "id": "ix.menu_open1024:site-2",
+      "ok": true,
+      "detail": "summary=true open="
+    },
+    {
+      "id": "ix.menu_open1024:site-1",
+      "ok": true,
+      "detail": "summary=true open="
+    },
+    {
+      "id": "ix.menu_open1024:site-3",
+      "ok": true,
+      "detail": "summary=true open="
+    },
+    {
+      "id": "ix.menu_open1024:site-5",
+      "ok": true,
+      "detail": "summary=true open="
+    },
+    {
+      "id": "ix.menu_open1024:site-7",
+      "ok": true,
+      "detail": "summary=true open="
+    },
+    {
+      "id": "ix.menu_open1024:site-4",
+      "ok": true,
+      "detail": "summary=true open="
+    },
+    {
+      "id": "ix.tab_walk:site-3",
+      "ok": true,
+      "detail": "last nav link not reached by Tab"
+    },
+    {
+      "id": "ix.tab_walk:site-7",
+      "ok": true,
+      "detail": "last nav link not reached by Tab"
+    },
+    {
+      "id": "ix.tab_walk:site-2",
+      "ok": true,
+      "detail": "last nav link not reached by Tab"
+    },
+    {
+      "id": "ix.escape:site-3",
+      "ok": true,
+      "detail": "menu did not close/refocus on Escape"
+    },
+    {
+      "id": "ix.escape:site-7",
+      "ok": true,
+      "detail": "menu did not close/refocus on Escape"
+    },
+    {
+      "id": "ix.tab_walk:site-1",
+      "ok": true,
+      "detail": "last nav link not reached by Tab"
+    },
+    {
+      "id": "ix.tab_walk:site-5",
+      "ok": true,
+      "detail": "last nav link not reached by Tab"
+    },
+    {
+      "id": "ix.escape:site-2",
+      "ok": true,
+      "detail": "menu did not close/refocus on Escape"
+    },
+    {
+      "id": "ix.escape:site-1",
+      "ok": true,
+      "detail": "menu did not close/refocus on Escape"
+    },
+    {
+      "id": "ix.escape:site-5",
+      "ok": true,
+      "detail": "menu did not close/refocus on Escape"
+    },
+    {
+      "id": "ix.tab_walk:site-4",
+      "ok": true,
+      "detail": "last nav link not reached by Tab"
+    },
+    {
+      "id": "ix.escape:site-4",
+      "ok": true,
+      "detail": "menu did not close/refocus on Escape"
+    },
+    {
+      "id": "ix.jsoff:site-7",
+      "ok": true,
+      "detail": "menu failed to open without JS"
+    },
+    {
+      "id": "ix.jsoff:site-3",
+      "ok": true,
+      "detail": "menu failed to open without JS"
+    },
+    {
+      "id": "ix.jsoff:site-2",
+      "ok": true,
+      "detail": "menu failed to open without JS"
+    },
+    {
+      "id": "ix.jsoff:site-1",
+      "ok": true,
+      "detail": "menu failed to open without JS"
+    },
+    {
+      "id": "ix.jsoff:site-5",
+      "ok": true,
+      "detail": "menu failed to open without JS"
+    },
+    {
+      "id": "ix.jsoff:site-4",
+      "ok": true,
+      "detail": "menu failed to open without JS"
+    },
+    {
+      "id": "gate.pass",
+      "ok": true,
+      "detail": "{\"repairs\":0,\"reviews\":6}"
+    },
+    {
+      "id": "gate.envelope",
+      "ok": true,
+      "detail": "repairs.json missing"
+    },
+    {
+      "id": "neg.menu_evidence",
+      "ok": true,
+      "detail": "REVIEW_MENU_EVIDENCE_MISSING HALT: REVIEW_MENU_EVIDENCE_MISSING: site=site-1: no menu-open P1 entry"
+    },
+    {
+      "id": "neg.chrome_mix",
+      "ok": true,
+      "detail": "CHROME_MIX_IMPOSSIBLE CHROME_MIX_IMPOSSIBLE: fixture-network-2026-q1: mobile_menu sheet quota 2 exceeded by peers site-4, site-5, site-7"
+    }
+  ],
+  "runRoot": "/tmp/site-nav-e2e-ii1sed"
+}

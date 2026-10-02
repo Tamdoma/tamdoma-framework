@@ -1,0 +1,67 @@
+{
+  "base": "ac98d5c13991aa8455a7a42ba0e8a5a591e3b50f",
+  "head": "8095ca722a3cd824f016f0318b2152727d56c90d",
+  "bun_version": "1.4.2",
+  "register_concurrency": {
+    "scenario": "two emdash-fleet-register phases share EMDASH_FLEET_FILE",
+    "successful_registrations": 2,
+    "persisted_sites": [
+      "two"
+    ],
+    "method": "Actual runRegister, schema-valid two-site inputs, fake external Cloudflare/backup responses, write barrier after both calls read the same existing fleet."
+  },
+  "environment_precedence": {
+    "inherited_environment_overrides_child_file": true,
+    "method": "Inherited synthetic variable plus bun --env-file with a conflicting synthetic variable. Output is a boolean. No credential values printed."
+  },
+  "static_rollback": {
+    "child_code": 1,
+    "runtime_refusal": true,
+    "result_line_present": false,
+    "runner_code": 1,
+    "heartbeat_workers": [
+      "good-site"
+    ],
+    "method": "Actual backup-site CLI on a schema-valid static deploy profile, then its captured exit/stdout passed through actual runBackup with one successful peer and a captured heartbeat."
+  },
+  "moved_repo": {
+    "attempted_sites": [
+      "removed"
+    ],
+    "later_site_attempted": false,
+    "code": null,
+    "error": "Error",
+    "method": "Actual runBackup with real Bun.spawn. First registered cwd no longer exists, second cwd exists."
+  },
+  "live_deployment": {
+    "worker": "emdash-fleet-v0",
+    "deployment_id": "d689449c-5fda-4617-89c3-6dea050340a9",
+    "created_on": "2026-10-02T10:28:42.312144Z",
+    "versions": [
+      {
+        "version_id": "056412bf-9c7f-42a4-99a6-61d1236cfc01",
+        "percentage": 100
+      }
+    ],
+    "stored_manifest_active_worker_version": "d689449c-5fda-4617-89c3-6dea050340a9",
+    "method": "Read-only live GET /workers/scripts/emdash-fleet-v0/deployments using bun --env-file. Printed only deployment/version identifiers and timestamp."
+  },
+  "checks": {
+    "unit": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-kclb63qz/unit.log"
+    },
+    "typecheck": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-kclb63qz/typecheck.log"
+    },
+    "parity": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-kclb63qz/parity.log"
+    },
+    "contracts": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-kclb63qz/contracts.log"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 slug: emdash-launch
-phase: implement
+phase: merged
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -11,7 +11,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-01T10:44:35.215Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -19,7 +19,7 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t8F
@@ -28,8 +28,8 @@ pane:
   A: wA:pGB
   B: wA:pGC
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-launch--/2026-10-01T10-40-07-084Z_01a0f70c-cfac-7437-a9a0-f4ec47260613.jsonl
+  {}
 prompted_at: 
-  A: 2026-10-01T10:44:35.216Z
+  {}
 delivery_error: 
   {}

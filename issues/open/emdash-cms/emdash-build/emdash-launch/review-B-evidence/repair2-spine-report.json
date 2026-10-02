@@ -1,0 +1,370 @@
+{
+  "stages": [
+    {
+      "name": "conversion",
+      "owner": "emdash-conversion",
+      "mode": "real",
+      "source": {
+        "fixture": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture",
+        "scripts": [
+          [
+            "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.claude/skills/dev-build-emdash/scripts/write-profile.ts",
+            "--project",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture",
+            "--deploy-config",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/deploy.yaml",
+            "--analytics-config",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/analytics-config.yaml",
+            "--registry",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/deploy-registry.json"
+          ],
+          [
+            "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.claude/skills/dev-build-emdash/scripts/build-seed.ts",
+            "--project",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture",
+            "--composition-maps",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/composition-maps",
+            "--redirect-map",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/approved-redirect-map.json"
+          ],
+          [
+            "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.claude/skills/dev-build-emdash/scripts/fill-local.ts",
+            "--project",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture"
+          ],
+          [
+            "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.claude/skills/dev-build-emdash/scripts/crawl-compare.ts",
+            "--project",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture"
+          ],
+          [
+            "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.claude/skills/dev-build-emdash/scripts/run-gates.ts",
+            "--project",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture",
+            "--composition-maps-path",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/composition-maps",
+            "--analytics-config-path",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/inputs/analytics-config.yaml"
+          ],
+          [
+            "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.claude/skills/dev-build-emdash/scripts/export.ts",
+            "--project",
+            "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "gated-launch",
+      "owner": "emdash-launch",
+      "mode": "recorded",
+      "source": {
+        "fixture": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture",
+        "packagePath": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/.emdash/site-package.emdash",
+        "entryIdsPath": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/src/emdash/entry-ids.json",
+        "pageEntryMapPath": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/page-entry-map.json",
+        "localId": "emdash-dst-mupxk8cq",
+        "siteUrl": "http://localhost:41993",
+        "call": "runLaunch (scripts/launch-core.ts, module import) with real claimSetup (headless Chromium) and real runSiteImport (scripts/import.ts)",
+        "real": [
+          "runLaunch guards",
+          "claimSetup",
+          "runSiteImport"
+        ],
+        "replays": [
+          {
+            "call": "runEmdashPreflight",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/l4-preflight.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "read-only capture from live r10 worker (no mutations)"
+          },
+          {
+            "call": "runPrep",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/l4-prep.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "r10 emdash prep evidence (runLaunch step 4)"
+          },
+          {
+            "call": "runBringUp",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/l4-bringup.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "r10 emdash bringup evidence, invocation bodies trimmed to lengths (argvs intact)"
+          },
+          {
+            "call": "openGate",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/l5-gate.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "r10 gate record + launch.json gate/close steps (credential-free by construction)"
+          },
+          {
+            "call": "proveGate",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/l5-gate.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "r10 gate record + launch.json gate/close steps (credential-free by construction)"
+          },
+          {
+            "call": "closeGate",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/l5-gate.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "r10 gate record + launch.json gate/close steps (credential-free by construction)"
+          }
+        ],
+        "launch": {
+          "version": 1,
+          "preflight": {
+            "at": "2026-10-01T19:31:53.374Z"
+          },
+          "gate": {
+            "recordPath": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.temp/spine-emdash-dst-mupxk8cq/inputs/access-gate.json",
+            "openedAt": "2026-10-01T15:48:37.564Z"
+          },
+          "prep": {
+            "handoffPath": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-launch/.temp/spine-emdash-dst-mupxk8cq/.emdash/launch/handoffs/prep-handoff.json",
+            "at": "2026-10-01T19:31:53.375Z"
+          },
+          "bringup": {
+            "startedAt": "2026-10-01T19:31:53.375Z",
+            "commit": "spine-replay-no-commit",
+            "workerTag": "eb30f739f2c549b5b3b89b4c43ecfaec",
+            "at": "2026-10-01T19:31:53.375Z"
+          },
+          "claim": {
+            "adminId": "01M3WF7BFNB7Q6DDAC8Z6C5VQF",
+            "claimedAt": "2026-10-01T19:31:54.792Z",
+            "skipped": false
+          },
+          "import": {
+            "verification": "verified",
+            "receiptDigestValid": true,
+            "packageDigest": "sha256:e006d32c622dc11d6e0fe90a5900ef50ef3419f6998ba9736361508b4a3ec65f",
+            "at": "2026-10-01T19:31:58.237Z"
+          },
+          "gateClose": {
+            "closedAt": "2026-10-01T15:53:26.977Z"
+          }
+        },
+        "receipt": {
+          "state": "complete",
+          "verification": "verified",
+          "receiptDigestValid": true,
+          "packageDigest": "sha256:e006d32c622dc11d6e0fe90a5900ef50ef3419f6998ba9736361508b4a3ec65f",
+          "counts": {
+            "block_type": 5,
+            "block_type_version": 5,
+            "collection": 3,
+            "field": 22,
+            "taxonomy_def": 2,
+            "media": 1,
+            "revision": 5,
+            "entry": 5,
+            "seo": 4,
+            "menu": 2,
+            "menu_item": 9,
+            "redirect": 2,
+            "setting": 3
+          },
+          "resolvedEntries": [
+            {
+              "collection": "pages",
+              "id": "01M3WF5V0SSM7W27EKCQ90QHFX"
+            },
+            {
+              "collection": "site",
+              "id": "site:main"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "content-fixes",
+      "owner": "emdash-content-fixes",
+      "mode": "real",
+      "source": {
+        "fixture": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture",
+        "siteUrl": "http://localhost:41993",
+        "pageEntryMapPath": "/tmp/tmp.Nw2dRqor3I/fixture-FyUdrq/fixture/page-entry-map.json",
+        "call": "planContentFixes/applyContentFix/writeMenuItem/writeSiteSetting/proveServedPage (scripts/content-update.ts, module import) + verifyContentFixReceipt (scripts/verify-content-fix-receipt.ts, module import)",
+        "receipt": {
+          "items": [
+            {
+              "dataPath": "src/data/pages/home.json",
+              "field": "heading",
+              "fieldPath": "blocks.section_intro-home-1.heading",
+              "status": "applied",
+              "entryId": "01M3WF5V0SSM7W27EKCQ90QHFX",
+              "revAfterPublish": "NjoyMDI2LTEwLTAxVDE5OjMyOjAwLjUwNFo=",
+              "updatedAtOrRevisionId": "2026-10-01T19:32:00.504Z",
+              "servedPageCheck": {
+                "url": "http://localhost:41993/",
+                "present": [
+                  "Spine Intro Heading Fixed"
+                ],
+                "absent": [
+                  "Intro heading"
+                ],
+                "cfCacheStatus": null,
+                "age": null,
+                "ok": true
+              }
+            },
+            {
+              "dataPath": "src/data/pages/home.json",
+              "field": "seo.title",
+              "fieldPath": "seo.title",
+              "status": "applied",
+              "entryId": "01M3WF5V0SSM7W27EKCQ90QHFX",
+              "revAfterPublish": "NzoyMDI2LTEwLTAxVDE5OjMyOjAwLjUwNFo=",
+              "updatedAtOrRevisionId": "2026-10-01T19:32:00.504Z",
+              "servedPageCheck": {
+                "url": "http://localhost:41993/",
+                "present": [
+                  "Spine Home SEO Title Fixed"
+                ],
+                "absent": [
+                  "Home | Fixture Site"
+                ],
+                "cfCacheStatus": null,
+                "age": null,
+                "ok": true
+              }
+            }
+          ]
+        },
+        "proofs": [
+          {
+            "ok": true,
+            "url": "http://localhost:41993/",
+            "polls": [
+              {
+                "at": "2026-10-01T19:32:00.516Z",
+                "status": 200,
+                "cfCacheStatus": null,
+                "age": null,
+                "foundPresent": [
+                  "Spine Intro Heading Fixed"
+                ],
+                "missingPresent": [],
+                "foundAbsent": []
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "url": "http://localhost:41993/",
+            "polls": [
+              {
+                "at": "2026-10-01T19:32:00.603Z",
+                "status": 200,
+                "cfCacheStatus": null,
+                "age": null,
+                "foundPresent": [
+                  "Spine Home SEO Title Fixed"
+                ],
+                "missingPresent": [],
+                "foundAbsent": []
+              }
+            ]
+          }
+        ],
+        "menu": {
+          "menu": "primary",
+          "itemId": "01M3WF5V1PAGS4P48TK4D7RSV9",
+          "oldValue": {
+            "label": "Home"
+          },
+          "newValue": {
+            "label": "Home Spine"
+          },
+          "status": "applied",
+          "proof": {
+            "ok": true,
+            "url": "http://localhost:41993/",
+            "polls": [
+              {
+                "at": "2026-10-01T19:32:00.710Z",
+                "status": 200,
+                "cfCacheStatus": null,
+                "age": null,
+                "foundPresent": [
+                  "Home Spine"
+                ],
+                "missingPresent": [],
+                "foundAbsent": []
+              }
+            ]
+          }
+        },
+        "setting": {
+          "key": "title",
+          "oldValue": "Fixture Site",
+          "newValue": "Fixture Site Spine",
+          "status": "applied",
+          "proof": {
+            "ok": true,
+            "url": "http://localhost:41993/",
+            "polls": [
+              {
+                "at": "2026-10-01T19:32:00.781Z",
+                "status": 200,
+                "cfCacheStatus": null,
+                "age": null,
+                "foundPresent": [
+                  "Fixture Site Spine"
+                ],
+                "missingPresent": [],
+                "foundAbsent": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "launch-checks",
+      "owner": "emdash-launch",
+      "mode": "recorded",
+      "source": {
+        "siteUrl": "http://localhost:41993",
+        "call": "verifyFirstBoot (scripts/verify-first-boot.ts, module import)",
+        "live": [
+          "check 1",
+          "check 4",
+          "check 5",
+          "check 6 admin sign-in (openAdminSession)"
+        ],
+        "recorded": [
+          {
+            "check": "2",
+            "call": "crawl-compare spawn stand-in",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/check2-crawl.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "read-only capture from live r10 worker (no mutations)",
+            "responses": 10
+          },
+          {
+            "check": "3",
+            "call": "cache sequence and cold pairs",
+            "recording": ".claude/skills/dev-build-emdash/test/recordings/emdash-launch/check3-cache.json",
+            "date": "2026-10-01",
+            "deployedEmdash": "1.0.1",
+            "capture": "read-only capture from live r10 worker (no mutations)",
+            "sequence": 4,
+            "coldPairs": 4
+          }
+        ],
+        "notRun": [
+          "check 3 live (a local site has no Cloudflare edge)",
+          "check 6 cron tail (a local site has no cron)"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-01T17:51:53.078Z",
+  "url": "https://emdash-launch-r10.withered-silence-050f.workers.dev/",
+  "method": "Two sequential read-only anonymous GETs, with 30-second request timeouts",
+  "reads": [
+    {
+      "status": 200,
+      "cacheControl": "no-cache",
+      "cfCacheStatus": "UPDATING",
+      "cacheTag": null,
+      "markerPresent": false
+    },
+    {
+      "status": 200,
+      "cacheControl": "no-cache",
+      "cfCacheStatus": "UPDATING",
+      "cacheTag": null,
+      "markerPresent": false
+    }
+  ]
+}

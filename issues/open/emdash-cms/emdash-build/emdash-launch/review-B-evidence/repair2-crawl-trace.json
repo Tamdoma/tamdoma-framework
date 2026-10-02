@@ -1,0 +1,20 @@
+{
+  "source": "Actual scratch output from the reviewed-head bun run spine:emdash, using committed test/fixture",
+  "manifestRoutes": ["/", "/404", "/__emdash-unknown-404-probe", "/about", "/categories/widgets", "/locations/north-town", "/locations/south-ville", "/old-about", "/old-services", "/old.html", "/partner", "/products/widget-a", "/robots.txt", "/sitemap-locations.xml", "/sitemap-pages.xml", "/sitemap-site.xml", "/sitemap.xml"],
+  "sharedRoutes": ["/", "/404", "/__emdash-unknown-404-probe", "/locations/north-town", "/robots.txt", "/sitemap-locations.xml", "/sitemap-pages.xml", "/sitemap-site.xml", "/sitemap.xml"],
+  "omittedRoutes": ["/about", "/categories/widgets", "/locations/south-ville", "/old-about", "/old-services", "/old.html", "/partner", "/products/widget-a"],
+  "localTitle": "Home | Fixture Site | Fixture Site",
+  "localHomeSha256": "68ad286ed95b316ddf34e56215ac74c59114d2b42a692219c20a2730176dd1bd",
+  "recordedHomeSha256": "8a842a7a6d4484f21043626a8122a69e9eb0418629a13d1a92c178906ac9b77a",
+  "spineExit": 0,
+  "liveRead": {
+    "date": "2026-10-01T19:31:41.189Z",
+    "url": "https://emdash-launch-r10.withered-silence-050f.workers.dev/",
+    "status": 200,
+    "sha256": "8a842a7a6d4484f21043626a8122a69e9eb0418629a13d1a92c178906ac9b77a",
+    "title": "Home | Banner Fixture Site | Banner Fixture Site",
+    "hasBannerHeading": true,
+    "hasFixtureHeading": false,
+    "cfCacheStatus": "UPDATING"
+  }
+}

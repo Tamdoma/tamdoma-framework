@@ -1,0 +1,62 @@
+{
+  "previous_reviewed_head": "8095ca722a3cd824f016f0318b2152727d56c90d",
+  "repair_head": "f19bbd933c6fa36273a811d38898c65cfc882851",
+  "runner": {
+    "static_without_emdash": {
+      "child_code": 1,
+      "runtime_refusal": true,
+      "result_line_present": false,
+      "runner_code": 1,
+      "heartbeat_workers": [
+        "good-site"
+      ]
+    },
+    "moved_repo": {
+      "runner_code": 1,
+      "later_site_ran": true,
+      "heartbeat_written": true
+    },
+    "child_credentials": {
+      "exit_code": 0,
+      "client_value_won": true
+    }
+  },
+  "old_manifest": {
+    "manifest_key": "sites/emdash-fleet-v0/20261002T102946Z/manifest.json",
+    "schema_version": "1.0.0",
+    "previous_schema_accepts": true,
+    "current_validation": {
+      "ok": false,
+      "errors": "data must have required property 'deployed_commit_source'"
+    }
+  },
+  "live_version": {
+    "deployment_id": "408a1b4c-7279-4b5a-b6cf-eacd018449bd",
+    "active_worker_version": "fcdc7d6f-8729-4d68-b81c-9a01814b5e4c",
+    "ids_are_distinct": true
+  },
+  "checks": {
+    "unit": {
+      "exit_code": 0,
+      "pass": 127,
+      "fail": 0,
+      "assertions": 372,
+      "files": 8,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck-u83md0y9/unit.log",
+      "scope": "backup-site, backup-store, export-tool, fleet, fleet-lock, register, restore-drill, schedule-install"
+    },
+    "typecheck": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck-u83md0y9/typecheck.log"
+    },
+    "parity": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck-u83md0y9/parity.log"
+    },
+    "contracts": {
+      "exit_code": 0,
+      "log": "/var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/review-B-recheck-u83md0y9/contracts.log"
+    }
+  },
+  "credential_boundary": "No .env file was opened, printed or written. Credential loading used bun --env-file. Subprocess verification used a temporary synthetic credential.cfg. run-backup.test.ts was not rerun because its new tests write temporary .env files; the repair report provides its evidence."
+}

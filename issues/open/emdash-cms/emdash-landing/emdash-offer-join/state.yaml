@@ -1,7 +1,33 @@
 slug: emdash-offer-join
-phase: plan.synthesis
-created: '2026-09-30'
+phase: implement
+created: 2026-09-30
 repo: framework
-debate: 'no'
-blocked-by: [offer-join-deploy, emdash-launch]
-sources: []
+debate: "no"
+blocked-by: 
+  - offer-join-deploy
+  - emdash-launch
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t8N
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join
+pane: 
+  A: wA:pGJ
+  B: wA:pGK
+prompted: 
+  A: 5c1ea373-7133-4a16-a52f-c7a0ff0fd323
+prompted_at: 
+  A: 2026-10-02T11:30:10.908Z
+delivery_error: 
+  {}

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exitCode": 0,
+    "wallSeconds": 0.91,
+    "log": "parity.log"
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exitCode": 0,
+    "wallSeconds": 0.16,
+    "log": "contracts.log"
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exitCode": 0,
+    "wallSeconds": 1.06,
+    "log": "test.log"
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exitCode": 0,
+    "wallSeconds": 1.08,
+    "log": "test_changed.log"
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exitCode": 0,
+    "wallSeconds": 86.6,
+    "log": "selftest.log"
+  },
+  {
+    "name": "framework",
+    "command": "bun run framework:verify",
+    "exitCode": 0,
+    "wallSeconds": 891.11,
+    "log": "framework.log"
+  }
+]

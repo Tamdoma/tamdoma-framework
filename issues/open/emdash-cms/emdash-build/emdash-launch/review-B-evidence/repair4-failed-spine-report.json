@@ -1,0 +1,11 @@
+{
+  "stages": [
+    {
+      "name": "conversion",
+      "owner": "emdash-conversion",
+      "mode": "real",
+      "source": {},
+      "error": "SPINE_STEP_FAILED: run-gates exited 1: [run-gates] default-404: pass (0.0s)\n[run-gates] markdown-leak-dist: pass (0.0s)\n[run-gates] h1-meta-content: pass (0.0s)\n[run-gates] page-map: pass (0.0s)\n[run-gates] archetype-intent: pass (0.0s)\n[run-gates] nav-closure: pass (0.0s)\n[run-gates] schema-conformance: pass (0.0s)\n[run-gates] consent-lifecycle: pass (0.0s)\n[run-gates] analytics-id-presence: pass (0.0s)\n[run-gates] data-granularity: pass (0.0s)\n[run-gates] sitemap-shape: pass (0.0s)\n[run-gates] motion-coverage: pass (0.2s)\n[run-gates] script-execution: FAIL (22.8s)\nexit 1: SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: prefix_not_found: Error: No target matching prefix \"F086A710\". Run \"cdp-core list\".\n{\"name\":\"BrowserCoreError\",\"code\":\"prefix_not_found\",\"retryable\":false,\"message\":\"No target matching prefix \\\"F086A710\\\". Run \\\"cdp-core list\\\".\",\"context\":{\"prefix\":\"F086A710\",\"candidates\":[\"BB34AACAD755BBD5C5B1A39737736EF9\",\"3A43374B9C1D1265490D6AAF00E043CF\"]}}\n{\"message\":\"Dev server running at http://127.0.0.1:34353 (pid 596894)\\n  Stop:   astro dev stop\\n  Status: astro dev status\\n  Logs:   astro dev logs\",\"label\":\"SKIP_FORMAT\",\"level\":\"info\"}\n[gate-script-execution] live origin http://127.0.0.1:34353\n[run-gates] emdash-seed: pass (0.1s)\n[run-gates] emdash-queries: pass (0.1s)\n[run-gates] emdash-compare: pass (0.0s)\n[run-gates] 15 pass, 1 fail, 0 skip"
+    }
+  ]
+}

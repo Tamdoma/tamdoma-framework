@@ -42,9 +42,15 @@
       "Bash(*sudo *)",
       "Bash(*passwd*)",
       "Bash(*ssh-keygen*)",
-      "Bash(* .env*)",
-      "Bash(*\\.env*)",
-      "Bash(*/.env*)",
+      "Bash(cat */.env*)",
+      "Bash(head */.env*)",
+      "Bash(tail */.env*)",
+      "Bash(less */.env*)",
+      "Bash(grep * */.env*)",
+      "Bash(sed * */.env*)",
+      "Bash(awk * */.env*)",
+      "Bash(source */.env*)",
+      "Bash(cp */.env*)",
       "Bash(*secrets/*)",
       "Bash(*credentials.json*)"
     ]

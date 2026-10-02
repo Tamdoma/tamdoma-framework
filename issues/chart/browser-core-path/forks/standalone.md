@@ -42,3 +42,9 @@ Verbatim: "3a | let's rethink the name, I don't like it. Find something better, 
 ## Findings (name round 3)
 Round: slots/name2-A.md, slots/name2-B.md, slots/name2-merged.md, slots/name2-rebuttal-B.md (no disagreement).
 - better-than-training · npm, GitHub repos and accounts, PyPI, crates.io, web search, 2026-10-01 · blepsis ("sight"), autoptes ("eyewitness"), oxyopes (lynx spider) have no brand found. anablepo (attendance app), ommata (Ommata Games), lynkeus (Lynkeus AI) and blepo collide · recommendation blepsis (A,B).
+
+## Taken
+Operator 2026-10-01 (verbatim): "blepsis is great, let's do it."
+- Name `blepsis` (βλέψις, sight). Repo `Tamdoma/blepsis`, skill and command `blepsis`. MIT, fresh first commit.
+- Agents build the first version from the current framework copy (not the older global copy). Operator prerequisites: approve creating the empty repo, register its checkout with akrogon.
+- The standalone repo is its own destination: chart `blepsis-repo` (reshape-check F1, B).

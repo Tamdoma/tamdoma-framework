@@ -1,0 +1,6 @@
+Head: 1c29370ab373e4308c88d8491b078d2185574819
+Command: bun run test:emdash-launch
+Exit: 0
+74 pass, 0 fail, 305 expect() calls, 5 files, 56.81s
+Live read-only probe: curl -sS -o /dev/null -w HTTP_status --max-time 15 https://emdash-launch-c8.withered-silence-050f.workers.dev
+Result: 404, consistent with C8 worker cleanup.
