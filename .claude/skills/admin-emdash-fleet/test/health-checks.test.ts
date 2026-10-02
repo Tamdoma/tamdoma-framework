@@ -353,7 +353,7 @@ const d1Fetch = (fileSize: number) =>
 
 const usageDeps = (): CheckDeps =>
   deps({
-    runner: fakeRunner({ respond: () => "bucket: site-a-media\nobjects: 12" }),
+    runner: fakeRunner({ respond: () => JSON.stringify({ name: "site-a-media", object_count: "60", bucket_size: "2.69 MB" }) }),
     io: io({ graphql: async () => fixture("graphql-images.json").data }),
   });
 
@@ -363,6 +363,8 @@ describe("usage (criterion 9)", () => {
     const result = await checkUsage(usageDeps());
     expect(result.status).toBe("pass");
     expect(result.observed).toContain("7.90 GiB");
+    expect(result.observed).toContain("60");
+    expect(result.observed).toContain("2.69 MB");
     expect(result.observed).toContain("images requests last hour 128");
   });
 
