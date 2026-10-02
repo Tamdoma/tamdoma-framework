@@ -300,7 +300,7 @@ export const checkUsage = (deps: CheckDeps): Promise<CheckResult> =>
     if (ratio >= D1_WARN_RATIO) {
       throw new CheckFailedError(`d1 ${d1GiB} GiB reaches ${Math.round(ratio * 100)}% of ${D1_LIMIT_LABEL}`, Math.round(ratio * 100));
     }
-    return `d1 ${d1GiB} GiB of ${D1_LIMIT_LABEL}; r2 info recorded (${r2Info.trim().split("\n").length} lines); images requests last hour ${imageRequests}`;
+    return `d1 ${d1GiB} GiB of ${D1_LIMIT_LABEL}; r2 ${r2Info.trim()}; images requests last hour ${imageRequests}`;
   });
 
 export const runChecks = async (deps: CheckDeps): Promise<CheckResult[]> => {
