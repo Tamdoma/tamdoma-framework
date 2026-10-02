@@ -5537,13 +5537,20 @@ describe("emdash go-live", () => {
     await writeJson(fixture.goLiveHandoffPath, handoff);
   };
 
-  const emdashGoLiveClient = (): CfRestClient => ({
+  const emdashGoLiveClient = (events: string[] = []): CfRestClient => ({
     ...createRollbackClient([], [], [], "active"),
     workerSettings: async () => ({
       vars: { EMDASH_SITE_URL: "https://www.example.test" },
       bindings: [{ type: "send_email", name: "EMAIL" }],
     }),
-    triggerBuild: async () => "build-9",
+    setTriggerBuildVariables: async (uuid, vars) => {
+      events.push("set-vars:" + uuid + ":" + JSON.stringify(vars));
+      return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
+    },
+    triggerBuild: async () => {
+      events.push("trigger-build");
+      return "build-9";
+    },
     buildStatus: async () => "success",
     createCanonicalRedirect: async () => "redirect-1",
   });
@@ -5553,7 +5560,8 @@ describe("emdash go-live", () => {
       const fixture = await createFixture("emdash-go-live-" + workersDevPostGoLive);
       await prepareEmdashGoLiveFixture(fixture, workersDevPostGoLive);
       const gitCalls: string[] = [];
-      const client = emdashGoLiveClient();
+      const buildEvents: string[] = [];
+      const client = emdashGoLiveClient(buildEvents);
 
       const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
         createCfRestClient: () => client,
@@ -5598,6 +5606,10 @@ describe("emdash go-live", () => {
         { hostname: "example.test", status: "declared_in_wrangler_config" },
       ]);
       expect(gitCalls).toEqual(["resolve-remote", "commit:wrangler.jsonc", "push", "verify"]);
+      expect(buildEvents).toHaveLength(2);
+      expect(buildEvents[0]).toStartWith("set-vars:production-trigger-1:");
+      expect(JSON.parse((buildEvents[0] as string).slice("set-vars:production-trigger-1:".length))).toMatchObject({ SITE: "https://www.example.test" });
+      expect(buildEvents[1]).toBe("trigger-build");
       expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
     });
   }
