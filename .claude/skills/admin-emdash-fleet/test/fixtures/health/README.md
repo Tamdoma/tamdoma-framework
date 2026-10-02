@@ -11,9 +11,9 @@ Files and their live sources:
 - `graphql-images.json` — Images account dataset response, consumed by usage.
 - `sitemap-flat.xml` — inlined in the test as a literal instead.
 
-Recorded assumptions (re-check against a live capture when one exists):
+Verified sources and recorded shapes:
 
-- The Images dataset name and filter shape mirror `workersInvocationsAdaptive`; if the live schema differs, update `health-checks.ts` and this file together.
+- The live health run on 2026-10-02 verified `imagesRequestsAdaptiveGroups` with `datetime_gt` and `sum.requests`; `imagesInvocationsAdaptive` is rejected by the live schema.
 - `r2 bucket info` output and the `GET /d1/database/{id}` `file_size` field are recorded shapes from wrangler 4.x and the Cloudflare API docs; `file_size` sits at `result.file_size`.
 
 Live captures land under `live/` only when a real health run records them; name the date and capture command alongside the file.
