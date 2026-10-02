@@ -37,6 +37,8 @@ The script, in order:
 4. Reads `systemctl --user list-timers emdash-fleet-backup.timer` and requires the timer with a next run.
 5. Starts the service once (blocking) and reads `systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus`, requiring `Result=success` and `ExecMainStatus=0`.
 
+The unit carries no credentials. Each site's backup loads its own client repo `.env`, and the runner passes only ordinary variables (`PATH`, `HOME` and similar) to it. The unit paths point at the checkout that runs this script, so run it from the checkout that will stay, not from a worktree.
+
 ## Outputs
 
 - Units installed and enabled in `~/.config/systemd/user/`.
