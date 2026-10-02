@@ -26,6 +26,14 @@ Content-fix route:
 12. `scripts/run-content-fix-apply.ts` reads the approved plan, writes content-fix-receipt.json.
 13. `scripts/verify-content-fix-receipt.ts` checks the receipt against the plan with `--self-test` coverage.
 
+Add-offer routes:
+
+14. `scripts/add-offer.ts check` writes add-offer-check.json (route `add-offer-check`).
+15. `scripts/add-offer.ts schema` writes add-offer-receipt.json (route `add-offer-schema`).
+16. `scripts/add-offer.ts routes` updates add-offer-receipt.json (route `add-offer-routes`).
+17. `scripts/add-offer.ts publish` writes preview-compare.json and served-checks.json (route `add-offer-publish`).
+18. `scripts/end-offer.ts` writes end-offer-receipt.json and ended-checks.json (route `end-offer`).
+
 Runner and gates:
 
 8. `scripts/spine.ts` runs stage 1 conversion and stage 2 local import with real or recorded marking.
@@ -41,6 +49,7 @@ Pure libraries:
 - `scripts/lib/normalize.ts` applies the documented compare normalizer only.
 - `scripts/lib/compare.ts` captures pages and compares them with capturePage and comparePages.
 - `scripts/lib/contrast.ts` checks logo contrast with contrastRatio and assertLogoContrast.
+- `scripts/lib/emdash-api.ts`, `scripts/lib/offer-content.ts`, and `scripts/lib/offer-routes.ts` are the add-offer REST helpers, offer content planning, and offer route generation libraries.
 - `scripts/content-update.ts` plans, applies, publishes, proves, and writes menu, setting, media, and SEO overrides through shared REST helpers.
 
 ## Failure codes

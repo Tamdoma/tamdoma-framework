@@ -167,3 +167,43 @@ test('empty selection leaves the phase list byte-identical', () => {
   }
 });
 
+
+const ADD_OFFER_ID = 'emdash-add-offer';
+const ADD_OFFER_ORDER = ['emdash-add-offer-check', 'emdash-add-offer-schema', 'emdash-add-offer-routes', 'emdash-add-offer-prep', 'emdash-add-offer-bringup', 'emdash-add-offer-publish'];
+const LANDING_BLUEPRINT = EMDASH_BLUEPRINTS[3];
+
+test('emdash-add-offer splices after deployment-bringup in advertising-landing-page', () => {
+  const { names, points, phases } = readBlueprintPhases(LANDING_BLUEPRINT.file);
+  const attachIndex = names.indexOf('deployment-bringup');
+  expect(attachIndex >= 0, 'deployment-bringup missing in ' + LANDING_BLUEPRINT.label).toBe(true);
+  const offered = points.some((pt) => pt && typeof pt === 'object' && pt.after_phase === 'deployment-bringup' && Array.isArray(pt.extension_ids) && pt.extension_ids.includes(ADD_OFFER_ID));
+  expect(offered, ADD_OFFER_ID + ' must be offered after deployment-bringup').toBe(true);
+  const registry = readExtensionRegistry(process.cwd());
+  const ext = registry.extensions.find((e) => e.id === ADD_OFFER_ID);
+  expect(ext !== undefined, ADD_OFFER_ID + ' must be registered').toBe(true);
+  expect(JSON.stringify(ext.manifest.phases.map((p) => p.name)) === JSON.stringify(ADD_OFFER_ORDER), 'add-offer order mismatch').toBe(true);
+  const result = composeEffectivePhases({ blueprint: LANDING_BLUEPRINT.label, baselinePhases: toBaseline(phases), extensionPoints: toPoints(points), selectedExtensionIds: [ADD_OFFER_ID], registry });
+  expect(result.status === 'resolved', 'expected resolved add-offer splice').toBe(true);
+  const effective = result.phases.map((p) => p.name);
+  const spliced = effective.slice(attachIndex + 1, attachIndex + 1 + ADD_OFFER_ORDER.length);
+  expect(JSON.stringify(spliced) === JSON.stringify(ADD_OFFER_ORDER), 'add-offer splice mismatch: ' + JSON.stringify(spliced)).toBe(true);
+  expect(effective[attachIndex + 1 + ADD_OFFER_ORDER.length]).toBe('analytics-apply-preflight');
+  const skill = getSkillByName('dev-build-emdash');
+  expect(skill !== null && skill.routes !== null, 'dev-build-emdash routes must exist').toBe(true);
+  for (const phase of ext.manifest.phases.filter((p) => p.skill === 'dev-build-emdash')) {
+    const entries = skill.routes[phase.route];
+    expect(Array.isArray(entries), 'route ' + phase.route + ' must exist in skill routes map').toBe(true);
+    for (const entry of entries) {
+      expect(fs.existsSync(path.join(process.cwd(), '.claude/skills/dev-build-emdash/subroutines', entry + '.md')), 'subroutine file must exist: ' + entry).toBe(true);
+    }
+  }
+});
+
+test('emdash-add-offer not selected leaves advertising-landing-page unchanged', () => {
+  const registry = readExtensionRegistry(process.cwd());
+  const { phases, points } = readBlueprintPhases(LANDING_BLUEPRINT.file);
+  const baseline = toBaseline(phases);
+  const result = composeEffectivePhases({ blueprint: LANDING_BLUEPRINT.label, baselinePhases: baseline, extensionPoints: toPoints(points), selectedExtensionIds: [EMDASH_ID], registry });
+  expect(result.status === 'resolved', 'expected resolved emdash-cms-only selection').toBe(true);
+  expect(result.phases.some((p) => ADD_OFFER_ORDER.includes(p.name)), 'add-offer phases must not appear when not selected').toBe(false);
+});

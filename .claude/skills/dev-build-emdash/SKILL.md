@@ -3,7 +3,7 @@ name: dev-build-emdash
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Converts a verified static Astro site into the same site running on EmDash through deterministic scripts. It writes the EmDash profile from kit patterns, builds setup and fill seeds from composition maps, fills a local site with media upload and PUT round trips, crawls and compares every route, reruns output gates, exports the site package, and imports it into an empty target with principal mapping and verified receipts.
+  Converts a verified static Astro site into the same site running on EmDash through deterministic scripts. It writes the EmDash profile from kit patterns, builds setup and fill seeds from composition maps, fills a local site with media upload and PUT round trips, crawls and compares every route, reruns output gates, exports the site package, and imports it into an empty target with principal mapping and verified receipts. It also adds a later landing offer to a launched hub through the add-offer routes and ends one offer through the end-offer route.
 model: claude-opus-5-5
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -96,6 +96,16 @@ routes:
     - launch/client-acceptance
   upgrade:
     - upgrade
+  add-offer-check:
+    - add-offer/add-offer-check
+  add-offer-schema:
+    - add-offer/add-offer-schema
+  add-offer-routes:
+    - add-offer/add-offer-routes
+  add-offer-publish:
+    - add-offer/add-offer-publish
+  end-offer:
+    - end-offer/end-offer
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-emdash "$ARGUMENTS"`
@@ -122,6 +132,11 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `launch/gate-close-recovery` | Close a gate left open by a crash. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
 | `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
 | `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
+| `add-offer/add-offer-check` | Refuse unless the hub check passed, the runtime is EmDash, and setup is complete. | A later offer is about to join a launched EmDash hub. | no | project_path, workspace, offer_slug, site_url | check_path |
+| `add-offer/add-offer-schema` | Create the offer schema, media, and draft entry. | The hub check passed for the offer. | no | project_path, workspace, offer_slug, site_url | receipt_path |
+| `add-offer/add-offer-routes` | Write the entry ID and commit the offer routes. | The offer draft entry exists. | no | project_path, workspace, offer_slug, site_url | receipt_path |
+| `add-offer/add-offer-publish` | Compare the preview, publish, and prove served routes. | The join deploy finished for the offer. | no | project_path, workspace, offer_slug, site_url | receipt_path |
+| `end-offer/end-offer` | End one offer after the operator confirms its ads are stopped. | The operator asks to end one EmDash offer. | no | project_path, workspace, offer_slug, site_url, end_target | end_receipt_path |
 
 ## Routes
 
@@ -141,6 +156,11 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `go-live-checks` | launch/go-live-checks; see subroutines/launch/go-live-checks.md. Runs scripts/verify-go-live.ts to write go-live-checks.json. | Go-live just switched the domain. |
 | `client-acceptance` | launch/client-acceptance; see subroutines/launch/client-acceptance.md. Runs scripts/verify-client-acceptance.ts to write client-acceptance.json. | The client needs to accept on the domain. |
 | `upgrade` | upgrade; see subroutines/upgrade.md. Runs scripts/run-upgrade.ts through run, decide, record-db-restore, and unfreeze to write the upgrade record. | The deployed site needs the pinned EmDash pair bumped, canary first. |
+| `add-offer-check` | add-offer/add-offer-check; see subroutines/add-offer/add-offer-check.md. Runs scripts/add-offer.ts check to write add-offer-check.json. | A later offer is about to join a launched EmDash hub. |
+| `add-offer-schema` | add-offer/add-offer-schema; see subroutines/add-offer/add-offer-schema.md. Runs scripts/add-offer.ts schema to write add-offer-receipt.json. | The hub check passed for the offer. |
+| `add-offer-routes` | add-offer/add-offer-routes; see subroutines/add-offer/add-offer-routes.md. Runs scripts/add-offer.ts routes to update add-offer-receipt.json. | The offer draft entry exists. |
+| `add-offer-publish` | add-offer/add-offer-publish; see subroutines/add-offer/add-offer-publish.md. Runs scripts/add-offer.ts publish to write preview-compare.json and served-checks.json. | The join deploy finished for the offer. |
+| `end-offer` | end-offer/end-offer; see subroutines/end-offer/end-offer.md. Runs scripts/end-offer.ts to write end-offer-receipt.json and ended-checks.json. | The operator asks to end one EmDash offer. |
 
 ## Dispatch
 
