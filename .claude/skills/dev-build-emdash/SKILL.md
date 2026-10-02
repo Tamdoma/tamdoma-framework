@@ -44,6 +44,9 @@ inputs:
     - key: analytics_config_path
       type: path
       description: "Analytics config with security headers for middleware output."
+    - key: registry_path
+      type: path
+      description: "Deploy accounts registry with the emdash block."
   optional:
     - key: redirect_map_path
       type: path
@@ -59,10 +62,6 @@ inputs:
       type: boolean
       description: "Mark the run as the agency canary whose record gates later upgrades."
       default: false
-    - key: registry_path
-      type: path
-      description: "Deploy accounts registry with the emdash block."
-      default: .spec/shared/infrastructure/deploy-accounts.yaml
 kit:
   quickref: kit/quickref.md
 routes:
@@ -123,7 +122,6 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `launch/gate-close-recovery` | Close a gate left open by a crash. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
 | `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
 | `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
-| `upgrade` | Freeze the deployed site, bump the pinned version pair, push through Builds, and unfreeze behind go or no-go checkpoints. | The deployed site needs the pinned EmDash pair bumped to a new release, agency canary first. | no | project_path, workspace, project, deploy_config_path, target_version | upgrade_path |
 
 ## Routes
 

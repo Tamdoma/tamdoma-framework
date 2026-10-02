@@ -137,6 +137,8 @@ export interface UpgradeDeps {
   createCfRestClient?: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
   createWranglerRunner?: (account: ResolvedCloudflareAccount, dryRun: boolean, projectRoot: string) => WranglerRunner;
   runner?: UpgradeRunner;
+  // Throwing runner used by backup-store calls that signal via exceptions.
+  rawRunner?: WranglerRunner;
   openGate?: (client: CfRestClient, plan: GatePlan, recordPath: string) => Promise<{ record: GateRecord; credentials: AccessCredentials }>;
   proveGate?: (
     record: GateRecord,
@@ -491,6 +493,12 @@ const getRunner = (ctx: RunContext): UpgradeRunner => {
   return ctx.runner;
 };
 
+// backup-store APIs signal missing objects via thrown DeployHalt. getRunner
+// converts errors into result objects, which would make objectExists always
+// true; the raw throwing runner is required here.
+const getRawRunner = (ctx: RunContext): WranglerRunner =>
+  (ctx.deps.rawRunner ?? (ctx.deps.createWranglerRunner ?? createWranglerRunnerReal)(resolveRunAccount(ctx), false, ctx.projectRoot)) as WranglerRunner;
+
 const backupBucket = (ctx: RunContext): string => {
   const account = resolveRunAccount(ctx);
   const envName = account.emdash?.backup_bucket_env;
@@ -502,11 +510,11 @@ const backupBucket = (ctx: RunContext): string => {
 
 const boundUpload = (ctx: RunContext): ((key: string, filePath: string) => Promise<unknown>) =>
   ctx.deps.uploadBackupObject
-    ?? ((key: string, filePath: string) => uploadBackupObjectReal(getRunner(ctx) as unknown as WranglerRunner, backupBucket(ctx), key, filePath));
+    ?? ((key: string, filePath: string) => uploadBackupObjectReal(getRawRunner(ctx), backupBucket(ctx), key, filePath));
 
 const boundReadObject = (ctx: RunContext): ((key: string) => Promise<string>) =>
   ctx.deps.readBackupObject
-    ?? ((key: string) => readBackupObject(getRunner(ctx) as unknown as WranglerRunner, backupBucket(ctx), key));
+    ?? ((key: string) => readBackupObject(getRawRunner(ctx), backupBucket(ctx), key));
 
 const getEmdashToken = (ctx: RunContext): string => {
   if (ctx.emdashToken === null) {
@@ -1051,6 +1059,22 @@ const closeFreeze = async (ctx: RunContext): Promise<JsonObject> => {
 
 const goSequence = async (ctx: RunContext, recordPath: string, record: RecordFile, expectedCommit: string): Promise<void> => {
   const results = isRecord(record.results) ? record.results : {};
+  // git push does not move the local refs/remotes/<remote>/<branch> ref, and
+  // backup-site's deployed-commit inference reads origin/<branch> history —
+  // with a stale ref the manifest reports the pre-push tip, which the drill
+  // commit check rejects. The expected commit was pushed and verified, so pin
+  // the local tracking ref to it before the backup reads history.
+  const trackingRemote = await (ctx.deps.resolveTransportRemote ?? resolveTransportRemoteReal)({
+    account: resolveRunAccount(ctx),
+    owner: ctx.config.repo.owner,
+    name: ctx.config.repo.name,
+    project_root: ctx.projectRoot,
+    production_branch: ctx.config.worker.production_branch,
+  }).then((resolved) => (resolved.mode === "configured" ? resolved.name : "origin"));
+  await recordStep(results, "update_remote_ref", async () => {
+    const result = await gitFor(ctx)(["update-ref", "refs/remotes/" + trackingRemote + "/" + ctx.config.worker.production_branch, expectedCommit], ctx.projectRoot);
+    return { ok: result.exit_code === 0 };
+  });
   const runBackup = ctx.deps.runBackupSite ?? (async () => {
     const script = new URL("../../admin-emdash-fleet/scripts/backup-site.ts", import.meta.url).pathname;
     const res = await spawnOrThrow(ctx, ["bun", script, "--workspace", ctx.args.workspace], "backup-site");
