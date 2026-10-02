@@ -621,8 +621,9 @@ const captureRoute = async (page: Page, url: string, route: string, interception
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         try {
-          const nav = await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+          const nav = await page.goto(url, { waitUntil: "commit", timeout: 30_000 });
           if (width === WIDTHS[0] && nav) html = await nav.text();
+          await page.waitForLoadState("networkidle", { timeout: 30_000 });
         } catch (err) {
           // The page navigated away from this URL; that width is skipped.
           // Any other goto rejection propagates.
