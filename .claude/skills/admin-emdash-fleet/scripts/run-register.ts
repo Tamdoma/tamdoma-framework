@@ -13,6 +13,7 @@ import runRecordSchema from "../data/backup-run-record.schema.json";
 import { readBackupObject } from "./libraries/backup-store";
 import type { BackupRunRecord, Fleet, FleetSite, SiteContext, SiteResult } from "./libraries/contracts";
 import { addSite, readFleet, siteContext } from "./libraries/fleet";
+import { DEFAULT_FLEET_LOCK_OPTIONS, type FleetLockOptions, withFleetLock } from "./libraries/fleet-lock";
 import { fleetHalt } from "./libraries/halt";
 
 export type SpawnResult = { stdout: string; stderr: string; exitCode: number };
@@ -64,7 +65,7 @@ const parseSiteResult = ({ stdout, stderr, exitCode }: SpawnResult): SiteResult 
   }
 };
 
-export const runRegister = async (deps: RegisterDeps, site: FleetSite): Promise<SiteResult> => {
+export const runRegister = async (deps: RegisterDeps, site: FleetSite, lockOptions: FleetLockOptions = DEFAULT_FLEET_LOCK_OPTIONS): Promise<SiteResult> => {
   const ctx = siteContext(site);
   const { client, runner } = deps.connect(ctx);
   if (!(await client.listR2Buckets()).some((bucket) => bucket.name === ctx.bucket)) {
@@ -74,9 +75,15 @@ export const runRegister = async (deps: RegisterDeps, site: FleetSite): Promise<
     });
   }
   const fleetPath = deps.env.EMDASH_FLEET_FILE || fleetHalt("FLEET_FILE_MISSING", "EMDASH_FLEET_FILE is unset or empty");
-  const current = existsSync(fleetPath) ? readFleet(fleetPath) : EMPTY_FLEET;
-  const updated = addSite(current, site);
-  if (updated !== current) await deps.writeFile(fleetPath, dump(updated));
+  await withFleetLock(
+    fleetPath,
+    async () => {
+      const current = existsSync(fleetPath) ? readFleet(fleetPath) : EMPTY_FLEET;
+      const updated = addSite(current, site);
+      if (updated !== current) await deps.writeFile(fleetPath, dump(updated));
+    },
+    lockOptions,
+  );
 
   const spawned = await deps.spawn(["bun", path.join(import.meta.dir, "backup-site.ts"), "--workspace", site.workspace], site.repo_root);
   const result = parseSiteResult(spawned);

@@ -253,6 +253,58 @@ describe("criterion 3: fleet file", () => {
     expect(h.writes).toEqual([fleetPath]);
   });
 
+  test("two concurrent registrations on one fleet file both survive", async () => {
+    const otherWorkspace = "site-b";
+    await mkdir(path.join(repoRoot, `.spec/workspaces/${otherWorkspace}/infrastructure`), { recursive: true });
+    await writeFile(path.join(repoRoot, `.spec/workspaces/${otherWorkspace}/infrastructure/deploy.yaml`), dump(deployConfig));
+    const preexisting: Fleet = { _schema_version: "1.0.0", sites: [{ repo_root: "/srv/other", workspace: "w" }] };
+    await writeFile(fleetPath, dump(preexisting));
+    const yieldingDeps = (): RegisterDeps => {
+      const { deps } = harness();
+      return {
+        ...deps,
+        writeFile: async (filePath, content) => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          await writeFile(filePath, content);
+        },
+      };
+    };
+    await Promise.all([
+      runRegister(yieldingDeps(), input()),
+      runRegister(yieldingDeps(), { repo_root: repoRoot, workspace: otherWorkspace }),
+    ]);
+    const written = load(readFileSync(fleetPath, "utf8")) as Fleet;
+    assertValidSchema(fleetSchema, written, "written fleet");
+    expect(written.sites).toHaveLength(3);
+    expect(written.sites).toContainEqual(preexisting.sites[0]);
+    expect(written.sites).toContainEqual({ repo_root: repoRoot, workspace: WORKSPACE });
+    expect(written.sites).toContainEqual({ repo_root: repoRoot, workspace: otherWorkspace });
+    expect(existsSync(`${fleetPath}.lock`)).toBe(false);
+  });
+
+  test("the lock file is absent after a register that halts mid-way and after one that succeeds", async () => {
+    await writeFile(fleetPath, dump({ _schema_version: "1.0.0", sites: [], extra: true }));
+    await expect(runRegister(harness().deps, input())).rejects.toThrow();
+    expect(existsSync(`${fleetPath}.lock`)).toBe(false);
+    await rm(fleetPath);
+    await runRegister(harness().deps, input());
+    expect(existsSync(`${fleetPath}.lock`)).toBe(false);
+  });
+
+  test("the backup spawn runs outside the lock", async () => {
+    const h = harness();
+    const lockedDuringSpawn: boolean[] = [];
+    const deps: RegisterDeps = {
+      ...h.deps,
+      spawn: async (cmd, cwd) => {
+        lockedDuringSpawn.push(existsSync(`${fleetPath}.lock`));
+        return h.deps.spawn(cmd, cwd);
+      },
+    };
+    await runRegister(deps, input());
+    expect(lockedDuringSpawn).toEqual([false]);
+  });
+
   test("an invalid existing fleet file throws and is not overwritten", async () => {
     await writeFile(fleetPath, dump({ _schema_version: "1.0.0", sites: [], extra: true }));
     const before = readFileSync(fleetPath, "utf8");
