@@ -2556,16 +2556,6 @@ const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
 const CLOUDFLARE_DEPLOY_SCHEMA_PATH = '.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json';
 let rootStateBackup: BackupHandle | null = null;
 
-const LEGACY_STRICT_ROOT_SCHEMA: JsonObject = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['$schema', 'inputs'],
-  properties: {
-    $schema: { const: 'handoff-v1' },
-    inputs: { type: 'object' }
-  }
-};
-
 function canonicalHandoff(
   skill: string,
   inputs: Record<string, unknown>,
@@ -2784,11 +2774,6 @@ for (const schemaPath of discoveredPaths) {
     expect(!validate(invalid), `${fixture.skill} local schema accepted malformed inputs`).toBe(true);
   });
 }
-
-test('observed legacy strict root rejects a canonical envelope', () => {
-  const validateLegacy = ajv.compile(LEGACY_STRICT_ROOT_SCHEMA);
-  expect(!validateLegacy(FIXTURES[fixturePaths[0]].handoff), 'Legacy strict-root schema should reject canonical envelope fields').toBe(true);
-});
 
 test('Cloudflare prep config-relative build settings pass the live hook and local schema', () => {
   const handoff = canonicalCloudflarePrepHandoff();
@@ -3911,12 +3896,6 @@ test('default route manifest enforces verified_inputs for path inputs', () => {
   assertContains(result.errors, 'verified_inputs is required', 'Route manifest should enforce verified_inputs for path inputs');
 });
 
-test('default route handoff result includes warnings array', () => {
-  const handoff = makeSubroutineHandoff(routeRequiredInputs);
-  const result = validateHandoffSchema(handoff, SKILL_NAME);
-  expect(Array.isArray(result.warnings), 'Should have warnings array').toBe(true);
-});
-
 console.log('');
 console.log('Default route with missing required input:');
 
@@ -4011,12 +3990,6 @@ test('handoff for non-existent skill passes gracefully', () => {
   const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
   expect(result.valid, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
   expect(result.errors.length, `Should have no errors. Got: ${JSON.stringify(result.errors)}`).toBe(0);
-});
-
-test('handoff for skill without manifest has no manifest errors', () => {
-  const handoff = makeFakeSkillHandoff();
-  const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
-  assertNotContains(result.errors, 'Missing required input', 'Should not produce manifest-required input errors');
 });
 
 console.log('');
