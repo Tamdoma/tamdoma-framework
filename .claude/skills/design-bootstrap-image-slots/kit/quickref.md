@@ -45,14 +45,7 @@ All dispatch paths use the same five runtime inputs listed above.
 Run:
 
 ```bash
-bun test ./.claude/skills/design-bootstrap-image-slots/test/primitives.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/scaffold.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/schema-and-data.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/compositions.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/manifest-validator.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/golden-fixtures.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/missing-version-json.test.js
-bun test ./.claude/skills/design-bootstrap-image-slots/test/pipeline-contract.test.js
+bun run test:sb-bootstrap-image-slots
 bun run skills:scan
 bun run hooks:typecheck
 bun run framework:verify

@@ -48,6 +48,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   const envTemplatePath = path.join(logsDir, "setup.env.local.template");
   const operatorGuidancePath = path.join(logsDir, "setup-operator-guidance.md");
   await rm(root, { recursive: true, force: true });
+  await mkdir(path.join(root, "project"), { recursive: true });
   await writeYaml(registryPath, {
     _schema_version: "1.0.0",
     accounts: [

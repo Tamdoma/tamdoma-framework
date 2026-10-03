@@ -49,16 +49,20 @@ function verifyProject(projectPath) {
 }
 
 async function selfTest() {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'pitch-motion-coverage');
-  if (verifyProject(path.join(fixtureRoot, 'pass')) !== 0) return 1;
-  if (verifyProject(path.join(fixtureRoot, 'fail')) === 0) {
-    console.error('negative pitch-motion-coverage fixture should fail');
-    return 1;
+  const fixtureRoot = process.env.PITCH_MOTION_COVERAGE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'pitch-motion-coverage');
+  let failures = 0;
+  const cases = [['pass', 0], ['fail', 1]];
+  for (const [name, expected] of cases) {
+    const status = verifyProject(path.join(fixtureRoot, name));
+    if (status !== expected) {
+      console.error(`[FAIL] fixture ${name}: expected exit ${expected}, got ${status}`);
+      failures += 1;
+    }
   }
-  console.log('[PASS] pitch motion coverage integration fixtures verified');
-  if (await runMotionRuntimeFixtures(path.join(__dirname, '..', 'kit')) !== 0) return 1;
-  console.log('[PASS] pitch motion-runtime browser fixtures verified');
-  return 0;
+  if (failures === 0) console.log('[PASS] pitch motion coverage integration fixtures verified');
+  if (await runMotionRuntimeFixtures(path.join(__dirname, '..', 'kit')) !== 0) failures += 1;
+  else console.log('[PASS] pitch motion-runtime browser fixtures verified');
+  return failures === 0 ? 0 : 1;
 }
 
 const args = process.argv.slice(2);

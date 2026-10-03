@@ -85,15 +85,16 @@ const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-
 const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
 
 function runMarkdownFieldSelfTest() {
-  const fixtureRoot = path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
+  const fixtureRoot = process.env.MARKDOWN_FIELD_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
+  let failures = 0;
   const pass = checkBareProseInterpolation(
     path.join(fixtureRoot, 'pass', 'project'),
     path.join(fixtureRoot, 'pass', 'component-library'),
     null
   );
   if (!pass.ok) {
-    console.error(`[FAIL] markdown field positive fixture failed: ${pass.message}`);
-    return 1;
+    console.error(`[FAIL] fixture pass: markdown field positive fixture failed: ${pass.message}`);
+    failures += 1;
   }
   const fail = checkBareProseInterpolation(
     path.join(fixtureRoot, 'fail', 'project'),
@@ -101,8 +102,8 @@ function runMarkdownFieldSelfTest() {
     null
   );
   if (fail.ok || !fail.message.includes('component-map markdownFields')) {
-    console.error('[FAIL] markdown field negative fixture should fail');
-    return 1;
+    console.error('[FAIL] fixture fail: markdown field negative fixture should fail');
+    failures += 1;
   }
   const missingMap = checkBareProseInterpolation(
     path.join(fixtureRoot, 'fail-missing-map', 'project'),
@@ -110,38 +111,41 @@ function runMarkdownFieldSelfTest() {
     null
   );
   if (missingMap.ok || !missingMap.message.includes('Missing _component-map.json')) {
-    console.error('[FAIL] markdown field missing-map fixture should fail');
-    return 1;
+    console.error('[FAIL] fixture fail-missing-map: markdown field missing-map fixture should fail');
+    failures += 1;
   }
   const nestedMdInline = checkNestedParagraphSetHtml(
     path.join(fixtureRoot, 'fail-nested-mdinline', 'project')
   );
   if (nestedMdInline.ok || !nestedMdInline.message.includes('md()/mdInline()')) {
-    console.error('[FAIL] nested mdInline paragraph fixture should fail');
-    return 1;
+    console.error('[FAIL] fixture fail-nested-mdinline: nested mdInline paragraph fixture should fail');
+    failures += 1;
   }
+  if (failures > 0) return 1;
   console.log('[PASS] markdown field fixtures verified');
   return 0;
 }
 
 function runLayoutHeadSlotSelfTest() {
-  const fixtureRoot = path.join(__dirname, '..', 'test', 'layout-head-slot-fixtures');
+  const fixtureRoot = process.env.LAYOUT_HEAD_SLOT_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'layout-head-slot-fixtures');
+  let failures = 0;
   const pass = checkHeadSlotCarrier(path.join(fixtureRoot, 'pass', 'project'));
   if (!pass.ok) {
-    console.error(`[FAIL] layout head slot positive fixture failed: ${pass.message}`);
-    return 1;
+    console.error(`[FAIL] fixture pass: layout head slot positive fixture failed: ${pass.message}`);
+    failures += 1;
   }
   const fail = checkHeadSlotCarrier(path.join(fixtureRoot, 'fail', 'project'));
   if (fail.ok || !fail.message.includes('LAYOUT_HEADSLOT_MISSING')) {
-    console.error('[FAIL] layout head slot negative fixture should fail');
-    return 1;
+    console.error('[FAIL] fixture fail: layout head slot negative fixture should fail');
+    failures += 1;
   }
+  if (failures > 0) return 1;
   console.log('[PASS] layout head slot fixtures verified');
   return 0;
 }
 
 function runSitemapFinalizerSelfTest() {
-  const fixtureRoot = path.join(__dirname, '..', 'test', 'sitemap-finalizer-fixtures');
+  const fixtureRoot = process.env.SITEMAP_FINALIZER_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'sitemap-finalizer-fixtures');
   const helperTemplate = path.join(__dirname, '..', 'kit', 'pattern-sitemap-finalizer.cjs');
   const cases = [
     ['current', true, true],
@@ -153,6 +157,7 @@ function runSitemapFinalizerSelfTest() {
     ['decoy-exported-config', true, false],
     ['stale-helper', false, false],
   ];
+  let failures = 0;
   for (const [name, copyHelper, expectedOk] of cases) {
     const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `sitemap-finalizer-check-${name}-`));
     fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
@@ -160,15 +165,16 @@ function runSitemapFinalizerSelfTest() {
     const result = checkSitemapFinalizer(projectPath);
     if (result.ok !== expectedOk) {
       console.error(`[FAIL] sitemap finalizer fixture ${name}: ${result.message}`);
-      return 1;
+      failures += 1;
     }
   }
+  if (failures > 0) return 1;
   console.log('[PASS] sitemap finalizer architecture fixtures verified');
   return 0;
 }
 
 function runSiteUrlSelfTest() {
-  const fixtureRoot = path.join(__dirname, '..', 'test', 'site-url-fixtures');
+  const fixtureRoot = process.env.SITE_URL_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'site-url-fixtures');
   const helperTemplate = path.join(__dirname, '..', 'kit', 'pattern-site-url.cjs');
   const cases = [
     ['current', true, true],
@@ -176,6 +182,7 @@ function runSiteUrlSelfTest() {
     ['missing-import', true, false],
     ['missing-helper', false, false],
   ];
+  let failures = 0;
   for (const [name, copyHelper, expectedOk] of cases) {
     const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'site-url-check-' + name + '-'));
     fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
@@ -183,9 +190,10 @@ function runSiteUrlSelfTest() {
     const result = checkSiteUrl(projectPath);
     if (result.ok !== expectedOk) {
       console.error('[FAIL] site URL fixture ' + name + ': ' + result.message);
-      return 1;
+      failures += 1;
     }
   }
+  if (failures > 0) return 1;
   console.log('[PASS] site URL architecture fixtures verified');
   return 0;
 }
@@ -404,86 +412,64 @@ function runMotionMountSelfTest() {
     return projectPath;
   }
   const passLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
-  const pass = checkMotionMount(writeProject('pass', passLayout));
-  if (!pass.ok) {
-    console.error('[FAIL] motion mount MPA fixture should pass: ' + pass.message);
-    return 1;
-  }
   const routerLayout = '---\nimport { ViewTransitions } from \'astro:transitions\';\n---\n<html><head><ViewTransitions /></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
-  const routerFail = checkMotionMount(writeProject('router-fail', routerLayout));
-  if (routerFail.ok) {
-    console.error('[FAIL] motion mount router fixture should fail');
-    return 1;
-  }
   const helperLayout = '---\nimport { fade } from \'astro:transitions\';\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
-  const helperPass = checkMotionMount(writeProject('helper-pass', helperLayout));
-  if (!helperPass.ok) {
-    console.error('[FAIL] motion mount helper-import fixture should pass: ' + helperPass.message);
-    return 1;
-  }
-  const noVariant = checkMotionMount(writeProject('no-variant-code', passLayout));
-  if (!noVariant.ok) {
-    console.error('[FAIL] motion mount no-variant-code fixture should pass: ' + noVariant.message);
-    return 1;
-  }
   const bothMountsLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n' + variantScriptTags + '\n</body></html>\n';
-  const bothMounts = checkMotionMount(writeProject('both-mounts', bothMountsLayout, {
-    appCss: variantAppCss,
-    variantCss: true,
-    scripts: ['nav.js', 'gallery.js'],
-    manifest: variantManifest,
-  }));
-  if (!bothMounts.ok) {
-    console.error('[FAIL] motion mount both-mounts fixture should pass: ' + bothMounts.message);
-    return 1;
-  }
   const scriptsOnlyLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script src="../scripts/variant/nav.js"></script>\n</body></html>\n';
-  const scriptsOnly = checkMotionMount(writeProject('scripts-only', scriptsOnlyLayout, {
-    scripts: ['nav.js'],
-    manifest: {
-      schema: 'variant-code-v1',
-      variant: 'variant.html',
-      styles: [],
-      scripts: [
-        { file: 'scripts/nav.js', kind: 'classic', order: 1, init: 'initNav', cleanup: 'destroyNav', selectors: ['#nav'] },
-      ],
-      dependencies: [],
-      rebased_urls: [],
-    },
-  }));
-  if (!scriptsOnly.ok) {
-    console.error('[FAIL] motion mount scripts-only fixture should pass: ' + scriptsOnly.message);
-    return 1;
-  }
-  const doubleImport = checkMotionMount(writeProject('double-import', bothMountsLayout, {
-    appCss: variantAppCss + '@import "./variant.css" layer(components);\n',
-    variantCss: true,
-    scripts: ['nav.js', 'gallery.js'],
-    manifest: variantManifest,
-  }));
-  if (doubleImport.ok) {
-    console.error('[FAIL] motion mount double variant.css import fixture should fail');
-    return 1;
-  }
-  const unmounted = checkMotionMount(writeProject('unmounted-variant', passLayout, {
-    variantCss: true,
-    scripts: ['nav.js'],
-  }));
-  if (unmounted.ok) {
-    console.error('[FAIL] motion mount unmounted variant files fixture should fail');
-    return 1;
-  }
   const orderLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script type="module" src="../scripts/variant/gallery.js"></script>\n<script src="../scripts/variant/nav.js"></script>\n<script src="https://cdn.example.com/lib.js"></script>\n</body></html>\n';
-  const orderMismatch = checkMotionMount(writeProject('order-mismatch', orderLayout, {
-    appCss: variantAppCss,
-    variantCss: true,
-    scripts: ['nav.js', 'gallery.js'],
-    manifest: variantManifest,
-  }));
-  if (orderMismatch.ok) {
-    console.error('[FAIL] motion mount manifest order mismatch fixture should fail');
-    return 1;
+  const scriptsOnlyManifest = {
+    schema: 'variant-code-v1',
+    variant: 'variant.html',
+    styles: [],
+    scripts: [
+      { file: 'scripts/nav.js', kind: 'classic', order: 1, init: 'initNav', cleanup: 'destroyNav', selectors: ['#nav'] },
+    ],
+    dependencies: [],
+    rebased_urls: [],
+  };
+  const cases = [
+    ['pass', passLayout, undefined, true],
+    ['router-fail', routerLayout, undefined, false],
+    ['helper-pass', helperLayout, undefined, true],
+    ['no-variant-code', passLayout, undefined, true],
+    ['both-mounts', bothMountsLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, true],
+    ['scripts-only', scriptsOnlyLayout, {
+      scripts: ['nav.js'],
+      manifest: scriptsOnlyManifest,
+    }, true],
+    ['double-import', bothMountsLayout, {
+      appCss: variantAppCss + '@import "./variant.css" layer(components);\n',
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['unmounted-variant', passLayout, {
+      variantCss: true,
+      scripts: ['nav.js'],
+    }, false],
+    ['order-mismatch', orderLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+  ];
+  const seedBreak = new Set((process.env.MOTION_MOUNT_SEED_BREAK || '').split(',').filter(Boolean));
+  let failures = 0;
+  for (const [name, layout, variant, expectedOk] of cases) {
+    const expected = seedBreak.has(name) ? !expectedOk : expectedOk;
+    const result = checkMotionMount(writeProject(name, layout, variant));
+    if (result.ok !== expected) {
+      console.error('[FAIL] motion mount ' + name + ' fixture: ' + result.message);
+      failures += 1;
+    }
   }
+  if (failures > 0) return 1;
   console.log('[PASS] motion mount fixtures verified');
   return 0;
 }

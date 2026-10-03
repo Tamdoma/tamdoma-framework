@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 
 const SCRIPT_DIR = import.meta.dir;
 const repoRoot = join(SCRIPT_DIR, '..', '..', '..', '..');
-const fixtureRoot = join(SCRIPT_DIR, '..', 'test', 'extract-template-family-fixtures');
+const fixtureRoot = process.env.EXTRACT_TEMPLATE_FAMILY_FIXTURE_ROOT || join(SCRIPT_DIR, '..', 'test', 'extract-template-family-fixtures');
 const script = join(SCRIPT_DIR, 'extract-template-family.ts');
 
 interface FamilyRun {
@@ -34,10 +34,7 @@ interface Fixture {
 }
 
 function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
-  }
+  if (!condition) throw new Error(message);
 }
 
 function readFixture(name: string): Fixture {
@@ -68,10 +65,12 @@ function walkFiles(dir: string): string[] {
   return out.sort();
 }
 
+let failures = 0;
 for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
   .filter((e) => e.isDirectory())
   .map((e) => e.name)
   .sort()) {
+ try {
   const fixtureDir = join(fixtureRoot, name);
   const fixture = readFixture(name);
   const root = mkdtempSync(join(tmpdir(), `extract-template-family-${name}-`));
@@ -124,6 +123,11 @@ for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
   }
   rmSync(root, { recursive: true, force: true });
   console.log(`[PASS] ${name}`);
+ } catch (error) {
+  failures += 1;
+  console.error(`[FAIL] ${name}: ${error instanceof Error ? error.message : String(error)}`);
+ }
 }
 
+if (failures > 0) process.exit(1);
 console.log('[PASS] extract-template-family fixtures verified');

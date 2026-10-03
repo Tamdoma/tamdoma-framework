@@ -53,11 +53,13 @@ export class DeployHalt extends Error {
   }
 }
 
-export const halt = (
+// function declaration, not a const arrow: tsc only applies never-return
+// reachability narrowing to function declarations, and shutdown-core relies on it.
+export function halt(
   code: HaltCode,
   message: string,
   phase: string,
   context: Record<string, string | number | boolean | null> = {},
-): never => {
+): never {
   throw new DeployHalt(code, message, phase, context);
-};
+}

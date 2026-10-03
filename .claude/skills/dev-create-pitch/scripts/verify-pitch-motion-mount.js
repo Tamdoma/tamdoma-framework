@@ -113,8 +113,35 @@ function checkPitchMotionMount(projectPath) {
   };
 }
 
+function selfTest() {
+  const fixtureRoot = path.join(__dirname, 'fixtures', 'pitch-motion-mount');
+  const cases = [['pass', true], ['fail-no-mount', false]];
+  let failures = 0;
+  for (const [name, expectedOk] of cases) {
+    const result = checkPitchMotionMount(path.join(fixtureRoot, name));
+    if (result.ok !== expectedOk) {
+      console.error(`[FAIL] fixture ${name}: expected ok=${expectedOk}, got ok=${result.ok}`);
+      failures += 1;
+    }
+    if (name === 'fail-no-mount') {
+      const expected = ['src/pages or src/layouts', 'src/styles/motion.css', 'src/components/ClipCard.astro'];
+      const missing = expected.filter(file => !result.files.some(v => v.file === file));
+      if (missing.length > 0) {
+        console.error(`[FAIL] fixture ${name}: missed violations: ${missing.join(', ')}`);
+        failures += 1;
+      }
+    }
+  }
+  if (failures > 0) return 1;
+  console.log('[PASS] pitch motion mount fixtures verified');
+  return 0;
+}
+
 function main() {
   const args = process.argv.slice(2);
+  if (args.includes('--self-test')) {
+    process.exit(selfTest());
+  }
   const projectPath = path.resolve(args.find(a => !a.startsWith('--')) || '.');
 
   console.log('================================================================');

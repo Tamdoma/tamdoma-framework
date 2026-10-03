@@ -139,7 +139,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
 }
 
 function selfTest() {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'archetype-intent');
+  const fixtureRoot = process.env.ARCHETYPE_INTENT_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'archetype-intent');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
     ['missing-manifest', path.join(fixtureRoot, 'missing-manifest'), 1, 'INDEXABILITY_INTENT_MISSING'],
@@ -148,10 +148,12 @@ function selfTest() {
     ['noindex-missing', path.join(fixtureRoot, 'noindex-missing'), 1, 'ARCHETYPE_NOINDEX_MISSING']
   ];
 
+  let failures = 0;
   for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
     const status = expectStatus(name, projectPath, expectedStatus, expectedFinding);
-    if (status !== 0) return status;
+    if (status !== 0) failures += 1;
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] archetype-intent fixtures verified');
   return 0;

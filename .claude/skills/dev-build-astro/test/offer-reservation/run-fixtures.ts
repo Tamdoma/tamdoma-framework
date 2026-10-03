@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import yaml from 'js-yaml';
 import { formsKeyEnvFor, reserveOffer, type OfferEntry } from '../../scripts/reserve-offer';
 
-const FIXTURE_ROOT = join(import.meta.dir);
+const FIXTURE_ROOT = process.env.OFFER_RESERVATION_FIXTURE_ROOT || join(import.meta.dir);
 const OFFERS_REL = join('deliverables', 'development', 'offers.yaml');
 
 interface ExpectOk { ok: true; offers: OfferEntry[] }
@@ -25,11 +25,10 @@ interface Fixture {
   expect: ExpectOk | ExpectHalt;
 }
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
-  }
+class CaseFailure extends Error {}
+
+function assert(condition: boolean, message: string): asserts condition {
+  if (!condition) throw new CaseFailure(message);
 }
 
 function canon(value: unknown): string {
@@ -52,12 +51,7 @@ assert(
   'formsKeyEnvFor(offer-b) must return FORM_ACCESS_KEY_OFFER_B'
 );
 
-for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
-  .filter((e) => e.isDirectory())
-  .map((e) => e.name)
-  .sort()) {
-  const fixture = JSON.parse(readFileSync(join(FIXTURE_ROOT, name, 'fixture.json'), 'utf8')) as Fixture;
-  const root = mkdtempSync(join(tmpdir(), `offer-reservation-${name}-`));
+function runCase(name: string, fixture: Fixture, root: string): void {
   const workspaceRoot = join(root, 'workspace');
   const projectRoot = join(root, 'project');
   const offersYamlPath = join(workspaceRoot, OFFERS_REL);
@@ -80,7 +74,6 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
 
   if (!fixture.expect.ok) {
     assert(result.ok === false, `${name}: expected collision, got reserved`);
-    if (result.ok) continue;
     assert(result.kind === fixture.expect.kind, `${name}: kind ${result.kind} !== ${fixture.expect.kind}`);
     assert(result.value === fixture.expect.value, `${name}: value ${result.value} !== ${fixture.expect.value}`);
     assert(result.owner === fixture.expect.owner, `${name}: owner ${result.owner} !== ${fixture.expect.owner}`);
@@ -91,8 +84,7 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
     const offersAfter = existsSync(offersYamlPath) ? readFileSync(offersYamlPath, 'utf8') : null;
     assert(offersAfter === offersBefore, `${name}: collision must leave offers.yaml untouched`);
     console.log(`[PASS] ${name}`);
-    rmSync(root, { recursive: true, force: true });
-    continue;
+    return;
   }
 
   assert(result.ok === true, `${name}: expected reservation, got ${JSON.stringify(result)}`);
@@ -108,7 +100,26 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
     `${name}: offersYamlPath ${result.ok ? result.offersYamlPath : ''} !== ${offersYamlPath}`
   );
   console.log(`[PASS] ${name}`);
-  rmSync(root, { recursive: true, force: true });
 }
+
+let caseFailures = 0;
+for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort()) {
+  const fixture = JSON.parse(readFileSync(join(FIXTURE_ROOT, name, 'fixture.json'), 'utf8')) as Fixture;
+  const root = mkdtempSync(join(tmpdir(), `offer-reservation-${name}-`));
+  try {
+    runCase(name, fixture, root);
+  } catch (err) {
+    if (!(err instanceof CaseFailure)) throw err;
+    const msg = err.message.startsWith(`${name}: `) ? err.message.slice(name.length + 2) : err.message;
+    console.error(`[FAIL] ${name}: ${msg}`);
+    caseFailures += 1;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+if (caseFailures > 0) process.exit(1);
 
 console.log('offer-reservation fixtures: all cases passed');

@@ -281,7 +281,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
 }
 
 function selfTest() {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'sitemap');
+  const fixtureRoot = process.env.SITEMAP_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'sitemap');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
     ['missing', path.join(fixtureRoot, 'missing'), 1, 'sitemap-finalize: MISSING_DIST'],
@@ -311,10 +311,12 @@ function selfTest() {
     ['origin-bad-site', path.join(fixtureRoot, 'origin-bad-site'), 1, 'SITEMAP_ORIGIN_MALFORMED']
   ];
 
+  let failures = 0;
   for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
     const status = expectStatus(name, projectPath, expectedStatus, expectedFinding);
-    if (status !== 0) return status;
+    if (status !== 0) failures += 1;
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] sitemap-shape fixtures verified');
   return 0;

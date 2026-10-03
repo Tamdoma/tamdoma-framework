@@ -158,8 +158,12 @@ function expectStatus(name, actual, expected) {
   return 0;
 }
 
+function analyticsIdFixtureRoot() {
+  return process.env.ANALYTICS_ID_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'analytics-id');
+}
+
 function runFixture(name, expected) {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'analytics-id', name);
+  const fixtureRoot = path.join(analyticsIdFixtureRoot(), name);
   const configPath = path.join(fixtureRoot, 'analytics-config.yaml');
   const analyticsConfigPath = fs.existsSync(configPath) ? configPath : '';
   return expectStatus(name, verifyAnalyticsId(fixtureRoot, analyticsConfigPath), expected);
@@ -184,13 +188,15 @@ function selfTest() {
     ['no-analytics-pass', 0]
   ];
 
+  let failures = 0;
   for (const [name, expected] of cases) {
     const result = runFixture(name, expected);
-    if (result !== 0) return result;
+    if (result !== 0) failures += 1;
   }
 
   const parityResult = assertRulesSourceParity();
-  if (parityResult !== 0) return parityResult;
+  if (parityResult !== 0) failures += 1;
+  if (failures > 0) return 1;
 
   console.log('[PASS] analytics id fixtures verified');
   return 0;

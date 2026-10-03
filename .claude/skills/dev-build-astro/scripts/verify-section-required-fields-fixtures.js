@@ -6,7 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
-const fixtureRoot = path.join(__dirname, '..', 'test', 'section-required-fields');
+const fixtureRoot = process.env.SECTION_REQUIRED_FIELDS_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'section-required-fields');
 const verifier = path.join(__dirname, 'verify-composition-coverage.js');
 
 function walkFixtureDirs() {
@@ -63,20 +63,25 @@ function runVerifier(projectPath, compositionMapsPath) {
 }
 
 function assert(condition, message) {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
-  }
+  if (!condition) throw new Error(message);
 }
 
+let failures = 0;
 for (const name of walkFixtureDirs()) {
-  const { fixture, projectPath, compositionMapsPath } = materializeFixture(name);
-  const result = runVerifier(projectPath, compositionMapsPath);
-  const shouldPass = fixture.expectStatus === 'pass';
-  assert(shouldPass ? result.status === 0 : result.status !== 0, `${name} expected ${fixture.expectStatus}\n${result.output}`);
-  for (const expected of fixture.expectIncludes || []) {
-    assert(result.output.includes(expected), `${name} expected output to include ${expected}\n${result.output}`);
+  try {
+    const { fixture, projectPath, compositionMapsPath } = materializeFixture(name);
+    const result = runVerifier(projectPath, compositionMapsPath);
+    const shouldPass = fixture.expectStatus === 'pass';
+    assert(shouldPass ? result.status === 0 : result.status !== 0, `${name} expected ${fixture.expectStatus}\n${result.output}`);
+    for (const expected of fixture.expectIncludes || []) {
+      assert(result.output.includes(expected), `${name} expected output to include ${expected}\n${result.output}`);
+    }
+    console.log(`[PASS] ${name}`);
+  } catch (error) {
+    failures += 1;
+    console.error(`[FAIL] ${error.message}`);
   }
 }
 
+if (failures > 0) process.exit(1);
 console.log('[PASS] section-required-fields fixtures verified');

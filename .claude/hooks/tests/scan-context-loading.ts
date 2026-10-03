@@ -60,7 +60,7 @@ function walkSkillFiles(dir: string, files: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === '_template') continue;
+      if (entry.name === '_template' || entry.name === 'node_modules') continue;
       walkSkillFiles(fullPath, files);
       continue;
     }

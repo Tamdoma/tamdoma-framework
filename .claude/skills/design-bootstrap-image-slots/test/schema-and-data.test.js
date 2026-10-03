@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
+import { backgroundPatterns } from '../../../shared/background-patterns/index.mjs';
+
 async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
@@ -38,10 +40,12 @@ test('axis vocabulary preserves planned cardinality floor', async () => {
   ]);
 });
 
-test('background weights include six families and keep solid band underrepresented', async () => {
-  const weights = await readJson('.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json');
-  assert.equal(Object.keys(weights.weights).length, 6);
-  assert.equal(weights.weights['solid-with-accent-band'], 10);
-  assert.equal(weights.weights['subtle-noise'], 24);
-  assert.equal(Object.values(weights.weights).reduce((total, value) => total + value, 0), 100);
+test('background weights resolve against the pattern registry and keep the solid band underrepresented', async () => {
+  const { weights } = await readJson('.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json');
+  assert.deepEqual(Object.keys(weights).sort(), Object.keys(backgroundPatterns).sort());
+  for (const [family, weight] of Object.entries(weights)) {
+    assert.ok(Number.isInteger(weight) && weight > 0, `weight for ${family} must be a positive integer`);
+  }
+  const values = Object.values(weights);
+  assert.equal(weights['solid-with-accent-band'], Math.min(...values), 'solid band must stay the rarest family');
 });

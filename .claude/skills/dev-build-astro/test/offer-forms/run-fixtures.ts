@@ -29,8 +29,8 @@ import { dirname, join } from 'node:path';
 import yaml from 'js-yaml';
 import { formsKeyEnvFor, reserveOffer } from '../../scripts/reserve-offer';
 
-const FIXTURE_ROOT = join(import.meta.dir);
-const SKILL_ROOT = join(FIXTURE_ROOT, '..', '..');
+const FIXTURE_ROOT = process.env.OFFER_FORMS_FIXTURE_ROOT || join(import.meta.dir);
+const SKILL_ROOT = join(import.meta.dir, '..', '..');
 const OFFERS_REL = join('deliverables', 'development', 'offers.yaml');
 const FORMS_REL = join('deliverables', 'development', 'forms', 'forms.yaml');
 
@@ -80,11 +80,10 @@ interface FormEntry {
   key_env?: string;
 }
 
+class CaseFailure extends Error {}
+
 function assert(condition: boolean, message: string): asserts condition {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
-  }
+  if (!condition) throw new CaseFailure(message);
 }
 
 function plant(base: string, rel: string, content: string): void {
@@ -218,12 +217,7 @@ for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
 }
 if (docFailures > 0) process.exit(1);
 
-for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
-  .filter((e) => e.isDirectory())
-  .map((e) => e.name)
-  .sort()) {
-  const fixture = JSON.parse(readFileSync(join(FIXTURE_ROOT, name, 'fixture.json'), 'utf8')) as Fixture;
-  const root = mkdtempSync(join(tmpdir(), `offer-forms-${name}-`));
+function runCase(name: string, fixture: Fixture, root: string): void {
   const workspaceRoot = join(root, 'workspace');
   const projectRoot = join(root, 'project');
   mkdirSync(projectRoot, { recursive: true });
@@ -314,7 +308,26 @@ for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
   }
 
   console.log(`[PASS] ${name}`);
-  rmSync(root, { recursive: true, force: true });
 }
+
+let caseFailures = 0;
+for (const name of readdirSync(FIXTURE_ROOT, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort()) {
+  const fixture = JSON.parse(readFileSync(join(FIXTURE_ROOT, name, 'fixture.json'), 'utf8')) as Fixture;
+  const root = mkdtempSync(join(tmpdir(), `offer-forms-${name}-`));
+  try {
+    runCase(name, fixture, root);
+  } catch (err) {
+    if (!(err instanceof CaseFailure)) throw err;
+    const msg = err.message.startsWith(`${name}: `) ? err.message.slice(name.length + 2) : err.message;
+    console.error(`[FAIL] ${name}: ${msg}`);
+    caseFailures += 1;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+if (caseFailures > 0) process.exit(1);
 
 console.log('offer-forms fixtures: all cases passed');

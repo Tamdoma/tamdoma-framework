@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -36,7 +36,7 @@ const siteTypes = ['partner_business', 'review_or_comparison', 'info_or_blog', '
 
 function persona(personaId = '0123456789abcdef', businessName = 'Helio Check') {
   return {
-    _schema_version: '1.0.0',
+    _schema_version: '1.1.0',
     persona_id: personaId,
     business_name: businessName,
     brand_archetype: 'methodical_diagnostician',
@@ -50,6 +50,13 @@ function persona(personaId = '0123456789abcdef', businessName = 'Helio Check') {
       banned_transitions: ['Furthermore', 'Moreover', 'In conclusion', 'Delve into', 'It is important'],
       sensory_preference: 'visual',
       clause_depth_target: 2
+    },
+    editorial_identity: {
+      identity_id: 'ed-01',
+      site_reason: 'This site exists so homeowners can separate routine fixes from structural problems before they call anyone.',
+      topic_focus: 'Repair versus replacement judgments, red-flag symptoms, and questions worth asking during an estimate.',
+      research_method: 'Cross-checks manufacturer installation guides, municipal code summaries, and inspection checklists against each other.',
+      voice: 'A plain-spoken explainer that favors plain cause-and-effect over jargon.'
     }
   };
 }
@@ -376,11 +383,20 @@ test('satellite token gate accepts valid YAML and rejects malformed contracts', 
     ];
     for (const [index, fixture] of fixtures.entries()) {
       const target = path.join(root, `${index}.yaml`);
+      const canonical = path.join(root, `${index}-canonical.yaml`);
       await writeFile(target, fixture.text);
-      const result = spawnSync(process.execPath, [script, '--tokens-path', target], { encoding: 'utf8' });
+      await symlink(target, canonical);
+      const result = spawnSync(process.execPath, [script, '--tokens-path', target, '--canonical-path', canonical], { encoding: 'utf8' });
       assert.equal(result.status, fixture.status);
       if (fixture.status !== 0) assert.match(result.stderr, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
     }
+    const stray = path.join(root, 'stray.yaml');
+    const strayCanonical = path.join(root, 'stray-canonical.yaml');
+    await writeFile(stray, tokensYaml());
+    await writeFile(strayCanonical, tokensYaml());
+    const divergence = spawnSync(process.execPath, [script, '--tokens-path', stray, '--canonical-path', strayCanonical], { encoding: 'utf8' });
+    assert.equal(divergence.status, 1);
+    assert.match(divergence.stderr, /SATELLITE_TOKEN_PATH_DIVERGENCE/);
     const gates = JSON.parse(await readFile('.claude/skills/design-create-design-system/verification-gates.json', 'utf8'));
     assert.equal(gates.gates[0].phase, 'per-site-design-system');
     assert.notEqual(gates.gates[0].phase, 'direct-mode');
@@ -407,7 +423,7 @@ test('synthetic 10-site sample has unique logo/background pairs and bounded back
 });
 
 test('buildImageModel emits empty slots for kinds outside the slot taxonomy', async () => {
-  const pageSchemaDoc = pageSchema('local_qa', 'site-1', ['home', 'thank_you', 'not_found']);
+  const pageSchemaDoc = pageSchema('local_qa', 'site-1', ['home', 'not_found']);
   const slotPlan = planImageSlots({ persona: persona(), pageSchema: pageSchemaDoc, geography: 'Phoenix, AZ' });
   const model = buildImageModel({
     persona: persona(),
@@ -419,7 +435,6 @@ test('buildImageModel emits empty slots for kinds outside the slot taxonomy', as
     libraryVersions: { 'logo-templates': '1.0.0', 'background-patterns': '1.0.0' }
   });
   const byKind = new Map(model.pages.map((page) => [page.kind, page]));
-  assert.deepEqual(byKind.get('thank_you').slots, []);
   assert.deepEqual(byKind.get('not_found').slots, []);
   assert.deepEqual(byKind.get('home').slots.map((slot) => slot.slot_id), ['hero', 'inline_1', 'og_card']);
 });

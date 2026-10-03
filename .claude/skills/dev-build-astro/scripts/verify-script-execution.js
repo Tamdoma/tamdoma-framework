@@ -447,9 +447,13 @@ function assertArtifact(name, fixtureRoot, expectations) {
   return 0;
 }
 
+function scriptExecutionGateFixtureRoot() {
+  return process.env.SCRIPT_EXECUTION_GATE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'script-execution-gate');
+}
+
 async function runFixture(name, options) {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'script-execution-gate', name);
-  const stubPath = path.join(__dirname, 'fixtures', 'script-execution-gate', 'browser-core', 'scripts', 'browser-core.mjs');
+  const fixtureRoot = path.join(scriptExecutionGateFixtureRoot(), name);
+  const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'browser-core', 'scripts', 'browser-core.mjs');
   const configPath = options.configPath !== undefined
     ? options.configPath
     : path.join(fixtureRoot, 'analytics-config.yaml');
@@ -465,7 +469,7 @@ async function runFixture(name, options) {
 }
 
 async function selfTest() {
-  const stubPath = path.join(__dirname, 'fixtures', 'script-execution-gate', 'browser-core', 'scripts', 'browser-core.mjs');
+  const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'browser-core', 'scripts', 'browser-core.mjs');
   if (!fs.existsSync(stubPath)) {
     console.error(`self-test stub adapter missing: ${stubPath}`);
     return 1;
@@ -479,31 +483,34 @@ async function selfTest() {
     ['ga4-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true } }],
     ['missing-config-path', {
       exit: 0,
-      configPath: path.join(__dirname, 'fixtures', 'script-execution-gate', 'missing-config-path', 'absent.yaml'),
+      configPath: path.join(scriptExecutionGateFixtureRoot(), 'missing-config-path', 'absent.yaml'),
       artifact: { verdict: 'noop', reason: true }
     }]
   ];
 
   try {
+    let failures = 0;
     for (const [name, options] of cases) {
       const result = await runFixture(name, options);
-      if (result !== 0) return result;
+      if (result !== 0) failures += 1;
     }
 
     if (!lastAdapterInvocation) {
       console.error('self-test: no adapter invocation recorded');
-      return 1;
-    }
-    if (lastAdapterInvocation.file !== NODE_BIN) {
-      console.error(`self-test: adapter spawn file is ${lastAdapterInvocation.file}, expected node`);
-      return 1;
-    }
-    const adapterArg = lastAdapterInvocation.args[0] || '';
-    if (!/browser-core[\\/]scripts[\\/]browser-core\.mjs$/.test(adapterArg)) {
-      console.error(`self-test: adapter path ${adapterArg} does not match browser-core scripts entrypoint`);
-      return 1;
+      failures += 1;
+    } else {
+      if (lastAdapterInvocation.file !== NODE_BIN) {
+        console.error(`self-test: adapter spawn file is ${lastAdapterInvocation.file}, expected node`);
+        failures += 1;
+      }
+      const adapterArg = lastAdapterInvocation.args[0] || '';
+      if (!/browser-core[\\/]scripts[\\/]browser-core\.mjs$/.test(adapterArg)) {
+        console.error(`self-test: adapter path ${adapterArg} does not match browser-core scripts entrypoint`);
+        failures += 1;
+      }
     }
 
+    if (failures > 0) return 1;
     console.log('[PASS] script-execution fixtures verified');
     return 0;
   } finally {

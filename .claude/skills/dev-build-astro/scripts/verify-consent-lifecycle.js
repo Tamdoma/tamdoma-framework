@@ -289,8 +289,12 @@ function expectStatus(name, actual, expected) {
   return 0;
 }
 
+function consentLifecycleFixtureRoot() {
+  return process.env.CONSENT_LIFECYCLE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'consent-lifecycle');
+}
+
 function runFixture(name, expected) {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'consent-lifecycle', name);
+  const fixtureRoot = path.join(consentLifecycleFixtureRoot(), name);
   const configPath = path.join(fixtureRoot, 'analytics-config.yaml');
   const analyticsConfigPath = fs.existsSync(configPath) ? configPath : '';
   return expectStatus(name, verifyConsentLifecycle(fixtureRoot, analyticsConfigPath), expected);
@@ -316,10 +320,12 @@ function selfTest() {
     ['analytics-missing-config-fail', 1]
   ];
 
+  let failures = 0;
   for (const [name, expected] of cases) {
     const result = runFixture(name, expected);
-    if (result !== 0) return result;
+    if (result !== 0) failures += 1;
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] consent lifecycle fixtures verified');
   return 0;

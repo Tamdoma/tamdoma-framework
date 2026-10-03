@@ -315,8 +315,12 @@ function expectFinding(name, result, expectedFinding) {
   return 1;
 }
 
+function schemaConformanceFixtureRoot() {
+  return process.env.SCHEMA_CONFORMANCE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'schema-conformance');
+}
+
 function runFixture(name, expected, expectedFinding) {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'schema-conformance', name);
+  const fixtureRoot = path.join(schemaConformanceFixtureRoot(), name);
   const schemaPath = path.join(fixtureRoot, 'schema-recommendations.json');
   const expectedPath = path.join(fixtureRoot, 'expected.json');
   const schemaRecommendationsPath = name === 'no-binding' ? '' : schemaPath;
@@ -349,10 +353,12 @@ function selfTest() {
     ['malformed-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:']
   ];
 
+  let failures = 0;
   for (const [name, expected, expectedFinding] of cases) {
     const result = runFixture(name, expected, expectedFinding);
-    if (result !== 0) return result;
+    if (result !== 0) failures += 1;
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] schema conformance fixtures verified');
   return 0;

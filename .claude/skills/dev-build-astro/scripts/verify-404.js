@@ -101,7 +101,7 @@ function expectStatus(name, projectPath, expectedStatus, expectedFinding) {
 }
 
 function selfTest() {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'verify-404');
+  const fixtureRoot = process.env.VERIFY_404_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'verify-404');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
     ['missing-file', path.join(fixtureRoot, 'missing-file'), 1, 'MISSING_404_HTML'],
@@ -116,10 +116,12 @@ function selfTest() {
     ['mixed-case-pass', path.join(fixtureRoot, 'mixed-case-pass'), 0]
   ];
 
+  let failures = 0;
   for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
     const status = expectStatus(name, projectPath, expectedStatus, expectedFinding);
-    if (status !== 0) return status;
+    if (status !== 0) failures += 1;
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] verify-404 fixtures verified');
   return 0;

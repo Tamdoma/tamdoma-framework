@@ -54,8 +54,12 @@ function assert(condition: boolean, message: string): void {
 }
 
 async function pass(name: string, run: () => void | Promise<void>): Promise<CaseResult> {
-  await run();
-  return { name, status: 'pass' };
+  try {
+    await run();
+    return { name, status: 'pass' };
+  } catch {
+    return { name, status: 'fail' };
+  }
 }
 
 function expectHalt(name: string, code: string, run: () => void): CaseResult {
@@ -64,7 +68,7 @@ function expectHalt(name: string, code: string, run: () => void): CaseResult {
     return { name, status: 'fail' };
   } catch (error) {
     if (error instanceof DomainPurchaseHalt && error.code === code) return { name, status: 'pass' };
-    throw error;
+    return { name, status: 'fail' };
   }
 }
 

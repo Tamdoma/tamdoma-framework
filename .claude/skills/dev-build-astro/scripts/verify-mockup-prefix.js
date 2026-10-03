@@ -14,7 +14,7 @@ const {
   transformDist,
 } = require('./lib/mockup-prefix/index.js');
 
-const FIXTURES_PATH = path.join(__dirname, 'fixtures', 'mockup-prefix');
+const FIXTURES_PATH = process.env.MOCKUP_PREFIX_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'mockup-prefix');
 
 function copyFixture(name) {
   const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-prefix-'));
@@ -202,7 +202,19 @@ async function verifyInvalidCssScalar() {
   }
 }
 
+let selfTestFailures = 0;
+async function record(name, scenario) {
+  try {
+    await scenario();
+    console.log(`[PASS] ${name}`);
+  } catch (error) {
+    selfTestFailures += 1;
+    console.error(`[FAIL] ${name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 async function runSelfTest() {
+  await record('layout-template-contract', async () => {
   const layoutTemplate = fs.readFileSync(
     path.join(__dirname, '..', 'kit', 'pattern-layout-template.astro'),
     'utf8',
@@ -218,7 +230,9 @@ async function runSelfTest() {
   assert(layoutTemplate.includes(
     `data-asset-base={mockupBuild ? '${ASSET_BASE_SENTINEL}' : undefined}`,
   ));
+  });
 
+  await record('transform-contract', async () => {
   const { temporaryRoot, distPath } = copyFixture('transform-contract');
   try {
     const nestedPath = path.join(distPath, 'services', 'plumbing', 'index.html');
@@ -254,26 +268,28 @@ async function runSelfTest() {
   } finally {
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }
+  });
 
-  await verifyExpectedFailure('root-absolute', 'MOCKUP_ROOT_ABSOLUTE_REF');
-  await verifyExpectedFailure('unresolved', 'MOCKUP_UNRESOLVED_REF');
-  await verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION');
-  await verifyExpectedFailure('bridge-emitted', 'MOCKUP_ROUTER_EMISSION');
-  await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
-  await verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF');
-  await verifyExpectedFailure('script-root-absolute', 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF');
-  await verifyExpectedFailure('script-parse-error', 'MOCKUP_SCRIPT_PARSE_ERROR');
-  await verifyCarrierFailure('carrier-missing', 'missing');
-  await verifyCarrierFailure('carrier-duplicate', 'duplicate');
-  await verifyCarrierFailure('carrier-residual', 'residual');
-  await verifyCarrierFailure('carrier-wrong', 'wrong');
-  await verifyScriptDetection();
-  await verifyHelperTemplate();
-  await verifyEscapedRootFailure();
-  await verifyEscapedRootProjection();
-  await verifyEscapedSkippedReferences();
-  await verifyInvalidCssScalar();
+  await record('root-absolute', () => verifyExpectedFailure('root-absolute', 'MOCKUP_ROOT_ABSOLUTE_REF'));
+  await record('unresolved', () => verifyExpectedFailure('unresolved', 'MOCKUP_UNRESOLVED_REF'));
+  await record('router-emitted', () => verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION'));
+  await record('bridge-emitted', () => verifyExpectedFailure('bridge-emitted', 'MOCKUP_ROUTER_EMISSION'));
+  await record('external-base', () => verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF'));
+  await record('ping-non-ascii-whitespace', () => verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF'));
+  await record('script-root-absolute', () => verifyExpectedFailure('script-root-absolute', 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF'));
+  await record('script-parse-error', () => verifyExpectedFailure('script-parse-error', 'MOCKUP_SCRIPT_PARSE_ERROR'));
+  await record('carrier-missing', () => verifyCarrierFailure('carrier-missing', 'missing'));
+  await record('carrier-duplicate', () => verifyCarrierFailure('carrier-duplicate', 'duplicate'));
+  await record('carrier-residual', () => verifyCarrierFailure('carrier-residual', 'residual'));
+  await record('carrier-wrong', () => verifyCarrierFailure('carrier-wrong', 'wrong'));
+  await record('script-detection', () => verifyScriptDetection());
+  await record('helper-template', () => verifyHelperTemplate());
+  await record('escaped-root-failure', () => verifyEscapedRootFailure());
+  await record('escaped-root-projection', () => verifyEscapedRootProjection());
+  await record('escaped-skipped-references', () => verifyEscapedSkippedReferences());
+  await record('invalid-css-scalar', () => verifyInvalidCssScalar());
 
+  await record('invalid-css', async () => {
   const invalidFixture = copyFixture('invalid-css');
   try {
     const htmlPath = path.join(invalidFixture.distPath, 'index.html');
@@ -283,12 +299,16 @@ async function runSelfTest() {
   } finally {
     fs.rmSync(invalidFixture.temporaryRoot, { recursive: true, force: true });
   }
+  });
 
+  await record('mockup-shim', async () => {
   const mockupHtml = fs.readFileSync(path.join(FIXTURES_PATH, 'mockup-shim', 'dist', 'index.html'), 'utf8');
   const mockupInspection = await inspectHtml(mockupHtml, 'index.html');
   assert.strictEqual(mockupInspection.routerMarkers, 0);
   assert.strictEqual(mockupInspection.bridgeMarkers, 0);
+  });
 
+  await record('production-router', async () => {
   const productionHtml = fs.readFileSync(
     path.join(FIXTURES_PATH, 'production-router', 'dist', 'index.html'),
     'utf8',
@@ -296,7 +316,9 @@ async function runSelfTest() {
   const productionInspection = await inspectHtml(productionHtml, 'index.html');
   assert(productionInspection.routerMarkers > 0);
   assert.strictEqual(productionInspection.bridgeMarkers, 0);
+  });
 
+  await record('bridge-emitted-markers', async () => {
   const bridgeHtml = fs.readFileSync(
     path.join(FIXTURES_PATH, 'bridge-emitted', 'dist', 'index.html'),
     'utf8',
@@ -309,8 +331,10 @@ async function runSelfTest() {
     'index.html',
   );
   assert.strictEqual(modeledProduction.carrierCount, 0);
+  });
   console.log('Mockup script coverage: executable inline scripts and shipped .js/.mjs literals; dynamic construction without a visible root-absolute literal is out of scope; exact "/" literals are exempt.');
   console.log('Representative kit-built dist calibration: unavailable in this repository because Astro is not installed.');
+  if (selfTestFailures > 0) throw new Error(`${selfTestFailures} mockup prefix self-test scenario(s) failed`);
   console.log('Mockup prefix fixtures: PASS');
 }
 
