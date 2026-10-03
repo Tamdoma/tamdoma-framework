@@ -1,0 +1,40 @@
+{
+  "hooks:verify-libraries": "always",
+  "hooks:verify-mojibake": "always",
+  "skills:scan": "always",
+  "sections:scan": "always",
+  "validators:rule-consistency": "always",
+  "validators:verify-fixtures": "always",
+  "validators:verify-mockup-coverage-fixtures": "always",
+  "validators:verify-render-coverage-fixtures": "always",
+  "validators:verify-image-slot-coverage-fixtures": "always",
+  "validators:verify-repo-paths-fixtures": "always",
+  "validators:verify-motion-vocabulary-fixtures": "always",
+  "test:font-inputs": "always",
+  "integrations:verify": "integrations/",
+  "test:integrations": "integrations/",
+  "test:satellite-network-blueprint": [
+    ".claude/workspaces/seo/satellite-network/",
+    ".claude/skills/admin-satellite-approve/",
+    ".claude/skills/admin-satellite-reject/"
+  ],
+  "test:satellite-network-paths": [
+    ".claude/workspaces/seo/satellite-network/",
+    ".claude/skills/cast-satellite-status-report/"
+  ],
+  "test:satellite-network": ".claude/workspaces/seo/satellite-network/",
+  "test:satellite-fixture-network": ".claude/workspaces/seo/satellite-network/",
+  "test:satellite-vocabulary-enums": ".claude/workspaces/seo/satellite-network/",
+  "test:satellite-ledger-write-paths": ".claude/workspaces/seo/satellite-network/",
+  "test:satellite-ledger-instructions": ".claude/workspaces/seo/satellite-network/",
+  "test:satellite-ledger-concurrency": ".claude/workspaces/seo/satellite-network/",
+  "test:motion-coverage": [
+    ".claude/skills/dev-build-astro/",
+    ".claude/skills/dev-create-pitch/"
+  ],
+  "test:redirect-continuity": [
+    ".claude/skills/dev-build-redirects/",
+    ".claude/skills/test-audit-technical-seo/",
+    ".claude/skills/test-verify/"
+  ]
+}
