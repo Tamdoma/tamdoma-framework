@@ -901,14 +901,6 @@ output-type: log
 
     const result = runSkill('test-resume-gate', HANDOFF_REL);
 
-    const artifactPath = path.join(tempRoot, 'effort-heal-e2e-output.txt');
-    fs.writeFileSync(artifactPath, `exit=${result.status}\nstdout=${result.stdout}\n`, 'utf8');
-    // tempRoot is deleted by afterAll; the copy under os.tmpdir() survives so
-    // the worker report can name a path that still exists.
-    const durablePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'effort-heal-e2e-')), 'effort-heal-e2e-output.txt');
-    fs.copyFileSync(artifactPath, durablePath);
-    console.log(`effort-heal-e2e artifact: ${artifactPath} (durable copy: ${durablePath})`);
-
     expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
     const failureAfter = JSON.parse(fs.readFileSync(hookStatePath, 'utf8')) as { effort_failures?: Record<string, unknown> };
     expect(
@@ -927,7 +919,6 @@ describe('pretool-skill-write-destination', () => {
   const sourceRoot = path.resolve(__dirname, '..', '..', '..');
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pretool-skill-write-destination-'));
   const pretoolSkillPath = path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
-  const resultsPath = path.join(tempRoot, 'write-destination-pretool-results.json');
 
   const FIXTURE_ROOT = '.spec/_test-write-destination';
   const INVENTORY_PATH = FIXTURE_ROOT + '/existing-url-inventory.json';
@@ -940,14 +931,6 @@ describe('pretool-skill-write-destination', () => {
   const DIST_ROOT = FIXTURE_ROOT + '/dist';
   const COVERAGE_PATH = FIXTURE_ROOT + '/coverage-report.json';
   const WRANGLER_PATH = FIXTURE_ROOT + '/wrangler.jsonc';
-
-  interface HandoffResult {
-    handoff: string;
-    exit: number | null;
-    stdout: string;
-    stderr: string;
-  }
-  const results: HandoffResult[] = [];
 
   function writeFile(relativePath: string, content: string): void {
     const fullPath = path.join(tempRoot, relativePath);
@@ -1112,16 +1095,8 @@ describe('pretool-skill-write-destination', () => {
     });
   }
 
-  function dispatch(name: string, skill: string, handoffRel: string): HandoffResult {
-    const spawned = runSkill(skill, handoffRel);
-    const record: HandoffResult = {
-      handoff: handoffRel,
-      exit: spawned.status,
-      stdout: spawned.stdout,
-      stderr: spawned.stderr
-    };
-    results.push(record);
-    return record;
+  function dispatch(name: string, skill: string, handoffRel: string): SpawnSyncReturns<string> {
+    return runSkill(skill, handoffRel);
   }
 
   runTest('dispatches all 5 redirect-continuity handoffs through real pretool-skill', () => {
@@ -1143,7 +1118,7 @@ describe('pretool-skill-write-destination', () => {
       const rel = writers[i]();
       HANDOFFS.push({ name: names[i], skill: skills[i], rel });
       const record = dispatch(names[i], skills[i], rel);
-      expect(record.exit, names[i] + ' expected exit 0, got ' + record.exit + ' stderr=' + record.stderr).toBe(0);
+      expect(record.status, names[i] + ' expected exit 0, got ' + record.status + ' stderr=' + record.stderr).toBe(0);
       expect(record.stderr).not.toContain('[tamdoma][BLOCK]');
     }
   }, { timeout: 120000 });
@@ -1151,24 +1126,13 @@ describe('pretool-skill-write-destination', () => {
   runTest('refuses a propose handoff missing ordinary required input pages_root', () => {
     const rel = proposeHandoff('pages_root');
     const record = dispatch('propose-missing-pages_root', 'dev-build-redirects', rel);
-    expect(record.exit !== 0, 'expected nonzero exit, got ' + record.exit + ' stderr=' + record.stderr).toBe(true);
+    expect(record.status !== 0, 'expected nonzero exit, got ' + record.status + ' stderr=' + record.stderr).toBe(true);
     expect(record.stderr).toContain('[tamdoma][BLOCK]');
     expect(record.stderr).toContain('pages_root');
   }, { timeout: 120000 });
 
-  runTest('writes per-handoff results JSON artifact that survives the suite', () => {
-    fs.writeFileSync(resultsPath, JSON.stringify(results, null, 2) + '\n', 'utf8');
-    expect(fs.existsSync(resultsPath), 'results artifact written: ' + resultsPath).toBe(true);
-    const parsed = JSON.parse(fs.readFileSync(resultsPath, 'utf8')) as HandoffResult[];
-    expect(parsed.length).toBe(results.length);
-    for (const entry of parsed) {
-      expect(typeof entry.handoff).toBe('string');
-      expect(typeof entry.exit).toBe('number');
-      expect(typeof entry.stdout).toBe('string');
-      expect(typeof entry.stderr).toBe('string');
-    }
-    console.log('write-destination pretool results artifact: ' + resultsPath);
-  }, { timeout: 120000 });
-  // No afterAll: the results artifact and its temp root must survive for the report.
+  afterAll(() => {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  });
 });
 
