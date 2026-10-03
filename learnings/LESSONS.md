@@ -137,3 +137,5 @@
 - Active mechanism (2026-10-02): a new required manifest field can invalidate immutable retained backups under the same schema version. Test recovery readers against already-written records. History: [locked backup schema evolution](history/2026-10-02-locked-backup-schema-evolution.md).
 
 - R2 existence probes: distinguish missing keys from authorization and transport failures instead of returning absence for every halt. 2026-10-02. [Case and evidence](history/2026-10-02-r2-existence-probe-error-collapse.md).
+
+- Record live command and read-back times in UTC, and label any local-time offset (2026-10-02). [History](history/2026-10-02-live-evidence-utc-timestamps.md).
