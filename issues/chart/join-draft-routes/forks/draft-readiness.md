@@ -26,9 +26,22 @@ Q2. What must bring-up observe on the joining offer's routes in the draft stage?
 ### Probe required before handoff
 On a live EmDash hub with the leaf's identity: anonymous GET with `redirect: "manual"` of (i) a deployed draft offer route, (ii) a never-deployed path, (iii) the same draft route with its signed `_preview`. Record status, location and cache-control. Needs a hub (old ones deleted, emdash-offer-join report.md:163-165) and EMDASH_TOKEN for (iii). Earlier attempt was denied at the permission prompt.
 
+- (A) Probe attempt 2026-10-02T20:45:46Z, curl 8.22.0, anonymous, no redirects followed: `TAMDOMA_EMDASH_HUB_HOSTNAME` = offer-test.tamdoma.ai (read by the operator, .env reads are denied to the agent). Every path failed with curl (6) Could not resolve host. The U7 cleanup deleted the hub's domain (emdash-offer-join report.md:163-165). No live EmDash hub exists, so the probe has not run. Nothing was created, nothing to clean up.
+- (A) Test-site rebuild 2026-10-02 (operator 4a) stopped before creating anything: the U7 scratch worktree and state are gone, and the logs recording its manual steps could not be read. No resources created.
+
 ## Taken
 Operator 2026-10-02: "01a | 02a | ok"
 
 - Q1 1a: optional `join_stage: "draft"` on join bring_up, valid only with `offer_slug` and `worker.runtime: emdash`. Absent keeps today's checks for every caller. No authenticated entry read (B's extra declined), so the check is anonymous visibility only (B1). Foreclosed: 1b runtime inference.
 - Q2 2a: every joining route answers exactly 404 to an anonymous `redirect: "manual"` GET. Running offers, setup and liveness stay 200. Existing optional-route policy kept. Joining-route deployment and rendering stay unproven until add-offer's preview compare, which blocks before publish (B2, recorded at B's request). Foreclosed: 2b signed preview in bring-up, 2c skip.
 - Q3 ok: live probe approved. Remaining scope: anonymous `redirect: "manual"` GET of a deployed draft route and of a never-deployed path on a live EmDash hub. No token needed.
+
+Operator 2026-10-02: "Let's skip the test site completely. This is too complicated to be running around this particular issue. WE'll test it live later."
+- The probe moves to the next emdash-offer-join live run: when its join bring-up fails on the draft routes, run the anonymous `redirect: "manual"` GETs on the joining routes and a never-deployed path before cleanup. Handoff is held until that probe is recorded here.
+
+Operator 2026-10-02: "come up with an idea to eliminate that #120 test. We need to get rid of it."
+- (A, B checked in slots/probe-reuse-B.md) 2a narrowed: drop `redirect: "manual"`. Bring-up keeps its existing fetch and, in the draft stage, requires exactly 404 on each joining route. The brief then names no new external operation.
+- Recorded probe: U7 run 2 join bring-up, 2026-10-02T14:52:07Z, anonymous fetch from fetchJoinRouteStatuses, offer-test.tamdoma.ai, deployment 7790dcdd-f7ed-41b1-be78-58663647f4f8, candidate 9fecc4981dec073e0d486fc557984ec8ea39b035, joining entry a draft. Joining routes /autumn-promo, /v/early, /v/late 404. Running /spring-sale, /spring-sale/v/alt and /_emdash/admin/setup 200 (emdash-offer-join implementation/hub-run/join-bring-up.log, join-spec-evidence/workers-bring-up.json). Cleanup: hub deleted with listing proof (report.md:163-165).
+- Never-deployed path removed from the probe (B1 asked for explicit settlement): it only served to tell a deployed draft from a missing route, which Q2 already accepts as unproven until preview compare. No contract line depends on it.
+- Limits: the probe does not show whether a redirect preceded the 404, and does not separate a draft from a missing route or binding.
+- The Held marker above is cleared by handoff.

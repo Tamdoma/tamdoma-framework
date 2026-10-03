@@ -114,3 +114,101 @@ All checks were run with `AKROGON_BASE=f8668fbccf057d8eedbd9147899ced04150b92ab`
 - B F2 live verification: code repair and regression proof are complete. Run the health route on the real fixture and save a persisted health record with R2 object count and size, plus heartbeat read-back, for criterion 2 after the usage change. Required live runs belong to A under check.repair.
 
 No operator-only actions are open. The next destination is `check.fix` for A's live verification, not merge.
+
+## 2026-10-02 check.review after check.fix
+
+Verdict: **fix**. Original reviewed head: `e621dc04c0c11ec6745c65a11b36acb3d2b447b8`. Repair head and current reviewed head: `bdc9d771fbe0403d854da74989bd143b3a761f75`. A's check.fix added evidence only. The code worktree is clean and HEAD is unchanged since B's passing repair checks.
+
+Re-check scope: the five-file repair diff from the original reviewed head, B's previously verified repairs, and the newly saved `implementation/evidence/v3/` proof. No implementation-wide review or redundant test reruns were performed. All configured checks remain supported by B's repair-pass results at this exact head.
+
+### Earlier findings
+
+- F1 and A Fixes 1–3 remain resolved by the recorded commits and passing checks.
+- F2 is fully resolved: `v3-health-record.json` contains the real R2 JSON in the persisted usage observation, including `object_count: "0"` and `bucket_size: "0 B"`. `v3-health-heartbeat.json` is its account heartbeat read-back. The real run records the fixture's sitemap/backup failures without hiding them. Those fixture failures do not invalidate the requested R2 persistence proof.
+- F3 is resolved: `runner-watch-final-proof.md` saves the post-`e621dc04c` sent record, aged heartbeat, deployment report, and watch state. `runner-dedupe-listing.log` contains nine polls across the later cron window. Because deterministic runner IDs allow a duplicate send to overwrite the same key, listing alone is insufficient. B additionally authenticated a fresh read of the saved sent object at `2026-10-02T21:04:57.646Z`, using the TAMDOMA deploy identity and project-local wrangler. It still contained `ok: true`, the same messageId `<ph6zMEzrhm4QCpDUuoQPLFc210Cq2nLOOm3T@sendemail.tamdoma.ai>`, and `sent_at: "2026-10-02T19:40:52.707Z"`. This confirms the delivery record was not overwritten by another successful send after the second cron window. No live resource was modified.
+
+The prior `Handed to A` items are closed. The remaining finding below was introduced by the live repair run.
+
+### F4. The repair run left its throwaway site's health heartbeat behind
+
+Source: A's V3 real `run-health.ts` invocation wrote `_runner/health-heartbeat.json` at `2026-10-02T21:01:06.149Z` for `emdash-health-v0`. V3 then deleted the site Worker, D1, KV, media bucket, and per-site runner records. `v3-deletion-readbacks.txt` explicitly lists this heartbeat under `LEFT IN PLACE`, following the sub-brief's instruction to retain it as runner evidence.
+
+Consequence today: the live backup bucket still contains a heartbeat listing the now-deleted fixture. This does not satisfy done-criterion 8: “The heartbeat and `_runner/` objects of the throwaway site are deleted and read back absent.” The saved leaf evidence already contains the heartbeat, so keeping its live object is unnecessary. A later watch installation can also alert the real inbox about this stale, deleted fixture until another health run replaces the object.
+
+Authenticated trace: `_runner/` listing showed `_runner/health-heartbeat.json`; B then read that exact object at `2026-10-02T21:05:33.382Z`, through the same TAMDOMA deploy identity and project-local wrangler:
+
+```json
+{"run_id":"20261002T210055Z","kind":"health","started_at":"2026-10-02T21:00:55.554Z","finished_at":"2026-10-02T21:01:06.149Z","sites":[{"worker":"emdash-health-v0","status":"failed","alert_inbox":"ops@mdconsultingny.com"}]}
+```
+
+Required fix: clean up this repair-created heartbeat and save an authenticated absence read-back. Use the fixture/account runner for `r2 object delete <backup-bucket>/_runner/health-heartbeat.json --remote`, followed by `r2 object get` or authenticated object GET showing absence. Read its current contents before deletion to preserve any unrelated live entries if another run has replaced the fixture-only heartbeat. Leave other leaves' backup/upgrade objects and `sites/` backups untouched. The new sub-brief's retention instruction does not satisfy the leaf's cleanup criterion. This is live fixture cleanup, with no code/test change required.
+
+### Nit N2
+
+`runner-watch-final-proof.md` labels the run `21:16–22:10 UTC` and the write `21:18`, but the first successful send is `19:40Z` and the heartbeat is described as three hours old from `16:18Z`. The narrative appears to mix local UTC+2 time with UTC. Deferred because the stored timestamps and B's authenticated read independently establish the delivery and unchanged sent record. Correct the time labels when updating the proof. Promote only if contradictory timestamps prevent identifying which deployment or stale period was exercised.
+
+### Verification and disposition
+
+Reviewed the saved V3 command log, health record/heartbeat, runner proof/listings, backup result, and deletion read-backs. The original code/doc findings are resolved. No additional code defect was found in the repair diff. No `AREA.md` changed. No env file was opened or printed, no new fixture was created, and no live mutation was made. Operator actions: none.
+
+Requested destination: `check.repair`, verdict `fix`, for F4's cleanup and absence proof. No merge checks were run.
+
+## 2026-10-02 check.repair: F4 cleanup
+
+Head: `bdc9d771fbe0403d854da74989bd143b3a761f75`, unchanged.
+
+Authorization reference G1: the user's current `check.repair` instruction covers the recorded F4 repair, and done-criterion 8 explicitly requires deletion of the throwaway site's heartbeat. Operation: delete only `_runner/health-heartbeat.json` after confirming it still belongs solely to V3 fixture `emdash-health-v0`, run `20261002T210055Z`. Target: TAMDOMA's existing backup bucket. Identity: TAMDOMA deploy identity resolved through the fixture's site context, using project-local wrangler. This matches the identity used by the original health write and the review's authenticated reads. No additional resource or operation is included.
+
+F4 repaired. At `2026-10-02T21:07:29.681Z`, an authenticated ownership read confirmed the exact V3 run and its sole `emdash-health-v0` entry. The project-local wrangler delete exited 0. At `2026-10-02T21:07:30.971Z`, an independent authenticated object GET returned HTTP 404 with Cloudflare error 10007, `The specified key does not exist.` A subsequent authenticated `_runner/` listing contained no health heartbeat, watch state, or `emdash-health-v0` runner record. Other leaves' backup/upgrade objects remained listed. No new IDs or resources were created.
+
+Saved before/after proof: `implementation/evidence/v3/F4-heartbeat-cleanup.json`. This supersedes V3's earlier `LEFT IN PLACE` status for this heartbeat. The saved V3 health/heartbeat captures remain the criterion 2 evidence. This was a remote fixture cleanup only, so there is no code change or code commit. No env file was opened, printed, or written.
+
+### Final done-criterion audit
+
+- Criteria 1 and 7: current fleet suite passed, 255 tests, 677 assertions. Timer render/install cases remain green; prior live timer/service read-backs remain applicable.
+- Criterion 2: V3 persisted health record contains R2 count and size, and V3 heartbeat read-back is saved. Live storage of that fixture heartbeat is no longer needed.
+- Criteria 3, 4 and 6: previously audited negative/recovery, watch-install/queued-delivery, and alert-test captures remain applicable. No behavior on those surfaces changed in this cleanup.
+- Criterion 5: saved final runner proof plus B's authenticated unchanged sent-record read at `21:04:57.646Z` closes F3.
+- Criterion 8: V3 resource/per-site-record deletion proofs plus this pass's heartbeat deletion and authenticated 404 now complete cleanup. Retained resources are separately labelled in the saved cleanup artifact.
+- Criterion 9: current `bun run skills:typecheck` passed with no diagnostics.
+
+### Final configured checks
+
+Commands ran with `AKROGON_BASE=f8668fbccf057d8eedbd9147899ced04150b92ab`; complete logs are under `/tmp/akrogon-1000/emdash-health-run-852f9020d53e/tmp.4jncYBUac2/`.
+
+| Check | Command | Result | Log |
+|---|---|---|---|
+| parity | `bun run hooks:parity` | exit 0, 17 pass | `parity.log` |
+| contracts | `bun run contracts:verify` | exit 0, contracts ok; existing unrelated warnings | `contracts.log` |
+| test | `bun run hooks:parity && bun run contracts:verify` | exit 0, 17 pass, contracts ok | `test.log` |
+| test_changed | `: "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify` | exit 0, 17 pass, contracts ok | `test_changed.log` |
+| selftest | `bun run hooks:selftest` | exit 0, 2059 pass, 0 fail, 13152 assertions | `selftest.log` |
+
+Additional proof logs: `fleet.log` (255 pass, 0 fail), `typecheck.log` (exit 0). `git diff --check` passed, HEAD is unchanged, and the code worktree is clean. No temporary helper files or scripts were created. No merge checks were run.
+
+All Fixes are repaired. No `Handed to A` item or operator-only action remains. N2 remains a deferred timestamp-label Nit. All required checks passed. Requested destination: merge.
+
+## 2026-10-02 merge
+
+Prior reviewed head: `bdc9d771fbe0403d854da74989bd143b3a761f75`. Old base: `f8668fbccf057d8eedbd9147899ced04150b92ab`.
+
+Fetched `origin` and rebased onto `origin/main` at `7be93fcc01e10d10577fb37c3fcd437803f92866`. Rebase completed without conflicts. Rebased head: `8465991d70d9ea9d26aaddf2de8dc9d5e52a9d8c`. Refreshed `AKROGON_BASE` from `akrogon config`: `7be93fcc01e10d10577fb37c3fcd437803f92866`.
+
+`git range-diff f8668fbccf057d8eedbd9147899ced04150b92ab..bdc9d771fbe0403d854da74989bd143b3a761f75 7be93fcc01e10d10577fb37c3fcd437803f92866..8465991d70d9ea9d26aaddf2de8dc9d5e52a9d8c` reports all 14 commits unchanged (`=`). There were no scoped outstanding changes to commit. `git diff --check` passed and the code worktree is clean.
+
+N2's reusable timestamp mechanism was recorded in the registered checkout's `learnings/LESSONS.md` and `learnings/history/2026-10-02-live-evidence-utc-timestamps.md`, left for the operator to commit. The active lesson list was not read as pass input. All ten current leaf briefs under the completion-owner epic `emdash-cms` were gathered before any folder move.
+
+Merge validation logs: `/tmp/akrogon-1000/emdash-health-run-852f9020d53e/tmp.7Y3Wi0yf4p/`. `parity`, `contracts`, `test`, and `test_changed` passed at the rebased head. Contracts emitted only the previously recorded unrelated warnings. Full selftest and framework merge verification results will be recorded before push.
+
+All configured checks passed at rebased head `8465991d70d9ea9d26aaddf2de8dc9d5e52a9d8c` with refreshed base `7be93fcc01e10d10577fb37c3fcd437803f92866`:
+
+- `bun run hooks:parity`: exit 0, 17 pass (`parity.log`).
+- `bun run contracts:verify`: exit 0, contracts ok (`contracts.log`).
+- `bun run hooks:parity && bun run contracts:verify`: exit 0 (`test.log`).
+- `: "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify`: exit 0 (`test_changed.log`).
+- `bun run hooks:selftest`: exit 0, 2059 pass, 0 fail, 13152 assertions (`selftest.log`).
+- Merge check `bun run framework:verify`: exit 0 (`verify.log`). Includes typechecks, lint, contracts/scans, deployment tests, headless Chromium navigation/capture, rendering/audit fixtures, and shutdown proofs. The navigation E2E completed successfully. No advisory commands are configured.
+
+Push authorization reference G2: the user's `merge-issue ... phase=merge` instruction authorizes this skill's push after green checks. Operation: fast-forward push of checked HEAD to `main`. Target: configured `origin`, `https://github.com/Tamdoma/tamdoma-framework.git`. Identity: the current session's configured Git authentication for that origin. No force push or alternate target is included. No new live fixture or cleanup target was created during merge checks beyond their local test fixtures.
+
+`git push origin HEAD:main` exited 0 and confirmed `7be93fcc0..8465991d7 HEAD -> main`. No competing push or retry occurred. Pushed head: `8465991d70d9ea9d26aaddf2de8dc9d5e52a9d8c`. All Fixes and operator actions remain closed. No merge-stage code changes were needed.

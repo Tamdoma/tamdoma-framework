@@ -55,3 +55,14 @@ Concern: if `writeHealthRecord` fails after `writeAlert` calls, the previous rec
 `fix` — three docs/caption defects; code behavior is verified live for all nine criteria.
 
 Last operation: review-A written; 3 Fixes, 3 Nits.
+
+## 2026-10-02 check.fix (A's repair pass)
+
+Repaired head: `bdc9d771f` (unchanged; this pass produced live evidence only, no code commits).
+
+| Handed item | Evidence |
+|---|---|
+| B F3 runner-watch final proof | Live re-run performed at reviewed code `e621dc04c` (`deliverRunner` sent-records fix deployed via rerun `run-watch-install`, first cron invocation after 28 min). Aged `_runner/health-heartbeat.json` (finished_at 3 h old, inbox `ops@mdconsultingny.com`) → next cron wrote `_alerts/sent/runner-health-ops@mdconsultingny.com-2026-10-02T16:18:49.346Z.json` `{ok:true, message_id, sent_at 19:40Z}` and `_runner/watch-state.json`; listing polled per-minute across a second cron window showed the same single object, no resend. Cleanup: watch worker DELETE 200 → settings 404; `_runner/{health-heartbeat,watch-state,backup-heartbeat}.json` deleted → "key does not exist" read-back. Saved: `implementation/evidence/v3/runner-watch-final-proof.md` and `runner-dedupe-listing.log`. |
+| B F2 live verification | Fixture surface recreated on TAMDOMA (new D1 `cc7bc292…`, KV `e1f46928…`, bucket `emdash-health-v0-emdash-media`, `wrangler deploy` of `emdash-health-v0`), emdash schema migrated, admin token minted, site serving 200. `run-health.ts` run `20261002T210055Z` exited 1: `usage` **pass** with observed `d1 0.00 GiB of 10 GiB; r2 {"object_count":"0","bucket_size":"0 B",…}; images requests last hour 0` — real R2 measurements now persisted; `backup-freshness` fail (backup run record `failed` — `DEPLOYED_COMMIT_UNVERIFIED`: the wrangler deploy lands outside the soft-deleted Build's window, unfixable in this fixture); `sitemap` unknown (`SITEMAP_HOST_MISMATCH`, stale pre-go-live bundle, same as v1); all other checks pass. Persisted record + heartbeat saved: `implementation/evidence/v3/v3-health-record.json`, `v3-health-heartbeat.json`, plus `v3-site-up.txt`, `v3-run-health.log`, `v3-commands.txt`. Cleanup read-backs 404: `v3-deletion-readbacks.txt`. |
+
+No operator actions open. Nothing remains handed to A.

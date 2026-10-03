@@ -22,3 +22,7 @@ Q1. On an EmDash hub, how does join prep get rendered output for the live commit
 - (A) Recommendation: 1b, pending probes of a preview version on a hub with the leaf's identity. If preview URLs cannot be served safely, 1d is the honest minimum, not 1a.
 
 ## Taken
+Operator 2026-10-02: "1a" (presented as "1a after offer-join").
+
+- 1a: on `worker.runtime: emdash`, join prep halts with a named error listing each required running route (declared joining routes excluded) that was not compared with a successful response on both sides. No count threshold. No success evidence is written on refusal. Lands after the emdash-offer-join live rerun, so that rerun is not re-blocked. Foreclosed: 1b production-bound preview, 1c local runtime (a later issue when EmDash joins must pass prep again), 1d label-only.
+- Probe: the refusal runs on local builds only and names no new external operation. Join prep's existing GitHub head read is already proven (offer-join-deploy).

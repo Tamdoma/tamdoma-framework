@@ -1,0 +1,7 @@
+slug: emdash-prep-refusal
+phase: plan.synthesis
+created: '2026-10-02'
+repo: framework
+debate: 'no'
+blocked-by: [emdash-offer-join]
+sources: [Tamdoma/tamdoma-framework#121]

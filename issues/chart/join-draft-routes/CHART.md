@@ -18,3 +18,7 @@ None.
 
 ## Territory map
 See ../launch-removed-paths/slots/map-merged.md (F2) and map-rebuttal-B.md (B4).
+
+Held 2026-10-02: live probe deferred by the operator to the next emdash-offer-join run (forks/draft-readiness.md).
+
+Handed off 2026-10-02

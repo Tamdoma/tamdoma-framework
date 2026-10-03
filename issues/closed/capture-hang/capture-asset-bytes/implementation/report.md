@@ -6,7 +6,7 @@ Leaf branch: `capture-asset-bytes` worktree `/home/ivan/Work/infra/tamdoma/frame
 
 ## Verdict
 
-Implementation landed and every proof is green on head `fcdfea3f2` (full file 247/247), but the pass ends `failed` for a locked-design conflict, not for code quality: the leaf's live probe falsified design premise "the browser loads the redirect target as its own request" (asset-bytes 1b / design.md "Redirects"). See Operator blocker below.
+Implementation landed and every proof is green on head `fcdfea3f2` (full file 247/247). The earlier pass ended `failed` on the redirect-hop conflict; the operator amended the design on 2026-10-02 accepting it as a known limit (redirect-delivered bytes record no digest; criterion 6 proven with a direct target load; 1c not taken). The landed code already matches the amended design verbatim — no further code change was needed in this pass.
 
 ## Changed files and reasons
 
@@ -50,24 +50,31 @@ Wall times are the bracketed durations.
 3. C7 runs the hung image + self-navigation only on the 1440px visit (`innerWidth >= 1000`): on the 390px visit `nav.text()` loses the race against the in-page navigation commit.
 4. U2: handler fallback-fulfills a bare 500 after a fetch failure so no intercepted request is left unhandled; `captureRoute` gained an internal `RouteInterception` parameter so `captureSite` can drain handlers (internal signature, public shapes unchanged).
 
-## Operator blocker (locked-decision conflict)
+## Resolved blocker (operator amendment 2026-10-02)
 
-- What the probe falsified: design.md "Redirects" asserts "the browser loads the target as its own request," so the target gets routed and digested. Live probe + installed playwright-core 1.63.0 source (`coreBundle.js:36251`: every `requestPaused` event with `redirectedFrom` is auto-continued) show redirect hops never reach user route handlers. Bytes that arrive through a redirect chain are undigestable under 1b.
-- Consequence: a site that serves an asset through a redirect whose target bytes differ between live and candidate passes the gate — same defect class this leaf exists to close. Brief criterion 6's observable outcome ("the redirect records no digest and its target asset records the target's digest") can only be satisfied by a direct load of the target, not through the redirect; the through-redirect form is unprovable under 1b.
+- What the probe found: design.md "Redirects" asserted "the browser loads the target as its own request," so the target would be routed and digested. Live probe + installed playwright-core 1.63.0 source (`coreBundle.js:36251`: every `requestPaused` event with `redirectedFrom` is auto-continued) show redirect hops never reach user route handlers. Bytes that arrive through a redirect chain are undigestable under 1b.
+- Operator resolution: accepted as a known limit — redirect-delivered bytes record no digest, redirected assets are checked live by the operator, criterion 6 is proven with a direct load of the target, 1c not taken. Design.md now carries the amendment; criterion 6 in brief.md was rewritten accordingly.
 - Attempted operation: prove criterion 6 via `context.route` + `route.fetch({maxRedirects:0})` + `route.fulfill(302)`; hop request never pauses for the user handler.
-- Identity reference: leaf capture-asset-bytes, slot A.
-- Error/finding: redirect hops auto-continued (`coreBundle.js:36251-36256`); worker probe confirmed no route invocation on the hop.
-- Why no fix inside the leaf: every remedy conflicts with locked design — refetching the `Location` URL is foreclosed verbatim ("refetching URLs after load"); `route.fetch` without `maxRedirects:0` fulfills the final response and records a digest under the request URL, contradicting "The redirect records no digest"; digesting `response().body()` on `requestfinished` reintroduces the retained-body defect for `fetch().blob()` consumers.
-- Next action: operator decision — amend the design's Redirects clause (e.g. accept the gap as a documented limit, refetch the Location, or take the already-named alternative 1c CDP Fetch response-stage interception). Design note: "if a 1b property fails a leaf probe, stop and report; 1c stays the operator's alternative" — this is that stop.
-- Owner: operator.
+- The landed implementation is exactly what the amendment describes: the 302 is replayed (browser follows internally), the redirect URL records no digest, and bytes arriving only through the chain record no digest.
 
 ## Known limitations
 
-- Redirect-chain bytes are invisible to the gate (the blocker above); recorded here as the preserved open limitation per plan.
+- Redirect-chain bytes are not digested — accepted by the operator amendment (redirected assets are checked live by the operator).
 - Routing disables the HTTP cache on both live and candidate captures; a never-answering server leaves its `route.fetch` pending until `context.close()` — no timer ends it sooner (design, kept).
 - C2/C5 settle proof is the spec'd unhandledRejection negative; `context.close()` is what terminates the held `route.fetch`, so the flush proves no post-close fulfill escapes.
 
 ## Unverified criteria
 
-- Criterion 6 in its through-redirect form (see blocker). The landed test proves the letter — redirect URL records nothing, target asset digest recorded — via a direct target load.
-- Criterion 8: green on final head (247/247, run 4 above). Two earlier flake failures were diagnosed and repaired (`fcdfea3f2`); one run was invalidated by an externally removed browser binary, not by the diff.
+None. Criterion 6 is proven in its amended form: the redirect URL records no digest, the target asset digest is recorded from its direct load, the 300 body records its digest, and redirect-delivered bytes record no digest by design. Criterion 8: green on final head (247/247, run 4 above). The two earlier single-case flakes were diagnosed and repaired (`fcdfea3f2`); one run was invalidated by an externally removed browser binary, not by the diff.
+
+## check.fix — merge check repair (slot A, after B's check.repair)
+
+B's check.repair landed `0d3c7bed6`/`7f805ff31` (disposal-family filter, A-F1), closed A-F2 with a runtime proof that `Promise.race` observes its loser, and landed `03b1ff9d2`/`8a47d96f8` (first-viewport navigation HTML retained, B-F1). B then rebased onto `origin/main` `7be93fcc01` → reviewed head `744cf9ad872c`.
+
+Merge check `bun run framework:verify` failed in `skills:typecheck`: `dev-render-satellite/scripts/render-page.ts` could not resolve `markdown-it` — the worktree had no `node_modules` installed after the rebase; the file and dependency are outside this leaf's diff.
+
+Repair (no code change needed): `bun install --frozen-lockfile` in the worktree (599 packages), then rerun `bun run framework:verify`.
+
+- Before: `framework:verify` exit 2, `skills:typecheck` TS2307/TS7006 on `render-page.ts` (log: `implementation/merge-framework-verify-failure.log`, `$TMPDIR/merge-framework-verify.log`).
+- After: `framework:verify` green end-to-end on `744cf9ad8` — `skills:typecheck` Done in 1.71s, every subsequent stage including the final shutdown-proof stage passed, zero `(fail)`/`error TS` lines. Log: `/tmp/akrogon-1000/capture-asset-bytes-dbe6ca349e9a/framework-verify-rerun.log`.
+- Rebased head: `744cf9ad872cd3076ffe4a6760c78ddaa605b8fe` (unchanged by this repair — install produced no tracked diffs).

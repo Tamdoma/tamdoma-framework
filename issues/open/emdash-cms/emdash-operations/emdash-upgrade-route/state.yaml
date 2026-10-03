@@ -1,5 +1,5 @@
 slug: emdash-upgrade-route
-phase: implement
+phase: merged
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -12,7 +12,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-02T16:47:12.786Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -29,8 +29,8 @@ pane:
   A: wA:pG0
   B: wA:pH1
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-upgrade-route--/2026-10-02T16-44-02-059Z_01a0fd80-588b-7686-8f79-d66a5a28de07.jsonl
+  {}
 prompted_at: 
-  A: 2026-10-02T16:47:12.787Z
+  {}
 delivery_error: 
   {}

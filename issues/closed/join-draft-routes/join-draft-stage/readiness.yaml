@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: anonymous GET of each join route from fetchJoinRouteStatuses (default redirect following)
+    command: run-bring-up.ts join handoff offer_slug=autumn-promo (emdash-offer-join U7 run 2)
+    identity: anonymous
+    target: offer-test.tamdoma.ai, deployment 7790dcdd-f7ed-41b1-be78-58663647f4f8
+    version: candidate 9fecc4981dec073e0d486fc557984ec8ea39b035
+    date: '2026-10-02'
+    result: joining draft routes 404, running offer routes and setup 200
+    cleanup: hub deleted with listing proof (emdash-offer-join implementation/report.md:163-165)
+    limits: does not show whether a redirect preceded the 404, and does not separate a draft from a missing route or entry binding
+    record: issues/chart/join-draft-routes/forks/draft-readiness.md
