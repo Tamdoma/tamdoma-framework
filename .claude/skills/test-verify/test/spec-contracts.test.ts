@@ -11,6 +11,7 @@ import {
   checkMetaContentCoverageSpec,
   checkReportCoverageCorpus,
   checkReportCoverageSpec,
+  evaluateReportGate,
   runAll,
 } from '../scripts/verify-spec-contracts';
 
@@ -49,6 +50,22 @@ describe('report-coverage spec contract', () => {
     // declared data, so flipping it recomputes corpus verdicts.
     const weakened = readSpec('report-coverage').replace(/^gate:\s*both/m, 'gate: either');
     expect(checkReportCoverageCorpus(weakened)).not.toEqual([]);
+  });
+
+  test('vacuous-pass allows rendered WHO and breaks the required corpus outcome', () => {
+    expect(evaluateReportGate({
+      name: 'rendered WHO without audience layer',
+      prescriptive_who_sections: ['11', '15'],
+      audience_social_sections: [],
+      expect: 'FAIL',
+    }, 'vacuous-pass')).toBe('PASS');
+    const weakened: string = readSpec('report-coverage').replace(/^gate:\s*both/m, 'gate: vacuous-pass');
+    expect(checkReportCoverageCorpus(weakened)).not.toEqual([]);
+  });
+
+  test('an unsupported declared gate is rejected', () => {
+    const invalid: string = readSpec('report-coverage').replace(/^gate:\s*both/m, 'gate: invalid');
+    expect(checkReportCoverageCorpus(invalid)).not.toEqual([]);
   });
 
   test('gate deletion breaks the corpus', () => {
