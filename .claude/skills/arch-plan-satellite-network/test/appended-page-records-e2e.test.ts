@@ -566,6 +566,9 @@ describe('appended-page-records end-to-end (plan D12)', () => {
       );
       expect(peerPage, 'the peer should hold a clean title claimed nowhere else').toBeDefined();
       const hub = sitemapAt(s.artifactRoot, ARTICLE_SITE).pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined);
+      // Every site stays open like the positive run: a one-site cycle leaves
+      // the anchor mix to a single footer seat and halts ANCHOR_MIX_UNPLACEABLE
+      // before the colliding idea is judged.
       await pushCycle(s.ledgerPath, 'cycle-1', NOW_CYCLE, [
         {
           site_id: ARTICLE_SITE,
@@ -583,7 +586,11 @@ describe('appended-page-records end-to-end (plan D12)', () => {
             outcome: { status: 'pending' },
             planned_slug: null
           }]
-        }
+        },
+        { site_id: 'site-2', ideas: [] },
+        { site_id: 'site-3', ideas: [] },
+        { site_id: PEER_SITE, ideas: [] },
+        { site_id: PARTNER_SITE, ideas: [] }
       ]);
       await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW_CYCLE });
       const ledger = readJson<LedgerDoc>(s.ledgerPath);

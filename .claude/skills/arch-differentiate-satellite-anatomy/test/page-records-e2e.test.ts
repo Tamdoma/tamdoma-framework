@@ -374,7 +374,7 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
           group, page_kind: 'article' as const, route_key: 'default', ...SRC
         })))
       ];
-    }, { code: 'POOL_COUNT_INSUFFICIENT', matches: [/page-records\.json/, /have 12/, /need 41/] });
+    }, { code: 'POOL_COUNT_INSUFFICIENT', matches: [/page-records\.json/, /have 12/, /need 36/] });
   });
 
   test('topic_hub group below minimum names group plus have plus need', () => {

@@ -7,6 +7,7 @@
 //   bun test .claude/skills/arch-define-entity/test/editorial-identity-e2e.test.ts
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, readdirSync } from 'node:fs';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
@@ -60,6 +61,7 @@ function ensureRunRoot(): string {
     for (const name of ['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT']) savedEnv[name] = process.env[name];
     process.env.CLAUDE_PROJECT_DIR = runRoot;
     process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
+    resetRepoRootCache();
   }
   return runRoot;
 }
@@ -69,6 +71,7 @@ afterAll(() => {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
   }
+  resetRepoRootCache();
 });
 
 interface SitemapPage {

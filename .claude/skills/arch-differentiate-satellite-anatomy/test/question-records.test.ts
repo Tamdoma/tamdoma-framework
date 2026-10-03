@@ -195,8 +195,11 @@ describe('question records', () => {
   });
 
   test('a drawn question in an undrawn group swaps for an undrawn covered record', () => {
+    // Slice 36 keeps exactly enough covered records to meet the drawn
+    // question_detail count (36): wider tails leave too few covered and the
+    // draw halts PAGE_RECORD_GROUP_CAPACITY instead of exercising the swap.
     const sitemap = generateSitemap(mutatedQuestionsInput('uncovered-draw', (questions) => {
-      for (const question of questions.slice(30)) question.group = 'Uncovered Group';
+      for (const question of questions.slice(36)) question.group = 'Uncovered Group';
     }));
     const records = readJson<{ questions: QuestionRecord[] }>(path.join(qaDir, 'qa-questions.json')).questions;
     const bySlug = new Map(records.map((record) => [record.slug, record]));

@@ -1,126 +1,109 @@
 {
-  "schema_version": "0.1.0",
-  "site_id": "site-5",
-  "mode": "production",
-  "generated_at": "2026-09-20T12:00:00.000Z",
-  "client_url": "https://cottonwood-plumbing.example/",
-  "total_pages": 11,
   "anchor_summary": {
-    "branded": 10,
-    "partial_match": 0,
-    "naked": 0,
-    "exact_match": 0
+    "branded": 0,
+    "exact_match": 0,
+    "naked": 1,
+    "partial_match": 0
   },
+  "client_url": "https://cottonwood-plumbing.example/",
+  "generated_at": "2026-09-28T12:00:00.000Z",
+  "mode": "production",
   "pages": [
     {
-      "slug": "the-publisher-desk",
+      "client_link": {
+        "anchor_text": "cottonwood-plumbing.example",
+        "anchor_type": "naked",
+        "body_link_planning": {
+          "context_hint": "Place in the homepage body only.",
+          "suggested_anchor": "cottonwood-plumbing.example",
+          "suggested_anchor_type": "naked",
+          "target_slug": "home"
+        },
+        "position": "body",
+        "url": "https://cottonwood-plumbing.example/"
+      },
+      "cross_links": [],
+      "page_kind": "home",
+      "slug": "home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_hub",
+      "slug": "hub-emergency-leaks"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_hub",
+      "slug": "hub-pipe-materials"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_hub",
+      "slug": "hub-winterizing-plumbing"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_hub",
+      "slug": "hub-water-heater-repair"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "insulate-the-lines-of-an-older-ranch-home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "trace-the-source-behind-a-first-floor-bath"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "bypass-a-failed-valve-on-a-guest-bath"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "test-the-relief-valve-on-the-utility-room"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "shut-off-water-near-the-house-line"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "wrap-the-crawlspace-runs-of-an-older-ranch-home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "support-long-runs-of-the-utility-room"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "dry-the-cabinet-under-the-service-panel"
+    },
+    {
+      "cross_links": [],
       "page_kind": "about",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
+      "slug": "the-publisher-desk"
     },
     {
-      "slug": "hub-water-heater-repair",
-      "page_kind": "topic_hub",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
+      "cross_links": [],
+      "page_kind": "contact",
+      "slug": "talk-to-our-desk"
     },
     {
-      "slug": "flush-sediment-from-the-house-line",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "relight-the-pilot-on-a-first-floor-bath",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "replace-the-anode-in-the-service-panel",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "insulate-the-lines-of-an-older-ranch-home",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "hub-drain-and-sewer",
-      "page_kind": "topic_hub",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "clear-a-slow-the-house-line",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "snake-the-trap-under-a-first-floor-bath",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "degrease-the-walls-of-the-service-panel",
-      "page_kind": "article",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
+      "cross_links": [],
+      "page_kind": "thank_you",
+      "slug": "thank-you"
     }
-  ]
+  ],
+  "schema_version": "0.2.0",
+  "site_id": "site-5",
+  "site_placement": "home",
+  "total_pages": 16
 }

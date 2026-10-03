@@ -13,8 +13,6 @@
 7. Pima County Plumbing follows.
 8. Sabino Canyon Plumbing follows.
 
-Source: https://provider1.example/rankings, 2026-01-05
-
 ## next steps
 
 [[DILUTOR_PLACEHOLDER_1]]
