@@ -50,7 +50,8 @@ type GateRule = 'both' | 'either' | 'vacuous-pass';
 
 const parseGate = (spec: string): GateRule | undefined => {
   const match = spec.match(/^gate:\s*([a-z-]+)\s*$/m);
-  return match ? (match[1] as GateRule) : undefined;
+  const value: string | undefined = match === null ? undefined : match[1];
+  return value === 'both' || value === 'either' || value === 'vacuous-pass' ? value : undefined;
 };
 
 export const REPORT_RULE = {
@@ -61,7 +62,7 @@ export const REPORT_RULE = {
 
 export function evaluateReportGate(corpusCase: CorpusCase, gate: GateRule = 'both'): 'PASS' | 'FAIL' {
   const whoRendered = corpusCase.prescriptive_who_sections.length > 0;
-  if (!whoRendered) return 'PASS';
+  if (!whoRendered || gate === 'vacuous-pass') return 'PASS';
   if (gate === 'either') {
     return REPORT_RULE.audienceSections.some((section) =>
       corpusCase.audience_social_sections.includes(section),
@@ -77,6 +78,8 @@ export function evaluateReportGate(corpusCase: CorpusCase, gate: GateRule = 'bot
 
 export function checkReportCoverageCorpus(spec: string): string[] {
   const failures: string[] = [];
+  const declaredGate: GateRule | undefined = parseGate(spec);
+  if (declaredGate === undefined) return ['spec declares a missing or unsupported gate'];
   const corpusPath = `${testVerifyRoot}/kit/fixtures/report-coverage`;
   const sections = new Set(['3', '4', '11', '15']);
   let passCases = 0;
@@ -96,11 +99,6 @@ export function checkReportCoverageCorpus(spec: string): string[] {
     if (!corpusCase.audience_social_sections.every((s) => sections.has(s))) failures.push(`${entry.name}: audience section outside {3,4,11,15}`);
     if (corpusCase.expect_code !== undefined && !KNOWN_CODES.has(corpusCase.expect_code)) failures.push(`${entry.name}: expect_code ${corpusCase.expect_code} is not a declared code`);
     if (corpusCase.expect_code === 'SOCIAL_LAYER_MISSING' && !spec.includes('SOCIAL_LAYER_MISSING')) failures.push(`${entry.name}: cites SOCIAL_LAYER_MISSING the spec no longer declares`);
-    const declaredGate = parseGate(spec);
-    if (declaredGate === undefined) {
-      failures.push('spec frontmatter declares no gate: field');
-      continue;
-    }
     const computed = evaluateReportGate(corpusCase, declaredGate);
     if (computed !== corpusCase.expect) {
       failures.push(`${entry.name}: declared gate "${declaredGate}" computes ${computed}, corpus expects ${corpusCase.expect}`);
