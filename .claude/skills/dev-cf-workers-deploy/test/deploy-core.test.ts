@@ -6383,6 +6383,35 @@ test("join prep refuses an emdash hub on a protected route the dist server answe
   expect(capture.routes["/release/v1.0"].documentStatus).toBe(404);
 }, 300000);
 
+test("join prep refuses an emdash hub when a protected live-built route is dropped", async () => {
+  const fixture = await createFixture("join-prep-emdash-dropped-live-route");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await rm(path.join(fixture.projectRoot, "src-site", "about"), { recursive: true, force: true });
+  await gitInProject(fixture.projectRoot, ["add", "-A"]);
+  await gitInProject(fixture.projectRoot, ["commit", "-qm", "candidate drops about"]);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub", "/about"], runtime: "emdash" });
+  installJoinFetch();
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "UNCHANGED_OUTPUT_NOT_COMPARED",
+    context: { uncompared_routes: "/about,/emdash-hub,/offer-a" },
+  });
+
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
+  expect(gate.pass).toBe(false);
+  expect(gate.uncompared).toEqual(["/about", "/emdash-hub", "/offer-a"]);
+  expect(gate.diffs.some((diff) => diff.route === "/about" && diff.kind === "missing")).toBe(true);
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string; context: { uncompared_routes: string } };
+  expect(deployError).toMatchObject({
+    error_code: "UNCHANGED_OUTPUT_NOT_COMPARED",
+    context: { uncompared_routes: "/about,/emdash-hub,/offer-a" },
+  });
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+  expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
+  const logPath = path.join(fixture.logsDir, "prep.log");
+  expect(existsSync(logPath) && (await readFile(logPath, "utf8")).includes("DONE")).toBe(false);
+}, 300000);
+
 test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async () => {
   const fixture = await createFixture("join-prep-intake-missing");
   const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
