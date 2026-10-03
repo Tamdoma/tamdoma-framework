@@ -108,3 +108,17 @@ test('verify-single-cohort names both changed byte pairs and exits non-zero', ()
   expect(result.output).toContain('canonical-pull/manifest.json');
   expect(result.output).toContain('competitor-benchmark.csv');
 });
+
+test('verify-single-cohort reports a byte pair and analysis failure together', () => {
+  const root: string = mirrorSkill(['canonical-pull', 'single-cohort-benchmark', 'diff-vs-prior-run/01-baseline-no-prior-pack']);
+  for (const script of ['verify-single-cohort-benchmark-fixture.py', 'verify-canonical-pull-fixture.py']) {
+    cpSync(join(scriptsDir, script), join(root, 'scripts', script));
+  }
+  const golden: string = join(root, 'kit', 'fixtures', 'single-cohort-benchmark', 'legacy-golden');
+  writeFileSync(join(golden, 'manifest.json'), '{}\n', 'utf8');
+  writeFileSync(join(golden, 'analysis', 'competitor-benchmark.json'), '{}\n', 'utf8');
+  const result: RunResult = runPython(join(root, 'scripts', 'verify-single-cohort-benchmark-fixture.py'));
+  expect(result.status).toBe(1);
+  expect(result.output).toContain('canonical-pull/manifest.json');
+  expect(result.output).toContain('analysis/competitor-benchmark.json');
+});
