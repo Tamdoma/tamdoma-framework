@@ -158,6 +158,25 @@ async function pollOrigin(origin: string): Promise<void> {
   }
 }
 
+test("concurrent browser runs have separate temporary runtime state", async () => {
+  const firstScratch: string = await mkdtemp(path.join(os.tmpdir(), "route-first-"));
+  const secondScratch: string = await mkdtemp(path.join(os.tmpdir(), "route-second-"));
+  scratchParents.push(firstScratch, secondScratch);
+  const [first, second]: Record<string, string>[] = await Promise.all([
+    browserEnv(firstScratch),
+    browserEnv(secondScratch),
+  ]);
+  expect(first["BROWSER_CORE_RUNTIME_DIR"]).not.toBe(second["BROWSER_CORE_RUNTIME_DIR"]);
+  for (const env of [first, second]) {
+    const runtime: string = env["BROWSER_CORE_RUNTIME_DIR"];
+    expect(path.dirname(runtime)).toBe(os.tmpdir());
+    expect(existsSync(runtime)).toBe(true);
+    expect(path.join(runtime, "browser-core-" + "0".repeat(32) + ".sock").length).toBeLessThanOrEqual(107);
+  }
+  expect(first["CDP_PROFILE_DIR"]).toBe(path.join(firstScratch, "chrome-profile"));
+  expect(second["CDP_PROFILE_DIR"]).toBe(path.join(secondScratch, "chrome-profile"));
+});
+
 test("documented convert and import routes forward gate inputs and land evidence in the resolved dir", async () => {
   const wallStart = Date.now();
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
