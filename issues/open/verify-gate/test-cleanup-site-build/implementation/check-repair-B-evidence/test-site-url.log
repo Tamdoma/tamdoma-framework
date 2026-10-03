@@ -1,0 +1,2 @@
+$ node .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js --self-test-site-url
+[PASS] site URL architecture fixtures verified

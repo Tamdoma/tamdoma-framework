@@ -139,3 +139,9 @@
 - R2 existence probes: distinguish missing keys from authorization and transport failures instead of returning absence for every halt. 2026-10-02. [Case and evidence](history/2026-10-02-r2-existence-probe-error-collapse.md).
 
 - Record live command and read-back times in UTC, and label any local-time offset (2026-10-02). [History](history/2026-10-02-live-evidence-utc-timestamps.md).
+
+- 2026-10-03: A common prose prefix regex can retain wording coupling without proving distinct audit meanings. [History](history/2026-10-03-prefix-regex-does-not-prove-meaning.md).
+
+- 2026-10-03: Bun hidden-directory test files need an explicit `./` path to avoid filter lookup. History: `history/2026-10-03-bun-hidden-test-path.md`.
+
+- 2026-10-03: Repeat determinism does not establish historical byte compatibility. Cite the historical snapshot’s consumer or compatibility contract. [History](history/2026-10-03-satellite-snapshot-contract.md).

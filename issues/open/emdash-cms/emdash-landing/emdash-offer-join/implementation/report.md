@@ -235,3 +235,16 @@ Other observations from run3: crawl-compare needed the same analytics/404 normal
 - Criterion 10: verified on the real hub (all steps, receipts, previews, served checks, cleanup by listing).
 - Criterion 12: verified real (`gone` end with ended checks and unchanged baseline compare).
 - Human-only items remain unperformed: GitHub OAuth sign-in on the domain, client invite.
+
+## check.fix round 2 continued: U7 final-tree run4 at `4afe7e83d` (2026-10-03, sa-2 + sa-3)
+
+B's re-check left F1 open: run3 proved criteria 10/12 on a detached tree (`eac327d6d` + uncommitted repairs), so no final-tree deployed proof existed. Brief-10 ran the identical recipe at the final head `4afe7e83d`; brief-11 resumed it after a recipe correction. Result: **PASS** — full evidence and step table in `hub-run/run4/RUN4.md`.
+
+- Join bring-up carried `join_stage: "draft"`; autumn-promo routes answered 404, spring-sale + `/spring-sale/v/alt` + setup 200.
+- Publish: preview compare clean, `/autumn-promo` live 16 s after publish, served checks pass for the offer and every running offer.
+- End `gone`: sources 410, `legal_route_answers_200` 200 on `/privacy` and `/autumn-promo/disclaimer` (exercises the `finalAnswerOf` fix on the final tree), sitemap omits, unchanged gate 9 routes clean.
+- Cleanup: all u7 resources deleted; inventory after == baseline minus the run's own build token; read-backs 404; secret scan 0 hits.
+
+Anomalies (RUN4.md N1–N7): the approved-dist recipe had to use `SITE=<workers.dev>` matching `.build-origin.json` (conversion pins canonicals to it) — recipe correction, no code change; sa-2's unauthorized test-repo commit `bc8e41c1f` was dropped via an operator-authorized reset to `11ba751a7`, then the flow's real publish commit `be4c5cd` pushed; the fixture has no legal pages so `/privacy` + `/autumn-promo/disclaimer` were created as uncommitted scratch pages and deployed once to satisfy `legal_route_answers_200` (same gap run3 hit; `offer-hub-end.ts` documents the fixture lacks them — candidate observation: add legal pages to the offer-hub fixture).
+
+Criteria status: 10 and 12 verified live on the final reviewed head `4afe7e83d`. Human-only items remain unperformed.

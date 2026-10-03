@@ -1,5 +1,5 @@
 slug: test-cleanup-satellite
-phase: implement
+phase: merge
 created: 2026-10-03
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#115"
 busy_since: 
-  A: 2026-10-03T10:15:55.045Z
+  B: 2026-10-03T11:57:55.499Z
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pHG
   B: wA:pHH
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-test-cleanup-satellite--/2026-10-03T10-02-50-654Z_01a10137-679e-73b9-8d0f-c5a2e245e05f.jsonl
+  B: 01a1019b-8499-7593-ac1c-44dd7e839cb0
 prompted_at: 
-  A: 2026-10-03T10:15:55.045Z
+  B: 2026-10-03T11:57:55.499Z
 delivery_error: 
   {}

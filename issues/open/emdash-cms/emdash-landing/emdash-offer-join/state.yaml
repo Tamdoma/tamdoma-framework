@@ -1,5 +1,5 @@
 slug: emdash-offer-join
-phase: check.fix
+phase: merge
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-03T11:18:57.804Z
+  B: 2026-10-03T11:54:30.562Z
 busy_notified: 
   {}
 attempts: 
@@ -26,8 +26,8 @@ pane:
   A: wA:pH6
   B: wA:pH7
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-offer-join--/2026-10-03T06-27-19-630Z_01a10072-17ce-7656-aec3-ca8b65a3e417.jsonl
+  B: 01a10110-3987-7852-8173-5a9b19f0dba9
 prompted_at: 
-  A: 2026-10-03T11:13:25.828Z
+  B: 2026-10-03T11:54:30.563Z
 delivery_error: 
   {}

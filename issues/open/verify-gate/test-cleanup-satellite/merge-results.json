@@ -1,0 +1,37 @@
+[
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exit_code": 0,
+    "seconds": 1.03,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-checks-ywwfbdc2/parity.log"
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 0.18,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-checks-ywwfbdc2/contracts.log"
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.18,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-checks-ywwfbdc2/test.log"
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.14,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-checks-ywwfbdc2/test_changed.log"
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exit_code": 1,
+    "seconds": 93.92,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-checks-ywwfbdc2/selftest.log"
+  }
+]

@@ -46,10 +46,13 @@ Restated: stay inside owned paths, no package.json edits (record needed changes)
 
 1. Read the eight test files and the scripts/libs they cover.
 2. Verdict each test with concrete evidence (content-fix receipt protects a paid update path; route-cli guards operator-visible routing; `overlap-deploy-core` may guard a boundary with dev-cf-workers-deploy — check for a real consumer).
-3. Apply verdicts; replacements land green before removals.
-4. Seeded breaks for every non-keep row; paste red, revert, paste green.
-5. Split mixed files; record moves and any package.json script list that needs updating.
-6. `bun test` per file, then `bun run test:emdash-content-fixes`; commit only your chunk; return report.
+3. Two live failures observed on the lane at HEAD `455f7f042` (full log `.temp/lane-dev-build-emdash-test2.log` in the main worktree):
+   - `overlap-deploy-core.test.ts` fails on BASE too: pinned hash `dc80b3b…` never matched the current `deploy-core.ts` (stripped hash `a2c58240…` on both base and HEAD). Judge it against D3/D4 — a hash-pin with no named consumer that is permanently red is the #115 change-detector pattern; the expected `delete` verdict removes file and (record for assembly) any script-list reference.
+   - `route-fidelity.test.ts` fails transiently on `daemon_start_failed`: its `runWithBrowserRetry` retries only `browser_launch_failed`, and its `BROWSER_CORE_RUNTIME_DIR` name `bc-runtime` under the long akrogon TMPDIR pushes daemon sockets past the 107-char limit (same defect conversion-a already repaired in `simple-banner.test.ts` — copy its shape: short runtime dir name like `bc`, retry both `browser_launch_failed` and `daemon_start_failed`). This is the "repair brittle wiring at the cheapest level" clause of keep.
+4. Apply verdicts; replacements land green before removals.
+5. Seeded breaks for every non-keep row; paste red, revert, paste green.
+6. Split mixed files; record moves and any package.json script list that needs updating.
+7. `bun test` per file, then `bun run test:emdash-content-fixes`; commit only your chunk; return report.
 
 Advisory size: ~8 test files + scripts, under 50 turns.
 

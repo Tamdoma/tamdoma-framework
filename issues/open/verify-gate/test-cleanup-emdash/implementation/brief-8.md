@@ -50,9 +50,10 @@ Restated: stay inside owned paths, no shared-resource edits, replace-before-remo
 1. Read `verification-gates.json`, `run-gates.ts`, the four gates test files, `spine.ts` header + `SPINE_STAGES`, `spine.test.ts`, `e2e.spec.ts` header, `verify-first-boot.ts` `verifyFirstBoot`.
 2. Verdict each test/scenario with concrete evidence.
 3. Write the D6 two-failure case in `run-gates.test.ts`; run it.
-4. Apply remaining verdicts; replacements before removals.
-5. Seeded breaks for every non-keep row; paste red, revert, paste green.
-6. `bun test` per changed file + `bun test` on `test/gates/`; commit only your chunk; return report.
+4. Known live flake at HEAD `455f7f042`: `spine runs four stages…` failed once with exit 1 in 33 s under parallel load (log `.temp/lane-dev-build-emdash-test2.log` in the main worktree; the failure text is not logged by the test — an observability gap you may fix cheaply by printing `result.out` on failure). If the spine browser path hits `daemon_start_failed`, apply the same repair conversion-a landed in `simple-banner.test.ts`: a short `BROWSER_CORE_RUNTIME_DIR` name (daemon socket paths overflow 107 chars under the akrogon TMPDIR) plus retry on `browser_launch_failed`/`daemon_start_failed`.
+5. Apply remaining verdicts; replacements before removals.
+6. Seeded breaks for every non-keep row; paste red, revert, paste green.
+7. `bun test` per changed file + `bun test` on `test/gates/`; commit only your chunk; return report.
 
 Advisory size: ~6 test files + runner audit, under 50 turns.
 

@@ -90,3 +90,34 @@ Head remains `4afe7e83dbe54e651a18328bba4deb849bdeb81f`. Read the latest re-chec
 No doable code/documentation Fix remains for B. No implementation edits or commits were made. Current-head passing suites and configured checks remain the evidence recorded in the re-check above; without a code change or new concern, they were not repeated. No live resource was created and no `.env*` file was opened or edited. U7's final-tree verification remains unfulfilled and is explicitly handed to A rather than claimed complete.
 
 Phase result: `akrogon phase emdash-offer-join check.fix --slot B` returned `moved check.fix`.
+
+## Re-check of final-tree run4 (2026-10-03)
+
+Verdict: **nits**. F1 is resolved; F2–F4 remain resolved. No blocking Fix or operator action remains.
+
+- Base remains `23fe386316be7f45e4d79e3eb171c936653a109c`.
+- Previous reviewed head: `4afe7e83dbe54e651a18328bba4deb849bdeb81f`.
+- Current reviewed head: `018ab8bd58a45a1b460178bcd17f4a847e487a4e`.
+- The repair diff is empty. The new commit contains metadata only: both heads have tree `6b2a15c7c1cbed3c3e2175264c79214cb38f53b3`. The framework worktree and retained detached U7 worktree are clean; the latter is still at `4afe7e83d`. There is no framework code change to flag or re-test.
+
+### F1 resolved: final-tree deployed proof
+
+Read `implementation/report.md`'s run4 entry and `implementation/hub-run/run4/RUN4.md`, then inspected the retained project and result artifacts. This establishes U7's final-tree proof and criteria 10/12, with the fixture notes below. The operator's recipe-correction and browser-skip decisions apply to this review.
+
+- F5 PASS: the canonical hand patch `bc8e41c1f` is absent from the retained project's HEAD ancestry (`git merge-base --is-ancestor` exits 1). Project HEAD is `be4c5cd`, following `11ba751` plus offer source data, as documented in RUN4 N2/N3. `git diff -- src` is empty. Both generated autumn-promo routes retain the workers.dev `siteUrl`, not the manually pinned hub hostname. The remote reset/read-back and subsequent normal push are retained in `repo-reset.log`, `proj-sync-11ba751.log`, and `join-push-5.log`.
+- F6 PASS: independently read the retained `dist-static/.build-origin.json` and `dist-emdash/.build-origin.json`; both name the same workers.dev origin. The approved main/early/late HTML canonical links use that origin too. `scripts/mkapproved.sh` obtains SITE from the build-origin file. The original PREVIEW_MISMATCH is the corrected run recipe, not a leaf defect.
+- F7 PASS: the add-offer receipt has all twelve steps done; preview compare is ok for all three offer routes, with captures and `preview-compare/trace.zip` retained. Served checks are ok, all three offer routes and both running spring-sale routes are 200, and diffs are empty. Bring-up records `join_stage: draft`, new routes at 404 and running/setup routes at 200. The end receipt is complete; ended checks show three sources 410, both legal routes 200, sitemap omission, and nine unchanged routes with no diffs. `add-offer-publish-2.log` and `end-offer-2.log` each record exit 0. Cleanup inventory shows no named hub remaining and authenticated resource read-backs are 404; the custom domain is absent from the authenticated domain inventory. The build-token inventory exception is recorded as N2 below, not described as exact inventory equality.
+- F8 PASS: run4's `head.txt` and the retained clean detached worktree establish execution at `4afe7e83d`. Current `018ab8bd5` contains exactly that tree. RUN4's recipe corrections did not modify framework code.
+
+The browser failure does not need an environment skip now: the final `convert-5-run-gates.log` records script-execution passing and 16 pass, 0 fail, 0 skip after browser pin repointing. The earlier machine/browser failure and the operator-authorized recipe correction do not hold this leaf.
+
+### Nonblocking notes
+
+- N1: two uncommitted scratch fixture pages remain in the retained project (`src/pages/privacy.astro` and `src/pages/autumn-promo/disclaimer.astro`). RUN4 N4 explicitly records their addition and deploy after the first end attempt failed because the fixture lacked legal pages. These are fixture additions, not the removed canonical patch or edits to generated routes/framework source. The end proof is therefore conditional on this augmented fixture and a fresh unchanged baseline. Deferred because legal-page presence is an input of the intended offer-end flow and no defect in the leaf's preservation behavior is shown. Evidence that the leaf deletes/redirects existing legal pages, or that the additions hide an offer/running-route regression, would promote this to a Fix.
+- N2: `cleanup-verify.log` shows removal of build token `744b5171-6276-4fca-b3d8-da8848835d19`, named `merino-baby build token`, which was present in the initial inventory. RUN4 calls it the run's own token but retains no creation/ownership proof alongside that claim. Hub-resource absence is proven; exact return to baseline is not. Deferred because the token's ownership and any affected integration are not established, and no leaf code defect is introduced by this evidence-only repair. Retained token creation/ownership evidence resolves the concern; evidence that an unrelated active build depended on the removed token would promote it to an operator finding with that owner and recovery action.
+
+### Verification disposition
+
+Reused current-tree passing offer-join/launch/conversion suite evidence and the independently passing configured checks recorded in the previous re-check. No source change, missing check evidence, or new code concern justifies repeating them. No AREA/documentation behavior changed in this repair. No code was edited, no `.env*` file was opened or edited, and no live mutation was performed during review.
+
+Phase result: `akrogon phase emdash-offer-join merge --slot B --verdict nits` returned `moved merge`.
