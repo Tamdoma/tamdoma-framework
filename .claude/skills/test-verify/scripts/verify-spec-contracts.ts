@@ -27,6 +27,7 @@ export function checkReportCoverageSpec(spec: string): string[] {
   specRequires(spec, failures, 'fail code', 'SOCIAL_LAYER_MISSING');
   specRequires(spec, failures, 'census basis', 'coverage_basis: scope=census; surface=report sections 3, 4, 11, 15');
   specRequires(spec, failures, 'corpus surface', corpusPath);
+  specRequires(spec, failures, 'declared gate', 'gate: ');
   return failures;
 }
 
@@ -39,6 +40,40 @@ interface CorpusCase {
 }
 
 const KNOWN_CODES = new Set(['SOCIAL_LAYER_MISSING', 'WHO_GATE_SILENT']);
+
+// The gate is declared in the spec's frontmatter `gate:` field as data, so
+// the corpus expectations are checked against the declared rule, not a copy
+// of prose. The checker computes every corpus verdict under the declared
+// gate; a spec edit that changes the declared rule flips at least one corpus
+// case, and a prose-only rewording stays green (D6).
+type GateRule = 'both' | 'either' | 'vacuous-pass';
+
+const parseGate = (spec: string): GateRule | undefined => {
+  const match = spec.match(/^gate:\s*([a-z-]+)\s*$/m);
+  return match ? (match[1] as GateRule) : undefined;
+};
+
+export const REPORT_RULE = {
+  whoSections: ['11', '15'],
+  audienceSections: ['3', '4'],
+  failCode: 'SOCIAL_LAYER_MISSING',
+} as const;
+
+export function evaluateReportGate(corpusCase: CorpusCase, gate: GateRule = 'both'): 'PASS' | 'FAIL' {
+  const whoRendered = corpusCase.prescriptive_who_sections.length > 0;
+  if (!whoRendered) return 'PASS';
+  if (gate === 'either') {
+    return REPORT_RULE.audienceSections.some((section) =>
+      corpusCase.audience_social_sections.includes(section),
+    )
+      ? 'PASS'
+      : 'FAIL';
+  }
+  const audienceComplete = REPORT_RULE.audienceSections.every((section) =>
+    corpusCase.audience_social_sections.includes(section),
+  );
+  return audienceComplete ? 'PASS' : 'FAIL';
+}
 
 export function checkReportCoverageCorpus(spec: string): string[] {
   const failures: string[] = [];
@@ -61,6 +96,15 @@ export function checkReportCoverageCorpus(spec: string): string[] {
     if (!corpusCase.audience_social_sections.every((s) => sections.has(s))) failures.push(`${entry.name}: audience section outside {3,4,11,15}`);
     if (corpusCase.expect_code !== undefined && !KNOWN_CODES.has(corpusCase.expect_code)) failures.push(`${entry.name}: expect_code ${corpusCase.expect_code} is not a declared code`);
     if (corpusCase.expect_code === 'SOCIAL_LAYER_MISSING' && !spec.includes('SOCIAL_LAYER_MISSING')) failures.push(`${entry.name}: cites SOCIAL_LAYER_MISSING the spec no longer declares`);
+    const declaredGate = parseGate(spec);
+    if (declaredGate === undefined) {
+      failures.push('spec frontmatter declares no gate: field');
+      continue;
+    }
+    const computed = evaluateReportGate(corpusCase, declaredGate);
+    if (computed !== corpusCase.expect) {
+      failures.push(`${entry.name}: declared gate "${declaredGate}" computes ${computed}, corpus expects ${corpusCase.expect}`);
+    }
     if (corpusCase.expect === 'FAIL') failCases += 1;
     else passCases += 1;
   }

@@ -43,6 +43,18 @@ describe('report-coverage spec contract', () => {
     );
     expect(checkReportCoverageSpec(reworded)).toEqual([]);
   });
+
+  test('declared gate weakening breaks the corpus (F3 round-3 probe)', () => {
+    // B's F3 seeded break: "both sections" → "either section". Now the gate is
+    // declared data, so flipping it recomputes corpus verdicts.
+    const weakened = readSpec('report-coverage').replace(/^gate:\s*both/m, 'gate: either');
+    expect(checkReportCoverageCorpus(weakened)).not.toEqual([]);
+  });
+
+  test('gate deletion breaks the corpus', () => {
+    const broken = readSpec('report-coverage').replace(/^gate:\s*both\n/m, '');
+    expect(checkReportCoverageCorpus(broken)).not.toEqual([]);
+  });
 });
 
 describe('meta-content-coverage spec contract', () => {
