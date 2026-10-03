@@ -134,3 +134,28 @@ Source and consequence: the real configured full merge gate compiles and imports
 Repair direction: install the declared locked dependencies in this worktree with `bun install --frozen-lockfile`, then rerun the failed boundaries and required checks. Investigate any remaining failures from their complete logs before changing code. No operator-only action is required.
 
 Merge disposition: no push attempted and no `merged --check` or lifecycle completion invoked. Follow the merge skill's red-check route to `check.fix`; preserve the rebased head above for B's later repair-diff review. Completion-owner leaf briefs were gathered from `verify-gate/` before any potential folder move.
+
+## 2026-10-03 check.review after check.fix
+
+Review base and reviewed head: `55f4ec77573d431551fcf1a639aa044a12fbb89c` (the rebased head recorded at merge). Verdict: **ready**.
+
+Repair diff: empty. `git diff --exit-code 55f4ec77573d431551fcf1a639aa044a12fbb89c HEAD` exits 0, `git status --short` is empty, and no new commits exist. A's implementation report records `bun install --frozen-lockfile` installing 599 packages with no tracked change. No code or test expectation was changed by this repair.
+
+F1 remains resolved by the unchanged reviewed selection expression and regression. F2 is resolved as an environment defect: the worktree now contains `node_modules/markdown-it` and `node_modules/@types/markdown-it`, and Bun resolves both to the local worktree. The renderer's recorded boundary run (`$TMPDIR/area-selector-fix/render-satellite.log`) terminates with `EXIT=0`, 128 pass, 0 fail, and 1691 assertions across 13 files (390.74 s). A additionally records exit 0 for skills typecheck, renderer colour, renderer expectations (5/5), and satellite audit. These results cover every previously failed step.
+
+No new blocking finding, Nit, or operator action. No documented behavior changed. No AREA.md or existing test file changed during check.fix. No new Test-Change trailers exist; the rebased prior trailers on commits `5476ec2c8` (type annotation only) and `4dd420bc4` (new regression only) remain justified by their previously reviewed sources.
+
+Reused prior successful leaf checks and A's targeted repair evidence because no tracked code changed. No full merge-gate success is claimed here: the report says a full run was in flight, but this re-check has no terminal result for it. The merge seat must establish full-gate success before pushing.
+
+## 2026-10-03 merge resume
+
+Prior reviewed head: `55f4ec77573d431551fcf1a639aa044a12fbb89c`.
+Fetched and rebased without conflicts onto `origin/main` at `6a37f3d3449e464f4ebb58769af69465a93b3e12`.
+Rebased head: `6613facf55f356e85a8fa2c7990850247023ad81`.
+Refreshed `AKROGON_BASE` from post-rebase config to the rebase target, supplied to every check child. `bun install --frozen-lockfile` checked 610 installs across 702 packages with no changes; tracked worktree is clean.
+
+Range-diff from the previous base/head to the new target/head matches all four commits unchanged: `e0b9b4640` → `44d04630b`, `5476ec2c8` → `439f1c44c`, `4dd420bc4` → `cf414a3c6`, `55f4ec775` → `6613facf5`.
+
+Live manifest audit: 70 owned leaves, no unowned scripts, skill-only selects 13, and mixed skill/package change selects 70.
+
+Check logs and terminal results are saved under `merge/resume-6613facf5/` (one log per command plus `results.json`), copied from `$TMPDIR/area-selector-merge-resume-a8k3yuqy/` after each completed command. Selector proof passes 8/0; parity, contracts, test, and test_changed all exit 0. Selftest and full merge gate are pending. No push attempted yet.

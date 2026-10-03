@@ -39,3 +39,20 @@ Mode: delegated, one unit, one worker (commit `63bbddb399322a7d6e65855595354f0ff
 ## Unverified criteria
 
 None.
+
+## 2026-10-03 check.fix repair (F2, merge gate red)
+
+Finding: `bun run framework:verify` at merge failed `skills:typecheck`, `test:render-satellite`, `test:renderer-colour`, `test:renderer-expectations`, `test:audit-satellite-network` — `markdown-it` missing because this worktree had no `node_modules`; fixture symlinks produced secondary `EEXIST`.
+
+Repair: `bun install --frozen-lockfile` (599 packages, no tracked change, worktree stays clean — no commit needed; the defect was environment, not code).
+
+Proof after repair (rebased head `55f4ec775`):
+
+- `bun run skills:typecheck` → exit 0.
+- `bun run test:render-satellite` → 128 pass / 0 fail / 1691 expects, 390.74 s (`$TMPDIR/area-selector-fix/render-satellite.log`).
+- `bun run test:renderer-colour` → PASS + self-test PASS, exit 0.
+- `bun run test:renderer-expectations` → 5/5 PASS, exit 0.
+- `bun run test:audit-satellite-network` → all PASS, exit 0.
+- Leaf test file unchanged since its green run at this head; `git status` clean, `bun.lock` untouched by the frozen install.
+
+Done-criteria proof unchanged from above; no code in the leaf diff changed. B's full merge verify was re-run in this worktree after the install (in flight at handoff).

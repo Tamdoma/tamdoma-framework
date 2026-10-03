@@ -1,7 +1,32 @@
 slug: emdash-prep-refusal
 phase: plan.synthesis
-created: '2026-10-02'
+created: 2026-10-02
 repo: framework
-debate: 'no'
-blocked-by: [emdash-offer-join]
-sources: [Tamdoma/tamdoma-framework#121]
+debate: "no"
+blocked-by: 
+  - emdash-offer-join
+sources: 
+  - "Tamdoma/tamdoma-framework#121"
+busy_since: 
+  A: 2026-10-03T12:16:57.306Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9B
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-prep-refusal
+pane: 
+  A: wA:pHT
+  B: wA:pHV
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-prep-refusal--/2026-10-03T12-16-54-213Z_01a101b2-23c5-7651-b84e-1db2d5833474.jsonl
+prompted_at: 
+  A: 2026-10-03T12:16:57.306Z
+delivery_error: 
+  {}

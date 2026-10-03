@@ -121,3 +121,31 @@ The browser failure does not need an environment skip now: the final `convert-5-
 Reused current-tree passing offer-join/launch/conversion suite evidence and the independently passing configured checks recorded in the previous re-check. No source change, missing check evidence, or new code concern justifies repeating them. No AREA/documentation behavior changed in this repair. No code was edited, no `.env*` file was opened or edited, and no live mutation was performed during review.
 
 Phase result: `akrogon phase emdash-offer-join merge --slot B --verdict nits` returned `moved merge`.
+
+## Merge pass (2026-10-03)
+
+- Prior reviewed head: `018ab8bd58a45a1b460178bcd17f4a847e487a4e`.
+- Old base: `23fe386316be7f45e4d79e3eb171c936653a109c`.
+- Fetched/rebased target: `origin/main` at `85ffb8cc32f7d49bd76f1a3049e81ee24e813023`.
+- Rebased head: `aaab8aed701ce6916338067f5de4e62752fa476f`.
+- Rebase completed without conflicts. `git range-diff 23fe386316be7f45e4d79e3eb171c936653a109c..018ab8bd58a45a1b460178bcd17f4a847e487a4e 85ffb8cc32f7d49bd76f1a3049e81ee24e813023..aaab8aed701ce6916338067f5de4e62752fa476f` maps all sixteen commits with `=`. Refreshed AKROGON_BASE is the fetched target above.
+
+Configured checks ran sequentially in the worktree with that AKROGON_BASE. Parity, contracts, test, test_changed and selftest all exited 0; selftest reports 2066 pass and zero failures. Logs are retained as `implementation/evidence/merge-B-<key>-aaab8aed7.log`. `framework:verify` is still running at the time of this entry, with its output retained in the corresponding verify log. No push has been attempted yet.
+
+Reviewed both seats' findings and the completion epic's ten leaf briefs. N1/N2 remain evidence-specific notes without an established reusable implementation mechanism, so no lesson was added. No code was changed, no live resources were mutated, and no `.env*` file was opened or edited by the merge seat; configured checks may read the committed non-secret template as permitted by the merge skill.
+
+### Checks complete and pre-push gate
+
+`bun run framework:verify` completed with exit 0. Every configured checks/merge_checks command is green, with its own log retained above. The long site-navigation integration runner recorded `ok: true` and no failed checks before the verification process exited normally.
+
+Corrected inaccurate test-change citations in the rebased empty metadata commit: the route-fidelity/simple-banner changes address real daemon socket-path failures, not the media/resume/variant cases; the handoff-schema change records the known required/optional input conflicts. The extension citation now states that it adds cases without changing existing expectations. Final head is `1ceb1feb65d60f7e2aae64682d485e7532e9bd04`. Both the tested `aaab8aed7` and this head have tree `8f2af3fb6ad222102581cf6c67bd1c4d80529146`, so neither code nor integration changed and the successful checks are reused.
+
+`akrogon phase emdash-offer-join merged --slot B --check` returned `ok`. No advisory commands are configured. No push was made before this gate.
+
+### Push retry and confirmed result
+
+The first `git push origin HEAD:main` was rejected non-fast-forward. Fetched target `6a37f3d3449e464f4ebb58769af69465a93b3e12` and rebased without conflicts to `c0e313137ae24f0d2e9428a6b9c2f908719a4dc2`. Refreshed AKROGON_BASE is that target. `git range-diff 85ffb8cc32f7d49bd76f1a3049e81ee24e813023..1ceb1feb65d60f7e2aae64682d485e7532e9bd04 6a37f3d3449e464f4ebb58769af69465a93b3e12..c0e313137ae24f0d2e9428a6b9c2f908719a4dc2` again maps all sixteen commits with `=`.
+
+The remote advance contains only `issues/` records and `learnings/` entries. `git diff --name-only 1ceb1feb65d60f7e2aae64682d485e7532e9bd04..c0e313137ae24f0d2e9428a6b9c2f908719a4dc2 -- . ':!issues/**' ':!learnings/**'` returns no paths. Source, tests, dependencies, runtime configuration and configured checks are unchanged, so all successful checks are reused under the skill's unchanged-code/integration rule. The refreshed pre-push `--check` returned `ok`.
+
+The second `git push origin HEAD:main` exited 0 and confirmed the fast-forward `6a37f3d34..c0e313137`. Completion-owner context (the ten EmDash epic leaf briefs) was gathered before the phase command can move the epic folder. The following lifecycle operation records merged completion; its observed terminal result is reported in the session.

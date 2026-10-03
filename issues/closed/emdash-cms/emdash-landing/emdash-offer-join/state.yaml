@@ -1,5 +1,5 @@
 slug: emdash-offer-join
-phase: merge
+phase: merged
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-10-03T11:54:30.562Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -26,8 +26,8 @@ pane:
   A: wA:pH6
   B: wA:pH7
 prompted: 
-  B: 01a10110-3987-7852-8173-5a9b19f0dba9
+  {}
 prompted_at: 
-  B: 2026-10-03T11:54:30.563Z
+  {}
 delivery_error: 
   {}
