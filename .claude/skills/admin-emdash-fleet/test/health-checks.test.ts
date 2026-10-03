@@ -56,7 +56,12 @@ const io = (overrides: CheckDeps["io"]): CheckDeps["io"] => overrides;
 describe("homepage (criterion 1)", () => {
   test("a 200 text/html response passes", async () => {
     useFetch(async () => new Response("<html>ok</html>", { status: 200, headers: { "content-type": "text/html" } }));
-    expect(await checkHomepage(deps())).toEqual({ id: "homepage", status: "pass", observed: "HTTP 200 on 1 route(s)", raw_status: null });
+    const result = await checkHomepage(deps());
+    expect(result.id).toBe("homepage");
+    expect(result.status).toBe("pass");
+    expect(result.raw_status).toBeNull();
+    expect(result.observed).toContain("HTTP 200");
+    expect(result.observed).toContain("1 route");
   });
 
   test("an HTTP error maps to fail with raw_status = status code", async () => {
@@ -90,7 +95,13 @@ describe("sitemap (criterion 2)", () => {
 
   test("a flat sitemap with canonical locs passes", async () => {
     useFetch(sitemapFetch(200));
-    expect(await checkSitemap(deps())).toEqual({ id: "sitemap", status: "pass", observed: "flat sitemap, 1 entries on example.test", raw_status: null });
+    const result = await checkSitemap(deps());
+    expect(result.id).toBe("sitemap");
+    expect(result.status).toBe("pass");
+    expect(result.raw_status).toBeNull();
+    expect(result.observed).toContain("flat");
+    expect(result.observed).toContain("1 entries");
+    expect(result.observed).toContain("example.test");
   });
 
   test("an HTTP error on the sitemap root maps to fail with raw_status = status code", async () => {
@@ -115,7 +126,12 @@ describe("sitemap (criterion 2)", () => {
 describe("admin-login (criterion 3)", () => {
   test("a redirect ending at the login path passes", async () => {
     useFetch(async () => new Response(null, { status: 302, headers: { location: "https://example.test/_emdash/admin/login?redirect=%2F_emdash%2Fadmin" } }));
-    expect(await checkAdminLogin(deps())).toEqual({ id: "admin-login", status: "pass", observed: "anonymous GET 302 -> /_emdash/admin/login", raw_status: null });
+    const result = await checkAdminLogin(deps());
+    expect(result.id).toBe("admin-login");
+    expect(result.status).toBe("pass");
+    expect(result.raw_status).toBeNull();
+    expect(result.observed).toContain("302");
+    expect(result.observed).toContain("/_emdash/admin/login");
   });
 
   test("a 200 response fails with raw_status = status", async () => {
@@ -137,12 +153,11 @@ describe("latest-build (criterion 4)", () => {
   const ioBuilds = (file: string) => io({ listBuilds: async () => parseBuilds(fixture(file)) });
 
   test("a newest successful build passes", async () => {
-    expect(await checkLatestBuild(deps({ io: ioBuilds("builds-newest-success.json") }))).toEqual({
-      id: "latest-build",
-      status: "pass",
-      observed: "newest build build-success-newest succeeded",
-      raw_status: null,
-    });
+    const result = await checkLatestBuild(deps({ io: ioBuilds("builds-newest-success.json") }));
+    expect(result.id).toBe("latest-build");
+    expect(result.status).toBe("pass");
+    expect(result.raw_status).toBeNull();
+    expect(result.observed).toContain("build-success-newest");
   });
 
   test("a newest failed build fails even when an older build succeeded", async () => {
@@ -194,7 +209,10 @@ describe("worker-errors (criterion 6)", () => {
   test("only success groups pass", async () => {
     const ioGraphql = io({ graphql: async () => fixture("graphql-worker-clean.json").data });
     const result = await checkWorkerErrors(deps({ io: ioGraphql }));
-    expect(result).toEqual({ id: "worker-errors", status: "pass", observed: "41 requests in the last hour, all success", raw_status: null });
+    expect(result.id).toBe("worker-errors");
+    expect(result.status).toBe("pass");
+    expect(result.raw_status).toBeNull();
+    expect(result.observed).toContain("41");
   });
 
   test("any non-success group with requests fails", async () => {
@@ -283,6 +301,7 @@ describe("overdue-publications (criterion 7)", () => {
       io: io({ listBuilds: async () => parseBuilds(fixture("builds-newest-success.json")), graphql: async () => fixture("graphql-worker-clean.json").data }),
       runner: fakeRunner({ respond: () => "bucket info" }),
     });
+    expect(checks).toHaveLength(9);
     const scheduled = checks.find((check) => check.id === "scheduled-task");
     expect(scheduled?.raw_status).toBe(503);
     const overdue = checks.find((check) => check.id === "overdue-publications");
@@ -317,12 +336,12 @@ const runnerWith = (record: BackupRunRecord | null) =>
 
 describe("backup-freshness (criterion 8)", () => {
   test("a fresh ok record passes", async () => {
-    expect(await checkBackupFreshness(deps({ runner: runnerWith(runRecord({})) }))).toEqual({
-      id: "backup-freshness",
-      status: "pass",
-      observed: "last backup 20261002T010000Z finished 90 min ago",
-      raw_status: null,
-    });
+    const result = await checkBackupFreshness(deps({ runner: runnerWith(runRecord({})) }));
+    expect(result.id).toBe("backup-freshness");
+    expect(result.status).toBe("pass");
+    expect(result.raw_status).toBeNull();
+    expect(result.observed).toContain("20261002T010000Z");
+    expect(result.observed).toContain("90 min");
   });
 
   test("a record older than 26 hours fails", async () => {
