@@ -36,7 +36,7 @@ function invokesPublicFrameworkVerify(value: string): boolean {
 }
 
 test('public and core verification script names all exist', () => {
-  for (const name of ['hooks:verify', 'hooks:verify:core', 'framework:verify', 'framework:verify:core']) {
+  for (const name of ['hooks:verify', 'hooks:verify:core', 'framework:verify', 'framework:verify:fast', 'framework:verify:core']) {
     expect(typeof manifest.scripts[name] === 'string', `${name} should exist`).toBe(true);
   }
 });
@@ -48,16 +48,21 @@ test('hooks public wrapper invokes one guard over only hooks core', () => {
   expect(value.includes('framework:verify'), 'hooks public wrapper should not invoke framework verification').toBe(false);
 });
 
-test('framework public wrapper invokes one guard over only framework core', () => {
+test('framework public wrapper invokes one guard over sequential fast and core', () => {
   const value = script('framework:verify');
   expect(occurrences(value, guardCommand), 'framework public guard count').toBe(1);
-  expect(value, 'framework public script').toBe(`${guardCommand} bun run framework:verify:core`);
+  expect(value, 'framework public script').toBe(`${guardCommand} bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core`);
   expect(value.includes('hooks:verify'), 'framework public wrapper should not invoke hooks verification directly').toBe(false);
 });
 
-test('framework core enters through hooks core exactly once', () => {
+test('framework core runs the sequential runner without chained wrappers', () => {
   const value = script('framework:verify:core');
-  expect(occurrences(value, 'bun run hooks:verify:core'), 'framework core hooks-core count').toBe(1);
+  expect(value.startsWith('bun run --sequential --no-exit-on-error '), 'framework core sequential runner').toBe(true);
+  expect(value.includes('bun run hooks:verify:core'), 'framework core should not invoke hooks core wrapper').toBe(false);
+  expect(value.includes('framework:verify'), 'framework core should not invoke framework verification').toBe(false);
+  expect(value.includes('framework:verify:fast'), 'framework core should not invoke framework fast').toBe(false);
+  expect(value.includes('--parallel'), 'framework core should not run parallel steps').toBe(false);
+  expect(value.includes('&&'), 'framework core should not chain commands').toBe(false);
   expect(invokesPublicHooksVerify(value), 'framework core should not call public hooks wrapper').toBe(false);
   expect(value.includes(guardCommand), 'framework core should not invoke the guard').toBe(false);
 });
@@ -75,12 +80,9 @@ test('hooks core includes the focused strict fixture-helper check', () => {
   expect(script('hooks:verify:core'), 'hooks core strict helper check').toContain('bun run hooks:typecheck:state-fixtures');
 });
 
-test('framework core parallelizes read-only checks with --no-exit-on-error exactly once', () => {
-  const value = script('framework:verify:core');
-  expect(occurrences(value, 'bun run --parallel --no-exit-on-error skills:typecheck fingerprint:typecheck lint'), 'framework core parallel read-only checks').toBe(1);
-  for (const needle of ['bun run skills:typecheck', 'bun run fingerprint:typecheck', 'bun run lint', 'bun run hooks:typecheck']) {
-    expect(occurrences(value, needle), `framework core should not contain sequential ${needle}`).toBe(0);
-  }
+test('framework fast runs the sequential baseline checks', () => {
+  const value = script('framework:verify:fast');
+  expect(value, 'framework fast script').toBe('bun run --sequential --no-exit-on-error hooks:parity hooks:selftest contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint validators:verify-secret-env validators:verify-secret-env-index');
 });
 
 test('hooks core keeps standalone hooks typecheck', () => {
@@ -330,7 +332,8 @@ test('destructive child fails both guarded public package entry points', () => {
         scripts: {
           'hooks:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core',
           'hooks:verify:core': 'bun destructive.ts',
-          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run framework:verify:core',
+          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run --sequential --no-exit-on-error framework:verify:fast framework:verify:core',
+          'framework:verify:fast': 'true',
           'framework:verify:core': 'bun destructive.ts'
         }
       }),
