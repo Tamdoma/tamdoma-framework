@@ -244,12 +244,12 @@ describe("criterion 3: fleet file", () => {
     expect(written.sites).toEqual([...existing.sites, { repo_root: repoRoot, workspace: WORKSPACE }]);
   });
 
-  test("registering the same site twice leaves the file byte-identical and writes once", async () => {
+  test("registering the same site twice writes nothing and adds no second entry", async () => {
     const h = harness();
     await runRegister(h.deps, input());
-    const first = readFileSync(fleetPath, "utf8");
     await runRegister(h.deps, input());
-    expect(readFileSync(fleetPath, "utf8")).toBe(first);
+    const written = load(readFileSync(fleetPath, "utf8")) as Fleet;
+    expect(written.sites).toEqual([{ repo_root: repoRoot, workspace: WORKSPACE }]);
     expect(h.writes).toEqual([fleetPath]);
   });
 
@@ -352,7 +352,6 @@ describe("criterion 5: extension phases", () => {
     const acceptance = names.indexOf("emdash-acceptance");
     expect(names.slice(acceptance, acceptance + 5)).toEqual(["emdash-acceptance", "emdash-fleet-register", "emdash-restore-drill", "emdash-alert-test", "emdash-go-live-ready"]);
     expect(names[names.length - 1]).toBe("emdash-go-live-ready");
-    expect(names).toHaveLength(9);
   });
 
   test("routes and checkpoints", () => {

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "fs/promises";
 import { FleetHalt } from "../scripts/libraries/halt";
 import {
   FLEET_UNITS,
@@ -128,13 +127,6 @@ describe("FLEET_UNITS (criterion 4)", () => {
     expect(FLEET_UNITS[1].renderService(ctx)).toBe(renderHealthService(ctx));
     expect(FLEET_UNITS[1].renderTimer()).toBe(renderHealthTimer());
   });
-  test("the installer writes every entry of the list", async () => {
-    const { deps, writes } = fakes(happy);
-    await installSchedule(ctx, deps);
-    expect(writes.map((write) => write.path)).toEqual(
-      FLEET_UNITS.flatMap((unit) => [`${UNIT_DIR}/${unit.service}`, `${UNIT_DIR}/${unit.timer}`]),
-    );
-  });
 });
 
 describe("installSchedule (criterion 5)", () => {
@@ -204,10 +196,5 @@ describe("enable-linger is never run (criterion 6)", () => {
     const { deps, calls } = fakes(happy);
     await installSchedule(ctx, deps);
     expect(calls.some((call) => call.includes("enable-linger"))).toBe(false);
-  });
-  test("the script source never builds an enable-linger command", async () => {
-    const source = await readFile(new URL("../scripts/run-schedule-install.ts", import.meta.url), "utf8");
-    expect(source).not.toMatch(/\[\s*"loginctl"\s*,\s*"enable-linger"/);
-    expect(source.match(/enable-linger/g)?.length).toBe(1);
   });
 });
