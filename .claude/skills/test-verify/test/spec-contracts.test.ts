@@ -71,6 +71,11 @@ describe('invariant-adherence spec contract', () => {
     expect(checkInvariantAdherenceSpec(readSpec('invariant-adherence'), hookSource)).toEqual([]);
   });
 
+  test('equivalent unsupported-recipe failure wording preserves the contract', () => {
+    const reworded: string = readSpec('invariant-adherence').replace('must hard-fail', 'must halt with failure');
+    expect(checkInvariantAdherenceSpec(reworded, hookSource)).toEqual([]);
+  });
+
   test('weakening the hard-fail requirement breaks the check', () => {
     const broken = readSpec('invariant-adherence').replace('must hard-fail', 'should warn');
     expect(checkInvariantAdherenceSpec(broken, hookSource)).not.toEqual([]);
