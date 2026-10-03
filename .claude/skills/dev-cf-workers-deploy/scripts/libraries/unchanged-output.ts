@@ -55,6 +55,7 @@ export type RouteCapture = {
   htmlNormalized: string;
   responses: CapturedResponse[];
   formKeys: string[];
+  documentStatus: number | null;
 };
 
 export type SiteCapture = {
@@ -76,6 +77,7 @@ export type GateResult = {
   routesCompared: number;
   notBuilt: string[];
   diffs: GateDiff[];
+  uncompared?: string[];
 };
 
 type CaptureSource = { distDir: string } | { baseUrl: string; routes: string[] };
@@ -616,12 +618,14 @@ const captureRoute = async (page: Page, url: string, route: string, interception
   page.on("requestfinished", onFinished);
 
   let html = "";
+  let documentStatus: number | null = null;
   try {
     const navigate = async (): Promise<void> => {
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         try {
           const nav = await page.goto(url, { waitUntil: "commit", timeout: 30_000 });
+          if (width === WIDTHS[0]) documentStatus = nav?.status() ?? null;
           if (width === WIDTHS[0] && nav) html = await nav.text();
           await page.waitForLoadState("networkidle", { timeout: 30_000 });
         } catch (err) {
@@ -676,6 +680,7 @@ const captureRoute = async (page: Page, url: string, route: string, interception
     htmlNormalized,
     responses,
     formKeys: formKeysFromHtml(html),
+    documentStatus,
   };
 };
 

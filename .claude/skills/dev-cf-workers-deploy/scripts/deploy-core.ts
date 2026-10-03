@@ -89,7 +89,7 @@ import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../.
 import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult } from "./libraries/unchanged-output";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
@@ -1372,6 +1372,7 @@ const gateResultSchema = {
     pass: { type: "boolean" },
     routesCompared: { type: "integer" },
     notBuilt: { type: "array", items: { type: "string" } },
+    uncompared: { type: "array", items: { type: "string" } },
     diffs: {
       type: "array",
       items: {
@@ -1626,24 +1627,46 @@ export const runJoinPrep = async (
   const gateResultPath = path.join(evidenceDir, UNCHANGED_OUTPUT_NAME);
   let liveDist: string | null = null;
   let candidateDist: string | null = null;
+  let live: SiteCapture;
+  let candidate: SiteCapture;
   let gate: GateResult;
   let candidateRoutes: string[] = [];
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
-    const live = await captureSite({ distDir: liveDist });
-    const candidate = await captureSite({ distDir: candidateDist });
+    live = await captureSite({ distDir: liveDist });
+    candidate = await captureSite({ distDir: candidateDist });
     candidateRoutes = Object.keys(candidate.routes);
     gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
   } finally {
     if (candidateDist !== null) await discardBuildTree(candidateDist);
     if (liveDist !== null) await discardBuildTree(liveDist);
   }
-  await writeJsonAtomic(gateResultPath, gate, gateResultSchema);
+  const protectedRoutes = new Set(
+    joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required
+      .map(normalizeRoute)
+      .filter((route) => !offer.routes.map(normalizeRoute).includes(route)),
+  );
+  const uncompared = [...protectedRoutes].filter((route) => {
+    const comparedOk = (capture?: { documentStatus: number | null }): boolean =>
+      capture !== undefined && capture.documentStatus !== null && capture.documentStatus >= 200 && capture.documentStatus < 300;
+    return !(comparedOk(live.routes[route]) && comparedOk(candidate.routes[route]));
+  }).sort();
+  if (config.worker.runtime === "emdash" && uncompared.length > 0) {
+    await writeJsonAtomic(gateResultPath, { ...gate, pass: false, uncompared }, gateResultSchema);
+  } else {
+    await writeJsonAtomic(gateResultPath, gate, gateResultSchema);
+  }
   if (!gate.pass) {
     halt("UNCHANGED_OUTPUT_FAILED", "candidate build changed running-offer output beyond the declared additions", "validation/unchanged-output", {
       gate_result_path: gateResultPath,
       diffs: gate.diffs.length,
+    });
+  }
+  if (config.worker.runtime === "emdash" && uncompared.length > 0) {
+    halt("UNCHANGED_OUTPUT_NOT_COMPARED", "candidate build leaves running-offer routes uncompared on the emdash runtime: " + uncompared.join(", "), "validation/unchanged-output", {
+      gate_result_path: gateResultPath,
+      uncompared_routes: uncompared.join(","),
     });
   }
   const prepAt = new Date().toISOString();
