@@ -44,7 +44,7 @@ const SITES: SiteSpec[] = ([
 
 type StepKind = 'script' | 'model' | 'external';
 type StepRun = 'real' | 'recorded';
-interface StepRow { id: string; kind: StepKind; run: StepRun; status: 'pass' | 'fail'; detail: string; duration_ms: number }
+export interface StepRow { id: string; kind: StepKind; run: StepRun; status: 'pass' | 'fail'; detail: string; duration_ms: number }
 
 
 const sha256 = (input: string | Uint8Array) => createHash('sha256').update(input).digest('hex');
@@ -582,7 +582,7 @@ const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
 
 // ---------- step table ----------
 
-type StepExecutor = (ctx: RunCtx) => Promise<string> | string;
+export type StepExecutor = (ctx: RunCtx) => Promise<string> | string;
 
 const FIXTURE = '.claude/workspaces/seo/satellite-network/test/fixture-network';
 const NET = 'seo/satellite-network/' + NETWORK_ID;
@@ -702,21 +702,45 @@ export function buildSteps(): FixtureStep[] {
   return steps.map((step) => ({ name: step.name, kind: step.kind, run: step.run, reads: step.reads, writes: step.writes }));
 }
 
-export async function executeSteps(stepList: FixtureStep[], ctx: Ctx, afterStep?: (step: FixtureStep, ctx: Ctx) => Promise<void> | void): Promise<void> {
+const stepFailuresError = (rows: StepRow[], errors?: Array<Error & { code?: string; details?: unknown }>): Error =>
+  Object.assign(
+    new Error('STEP_FAIL ' + rows.map((row) => row.id + ': ' + row.detail).join(' | ')),
+    // The first failure's fields survive on the aggregate so callers that read
+    // code/details (negative suite) see the injected fault unchanged.
+    errors?.[0] === undefined ? {} : { code: errors[0].code, details: errors[0].details, errors }
+  ) as Error;
+
+// Every step runs and records a report row, failure included; the run throws
+// once at the end naming every failed step. Executors are injectable so the
+// aggregation seam is testable without the real producers.
+export async function executeSteps(stepList: FixtureStep[], ctx: Ctx, afterStep?: (step: FixtureStep, ctx: Ctx) => Promise<void> | void, executors: ReadonlyMap<string, StepExecutor> = executorsByStep): Promise<void> {
+  const reportStart = ctx.report.length;
+  const rawErrors: Error[] = [];
   for (const step of stepList) {
-    if (step.kind === 'script' && step.run.mode !== 'real') throw new Error('D12_VIOLATION: ' + step.name + ' is kind=script but run=' + step.run.mode);
-    const exec = executorsByStep.get(step.name);
-    if (exec === undefined) throw new Error('UNKNOWN_STEP: ' + step.name);
     const started = Date.now();
-    try {
-      const detail = await exec(ctx);
-      ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'pass', detail, duration_ms: Date.now() - started });
-    } catch (error) {
-      ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'fail', detail: (error as Error).message, duration_ms: Date.now() - started });
-      throw error;
+    let failure: string | null = null;
+    if (step.kind === 'script' && step.run.mode !== 'real') {
+      failure = 'D12_VIOLATION: ' + step.name + ' is kind=script but run=' + step.run.mode;
+    } else {
+      const exec = executors.get(step.name);
+      if (exec === undefined) {
+        failure = 'UNKNOWN_STEP: ' + step.name;
+      } else {
+        try {
+          const detail = await exec(ctx);
+          ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'pass', detail, duration_ms: Date.now() - started });
+          if (afterStep !== undefined) await afterStep(step, ctx);
+          continue;
+        } catch (error) {
+          failure = (error as Error).message;
+          rawErrors.push(error as Error);
+        }
+      }
     }
-    if (afterStep !== undefined) await afterStep(step, ctx);
+    ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'fail', detail: failure, duration_ms: Date.now() - started });
   }
+  const failures = ctx.report.slice(reportStart).filter((row) => row.status === 'fail');
+  if (failures.length > 0) throw stepFailuresError(failures, rawErrors);
 }
 
 // ---------- network trap ----------
@@ -916,8 +940,8 @@ if (!import.meta.main) {
     writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'ok' });
   } catch (error) {
     writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'fail', error: (error as Error).message });
-    const failed = ctx.report.find((row) => row.status === 'fail');
-    console.error('STEP_FAIL ' + (failed === undefined ? 'unknown' : failed.id + ': ' + failed.detail));
+    const failed = ctx.report.filter((row) => row.status === 'fail');
+    console.error(failed.length === 0 ? 'STEP_FAIL ' + (error as Error).message : stepFailuresError(failed).message);
     process.exit(1);
   }
 } else {
@@ -949,8 +973,23 @@ if (!import.meta.main) {
   if (det.mismatches.length > 0) process.exit(1);
   const phasesDir = join(FIXTURE_ROOT, 'phases');
   const { PHASES } = await import(join(phasesDir, 'phases.ts'));
+  const phaseRows: Array<{ id: string; status: 'pass' | 'fail'; detail: string; duration_ms: number }> = [];
   for (const rel of PHASES as string[]) {
     const phase = await import(join(phasesDir, rel));
-    await phase.runPhase();
+    const started = Date.now();
+    try {
+      await phase.runPhase();
+      phaseRows.push({ id: rel, status: 'pass', detail: '', duration_ms: Date.now() - started });
+    } catch (error) {
+      phaseRows.push({ id: rel, status: 'fail', detail: (error as Error).message, duration_ms: Date.now() - started });
+    }
+  }
+  for (const row of phaseRows) {
+    if (row.status === 'fail') console.error('PHASE_FAIL ' + row.id + ': ' + row.detail);
+  }
+  const phaseFailures = phaseRows.filter((row) => row.status === 'fail');
+  if (phaseFailures.length > 0) {
+    console.error('PHASE_FAIL ' + phaseFailures.map((row) => row.id).join(', '));
+    process.exit(1);
   }
 }
