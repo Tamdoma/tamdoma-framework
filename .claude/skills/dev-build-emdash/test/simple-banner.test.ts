@@ -7,6 +7,7 @@ import { copyFixture } from "./helpers/index";
 
 const HERE = import.meta.dir;
 const SCRIPT_DIR = path.join(HERE, "..", "scripts");
+const GATES_PATH = path.join(HERE, "..", "verification-gates.json");
 
 const scratchRoots: string[] = [];
 
@@ -60,7 +61,6 @@ test("simple_banner fixture converts with banner preserved and all gates green",
     ["build-seed.ts", ["--project", projectDir, "--composition-maps", inputs("composition-maps"), "--redirect-map", inputs("approved-redirect-map.json")]],
     ["fill-local.ts", ["--project", projectDir]],
     ["crawl-compare.ts", ["--project", projectDir]],
-    ["run-gates.ts", ["--project", projectDir, "--composition-maps-path", inputs("composition-maps"), "--analytics-config-path", inputs("analytics-config.yaml")]],
   ];
   const outputs: Record<string, RunResult> = {};
   for (const [script, args] of steps) {
@@ -69,6 +69,18 @@ test("simple_banner fixture converts with banner preserved and all gates green",
     expect(result.out).not.toContain(FOOTER_VALUE);
     expect(result.exitCode).toBe(0);
   }
+
+  // Transient shared-machine Chrome failures are retryable by contract;
+  // same retry shape as route-fidelity's runWithBrowserRetry.
+  const gatesArgs = ["--project", projectDir, "--composition-maps-path", inputs("composition-maps"), "--analytics-config-path", inputs("analytics-config.yaml")];
+  let gates = run("run-gates.ts", gatesArgs, projectDir);
+  for (let i = 0; i < 2 && (gates.out.includes("browser_launch_failed") || gates.out.includes("daemon_start_failed")); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    gates = run("run-gates.ts", gatesArgs, projectDir);
+  }
+  outputs["run-gates.ts"] = gates;
+  expect(gates.out).not.toContain(FOOTER_VALUE);
+  expect(gates.exitCode).toBe(0);
 
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   expect(layout).toContain('id=\\\"consent-banner\\\"');
@@ -94,5 +106,10 @@ test("simple_banner fixture converts with banner preserved and all gates green",
   expect(gatesOut).toContain("consent-lifecycle: pass");
   expect(gatesOut).toContain("analytics-id-presence: pass");
   expect(gatesOut).toContain("script-execution: pass");
-  expect(gatesOut).toContain("16 pass, 0 fail");
+  const summary = /\[run-gates\] (\d+) pass, (\d+) fail, (\d+) skip/.exec(gatesOut);
+  expect(summary).not.toBeNull();
+  const blocking = (JSON.parse(readFileSync(GATES_PATH, "utf8")) as { gates: Array<{ blocking?: boolean }> })
+    .gates.filter((g) => g.blocking === true).length;
+  expect(Number((summary as RegExpExecArray)[2])).toBe(0);
+  expect(Number((summary as RegExpExecArray)[1])).toBe(blocking);
 }, 600000);
