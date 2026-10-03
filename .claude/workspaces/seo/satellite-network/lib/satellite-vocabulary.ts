@@ -60,6 +60,46 @@ export const CONTACT_FIELD_PROFILES: readonly ContactFieldProfile[] = [
       { id: 'subject', label: 'Subject', type: 'text', required: false },
       { id: 'message', label: 'Message', type: 'textarea', required: true }
     ]
+  },
+  {
+    id: 'callback',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: true }
+    ]
+  },
+  {
+    id: 'compact',
+    fields: [
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'service',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'phone', label: 'Phone', type: 'tel', required: false },
+      { id: 'subject', label: 'Subject', type: 'text', required: true },
+      { id: 'message', label: 'Message', type: 'textarea', required: false }
+    ]
+  },
+  {
+    id: 'review',
+    fields: [
+      { id: 'email', label: 'Email', type: 'email', required: false },
+      { id: 'subject', label: 'Subject', type: 'text', required: false },
+      { id: 'message', label: 'Message', type: 'textarea', required: true }
+    ]
+  },
+  {
+    id: 'commercial',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true },
+      { id: 'company', label: 'Company', type: 'text', required: false },
+      { id: 'email', label: 'Email', type: 'email', required: true },
+      { id: 'subject', label: 'Subject', type: 'text', required: false }
+    ]
   }
 ];
 
