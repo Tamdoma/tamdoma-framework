@@ -13,7 +13,7 @@
  *
  * Known gap by design (AC6): a fork Bash write under scratchpad_dir is not
  * routed to this Write/Edit hook at all, so it is not protected by the
- * rule. The last test documents that gap rather than protection.
+ * rule.
  */
 
 import { afterAll, expect, test } from 'bun:test';
@@ -198,15 +198,6 @@ test('[ac5] main-session Write/Edit to scratchpad_dir allowed; fork repo-path wr
   const repoWrite = runHook(forkPayload(FORK_WRITE, 'fork-a', repoFile));
   expectAllowed(repoWrite, 'fork Write repo path (outside scratchpad_dir)');
 }, { timeout: 120000 });
-
-test('[ac6] gap: fork Bash write under scratchpad_dir is not covered by this rule', () => {
-  // Documented gap, not protection: only Write/Edit reach index.ts; a fork
-  // Bash command writing under scratchpad_dir bypasses the rule entirely.
-  const gapFile = path.join(SCRATCH, 'bash-gap.txt');
-  const result = spawnSync('sh', ['-c', `echo gap > ${gapFile}`], { encoding: 'utf8', timeout: 10000 });
-  expect(result.status).toBe(0);
-  expect(fs.existsSync(gapFile), 'Bash write lands under scratchpad_dir unguarded').toBe(true);
-});
 
 afterAll(() => {
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });

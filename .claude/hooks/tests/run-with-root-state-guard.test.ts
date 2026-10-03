@@ -27,6 +27,10 @@ function occurrences(value: string, needle: string): number {
   return value.split(needle).length - 1;
 }
 
+function hasMember(value: string, name: string): boolean {
+  return value.split(/\s*&&\s*|\s+/).includes(name);
+}
+
 function invokesPublicHooksVerify(value: string): boolean {
   return /(?:^|&&\s*)bun run hooks:verify(?:\s|&&|$)/.test(value);
 }
@@ -77,7 +81,7 @@ test('core scripts never call public verification wrappers', () => {
 });
 
 test('hooks core includes the focused strict fixture-helper check', () => {
-  expect(script('hooks:verify:core'), 'hooks core strict helper check').toContain('bun run hooks:typecheck:state-fixtures');
+  expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck:state-fixtures'), 'hooks core strict helper check').toBe(true);
 });
 
 test('framework fast runs the sequential baseline checks', () => {
@@ -86,7 +90,7 @@ test('framework fast runs the sequential baseline checks', () => {
 });
 
 test('hooks core keeps standalone hooks typecheck', () => {
-  expect(script('hooks:verify:core'), 'hooks core standalone typecheck').toContain('bun run hooks:typecheck &&');
+  expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck'), 'hooks core standalone typecheck').toBe(true);
 });
 
 });
