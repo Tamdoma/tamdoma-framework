@@ -44,3 +44,5 @@ bun .claude/skills/dev-build-emdash/scripts/add-offer.ts routes --project <proje
 The run writes `add-offer-receipt.json` in the evidence dir and resumes from its last verified step. Resume codes: `RECEIPT_DRIFT`, `ENTRY_ID_CONFLICT`.
 
 Join prep (phase 4) and bring_up (phase 5) are the `dev-cf-workers-deploy` actions and follow it. They run after this route and are not part of it. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.
+
+`EMDASH_TOKEN` supplies this run's admin token. A different `EMDASH_TOKEN` already exported in the shell wins over the client env file; unset it for this run (`env -u EMDASH_TOKEN`) when the env file holds the right token.

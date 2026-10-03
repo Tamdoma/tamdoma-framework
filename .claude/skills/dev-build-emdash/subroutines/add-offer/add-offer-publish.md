@@ -42,3 +42,5 @@ bun .claude/skills/dev-build-emdash/scripts/add-offer.ts publish --project <proj
 ```
 
 The run writes `add-offer-receipt.json`, `preview-compare.json`, and `served-checks.json` in the evidence dir and resumes from its last verified step. Resume codes: `RECEIPT_DRIFT`, `ENTRY_ID_CONFLICT`, `PREVIEW_MISMATCH`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.
+
+`EMDASH_TOKEN` supplies this run's admin token. A different `EMDASH_TOKEN` already exported in the shell wins over the client env file; unset it for this run (`env -u EMDASH_TOKEN`) when the env file holds the right token.

@@ -379,6 +379,17 @@ async function answerOf(url: string, origin: string): Promise<string> {
   }
 }
 
+/** The final status after redirects: the hub's static serving answers a prerendered bare route with a trailing-slash redirect, which still serves the kept route. */
+export async function finalAnswerOf(url: string): Promise<string> {
+  try {
+    const res: Response = await fetch(url, { redirect: "follow" });
+    await res.arrayBuffer();
+    return String(res.status);
+  } catch (error: unknown) {
+    return "error: " + (error instanceof Error ? error.message : String(error));
+  }
+}
+
 async function pollCheck(name: string, route: string, expected: string, answer: () => Promise<string>, timeoutMs: number): Promise<EndedCheck> {
   const deadline: number = Date.now() + timeoutMs;
   for (;;) {
@@ -428,7 +439,7 @@ export async function endedChecks(input: EndedChecksInput): Promise<EndedChecks>
     }
   }
   for (const route of plan.keepRoutes) {
-    checks.push(await pollCheck("legal_route_answers_200", route, "200", () => answerOf(site + route, site), timeoutMs));
+    checks.push(await pollCheck("legal_route_answers_200", route, "200", () => finalAnswerOf(site + route), timeoutMs));
   }
   const own: Set<string> = new Set(plan.sources);
   checks.push(

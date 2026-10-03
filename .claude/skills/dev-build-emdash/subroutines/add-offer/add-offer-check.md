@@ -42,3 +42,5 @@ bun .claude/skills/dev-build-emdash/scripts/add-offer.ts check --project <projec
 ```
 
 The run reads `hub-check.json` and `workers-prep.json` from the deploy evidence dir and writes `add-offer-check.json` in the evidence dir. Refusal codes: `HUB_CHECK_NOT_PASSED`, `RUNTIME_NOT_EMDASH`, `SETUP_NOT_COMPLETE`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.
+
+`EMDASH_TOKEN` supplies this run's admin token. A different `EMDASH_TOKEN` already exported in the shell wins over the client env file; unset it for this run (`env -u EMDASH_TOKEN`) when the env file holds the right token.

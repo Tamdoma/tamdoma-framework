@@ -79,7 +79,7 @@ export async function startLocalEmDash(input: {
     configPath,
     JSON.stringify(renderLocalWranglerConfig({ localId, port }), null, 2) + "\n",
   );
-  Bun.spawn(["bunx", "astro", "dev", "--host", "127.0.0.1", "--port", String(port)], {
+  Bun.spawn(["bunx", "astro", "dev", "--background", "--host", "127.0.0.1", "--port", String(port)], {
     cwd: projectPath,
     env: {
       ...process.env,

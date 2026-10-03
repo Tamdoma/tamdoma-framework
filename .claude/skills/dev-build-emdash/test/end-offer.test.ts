@@ -27,6 +27,7 @@ import {
   endedChecks,
   END_STEPS,
   endReceiptPath,
+  finalAnswerOf,
   loadEndRun,
   loadOfferVariants,
   otherRoutes,
@@ -538,6 +539,29 @@ describe("captures of the other routes", () => {
       await rm(evidenceDir, { recursive: true, force: true });
     }
   }, 120000);
+});
+
+describe("finalAnswerOf", () => {
+  // The hub's Workers static serving redirects a prerendered bare route to its
+  // trailing-slash page (307), so the kept legal routes are checked on the final
+  // answer, while the offer's own sources still use the manual-redirect answer.
+  test("a same-origin redirect to 200 reads as 200", async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch: (request: Request): Response => {
+        const route: string = new URL(request.url).pathname;
+        if (route === "/privacy") return new Response(null, { status: 307, headers: { location: "/privacy/" } });
+        if (route === "/privacy/") return new Response("ok");
+        return new Response(null, { status: 404 });
+      },
+    });
+    try {
+      expect(await finalAnswerOf(server.url + "/privacy")).toBe("200");
+      expect(await finalAnswerOf(server.url + "/missing")).toBe("404");
+    } finally {
+      server.stop(true);
+    }
+  });
 });
 
 describe("parseEndTarget", () => {

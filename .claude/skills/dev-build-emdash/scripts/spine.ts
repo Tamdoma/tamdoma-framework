@@ -397,7 +397,7 @@ async function startLocalhostEmDash(input: { projectPath: string; port: number; 
   const config = renderLocalWranglerConfig({ localId: input.localId, port: input.port });
   config.vars.EMDASH_SITE_URL = origin;
   await writeFile(configPath, JSON.stringify(config, null, 2) + "\n");
-  Bun.spawn(["bunx", "astro", "dev", "--host", "127.0.0.1", "--port", String(input.port)], {
+  Bun.spawn(["bunx", "astro", "dev", "--background", "--host", "127.0.0.1", "--port", String(input.port)], {
     cwd: input.projectPath,
     env: { ...process.env, EMDASH_LOCAL_WRANGLER_CONFIG: configPath, SITE: origin, EMDASH_SITE_URL: origin },
     stdout: "inherit",
@@ -469,6 +469,10 @@ function buildLaunchReplay(workerName: string, clientEnvPath: string): LaunchRep
     },
     createCfRestClient: () => client,
     commitExactFiles: async () => "spine-replay-no-commit",
+    // The scratch project is not a git repository, so the real listHeadFiles
+    // (git ls-tree) cannot answer: the replay reports every removal tracked,
+    // matching the no-commit stub beside it.
+    listHeadFiles: async ({ files }: { project_root: string; files: string[] }) => files,
     sleep: (milliseconds: number) => Bun.sleep(Math.min(milliseconds, SLEEP_CAP_MS)),
     runSiteImport: async (input: RunSiteImportInput) => {
       receipt = await runSiteImport(input);
