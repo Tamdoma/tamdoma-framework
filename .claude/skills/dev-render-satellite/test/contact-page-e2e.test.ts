@@ -6,12 +6,13 @@
 // cycle on sites 1-4.
 //
 //   bun test .claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInit } from '../../arch-plan-satellite-network/scripts/init';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
+import * as vocabulary from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -376,13 +377,19 @@ describe('contact page end-to-end', () => {
     expect(existsSync(join(net.artifactRoot, 'site-1', '01-persona/persona.json')), 'no persona may be written before the halt').toBe(false);
   });
 
-  test('a 15-site network draws 15 distinct contact pairs', async () => {
+  test('a 15-site network halts with 14 contact pairs and draws 15 distinct pairs with the real pool', async () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, 'contact-page-e2e-15-2026-q1', 10);
     await buildNetworkInputs(net);
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
-    await expect(runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }))
-      .rejects.toThrow('CONTACT_PAIRS_EXHAUSTED: ' + net.networkId + ': 15 sites > 14 contact pairs');
+    const shortPool: vocabulary.ContactPair[] = vocabulary.contactPairs().slice(0, 14);
+    const poolSpy = spyOn(vocabulary, 'contactPairs').mockReturnValue(shortPool);
+    try {
+      await expect(runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }))
+        .rejects.toThrow('CONTACT_PAIRS_EXHAUSTED: ' + net.networkId + ': 15 sites > 14 contact pairs');
+    } finally {
+      poolSpy.mockRestore();
+    }
     const config = readJson<{ sites: { site_id: string }[] }>(net.configPath);
     for (const site of config.sites) {
       expect(existsSync(join(net.artifactRoot, site.site_id, '01-persona/persona.json'))).toBe(false);
