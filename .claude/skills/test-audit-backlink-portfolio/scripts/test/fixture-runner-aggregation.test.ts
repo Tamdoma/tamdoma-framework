@@ -82,6 +82,17 @@ test('kit-smoke-check names two failing kit entries and exits non-zero', () => {
   expect(result.output).toContain('us-7603345.md');
 });
 
+test('kit-smoke-check rejects duplicate resolver rows in the root index', () => {
+  const root: string = mirrorSkill([]);
+  cpSync(join(skillRoot, 'kit'), join(root, 'kit'), { recursive: true });
+  cpSync(join(scriptsDir, 'kit-smoke-check.py'), join(root, 'scripts', 'kit-smoke-check.py'));
+  const index: string = join(root, 'kit', 'INDEX.md');
+  writeFileSync(index, `${readFileSync(index, 'utf8')}\n| citation_key | citation_string |\n`, 'utf8');
+  const result: RunResult = runPython(join(root, 'scripts', 'kit-smoke-check.py'));
+  expect(result.status).toBe(1);
+  expect(result.output).toContain('root index duplicates resolver rows');
+});
+
 test('verify-single-cohort names both changed byte pairs and exits non-zero', () => {
   const root = mirrorSkill(['diff-vs-prior-run/01-baseline-no-prior-pack']);
   mkdirSync(join(root, 'kit', 'fixtures', 'single-cohort-benchmark'), { recursive: true });
