@@ -74,9 +74,13 @@ def generated_legacy_benchmark():
 
 
 def main():
+    failures = 0
     for current, golden in PAIRS:
         if normalised_bytes(current) != normalised_bytes(golden):
-            fail(f"single-cohort legacy bytes changed: {current.relative_to(SKILL_ROOT)}")
+            failures += 1
+            print(f"FAIL {current.relative_to(SKILL_ROOT)}: single-cohort legacy bytes changed", file=sys.stderr)
+    if failures:
+        sys.exit(1)
     actual_benchmark = canonical_json(generated_legacy_benchmark())
     expected_benchmark = (FIXTURE_ROOT / "analysis" / "competitor-benchmark.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     if actual_benchmark != expected_benchmark:

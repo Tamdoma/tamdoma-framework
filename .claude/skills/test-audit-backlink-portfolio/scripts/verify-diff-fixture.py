@@ -13,9 +13,12 @@ CURRENT_REQUIRED = ["findings.json", "classification.csv", "cluster.csv", "compe
 PRIOR_REQUIRED = [*CURRENT_REQUIRED, "diff.json"]
 
 
+class CaseFailure(Exception):
+    pass
+
+
 def fail(message):
-    print(message)
-    sys.exit(1)
+    raise CaseFailure(message)
 
 
 def read_json(path):
@@ -267,11 +270,21 @@ def verify_case(case_dir):
 def main():
     cases = [path for path in sorted(FIXTURE_ROOT.iterdir()) if path.is_dir()]
     if len(cases) != 9:
-        fail(f"expected nine diff fixture cases, found {len(cases)}")
+        print(f"FAIL fixture-set: expected nine diff fixture cases, found {len(cases)}", file=sys.stderr)
+        return 1
+    failures = 0
     for case_dir in cases:
-        verify_case(case_dir)
+        try:
+            verify_case(case_dir)
+        except Exception as error:
+            failures += 1
+            print(f"FAIL {case_dir.name}: {error}", file=sys.stderr)
+    if failures:
+        print(f"diff-vs-prior-run fixture verification failed: {failures} case(s)", file=sys.stderr)
+        return 1
     print("diff-vs-prior-run fixture verification passed")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

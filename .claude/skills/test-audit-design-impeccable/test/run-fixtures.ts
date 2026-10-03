@@ -44,9 +44,15 @@ interface Finding {
   waived: boolean;
 }
 
-interface CaseResult {
+export interface CaseResult {
   name: string;
   status: 'pass' | 'fail';
+  reason?: string;
+}
+
+export interface CaseRunner {
+  name: string;
+  run: () => CaseResult | Promise<CaseResult>;
 }
 
 interface BlueprintPhase {
@@ -179,12 +185,15 @@ function runCase(caseName: string, rules: ContractRule[]): CaseResult {
   const blocking = findings.some((finding) => finding.blocking && !finding.waived);
   const waivedRuleIds = findings.filter((finding) => finding.waived).map((finding) => finding.rule_id).sort();
   const expectedWaived = (expected.waived_rule_ids ?? []).slice().sort();
-  const status = JSON.stringify(actualIds) === JSON.stringify(expectedIds)
+  const pass = JSON.stringify(actualIds) === JSON.stringify(expectedIds)
     && blocking === expected.blocking
-    && JSON.stringify(waivedRuleIds) === JSON.stringify(expectedWaived)
-    ? 'pass'
-    : 'fail';
-  return { name: caseName, status };
+    && JSON.stringify(waivedRuleIds) === JSON.stringify(expectedWaived);
+  if (pass) return { name: caseName, status: 'pass' };
+  return {
+    name: caseName,
+    status: 'fail',
+    reason: `expected rule_ids=${JSON.stringify(expectedIds)} blocking=${expected.blocking} waived=${JSON.stringify(expectedWaived)}; actual rule_ids=${JSON.stringify(actualIds)} blocking=${blocking} waived=${JSON.stringify(waivedRuleIds)}`
+  };
 }
 
 function readBlueprintPhases(path: string): BlueprintPhase[] {
@@ -260,7 +269,7 @@ function runPitchNonApplicableSmoke(): CaseResult {
   return { name: 'smoke-pitch-design-audit-non-applicable', status: hasDesignPhase ? 'fail' : 'pass' };
 }
 
-function run(): CaseResult[] {
+function contractCaseRunners(): CaseRunner[] {
   const contract = readContract();
   const pass1Rules = contract.rules.filter((rule) => rule.binds_to_pass === 1);
   pass1Rules.forEach(validateRuleShape);
@@ -268,14 +277,20 @@ function run(): CaseResult[] {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  const fixtureResults = cases.map((caseName) => runCase(caseName, pass1Rules));
-  const blueprintSmokes = [
+  const fixtureRunners: CaseRunner[] = cases.map((caseName) => ({
+    name: caseName,
+    run: () => runCase(caseName, pass1Rules)
+  }));
+  const blueprintRunners: CaseRunner[] = [
     { family: 'website', path: '.claude/workspaces/website/blueprints/local-business-website.md' },
     { family: 'landing-pages', path: '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md' },
     { family: 'single-phase', path: '.claude/skills/test-audit-design-impeccable/test/blueprint-fixtures/single-phase.md' },
     { family: 'phase-triple', path: '.claude/skills/test-audit-design-impeccable/test/blueprint-fixtures/phase-triple.md' }
-  ].map((smoke) => runBlueprintSmoke(smoke, pass1Rules));
-  return [...fixtureResults, ...blueprintSmokes, misnamedContentVerifyCase(), runPitchNonApplicableSmoke()];
+  ].map((smoke) => ({
+    name: `smoke-${smoke.family}-audit`,
+    run: () => runBlueprintSmoke(smoke, pass1Rules)
+  }));
+  return [...fixtureRunners, ...blueprintRunners, { name: 'smoke-phase-triple-misnamed-content-verify', run: misnamedContentVerifyCase }, { name: 'smoke-pitch-design-audit-non-applicable', run: runPitchNonApplicableSmoke }];
 }
 
 const allocateScript = join(import.meta.dir, '..', 'scripts', 'allocate-run-dir.ts');
@@ -593,25 +608,54 @@ function resolveCompletePairCase(): CaseResult {
     rmSync(parent, { recursive: true, force: true });
   }
 }
-async function runHelperCases(): Promise<CaseResult[]> {
-  const syncResults: CaseResult[] = [
-    allocateEmptyParentCase(),
-    allocateGapFillsCase(),
-    allocatePrecreatedAdvancesCase(),
-    allocateFailedRunCountsUsedCase(),
-    allocateIgnoresOtherPhaseCase(),
-    resolveMissingWithCompleteSiblingCase(),
-    resolveOtherPhaseCompleteCase(),
-    resolveOtherRunCase(),
-    resolveCompletePairCase(),
-    allocateSpecLeadingSlashCase(),
-    allocateSpecSlashlessEquivalentCase(),
-    allocateAbsolutePathUnchangedCase()
+function helperCaseRunners(): CaseRunner[] {
+  return [
+    { name: 'allocate-empty-parent-attempt-1', run: allocateEmptyParentCase },
+    { name: 'allocate-gap-fills-2', run: allocateGapFillsCase },
+    { name: 'allocate-precreated-advances', run: allocatePrecreatedAdvancesCase },
+    { name: 'allocate-failed-run-counts-used', run: allocateFailedRunCountsUsedCase },
+    { name: 'allocate-ignores-other-phase', run: allocateIgnoresOtherPhaseCase },
+    { name: 'allocate-concurrent-distinct', run: allocateConcurrentCase },
+    { name: 'resolve-missing-with-complete-sibling', run: resolveMissingWithCompleteSiblingCase },
+    { name: 'resolve-other-phase-complete-does-not-satisfy', run: resolveOtherPhaseCompleteCase },
+    { name: 'resolve-other-run-does-not-satisfy', run: resolveOtherRunCase },
+    { name: 'resolve-complete-pair-ok', run: resolveCompletePairCase },
+    { name: 'allocate-spec-leading-slash-repo-root', run: allocateSpecLeadingSlashCase },
+    { name: 'allocate-spec-slashless-equivalent', run: allocateSpecSlashlessEquivalentCase },
+    { name: 'allocate-absolute-path-unchanged', run: allocateAbsolutePathUnchangedCase }
   ];
-  const concurrent = await allocateConcurrentCase();
-  return [syncResults[0], syncResults[1], syncResults[2], syncResults[3], syncResults[4], concurrent, syncResults[5], syncResults[6], syncResults[7], syncResults[8], syncResults[9], syncResults[10], syncResults[11]];
 }
-const results = [...run(), ...(await runHelperCases())];
-const failed = results.filter((result) => result.status === 'fail');
-for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
-if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);
+
+function caseRunners(): CaseRunner[] {
+  try {
+    return [...contractCaseRunners(), ...helperCaseRunners()];
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return [{ name: 'contract-load', run: () => ({ name: 'contract-load', status: 'fail', reason }) }];
+  }
+}
+
+export async function collectResults(runners: CaseRunner[] = caseRunners()): Promise<CaseResult[]> {
+  const results: CaseResult[] = [];
+  for (const runner of runners) {
+    try {
+      const result = await runner.run();
+      results.push({ ...result, name: runner.name });
+    } catch (error) {
+      results.push({ name: runner.name, status: 'fail', reason: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return results;
+}
+
+export function report(results: CaseResult[]): number {
+  const failed = results.filter((result) => result.status === 'fail');
+  for (const result of results) {
+    console.log(result.status === 'pass' ? `PASS ${result.name}` : `FAIL ${result.name} ${result.reason ?? 'expected condition not met'}`);
+  }
+  return failed.length === 0 ? 0 : 1;
+}
+
+if (import.meta.main) {
+  process.exitCode = report(await collectResults());
+}

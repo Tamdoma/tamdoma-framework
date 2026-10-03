@@ -24,9 +24,12 @@ REQUIRED_FAILURES = {
 }
 
 
+class CaseFailure(Exception):
+    pass
+
+
 def fail(message: str) -> None:
-    print(message)
-    sys.exit(1)
+    raise CaseFailure(message)
 
 
 def load(case_id: str) -> dict:
@@ -40,10 +43,7 @@ def load(case_id: str) -> dict:
     return data
 
 
-def main() -> None:
-    if not (ROOT / "INDEX.md").exists():
-        fail("missing disavow fixture index")
-
+def verify_per_domain() -> None:
     per_domain = load("01-per-domain")
     contains = set(per_domain["expected"]["disavow_txt_contains"])
     excludes = set(per_domain["expected"]["disavow_txt_excludes"])
@@ -69,6 +69,8 @@ def main() -> None:
     if "link_grade_high" not in source_breakdown or "topicality" not in source_breakdown:
         fail("per-domain fixture still uses the old link-grade/topicality source breakdown contract")
 
+
+def verify_tld() -> None:
     tld = load("02-tld-aggressive")
     if "domain:test-pbn" not in tld["expected"]["disavow_tld_aggressive_contains"]:
         fail("TLD fixture does not prove pinned domain token")
@@ -80,6 +82,8 @@ def main() -> None:
     if "domain:test-pbn" not in fallback["disavow_tld_aggressive_excludes"]:
         fail("TLD fixture does not prove reviewer-only fallback omits domain token")
 
+
+def verify_cumulative() -> None:
     cumulative = load("03-cumulative-dedup")
     prior_source = cumulative["expected"]["prior_source"]
     if ".spec/shared/deliverables" in prior_source or "backlink-pulls" not in prior_source:
@@ -87,16 +91,22 @@ def main() -> None:
     if "domain:Bad-Example.com" not in cumulative["expected"]["cumulative_contains"]:
         fail("cumulative fixture does not preserve first-seen rendered line")
 
+
+def verify_prior_override() -> None:
     prior_override = load("04-prior-override")
     if prior_override["expected"]["line_form_validation"] != "pass":
         fail("prior override fixture does not assert line-form validation")
 
+
+def verify_failure_modes() -> None:
     failures = load("05-failure-modes")
     observed = {case["expected_halt"] for case in failures["cases"]}
     missing = REQUIRED_FAILURES - observed
     if missing:
         fail(f"missing failure fixtures: {', '.join(sorted(missing))}")
 
+
+def verify_banner() -> None:
     banner = load("06-banner-limits")
     if not banner["expected"]["all_outputs_contain_banner"]:
         fail("banner fixture does not cover all outputs")
@@ -105,6 +115,8 @@ def main() -> None:
     if banner["expected"]["byte_limit_halt"] != "cumulative-file-size-exceeded":
         fail("banner fixture does not cover cumulative byte limit")
 
+
+def verify_empty_tail() -> None:
     empty_tail = load("07-empty-tail")
     if not empty_tail["expected"]["non_blocking"]:
         fail("empty-tail fixture does not assert non-blocking behavior")
@@ -113,7 +125,34 @@ def main() -> None:
     if set(empty_tail["expected"]["render_mode"].values()) != {"header-only"}:
         fail("empty-tail fixture does not assert header-only rendering")
 
+CASES = {
+    "01-per-domain": verify_per_domain,
+    "02-tld-aggressive": verify_tld,
+    "03-cumulative-dedup": verify_cumulative,
+    "04-prior-override": verify_prior_override,
+    "05-failure-modes": verify_failure_modes,
+    "06-banner-limits": verify_banner,
+    "07-empty-tail": verify_empty_tail,
+}
+
+
+def main() -> int:
+    if not (ROOT / "INDEX.md").exists():
+        print("FAIL fixture-set: missing disavow fixture index", file=sys.stderr)
+        return 1
+    failures = 0
+    for case_id, check in CASES.items():
+        try:
+            check()
+        except Exception as error:
+            failures += 1
+            print(f"FAIL {case_id}: {error}", file=sys.stderr)
+    if failures:
+        print(f"disavow-tail-build fixture verification failed: {failures} case(s)", file=sys.stderr)
+        return 1
     print("disavow-tail-build fixtures verified")
+    return 0
 
 
-main()
+if __name__ == "__main__":
+    raise SystemExit(main())
