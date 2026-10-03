@@ -5,7 +5,7 @@
 // cycle marks it deployed). Page bodies are session-shaped text assembled by
 // the real assemble-page CLI; audit evidence is fabricated like
 // render-fixture-run.
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import { execProviderBuild, type Ctx } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
@@ -159,7 +159,12 @@ export function buildConfig(networkId: string, extraPeers = 0): Record<string, u
     ['Albuquerque', 'NM'],
     ['Tucson', 'AZ'],
     ['Albuquerque', 'NM'],
-    ['Tucson', 'AZ']
+    ['Tucson', 'AZ'],
+    ['Albuquerque', 'NM'],
+    ['Tucson', 'AZ'],
+    ['Albuquerque', 'NM'],
+    ['Tucson', 'AZ'],
+    ['Albuquerque', 'NM']
   ] as const;
   for (let index = 0; index < extraPeers; index += 1) {
     const [city, region] = peerCities[index]!;
@@ -167,10 +172,14 @@ export function buildConfig(networkId: string, extraPeers = 0): Record<string, u
   }
   const localQa = ordered.filter((site) => site.site_type === 'local_qa').length;
   const strategy = { ...(base.strategy as Record<string, unknown>), site_type_distribution: { partner_business: 1, review_or_comparison: 1, info_or_blog: 1, local_qa: localQa } };
+  // package.size is a {5,10,15} enum; stamp the nearest supported size so
+  // widened networks stay schema-valid (5 sites -> 5, 9 -> 10, 15/17 -> 15).
+  const packageSize = ordered.length <= 5 ? 5 : ordered.length <= 10 ? 10 : 15;
   return {
     ...base,
     network_id: networkId,
     network_dilutor_ledger_path: '.spec/workspaces/seo/satellite-network/' + networkId + '/ledger.json',
+    package: { ...(base.package as Record<string, unknown>), size: packageSize },
     strategy,
     sites: ordered
   };
@@ -239,6 +248,17 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
   };
   invoke(['--network-config', net.configPath, '--observations', obsPath, '--output-dir', join(net.artifactRoot, '00-network')], []);
   invoke(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], []);
+}
+
+// The persona cell space caps local_qa at 4 archetypes x 3 temperaments = 12
+// sites, so a 17-site config cannot be provisioned by build-pools at all.
+// CONTACT_PAIRS_EXHAUSTED precedes pool consumption inside runPlan, so the
+// inputs it reads before the halt are real here: providers from the real
+// build-providers run and the recorded fixture citations.
+export async function buildPreHaltInputs(net: RunNet): Promise<void> {
+  const ctx: Ctx = { runRoot: net.root, artifactRoot: net.artifactRoot, controlRoot: net.controlRoot, report: [] };
+  await execProviderBuild(ctx);
+  copyFileSync(join(WORKTREE, '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network/citations.json'), join(net.artifactRoot, '00-network', 'citations.json'));
 }
 
 export function contentDir(net: RunNet, siteId: string): string {

@@ -20,6 +20,7 @@ import {
   AFFECTED,
   ASSEMBLE,
   buildNetworkInputs,
+  buildPreHaltInputs,
   CONTACT_POOL_REL,
   distFile,
   finalBody,
@@ -357,9 +358,12 @@ describe('contact page end-to-end', () => {
 
   test('a network larger than the contact pair count halts naming both counts', async () => {
     const root = ensureRunRoot();
-    // Six pairs exist; nine sites can never allocate.
-    const net = seedRoot(root, NETWORK_ID_PAIRS, 4);
-    await buildNetworkInputs(net);
+    // Sixteen pairs exist; seventeen sites can never allocate. Seventeen
+    // sites exceed the local_qa persona cell space (12), so the pair-cap
+    // halt must fire before pool consumption — only the pre-halt inputs
+    // (providers, citations) are provisioned.
+    const net = seedRoot(root, NETWORK_ID_PAIRS, 12);
+    await buildPreHaltInputs(net);
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
     let message = '';
     try {
@@ -368,7 +372,19 @@ describe('contact page end-to-end', () => {
       message = (error as Error).message;
     }
     expect(message.includes('CONTACT_PAIRS_EXHAUSTED'), 'oversized network should halt CONTACT_PAIRS_EXHAUSTED, got: ' + message).toBe(true);
-    expect(message.includes('9') && message.includes('6'), 'the halt should name site and pair counts, got: ' + message).toBe(true);
+    expect(message.includes('17') && message.includes('16'), 'the halt should name site and pair counts, got: ' + message).toBe(true);
     expect(existsSync(join(net.artifactRoot, 'site-1', '01-persona/persona.json')), 'no persona may be written before the halt').toBe(false);
   });
+
+  test('a 15-site network draws 15 distinct contact pairs', async () => {
+    const root = ensureRunRoot();
+    const net = seedRoot(root, 'contact-page-e2e-15-2026-q1', 10);
+    await buildNetworkInputs(net);
+    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    const config = readJson<{ sites: { site_id: string }[] }>(net.configPath);
+    const keys = config.sites.map((site) => pairKey(contactEntry(net, site.site_id).contact_pair));
+    expect(keys.length).toBe(15);
+    expect(new Set(keys).size, 'all 15 contact pairs must draw without replacement').toBe(15);
+  }, 180000);
 });
