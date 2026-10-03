@@ -480,30 +480,18 @@ test('writeHookState aborts when lock held by another PID', () => {
   // Direct write (bypass locking to set baseline)
   fs.writeFileSync(STATE_PATH, JSON.stringify(knownState, null, 2));
 
-  // Verify the lock file ownership check by reading lock content and comparing PID
-  const lockContent = fs.readFileSync(LOCK_PATH, 'utf8').trim();
-  expect(lockContent, 'Lock should contain the fake PID').toBe(fakePid);
-  expect(lockContent !== process.pid.toString(), 'Lock PID should differ from current process').toBe(true);
-
-  // Clean up
-  fs.unlinkSync(LOCK_PATH);
-});
-
-// Test 2: releaseLock only deletes when current process is owner
-test('releaseLock preserves lock owned by another PID', () => {
-  cleanLock();
-
-  // Create a lock owned by different PID
-  const otherPid = '888888';
-  fs.writeFileSync(LOCK_PATH, otherPid, { flag: 'wx' });
-
-  // The lock should still exist after our process tries to release it
-  const lockContent = fs.readFileSync(LOCK_PATH, 'utf8').trim();
-  expect(lockContent, 'Lock should still be owned by other PID').toBe(otherPid);
-
-  // Clean up
-  fs.unlinkSync(LOCK_PATH);
-});
+  try {
+    expect(
+      () => hookStateModule.writeHookState({ test_marker: 'overwrite_attempt' }),
+      'write under a foreign lock should abort instead of overwriting'
+    ).toThrow();
+    const persisted = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { test_marker?: string };
+    expect(persisted.test_marker, 'aborted write must not overwrite state').toBe('before_lock_test');
+    expect(fs.readFileSync(LOCK_PATH, 'utf8').trim(), 'foreign lock should remain owned by its PID').toBe(fakePid);
+  } finally {
+    fs.unlinkSync(LOCK_PATH);
+  }
+}, 15000);
 
 // Test 3: Concurrent writers produce valid state (not corrupted)
 test('concurrent writers produce valid JSON state', async () => {
@@ -559,21 +547,19 @@ test('concurrent writers produce valid JSON state', async () => {
   ).toBe(true);
 }, 30000);
 
-// Test 4: Lock stale threshold works
-test('stale lock is cleaned up', () => {
+// Test 4: writeHookState removes a stale lock and persists
+test('writeHookState clears a stale lock and writes', () => {
   cleanLock();
 
-  // Create a lock file with old mtime
+  // Create a lock file with old mtime (past the 10s stale threshold)
   fs.writeFileSync(LOCK_PATH, '777777', { flag: 'wx' });
-
-  // Manually set mtime to 15 seconds ago (past the 10s stale threshold)
   const oldTime = new Date(Date.now() - 15000);
   fs.utimesSync(LOCK_PATH, oldTime, oldTime);
 
-  // Verify the lock file is stale
-  const stat = fs.statSync(LOCK_PATH);
-  const age = Date.now() - stat.mtimeMs;
-  expect(age > 10000, `Lock should be older than 10s, is ${age}ms`).toBe(true);
+  hookStateModule.writeHookState({ stale_lock_marker: true });
+
+  const persisted = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { stale_lock_marker?: boolean };
+  expect(persisted.stale_lock_marker, 'write through a stale lock should persist').toBe(true);
 
   cleanLock();
 });
@@ -880,13 +866,13 @@ test('Override requires hook-state entry (anti-spoofing)', () => {
     skill: 'arch-create-wireframe'
   });
 
-  // Gate has no override set - should still be blocking
+  // Gate has no override set - should still be blocking.
+  // The PreTool gate predicate (checkpoint-gate.ts) requires override === 'skip'
+  // plus overrideAt; both are absent until UserPromptSubmit writes them.
   const gate = hookState.getCheckpointGate();
   expect(gate!.override, 'Override should be null').toBeNull();
+  expect(gate!.overrideAt ?? null, 'overrideAt should be unset').toBeNull();
   expect(gate!.status, 'Status should still be awaiting_user').toBe('awaiting_user');
-  // PreTool would check: hasValidOverride = gate.override === 'skip' && gate.overrideAt
-  const hasValidOverride = gate!.override === 'skip' && gate!.overrideAt;
-  expect(hasValidOverride, 'hasValidOverride should be false without UserPromptSubmit setting it').toBe(false);
 });
 
 test('Stop semantics: status is stopped after D', () => {

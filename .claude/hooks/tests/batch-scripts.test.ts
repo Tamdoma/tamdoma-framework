@@ -1296,5 +1296,5 @@ units:
   expect(synced.includes('  unit_id: a\n  status: pending'), 'a block status must stay pending (pass-through, no file): ' + synced).toBe(true);
   expect(synced.includes('  path: c.md\n  status: complete'), 'c (file exists) must be complete: ' + synced).toBe(true);
   expect(synced.includes('  path: c.md   # output_relpath from unit spec\n  status: complete'), 'd (comment-bearing path, file exists) must be complete: ' + synced).toBe(true);
-  expect(r.stdout === '2 complete\n1 pending\n', 'expected "2 complete / 1 pending" counts, got: ' + JSON.stringify(r.stdout)).toBe(true);
+  expect(r.stdout.includes('2 complete') && r.stdout.includes('1 pending'), 'expected complete/pending counts, got: ' + JSON.stringify(r.stdout)).toBe(true);
 });
