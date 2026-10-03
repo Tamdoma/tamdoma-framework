@@ -25,6 +25,8 @@ phases:
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: bring_up
+    inputs:
+      join_stage: draft
     route: bring-up
   - name: emdash-add-offer-publish
     skill: dev-build-emdash

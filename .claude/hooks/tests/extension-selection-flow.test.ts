@@ -188,6 +188,10 @@ test('emdash-add-offer splices after deployment-bringup in advertising-landing-p
   const spliced = effective.slice(attachIndex + 1, attachIndex + 1 + ADD_OFFER_ORDER.length);
   expect(JSON.stringify(spliced) === JSON.stringify(ADD_OFFER_ORDER), 'add-offer splice mismatch: ' + JSON.stringify(spliced)).toBe(true);
   expect(effective[attachIndex + 1 + ADD_OFFER_ORDER.length]).toBe('analytics-apply-preflight');
+  const manifestBringup = ext.manifest.phases.find((p) => p.name === 'emdash-add-offer-bringup');
+  expect(manifestBringup !== undefined && manifestBringup.inputs?.join_stage === 'draft', 'emdash-add-offer-bringup must bind join_stage draft so draft offer routes answer 404').toBe(true);
+  const splicedBringup = result.phases.find((p) => p.name === 'emdash-add-offer-bringup');
+  expect(splicedBringup !== undefined && splicedBringup.inputs?.join_stage === 'draft', 'spliced emdash-add-offer-bringup must carry join_stage draft into its handoff inputs').toBe(true);
   const skill = getSkillByName('dev-build-emdash');
   expect(skill !== null && skill.routes !== null, 'dev-build-emdash routes must exist').toBe(true);
   for (const phase of ext.manifest.phases.filter((p) => p.skill === 'dev-build-emdash')) {
