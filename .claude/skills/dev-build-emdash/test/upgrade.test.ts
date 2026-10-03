@@ -14,7 +14,7 @@ import {
 } from "../scripts/libraries/upgrade-plan";
 import type { ScheduledItem, UpgradeRecord } from "../scripts/libraries/upgrade-plan";
 import { cliMain } from "../scripts/run-upgrade";
-import type { UpgradeDeps } from "../scripts/run-upgrade";
+import type { UpgradeDeps, UpgradeRunnerResult, UpgradeSpawnInput } from "../scripts/run-upgrade";
 import { closeGate, pathFreezePlan } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessAppInput, CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
@@ -22,7 +22,6 @@ import type { HttpLivenessCheck, ProjectDeployConfig, SitemapVerification } from
 
 const HERE = import.meta.dir;
 const FIXTURES = path.join(HERE, "fixtures", "upgrade");
-const LEAF_SCRIPTS = path.resolve(HERE, "..", "scripts");
 
 const ADMIN_EMAIL = "admin@fixture-upgrade.test";
 const TARGET = "1.0.2";
@@ -146,6 +145,8 @@ interface RunCalls {
   createdApps: Array<{ id: string; input: AccessAppInput }>;
   appDeletes: string[];
   tokenDeletes: string[];
+  spawnCalls: string[][];
+  runnerTextCalls: string[][];
   head: string;
 }
 
@@ -161,6 +162,8 @@ const newRunCalls = (): RunCalls => ({
   createdApps: [],
   appDeletes: [],
   tokenDeletes: [],
+  spawnCalls: [],
+  runnerTextCalls: [],
   head: PRE_BUMP_HEAD,
 });
 
@@ -402,7 +405,14 @@ const newRunHarness = async (opts: RunHarnessOptions = {}): Promise<RunHarness> 
         calls.order.push("exportToFile");
         await writeFile(outPath, "-- d1 export fixture\n");
       },
-      text: async () => ({ stdout: "bookmark: bk-1", stderr: "", exit_code: 0 }),
+      text: async (args: string[]): Promise<UpgradeRunnerResult> => {
+        calls.runnerTextCalls.push(args);
+        return { stdout: "bookmark: bk-1", stderr: "", exit_code: 0 };
+      },
+    },
+    spawn: async (input: UpgradeSpawnInput): Promise<UpgradeRunnerResult> => {
+      calls.spawnCalls.push(input.cmd);
+      return { exit_code: 0, stdout: "", stderr: "" };
     },
     runBackupSite: async () => {
       calls.order.push("runBackupSite");
@@ -451,20 +461,6 @@ const seedUpgradeRecord = async (fixture: UpgradeFixture, name: string): Promise
   const recordPath = path.join(fixture.recordDir, "upgrade-1.0.2-seed.json");
   await cp(path.join(FIXTURES, name), recordPath);
   return recordPath;
-};
-
-const listFilesRecursive = async (dir: string): Promise<string[]> => {
-  if (!existsSync(dir)) return [];
-  const out: string[] = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...(await listFilesRecursive(full)));
-    } else if (entry.isFile()) {
-      out.push(full);
-    }
-  }
-  return out;
 };
 
 // ---------- 1. freeze plan ----------
@@ -529,7 +525,7 @@ test("assertExactPair accepts an exact equal pair against the target", async () 
 test("assertExactPair refuses two different versions", async () => {
   const pkg = await loadFixtureJson<{ dependencies: Record<string, string> }>("package-mismatch.json");
   const error = await captureCode(() => assertExactPair(pkg, TARGET));
-  expect(typeof error.code).toBe("string");
+  expect(error.code).toBe("UPGRADE_BUMP_VERSION_MISMATCH");
 });
 
 test("assertExactPair refuses range specifiers", async () => {
@@ -537,12 +533,12 @@ test("assertExactPair refuses range specifiers", async () => {
   const pinnedPkg = await loadFixtureJson<{ dependencies: Record<string, string> }>("package-pinned.json");
   for (const target of ["^1.0.2", "~1.0.2", "1.0"]) {
     const onTarget = await captureCode(() => assertExactPair(pinnedPkg, target));
-    expect(typeof onTarget.code).toBe("string");
+    expect(onTarget.code).toBe("UPGRADE_BUMP_VERSION_RANGE");
     const onPins = await captureCode(() => assertExactPair(rangePkg, target));
-    expect(typeof onPins.code).toBe("string");
+    expect(onPins.code).toBe("UPGRADE_BUMP_VERSION_RANGE");
   }
   const rangePinsExactTarget = await captureCode(() => assertExactPair(rangePkg, TARGET));
-  expect(typeof rangePinsExactTarget.code).toBe("string");
+  expect(rangePinsExactTarget.code).toBe("UPGRADE_BUMP_VERSION_MISMATCH");
 });
 
 // ---------- 4. bump ----------
@@ -591,7 +587,7 @@ test("rollback refuses when bump_commit equals pre_bump_head and never reverts",
   const harness = await newRunHarness({ decisions: { push: "no-go" } });
   await seedUpgradeRecord(harness.fixture, "upgrade-record-awaiting-push-same-head.json");
   const error = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
-  expect(typeof error.code).toBe("string");
+  expect(error.code).toBe("UPGRADE_ROLLBACK_REFUSED");
   expect(harness.calls.gitCalls.filter((args) => args[0] === "revert")).toEqual([]);
 });
 
@@ -599,7 +595,7 @@ test("rollback refuses when bump_commit is unset and never reverts", async () =>
   const harness = await newRunHarness({ decisions: { push: "no-go" } });
   await seedUpgradeRecord(harness.fixture, "upgrade-record-awaiting-push-no-bump.json");
   const error = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
-  expect(typeof error.code).toBe("string");
+  expect(error.code).toBe("UPGRADE_ROLLBACK_REFUSED");
   expect(harness.calls.gitCalls.filter((args) => args[0] === "revert")).toEqual([]);
 });
 
@@ -627,7 +623,7 @@ test("non-canary run with no successful canary record halts UPGRADE_CANARY_MISSI
 test("assertAwaiting refuses a step the record is not waiting on", async () => {
   const record = await loadFixtureJson<UpgradeRecord>("upgrade-record-not-awaiting.json");
   const error = await captureCode(() => assertAwaiting(record, "push"));
-  expect(typeof error.code).toBe("string");
+  expect(error.code).toBe("UPGRADE_DECISION_NOT_AWAITED");
 });
 
 test("applyDecision records a go decision on an awaiting record", async () => {
@@ -712,7 +708,7 @@ test("go halts UPGRADE_DRILL_COMMIT_MISMATCH when the backup manifest commit dif
   expect(harness.calls.order).toContain("runBackupSite");
 });
 
-test("rollback prints the manual restore command with the recovery bookmark", async () => {
+test("rollback prints the manual restore command and never executes time-travel restore", async () => {
   const harness: RunHarness = await newRunHarness({ decisions: { bump: "go", push: "no-go" }, commitSha: BUMP_COMMIT });
   const originalLog: typeof console.log = console.log;
   const output: string[] = [];
@@ -724,6 +720,12 @@ test("rollback prints the manual restore command with the recovery bookmark", as
     console.log = originalLog;
   }
   expect(output.some((line) => line.includes("wrangler d1 time-travel restore <db> --bookmark bk-1"))).toBe(true);
+  // Time Travel restore is operator-run by design: the runner must never spawn
+  // it through git, the wrangler runner, or the spawn path.
+  const ranRestore = (args: string[]): boolean =>
+    args.some((arg, i) => arg === "time-travel" && args[i + 1] === "restore");
+  const executed: string[][] = [...harness.calls.gitCalls, ...harness.calls.runnerTextCalls, ...harness.calls.spawnCalls];
+  expect(executed.some(ranRestore)).toBe(false);
 });
 
 // ---------- 10. no credential leakage ----------
@@ -751,14 +753,3 @@ test("upgrade record, gate record and logs contain neither access credential", a
   }
 });
 
-// ---------- 11. no time-travel restore ----------
-
-test("leaf scripts contain no time-travel restore invocation", async () => {
-  const files = await listFilesRecursive(LEAF_SCRIPTS);
-  for (const file of files.filter((name) => name.endsWith(".ts"))) {
-    const text = await readFile(file, "utf8");
-    for (const line of text.split("\n")) {
-      expect(line.includes("time-travel restore") && !line.trimStart().startsWith("//")).toBe(false);
-    }
-  }
-});

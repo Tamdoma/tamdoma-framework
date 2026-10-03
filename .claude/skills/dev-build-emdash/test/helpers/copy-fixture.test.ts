@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { copyFixture, freePort } from './index';
@@ -37,6 +37,16 @@ test('copyFixture builds the identical file tree', async () => {
   }
   const st = await stat(dest);
   expect(st.isDirectory()).toBe(true);
+});
+
+test('copyFixture refuses a scratch root inside a git repo', async () => {
+  const parent: string = await mkdtemp(path.join(tmpdir(), 'copy-fixture-guard-'));
+  try {
+    await mkdir(path.join(parent, '.git'));
+    await expect(copyFixture('fixture', parent)).rejects.toThrow('inside git repo');
+  } finally {
+    await rm(parent, {recursive: true, force: true});
+  }
 });
 
 test('freePort returns a usable port number', async () => {
