@@ -189,13 +189,27 @@ async function main() {
     ['schema-conformance', 'node', [path.join(scriptsDir, 'verify-schema-conformance.js'), here]],
     ['mockup-prefix', 'node', [path.join(scriptsDir, 'verify-mockup-prefix.js'), '--self-test']],
   ];
-  for (const [name, cmd, args] of gates) {
-    console.log('mpa-navigation: gate ' + name + '...');
-    const g = await run(cmd, args, { cwd: here });
-    process.stdout.write(g.stdout);
-    process.stderr.write(g.stderr);
-    gateOutputs.push({ name, code: g.code });
-    if (g.code !== 0) { console.error('mpa-navigation: gate failed: ' + name); failed = true; }
+  // Isolated browser-core runtime: the shared profile can be pinned to a
+  // foreign adapter path or locked by a live browser, so script-execution
+  // gets a per-run profile and the browser it spawns is killed after gates.
+  // /tmp not os.tmpdir(): the daemon's unix socket adds ~50 chars and the
+  // kernel sun_path limit is 107; the env tmpdir here alone is ~50 already.
+  const browserRuntimeDir = fs.mkdtempSync(path.join('/tmp', 'mpa-br-'));
+  const gateEnv = { ...process.env, BROWSER_CORE_RUNTIME_DIR: browserRuntimeDir };
+  const killRunBrowser = () =>
+    run('pkill', ['-f', 'user-data-dir=' + path.join(browserRuntimeDir, 'browser-profile')]);
+  try {
+    for (const [name, cmd, args] of gates) {
+      console.log('mpa-navigation: gate ' + name + '...');
+      const g = await run(cmd, args, { cwd: here, env: gateEnv });
+      process.stdout.write(g.stdout);
+      process.stderr.write(g.stderr);
+      gateOutputs.push({ name, code: g.code });
+      if (g.code !== 0) { console.error('mpa-navigation: gate failed: ' + name); failed = true; }
+    }
+  } finally {
+    await killRunBrowser();
+    fs.rmSync(browserRuntimeDir, { recursive: true, force: true });
   }
 
   // Negative phase: rebuild a temp copy with the canonical default reverted to
