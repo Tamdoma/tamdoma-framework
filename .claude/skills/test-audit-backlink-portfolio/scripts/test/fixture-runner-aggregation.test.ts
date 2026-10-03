@@ -68,6 +68,7 @@ test('verify-disavow-tail-build names two failing cases and exits non-zero', () 
 
 test('kit-smoke-check names two failing kit entries and exits non-zero', () => {
   const root = mirrorSkill([]);
+  cpSync(join(skillRoot, 'kit', 'INDEX.md'), join(root, 'kit', 'INDEX.md'));
   for (const dir of ['patent-reference', 'data-studies']) {
     cpSync(join(skillRoot, 'kit', dir), join(root, 'kit', dir), { recursive: true });
   }

@@ -53,6 +53,14 @@ def main():
     hooks = check_index("patent-reference", 0, 4, 3, errors)
     check_index("data-studies", 0, 5, 4, errors)
     if len(hooks) != len(set(hooks)): errors.append("duplicate hook_id")
+    root = (ROOT / "INDEX.md").read_text(encoding="utf-8")
+    root_rows = [row[0] for row in rows(root)]
+    root_citation_rows = [
+        key for key in root_rows
+        if key.startswith("us-") or (key.startswith("ahrefs-") and key != "ahrefs-signal-reference")
+    ]
+    if "| citation_key " in root or root_citation_rows:
+        errors.append("root index duplicates resolver rows")
     if errors:
         for error in errors:
             print(f"FAIL {error}", file=sys.stderr)
@@ -63,12 +71,3 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
-root = (ROOT / "INDEX.md").read_text(encoding="utf-8")
-root_rows = [row[0] for row in rows(root)]
-root_citation_rows = [
-    key for key in root_rows
-    if key.startswith("us-") or (key.startswith("ahrefs-") and key != "ahrefs-signal-reference")
-]
-if "| citation_key " in root or root_citation_rows:
-    fail("root index duplicates resolver rows")
-print("kit smoke check passed")
