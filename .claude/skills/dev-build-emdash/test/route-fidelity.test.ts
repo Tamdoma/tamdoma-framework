@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -85,12 +85,16 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * Browser env for browser-backed steps: dedicated runtime and profile dirs
- * under the scratch root so concurrent workers repinning the shared
- * browser-core runtime cannot collide with this run's Chrome launch.
+ * so concurrent workers repinning the shared browser-core runtime cannot
+ * collide with this run's Chrome launch. The runtime dir lives under /tmp
+ * because the daemon's Unix socket path must stay under Node's ~107 char
+ * limit, which a long TMPDIR (akrogon seats) exceeds.
  */
 function browserEnv(scratchRoot: string): Record<string, string> {
+  const runtimeDir: string = mkdtempSync("/tmp/bc-rf-");
+  scratchParents.push(runtimeDir);
   return {
-    BROWSER_CORE_RUNTIME_DIR: path.join(scratchRoot, "bc-runtime"),
+    BROWSER_CORE_RUNTIME_DIR: runtimeDir,
     CDP_PROFILE_DIR: path.join(scratchRoot, "chrome-profile"),
   };
 }
@@ -154,6 +158,7 @@ test("documented convert and import routes forward gate inputs and land evidence
   const wallStart = Date.now();
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const scratchRoot = path.dirname(projectDir);
+  const browser = browserEnv(scratchRoot);
   const inputs = (name: string): string => path.join(projectDir, "inputs", name);
 
   // Repo-rooted evidence dir under a scratch repo root; tests never write
@@ -211,7 +216,7 @@ test("documented convert and import routes forward gate inputs and land evidence
     // its browser runtime/profile under scratch (concurrent workers repin
     // the shared runtime pin file and can fail a launch).
     const result = command.includes("run-gates.ts")
-      ? await runWithBrowserRetry(argv, browserEnv(scratchRoot))
+      ? await runWithBrowserRetry(argv, browser)
       : run(argv);
     if (result.exitCode !== 0) console.error("step " + step + " failed:\n" + result.out.slice(-3000));
     expect(result.exitCode).toBe(0);
@@ -231,7 +236,7 @@ test("documented convert and import routes forward gate inputs and land evidence
     projectDir,
     "--analytics-config-path",
     inputs("analytics-config.yaml"),
-  ], browserEnv(scratchRoot));
+  ], browser);
   expect(scriptExec.exitCode).toBe(0);
   expect(scriptExec.out).toContain("script-execution: ok");
   expect(scriptExec.out).not.toContain("noop");

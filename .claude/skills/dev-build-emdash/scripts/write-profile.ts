@@ -40,6 +40,7 @@ import type {
   ProjectDeployConfig,
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { readSecret } from "../../_shared/libraries/secret-env";
+import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
@@ -117,10 +118,6 @@ function defaultRegistryPath(deployConfigPath: string): string | null {
   const shared = path.join(dir, "..", "..", "..", "shared", "infrastructure", "deploy-accounts.yaml");
   if (existsSync(shared)) return shared;
   return null;
-}
-
-function escapeJsString(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
 function listFilesRecursive(root: string): string[] {
@@ -285,15 +282,6 @@ function staticDistDir(projectDir: string): string | null {
 /** JS string literal for frontmatter; "</" escapes keep Astro's parser out of the payload. */
 function jsStringLiteral(html: string): string {
   return JSON.stringify(html).split("</").join("<\\/");
-}
-
-/** Replaces the pattern's siteUrl expression with the static build origin. */
-function pinSiteUrl(source: string, staticOrigin: string | null): string {
-  const replacement =
-    staticOrigin === null
-      ? "Astro.site?.origin"
-      : "'" + escapeJsString(staticOrigin) + "'";
-  return source.replaceAll("siteUrl: Astro.site?.origin", "siteUrl: " + replacement);
 }
 
 function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null): string | null {
@@ -545,11 +533,9 @@ async function main(): Promise<void> {
   }
 
   if (args.offerSlug !== null) {
-    const slug = args.offerSlug;
-    put(path.join("src", "pages", slug + ".astro"), pinSiteUrl(kit("pattern-emdash-offer-route.astro"), staticOrigin).replaceAll("[OFFER_SLUG]", slug));
-    put(path.join("src", "pages", slug, "v", "[variant].astro"), pinSiteUrl(kit("pattern-emdash-offer-variant-route.astro"), staticOrigin).replaceAll("[OFFER_SLUG]", slug));
-    routeRules.push("    '/" + slug + "': { maxAge: 300, swr: 86400 }, // offer " + slug);
-    routeRules.push("    '/" + slug + "/v/[variant]': { maxAge: 300, swr: 86400 }, // offer " + slug + " variants");
+    const offer = offerRouteWrites({ slug: args.offerSlug, shape: "flat", staticOrigin });
+    for (const [rel, content] of offer.writes) put(rel, content);
+    routeRules.push(...offer.routeRules);
   }
 
   if (routeRules.length > 0) {

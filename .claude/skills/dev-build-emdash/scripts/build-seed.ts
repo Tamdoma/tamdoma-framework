@@ -32,8 +32,7 @@
  * BLOCK_RENDERER_MISSING, ROLE_UNMAPPED. Anything else is BUILD_SEED_FAILED.
  */
 
-import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
@@ -54,14 +53,24 @@ import {
 } from "./lib/labels";
 import {
   mapSectionsToSchema,
-  type BlockMapField,
   type BlockMapRow,
   type CollectionSchemaPlan,
   type SchemaField,
 } from "./lib/block-mapping";
-import { IMAGE_SIZE_BUDGET } from "./lib/compare";
+import {
+  buildOfferEntry,
+  buildPageEntry,
+  CodedError,
+  offerMediaPlan,
+  planOfferCollection,
+  sectionRole,
+  type Boundary,
+  type CompositionSection,
+  type ContentContext,
+  type CustomComposition,
+} from "./lib/offer-content";
+import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
-import { assertMarkdownRoundTrip } from "./lib/markdown-roundtrip";
 import { recordStep } from "./lib/step-record";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
@@ -71,16 +80,6 @@ const METADATA_BOUNDARY_PATH = path.join(SKILL_DIR, "..", "_shared", "constants"
 
 const SEED_SCHEMA = "https://emdash.dev/seed.schema.json";
 const SITE_ENTRY_ID = "site:main";
-const OFFER_GROUP = "Offers";
-
-class CodedError extends Error {
-  readonly code: string;
-  constructor(code: string, detail: string) {
-    super(code + ": " + detail);
-    this.name = "CodedError";
-    this.code = code;
-  }
-}
 
 interface Args {
   project: string;
@@ -114,21 +113,6 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-interface CompositionSection {
-  order?: number;
-  component?: string;
-  shape?: string;
-  content_source?: string;
-  content_mapping?: string;
-}
-
-interface CustomComposition {
-  page: string;
-  pageType?: string;
-  title?: string;
-  sections: CompositionSection[];
-}
-
 interface TemplateComposition {
   templateType: string;
   sections: CompositionSection[];
@@ -139,28 +123,12 @@ interface PageMapEntry {
   data_file?: string | null;
 }
 
-interface MediaImage {
-  source: string;
-  bytes: number;
-  sha1: string;
-  alt: string | null;
-  usages: string[];
-}
-
 interface SeedField {
   slug: string;
   label: string;
   type: string;
   required?: boolean;
   validation?: Record<string, unknown>;
-}
-
-function toFieldSlug(name: string): string {
-  return toSchemaSlug(name.replace(/[A-Z]/g, (c: string): string => "_" + c.toLowerCase()));
-}
-
-function toCompImportName(component: string): string {
-  return component.split(/[-_]/).map((part: string): string => part.slice(0, 1).toUpperCase() + part.slice(1)).join("");
 }
 
 function labelFor(catalog: LabelCatalog, key: string): string {
@@ -247,218 +215,11 @@ function loadTemplateCompositions(dir: string): TemplateComposition[] {
   });
 }
 
-function sectionRole(section: CompositionSection, file: string): string {
-  if (typeof section.shape !== "string" || section.shape.length === 0) {
-    throw new CodedError("COMPOSITION_INVALID", file + " section needs a shape role");
-  }
-  return section.shape;
-}
-
 function toSeedField(field: SchemaField): SeedField {
   const out: SeedField = { slug: field.slug, label: field.label, type: field.type };
   if (field.required === true) out.required = true;
   if (field.validation !== undefined) out.validation = field.validation as Record<string, unknown>;
   return out;
-}
-
-interface Boundary {
-  delimiter: string;
-  fallback_headings: string[];
-}
-
-function checkMetadataBoundary(value: string, where: string, boundary: Boundary): void {
-  if (value.includes(boundary.delimiter)) {
-    throw new CodedError("METADATA_IN_CONTENT", where + " holds text past the metadata boundary " + JSON.stringify(boundary.delimiter));
-  }
-  for (const heading of boundary.fallback_headings) {
-    const pattern = new RegExp("^#{1,6}\\s+" + heading.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&") + "\\s*$", "m");
-    if (pattern.test(value)) {
-      throw new CodedError("METADATA_IN_CONTENT", where + " holds fallback metadata heading " + JSON.stringify(heading));
-    }
-  }
-}
-
-interface ContentContext {
-  projectDir: string;
-  rows: Map<string, BlockMapRow>;
-  boundary: Boundary;
-  media: Map<string, MediaImage>;
-  /** "collection/slug" -> stored SEO record for fill-local's PUT body. */
-  seo: Map<string, Record<string, unknown>>;
-}
-
-function trackImage(ctx: ContentContext, value: string, alt: string | null, where: string): void {
-  const rel = value.startsWith("/") ? value.slice(1) : value;
-  const abs = path.join(ctx.projectDir, "public", rel);
-  if (!existsSync(abs) || !statSync(abs).isFile()) {
-    throw new CodedError("IMAGE_FILE_MISSING", where + " references missing image public/" + rel);
-  }
-  const bytes = statSync(abs).size;
-  if (bytes > IMAGE_SIZE_BUDGET) {
-    throw new CodedError("IMAGE_TOO_LARGE", where + " image public/" + rel + " is " + String(bytes) + " bytes, over the 20 MB limit");
-  }
-  const sha1 = createHash("sha1").update(readFileSync(abs)).digest("hex");
-  const key = "public/" + rel;
-  const hit = ctx.media.get(key);
-  if (hit === undefined) {
-    ctx.media.set(key, { source: key, bytes, sha1, alt, usages: [where] });
-  } else {
-    hit.usages.push(where);
-    if (hit.alt === null && alt !== null) hit.alt = alt;
-  }
-}
-
-function mapRepeaterItems(ctx: ContentContext, field: BlockMapField, items: unknown, where: string): unknown[] {
-  if (!Array.isArray(items)) {
-    throw new CodedError("CONTENT_SHAPE_INVALID", where + " repeater " + field.name + " is not an array");
-  }
-  const subs = field.items ?? [];
-  return items.map((item: unknown, index: number): unknown => {
-    if (typeof item !== "object" || item === null || Array.isArray(item)) {
-      throw new CodedError("CONTENT_SHAPE_INVALID", where + " repeater " + field.name + "[" + String(index) + "] is not an object");
-    }
-    const record = item as Record<string, unknown>;
-    const out: Record<string, unknown> = {};
-    for (const sub of subs) {
-      const raw = record[sub.name];
-      if (raw === undefined) continue;
-      const key = toFieldSlug(sub.name);
-      const at = where + "." + field.name + "[" + String(index) + "]." + sub.name;
-      if (typeof raw === "string") {
-        checkMetadataBoundary(raw, at, ctx.boundary);
-        if (sub.markdown === true) assertMarkdownRoundTrip(raw, at);
-        if (sub.type === "image") {
-          const altRaw = record[sub.name + "_alt"];
-          trackImage(ctx, raw, typeof altRaw === "string" ? altRaw : null, at);
-        }
-        out[key] = raw;
-        if (sub.type === "image") {
-          const altRaw = record[sub.name + "_alt"];
-          if (typeof altRaw === "string") out[key + "_alt"] = altRaw;
-        }
-      } else {
-        out[key] = raw;
-      }
-    }
-    return out;
-  });
-}
-
-function mapRowFields(ctx: ContentContext, row: BlockMapRow, data: Record<string, unknown>, where: string): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const field of row.fields) {
-    const raw = data[field.name];
-    if (raw === undefined) continue;
-    const key = toFieldSlug(field.name);
-    const at = where + "." + field.name;
-    if (field.type === "repeater") {
-      out[key] = mapRepeaterItems(ctx, field, raw, where);
-    } else if (typeof raw === "string") {
-      checkMetadataBoundary(raw, at, ctx.boundary);
-      if (field.markdown === true) assertMarkdownRoundTrip(raw, at);
-      if (field.type === "image") {
-        const altRaw = data[field.name + "_alt"];
-        trackImage(ctx, raw, typeof altRaw === "string" ? altRaw : null, at);
-        if (typeof altRaw === "string") out[key + "_alt"] = altRaw;
-      }
-      out[key] = raw;
-    } else {
-      out[key] = raw;
-    }
-  }
-  return out;
-}
-
-function blockSlugFor(collectionSlug: string, group: string | null, row: BlockMapRow): string | null {
-  if (row.blockType === null) return null;
-  const base = toSchemaSlug(row.blockType);
-  return group === null ? base : collectionSlug + "_" + base;
-}
-
-function heroTitle(data: Record<string, unknown>, hero: Record<string, unknown> | null, slug: string): string {
-  const heading = hero !== null && typeof hero["heading"] === "string" ? (hero["heading"] as string) : null;
-  if (heading !== null && heading.length > 0) return heading;
-  const meta = data["meta"] as { title?: unknown } | undefined;
-  if (typeof meta?.title === "string" && meta.title.length > 0) return meta.title;
-  return humanizeLabel(slug);
-}
-
-/**
- * Stored SEO record for one entry: meta.title/description map straight onto
- * EmDash's seo override fields. Canonical is intentionally absent: a stored
- * seo_canonical drops the entry from the kit sitemap whenever the build and
- * serve origins differ, and route files render the canonical through
- * getSeoMeta's siteUrl fallback instead.
- */
-function seoFor(data: Record<string, unknown>): Record<string, unknown> | null {
-  const meta = data["meta"];
-  const metaRecord =
-    typeof meta === "object" && meta !== null && !Array.isArray(meta)
-      ? (meta as Record<string, unknown>)
-      : {};
-  const seo: Record<string, unknown> = {};
-  if (typeof metaRecord.title === "string" && metaRecord.title.length > 0) seo.title = metaRecord.title;
-  if (typeof metaRecord.description === "string" && metaRecord.description.length > 0) seo.description = metaRecord.description;
-  return Object.keys(seo).length === 0 ? null : seo;
-}
-
-interface BuiltEntry {
-  id: string;
-  slug: string;
-  data: Record<string, unknown>;
-}
-
-function buildPageEntry(
-  ctx: ContentContext,
-  plan: CollectionSchemaPlan,
-  sections: CompositionSection[],
-  data: Record<string, unknown>,
-  dataSections: Record<string, unknown>,
-  slug: string,
-  file: string,
-  kind: string | null,
-): BuiltEntry {
-  const heroRow = ctx.rows.get("hero");
-  const heroSection = sections.find((s) => sectionRole(s, file) === "hero");
-  let heroData: Record<string, unknown> | null = null;
-  const fields: Record<string, unknown> = {};
-  if (heroSection !== undefined && heroRow !== undefined) {
-    const source = heroSection.content_source ?? heroSection.content_mapping ?? "hero";
-    const raw = dataSections[source];
-    if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
-      heroData = raw as Record<string, unknown>;
-      Object.assign(fields, mapRowFields(ctx, heroRow, heroData, plan.collection.slug + "/" + slug + ".hero"));
-    }
-  }
-  const blocks: Record<string, unknown>[] = [];
-  let ordinal = 0;
-  for (const section of sections) {
-    const role = sectionRole(section, file);
-    if (role === "hero") continue;
-    const row = ctx.rows.get(role);
-    if (row === undefined) throw new CodedError("ROLE_UNMAPPED", file + " role " + JSON.stringify(role) + " has no block map row");
-    const slugFor = blockSlugFor(plan.collection.slug, plan.collection.group, row);
-    if (slugFor === null) continue;
-    const source = section.content_source ?? section.content_mapping ?? role;
-    const raw = dataSections[source];
-    if (raw === undefined) continue;
-    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) continue;
-    ordinal++;
-    blocks.push({
-      _key: slugFor + "-" + slug + "-" + String(ordinal),
-      _type: slugFor,
-      ...mapRowFields(ctx, row, raw as Record<string, unknown>, plan.collection.slug + "/" + slug + "." + source),
-    });
-  }
-  const title = heroTitle(data, heroData, slug);
-  if (typeof title === "string") checkMetadataBoundary(title, plan.collection.slug + "/" + slug + ".title", ctx.boundary);
-  const seo = seoFor(data);
-  if (seo !== null) ctx.seo.set(plan.collection.slug + "/" + slug, seo);
-  return {
-    id: plan.collection.slug + ":" + slug,
-    slug,
-    data: { title, ...fields, ...(kind === null ? {} : { kind }), blocks },
-  };
 }
 
 function renderRegistryFromMap(slugToComp: Map<string, string>, heroComp: string | null): string {
@@ -545,10 +306,8 @@ async function main(): Promise<void> {
 
   let offerPlan: CollectionSchemaPlan | null = null;
   if (args.offerSlug !== null && offerCustom !== undefined) {
-    offerPlan = mapSectionsToSchema({
-      collection: args.offerSlug,
-      urlPattern: "/" + args.offerSlug,
-      group: OFFER_GROUP,
+    offerPlan = planOfferCollection({
+      offerSlug: args.offerSlug,
       sections: toSections(offerCustom.comp.sections, "custom/" + offerCustom.file),
       blockMap,
       labels,
@@ -641,13 +400,13 @@ async function main(): Promise<void> {
   }
 
   if (offerPlan !== null && args.offerSlug !== null) {
-    const offerDataPath = path.join(projectDir, "src", "offers", args.offerSlug, "data", "pages", args.offerSlug + ".json");
-    if (!existsSync(offerDataPath)) {
-      throw new CodedError("OFFER_DATA_MISSING", "missing offer data " + path.relative(projectDir, offerDataPath));
-    }
-    const doc = JSON.parse(readFileSync(offerDataPath, "utf8")) as Record<string, unknown>;
-    const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
-    const entry = buildPageEntry(ctx, offerPlan, (offerCustom as { comp: CustomComposition }).comp.sections, doc, dataSections, args.offerSlug, "custom/" + (offerCustom as { file: string }).file, null);
+    const entry = buildOfferEntry({
+      ctx,
+      plan: offerPlan,
+      offerSlug: args.offerSlug,
+      sections: (offerCustom as { comp: CustomComposition }).comp.sections,
+      file: "custom/" + (offerCustom as { file: string }).file,
+    });
     content[offerPlan.collection.slug] = [{ id: entry.id, slug: entry.slug, status: "published", data: entry.data }];
   }
 
@@ -840,8 +599,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const mediaImages = [...ctx.media.values()].sort((a, b) => (a.source < b.source ? -1 : 1));
-  for (const image of mediaImages) image.usages.sort();
+  const mediaImages = offerMediaPlan(ctx);
 
   const outputs: Array<[string, string]> = [
     [path.join("seed", "seed.json"), JSON.stringify(setupSeed, null, 2) + "\n"],

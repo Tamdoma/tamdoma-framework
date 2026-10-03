@@ -186,6 +186,9 @@ phases:
     scope: go_live
     route: go-live
 extension_points:
+  - after_phase: deployment-bringup
+    extension_ids:
+      - emdash-add-offer
   - after_phase: analytics-apply-execute
     extension_ids:
       - emdash-cms
@@ -360,6 +363,8 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 35 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `analytics-apply-verify`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
+
+**Extension point (later offer).** `emdash-add-offer` may attach after `deployment-bringup` only when the walk's hub is a launched EmDash site. When the operator selects it, its six phases (`emdash-add-offer-check`, `emdash-add-offer-schema`, `emdash-add-offer-routes`, `emdash-add-offer-prep`, `emdash-add-offer-bringup`, `emdash-add-offer-publish`) run between `deployment-bringup` and `analytics-apply-preflight`. The on-demand `end-offer` route of `dev-build-emdash` runs when the operator asks to end one EmDash offer. When it is not selected, the sequence above is unchanged.
 
 ### Phase 0: Project Init
 - **Skill:** Manual

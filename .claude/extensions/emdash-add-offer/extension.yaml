@@ -1,0 +1,35 @@
+id: emdash-add-offer
+version: "1.0.0"
+description: Adds a later landing offer to a launched EmDash hub with schema, routes, join deploy, preview compare, and publish proofs.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+  - name: emdash-add-offer-check
+    skill: dev-build-emdash
+    checkpoint: false
+    route: add-offer-check
+  - name: emdash-add-offer-schema
+    skill: dev-build-emdash
+    checkpoint: false
+    route: add-offer-schema
+  - name: emdash-add-offer-routes
+    skill: dev-build-emdash
+    checkpoint: false
+    route: add-offer-routes
+  - name: emdash-add-offer-prep
+    skill: dev-cf-workers-deploy
+    checkpoint: true
+    scope: prep
+    route: prep
+  - name: emdash-add-offer-bringup
+    skill: dev-cf-workers-deploy
+    checkpoint: false
+    scope: bring_up
+    inputs:
+      join_stage: draft
+    route: bring-up
+  - name: emdash-add-offer-publish
+    skill: dev-build-emdash
+    checkpoint: false
+    route: add-offer-publish
+contributions: []

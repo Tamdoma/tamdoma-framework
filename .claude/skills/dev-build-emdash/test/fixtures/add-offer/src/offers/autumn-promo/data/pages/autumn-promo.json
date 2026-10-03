@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "title": "Autumn Promo | Fixture Site",
+    "description": "Autumn promo offer page."
+  },
+  "route": "/autumn-promo",
+  "sections": {
+    "story": {
+      "sectionId": "story",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "heading": "Autumn details",
+      "body": "Autumn promo body with unicode jesen.\n\nSecond paragraph.",
+      "blocks": []
+    },
+    "gallery": {
+      "sectionId": "gallery",
+      "parseStatus": "structured",
+      "component": "comp-section-gallery",
+      "images": [
+        {
+          "slot": "main",
+          "media_path": "/offers/autumn-promo/promo.jpg",
+          "media_path_alt": "Autumn promo image alt text"
+        }
+      ],
+      "items": [
+        {
+          "title": "Autumn highlight",
+          "description": "Autumn promo gallery item."
+        }
+      ],
+      "blocks": [],
+      "disclaimer": ""
+    }
+  }
+}
