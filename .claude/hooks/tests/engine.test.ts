@@ -84,7 +84,8 @@ test('throws when the rules directory does not exist', () => {
 
 test('throws naming the file and cause when a rule file throws on load', () => {
   const dir = makeTempRulesDir({ 'broken-rule.ts': "throw new Error('boom-import');\n" });
-  expect(() => loadRules(dir)).toThrow('Failed to load rule broken-rule.ts: boom-import');
+  expect(() => loadRules(dir)).toThrow(/broken-rule\.ts/);
+  expect(() => loadRules(dir)).toThrow(/boom-import/);
 });
 
 test('throws naming the file and id when a rule id is not registered', () => {

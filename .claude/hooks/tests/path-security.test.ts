@@ -4,34 +4,47 @@ import {
   validatePathSecurity
 } from '../infrastructure/path-security';
 
-test('non-string path message stays stable', () => {
-  expect(validatePathSecurity(42, 'input_path'), 'Unexpected non-string error').toBe('Invalid path for input input_path: expected string, got number');
+// These assert rejection plus the violated policy, not exact wording:
+// no consumer parses the message text (verified by grep of all callers).
+
+function expectRejection(result: string | null, key: string, reason: string): void {
+  expect(typeof result, 'expected a rejection message, got null').toBe('string');
+  expect(result, 'rejection must name the input key').toContain(key);
+  expect(result!.toLowerCase(), 'rejection must name the violated policy').toContain(reason);
+}
+
+test('non-string path is rejected naming the key and the string requirement', () => {
+  expectRejection(validatePathSecurity(42, 'input_path'), 'input_path', 'expected string');
 });
 
-test('empty path message stays stable', () => {
-  expect(validatePathSecurity('', 'input_path'), 'Unexpected empty path error').toBe('Invalid path for input input_path: path cannot be empty');
+test('empty path is rejected naming the key and the emptiness', () => {
+  expectRejection(validatePathSecurity('', 'input_path'), 'input_path', 'empty');
 });
 
-test('traversal path message stays stable', () => {
-  expect(validatePathSecurity('../secret.md', 'input_path'), 'Unexpected traversal error').toBe('Invalid path for input input_path: path traversal (..) not allowed');
+test('traversal path is rejected naming the key and traversal', () => {
+  expectRejection(validatePathSecurity('../secret.md', 'input_path'), 'input_path', 'traversal');
 });
 
-test('absolute Windows path message stays stable', () => {
-  expect(validatePathSecurity('C:\\secret\\file.md', 'input_path'), 'Unexpected Windows absolute path error').toBe('Invalid path for input input_path: absolute Windows paths not allowed');
+test('absolute Windows path is rejected naming the key and the absolute-path ban', () => {
+  expectRejection(validatePathSecurity('C:\\secret\\file.md', 'input_path'), 'input_path', 'absolute windows');
 });
 
-test('UNC path message stays stable', () => {
-  expect(validatePathSecurity('\\\\server\\share\\file.md', 'input_path'), 'Unexpected UNC path error').toBe('Invalid path for input input_path: UNC paths not allowed');
+test('UNC path is rejected naming the key and the UNC ban', () => {
+  expectRejection(validatePathSecurity('\\\\server\\share\\file.md', 'input_path'), 'input_path', 'unc');
 });
 
-test('sensitive path message stays stable', () => {
-  expect(validatePathSecurity('.git/config', 'input_path'), 'Unexpected sensitive path error').toBe('Invalid path for input input_path: access to sensitive paths not allowed');
+test('sensitive path is rejected naming the key and the sensitive-path ban', () => {
+  expectRejection(validatePathSecurity('.git/config', 'input_path'), 'input_path', 'sensitive');
 });
 
-test('repo-relative prefix message stays stable', () => {
-  expect(validatePathSecurity('/tmp/file.md', 'input_path'), 'Unexpected repo-relative prefix error').toBe('Invalid path for input input_path: must be repo-relative (start with /.spec/, .spec/, /.claude/, .claude/, /.temp/, .temp/, or relative path)');
+test('foreign absolute path is rejected naming the key and repo-relative policy', () => {
+  expectRejection(validatePathSecurity('/tmp/file.md', 'input_path'), 'input_path', 'repo-relative');
 });
 
-test('output path policy message stays stable', () => {
-  expect(validateOutputPathPolicy('.claude/skills/out.md', 'outputs.log_path'), 'Unexpected output path policy error').toBe('Invalid output path for outputs.log_path: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: .claude/skills/out.md');
+test('output path outside .spec/.temp is rejected naming the key and the output policy', () => {
+  const result = validateOutputPathPolicy('.claude/skills/out.md', 'outputs.log_path');
+  expect(typeof result, 'expected a rejection message, got null').toBe('string');
+  expect(result, 'rejection must name the output key').toContain('outputs.log_path');
+  expect(result!.toLowerCase(), 'rejection must name the allowed output roots').toContain('/.spec/');
+  expect(result!.toLowerCase(), 'rejection must name the allowed output roots').toContain('/.temp/');
 });
