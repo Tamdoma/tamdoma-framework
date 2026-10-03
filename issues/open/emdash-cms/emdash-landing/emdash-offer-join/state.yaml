@@ -1,5 +1,5 @@
 slug: emdash-offer-join
-phase: failed
+phase: check.fix
 created: 2026-09-30
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  {}
+  A: 2026-10-03T09:48:33.765Z
 busy_notified: 
   {}
 attempts: 
@@ -17,23 +17,17 @@ attempts:
   B: 0
 done: 
   []
-fix_rounds: 1
+fix_rounds: 2
 verdict: 
   {}
-tab: wA:t8N
+tab: wA:t91
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join
 pane: 
-  A: wA:pGJ
-  B: wA:pGK
+  A: wA:pH6
+  B: wA:pH7
 prompted: 
-  {}
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-offer-join--/2026-10-03T06-27-19-630Z_01a10072-17ce-7656-aec3-ca8b65a3e417.jsonl
 prompted_at: 
-  {}
+  A: 2026-10-03T09:48:33.765Z
 delivery_error: 
   {}
-failure: 
-  cause: blocked
-  phase: check.fix
-  slot: A
-  reason: "join bring-up in dev-cf-workers-deploy requires 200 on the joining offer's routes, which 404 until publish (D14, R2/N5); blocks criteria 10 and 12; see implementation/report.md"
-  delivery: shown

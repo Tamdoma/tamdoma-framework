@@ -1,51 +1,56 @@
-# Brief 10 (U7): real hub run, cleanup, final proof
+# Brief 10: U7 final-tree rerun at `4afe7e83d` (criteria 10 and 12, F1 re-check)
+
+Worktree: recreate `/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7` detached at `4afe7e83d` (the run3 worktree was removed; same path, new head). Install deps and symlink `.env` to the framework env file exactly as brief-9 did.
 
 ## 1. Goal
-Plan U7, done-criteria 10 and 12 (real parts), review-A F2 and review-B F1. Provision a real EmDash agency hub on the Tamdoma Cloudflare account and GitHub org, add a second offer with `emdash-add-offer` phases 1 to 6, end it with `end-offer` target `gone`, keep the evidence, delete every resource and prove the deletes by listing. Unit U7, no other unit runs at the same time. The operator authorized this one live run.
 
-## 2. Numbered acceptance criteria
-1. Hub provisioned from a two-offer-capable landing fixture (the first offer `spring-sale` with its `/spring-sale/v/alt` variant, from `.claude/skills/dev-build-emdash/test/landing`). Hostname: the value of env var `TAMDOMA_EMDASH_HUB_HOSTNAME` (use it as the production domain, read it in a script run with `bun --env-file=...`). Steps: static baseline bring-up, `launch-preflight`, convert, `launch`, `first-boot`, baseline go-live to the domain. Take `captureSite` of the hub. Follow the proven recipe in `/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-build/emdash-launch/implementation/evidence/r16-live/` (`command-results.json`, `fixture.json`, `launch-command4.log`, `static-baseline-bringup5.log`, `workers-go-live.json`) and its report section "Repair round 4 (live C8)".
-2. Second offer `autumn-promo` joined through the real extension flow: join prep (`deployment-prep` join mode, writes `hub-check.json` and `workers-prep.json` to its log dir), `add-offer.ts check` with `--deploy-evidence-dir` set to that dir, `schema`, `routes`, the real join deploy (`dev-cf-workers-deploy` join mode with the real production push and Builds gate), then `publish`. Keep `add-offer-check.json`, `add-offer-receipt.json`, the manifest read, `preview-compare.json`, `publish.json`, `served-checks.json` and the served captures. Measure and record how long the new collection's route took to show after publish (plan R3).
-3. `end-offer.ts` on `autumn-promo` with target `gone` and `--confirm-ads-stopped`. Keep `end-offer-receipt.json`, `end-offer-captures-before.json` and `ended-checks.json`. Prove the first offer and the hub's other routes (including `/spring-sale/v/alt`) are unchanged.
-4. Cleanup: delete the Worker, custom domain and its DNS record, D1, every R2 bucket (delete objects first, a bucket with objects returns 409), KV namespace, Builds trigger and repo connection, and the GitHub repo in the Tamdoma org. Prove each delete by listing. Keep the listings. Run the cleanup even when an earlier step fails.
-5. A defect found by the run in an `emdash-offer-join`-owned path (`dev-build-emdash/scripts/add-offer.ts`, `end-offer.ts`, `scripts/lib/*offer*`, `emdash-api.ts`, the add-offer and end-offer docs, their tests and helpers) is repaired in your worktree with a fail-first test, committed, and the whole flow rerun at the final commit. A defect outside those paths (`dev-cf-workers-deploy`, `emdash-launch` code) is not repaired: stop, clean up, and return it as a mismatch with the failing output.
-6. Evidence goes in `/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-landing/emdash-offer-join/implementation/hub-run/` (registered checkout, never the worktree and never a file under `issues/` on the branch). Each log carries the command (env names only), exit code and wall seconds.
+Run the leaf's full U7 real-hub proof once, end to end, at `4afe7e83d` — the final reviewed head — and keep the evidence. Review-B's re-check resolved F2–F4 and left one open item: run3 proved criteria 10/12 but ran on a detached tree (`eac327d6d` plus uncommitted repairs), so no final-tree deployed proof exists. This run4 supplies it. Run3 at `eac327d6d` already proved the flow green end to end; treat its scripts and logs as the working recipe and rerun the same steps.
+
+## 2. Acceptance criteria
+
+- AC1 The worktree is detached at `4afe7e83d` and stays clean. Record `git rev-parse HEAD` in run4 evidence.
+- AC2 The hub is provisioned and launched on the real Cloudflare account and hub hostname from the unmodified project fixture (`about.astro` kept). First boot passes; no `FIRST_BOOT_COLLECTION_DRIFT`.
+- AC3 add-offer `check`, `schema`, `routes` pass against the live hub for `autumn-promo`, with `--deploy-evidence-dir` pointing at the join prep's log dir.
+- AC4 The join bring-up handoff carries `join_stage: "draft"`. Bring-up passes; `workers-bring-up.json` records `join_stage` and shows `/autumn-promo`, `/autumn-promo/v/early`, `/autumn-promo/v/late` at 404 while `/spring-sale`, `/spring-sale/v/alt` and the setup route return 200.
+- AC5 add-offer `publish` writes `preview-compare.json`, `publish.json`, `served-checks.json`; served checks pass on the domain for the offer and every running offer including `/spring-sale/v/alt`. Record route time-to-show after publish.
+- AC6 `end-offer --target gone --confirm-ads-stopped` writes `end-offer-receipt.json` and `ended-checks.json`; all checks pass including `legal_route_answers_200` on `/privacy` and `/autumn-promo/disclaimer` (this exercises the `finalAnswerOf` redirect-follow code committed in `4afe7e83d`); `/spring-sale` and `/spring-sale/v/alt` match the baseline capture.
+- AC7 Cleanup deletes every created resource; inventory listing plus per-resource read-backs prove the account matches the pre-run baseline; no leftovers.
+- AC8 All evidence sits under `implementation/hub-run/run4/` in the registered checkout; a secret scan of run4 finds 0 hits; a `RUN4.md` records the step table, exit codes, wall times, AC verdicts and anomalies.
 
 ## 3. Read-first list
-- `plan.md` (U7, R2, R3, D14, I8, I11) in the leaf folder `/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-landing/emdash-offer-join/` and `implementation/report.md`.
-- The r16-live evidence and report named in criterion 1. `.claude/skills/dev-build-emdash/subroutines/{launch,add-offer,end-offer}/*.md`, `SKILL.md`, `scripts/launch-core.ts`, `scripts/add-offer.ts`, `scripts/end-offer.ts`.
-- `.claude/skills/dev-cf-workers-deploy/` (`SKILL.md`, `scripts/deploy-core.ts` join mode and `pushProductionBranch`, `data/deploy-accounts.example.yaml`), registry `/home/ivan/Work/infra/tamdoma/framework/.spec/shared/infrastructure/deploy-accounts.yaml` (account `tamdoma-primary`, readable, holds env var names only).
-- `/home/ivan/.claude/skills/implement-issue/ponytail.md`.
 
-## 4. Change list and interfaces
-- Scratch projects, handoffs and ad hoc driver scripts live under `$TMPDIR` and are deleted when done. Anything needed later is copied into `hub-run/`.
-- Code changes only under criterion 5's paths, in your worktree.
-- Owned shared resource: the Tamdoma Cloudflare account, GitHub org and the hub hostname. Name every created resource with the prefix `emdash-offer-join-u7` so a listing finds it.
+- `/home/ivan/.pi/agent/skills/implement-issue/ponytail.md`
+- Brief 9 (this run's identical predecessor): `implementation/brief-9.md` — its step list and do-nots apply unchanged except evidence lands in `run4/` and the head is `4afe7e83d`.
+- Run3's working scripts and every step log: `implementation/hub-run/run3/scripts/` and `implementation/hub-run/run3/*.log` — copy the scripts into `run4/scripts/`; their worktree paths (`emdash-offer-join-u7`) already resolve in your worktree.
+- Run3's retained receipts for the expected output shape: `implementation/hub-run/run3/join-spec-evidence/spec/workspaces/emdash-offer-join-u7/deliverables/emdash/autumn-promo/` and `implementation/hub-run/run3/evidence/`.
+- `test/helpers/offer-hub.ts` for the project recipe if a step's recipe is unclear.
+
+## 4. Change list
+
+No production code changes. Allowed writes: scratch scripts, handoff JSONs, logs and JSON evidence under `implementation/hub-run/run4/` in the REGISTERED checkout (absolute path `/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-landing/emdash-offer-join/implementation/hub-run/run4/`), plus the scratch project and `.temp/` dirs inside the worker worktree.
+
+Follow brief-9 section 7's step order (provision repo → static build/deploy → launch → first boot → baseline capture → conversion → join preps/push → join bring-up → add-offer check/schema/routes → approved dist + publish + time-to-show → end-offer gone → cleanup → inventory verify → secret scan → RUN4.md). Reuse run3's scripts verbatim unless a step references `run3` output paths; retarget those to `run4`.
 
 ## 5. Do-not, reasons and exceptions
-- Never open, print, append to or write `.env` or `.env.*` with any tool, not even to test for it. Run every script that needs values as `bun --env-file=/home/ivan/Work/infra/tamdoma/framework/.env <script>`. Check presence by name only. Never print a token or secret value into any log or evidence. The hub hostname is public and may appear in evidence. Exception: none.
-- Do not add fallbacks, retries around real failures, or success-shaped error handling.
-- Do not change a locked decision. Do not edit `dev-cf-workers-deploy` or `emdash-launch` code. Return a mismatch instead.
-- A step that needs a human (GitHub OAuth sign-in on the domain, client invite) is not performed. Record it as unverified and continue with what does not need it.
-- A required value that is absent and unobtainable: stop, clean up, return it as a human-only blocker with the exact `add <VAR> to .env` action.
-- Do not add a co-author or attribution line to commit messages.
-- Do not leave resources behind. If you cannot delete one, list it with the exact operator action.
 
-## 6. Ordered steps
-1. Presence check by name of `TAMDOMA_EMDASH_HUB_HOSTNAME`, `TAMDOMA_CF_ACCOUNT_ID`, `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN`, `TAMDOMA_GITHUB_REPO_TOKEN`, `EMDASH_OAUTH_GITHUB_CLIENT_ID`, `EMDASH_OAUTH_GITHUB_CLIENT_SECRET` with `bun --env-file=... -e`.
-2. `bun install --frozen-lockfile` in your worktree. Record the resource listing before you start (cleanup baseline).
-3. Criterion 1, then 2, then 3, writing evidence as you go.
-4. Cleanup (criterion 4), with listing proof.
-5. Repairs and the final rerun if criterion 5 applies.
-6. Run the commands below.
+- Never open, print, append or write `.env` or `.env.*`: it holds live credentials. Consume values only inside run processes via `bun --env-file=/home/ivan/Work/infra/tamdoma/framework/.env <script>`; print names or redacted placeholders only.
+- Do not apply `scratch-fixture.diff` or delete `about.astro`: AC2 must prove the upstream fix on the unmodified fixture.
+- Do not modify any file under `issues/` inside the worktree, and do not commit: the worktree must stay clean.
+- Do not patch leaf or deploy code if something fails: stop, keep logs, report the failure with its halt code and step.
+- Do not widen cleanup: delete only resources this run creates (prefix `emdash-offer-join-u7`). If leftover u7 resources exist at start, delete them first and record it.
+- Do not reuse or force-push an existing GitHub repo that is not this run's: `Tamdoma/emdash-offer-join-u7` should not exist; if it does, delete it via API first and record it.
+- Do not overwrite anything under `implementation/hub-run/run3/`: that evidence must stay intact for the review.
 
-## 7. Commands
-After any code repair: `bun test ./.claude/skills/dev-build-emdash/test/add-offer.test.ts ./.claude/skills/dev-build-emdash/test/add-offer-publish.test.ts ./.claude/skills/dev-build-emdash/test/end-offer.test.ts`, `bun run hooks:typecheck`, `AKROGON_BASE=ac98d5c13991aa8455a7a42ba0e8a5a591e3b50f bun run hooks:parity && bun run contracts:verify`. Use `$TMPDIR` for logs. Live steps take minutes to hours: wait on exit status, never sleep a fixed interval and read the log.
+## 6. Required checks and proof of work
 
-## 8. Done-when, evidence and report
-Criteria 1 to 4 proven by the files in `hub-run/` (receipts, captures, listings), plus criterion 5 if a repair landed. Commit only code repairs and return the commit ID (or "no code changes").
-Changed files and reasons: <paths and why>
-Tests run: <commands, results and wall times, including every live step>
-Known limitations: <limitations or none known>
-Unverified criteria: <criterion and why, or none>
-Resources left behind: <list with operator action, or none>
+No suite runs needed — the leaf suites already pass on this head. Proof is the live run itself: every step wrapped by `scripts/step.sh` (or `env-run.ts`) so each log records command, start, exit code and wall seconds. AC8's RUN4.md is mandatory.
+
+## 7. Interfaces and ownership
+
+- You own: `implementation/hub-run/run4/` in the registered checkout, `.temp/` in your worktree, and the Cloudflare/GitHub resources you create (deleted before return).
+- Do not touch: production code, `implementation/hub-run/run3/`, any file outside run4 and `.temp`.
+- Secrets come only from `bun --env-file`.
+
+## 8. Report contract
+
+Reply on completion with `sa2`, outcome, and a compact report: AC1–AC8 verdicts, the step table (exit code, wall), paths to key evidence (bring-up JSON, served checks, ended checks, inventory pair, RUN4.md), anomalies, and confirmation the account is back to baseline and the worktree is clean. No commit — the leaf worktree is committed separately.

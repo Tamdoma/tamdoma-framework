@@ -1,0 +1,32 @@
+slug: test-cleanup-content-design
+phase: plan.synthesis
+created: 2026-10-03
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#115"
+busy_since: 
+  A: 2026-10-03T10:03:03.449Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t98
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-content-design
+pane: 
+  A: wA:pHM
+  B: wA:pHN
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-test-cleanup-content-design--/2026-10-03T10-03-00-148Z_01a10137-8cb3-7602-8cbe-9bc8e937b99f.jsonl
+prompted_at: 
+  A: 2026-10-03T10:03:03.449Z
+delivery_error: 
+  {}

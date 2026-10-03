@@ -1,0 +1,7 @@
+slug: area-selector
+phase: plan.synthesis
+created: '2026-10-03'
+repo: framework
+debate: 'no'
+blocked-by: [verify-aliases]
+sources: [Tamdoma/tamdoma-framework#115]

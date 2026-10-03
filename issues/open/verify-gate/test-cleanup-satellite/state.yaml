@@ -1,0 +1,32 @@
+slug: test-cleanup-satellite
+phase: plan.synthesis
+created: 2026-10-03
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#115"
+busy_since: 
+  A: 2026-10-03T10:02:53.938Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t96
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-satellite
+pane: 
+  A: wA:pHG
+  B: wA:pHH
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-test-cleanup-satellite--/2026-10-03T10-02-50-654Z_01a10137-679e-73b9-8d0f-c5a2e245e05f.jsonl
+prompted_at: 
+  A: 2026-10-03T10:02:53.939Z
+delivery_error: 
+  {}

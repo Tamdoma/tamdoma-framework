@@ -91,6 +91,22 @@ Before: `cec453027`. After: `3a6950815` (worker commit `816a2473d`, cherry-picke
 
 Each repair has a test that failed on the old code (worker logs `c1-red.log`, `keep-*-red.log`).
 
+### Commands after the repair (head `4afe7e83d`)
+
+| Command | Exit | Wall |
+|---|---|---|
+| `AKROGON_BASE=23fe38631 bun run hooks:parity` | 0 | 1 s |
+| `bun run contracts:verify` | 0 | 0 s |
+| `bun run hooks:typecheck` | 0 | 1 s |
+| `bun run hooks:verify` | 0 (2061 tests) | 92 s |
+| `bun run hooks:selftest` | 0 | 94 s |
+| `bun run test:emdash-offer-join` | 0 (133 tests) | 414 s |
+| `bun run test:emdash-launch` | 0 (133 tests) | 162 s |
+| `bun run test:emdash-conversion` | 0 (489 tests) | 1353 s |
+| `bun test` spine "four stages" alone | 0 | 107 s |
+
+Combined suite log: `evidence/checkfix2-suites-4afe7e83d.log`. The first post-rebase suite run on `eac327d6d` had 2 reds (`evidence/checkfix2-suites-red-eac327d6d.log`): `overlap-deploy-core` hash pin (fixed by deleting the test, its premise absorbed upstream) and spine `browser_launch_failed` (environmental; after clearing the shared profile's zombie Chrome it surfaced `listHeadFiles`, fixed with the replay stub). A leaf code change also landed from run3's live finding (`finalAnswerOf`) and the daemonize fix.
+
 ### Commands after the repair (head `3a6950815`)
 
 | Command | Exit | Wall |
@@ -164,10 +180,58 @@ This run is the first real-input proof of the repaired F1: `add-offer-check` rea
 
 Both runs returned the account to the baseline inventory: 31 Workers, 23 domains, 7 D1, 4 KV, 10 R2, 0 DNS, 0 Access apps, 59 GitHub repos, 2 build tokens. Read-backs return 404 for the Worker, D1, KV, R2, both Builds triggers, the repo connection and the GitHub repo. Files: `hub-run/cleanup-deletes.log`, `cleanup-verify.log`, `evidence/inventory-before-cleanup.json`, `evidence/inventory-after-cleanup.json`. A secret scan over `hub-run/` found 0 hits. No resources were left behind.
 
-### Unverified criteria
+### Unverified criteria (superseded by the run3 section below)
 
 - Criterion 10: add-offer `publish`, `preview-compare.json`, `publish.json`, `served-checks.json`, served captures, and the route time-to-show (R3).
 - Criterion 12 (real part): `end-offer` with `gone`, `ended-checks.json`, and the unchanged proof of the first offer and `/spring-sale/v/alt` on the real hub.
 - Human-only items not performed: GitHub OAuth sign-in on the domain, client invite.
 
 Operator action: repair M2 in `dev-cf-workers-deploy` (and the run-1 `launch-core.ts` defect in `emdash-launch`) in the owning leaves, then rerun U7 at the final commit.
+
+## check.fix round 2 (2026-10-03): rebase, join_stage draft, U7 run3
+
+The D14/M2 blockers were fixed on main (`8b5a4decc` join_stage draft, `a25ea8fc3` launch removed_paths). This pass rebased the branch onto `origin/main` `23fe38631` (13 commits ahead now; the `.env` deny-rule commit dropped as already upstream; conflicts in `SKILL.md` and `package.json` resolved by keeping both sides).
+
+### Repairs
+
+| Item | Repair |
+|---|---|
+| join bring-up demanded 200 on draft routes (M2) | `.claude/extensions/emdash-add-offer/extension.yaml` `emdash-add-offer-bringup` now binds `inputs.join_stage: draft`; extension.md documents it. Test: `extension-selection-flow.test.ts` asserts the manifest phase and the spliced phase carry `join_stage: draft`. |
+| `scratch-fixture.diff` workaround | Dropped: run3 used the unmodified fixture; `about.astro` stayed and served after the removed_paths fix. The diff file stays as run-2 history. |
+| Live-found: `legal_route_answers_200` failed on prerendered legal pages | The hub's static serving answers a prerendered bare route 307 to its trailing-slash page. New `finalAnswerOf` follows redirects so kept-route checks read the final status; the offer's own sources keep the manual-redirect answer. Fail-first test in `end-offer.test.ts`. |
+| Live-found: stale shell `EMDASH_TOKEN` shadows the client env file | Documented in the five add-offer/end-offer subroutine docs (`env -u EMDASH_TOKEN` when the env file holds the right token). First-boot's own doc belongs to the emdash-launch leaf and is untouched. |
+
+### U7 run3 (worker emdash-offer-join-u7, detached at `eac327d6d`, no code commits)
+
+Full flow green against the real account on the hub hostname. Evidence: `hub-run/run3/`.
+
+| Step | Exit | Wall |
+|---|---|---|
+| Inventory baseline, provision repo, install, build, static prep | 0 | seconds each |
+| Static bring-up | 0 on retry (attempt 1 `BUILD_POLL_FAILED` in the Builds bun-version gap; fixed by `BUN_VERSION=1.4.2` trigger var, same as run 2) | 42.6 s |
+| Convert spring-sale (6 steps) | 0 | compare 9.6 s, gates 25.1 s (16/16) |
+| launch-preflight, launch | 0 | launch 259.2 s |
+| first-boot + cron tail (2 scheduled events in 91.2 s) | 0 | 28.2 s |
+| Baseline go-live on the domain | 0 | 83.3 s |
+| Hub captureSite baseline (7 routes) | 0 | 30.8 s |
+| Join prep (before and after routes commit), push | 0 | 24.2 s, 24.9 s, 2.6 s |
+| add-offer check / schema / routes | 0 | 0.3 s, 47.1 s, 4.7 s |
+| Join bring-up `join_stage: draft` | 0 | 45.5 s |
+| Approved static dist, add-offer publish | 0 | publish 16.5 s |
+| `/autumn-promo` time-to-show after publish (R3) | 200 at | 16 s |
+| end-offer `gone` | 0 on resume (attempt 1 failed `legal_route_answers_200` on the prerendered legal 307; repaired above) | 27.1 s |
+| Cleanup: all deletes 2xx, every read-back 404, inventory == baseline | 0 | 39.1 s + 9.0 s |
+
+Proven evidence: `conversion-receipt.json` records `removed_paths` (`src/pages/about.astro`, `dist/about.html`), `workers-bring-up.json` records `join_stage: "draft"` with `/autumn-promo` + both variants at 404 and `/spring-sale`, `/spring-sale/v/alt`, `/_emdash/admin/setup` at 200, `preview-compare.json`, `publish.json`, `served-checks.json` (ok), `end-offer-receipt.json`, `ended-checks.json` (pass: sources 410, legal 200, sitemap omits, unchanged diff empty). R2/N5 resolved: the join gate ran on a real EmDash build. Secret scan of run3: 0 hits. Worktree clean, scratch under `.temp/` only.
+
+Other observations from run3: crawl-compare needed the same analytics/404 normalization as run 2 (fixture-side assumption); the preview Builds trigger DELETE returned 404 during cleanup because it was already absent.
+
+### Remaining known limitation (live-found, outside U7 scope)
+
+- `end-offer --target off_site` cannot complete on the real hub: its `joinDeploy` bring-up requires 200 (or exactly 404 under join_stage draft) on the joining offer's routes, but after the worker-table commit those routes answer 301. Only U7's `gone` target ran live; `on_site`/`off_site` stays fixture-proven. Repair belongs to the `offer-join-deploy` owner.
+
+### Criteria status after run3
+
+- Criterion 10: verified on the real hub (all steps, receipts, previews, served checks, cleanup by listing).
+- Criterion 12: verified real (`gone` end with ended checks and unchanged baseline compare).
+- Human-only items remain unperformed: GitHub OAuth sign-in on the domain, client invite.

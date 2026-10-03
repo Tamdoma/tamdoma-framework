@@ -43,3 +43,50 @@ Read the plan including implementation notes, locked design, brief, report, refe
 Accepted the saved passing evidence for required checks on this head (`final-cheap-cec453027.log`) and conversion (`test-emdash-conversion-leaf-cec453027.log`). The report records offer-join and launch suites passing on `7fc625b27`, with only conversion-test fixes between that commit and the reviewed head. No general suite rerun was needed. Independently ran a focused diagnostic against a newly copied real local EmDash fixture through the existing write-profile/build-seed/fill-local flow. It exited 0 and recorded the failures above as diagnostic results. The fixture server and scratch project were stopped/removed. The temporary diagnostic script was removed after preserving its result log.
 
 No implementation code was changed during review. No `.env` file was opened or edited. No failed configured check occurred in this review, so no base-red rerun was triggered.
+
+## Re-check after check.fix (2026-10-03)
+
+Verdict: **fix**. F2–F4 are resolved. F1 remains a final-proof gap.
+
+- Current base: `23fe386316be7f45e4d79e3eb171c936653a109c`.
+- Previous reviewed head: `cec45302738dcabef27ac9e1c9c169b2e5d1a767`; its rebased equivalent is `89a41c2a1`.
+- Reviewed head: `4afe7e83dbe54e651a18328bba4deb849bdeb81f`.
+- `git range-diff` established the rebase mapping. Reviewed the repair range `89a41c2a1..4afe7e83d`, including the extension draft-stage binding, daemon startup/replay changes, end-offer legal-route check and changed docs. Worktree clean. No peer review was read.
+
+### F1. Final-tree deployed proof remains unverified
+
+The original absence of deployed evidence is repaired: run3 retains the completed add-offer receipt, three successful preview comparisons with captures and trace, successful served checks including `/spring-sale/v/alt`, a completed `gone` end receipt, successful ended checks, and authenticated cleanup inventories/read-backs. The inventory matches baseline with no named fixture remaining. Publish time-to-show was 16 seconds. The draft-stage bring-up correctly records the three new routes at 404 and the running routes at 200.
+
+However, the report identifies run3 as a detached run at `eac327d6d`, with an uncommitted live repair to `end-offer.ts`. Its last end run finished around 07:20 UTC and cleanup around 07:21 UTC. The reviewed commit `4afe7e83d` was created at 08:36 UTC and also changes the local daemon startup used in conversion. There is no final-head live rerun or retained source snapshot/diff establishing that the successful run exercised the final reviewed tree. The fixture suites on the final head establish local correctness, not final-tree Worker proof.
+
+This retains the existing F1 against plan U7's final-proof item, D14 and criterion 10's rerun trigger (any repair, final commit), plus criterion 12's deployed end proof after the end-offer repair. No new behavior defect is alleged. Complete the required live proof from the final tree, using the plan's verified-checkpoint restart boundaries, and retain receipts/captures plus cleanup listing evidence. If the live run already used identical final source despite its recorded HEAD, retain evidence of that source equivalence rather than relying on the earlier HEAD alone. This is required live verification for A, not an operator-only action or an in-scope code repair for B.
+
+### Resolved findings
+
+- F2: `verifyReceipt` reads every recorded media ID through `getMedia`; 404 becomes `RECEIPT_DRIFT`, while other errors propagate. The final-head suite records the real media-delete/resume test passing with no create request.
+- F3: a completed `draft_entry` with no `entry_id` now completes that receipt step from the stored ID/revision without a new create or list. Both the direct helper and full schema-resume regression pass in the final-head suite.
+- F4: the baseline includes the running offer's main route and names from its real `variants.ts`; served checks consume those baseline paths. The variant-only content-change regression passes, and run3 independently records `/spring-sale/v/alt` in the baseline and served checks.
+
+### Verification and scope
+
+Accepted `implementation/evidence/checkfix2-suites-4afe7e83d.log`: offer-join 133 pass, launch 133 pass, conversion 489 pass, each with zero failures. It includes the new media/checkpoint/variant regressions and the legal trailing-slash check. No repetition of those suites was needed.
+
+Independently reran current-head checks because retained current-head hook/check logs were missing: `AKROGON_BASE=23fe386316be7f45e4d79e3eb171c936653a109c bun run hooks:parity`, `bun run contracts:verify`, `bun run hooks:typecheck`, `bun run hooks:selftest`, and `bun run hooks:verify` all exited 0. Parity recorded 17 pass. Contracts emitted existing warnings in unrelated audit subroutines and returned `contracts: ok`. Hook/typecheck evidence is in `implementation/evidence/recheck-B-*-4afe7e83d.log`; parity/contracts terminal results were also retained in this review session.
+
+Read the affected subroutine/extension docs and reference/area entry points. Their changed deploy-directory, token precedence and draft-stage claims match the live contracts. No `AREA.md` changed, so no changed-area path audit applies. No separate documentation defect or reusable lesson was found. The report's existing off-site end/deploy limitation was not introduced by the repair and does not become a new blocking finding in this restricted re-check.
+
+No code was changed, no `.env*` was opened or edited, and no live resources were created during this review. All reruns passed, so no base-red comparison was triggered.
+
+Phase result: `akrogon phase emdash-offer-join check.repair --slot B --verdict fix` returned `moved check.repair`.
+
+## check.repair (2026-10-03)
+
+Head remains `4afe7e83dbe54e651a18328bba4deb849bdeb81f`. Read the latest re-check findings: F1 is the only open Fix; F2–F4 are resolved. No operator-only action is open.
+
+### Handed to A
+
+- F1: establish the final-tree deployed proof for U7 and criteria 10/12, either through the required final-tree live run or retained evidence that the completed run used identical final source. Required live runs are excluded from B's repairs by the check-issue skill.
+
+No doable code/documentation Fix remains for B. No implementation edits or commits were made. Current-head passing suites and configured checks remain the evidence recorded in the re-check above; without a code change or new concern, they were not repeated. No live resource was created and no `.env*` file was opened or edited. U7's final-tree verification remains unfulfilled and is explicitly handed to A rather than claimed complete.
+
+Phase result: `akrogon phase emdash-offer-join check.fix --slot B` returned `moved check.fix`.
