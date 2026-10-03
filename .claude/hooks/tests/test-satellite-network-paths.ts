@@ -17,10 +17,18 @@ const writeJson = (path: string, value: object): void => {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 };
 
+// --root <dir>: scenario scratch lives under <dir> instead of a random subdir
+// of the temp project root. The chain test pre-seeds broken inputs there.
+function rootArg(argv: string[]): string | null {
+  const index = argv.indexOf('--root');
+  return index !== -1 ? (argv[index + 1] ?? null) : null;
+}
+
 const project = createTempProjectRoot('satellite-network-paths-');
 const networkId = 'paths-fixture-network-2026-q2';
+const scenarioRoot = rootArg(process.argv.slice(2)) ?? project.root;
 
-try {
+const scenarioWrapperOutputPath = (): void => {
   writeJson(networkConfigPath(networkId), satelliteConfigFixture({
     network_id: networkId,
     audit_evidence_ttl_days: 30,
@@ -44,9 +52,11 @@ try {
   assert(wrapperResult.status === 0, `wrapper CLI failed: ${wrapperResult.stderr}`);
   const wrapperInputs = JSON.parse(wrapperResult.stdout) as { output_path: string };
   assert(wrapperInputs.output_path === siteArtifactRoot(networkId, 'site-1'), 'wrapper output_path must be the derived site artifact root');
+};
 
-  const gatherNetworkRoot = join(project.root, 'network');
-  const bogusGatherRoot = join(project.root, 'bogus-gather-site-root');
+const scenarioGatherDerivedRoot = (): void => {
+  const gatherNetworkRoot = join(scenarioRoot, 'network');
+  const bogusGatherRoot = join(scenarioRoot, 'bogus-gather-site-root');
   writeJson(join(gatherNetworkRoot, 'network-config.json'), {
     client: { industry: 'hvac' },
     geography: { city: 'Phoenix', region: 'AZ' },
@@ -87,9 +97,11 @@ try {
   assert(state.sites[0].artifact_root === siteArtifactRoot(networkId, 'site-1'), 'gather must emit the derived site root');
   assert(state.partial_render.sites.length === 0, 'gather must not partial-render when the derived root holds the persona');
   assert(!existsSync(bogusGatherRoot), 'bogus ledger artifact_root must stay untouched');
+};
 
-  const dripNetworkRoot = join(project.root, 'drip-network');
-  const bogusDripRoot = join(project.root, 'bogus-drip-site-root');
+const scenarioDripDerivedRoot = (): void => {
+  const dripNetworkRoot = join(scenarioRoot, 'drip-network');
+  const bogusDripRoot = join(scenarioRoot, 'bogus-drip-site-root');
   writeJson(join(dripNetworkRoot, 'network-config.json'), {
     network_id: networkId,
     drip_cadence: {
@@ -158,8 +170,33 @@ try {
   assert(dripResult.status === 0, `drip engine failed: ${dripResult.stdout}${dripResult.stderr}`);
   assert(existsSync(join(siteArtifactRoot(networkId, 'site-1'), '09-maintenance', 'drip-suggestions.json')), 'drip engine must write drip-suggestions.json under the derived site root');
   assert(!existsSync(bogusDripRoot), 'bogus drip ledger artifact_root must stay untouched');
+};
 
-  console.log('satellite network paths: ok');
+const scenarios: ReadonlyArray<readonly [string, () => void]> = [
+  ['wrapper-output-path', scenarioWrapperOutputPath],
+  ['gather-derived-root', scenarioGatherDerivedRoot],
+  ['drip-derived-root', scenarioDripDerivedRoot]
+];
+
+try {
+  const failures: Array<{ name: string; error: string }> = [];
+  for (const [name, run] of scenarios) {
+    try {
+      run();
+    } catch (error) {
+      failures.push({ name, error: String(error) });
+    }
+  }
+
+  if (failures.length === 0) {
+    console.log('satellite network paths: ok');
+  } else {
+    for (const { name, error } of failures) {
+      console.error(`FAIL ${name}: ${error}`);
+    }
+    console.error(`satellite network paths: ${failures.length} of ${scenarios.length} scenarios failed`);
+    process.exitCode = 1;
+  }
 } finally {
   project.cleanup();
 }

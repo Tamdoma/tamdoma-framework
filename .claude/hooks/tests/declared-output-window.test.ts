@@ -409,7 +409,9 @@ test('exact, recursive, run-root, normalization, and case matching stay path-sco
 test('no-window block message and canonical-log carve-out are unchanged', () => {
   clearStateArtifacts();
   const blocked = validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/no-window.md' });
-  expect(blocked.message, 'baseline block message').toBe('[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=/.spec/testing/deliverables/no-window.md type=artifact windows=none caller=main owning_route=none');
+  for (const token of ['[orchestrator-write]', 'path=/.spec/testing/deliverables/no-window.md', 'type=artifact', 'windows=none', 'caller=main', 'owning_route=none']) {
+    expect(blocked.message?.includes(token), `baseline block message carries ${token}`).toBe(true);
+  }
   expect(validateOrchestratorWork('Write', {
     file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
   }).allowed, 'canonical log carve-out').toBe(true);

@@ -167,9 +167,8 @@ phase: deployment-prep
 });
 
 test('rule registered at priority 13 in engine', () => {
-  const enginePath = path.resolve(__dirname, '../infrastructure/enforcement/engine.ts');
-  const engineContent = fs.readFileSync(enginePath, 'utf8');
-  expect(engineContent.includes("'user-phase-gate': 13"), 'Rule should be at priority 13').toBe(true);
+  const { getRulePriority } = require('../infrastructure/enforcement/engine') as typeof import('../infrastructure/enforcement/engine');
+  expect(getRulePriority('user-phase-gate'), 'Rule should be at priority 13').toBe(13);
 });
 
 function setPhase(blueprint: string, index: number, phase: string, extra = ""): void {

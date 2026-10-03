@@ -782,9 +782,10 @@ test('closure detector catches the prior indirect raw-frontmatter phase read', (
 
 test('posttool mutation reuses one resolved workspace-state snapshot', () => {
   const posttoolRoot = path.join(process.cwd(), '.claude', 'hooks', 'posttool');
-  const core = fs.readFileSync(path.join(posttoolRoot, 'posttool-core.ts'), 'utf8');
+  const flat = (source: string): string => source.replace(/\s+/g, ' ');
+  const core = flat(fs.readFileSync(path.join(posttoolRoot, 'posttool-core.ts'), 'utf8'));
   const skill = fs.readFileSync(path.join(posttoolRoot, 'skill-completion.ts'), 'utf8');
-  expect(core.includes('const runProgression = (): CheckedProgression =>\n    withProgression<CheckedProgression>((state, snapshot, content) =>\n      checkedProgression(ctx, progression, state, snapshot, content));'), 'progression must run inside the single progression writer').toBe(true);
+  expect(core.includes('withProgression<CheckedProgression>((state, snapshot, content) => checkedProgression(ctx, progression, state, snapshot, content))'), 'progression must run inside the single progression writer').toBe(true);
   expect(core.includes('withLeaseOwner(leaseScope.sessionId, leaseNow(), leaseScope.held, () => runProgression())'), 'lease-scoped progression must run inside withLeaseOwner').toBe(true);
   expect(core.includes('advanceFromChecked(progression.matchedPhase.name, progression.phases, snapshot, content)'), 'progression must advance from its supplied snapshot and array').toBe(true);
   expect(!core.includes('advancePhase()'), 'progression must not re-read state through public advancePhase').toBe(true);

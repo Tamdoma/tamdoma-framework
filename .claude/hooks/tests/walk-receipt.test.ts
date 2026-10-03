@@ -1,4 +1,4 @@
-import { test, expect } from 'bun:test';
+import { test, expect, afterAll } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -98,6 +98,10 @@ test('finished is true only when phase is completed', () => {
   expect(done.phase).toBe('completed');
   const open = buildWalkReceipt(state, snapshot({ phase: 'units' }));
   expect(open.finished).toBe(false);
+});
+
+afterAll(() => {
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 });
 
 test('walkReceiptPath joins sanitized segments under walks/', () => {

@@ -14,6 +14,9 @@ test('phase preconditions skip unchanged inputs and rerun on change', async () =
     writeFileSync(first, '{"a":1}', 'utf8');
     writeFileSync(second, 'ready\n', 'utf8');
 
+    const firstRun = await shouldRunPhase([first, second], []);
+    if (!firstRun) throw new Error('Expected phase with no recorded inputs to run');
+
     const inputHash = await hashPhaseInputs([first, second]);
 
     const unchanged = await shouldRunPhase([first, second], [inputHash]);

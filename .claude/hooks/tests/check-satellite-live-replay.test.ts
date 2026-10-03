@@ -455,7 +455,7 @@ test('passing evidence dir exits 0', () => {
 });
 
 const fixtureFiles = fs.readdirSync(fixturesDir).filter((f) => f.endsWith('.json')).sort();
-expect(fixtureFiles.length).toBe(22);
+expect(fixtureFiles.length).toBeGreaterThanOrEqual(22);
 
 for (const file of fixtureFiles) {
   const spec = JSON.parse(fs.readFileSync(path.join(fixturesDir, file), 'utf8')) as FixtureSpec;

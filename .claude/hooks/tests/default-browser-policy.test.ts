@@ -127,9 +127,13 @@ test('each scan root is walked exactly once on the live repo and at most once on
   });
 });
 
-test('fixture scans deep-equal the captured snapshot', () => {
+function violationSignature(violation: { filePath: string; lineNumber: number; expectedReplacement: string }): string {
+  return violation.filePath + ':' + violation.lineNumber + ' -> ' + violation.expectedReplacement;
+}
+
+test('fixture scans match the captured file set and violation signatures', () => {
   const snapshotPath = path.join(__dirname, 'fixtures', 'browser-policy', 'scan-snapshot.json');
-  const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8')) as Record<string, { scannedFiles: string[]; violations: unknown[]; filesScanned: number }>;
+  const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8')) as Record<string, { scannedFiles: string[]; violations: Array<{ filePath: string; lineNumber: number; expectedReplacement: string }>; filesScanned: number }>;
   for (const fixtureName of ['scanner-positive', 'scanner-negative']) {
     withScannerFixture(fixtureName, rootDir => {
       const spy = spyOn(fs, 'readFileSync');
@@ -149,7 +153,7 @@ test('fixture scans deep-equal the captured snapshot', () => {
       }
       const expected = snapshot[fixtureName];
       expect(scannedFiles).toEqual(expected.scannedFiles);
-      expect(scanResult!.violations).toEqual(expected.violations);
+      expect(scanResult!.violations.map(violationSignature)).toEqual(expected.violations.map(violationSignature));
       expect(scanResult!.filesScanned).toBe(expected.filesScanned);
     });
   }

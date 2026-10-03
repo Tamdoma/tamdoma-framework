@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -89,6 +89,10 @@ for (const worker of WORKERS) {
     expect(rendered.stdout === expected, '--render output mismatch for ' + worker).toBe(true);
   });
 }
+
+afterAll(() => {
+  fs.rmSync(fixtureRoot, { recursive: true, force: true });
+});
 
 test('render fails for skill without batch frontmatter', () => {
   const handoff = writeHandoff('write-batch', 'write-content');

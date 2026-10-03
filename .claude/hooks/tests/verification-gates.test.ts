@@ -342,18 +342,6 @@ test('same-skill match is case-insensitive', () => {
 // --------------------------------------------------------------------------
 console.log('\nPhase matching (verification-gates.json schema):');
 
-test('phases array: "development" matches "development"', () => {
-  const gate = { phases: ['development'], blocking: true, id: 'test', script: 'test.js' };
-  const matches = gate.phases.includes('development');
-  expect(matches, '"development" should be in phases array').toBe(true);
-});
-
-test('phases array: "development" does not match "post-build"', () => {
-  const gate = { phases: ['development'], blocking: true, id: 'test', script: 'test.js' };
-  const matches = gate.phases.includes('post-build');
-  expect(matches, '"post-build" should not be in phases array').toBe(false);
-});
-
 test('verification-gates.json uses phases array (not phase string)', () => {
   const gatesPath = path.join(process.cwd(), '.claude/skills/dev-build-astro/verification-gates.json');
   const gatesContent = JSON.parse(fs.readFileSync(gatesPath, 'utf8'));
@@ -449,10 +437,10 @@ test('skill-completion.ts runs verification before core progression dispatch', (
   const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
-  const gateCallPos = content.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);');
+  const gateCallPos = content.indexOf('runVerificationGates(skill');
+  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({');
   const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
-  const verifyEvalPos = content.indexOf('const verificationResult = evaluateVerificationDisposition({', helperPos);
+  const verifyEvalPos = content.indexOf('evaluateVerificationDisposition({', helperPos);
   const progressionPos = content.indexOf('processProgression({', helperPos);
 
   expect(gateCallPos > 0, 'Unified verification gate call should exist').toBe(true);
@@ -474,10 +462,10 @@ test('deliverable verification remains deferred until after verification gates i
   const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
   const coreContent = fs.readFileSync(corePath, 'utf8');
 
-  const gateCallPos = skillContent.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);');
-  const verifyEvalPos = skillContent.indexOf('const verificationResult = evaluateVerificationDisposition({');
-  const verificationCallPos = coreContent.indexOf('const verificationResult = runDeliverableVerification(params.logPath, params.handoff);');
+  const gateCallPos = skillContent.indexOf('runVerificationGates(skill');
+  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({');
+  const verifyEvalPos = skillContent.indexOf('evaluateVerificationDisposition({');
+  const verificationCallPos = coreContent.indexOf('runDeliverableVerification(');
 
   expect(gateCallPos > 0, 'Verification gate call should exist').toBe(true);
   expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);

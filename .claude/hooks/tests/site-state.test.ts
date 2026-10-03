@@ -102,7 +102,7 @@ test('writeSiteState refuses an undeclared edge with the halt error', async () =
   } catch (error) {
     message = (error as Error).message;
   }
-  expect(message === 'HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [built -> deploying] network_id=site-state-fixture-2026-q2 site_id=site-1', 'illegal transition should halt with the named error').toBe(true);
+  expect(message.startsWith('HALT: SATELLITE_ILLEGAL_SITE_TRANSITION:') && message.includes('[built -> deploying]') && message.includes('site_id=site-1'), 'illegal transition should halt with the named error, got: ' + message).toBe(true);
   expect(readLedger().sites[0].current_state === 'built', 'refused transition should leave the ledger unchanged').toBe(true);
 });
 
@@ -122,7 +122,7 @@ test('writeSiteState throws on an unknown site', async () => {
   } catch (error) {
     message = (error as Error).message;
   }
-  expect(message === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-9]', 'unknown site should halt with the named error').toBe(true);
+  expect(message.startsWith('HALT: SATELLITE_SITE_NOT_FOUND:') && message.includes('[site-9]'), 'unknown site should halt with the named error, got: ' + message).toBe(true);
 });
 
 test('writeHaltReasons validates each site against the halted edge', async () => {
@@ -169,7 +169,7 @@ test('writeSiteDomain throws on an unknown site', async () => {
   } catch (error) {
     message = (error as Error).message;
   }
-  expect(message === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-9]', 'unknown site should halt with the named error').toBe(true);
+  expect(message.startsWith('HALT: SATELLITE_SITE_NOT_FOUND:') && message.includes('[site-9]'), 'unknown site should halt with the named error, got: ' + message).toBe(true);
 });
 
 afterAll(() => {

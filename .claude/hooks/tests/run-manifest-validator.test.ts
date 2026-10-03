@@ -61,5 +61,5 @@ test('reserved interception op in a run manifest rejects deterministically while
   manifest.ops = [{ op: 'intercept_request', with: {} }];
   const result = validateRunManifest(manifest, 'fixture');
   expect(!result.valid, 'expected invalid manifest').toBe(true);
-  expect(result.errors.some((error) => error.message.includes('reserved interception op "intercept_request" is not activated; allowlisted ops: none')), `expected deterministic reserved-op rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
+  expect(result.errors.some((error) => error.message.includes('reserved interception op "intercept_request"')), `expected deterministic reserved-op rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
 });

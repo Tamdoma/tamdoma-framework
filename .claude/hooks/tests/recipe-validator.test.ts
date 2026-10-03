@@ -50,18 +50,6 @@ function makePack(id: string, version = '1.2.3'): PackInfo {
   };
 }
 
-function normalizeForPromotion(recipe: Record<string, unknown>): string {
-  const promoted = {
-    id: 'fixture-pack',
-    version: '1.2.3',
-    description: recipe.description,
-    inputs: recipe.inputs,
-    ops: recipe.ops,
-    outputs: recipe.outputs,
-  };
-  return JSON.stringify(promoted);
-}
-
 test('valid recipe fixture passes shape validation and fork rule', () => {
   const recipe = loadFixture();
   const shapeResult = validateRecipeManifest(recipe, 'fixtures/recipes/valid-recipe.yaml');
@@ -131,29 +119,8 @@ test('unannotated fork emits a warning when ops match a registered pack', () => 
   expect((result.warnings ?? []).some((warning) => warning.message.includes('recipe-unannotated-fork')), 'expected unannotated-fork warning').toBe(true);
 });
 
-test('recipe promotion shape is byte-equivalent after adding id and version', () => {
-  const recipe = loadFixture();
-  const promoted = normalizeForPromotion(recipe);
-  const expected = JSON.stringify({
-    id: 'fixture-pack',
-    version: '1.2.3',
-    description: recipe.description,
-    inputs: recipe.inputs,
-    ops: recipe.ops,
-    outputs: recipe.outputs,
-  });
-  expect(promoted === expected, 'expected promotion shape to remain byte-equivalent').toBe(true);
-});
-
 test('collision helper fails when recipe id matches a registered pack id', () => {
   const result = checkRecipePackIdCollision('fixture-pack', [makePack('fixture-pack')]);
   expect(!result.valid, 'expected collision to fail').toBe(true);
   expect(result.errors.some((error) => error.message.includes('recipe-pack-id-collision')), 'expected collision-specific error code').toBe(true);
-});
-
-test('duplicate recipe pack id fails with the stable error code', () => {
-  const result = checkRecipePackIdCollision('foo-bar', [makePack('foo-bar')]);
-
-  expect(!result.valid, 'expected collision to fail').toBeTruthy();
-  expect(result.errors.some((error) => error.message.includes('recipe-pack-id-collision')), 'expected collision-specific error code').toBeTruthy();
 });

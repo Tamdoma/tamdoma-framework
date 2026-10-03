@@ -149,10 +149,22 @@ test('T05 oversized skill without tracker row fails', () => {
 
 test('T06 partitioned missing catalog fails', () => {
   const report = run({
-    '.claude/skills/dev-fixture-skill/SKILL.md': partitionedSkill('dev-fixture-skill', ''),
+    '.claude/skills/dev-fixture-skill/SKILL.md': [
+      '---',
+      'name: dev-fixture-skill',
+      'description: Test skill.',
+      'routes:',
+      '  default:',
+      '    - prep/start',
+      '---',
+      '',
+      '# Skill',
+      '',
+      'Dispatch resolves the blueprint phase route through the routes map.'
+    ].join('\n'),
     '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': '# Start\n'
   });
-  expect(toExitCode(report) === 0 && firstViolationKind(report, 'catalog_presence'), 'Expected report-only catalog-presence finding').toBe(true);
+  expect(toExitCode(report) === 0 && firstViolationKind(report, 'catalog_presence'), 'Expected report-only missing-catalog finding').toBe(true);
 });
 
 test('T07 partitioned empty catalog fails', () => {
@@ -238,14 +250,6 @@ test('T14b subroutine markdown singular residue fails with subroutine path', () 
 });
 
 test('T15 leaf Agent call fails', () => {
-  const report = run({
-    ...partitionedTree(),
-    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': 'Agent(\n'
-  });
-  expect(toExitCode(report) === 0 && firstViolationKind(report, 'leaf_static'), 'Expected report-only Agent leaf-static finding').toBe(true);
-});
-
-test('T16 leaf Agent call fails', () => {
   const report = run({
     ...partitionedTree(),
     '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': 'Agent(\n'
