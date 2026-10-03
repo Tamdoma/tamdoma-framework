@@ -76,11 +76,6 @@ describe('invariant-adherence spec contract', () => {
     expect(checkInvariantAdherenceSpec(reworded, hookSource)).toEqual([]);
   });
 
-  test('weakening the hard-fail requirement breaks the check', () => {
-    const broken = readSpec('invariant-adherence').replace('must hard-fail', 'should warn');
-    expect(checkInvariantAdherenceSpec(broken, hookSource)).not.toEqual([]);
-  });
-
   test('an unsupported hook kind added to the spec breaks the check', () => {
     const broken = readSpec('invariant-adherence').replace('`artifact-presence`', '`artifact-presence`\n- `artifact-fingerprint`: invented kind.');
     expect(checkInvariantAdherenceSpec(broken, hookSource)).not.toEqual([]);

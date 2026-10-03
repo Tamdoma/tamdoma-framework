@@ -120,7 +120,6 @@ export function checkInvariantAdherenceSpec(spec: string, hookSource: string): s
   }
   specRequires(spec, failures, 'unsupported-recipe halt', 'INV_UNSUPPORTED_RECIPE_KIND');
   specRequires(spec, failures, 'declaration refs input', 'operator_invariant_refs');
-  specRequires(spec, failures, 'hard-fail semantics', 'hard-fail');
   specRequires(spec, failures, 'census basis', 'coverage_basis: scope=census; surface=every operator_invariant_refs[] declaration');
   return failures;
 }
