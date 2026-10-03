@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -86,15 +87,17 @@ function sleep(ms: number): Promise<void> {
 /**
  * Browser env for browser-backed steps: dedicated runtime and profile dirs
  * so concurrent workers repinning the shared browser-core runtime cannot
- * collide with this run's Chrome launch. The runtime dir lives under /tmp
- * because the daemon's Unix socket path must stay under Node's ~107 char
- * limit, which a long TMPDIR (akrogon seats) exceeds.
+ * collide with this run's Chrome launch. The runtime dir must stay short:
+ * per-tab daemon sockets live under it and a long sandbox TMPDIR plus a
+ * long dir name overflows the 107-char unix socket path limit
+ * (daemon_start_failed).
  */
-function browserEnv(scratchRoot: string): Record<string, string> {
-  const runtimeDir: string = mkdtempSync("/tmp/bc-rf-");
-  scratchParents.push(runtimeDir);
+async function browserEnv(scratchRoot: string): Promise<Record<string, string>> {
+  const runtimeRoot: string = path.join(os.tmpdir(), randomBytes(4).toString("base64url").slice(0, 5));
+  await mkdir(runtimeRoot, { mode: 0o700 });
+  scratchParents.push(runtimeRoot);
   return {
-    BROWSER_CORE_RUNTIME_DIR: runtimeDir,
+    BROWSER_CORE_RUNTIME_DIR: runtimeRoot,
     CDP_PROFILE_DIR: path.join(scratchRoot, "chrome-profile"),
   };
 }
@@ -181,7 +184,7 @@ test("documented convert and import routes forward gate inputs and land evidence
   const wallStart = Date.now();
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const scratchRoot = path.dirname(projectDir);
-  const browser = browserEnv(scratchRoot);
+  const browser: Record<string, string> = await browserEnv(scratchRoot);
   const inputs = (name: string): string => path.join(projectDir, "inputs", name);
 
   // Repo-rooted evidence dir under a scratch repo root; tests never write
@@ -236,7 +239,7 @@ test("documented convert and import routes forward gate inputs and land evidence
     const step = command.split(" ")[1]?.split("/").pop() ?? command;
     const argv = docArgv(effective, docPlaceholders);
     // run-gates drives the browser-backed script-execution gate; isolate
-    // its browser runtime/profile under scratch (concurrent workers repin
+    // its browser runtime/profile for this run (concurrent workers repin
     // the shared runtime pin file and can fail a launch).
     const result = command.includes("run-gates.ts")
       ? await runWithBrowserRetry(argv, browser)
