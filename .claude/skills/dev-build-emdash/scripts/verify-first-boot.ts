@@ -25,7 +25,7 @@ import { probeReviewWidget } from "../../dev-cf-workers-deploy/scripts/deploy-co
 import { applyContentFix, publishRevision, proveServedPage, type PlannedEmdashFix, type ServedPagePoll } from "./content-update";
 import { PENDING_DRAFT_DETAIL, parseHasChanges } from "./lib/pending-draft";
 import { openAdminSession } from "./admin-session";
-import { readSecret, redact } from "../../_shared/libraries/secret-env";
+import { readSecret, redact, registerSecret } from "../../_shared/libraries/secret-env";
 class CodedError extends Error {
   readonly code: string;
   constructor(code: string, detail: string) {
@@ -142,6 +142,7 @@ export async function verifyFirstBoot(input: VerifyFirstBootInput): Promise<Veri
     const fromFile: string | null = readEnvValue(path.resolve(input.clientEnvPath), "EMDASH_TOKEN");
     if (fromFile !== null && fromFile !== "") {
       process.env["EMDASH_TOKEN"] = fromFile;
+      registerSecret(fromFile);
       token = fromFile;
       tokenSetHere = true;
     }

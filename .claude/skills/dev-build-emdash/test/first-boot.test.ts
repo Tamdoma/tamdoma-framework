@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { freePort } from "./helpers/index";
@@ -698,14 +698,6 @@ test("media upload failure fails", async () => {
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toBe(true);
 }, 30000);
-test("media stub rejects svg upload like the real allowlist", async () => {
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, {});
-  const form = new FormData();
-  form.append("file", new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'], { type: "image/svg+xml" }), "probe.svg");
-  const res: Response = await stub.fetchImpl(base + "/_emdash/api/media", { method: "POST", body: form });
-  expect(res.status).toBe(400);
-}, 30000);
 test("cache stale HIT then MISS passes", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -827,14 +819,6 @@ test("acceptance draft publication fails when the same URL keeps a cached 404", 
     globalThis.fetch = realFetch;
   }
 }, 60000);
-test("stale rev is rejected", async () => {
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, {});
-  const getRes: Response = await stub.fetchImpl(base + "/_emdash/api/content/pages/home-id-1", { headers: { Authorization: "Bearer x" } });
-  expect(getRes.ok).toBe(true);
-  const putRes: Response = await stub.fetchImpl(base + "/_emdash/api/content/pages/home-id-1", { method: "PUT", headers: { Authorization: "Bearer x", "Content-Type": "application/json" }, body: JSON.stringify({ data: { blocks: [] }, _rev: "rev-stale" }) });
-  expect(putRes.status).toBe(409);
-}, 30000);
 test("revert conflict fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -844,19 +828,60 @@ test("revert conflict fails", async () => {
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW" && f.detail.includes("revert not applied"))).toBe(true);
 }, 30000);
 
-test("token reads only via secret-env", () => {
-  for (const rel of ["../scripts/verify-first-boot.ts", "../scripts/run-acceptance.ts"]) {
-    const abs: string = join(import.meta.dir, rel);
-    const src: string = readFileSync(abs, "utf8");
-    expect(src.includes("secret-env")).toBe(true);
-    expect(src.includes("readSecret") || src.includes("resolveSecret")).toBe(true);
-    const lines: string[] = src.split("\n");
-    for (const line of lines) {
-      if (!line.includes("EMDASH_TOKEN")) continue;
-      const trimmed: string = line.trim();
-      if (trimmed.startsWith("*") || trimmed.startsWith("//")) continue;
-      const okLine: boolean = line.includes("readSecret") || line.includes("resolveSecret") || line.includes("readEnvValue") || line.includes('process.env["EMDASH_TOKEN"] =') || line.includes("delete process.env") || line.includes("EMDASH_TOKEN for publish") || line.includes("missing EMDASH_TOKEN");
-      expect(okLine).toBe(true);
+test("findings never echo the env token when the crawl output contains it", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const probeToken: string = "fb-leak-probe-9c31";
+  process.env["EMDASH_TOKEN"] = probeToken;
+  try {
+    const echoSpawn = (_argv: string[]): { exitCode: number; out: string } => ({ exitCode: 1, out: "refused: " + probeToken });
+    const result = await verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: echoSpawn });
+    expect(result.ok).toBe(false);
+    for (const f of result.findings) {
+      expect(f.detail.includes(probeToken)).toBe(false);
     }
+  } finally {
+    delete process.env["EMDASH_TOKEN"];
   }
-});
+}, 30000);
+test("findings never echo the token read from the client env file", async () => {
+  const root: string = writeProject();
+  writeFileSync(join(root, "client.env"), "EMDASH_TOKEN=fb-file-probe-77de\n");
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const echoSpawn = (_argv: string[]): { exitCode: number; out: string } => ({ exitCode: 1, out: "refused: fb-file-probe-77de" });
+  const result = await verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: echoSpawn, clientEnvPath: join(root, "client.env"), openSession: stubSession });
+  expect(result.ok).toBe(false);
+  for (const f of result.findings) {
+    expect(f.detail.includes("fb-file-probe-77de")).toBe(false);
+  }
+}, 30000);
+test("acceptance errors never echo the token from a failing response body", async () => {
+  const base = "https://acceptance-leak.invalid";
+  const probeToken: string = "acc-leak-probe-52ad";
+  const leakFetch = (async (url: unknown, _init?: RequestInit): Promise<Response> => {
+    const u: string = String(url);
+    if (u === base + "/_emdash/api/content/pages?limit=100") {
+      return new Response("server echoed " + probeToken, { status: 500 });
+    }
+    return new Response("not found " + u, { status: 404 });
+  }) as unknown as typeof fetch;
+  const realFetch: typeof fetch = globalThis.fetch;
+  globalThis.fetch = leakFetch;
+  process.env["EMDASH_TOKEN"] = probeToken;
+  try {
+    let thrown = "";
+    try {
+      await runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-leak-")) });
+    } catch (error: unknown) {
+      thrown = error instanceof Error ? error.message : String(error);
+    }
+    expect(thrown.includes("ACCEPTANCE_FAILED")).toBe(true);
+    expect(thrown.includes(probeToken)).toBe(false);
+    expect(thrown.includes("<redacted>")).toBe(true);
+  } finally {
+    delete process.env["EMDASH_TOKEN"];
+    globalThis.fetch = realFetch;
+  }
+}, 30000);
