@@ -154,6 +154,21 @@ test('_shared, package.json, or bun.lock change selects every leaf script', () =
   }
 });
 
+test('mixed owned and shared changes select every leaf script', () => {
+  for (const sharedPath of ['.claude/skills/_shared/libraries/lib.ts', 'package.json', 'bun.lock']) {
+    const repo = mkRepo('test-changed-mixed-', alwaysOwnership);
+    fs.appendFileSync(path.join(repo.root, '.claude/skills/dev-cf-workers-deploy/scripts/check.ts'), '\n');
+    fs.appendFileSync(path.join(repo.root, sharedPath), '\n');
+    const result = runSelector(repo, repo.base);
+    const output = result.stdout + result.stderr;
+    expect(result.status, `${sharedPath}: ${output}`).toBe(0);
+    for (const name of ['test:scan-all', 'test:suite-workers', 'test:suite-pages']) {
+      expect(output, `${sharedPath} with an owned change should select ${name}`).toContain(name);
+    }
+    expect(output).not.toContain('fast-leaf-ran');
+  }
+});
+
 test('unowned leaf script exits non-zero naming it before running', () => {
   const repo = mkRepo('test-changed-unowned-', {});
   touch(repo.root, '.claude/skills/dev-cf-workers-deploy/extra.ts');
