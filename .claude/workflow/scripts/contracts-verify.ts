@@ -671,10 +671,8 @@ function collectScriptPathsFromCommand(command: string): string[] {
   return paths;
 }
 
-function collectFrameworkVerifyEvidence(repoRoot: string): Set<string> {
-  const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as Record<string, unknown>;
-  const scripts = isStringRecord(packageJson.scripts) ? packageJson.scripts : {};
-  const evidence = new Set<string>();
+export function reachableScriptNames(scripts: Record<string, string>, rootScript: string): Set<string> {
+  const names = new Set<string>();
   const visited = new Set<string>();
 
   function visit(scriptName: string): void {
@@ -682,17 +680,32 @@ function collectFrameworkVerifyEvidence(repoRoot: string): Set<string> {
     visited.add(scriptName);
     const script = scripts[scriptName];
     if (typeof script !== 'string' || script.trim() === '') return;
+    names.add(scriptName);
 
-    for (const evidencePath of collectScriptPathsFromCommand(script)) {
-      evidence.add(evidencePath);
-    }
-
-    for (const match of script.matchAll(/\bbun\s+run\s+([A-Za-z0-9:_-]+)/g)) {
-      visit(match[1]);
+    for (const match of script.matchAll(/\bbun\s+run\b([^&|;]*)/g)) {
+      for (const token of match[1].split(/\s+/)) {
+        if (token !== '' && !token.startsWith('--')) {
+          visit(token);
+        }
+      }
     }
   }
 
-  visit('framework:verify');
+  visit(rootScript);
+  return names;
+}
+
+export function collectFrameworkVerifyEvidence(repoRoot: string): Set<string> {
+  const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as Record<string, unknown>;
+  const scripts = isStringRecord(packageJson.scripts) ? packageJson.scripts : {};
+  const evidence = new Set<string>();
+
+  for (const scriptName of reachableScriptNames(scripts, 'framework:verify')) {
+    for (const evidencePath of collectScriptPathsFromCommand(scripts[scriptName])) {
+      evidence.add(evidencePath);
+    }
+  }
+
   return evidence;
 }
 
