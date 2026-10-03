@@ -79,12 +79,13 @@ def main():
         if normalised_bytes(current) != normalised_bytes(golden):
             failures += 1
             print(f"FAIL {current.relative_to(SKILL_ROOT)}: single-cohort legacy bytes changed", file=sys.stderr)
-    if failures:
-        sys.exit(1)
     actual_benchmark = canonical_json(generated_legacy_benchmark())
     expected_benchmark = (FIXTURE_ROOT / "analysis" / "competitor-benchmark.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     if actual_benchmark != expected_benchmark:
-        fail("single-cohort legacy bytes changed: analysis/competitor-benchmark.json")
+        failures += 1
+        print("FAIL analysis/competitor-benchmark.json: single-cohort legacy bytes changed", file=sys.stderr)
+    if failures:
+        sys.exit(1)
     print("single-cohort legacy byte fixture verification passed")
 
 
