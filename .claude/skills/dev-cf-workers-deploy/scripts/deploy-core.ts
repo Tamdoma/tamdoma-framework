@@ -1657,16 +1657,16 @@ export const runJoinPrep = async (
   } else {
     await writeJsonAtomic(gateResultPath, gate, gateResultSchema);
   }
-  if (!gate.pass) {
-    halt("UNCHANGED_OUTPUT_FAILED", "candidate build changed running-offer output beyond the declared additions", "validation/unchanged-output", {
-      gate_result_path: gateResultPath,
-      diffs: gate.diffs.length,
-    });
-  }
   if (config.worker.runtime === "emdash" && uncompared.length > 0) {
     halt("UNCHANGED_OUTPUT_NOT_COMPARED", "candidate build leaves running-offer routes uncompared on the emdash runtime: " + uncompared.join(", "), "validation/unchanged-output", {
       gate_result_path: gateResultPath,
       uncompared_routes: uncompared.join(","),
+    });
+  }
+  if (!gate.pass) {
+    halt("UNCHANGED_OUTPUT_FAILED", "candidate build changed running-offer output beyond the declared additions", "validation/unchanged-output", {
+      gate_result_path: gateResultPath,
+      diffs: gate.diffs.length,
     });
   }
   const prepAt = new Date().toISOString();
