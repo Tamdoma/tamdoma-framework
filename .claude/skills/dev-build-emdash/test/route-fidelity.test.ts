@@ -99,14 +99,18 @@ function browserEnv(scratchRoot: string): Record<string, string> {
   };
 }
 
-/** Retry a command on transient shared-machine Chrome launch failures. */
+/** Retry a command on transient shared-machine Chrome launch and daemon failures. */
 async function runWithBrowserRetry(
   argv: string[],
   extraEnv: Record<string, string> = {},
   attempts = 3,
 ): Promise<RunResult> {
   let last = run(argv, extraEnv);
-  for (let i = 0; i < attempts - 1 && last.out.includes("browser_launch_failed"); i++) {
+  for (
+    let i = 0;
+    i < attempts - 1 && (last.out.includes("browser_launch_failed") || last.out.includes("daemon_start_failed"));
+    i++
+  ) {
     await sleep(5000);
     last = run(argv, extraEnv);
   }
