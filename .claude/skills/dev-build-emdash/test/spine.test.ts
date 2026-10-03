@@ -6,6 +6,10 @@ import os from "node:os";
 import path from "node:path";
 const HERE = import.meta.dir;
 const SPINE = path.join(HERE, "..", "scripts", "spine.ts");
+// Short name: per-tab daemon sockets live under the runtime dir and a
+// long sandbox TMPDIR overflows the 107-char unix socket path limit
+// (daemon_start_failed). Same repair as simple-banner.test.ts.
+process.env["BROWSER_CORE_RUNTIME_DIR"] ??= path.join(os.tmpdir(), "bc-sp");
 const FIXTURE_DIR = path.join(HERE, "fixture");
 const repoRootDir = path.resolve(HERE, "..", "..", "..", "..");
 
@@ -66,7 +70,7 @@ test("spine exits 1 naming the conversion stage on a broken fill seed", async ()
   const wallStart = Date.now();
   const runRoot = await mkdtemp(path.join(scratchRoot, "broken-"));
   const result = runSpineCli(["--scratch-root", runRoot, "--break-fill-seed-collection", "locations"]);
-  expect(result.exitCode).toBe(1);
+  expect(result.exitCode, result.out.slice(-2000)).toBe(1);
   expect(result.out).toContain('"conversion"');
   expect(result.out).toContain("MANIFEST_COLLECTION_MISSING");
   const reportLine = result.out.split("\n").find((line) => line.includes("report="));
@@ -85,8 +89,14 @@ test("spine runs four stages with real and recorded modes and leaves the committ
   const wallStart = Date.now();
   const fixtureHashBefore = hashTree(FIXTURE_DIR);
   const runRoot = await mkdtemp(path.join(scratchRoot, "full-"));
-  const result = runSpineCli(["--scratch-root", runRoot]);
-  expect(result.exitCode).toBe(0);
+  // Transient shared-machine Chrome failures are retryable by contract;
+  // same retry shape as simple-banner.test.ts.
+  let result = runSpineCli(["--scratch-root", runRoot]);
+  for (let i = 0; i < 2 && (result.out.includes("browser_launch_failed") || result.out.includes("daemon_start_failed")); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    result = runSpineCli(["--scratch-root", runRoot]);
+  }
+  expect(result.exitCode, result.out.slice(-2000)).toBe(0);
   expect(result.out).toContain("spine: ok");
   const reportLine = result.out.split("\n").find((line) => line.includes("report="));
   expect(reportLine).toBeDefined();
