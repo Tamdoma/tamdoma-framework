@@ -6,7 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
-const fixtureRoot = path.join(__dirname, '..', 'test', 'image-prop-wiring');
+const fixtureRoot = process.env.IMAGE_PROP_WIRING_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'image-prop-wiring');
 const verifier = path.join(__dirname, 'verify-composition-coverage.js');
 
 function walkFixtureDirs() {
@@ -107,30 +107,35 @@ function runVerifier(projectPath, compositionMapsPath) {
 }
 
 function assert(condition, message) {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
-  }
+  if (!condition) throw new Error(message);
 }
 
+let failures = 0;
 for (const name of walkFixtureDirs()) {
-  const { fixture, projectPath, compositionMapsPath } = materializeFixture(name);
-  const dataPath = fixture.kind === 'custom'
-    ? path.join(projectPath, 'src', 'data', 'pages', `${fixture.slug === 'homepage' ? 'home' : fixture.slug}.json`)
-    : path.join(projectPath, 'src', 'data', `${fixture.templateType}s`, `${fixture.slug}.json`);
-  const before = fs.existsSync(dataPath) ? fs.readFileSync(dataPath, 'utf8') : '';
-  const result = runVerifier(projectPath, compositionMapsPath);
-  const shouldPass = fixture.expectStatus === 'pass';
-  assert(shouldPass ? result.status === 0 : result.status !== 0, `${name} expected ${fixture.expectStatus}\n${result.output}`);
-  for (const expected of fixture.expectIncludes || []) {
-    assert(result.output.includes(expected), `${name} expected output to include ${expected}\n${result.output}`);
-  }
-  if (fixture.runTwice) {
-    const second = runVerifier(projectPath, compositionMapsPath);
-    const after = fs.existsSync(dataPath) ? fs.readFileSync(dataPath, 'utf8') : '';
-    assert(second.status === 0, `${name} second run should pass\n${second.output}`);
-    assert(before === after, `${name} should be byte-identical across verifier reruns`);
+  try {
+    const { fixture, projectPath, compositionMapsPath } = materializeFixture(name);
+    const dataPath = fixture.kind === 'custom'
+      ? path.join(projectPath, 'src', 'data', 'pages', `${fixture.slug === 'homepage' ? 'home' : fixture.slug}.json`)
+      : path.join(projectPath, 'src', 'data', `${fixture.templateType}s`, `${fixture.slug}.json`);
+    const before = fs.existsSync(dataPath) ? fs.readFileSync(dataPath, 'utf8') : '';
+    const result = runVerifier(projectPath, compositionMapsPath);
+    const shouldPass = fixture.expectStatus === 'pass';
+    assert(shouldPass ? result.status === 0 : result.status !== 0, `${name} expected ${fixture.expectStatus}\n${result.output}`);
+    for (const expected of fixture.expectIncludes || []) {
+      assert(result.output.includes(expected), `${name} expected output to include ${expected}\n${result.output}`);
+    }
+    if (fixture.runTwice) {
+      const second = runVerifier(projectPath, compositionMapsPath);
+      const after = fs.existsSync(dataPath) ? fs.readFileSync(dataPath, 'utf8') : '';
+      assert(second.status === 0, `${name} second run should pass\n${second.output}`);
+      assert(before === after, `${name} should be byte-identical across verifier reruns`);
+    }
+    console.log(`[PASS] ${name}`);
+  } catch (error) {
+    failures += 1;
+    console.error(`[FAIL] ${error.message}`);
   }
 }
 
+if (failures > 0) process.exit(1);
 console.log('[PASS] image-prop-wiring fixtures verified');

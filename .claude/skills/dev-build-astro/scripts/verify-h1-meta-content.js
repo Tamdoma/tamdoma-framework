@@ -43,24 +43,17 @@ function verifyDist(projectPath, distDir = 'dist') {
 }
 
 function selfTest() {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'h1-meta-content');
-  const passStatus = verifyDist(path.join(fixtureRoot, 'pass'));
-  if (passStatus !== 0) return passStatus;
-  const failStatus = verifyDist(path.join(fixtureRoot, 'fail'));
-  if (failStatus === 0) {
-    console.error('negative h1-meta-content fixture should fail');
-    return 1;
+  const fixtureRoot = process.env.H1_META_CONTENT_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'h1-meta-content');
+  let failures = 0;
+  const cases = [['pass', 0], ['fail', 1], ['missing', 1], ['empty', 1]];
+  for (const [name, expected] of cases) {
+    const status = verifyDist(path.join(fixtureRoot, name));
+    if (status !== expected) {
+      console.error(`[FAIL] fixture ${name}: expected exit ${expected}, got ${status}`);
+      failures += 1;
+    }
   }
-  const missingStatus = verifyDist(path.join(fixtureRoot, 'missing'));
-  if (missingStatus === 0) {
-    console.error('missing dist h1-meta-content fixture should fail');
-    return 1;
-  }
-  const emptyStatus = verifyDist(path.join(fixtureRoot, 'empty'));
-  if (emptyStatus === 0) {
-    console.error('empty dist h1-meta-content fixture should fail');
-    return 1;
-  }
+  if (failures > 0) return 1;
   console.log('[PASS] h1 meta-content fixtures verified');
   return 0;
 }

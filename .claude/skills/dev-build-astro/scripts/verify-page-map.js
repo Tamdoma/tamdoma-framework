@@ -217,15 +217,19 @@ function selfTest() {
     }, 1, 'PAGE_MAP_SHAPE_MISMATCH']
   ];
 
+  const seedBreak = new Set((process.env.PAGE_MAP_SEED_BREAK || '').split(',').filter(Boolean));
+  let failures = 0;
   for (const [name, files, expectedStatus, expectedFinding] of cases) {
+    const status = seedBreak.has(name) ? (expectedStatus === 0 ? 1 : 0) : expectedStatus;
     const projectPath = fixtureProject(name, files);
     try {
-      const status = expectStatus(name, projectPath, expectedStatus, expectedFinding);
-      if (status !== 0) return status;
+      const result = expectStatus(name, projectPath, status, expectedFinding);
+      if (result !== 0) failures += 1;
     } finally {
       fs.rmSync(projectPath, { recursive: true, force: true });
     }
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] page-map fixtures verified');
   return 0;

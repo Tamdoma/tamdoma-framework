@@ -3,7 +3,7 @@
 const path = require('path');
 const { checkInlineUrlSynthesis } = require('./verify-astro-architecture.js');
 
-const fixtureRoot = path.join(__dirname, '..', 'test', 'route-source-fixtures');
+const fixtureRoot = process.env.ROUTE_SOURCE_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'route-source-fixtures');
 const violationCode = 'INLINE_URL_SYNTHESIS';
 
 const fixtures = [
@@ -24,27 +24,32 @@ function resultOutput(result) {
 }
 
 function assert(condition, message) {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
-  }
+  if (!condition) throw new Error(message);
 }
 
+let failures = 0;
 for (const fixture of fixtures) {
-  const projectPath = path.join(fixtureRoot, fixture.name, 'project');
-  const result = checkInlineUrlSynthesis(projectPath);
-  const output = resultOutput(result);
+  try {
+    const projectPath = path.join(fixtureRoot, fixture.name, 'project');
+    const result = checkInlineUrlSynthesis(projectPath);
+    const output = resultOutput(result);
 
-  if (fixture.shouldPass) {
-    assert(result.ok, `${fixture.name} should pass\n${output}`);
-    assert(!output.includes(violationCode), `${fixture.name} should not report ${violationCode}\n${output}`);
-  } else {
-    assert(!result.ok, `${fixture.name} should fail`);
-    assert(output.includes(violationCode), `${fixture.name} should report ${violationCode}\n${output}`);
-    if (fixture.minViolations) {
-      assert(result.files.length >= fixture.minViolations, `${fixture.name} should report at least ${fixture.minViolations} violations\n${output}`);
+    if (fixture.shouldPass) {
+      assert(result.ok, `${fixture.name} should pass\n${output}`);
+      assert(!output.includes(violationCode), `${fixture.name} should not report ${violationCode}\n${output}`);
+    } else {
+      assert(!result.ok, `${fixture.name} should fail`);
+      assert(output.includes(violationCode), `${fixture.name} should report ${violationCode}\n${output}`);
+      if (fixture.minViolations) {
+        assert(result.files.length >= fixture.minViolations, `${fixture.name} should report at least ${fixture.minViolations} violations\n${output}`);
+      }
     }
+    console.log(`[PASS] ${fixture.name}`);
+  } catch (error) {
+    failures += 1;
+    console.error(`[FAIL] ${error.message}`);
   }
 }
 
+if (failures > 0) process.exit(1);
 console.log('[PASS] route source fixtures verified');

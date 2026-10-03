@@ -232,7 +232,8 @@ function expectStatus(name, projectPath, compositionMapsPath, expectedStatus, ex
 }
 
 function selfTest() {
-  const fixtureRoot = path.join(__dirname, 'fixtures', 'nav-closure');
+  const fixtureRoot = process.env.NAV_CLOSURE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'nav-closure');
+  let failures = 0;
   const cases = [
     ['orphan-page', 1, 'NAV_CLOSURE_ORPHAN_PAGE:/services'],
     ['dangling-target', 1, 'NAV_CLOSURE_DANGLING_TARGET:/missing'],
@@ -256,8 +257,9 @@ function selfTest() {
       expectedFinding,
       expectedOutput
     );
-    if (status !== 0) return status;
+    if (status !== 0) failures += 1;
   }
+  if (failures > 0) return 1;
 
   console.log('[PASS] nav-closure fixtures verified');
   return 0;
