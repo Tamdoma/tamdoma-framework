@@ -48,7 +48,6 @@ test('approved command families require a whole-command match', () => {
   for (const fixture of cases.allowedCommands) {
     const decision = classifyBrowserCommand(fixture.command, FIXTURE_ROOT);
     expect(decision.status, fixture.command).toBe('allowed');
-    expect(decision.status === 'allowed', `${fixture.command} should be allowed`).toBe(true);
     expect(decision.allowance, fixture.command).toBe(fixture.allowance);
   }
 });
@@ -57,7 +56,6 @@ test('blocked command families include compound-command suffixes', () => {
   for (const fixture of cases.blockedCommands) {
     const decision = classifyBrowserCommand(fixture.command, FIXTURE_ROOT);
     expect(decision.status, fixture.command).toBe('blocked');
-    expect(decision.status === 'blocked', `${fixture.command} should be blocked`).toBe(true);
     expect(decision.violationKind, fixture.command).toBe(fixture.violationKind);
     expect(decision.replacement, fixture.command).toBe(CANONICAL_BROWSER_REPLACEMENT);
   }
@@ -84,7 +82,7 @@ test('MCP classifier catches exact, suffix, engine, and execution-shape records'
 test('raw google-chrome-stable debug launch stays blocked', () => {
   const decision = classifyBrowserCommand('google-chrome-stable --remote-debugging-port=9222', FIXTURE_ROOT);
   expect(decision.status).toBe('blocked');
-  expect(decision.status === 'blocked' && decision.violationKind).toBe('chrome-debug-launch');
+  expect(decision.violationKind).toBe('chrome-debug-launch');
 });
 
 test('runtime tool classifier warns only for the proven claude-in-chrome server identity', () => {
