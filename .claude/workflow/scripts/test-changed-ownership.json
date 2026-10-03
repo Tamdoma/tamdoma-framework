@@ -22,6 +22,7 @@
     ".claude/workspaces/seo/satellite-network/",
     ".claude/skills/cast-satellite-status-report/"
   ],
+  "test:satellite-network": ".claude/workspaces/seo/satellite-network/",
   "test:satellite-fixture-network": ".claude/workspaces/seo/satellite-network/",
   "test:satellite-vocabulary-enums": ".claude/workspaces/seo/satellite-network/",
   "test:satellite-ledger-write-paths": ".claude/workspaces/seo/satellite-network/",
