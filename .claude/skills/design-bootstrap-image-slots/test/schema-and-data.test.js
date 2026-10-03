@@ -8,6 +8,13 @@ async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
 
+test('shared library version files are present and pinned', async () => {
+  const logo = await readJson('.claude/shared/logo-templates/version.json');
+  const background = await readJson('.claude/shared/background-patterns/version.json');
+  assert.deepEqual(logo, { version: '1.0.0' });
+  assert.deepEqual(background, { version: '1.0.0' });
+});
+
 test('manifest schema pins strict top-level contract and defaults', async () => {
   const schema = await readJson('.claude/skills/design-bootstrap-image-slots/schemas/image-manifest.schema.json');
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
