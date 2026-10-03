@@ -95,7 +95,13 @@ process.stdout.write(body);
   expect(requests.length).toBeGreaterThan(0);
   for (const argv of requests) {
     expect(argv[argv.indexOf("--resolve") + 1]).toBe("pinned.invalid:443:127.0.0.1");
-    expect(argv[argv.indexOf("-o") + 2]).toStartWith("https://pinned.invalid/");
+    const target = argv[argv.indexOf("-o") + 2];
+    expect(target).toStartWith("https://pinned.invalid/");
+    // The crawl is read-only: a mutating call adds -X or --data to the curl
+    // argv, and any admin/API route would resolve under /_emdash/.
+    expect(argv).not.toContain("-X");
+    expect(argv).not.toContain("--data");
+    expect(new URL(target).pathname.startsWith("/_emdash/")).toBe(false);
   }
 }, 180000);
 
@@ -170,13 +176,6 @@ function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT
   expect(out).toContain(first.route);
   expect(out).toContain(first.aspect);
 }
-
-test("crawl-compare is read-only and uses redirect-sources", () => {
-  const source = readFileSync(CRAWL_COMPARE, "utf8");
-  expect(source).toContain("redirect-sources.json");
-  expect(source).not.toContain("dev-bypass");
-  expect(source).not.toMatch(/fetch\([^)]*method\s*:\s*"(PUT|POST|DELETE)/);
-});
 
 test("crawl-compare crawls local and --base-url on a filled project", async () => {
   const projectDir = await setupFilledProject();

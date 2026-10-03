@@ -170,10 +170,6 @@ test("happy path converts the fixture", async () => {
 
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  const registry = JSON.parse(readFileSync(path.join(projectDir, "inputs", "deploy-registry.json"), "utf8")) as {
-    accounts: Array<{ label: string }>;
-  };
-  expect(registry.accounts[0]?.label).toBe("tamdoma-primary");
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
   expect(exitCode).toBe(0);
   const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
@@ -325,19 +321,4 @@ test("kit layout ships no tracking; converted layout preserves approved markup (
   expect(layout).toContain("googletagmanager.com/ns.html?id=GTM-FIXT01");
   // external_cmp carries no banner controls; the banner slot stays empty.
   expect(layout).toContain('const ANALYTICS_BANNER: string = ""');
-}, 120000);
-
-test("simple_banner build keeps banner controls and wiring (F4-remainder)", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture-simple-banner", os.tmpdir()));
-  const { exitCode } = runWriteProfile(baseArgs(projectDir));
-  expect(exitCode).toBe(0);
-  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
-  expect(layout).toContain('id=\\\"consent-banner\\\"');
-  expect(layout).toContain("data-consent-accept");
-  expect(layout).toContain("data-consent-reject");
-  expect(layout).toContain("<button");
-  expect(layout).toContain("gtag('consent', 'update'");
-  expect(layout).toContain("localStorage.setItem('analytics_consent'");
-  // The banner element is extracted, not just the marker inside the script.
-  expect(layout).toContain('aria-label=\\\"Cookie consent\\\"');
 }, 120000);

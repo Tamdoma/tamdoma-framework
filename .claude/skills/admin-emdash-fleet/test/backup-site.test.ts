@@ -59,12 +59,16 @@ const commitFiles = (repo: string, emdashVersion: string, lock: string): string 
 
 type Store = Map<string, Buffer>;
 
+// Whitelist: only the calls a backup is allowed to make. Any other wrangler call throws.
 const bucketRunner = (store: Store, body: string): FakeRunner =>
   fakeRunner({
     exportBody: body,
     respond: (args) => {
-      if (args[0] === "d1" && args[1] === "time-travel") return JSON.stringify({ bookmark: "00000003-aaaa" });
-      if (args[0] === "d1") return LEAKY_EXPORT_STDOUT;
+      if (args[0] === "d1" && args[1] === "time-travel" && args[2] === "info") return JSON.stringify({ bookmark: "00000003-aaaa" });
+      if (args[0] === "d1" && args[1] === "export") return LEAKY_EXPORT_STDOUT;
+      if (!(args[0] === "r2" && args[1] === "object" && (args[2] === "put" || args[2] === "get"))) {
+        throw new Error("forbidden backup command: " + args.join(" "));
+      }
       const file = args[args.indexOf("--file") + 1];
       if (args[2] === "put") {
         store.set(args[3], readFileSync(file));
@@ -379,10 +383,10 @@ describe("backupSite", () => {
       readFileSync(path.join(SCRIPTS, file), "utf8"),
     );
     for (const source of sources) {
-      expect(source).not.toContain("object delete");
-      expect(source).not.toContain("time-travel restore");
+      // Tripwires name the call-array elements; space-separated forms could never match this codebase's call form.
+      expect(source).not.toContain('"delete"');
       expect(source).not.toContain('"restore"');
-      expect(source).not.toContain("git fetch");
+      expect(source).not.toContain('"fetch"');
     }
   });
 });

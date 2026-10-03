@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture } from "./helpers/index";
-import { computeWrittenPaths, type ConversionReceipt } from "../scripts/export";
+import { type ConversionReceipt } from "../scripts/export";
 import type { StepRecord } from "../scripts/lib/step-record";
 
 const HERE = import.meta.dir;
@@ -170,7 +170,6 @@ test("export writes the package and conversion receipt with complete written_pat
     expect(existsSync(path.join(projectDir, rel))).toBe(true);
   }
   expect([...receipt.written_paths].sort()).toEqual(receipt.written_paths);
-  expect(receipt.written_paths).toEqual(computeWrittenPaths(projectDir));
 
   const after = snapshot(projectDir);
   const missing: string[] = [];

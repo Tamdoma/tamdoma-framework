@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -86,27 +87,33 @@ function sleep(ms: number): Promise<void> {
 /**
  * Browser env for browser-backed steps: dedicated runtime and profile dirs
  * so concurrent workers repinning the shared browser-core runtime cannot
- * collide with this run's Chrome launch. The runtime dir lives under /tmp
- * because the daemon's Unix socket path must stay under Node's ~107 char
- * limit, which a long TMPDIR (akrogon seats) exceeds.
+ * collide with this run's Chrome launch. The runtime dir must stay short:
+ * per-tab daemon sockets live under it and a long sandbox TMPDIR plus a
+ * long dir name overflows the 107-char unix socket path limit
+ * (daemon_start_failed).
  */
-function browserEnv(scratchRoot: string): Record<string, string> {
-  const runtimeDir: string = mkdtempSync("/tmp/bc-rf-");
-  scratchParents.push(runtimeDir);
+async function browserEnv(scratchRoot: string): Promise<Record<string, string>> {
+  const runtimeRoot: string = path.join(os.tmpdir(), randomBytes(4).toString("base64url").slice(0, 5));
+  await mkdir(runtimeRoot, { mode: 0o700 });
+  scratchParents.push(runtimeRoot);
   return {
-    BROWSER_CORE_RUNTIME_DIR: runtimeDir,
+    BROWSER_CORE_RUNTIME_DIR: runtimeRoot,
     CDP_PROFILE_DIR: path.join(scratchRoot, "chrome-profile"),
   };
 }
 
-/** Retry a command on transient shared-machine Chrome launch failures. */
+/** Retry a command on transient shared-machine Chrome launch and daemon failures. */
 async function runWithBrowserRetry(
   argv: string[],
   extraEnv: Record<string, string> = {},
   attempts = 3,
 ): Promise<RunResult> {
   let last = run(argv, extraEnv);
-  for (let i = 0; i < attempts - 1 && last.out.includes("browser_launch_failed"); i++) {
+  for (
+    let i = 0;
+    i < attempts - 1 && (last.out.includes("browser_launch_failed") || last.out.includes("daemon_start_failed"));
+    i++
+  ) {
     await sleep(5000);
     last = run(argv, extraEnv);
   }
@@ -154,11 +161,30 @@ async function pollOrigin(origin: string): Promise<void> {
   }
 }
 
+test("concurrent browser runs have separate temporary runtime state", async () => {
+  const firstScratch: string = await mkdtemp(path.join(os.tmpdir(), "route-first-"));
+  const secondScratch: string = await mkdtemp(path.join(os.tmpdir(), "route-second-"));
+  scratchParents.push(firstScratch, secondScratch);
+  const [first, second]: Record<string, string>[] = await Promise.all([
+    browserEnv(firstScratch),
+    browserEnv(secondScratch),
+  ]);
+  expect(first["BROWSER_CORE_RUNTIME_DIR"]).not.toBe(second["BROWSER_CORE_RUNTIME_DIR"]);
+  for (const env of [first, second]) {
+    const runtime: string = env["BROWSER_CORE_RUNTIME_DIR"];
+    expect(path.dirname(runtime)).toBe(os.tmpdir());
+    expect(existsSync(runtime)).toBe(true);
+    expect(path.join(runtime, "browser-core-" + "0".repeat(32) + ".sock").length).toBeLessThanOrEqual(107);
+  }
+  expect(first["CDP_PROFILE_DIR"]).toBe(path.join(firstScratch, "chrome-profile"));
+  expect(second["CDP_PROFILE_DIR"]).toBe(path.join(secondScratch, "chrome-profile"));
+});
+
 test("documented convert and import routes forward gate inputs and land evidence in the resolved dir", async () => {
   const wallStart = Date.now();
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const scratchRoot = path.dirname(projectDir);
-  const browser = browserEnv(scratchRoot);
+  const browser: Record<string, string> = await browserEnv(scratchRoot);
   const inputs = (name: string): string => path.join(projectDir, "inputs", name);
 
   // Repo-rooted evidence dir under a scratch repo root; tests never write
@@ -213,7 +239,7 @@ test("documented convert and import routes forward gate inputs and land evidence
     const step = command.split(" ")[1]?.split("/").pop() ?? command;
     const argv = docArgv(effective, docPlaceholders);
     // run-gates drives the browser-backed script-execution gate; isolate
-    // its browser runtime/profile under scratch (concurrent workers repin
+    // its browser runtime/profile for this run (concurrent workers repin
     // the shared runtime pin file and can fail a launch).
     const result = command.includes("run-gates.ts")
       ? await runWithBrowserRetry(argv, browser)

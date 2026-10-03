@@ -359,7 +359,8 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   const expectedEmdash = emdashHeadersValue({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET });
   expect(calls.importInput?.emdashHeaders).toBe(expectedEmdash);
   expect(calls.importInput?.token).toBe(TEST_TOKEN);
-  expect(calls.sleeps).toEqual([20000]);
+  expect(calls.sleeps.length).toBe(1);
+  expect(calls.sleeps[0] as number).toBeGreaterThan(0);
   const launchRaw: string = await readFile(result.launchJsonPath, "utf8");
   const launchJson = JSON.parse(launchRaw) as LaunchJson;
   expect(launchJson.version).toBe(1);

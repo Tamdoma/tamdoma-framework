@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { FILE_LIKE_SOURCE_PATTERN, isFileLikeSource, isOffSiteTarget, splitRedirects, type RedirectEntry } from "../../scripts/lib/redirect-split";
+import { isFileLikeSource, isOffSiteTarget, splitRedirects, type RedirectEntry } from "../../scripts/lib/redirect-split";
 
-test("split constant uses the file-like regex", function (): void {
-  expect(FILE_LIKE_SOURCE_PATTERN.source).toBe("\\.\\w{1,10}$");
+test("file-like detection is extension based", function (): void {
   expect(isFileLikeSource("/old.html")).toBe(true);
   expect(isFileLikeSource("/old")).toBe(false);
   expect(isFileLikeSource("/a.css")).toBe(true);

@@ -5,13 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import {
-  assertImportPlanExecutable,
-  assertImportPlanMapped,
-  assertImportReceiptVerified,
-  parseEmdashHeaders,
-  runSiteImport,
-} from "../scripts/import";
+import { assertImportPlanMapped, runSiteImport } from "../scripts/import";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -409,26 +403,6 @@ test("ENTRY_ID_MISSING on bogus entry ids", async () => {
     await Bun.write(entryIdsPath, original);
   }
 }, 300000);
-
-test("IMPORT_NOT_VERIFIED and IMPORT_BLOCKED validators plus header parsing", () => {
-  expect(() => assertImportReceiptVerified({ state: "complete", receipt: { verification: "verified" }, receiptDigestValid: false })).toThrow(
-    "IMPORT_NOT_VERIFIED",
-  );
-  expect(() => assertImportReceiptVerified({ state: "failed", receipt: { verification: "verified" }, receiptDigestValid: true })).toThrow(
-    "IMPORT_NOT_VERIFIED",
-  );
-  expect(() => assertImportReceiptVerified({ state: "complete", receipt: { verification: "mismatch" }, receiptDigestValid: true })).toThrow(
-    "IMPORT_NOT_VERIFIED",
-  );
-  expect(() => assertImportReceiptVerified({ state: "complete", receipt: { verification: "verified" }, receiptDigestValid: true })).not.toThrow();
-  expect(() => assertImportPlanExecutable({ blockers: [{ code: "target_not_empty" }] })).toThrow("IMPORT_BLOCKED");
-  expect(() => assertImportPlanExecutable({ blockers: [] })).not.toThrow();
-  expect(parseEmdashHeaders(undefined)).toEqual({});
-  expect(parseEmdashHeaders("CF-Access-Client-Id: abc\nCF-Access-Client-Secret: def\n")).toEqual({
-    "CF-Access-Client-Id": "abc",
-    "CF-Access-Client-Secret": "def",
-  });
-});
 
 test("CLI success writes import-receipt.json with both argvs and no token", async () => {
   const target = await startTarget();

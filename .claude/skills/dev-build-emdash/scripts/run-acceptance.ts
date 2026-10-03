@@ -50,10 +50,10 @@ async function fetchJson(url: string, init: RequestInit, label: string): Promise
     res = await fetch(url, init);
   } catch (error: unknown) {
     const msg: string = error instanceof Error ? error.message : String(error);
-    throw new CodedError("ACCEPTANCE_FAILED", label + " fetch failed: " + msg);
+    throw new CodedError("ACCEPTANCE_FAILED", label + " fetch failed: " + redact(msg));
   }
   const text: string = await res.text();
-  if (!res.ok) throw new CodedError("ACCEPTANCE_FAILED", label + " status " + String(res.status) + ": " + text.slice(0, 400));
+  if (!res.ok) throw new CodedError("ACCEPTANCE_FAILED", label + " status " + String(res.status) + ": " + redact(text.slice(0, 400)));
   const parsed: unknown = JSON.parse(text) as unknown;
   if (!isRecord(parsed)) throw new CodedError("ACCEPTANCE_FAILED", label + " non-object JSON");
   return parsed;
@@ -83,7 +83,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
   const steps: Array<{ step: string; ok: boolean; detail: string }> = [];
   const mark = (step: string, ok: boolean, detail: string): void => {
     steps.push({ step, ok, detail: redact(detail).slice(0, 400) });
-    if (!ok) throw new CodedError("ACCEPTANCE_FAILED", step + ": " + detail.slice(0, 400));
+    if (!ok) throw new CodedError("ACCEPTANCE_FAILED", step + ": " + redact(detail.slice(0, 400)));
   };
   const listEnv = await fetchJson(base + "/_emdash/api/content/pages?limit=100", { headers: auth }, "list pages");
   const listData = dataOf(listEnv, "list pages");

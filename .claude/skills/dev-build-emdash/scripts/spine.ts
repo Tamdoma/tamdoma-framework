@@ -229,12 +229,11 @@ function runStep(name: string, argv: string[]): void {
     env: { ...process.env },
   });
   if (proc.exitCode !== 0) {
-    const tail = (proc.stderr.toString() + "\n" + proc.stdout.toString())
-      .trim()
-      .split("\n")
-      .slice(-30)
-      .join("\n");
-    throw new CodedError("SPINE_STEP_FAILED", name + " exited " + String(proc.exitCode) + ": " + tail);
+    // stdout first, stderr last: the step's own coded error is chronologically
+    // last, and a long vite stdout tail must not slice it away.
+    const stdoutTail = proc.stdout.toString().trim().split("\n").slice(-20).join("\n");
+    const stderrTail = proc.stderr.toString().trim().split("\n").slice(-10).join("\n");
+    throw new CodedError("SPINE_STEP_FAILED", name + " exited " + String(proc.exitCode) + ": " + (stdoutTail + "\n" + stderrTail).trim());
   }
   console.log("spine: " + name + " ok");
 }
