@@ -141,11 +141,12 @@ function selfTest() {
     ['existing-incomplete-pass', 0]
   ];
 
+  let failures = 0;
   for (const [name, expected] of cases) {
-    const result = runFixture(name, expected);
-    if (result !== 0) return result;
+    failures += runFixture(name, expected);
   }
 
+  if (failures > 0) return 1;
   console.log('[PASS] analytics apply output fixtures verified');
   return 0;
 }
