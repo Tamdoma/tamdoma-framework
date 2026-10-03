@@ -115,22 +115,24 @@ function checkPitchMotionMount(projectPath) {
 
 function selfTest() {
   const fixtureRoot = path.join(__dirname, 'fixtures', 'pitch-motion-mount');
-  const passResult = checkPitchMotionMount(path.join(fixtureRoot, 'pass'));
-  if (!passResult.ok) {
-    console.error('positive pitch-motion-mount fixture should pass');
-    return 1;
+  const cases = [['pass', true], ['fail-no-mount', false]];
+  let failures = 0;
+  for (const [name, expectedOk] of cases) {
+    const result = checkPitchMotionMount(path.join(fixtureRoot, name));
+    if (result.ok !== expectedOk) {
+      console.error(`[FAIL] fixture ${name}: expected ok=${expectedOk}, got ok=${result.ok}`);
+      failures += 1;
+    }
+    if (name === 'fail-no-mount') {
+      const expected = ['src/pages or src/layouts', 'src/styles/motion.css', 'src/components/ClipCard.astro'];
+      const missing = expected.filter(file => !result.files.some(v => v.file === file));
+      if (missing.length > 0) {
+        console.error(`[FAIL] fixture ${name}: missed violations: ${missing.join(', ')}`);
+        failures += 1;
+      }
+    }
   }
-  const failResult = checkPitchMotionMount(path.join(fixtureRoot, 'fail-no-mount'));
-  if (failResult.ok) {
-    console.error('negative pitch-motion-mount fixture should fail');
-    return 1;
-  }
-  const expected = ['src/pages or src/layouts', 'src/styles/motion.css', 'src/components/ClipCard.astro'];
-  const missing = expected.filter(file => !failResult.files.some(v => v.file === file));
-  if (missing.length > 0) {
-    console.error(`negative fixture missed violations: ${missing.join(', ')}`);
-    return 1;
-  }
+  if (failures > 0) return 1;
   console.log('[PASS] pitch motion mount fixtures verified');
   return 0;
 }
