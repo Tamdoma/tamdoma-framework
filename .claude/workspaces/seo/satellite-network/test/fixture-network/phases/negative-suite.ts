@@ -118,7 +118,9 @@ const runNegative = async (spec: NegativeSpec): Promise<string> => {
   } catch (error) {
     const typed = error as Error & { code?: string; details?: unknown };
     const message = typed.message + '|' + (typed.code ?? '') + '|' + (typed.details === undefined ? '' : JSON.stringify(typed.details));
-    const failedRow = ctx.report.filter((row) => row.status === 'fail').pop();
+    // executeSteps records every failure and runs on; the injected fault is
+    // always the first fail row, later ones are downstream damage.
+    const failedRow = ctx.report.find((row) => row.status === 'fail');
     const detail = message + '|' + (failedRow === undefined ? '' : failedRow.detail);
     if (!spec.expectReason.test(detail)) {
       fail('NEGATIVE_REASON', spec.name + ': expected ' + spec.expectReason + ' got ' + detail.slice(0, 400));

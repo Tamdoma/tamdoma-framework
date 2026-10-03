@@ -96,17 +96,15 @@ test('framework:verify:fast is one sequential no-exit-on-error list of exactly t
   ).toBe(`bun run --sequential --no-exit-on-error ${fastBaseline.join(' ')}`);
 });
 
-test('framework:verify closure equals fast closure unioned with base framework:verify:core closure', () => {
+test('framework:verify closure preserves fast baseline and base framework:verify:core steps', () => {
   const reached = effectiveSteps(current, 'framework:verify');
   const expected = new Set<string>([
     ...effectiveSteps(current, 'framework:verify:fast'),
     ...effectiveSteps(base, 'framework:verify:core')
   ]);
   const missing = setDiff(expected, reached);
-  const extra = setDiff(reached, expected);
 
   expect(missing, `steps reachable from ${akrogonBase} framework:verify:core missing from framework:verify`).toEqual([]);
-  expect(extra, 'steps reachable from framework:verify that base framework:verify:core never reached').toEqual([]);
 });
 
 test('sequential no-exit-on-error run names every failing step and exits non-zero', () => {

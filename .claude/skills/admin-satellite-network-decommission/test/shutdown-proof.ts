@@ -3,7 +3,8 @@
 // D12 offline shutdown proof: runs both ledger-contract fixtures through the real
 // teardown entry and the real deploy run-per-site entry with real parsers, then
 // covers the four negative cases. No deployer override is set; only the external
-// boundary connectors are mocked. First failure throws with evidence.
+// boundary connectors are mocked. Every step runs; the final line names each
+// failure. Importing this module only exposes steps + runSteps (import.meta.main).
 
 import { cp, mkdir, mkdtemp, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -84,21 +85,7 @@ const fixtures: readonly { readonly name: string; readonly source: string }[] = 
   { name: "network-0-2-0", source: path.join(fixtureBase, "shutdown-proof", "network-0-2-0") },
 ];
 
-const proofRoot = await mkdtemp(path.join(tmpdir(), "shutdown-proof-"));
-await mkdir(path.join(proofRoot, "tmp"), { recursive: true });
-process.env.TMPDIR = path.join(proofRoot, "tmp");
-process.env.TAMDOMA_TEARDOWN_FIXTURE_MODE = "1";
-process.env.CF_TEST_ACCOUNT_ID = "acc-1";
-process.env.CF_TEST_API_TOKEN = "test-token";
-process.env.TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT = path.join(peerMockRoot, "domain-purchaser-mock.ts");
-process.env.TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT = path.join(peerMockRoot, "cf-pages-archive-mock.ts");
-process.env.TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT = path.join(peerMockRoot, "cf-workers-delete-mock.ts");
-process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT = path.join(peerMockRoot, "browser-core-mock.ts");
-process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(proofRoot, "browser-core.jsonl");
-delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
-
-console.log(`PROOF_ROOT ${proofRoot}`);
-
+let proofRoot = "";
 let currentStep = "init";
 
 const check = (name: string, condition: boolean, evidence: Record<string, unknown>): void => {
@@ -381,7 +368,18 @@ const missingSlugCase = async (fixtureSource: string): Promise<void> => {
     teardownWithTmp(dirs, "stage-1", { action: "stage_1", confirm: true, now: FIXTURE_NOW, dry_run: true }));
 };
 
-const steps: readonly { readonly name: string; readonly run: () => Promise<void> }[] = [
+export interface ProofStep {
+  readonly name: string;
+  readonly run: () => Promise<void>;
+}
+
+interface StepResult {
+  readonly name: string;
+  readonly status: "pass" | "fail";
+  readonly error: string | null;
+}
+
+export const steps: readonly ProofStep[] = [
   ...fixtures.flatMap((fixture) => [
     { name: `${fixture.name}.stage1-cooldown-stage2`, run: () => runHappyPath(fixture.name, fixture.source) },
     { name: `${fixture.name}.abort-restore`, run: () => runAbortRestore(fixture.name, fixture.source) },
@@ -392,14 +390,48 @@ const steps: readonly { readonly name: string; readonly run: () => Promise<void>
   { name: "negative.missing-slug", run: () => missingSlugCase(fixtures[0].source) },
 ];
 
-try {
-  for (const step of steps) {
+export const runSteps = async (
+  stepList: readonly ProofStep[],
+): Promise<{ readonly results: readonly StepResult[]; readonly exitCode: number }> => {
+  const results: StepResult[] = [];
+  for (const step of stepList) {
     currentStep = step.name;
-    await step.run();
-    console.log(`PASS ${step.name}`);
+    try {
+      await step.run();
+      results.push({ name: step.name, status: "pass", error: null });
+      console.log(`PASS ${step.name}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      results.push({ name: step.name, status: "fail", error: message });
+      console.log(`FAIL ${step.name} ${message}`);
+    }
   }
-} catch (error) {
-  console.error(`SHUTDOWN_PROOF FAIL ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-}
-console.log(`SHUTDOWN_PROOF PASS root=${proofRoot}`);
+  const failed = results.filter((result) => result.status === "fail");
+  return { results, exitCode: failed.length > 0 ? 1 : 0 };
+};
+
+const main = async (): Promise<void> => {
+  proofRoot = await mkdtemp(path.join(tmpdir(), "shutdown-proof-"));
+  await mkdir(path.join(proofRoot, "tmp"), { recursive: true });
+  process.env.TMPDIR = path.join(proofRoot, "tmp");
+  process.env.TAMDOMA_TEARDOWN_FIXTURE_MODE = "1";
+  process.env.CF_TEST_ACCOUNT_ID = "acc-1";
+  process.env.CF_TEST_API_TOKEN = "test-token";
+  process.env.TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT = path.join(peerMockRoot, "domain-purchaser-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT = path.join(peerMockRoot, "cf-pages-archive-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT = path.join(peerMockRoot, "cf-workers-delete-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT = path.join(peerMockRoot, "browser-core-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(proofRoot, "browser-core.jsonl");
+  delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
+
+  console.log(`PROOF_ROOT ${proofRoot}`);
+  const { results, exitCode } = await runSteps(steps);
+  if (exitCode !== 0) {
+    const failed = results.filter((result) => result.status === "fail");
+    console.error(`SHUTDOWN_PROOF FAIL ${failed.map((result) => `${result.name}: ${result.error}`).join("; ")}`);
+    process.exit(exitCode);
+  }
+  console.log(`SHUTDOWN_PROOF PASS root=${proofRoot}`);
+};
+
+if (import.meta.main) await main();

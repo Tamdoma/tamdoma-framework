@@ -2,7 +2,7 @@
   "_schema_version": "1.0.0",
   "slug": "best-tucson-hvac",
   "meta_description": "Tucson HVAC providers ranked by Google rating.",
-  "anchor_judgments_body_sha256": "ea810f0312e9b15967b3afd93566091c66fcc7b41151a41892ddba03b77565db",
+  "anchor_judgments_body_sha256": "ac0898fae8c094647fb04ccee6dd13a4c26825ae452170a6ffc2c1b262dc466f",
   "anchor_judgments": [
     {
       "anchor_text": "HVAC maintenance guide",
@@ -41,14 +41,6 @@
       "target_url": "https://www.google.com/maps/place/Valley-Comfort-Tucson",
       "verdict": "YES",
       "rationale": "Anchor 4 fits the surrounding sentence.",
-      "session_id": "session-1",
-      "tool_use_id": "toolu-1"
-    },
-    {
-      "anchor_text": "Sunrise Air",
-      "target_url": "https://sunriseair.example/",
-      "verdict": "YES",
-      "rationale": "Anchor 5 fits the surrounding sentence.",
       "session_id": "session-1",
       "tool_use_id": "toolu-1"
     }

@@ -51,6 +51,17 @@ interface SiteExpectation {
 	manifest_sha256: string;
 }
 
+export interface CheckResult {
+	name: string;
+	status: "pass" | "fail";
+	error?: string;
+}
+
+export interface NamedCheck {
+	name: string;
+	run: () => Promise<void>;
+}
+
 interface ExpectationsFile {
 	renderer_version: string;
 	recorded_with_bun: string;
@@ -602,6 +613,35 @@ async function recordExpectations(
 	console.log(`recorded expectations for ${version}`);
 }
 
+/** Run every check and collect a result row per name; one throw never hides later failures. */
+export async function runAllChecks(
+	checks: NamedCheck[],
+): Promise<CheckResult[]> {
+	const results: CheckResult[] = [];
+	for (const check of checks) {
+		try {
+			await check.run();
+			results.push({ name: check.name, status: "pass" });
+		} catch (error) {
+			results.push({
+				name: check.name,
+				status: "fail",
+				error: (error as Error).message,
+			});
+		}
+	}
+	return results;
+}
+
+/** Print one line per row; non-zero when any check failed. */
+export function reportCheckResults(results: CheckResult[]): number {
+	for (const result of results) {
+		if (result.status === "pass") console.log(`[PASS] ${result.name}`);
+		else console.error(`[FAIL] ${result.name}: ${result.error}`);
+	}
+	return results.some((result) => result.status === "fail") ? 1 : 0;
+}
+
 async function main(): Promise<number> {
 	const argv = process.argv.slice(2);
 	const valueFlags = new Set(["--record", "--scenario"]);
@@ -636,26 +676,28 @@ async function main(): Promise<number> {
 			.sort();
 		if (versions.length === 0)
 			throw new Error(`no frozen versions under ${renderersDir}`);
-		for (const version of versions) {
-			await verifyVersion(join(renderersDir, version), ctx);
-			console.log(
-				`[PASS] expectations ${version} reproduce on Bun ${Bun.version}`,
-			);
-		}
+		const checks: NamedCheck[] = versions.map((version) => ({
+			name: `expectations ${version} reproduce on Bun ${Bun.version}`,
+			run: () => verifyVersion(join(renderersDir, version), ctx),
+		}));
 		const currentVersion = readJson<{ renderer_version: string }>(
 			join(SKILL_DIR, "modules.json"),
 		).renderer_version;
-		await verifySourceDrift(ctx, currentVersion);
-		console.log(`[PASS] current source reproduces frozen ${currentVersion}`);
-		return 0;
+		checks.push({
+			name: `current source reproduces frozen ${currentVersion}`,
+			run: () => verifySourceDrift(ctx, currentVersion),
+		});
+		return reportCheckResults(await runAllChecks(checks));
 	} finally {
 		process.chdir(REPO);
 	}
 }
 
-try {
-	process.exitCode = await main();
-} catch (error) {
-	console.error(`[FAIL] ${(error as Error).message}`);
-	process.exitCode = 1;
+if (import.meta.main) {
+	try {
+		process.exitCode = await main();
+	} catch (error) {
+		console.error(`[FAIL] ${(error as Error).message}`);
+		process.exitCode = 1;
+	}
 }

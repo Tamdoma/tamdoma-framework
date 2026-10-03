@@ -37,6 +37,7 @@ import { join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { runInit } from '../scripts/init';
 import { runPlan } from '../scripts/network-plan';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   closeCycleSite,
@@ -234,6 +235,7 @@ async function withSandbox<T>(label: string, fn: (s: Sandbox) => Promise<T>): Pr
     copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(artifactRoot, '00-network', 'providers.json'));
     process.env.CLAUDE_PROJECT_DIR = runRoot;
     process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
+    resetRepoRootCache();
     process.chdir(runRoot);
     // prepare-briefs' batch-lane resolves REPO via git rev-parse (live-plan pattern).
     const git = Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: runRoot, stdout: 'pipe', stderr: 'pipe' });
@@ -246,6 +248,7 @@ async function withSandbox<T>(label: string, fn: (s: Sandbox) => Promise<T>): Pr
     else process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
     if (prevSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
     else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+    resetRepoRootCache();
     rmSync(runRoot, { recursive: true, force: true });
   }
 }
@@ -566,6 +569,9 @@ describe('appended-page-records end-to-end (plan D12)', () => {
       );
       expect(peerPage, 'the peer should hold a clean title claimed nowhere else').toBeDefined();
       const hub = sitemapAt(s.artifactRoot, ARTICLE_SITE).pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined);
+      // Every site stays open like the positive run: a one-site cycle leaves
+      // the anchor mix to a single footer seat and halts ANCHOR_MIX_UNPLACEABLE
+      // before the colliding idea is judged.
       await pushCycle(s.ledgerPath, 'cycle-1', NOW_CYCLE, [
         {
           site_id: ARTICLE_SITE,
@@ -583,7 +589,11 @@ describe('appended-page-records end-to-end (plan D12)', () => {
             outcome: { status: 'pending' },
             planned_slug: null
           }]
-        }
+        },
+        { site_id: 'site-2', ideas: [] },
+        { site_id: 'site-3', ideas: [] },
+        { site_id: PEER_SITE, ideas: [] },
+        { site_id: PARTNER_SITE, ideas: [] }
       ]);
       await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW_CYCLE });
       const ledger = readJson<LedgerDoc>(s.ledgerPath);

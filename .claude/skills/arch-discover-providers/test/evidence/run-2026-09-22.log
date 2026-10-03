@@ -1,8 +1,0 @@
-command: bun scripts/build-providers.ts --network-config test/fixtures/config-two-review-cities.json --observations test/evidence/provider-observations.2026-09-22.json --output-dir /tmp/tmp.A2Ifmbd4Ww
-date: 2026-09-22
---- stdout ---
-provider | google_rating
---- | ---
-exit_code: 1
---- stderr ---
-HALT: CLIENT_NOT_RANKABLE: Austin: client Acme Plumbing has no google_rating value under criterion google_rating

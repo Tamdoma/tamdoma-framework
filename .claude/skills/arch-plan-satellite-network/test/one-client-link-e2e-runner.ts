@@ -169,10 +169,14 @@ function writeProviders(): void {
           city: { value: CITY_TUCSON, source_url: 'https://src.example/city', observed_at: '2026-01-01' },
           google_rating: { value: 4.9 - index * 0.1, source_url: 'https://src.example/r' + index, observed_at: '2026-01-01' },
           google_review_count: { value: 900 - index * 10, source_url: 'https://src.example/c' + index, observed_at: '2026-01-01' },
+          google_business_profile: null,
+          // Claims stay number-free: printed dossier numbers demand claim
+          // bindings, and the ranked-list digits are not dossier numbers only
+          // when no fact supplies them.
           facts: index === 0
-            ? [{ claim: 'dispatch zones 1 2 3 4 5 6 7 8 cover the valley', source_url: FACT_SOURCE_URL, observed_at: '2026-01-05' }]
+            ? [{ claim: 'dispatch zones cover the valley', source_url: FACT_SOURCE_URL, observed_at: '2026-01-05' }]
             : index === 1
-              ? [{ claim: 'dispatch zones 1 2 3 4 5 6 7 8 tracked county wide', source_url: 'https://provider1.example/rankings', observed_at: '2026-01-05' }]
+              ? [{ claim: 'dispatch zones tracked county wide', source_url: 'https://provider1.example/rankings', observed_at: '2026-01-05' }]
               : [],
         })),
         ranking: {
@@ -235,7 +239,8 @@ async function main(): Promise<void> {
   const namePoolDir = join(WORKTREE, '.claude', 'skills', 'arch-define-entity', 'data', 'name-pools');
   const geoOf = (site: SiteSpec) => ({ city: site.city, region: REGION, country: 'US' });
   const blacklist: { brand_archetype: string; temperament: string }[] = [];
-  const personas = new Map<string, { persona_id: string; brand_archetype: string }>();
+  const identityBlacklist: string[] = [];
+  const personas = new Map<string, { persona_id: string; brand_archetype: string; editorial_identity: { identity_id: string } }>();
   for (const site of SITES) {
     const dir = join(RUN_ROOT, 'probe', site.site_id);
     mkdirSync(dir, { recursive: true });
@@ -248,15 +253,18 @@ async function main(): Promise<void> {
         site_type: site.site_type as never,
         seed: siteSeed(configHash, site.site_id),
         archetype_blacklist: blacklist,
+        identity_blacklist: identityBlacklist,
         pool_paths: { ...networkPoolPaths(ARTIFACT_ROOT, geo), name_pool_dir: namePoolDir },
       },
       outputs: { persona_path: join(dir, 'persona.json'), log_path: join(dir, 'log.json') },
     } as never);
-    const persona = readJson<{ persona_id: string; brand_archetype: string; temperament: string }>(join(dir, 'persona.json'));
+    const persona = readJson<{ persona_id: string; brand_archetype: string; temperament: string; editorial_identity: { identity_id: string } }>(join(dir, 'persona.json'));
     blacklist.push({ brand_archetype: persona.brand_archetype, temperament: persona.temperament });
+    identityBlacklist.push(persona.editorial_identity.identity_id);
     personas.set(site.site_id, persona);
   }
 
+  const recordNeeds = new Map<string, number>();
   for (const site of SITES) {
     const geo = geoOf(site);
     const persona = personas.get(site.site_id)!;
@@ -270,6 +278,10 @@ async function main(): Promise<void> {
       pool_paths: { ...networkPoolPaths(ARTIFACT_ROOT, geo), name_pool_dir: namePoolDir },
     };
     for (const need of requiredPoolCounts(input, persona as never)) {
+      if (need.pool === 'page_records' && need.page_kind !== null) {
+        recordNeeds.set(need.page_kind, (recordNeeds.get(need.page_kind) ?? 0) + need.count);
+        continue;
+      }
       if (need.pool !== 'slug' || need.page_kind === null || need.route_key === null) continue;
       const file = join(POOLS_DIR, 'slug-pools', need.page_kind, need.route_key + '.json');
       const existing = existsSync(file) ? readJson<{ slugs: string[] }>(file).slugs.length : 0;
@@ -279,6 +291,45 @@ async function main(): Promise<void> {
       });
     }
   }
+
+  // One network page-record pool covers every site (like the contact pool):
+  // records draw without replacement, so provision the summed need plus
+  // margin. Sections and children share one group per parent pair so every
+  // draw stays jointly feasible regardless of order.
+  const recordGroups: Record<string, string> = {
+    topic_hub: 'fixture hub group',
+    article: 'fixture hub group',
+    topn_list: 'fixture topn group',
+    comparison: 'fixture topn group',
+  };
+  // poolPhraseKey drops numeric tokens, so titles and slugs need unique
+  // word pairs, not indexes, or the pool smell gate halts on repetition.
+  const records: Json[] = [];
+  let recordIndex = 0;
+  for (const [pageKind, need] of recordNeeds) {
+    for (let i = 0; i < need + 4; i += 1) {
+      const wordA = SLUG_WORDS[recordIndex % SLUG_WORDS.length];
+      const wordB = SLUG_WORDS[(Math.floor(recordIndex / SLUG_WORDS.length) + recordIndex) % SLUG_WORDS.length];
+      const slug = pageKind.replace(/_/g, '-') + '-' + wordA + '-' + wordB;
+      records.push({
+        record_id: slug,
+        subject: 'fixture ' + pageKind.replace(/_/g, ' ') + ' notes',
+        title: 'Fixture ' + wordA + ' ' + wordB + ' notes',
+        slug,
+        group: recordGroups[pageKind],
+        page_kind: pageKind,
+        route_key: 'default',
+      });
+      recordIndex += 1;
+    }
+  }
+  writeJson(join(POOLS_DIR, 'page-records.json'), { _schema_version: '1.0.0', records, sources: [] });
+
+  // One network contact pool covers every site (plan D1): provision the
+  // full site count, not the per-site need.
+  writeJson(join(POOLS_DIR, 'slug-pools', 'contact', 'default.json'), {
+    slugs: SLUG_WORDS.slice(0, SITES.length).map((word) => 'contact-' + word),
+  });
 
   spawnSync('git', ['init', '-q'], { cwd: RUN_ROOT });
 
@@ -297,7 +348,7 @@ async function main(): Promise<void> {
   const linkPlanPath = (siteId: string): string => join(ARTIFACT_ROOT, siteId, '04-content', 'link-plan.json');
   const sitemapPath = (siteId: string): string => join(ARTIFACT_ROOT, siteId, '03-ia', 'sitemap.json');
   const linkPlans = new Map<string, LinkPlan>();
-  const sitemaps = new Map<string, { pages: { slug: string; page_kind: string; url_path: string }[] }>();
+  const sitemaps = new Map<string, { site_type: string; pages: { slug: string; page_kind: string; url_path: string; parent_url_path: string | null }[] }>();
   const planBytes = new Map<string, string>();
   for (const site of SITES) {
     linkPlans.set(site.site_id, readJson<LinkPlan>(linkPlanPath(site.site_id)));
@@ -316,6 +367,32 @@ async function main(): Promise<void> {
   const rankSiteId = SITES.find((site) => linkPlans.get(site.site_id)!.site_placement === 'rank')!.site_id;
   const rankSlug = linkPlans.get(rankSiteId)!.rank_topn_slug;
   if (typeof rankSlug !== 'string' || rankSlug.length === 0) fail('rank plan lacks rank_topn_slug');
+
+  // 04-content/chrome.json stands in for the writer's chrome copy (the
+  // prep/chrome-copy instruction). Labels come from the real sectionRoots;
+  // every shared string is domain-keyed so the cross-site repeat gate sees
+  // no four-word repeats.
+  const { sectionRoots } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/chrome-copy.ts'));
+  for (const site of SITES) {
+    const sitemap = sitemaps.get(site.site_id)!;
+    const roots = sectionRoots(sitemap.pages, sitemap.site_type as never);
+    const siteTag = site.site_id.replace('site-', 's');
+    const labelFor = (route: string): string =>
+      (route.slice(1).replace(/-/g, ' ').slice(0, 18).trim() + ' ' + siteTag).slice(0, 22);
+    writeJson(join(ARTIFACT_ROOT, site.site_id, '04-content', 'chrome.json'), {
+      _schema_version: '1.0.0',
+      site_id: site.site_id,
+      nav_labels: Object.fromEntries(roots.map((root) => [root.route, labelFor(root.route)])),
+      menu_label: 'Menu',
+      not_found: {
+        heading: 'Page not found',
+        body: 'Nothing lives at that address on ' + site.domain + '.',
+        return_link: 'Back to the ' + site.domain + ' start',
+      },
+      footer_line: site.domain + ' keeps plumbing notes local.',
+      strapline: 'Notes from ' + site.domain,
+    });
+  }
   const footerIds = SITES.filter((site) => linkPlans.get(site.site_id)!.site_placement === 'footer').map((site) => site.site_id);
   const homeIds = SITES.filter((site) => linkPlans.get(site.site_id)!.site_placement === 'home').map((site) => site.site_id);
   const partialHomeIds = homeIds.filter((siteId) =>
@@ -344,8 +421,12 @@ async function main(): Promise<void> {
   // Interpolated lowercase so the title never forms a capitalized run that
   // the proper-noun scan would flag; the writer constraint under test is the
   // link/dilutor machinery, not title echoing.
-  const fixtureBody = (name: string, title: string): string =>
-    readFileSync(join(FIXTURES, name), 'utf8').split('{{TITLE}}').join(title.toLowerCase());
+  // {{SCOPE}} is the per-site word: boilerplate identical across sites
+  // would itself trip the cross-site sentence repeat check.
+  const fixtureBody = (name: string, title: string, scope: string): string =>
+    readFileSync(join(FIXTURES, name), 'utf8')
+      .split('{{TITLE}}').join(title.toLowerCase())
+      .split('{{SCOPE}}').join(scope);
   let assembledPages = 0;
   const bodyDir = join(RUN_ROOT, 'writer-bodies');
   mkdirSync(bodyDir, { recursive: true });
@@ -361,29 +442,43 @@ async function main(): Promise<void> {
       }>(briefPath);
       const isRankPage = site.site_id === rankSiteId && brief.slug === rankSlug;
       const body = isRankPage
-        ? fixtureBody('body-topn-client.md', brief.title)
+        ? fixtureBody('body-topn-client.md', brief.title, site.site_id)
         : brief.client_link !== undefined && brief.client_link.position === 'body'
-          ? fixtureBody('body-home-client.md', brief.title)
+          ? fixtureBody('body-home-client.md', brief.title, site.site_id)
           : brief.page_kind === 'topn_list'
-            ? fixtureBody('body-topn.md', brief.title)
+            ? fixtureBody('body-topn.md', brief.title, site.site_id)
             : brief.page_kind === 'provider_review' || brief.page_kind === 'comparison'
-              ? fixtureBody('body-review.md', brief.title)
-              : fixtureBody('body-generic.md', brief.title);
+              ? fixtureBody('body-review.md', brief.title, site.site_id)
+              : fixtureBody('body-generic.md', brief.title, site.site_id);
       const effectiveLink =
         brief.client_link !== undefined && brief.client_link.position === 'body'
           ? { ...brief.client_link, anchor_text: weaver.effectiveClientAnchor(brief.client_link as never, partialText) }
           : undefined;
-      const linked = weaver.injectClientLink(body, {
+      // Writer-side dilutor links (sessionBody pattern): each placeholder
+      // becomes a [title](url) link; leftover dilutors append to the last
+      // placeholder paragraph. The body file keeps the body-link sentinel;
+      // assemble-page injects the client link itself.
+      const dilutorLink = (dilutor: { url: string; title: string }): string =>
+        'for more ' + site.site_id + ' notes see [' + dilutor.title + '](' + dilutor.url + ').';
+      let session = body;
+      brief.dilutors.forEach((dilutor, index) => {
+        const token = '[[DILUTOR_PLACEHOLDER_' + (index + 1) + ']]';
+        if (session.includes(token)) {
+          session = session.split(token).join(dilutorLink(dilutor));
+        } else {
+          session = session.trimEnd() + '\n\n' + dilutorLink(dilutor);
+        }
+      });
+      const linked = weaver.injectClientLink(session, {
         slug: brief.slug,
         page_kind: brief.page_kind,
         ...(effectiveLink === undefined ? {} : { client_link: effectiveLink }),
         cross_links: [],
       } as never);
       if (linked.refusal !== null) fail('fixture body refused client link: ' + brief.slug);
-      const injected = weaver.injectDilutors(linked.body, brief.dilutors, brief.slug, 0, 10);
-      const finalBody = '\n' + injected.trimStart();
+      const finalBody = '\n' + linked.body.trimStart();
       const bodyPath = join(bodyDir, site.site_id + '-' + brief.slug + '.md');
-      writeFileSync(bodyPath, body);
+      writeFileSync(bodyPath, session);
       writeJson(join(ARTIFACT_ROOT, site.site_id, '04-content', 'evidence', brief.slug + '.json'), {
         _schema_version: '1.0.0',
         slug: brief.slug,
