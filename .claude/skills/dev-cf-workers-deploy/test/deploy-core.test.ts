@@ -5776,7 +5776,17 @@ const UNCHANGED_FIXTURES_DIR = path.join(
 );
 const JOIN_GATE_CASE = path.join(UNCHANGED_FIXTURES_DIR, "01-clean-added-offer");
 
-const materializeJoinRepo = async (projectRoot: string): Promise<{ liveSha: string; candidateSha: string }> => {
+const materializeJoinRepo = async (
+  projectRoot: string,
+  options?: { liveFiles?: Record<string, string>; candidateFiles?: Record<string, string>; candidateSameAsLive?: boolean },
+): Promise<{ liveSha: string; candidateSha: string }> => {
+  const writeSrcSiteFiles = async (files: Record<string, string> | undefined): Promise<void> => {
+    for (const [name, content] of Object.entries(files ?? {})) {
+      const filePath = path.join(projectRoot, "src-site", name);
+      await mkdir(path.dirname(filePath), { recursive: true });
+      await writeFile(filePath, content);
+    }
+  };
   await mkdir(projectRoot, { recursive: true });
   await gitInProject(projectRoot, ["init", "-q"]);
   await gitInProject(projectRoot, ["config", "user.email", "fixture@example.test"]);
@@ -5795,13 +5805,17 @@ const materializeJoinRepo = async (projectRoot: string): Promise<{ liveSha: stri
     scripts: { build: "bun emit.mjs" },
   }));
   await cp(path.join(JOIN_GATE_CASE, "live", "dist"), path.join(projectRoot, "src-site"), { recursive: true });
+  await writeSrcSiteFiles(options?.liveFiles);
   await gitInProject(projectRoot, ["add", "-A"]);
   await gitInProject(projectRoot, ["commit", "-qm", "live"]);
   const liveSha = await gitInProject(projectRoot, ["rev-parse", "HEAD"]);
-  await rm(path.join(projectRoot, "src-site"), { recursive: true, force: true });
-  await cp(path.join(JOIN_GATE_CASE, "candidate", "dist"), path.join(projectRoot, "src-site"), { recursive: true });
+  if (options?.candidateSameAsLive !== true) {
+    await rm(path.join(projectRoot, "src-site"), { recursive: true, force: true });
+    await cp(path.join(JOIN_GATE_CASE, "candidate", "dist"), path.join(projectRoot, "src-site"), { recursive: true });
+    await writeSrcSiteFiles(options?.candidateFiles);
+  }
   await gitInProject(projectRoot, ["add", "-A"]);
-  await gitInProject(projectRoot, ["commit", "-qm", "candidate adds offer-b"]);
+  await gitInProject(projectRoot, ["commit", "--allow-empty", "-qm", "candidate adds offer-b"]);
   const candidateSha = await gitInProject(projectRoot, ["rev-parse", "HEAD"]);
   return { liveSha, candidateSha };
 };
@@ -6267,6 +6281,106 @@ test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is d
   expect(gate.pass).toBe(false);
   expect(gate.diffs.some((diff) => diff.route === "/about" && diff.kind === "missing")).toBe(true);
   expect(gate.notBuilt).toContain("/emdash-hub");
+}, 300000);
+
+test("join prep refuses an emdash hub with uncompared protected routes", async () => {
+  const fixture = await createFixture("join-prep-emdash-uncompared");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"], runtime: "emdash" });
+  installJoinFetch();
+
+  let thrown: unknown;
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("UNCHANGED_OUTPUT_NOT_COMPARED");
+  expect(haltError.context.uncompared_routes).toBe("/emdash-hub,/offer-a");
+  expect(haltError.message).toContain("/emdash-hub");
+  expect(haltError.message).toContain("/offer-a");
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult & { uncompared?: string[] };
+  expect(gate.pass).toBe(false);
+  expect(gate.uncompared).toEqual(["/emdash-hub", "/offer-a"]);
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("UNCHANGED_OUTPUT_NOT_COMPARED");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+  expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
+  const logPath = path.join(fixture.logsDir, "prep.log");
+  expect(existsSync(logPath) && (await readFile(logPath, "utf8")).includes("DONE")).toBe(false);
+}, 300000);
+
+test("join prep refuses an emdash hub listing only the uncompared protected route", async () => {
+  const fixture = await createFixture("join-prep-emdash-partial");
+  const offerAPage = { "offer-a/index.html": "<html><body>offer a</body></html>" };
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot, { liveFiles: offerAPage, candidateFiles: offerAPage });
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/emdash-hub"], runtime: "emdash" });
+  installJoinFetch();
+
+  let thrown: unknown;
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("UNCHANGED_OUTPUT_NOT_COMPARED");
+  expect(haltError.context.uncompared_routes).toBe("/emdash-hub");
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult & { uncompared?: string[] };
+  expect(gate.pass).toBe(false);
+  expect(gate.uncompared).toEqual(["/emdash-hub"]);
+}, 300000);
+
+test("join prep on an emdash hub passes when every protected route is compared", async () => {
+  const fixture = await createFixture("join-prep-emdash-compared");
+  const offerAPage = { "offer-a/index.html": "<html><body>offer a</body></html>" };
+  const { liveSha, candidateSha } = await materializeJoinRepo(fixture.projectRoot, { liveFiles: offerAPage, candidateSameAsLive: true });
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, runtime: "emdash" });
+  installJoinFetch();
+
+  const evidence = await runPrep(fixture.prepHandoffPath);
+
+  expect("hub_check_path" in evidence).toBe(true);
+  if (!("hub_check_path" in evidence)) return;
+  const joinEvidence = evidence as JoinPrepEvidence;
+  expect(joinEvidence.candidate_sha).toBe(candidateSha);
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult & { uncompared?: string[] };
+  expect(gate.pass).toBe(true);
+  expect(gate.uncompared).toBeUndefined();
+  expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
+  expect((await readFile(path.join(fixture.logsDir, "prep.log"), "utf8")).includes("DONE")).toBe(true);
+}, 300000);
+
+test("join prep refuses an emdash hub on a protected route the dist server answers 404", async () => {
+  const fixture = await createFixture("join-prep-emdash-dotted-404");
+  const files = {
+    "offer-a/index.html": "<html><body>offer a</body></html>",
+    "release/v1.0/index.html": "<html><body>release</body></html>",
+  };
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot, { liveFiles: files, candidateFiles: files });
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha, liveness_routes: ["/release/v1.0"], runtime: "emdash" });
+  installJoinFetch();
+
+  let thrown: unknown;
+  try {
+    await runPrep(fixture.prepHandoffPath);
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  const haltError = thrown as DeployHalt;
+  expect(haltError.code).toBe("UNCHANGED_OUTPUT_NOT_COMPARED");
+  expect(haltError.context.uncompared_routes).toBe("/release/v1.0");
+  const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult & { uncompared?: string[] };
+  expect(gate.uncompared).toEqual(["/release/v1.0"]);
+  const capture = await captureSite({ distDir: path.join(fixture.projectRoot, "src-site") });
+  expect(capture.routes["/release/v1.0"].documentStatus).toBe(404);
 }, 300000);
 
 test("join prep halts FORM_INTAKE_MISSING naming the missing artifact", async () => {
