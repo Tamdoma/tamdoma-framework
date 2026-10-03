@@ -1,0 +1,19 @@
+{
+  "name": "artifact-presence passes when target exists",
+  "workspace": "fixture",
+  "declarations": [
+    {
+      "id": "INV-1",
+      "status": "active",
+      "verify_recipe": {
+        "kind": "artifact-presence",
+        "path": ".spec/workspaces/fixture/deliverables/audit/report.md"
+      }
+    }
+  ],
+  "handoff": {
+    "operator_invariant_refs": ["INV-1"]
+  },
+  "files": [".spec/workspaces/fixture/deliverables/audit/report.md"],
+  "expect": "PASS"
+}

@@ -1,0 +1,28 @@
+{
+  "name": "superseded declaration yields to successor ref",
+  "workspace": "fixture",
+  "declarations": [
+    {
+      "id": "INV-1",
+      "status": "superseded",
+      "superseded_by": "INV-2",
+      "verify_recipe": {
+        "kind": "artifact-presence",
+        "path": ".spec/workspaces/fixture/deliverables/old.md"
+      }
+    },
+    {
+      "id": "INV-2",
+      "status": "active",
+      "verify_recipe": {
+        "kind": "artifact-presence",
+        "path": ".spec/workspaces/fixture/deliverables/new.md"
+      }
+    }
+  ],
+  "handoff": {
+    "operator_invariant_refs": ["INV-2"]
+  },
+  "files": [".spec/workspaces/fixture/deliverables/new.md"],
+  "expect": "PASS"
+}
