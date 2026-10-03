@@ -9,7 +9,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-03T09:48:33.765Z
+  A: 2026-10-03T11:18:57.804Z
 busy_notified: 
   {}
 attempts: 
@@ -28,6 +28,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-offer-join--/2026-10-03T06-27-19-630Z_01a10072-17ce-7656-aec3-ca8b65a3e417.jsonl
 prompted_at: 
-  A: 2026-10-03T09:48:33.765Z
+  A: 2026-10-03T11:13:25.828Z
 delivery_error: 
   {}

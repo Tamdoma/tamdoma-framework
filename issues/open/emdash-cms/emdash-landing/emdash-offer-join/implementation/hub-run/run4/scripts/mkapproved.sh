@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ad hoc: static approved dist = the test helper offer-hub-publish.ts buildApprovedDist recipe:
 # pristine fixture + autumn-promo static pages, minimal astro config, <script is:inline> rewrite,
-# astro build with SITE=https://<TAMDOMA_EMDASH_HUB_HOSTNAME redacted>. Needs the project node_modules symlink.
+# astro build with SITE=<origin pinned in dist-static/.build-origin.json> (workers.dev: the static site
+# and the route files were built with it; preview-compare needs like with like). Needs the project node_modules symlink.
 set -euo pipefail
 U7=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp
 F=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.claude/skills/dev-build-emdash/test/fixtures/add-offer
@@ -69,5 +70,5 @@ const images = gallery.images.map((image) => ({ slot: image.slot, mediaPath: { s
 <CompSectionGallery images={images} items={gallery.items} blocks={gallery.blocks} disclaimer={gallery.disclaimer} />
 </BaseLayout>
 EOP
-SITE=https://${TAMDOMA_EMDASH_HUB_HOSTNAME} ./node_modules/.bin/astro build
+SITE=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).site)' "$U7/proj/dist-static/.build-origin.json") ./node_modules/.bin/astro build
 ls dist dist/autumn-promo dist/autumn-promo/v

@@ -1,5 +1,5 @@
 slug: area-selector
-phase: plan.synthesis
+phase: implement
 created: 2026-10-03
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#115"
 busy_since: 
-  A: 2026-10-03T10:50:56.227Z
+  A: 2026-10-03T11:04:39.233Z
 busy_notified: 
   {}
 attempts: 
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-area-selector--/2026-10-03T10-43-16-711Z_01a1015c-6c67-7749-baf3-fe1abd579e2b.jsonl
 prompted_at: 
-  A: 2026-10-03T10:50:56.227Z
+  A: 2026-10-03T11:04:39.233Z
 delivery_error: 
   {}
