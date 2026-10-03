@@ -284,6 +284,8 @@ function assertDiscoveryPaths(): void {
   }
 }
 
+assertDiscoveryPaths();
+
 runCase(
   "duplicate description",
   [
