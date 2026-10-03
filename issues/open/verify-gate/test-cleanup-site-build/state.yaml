@@ -1,5 +1,5 @@
 slug: test-cleanup-site-build
-phase: plan.synthesis
+phase: implement
 created: 2026-10-03
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#115"
 busy_since: 
-  A: 2026-10-03T10:02:58.700Z
+  A: 2026-10-03T10:51:14.719Z
 busy_notified: 
   {}
 attempts: 
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-test-cleanup-site-build--/2026-10-03T10-02-55-405Z_01a10137-7a2d-747c-a9d8-3d1f24ec4ec4.jsonl
 prompted_at: 
-  A: 2026-10-03T10:02:58.700Z
+  A: 2026-10-03T10:51:14.719Z
 delivery_error: 
   {}

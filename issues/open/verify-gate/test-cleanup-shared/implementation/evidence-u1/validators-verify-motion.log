@@ -1,0 +1,2 @@
+$ bun .claude/skills/_shared/libraries/motion-vocabulary/scripts/verify-fixtures.ts
+PASS motion vocabulary fixtures (60 corpus, 9 drift)

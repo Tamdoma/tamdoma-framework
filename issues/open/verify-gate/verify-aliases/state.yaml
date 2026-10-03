@@ -1,5 +1,5 @@
 slug: verify-aliases
-phase: implement
+phase: merged
 created: 2026-10-03
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#115"
 busy_since: 
-  A: 2026-10-03T10:06:43.300Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pH8
   B: wA:pH9
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-verify-aliases--/2026-10-03T10-02-31-439Z_01a10137-1c8f-70f8-9a7c-83df8dce3cd3.jsonl
+  {}
 prompted_at: 
-  A: 2026-10-03T10:06:43.300Z
+  {}
 delivery_error: 
   {}

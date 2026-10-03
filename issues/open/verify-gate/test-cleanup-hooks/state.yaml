@@ -1,5 +1,5 @@
 slug: test-cleanup-hooks
-phase: plan.synthesis
+phase: implement
 created: 2026-10-03
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#115"
 busy_since: 
-  A: 2026-10-03T10:02:44.241Z
+  A: 2026-10-03T10:12:16.145Z
 busy_notified: 
   {}
 attempts: 
@@ -27,6 +27,6 @@ pane:
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-test-cleanup-hooks--/2026-10-03T10-02-40-939Z_01a10137-41ab-728a-92a0-70036babe8e8.jsonl
 prompted_at: 
-  A: 2026-10-03T10:02:44.242Z
+  A: 2026-10-03T10:12:16.145Z
 delivery_error: 
   {}

@@ -1,0 +1,2 @@
+$ bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-rule-consistency.ts
+PASS rule consistency

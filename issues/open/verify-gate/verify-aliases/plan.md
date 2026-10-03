@@ -59,3 +59,9 @@ Docs affected: the `framework:verify` description in `.claude/docs/framework-ove
 - `framework:verify` no longer runs any step in parallel; the brief's reporting shape takes precedence over the former `--parallel` trio, and 2c accepts the cost.
 - `issues/config.yaml` still names `test`/`merge_checks` targets; the operator re-points `checks` at `framework:verify:fast` post-merge (design off-route, not leaf work).
 - Merge conflicts on the `framework:verify:core` line with test-cleanup-* leaves are rebase work, not a dependency.
+
+## Implementation notes (2026-10-03)
+
+- Wave re-serialization refines the W1/W2 grouping: U1 and U2 cannot share a wave because the new `framework:verify` alias shape makes `contracts:verify` red until the D4 traversal lands, so U2 lands first, U1 second, U3+U4 (disjoint paths) last. Order only; unit scopes unchanged.
+- D4 interface detail: `contracts-verify.ts` also exports `reachableScriptNames(scripts, root)` — the pure closure used by `collectFrameworkVerifyEvidence` — so the criterion-1 union test compares reachable-name sets (a pure composition alias such as `hooks:verify:core` is preserved by its member commands, not its name).
+- `hooks:verify`/`hooks:verify:core` keep their exact current text; nothing outside `framework:verify*` scripts is edited.
