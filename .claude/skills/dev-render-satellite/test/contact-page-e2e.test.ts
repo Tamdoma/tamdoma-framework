@@ -381,8 +381,13 @@ describe('contact page end-to-end', () => {
     const net = seedRoot(root, 'contact-page-e2e-15-2026-q1', 10);
     await buildNetworkInputs(net);
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
-    await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await expect(runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }))
+      .rejects.toThrow('CONTACT_PAIRS_EXHAUSTED: ' + net.networkId + ': 15 sites > 14 contact pairs');
     const config = readJson<{ sites: { site_id: string }[] }>(net.configPath);
+    for (const site of config.sites) {
+      expect(existsSync(join(net.artifactRoot, site.site_id, '01-persona/persona.json'))).toBe(false);
+    }
+    await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
     const keys = config.sites.map((site) => pairKey(contactEntry(net, site.site_id).contact_pair));
     expect(keys.length).toBe(15);
     expect(new Set(keys).size, 'all 15 contact pairs must draw without replacement').toBe(15);
