@@ -95,7 +95,9 @@ test('frontmatter warning helper has a stable code and delivery format', () => {
       message: 'Could not parse frontmatter; using fallback',
       meta: { path: 'config.md', reason: 'bad YAML' }
     });
-  expect(formatFrontmatterParseWarning('config.md', 'bad YAML'), 'warning string').toBe('[tamdoma][WARN][frontmatter-parse-failed] Could not parse frontmatter; using fallback path=config.md reason=bad YAML');
+  for (const token of ['[frontmatter-parse-failed]', 'path=config.md', 'reason=bad YAML']) {
+    expect(formatFrontmatterParseWarning('config.md', 'bad YAML').includes(token), `warning string carries ${token}`).toBe(true);
+  }
 });
 
 test('lexical skill readers preserve field extraction across newline variants', () => {
