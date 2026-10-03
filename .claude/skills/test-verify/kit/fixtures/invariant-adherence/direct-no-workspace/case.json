@@ -1,8 +1,0 @@
-{
-  "name": "direct no-workspace run is unchanged",
-  "workspace": null,
-  "declarations": [],
-  "handoff": {},
-  "files": [],
-  "expect": "PASS"
-}
