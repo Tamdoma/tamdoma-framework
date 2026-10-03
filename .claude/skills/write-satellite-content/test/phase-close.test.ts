@@ -58,6 +58,10 @@ function advance(args: string[]) {
 
 const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
 
+// Fixture skills carry the effort pin every dispatch requires; the
+// matching verified fork transcript lives in stopAgent.
+const FIXTURE_PIN = { model: 'sonnet', effort: 'high' };
+
 function skillMd(name: string): void {
   const dir = path.join(TEMP_ROOT, '.claude/skills', name);
   fs.mkdirSync(dir, { recursive: true });
@@ -69,6 +73,8 @@ function skillMd(name: string): void {
     'effort: medium',
     'argument-kind: handoff',
     'output-type: log',
+    'model: ' + FIXTURE_PIN.model,
+    'effort: ' + FIXTURE_PIN.effort,
     '---',
     '# ' + name,
     ''
@@ -261,12 +267,27 @@ function forkedReceipt(agentId: string, skill: string, handoffAbs: string, toolU
   });
 }
 
+function forkTranscript(agentId: string): string {
+  const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({
+    type: 'assistant',
+    agentId,
+    sessionId: SESSION,
+    version: '2.1.280',
+    effort: FIXTURE_PIN.effort,
+    message: { role: 'assistant', model: FIXTURE_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
+  }) + '\n');
+  return abs;
+}
+
 function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
   return runHook(STOP_HOOK, {
     hook_event_name: 'SubagentStop',
     session_id: SESSION,
     agent_id: agentId,
     agent_type: 'worker',
+    agent_transcript_path: forkTranscript(agentId),
     last_assistant_message: 'done',
     ...extra
   });

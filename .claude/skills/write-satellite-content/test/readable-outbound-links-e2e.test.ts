@@ -285,20 +285,21 @@ describe('readable-outbound-links e2e', () => {
     }
 
     // Weave manifests mirror finalize-network output (D8: anchors parsed from
-    // the body), then the real verify-network gate reruns the checks.
-    for (const [siteId, slug, kind, clientPosition] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body']] as const) {
+    // the body), then the real verify-network gate reruns the checks. The
+    // link plans mirror write-network-link-plan output: the review site
+    // carries its client link on the ranked top-N page, the info site on its
+    // body-linked article page.
+    for (const [siteId, slug, kind, clientPosition, placement] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer', 'rank'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body', 'home']] as const) {
       const dir = contentDir(repo.root, siteId);
       writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId));
-      // 0.2.0 plan read by the authored client-link check: the review site
-      // plans the link on the ranked top-N page (rank placement), the info
-      // site on the article (home-style placement).
       writeJson(path.join(dir, 'link-plan.json'), {
         schema_version: '0.2.0',
         site_id: siteId,
         mode: 'production',
         generated_at: '2026-09-26T00:00:00Z',
         client_url: CLIENT_URL,
-        ...(siteId === REVIEW_SITE ? { site_placement: 'rank', rank_topn_slug: slug } : {}),
+        site_placement: placement,
+        ...(placement === 'rank' ? { rank_topn_slug: TOPN_SLUG } : {}),
         total_pages: 1,
         anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
         pages: [{
