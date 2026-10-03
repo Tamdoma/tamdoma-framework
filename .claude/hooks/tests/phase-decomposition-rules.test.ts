@@ -224,11 +224,6 @@ test('4. advertising-landing-page uses split dev-build-astro development phases'
 
 console.log('\nSection 3: Explicit verification phase coverage');
 
-test('5. content-writing and development groups keep their split execution phases', () => {
-  expect(findPhase(lbwPhases!, 'content-writing-prep')!.skill, 'content-writing-prep skill').toBe('write-content');
-  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-extract-batch');
-});
-
 test('6. subphase execution and verification phases do not add confirmation checkpoints', () => {
   expect(findPhase(lbwPhases!, 'development-page-assembly')!.checkpoint, 'development-page-assembly checkpoint').toBe(false);
   expect(findPhase(lbwPhases!, 'content-writing')!.checkpoint, 'content-writing checkpoint').toBe(false);

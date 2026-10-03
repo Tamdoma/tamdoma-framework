@@ -334,6 +334,7 @@ beforeAll(() => {
 
 afterAll(() => {
   process.chdir(previousCwd);
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
   resetWorkspaceCache();
 });
 
