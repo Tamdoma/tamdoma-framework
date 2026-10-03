@@ -22,7 +22,10 @@ interface FixtureResult {
   message: string;
 }
 
-const fixtureRoot = '.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures';
+const fixtureRootIndex = process.argv.indexOf('--fixtures-root');
+const fixtureRoot = fixtureRootIndex === -1
+  ? '.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures'
+  : process.argv[fixtureRootIndex + 1];
 const writerPath = fileURLToPath(new URL('../../../../dev-build-astro/kit/pattern-page-map-writer.cjs', import.meta.url));
 
 function readExpected(path: string): ExpectedFixture {
@@ -39,7 +42,27 @@ function fixtureDirectories(root: string): string[] {
 }
 
 function runFixture(path: string): FixtureResult {
-  const expected = readExpected(path);
+  try {
+    const expected = readExpected(path);
+    try {
+      return runFixtureBody(path, expected);
+    } catch (error) {
+      if (error instanceof RenderCoverageHalt) {
+        const tmpDir = join(path, '.tmp');
+        const logPath = join(tmpDir, 'coverage-report.json');
+        const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
+        return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
+      }
+      throw error;
+    }
+  } catch (error) {
+    return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
+  } finally {
+    rmSync(join(path, '.tmp'), { force: true, recursive: true });
+  }
+}
+
+function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult {
   const tmpDir = join(path, '.tmp');
   const tmpProject = join(tmpDir, 'project');
   const producerHandoffPath = join(tmpDir, 'producer-handoff.json');
@@ -50,7 +73,6 @@ function runFixture(path: string): FixtureResult {
   if (existsSync(join(tmpProject, '.page-bindings.json'))) {
     const writer = Bun.spawnSync([process.execPath, writerPath, tmpProject]);
     if (writer.exitCode !== 0) {
-      rmSync(tmpDir, { force: true, recursive: true });
       return { name: path, status: 'fail', message: 'page-map-writer exited ' + String(writer.exitCode) + ': ' + writer.stderr.toString().trim() };
     }
   }
@@ -70,22 +92,11 @@ function runFixture(path: string): FixtureResult {
     },
   }, null, 2));
 
-  try {
-    const report = runCoverage(testVerifyHandoffPath);
-    const problems = expectedMismatch(report, expected);
-    if (!existsSync(`${logPath}.render-coverage.json`)) problems.push('report was not written to <log_path>.render-coverage.json');
-    if (existsSync(logPath)) problems.push('runner wrote to log_path');
-    rmSync(tmpDir, { force: true, recursive: true });
-    return { name: path, status: problems.length === 0 ? 'pass' : 'fail', message: problems.join('; ') };
-  } catch (error) {
-    if (error instanceof RenderCoverageHalt) {
-      const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
-      rmSync(tmpDir, { force: true, recursive: true });
-      return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
-    }
-    rmSync(tmpDir, { force: true, recursive: true });
-    throw error;
-  }
+  const report = runCoverage(testVerifyHandoffPath);
+  const problems = expectedMismatch(report, expected);
+  if (!existsSync(`${logPath}.render-coverage.json`)) problems.push('report was not written to <log_path>.render-coverage.json');
+  if (existsSync(logPath)) problems.push('runner wrote to log_path');
+  return { name: path, status: problems.length === 0 ? 'pass' : 'fail', message: problems.join('; ') };
 }
 
 function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixture): string[] {

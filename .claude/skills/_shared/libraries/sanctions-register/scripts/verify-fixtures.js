@@ -49,11 +49,18 @@ function runVerifier(projectPath, compositionMapsPath, specRoot) {
   };
 }
 
-function assert(condition, message) {
-  if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
+const specRootIndex = process.argv.indexOf('--spec-root');
+const specFixtureRoot = specRootIndex === -1 ? null : path.resolve(process.argv[specRootIndex + 1]);
+
+function specRootFor(name) {
+  if (specFixtureRoot === null) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), `sanctions-register-${name}-`));
+    const specRoot = path.join(root, 'spec');
+    mkdirp(specRoot);
+    return { root, specRoot };
   }
+  const specRoot = path.join(specFixtureRoot, name, 'spec');
+  return { root: specFixtureRoot, specRoot };
 }
 
 const SANCTIONED_YAML = [
@@ -73,41 +80,53 @@ const MALFORMED_YAML = [
   ''
 ].join('\n');
 
+const failures = [];
+function record(name, check) {
+  try {
+    check();
+  } catch (error) {
+    failures.push({ name, message: error instanceof Error ? error.message : String(error) });
+  }
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
 // Case 1: matching register entry downgrades the coded violation to a warning.
-{
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sanctions-register-matched-'));
-  const specRoot = path.join(root, 'spec');
-  mkdirp(specRoot);
-  fs.writeFileSync(path.join(specRoot, 'sanctions.yaml'), SANCTIONED_YAML, 'utf8');
+record('matched-entry', () => {
+  const { root, specRoot } = specRootFor('matched-entry');
+  if (specFixtureRoot === null) fs.writeFileSync(path.join(specRoot, 'sanctions.yaml'), SANCTIONED_YAML, 'utf8');
   const { projectPath, compositionMapsPath } = buildProject(root);
   const result = runVerifier(projectPath, compositionMapsPath, specRoot);
   assert(result.status === 0, `matched-entry expected exit 0, got ${result.status}\n${result.output}`);
   assert(result.output.includes('SANCTIONED'), `matched-entry expected output to include SANCTIONED\n${result.output}`);
   assert(result.output.includes('Fixture Authority'), `matched-entry expected output to include authority\n${result.output}`);
   assert(result.output.includes('Fixture justification for sanctioned coverage gap'), `matched-entry expected output to include justification\n${result.output}`);
-}
+});
 
 // Case 2: no register file — the coded violation stands and the gate fails.
-{
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sanctions-register-absent-'));
-  const specRoot = path.join(root, 'spec');
-  mkdirp(specRoot);
+record('no-register', () => {
+  const { root, specRoot } = specRootFor('no-register');
   const { projectPath, compositionMapsPath } = buildProject(root);
   const result = runVerifier(projectPath, compositionMapsPath, specRoot);
   assert(result.status !== 0, `no-register expected non-zero exit\n${result.output}`);
   assert(result.output.includes('COMPOSITION_CONTRACT'), `no-register expected output to include COMPOSITION_CONTRACT\n${result.output}`);
-}
+});
 
 // Case 3: malformed register fails closed with SANCTIONS_REGISTER_INVALID.
-{
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sanctions-register-malformed-'));
-  const specRoot = path.join(root, 'spec');
-  mkdirp(specRoot);
-  fs.writeFileSync(path.join(specRoot, 'sanctions.yaml'), MALFORMED_YAML, 'utf8');
+record('malformed-register', () => {
+  const { root, specRoot } = specRootFor('malformed-register');
+  if (specFixtureRoot === null) fs.writeFileSync(path.join(specRoot, 'sanctions.yaml'), MALFORMED_YAML, 'utf8');
   const { projectPath, compositionMapsPath } = buildProject(root);
   const result = runVerifier(projectPath, compositionMapsPath, specRoot);
   assert(result.status !== 0, `malformed-register expected non-zero exit\n${result.output}`);
   assert(result.output.includes('SANCTIONS_REGISTER_INVALID'), `malformed-register expected output to include SANCTIONS_REGISTER_INVALID\n${result.output}`);
-}
+});
 
+for (const failure of failures) console.error(`[FAIL] ${failure.name}: ${failure.message}`);
+if (failures.length > 0) {
+  console.error(`[FAIL] sanctions-register fixture failures: ${failures.map((failure) => failure.name).join(', ')}`);
+  process.exit(1);
+}
 console.log('[PASS] sanctions-register fixtures verified');

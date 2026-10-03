@@ -55,17 +55,22 @@ export function computeIndexDrift(declaredNames: Set<string>, exampleKeys: Set<s
 }
 
 export function assertConsumerCoverage(sources: DeclaredNameSources, expectations: readonly CoverageExpectation[]): void {
+  const failures: string[] = [];
   for (const expectation of expectations) {
     const actual = sources[expectation.source];
     const missing = expectation.names.filter((name) => !actual.has(name));
     if (missing.length > 0) {
-      throw new Error(`${expectation.source} reader missed known consumer names: ${missing.join(", ")}`);
+      failures.push(`${expectation.source} reader missed known consumer names: ${missing.join(", ")}`);
     }
+  }
+  if (failures.length > 0) {
+    throw new Error(failures.join("\n"));
   }
 }
 
 export function parseExampleKeys(source: string, sourcePath: string): Set<string> {
   const keys = new Set<string>();
+  const errors: string[] = [];
   const lines = source.split(/\r?\n/);
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index].trim();
@@ -73,21 +78,28 @@ export function parseExampleKeys(source: string, sourcePath: string): Set<string
 
     const equalsIndex = line.indexOf("=");
     if (equalsIndex < 1) {
-      throw new Error(`${sourcePath}:${index + 1}: expected KEY= entry`);
+      errors.push(`${sourcePath}:${index + 1}: expected KEY= entry`);
+      continue;
     }
 
     const key = line.slice(0, equalsIndex).trim();
     const value = line.slice(equalsIndex + 1).trim();
     if (!ENV_NAME_PATTERN.test(key)) {
-      throw new Error(`${sourcePath}:${index + 1}: invalid env var name "${key}"`);
+      errors.push(`${sourcePath}:${index + 1}: invalid env var name "${key}"`);
+      continue;
     }
     if (value.length > 0) {
-      throw new Error(`${sourcePath}:${index + 1}: committed .env.example values must be empty`);
+      errors.push(`${sourcePath}:${index + 1}: committed .env.example values must be empty`);
+      continue;
     }
     if (keys.has(key)) {
-      throw new Error(`${sourcePath}:${index + 1}: duplicate env var name "${key}"`);
+      errors.push(`${sourcePath}:${index + 1}: duplicate env var name "${key}"`);
+      continue;
     }
     keys.add(key);
+  }
+  if (errors.length > 0) {
+    throw new Error(errors.join("\n"));
   }
   return keys;
 }
@@ -149,14 +161,22 @@ export function collectDeployAccountEnvNamesFromRegistry(registry: DeployAccount
 
 export function collectIntegrationProfileCredentialNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
   const names = new Set<string>();
+  const errors: string[] = [];
   for (const config of configs) {
     if (config.status === "disabled" || !config.profiles) continue;
     for (const [profileName, profile] of Object.entries(config.profiles)) {
       for (const [key, value] of Object.entries(profile.credentials)) {
         if (!key.endsWith("_env")) continue;
-        names.add(ensureSettingsEnvName(value, `integration "${config.integration}" profiles.${profileName}.credentials.${key}`));
+        try {
+          names.add(ensureSettingsEnvName(value, `integration "${config.integration}" profiles.${profileName}.credentials.${key}`));
+        } catch (error) {
+          errors.push(error instanceof Error ? error.message : String(error));
+        }
       }
     }
+  }
+  if (errors.length > 0) {
+    throw new Error(errors.join("\n"));
   }
   return names;
 }
@@ -170,19 +190,27 @@ function ensureSettingsEnvName(value: unknown, label: string): string {
 
 export function collectIntegrationSettingsEnvNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
   const names = new Set<string>();
+  const errors: string[] = [];
   for (const config of configs) {
     if (config.status === "disabled" || !config.settings) continue;
     for (const [key, value] of Object.entries(config.settings)) {
       if (!key.endsWith("_env")) continue;
       const label = `integration "${config.integration}" settings.${key}`;
-      if (isPlainRecord(value)) {
-        for (const [profileName, profileValue] of Object.entries(value)) {
-          names.add(ensureSettingsEnvName(profileValue, `${label}.${profileName}`));
+      try {
+        if (isPlainRecord(value)) {
+          for (const [profileName, profileValue] of Object.entries(value)) {
+            names.add(ensureSettingsEnvName(profileValue, `${label}.${profileName}`));
+          }
+          continue;
         }
-        continue;
+        names.add(ensureSettingsEnvName(value, label));
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : String(error));
       }
-      names.add(ensureSettingsEnvName(value, label));
     }
+  }
+  if (errors.length > 0) {
+    throw new Error(errors.join("\n"));
   }
   return names;
 }

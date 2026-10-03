@@ -10,42 +10,44 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = resolve(HERE, '..', '..', 'scripts', 'cdp-core.mjs');
 
-function runtimeDir(homeDir) {
-  return resolve(homeDir, '.tamdoma', 'browser-core', 'runtime');
+// Socket paths must stay well under the 107-char sun_path limit even when
+// TMPDIR is long, so the runtime dir roots at a short fixed base.
+function makeRuntimeDir() {
+  const base = process.platform === 'win32' ? tmpdir() : '/tmp';
+  return mkdtempSync(resolve(base, 'bc-rt-'));
 }
 
-function socketPath(homeDir, targetId) {
+function socketPath(runtimeDir, targetId) {
   return process.platform === 'win32'
     ? `\\\\.\\pipe\\browser-core-${targetId}`
-    : resolve(runtimeDir(homeDir), `browser-core-${targetId}.sock`);
+    : resolve(runtimeDir, `browser-core-${targetId}.sock`);
 }
 
-function writePagesCache(homeDir, targetId) {
-  const dir = runtimeDir(homeDir);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(resolve(dir, 'pages.json'), JSON.stringify([{ targetId }]));
+function writePagesCache(runtimeDir, targetId) {
+  mkdirSync(runtimeDir, { recursive: true });
+  writeFileSync(resolve(runtimeDir, 'pages.json'), JSON.stringify([{ targetId }]));
 }
 
-function writeOwnerRecord(homeDir, targetId) {
-  const dir = runtimeDir(homeDir);
-  mkdirSync(dir, { recursive: true });
+function writeOwnerRecord(runtimeDir, targetId) {
+  mkdirSync(runtimeDir, { recursive: true });
   writeFileSync(
-    resolve(dir, `browser-core-${targetId}.owner.json`),
+    resolve(runtimeDir, `browser-core-${targetId}.owner.json`),
     JSON.stringify({ adapter_path: SCRIPT, pid: process.pid, started_at: new Date().toISOString() })
   );
 }
 
-function childEnv(homeDir) {
+function childEnv(homeDir, runtimeDir) {
   return {
     ...process.env,
     HOME: homeDir,
     USERPROFILE: homeDir,
+    BROWSER_CORE_RUNTIME_DIR: runtimeDir,
     BROWSER_CORE_QUIET: '1',
   };
 }
 
-function startFakeDaemon(homeDir, targetId, handler) {
-  writeOwnerRecord(homeDir, targetId);
+function startFakeDaemon(runtimeDir, targetId, handler) {
+  writeOwnerRecord(runtimeDir, targetId);
   const server = net.createServer((conn) => {
     let buf = '';
     conn.on('data', (chunk) => {
@@ -62,7 +64,7 @@ function startFakeDaemon(homeDir, targetId, handler) {
   });
   return new Promise((resolvePromise, reject) => {
     server.on('error', reject);
-    server.listen(socketPath(homeDir, targetId), () => resolvePromise(server));
+    server.listen(socketPath(runtimeDir, targetId), () => resolvePromise(server));
   });
 }
 
@@ -106,18 +108,19 @@ test('new override commands are treated as target-scoped commands', () => {
 
 test('set_user_agent dispatches the joined user-agent string to the daemon', async () => {
   const homeDir = mkdtempSync(resolve(tmpdir(), 'browser-core-cli-'));
+  const runtimeDir = makeRuntimeDir();
   const targetId = 'ABCDEF1234567890';
   /** @type {Array<{ id: number, cmd: string, args: unknown[] }>} */
   const requests = [];
-  writePagesCache(homeDir, targetId);
-  const server = await startFakeDaemon(homeDir, targetId, (request) => {
+  writePagesCache(runtimeDir, targetId);
+  const server = await startFakeDaemon(runtimeDir, targetId, (request) => {
     requests.push(request);
     return { ok: true, result: 'ok' };
   });
   try {
     const result = await runCli(
       ['set_user_agent', targetId.slice(0, 8), 'Mozilla/5.0 Example UA'],
-      childEnv(homeDir)
+      childEnv(homeDir, runtimeDir)
     );
     assert.equal(result.code, 0);
     assert.equal(requests.length, 1);
@@ -126,6 +129,7 @@ test('set_user_agent dispatches the joined user-agent string to the daemon', asy
   } finally {
     server.close();
     rmSync(homeDir, { recursive: true, force: true });
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });
 
@@ -137,6 +141,7 @@ test('cdp-core.mjs contains no stale Allow approval strings', () => {
 
 test('emulate_device dispatches the raw device JSON string to the daemon', async () => {
   const homeDir = mkdtempSync(resolve(tmpdir(), 'browser-core-cli-'));
+  const runtimeDir = makeRuntimeDir();
   const targetId = '12345678ABCDEF90';
   const deviceSpec = JSON.stringify({
     width: 390,
@@ -149,15 +154,15 @@ test('emulate_device dispatches the raw device JSON string to the daemon', async
   });
   /** @type {Array<{ id: number, cmd: string, args: unknown[] }>} */
   const requests = [];
-  writePagesCache(homeDir, targetId);
-  const server = await startFakeDaemon(homeDir, targetId, (request) => {
+  writePagesCache(runtimeDir, targetId);
+  const server = await startFakeDaemon(runtimeDir, targetId, (request) => {
     requests.push(request);
     return { ok: true, result: 'ok' };
   });
   try {
     const result = await runCli(
       ['emulate_device', targetId.slice(0, 8), deviceSpec],
-      childEnv(homeDir)
+      childEnv(homeDir, runtimeDir)
     );
     assert.equal(result.code, 0);
     assert.equal(requests.length, 1);
@@ -166,5 +171,6 @@ test('emulate_device dispatches the raw device JSON string to the daemon', async
   } finally {
     server.close();
     rmSync(homeDir, { recursive: true, force: true });
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });

@@ -15,7 +15,7 @@
     "integration": "bun integrations/_runner.ts",
     "integrations:verify": "bun integrations/verify.ts",
     "lint": "biome lint .",
-    "test:integrations": "bun test ./integrations/tests/",
+    "test:integrations": "bun test ./integrations/",
     "browser-core:test": "cd .claude/browser-core && npm test",
     "browser-core:test-render": "cd .claude/browser-core && npm run test:integration",
     "test:e2e:satellite-live-replay": "playwright test .claude/browser-core/tests/e2e/satellite-live-replay.spec.mjs --trace=on --output=\"${SATELLITE_REPLAY_EVIDENCE_DIR:?SATELLITE_REPLAY_EVIDENCE_DIR is required}/e2e\"",
