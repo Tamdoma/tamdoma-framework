@@ -9,8 +9,18 @@ const validatorPath = path.join(skillRoot, 'subroutines', 'finalize', 'compositi
 
 function assert(condition, message) {
   if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
+    throw new Error(message);
+  }
+}
+
+function collectCase(name, action) {
+  try {
+    action();
+    console.log(`PASS ${name}`);
+    return false;
+  } catch (error) {
+    console.log(`FAIL ${name} ${error instanceof Error ? error.message : String(error)}`);
+    return true;
   }
 }
 
@@ -148,6 +158,8 @@ function assertFixture(name) {
   assert(halt.startsWith(fixture.expectedHalt), `${name} should assert ${fixture.expectedHalt}, got ${halt}`);
 }
 
+let failures = 0;
+
 const validatorMarkdown = fs.readFileSync(validatorPath, 'utf8');
 for (const code of [
   'CTA_TERMINAL_MISSING',
@@ -155,17 +167,26 @@ for (const code of [
   'ORPHAN_SECTION',
   'BACKGROUND_PARITY',
 ]) {
-  assert(
-    validatorMarkdown.includes(`HALT: ${code}`),
-    `composition-validator must document ${code}`,
-  );
+  if (collectCase(`docs: ${code} documented`, () =>
+    assert(
+      validatorMarkdown.includes(`HALT: ${code}`),
+      `composition-validator must document ${code}`,
+    ))) failures += 1;
 }
 
-assertFixture('positive');
-assertFixture('cta-terminal-negative');
-assertFixture('conditional-cta-negative');
-assertFixture('geo-surface-multiple-negative');
-assertFixture('orphan-section-negative');
-assertFixture('background-parity-negative');
+for (const name of [
+  'positive',
+  'cta-terminal-negative',
+  'conditional-cta-negative',
+  'geo-surface-multiple-negative',
+  'orphan-section-negative',
+  'background-parity-negative',
+]) {
+  if (collectCase(name, () => assertFixture(name))) failures += 1;
+}
+
+if (failures > 0) {
+  process.exit(1);
+}
 
 console.log('[PASS] composition rules fixtures verified');

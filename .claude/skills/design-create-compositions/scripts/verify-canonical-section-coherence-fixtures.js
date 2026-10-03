@@ -12,8 +12,18 @@ const canonicalDataSourcesMarkdown = fs.readFileSync(canonicalDataSourcesPath, '
 
 function assert(condition, message) {
   if (!condition) {
-    console.error(`[FAIL] ${message}`);
-    process.exit(1);
+    throw new Error(message);
+  }
+}
+
+function collectCase(name, action) {
+  try {
+    action();
+    console.log(`PASS ${name}`);
+    return false;
+  } catch (error) {
+    console.log(`FAIL ${name} ${error instanceof Error ? error.message : String(error)}`);
+    return true;
   }
 }
 
@@ -140,21 +150,26 @@ function assertFixture(name) {
   assert(halt.startsWith(fixture.expectedHalt), `${name} should assert ${fixture.expectedHalt}, got ${halt}`);
 }
 
+let failures = 0;
+
 const validatorMarkdown = fs.readFileSync(validatorPath, 'utf8');
-assert(
-  validatorMarkdown.includes('HALT: CANONICAL_VARIANT_UNKNOWN'),
-  'composition-validator must document CANONICAL_VARIANT_UNKNOWN',
-);
+if (collectCase('docs: CANONICAL_VARIANT_UNKNOWN documented', () =>
+  assert(
+    validatorMarkdown.includes('HALT: CANONICAL_VARIANT_UNKNOWN'),
+    'composition-validator must document CANONICAL_VARIANT_UNKNOWN',
+  ))) failures += 1;
 
-assert(
-  /`county-grouped-cities`\s+\|[^\n]*`default`, `<service-slug>`/.test(canonicalDataSourcesMarkdown),
-  'canonical-data-sources must document default and service-slug variants',
-);
+if (collectCase('docs: canonical-data-sources variant list', () =>
+  assert(
+    /`county-grouped-cities`\s+\|[^\n]*`default`, `<service-slug>`/.test(canonicalDataSourcesMarkdown),
+    'canonical-data-sources must document default and service-slug variants',
+  ))) failures += 1;
 
-assert(
-  validatorMarkdown.includes('related-page-routes'),
-  'composition-validator must document the related-page-routes production projection',
-);
+if (collectCase('docs: related-page-routes documented', () =>
+  assert(
+    validatorMarkdown.includes('related-page-routes'),
+    'composition-validator must document the related-page-routes production projection',
+  ))) failures += 1;
 
 for (const code of [
   'CANONICAL_FRAMING_LITERAL',
@@ -163,23 +178,32 @@ for (const code of [
   'ORPHAN_SECTION',
   'BACKGROUND_PARITY',
 ]) {
-  assert(
-    validatorMarkdown.includes(`HALT: ${code}`),
-    `composition-validator must document ${code}`,
-  );
+  if (collectCase(`docs: ${code} documented`, () =>
+    assert(
+      validatorMarkdown.includes(`HALT: ${code}`),
+      `composition-validator must document ${code}`,
+    ))) failures += 1;
 }
 
-assertFixture('positive-local-business');
-assertFixture('positive-related-page-routes');
-assertFixture('related-page-routes-default-variant-negative');
-assertFixture('links-empty-negative');
-assertFixture('media-empty-negative');
-assertFixture('framing-missing-negative');
-assertFixture('framing-literal-negative');
-assertFixture('framing-unresolved-negative');
-assertFixture('unsafe-manifest-path-negative');
-assertFixture('unsafe-manifest-external-url-negative');
-assertFixture('unsafe-manifest-public-path-negative');
-assertFixture('variant-unknown-negative');
+for (const name of [
+  'positive-local-business',
+  'positive-related-page-routes',
+  'related-page-routes-default-variant-negative',
+  'links-empty-negative',
+  'media-empty-negative',
+  'framing-missing-negative',
+  'framing-literal-negative',
+  'framing-unresolved-negative',
+  'unsafe-manifest-path-negative',
+  'unsafe-manifest-external-url-negative',
+  'unsafe-manifest-public-path-negative',
+  'variant-unknown-negative',
+]) {
+  if (collectCase(name, () => assertFixture(name))) failures += 1;
+}
+
+if (failures > 0) {
+  process.exit(1);
+}
 
 console.log('[PASS] canonical section coherence fixtures verified');

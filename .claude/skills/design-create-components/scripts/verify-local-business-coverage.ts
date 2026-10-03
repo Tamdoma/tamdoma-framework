@@ -205,23 +205,52 @@ function runFixture(
   };
 }
 
-const contractMarkdown = readFileSync(contractPath, "utf8");
-const rows = parseContractRows(contractMarkdown);
-const positive = runFixture("plb-plumbing-positive", rows);
-const negativeNoDetail = runFixture("plb-plumbing-negative-no-detail", rows);
-const negativeIndustry = runFixture("plb-cleaning-negative-industry", rows);
-const negativeScope = runFixture("b2b-negative-scope", rows);
-
-const unexpectedNegativeIds = [
-  ...negativeNoDetail.requiredComponentIds,
-  ...negativeIndustry.requiredComponentIds,
-  ...negativeScope.requiredComponentIds,
-].filter((componentId) => localBusinessComponentIds.has(componentId));
-
-if (unexpectedNegativeIds.length > 0) {
-  throw new Error(`negative fixtures produced local-business component IDs: ${unexpectedNegativeIds.join(", ")}`);
+interface CaseResult<T> {
+  name: string;
+  status: "pass" | "fail";
+  reason: string;
+  result?: T;
 }
 
+function runCase<T>(name: string, action: () => T): CaseResult<T> {
+  try {
+    return { name, status: "pass", reason: "", result: action() };
+  } catch (error) {
+    return { name, status: "fail", reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+const contractMarkdown = readFileSync(contractPath, "utf8");
+const rows = parseContractRows(contractMarkdown);
+
+const results: Array<CaseResult<FixtureResult | undefined>> = (
+  ["plb-plumbing-positive", "plb-plumbing-negative-no-detail", "plb-cleaning-negative-industry", "b2b-negative-scope"] as const
+).map((name) => runCase(name, () => runFixture(name, rows)));
+
+const negativeIds = results
+  .filter((entry) => entry.name !== "plb-plumbing-positive" && entry.result !== undefined)
+  .flatMap((entry) => (entry.result === undefined ? [] : entry.result.requiredComponentIds));
+
+results.push(
+  runCase("negative fixtures produce no local-business components", () => {
+    const unexpected = negativeIds.filter((componentId) => localBusinessComponentIds.has(componentId));
+    if (unexpected.length > 0) {
+      throw new Error(`negative fixtures produced local-business component IDs: ${unexpected.join(", ")}`);
+    }
+    return undefined;
+  }),
+);
+
+let failures = 0;
+for (const entry of results) {
+  if (entry.status === "fail") failures += 1;
+  console.log(entry.status === "fail" ? `FAIL ${entry.name} ${entry.reason}` : `PASS ${entry.name}`);
+}
+if (failures > 0) {
+  process.exit(1);
+}
+
+const positive = results[0].result as FixtureResult;
 console.log(
-  `Local-business coverage verification passed: ${positive.requiredComponentIds.length} positive components, ${unexpectedNegativeIds.length} inert components.`,
+  `Local-business coverage verification passed: ${positive.requiredComponentIds.length} positive components, ${negativeIds.filter((componentId) => localBusinessComponentIds.has(componentId)).length} inert components.`,
 );
