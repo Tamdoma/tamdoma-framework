@@ -11,12 +11,13 @@ test("EmDash cache and worker responses pass with fixture dependencies initially
   const scratch: string = mkdtempSync(path.join(tmpdir(), "emdash-cold-install-"));
   const skillCopy: string = path.join(scratch, ".claude/skills/dev-build-astro");
   try {
-    for (const directory of ["", ".claude", ".claude/skills"]) {
+    const ancestors: [string, string][] = [["", ".claude"], [".claude", "skills"], [".claude/skills", "dev-build-astro"]];
+    for (const [directory, copiedChild] of ancestors) {
       const destination: string = path.join(scratch, directory);
       mkdirSync(destination, { recursive: true });
       for (const entry of readdirSync(path.join(repoRoot, directory))) {
         if (entry === "package.json" && directory === "") continue;
-        if (entry === [".claude", "skills", "dev-build-astro"][["", ".claude", ".claude/skills"].indexOf(directory)]) continue;
+        if (entry === copiedChild) continue;
         symlinkSync(path.join(repoRoot, directory, entry), path.join(destination, entry));
       }
     }
@@ -30,7 +31,7 @@ test("EmDash cache and worker responses pass with fixture dependencies initially
     const testFiles: string[] = readdirSync(suiteCopy).filter((file: string): boolean => file.endsWith(".test.ts") || file.endsWith(".spec.ts")).sort().reverse();
     const sources: string[] = testFiles.map((file: string): string => readFileSync(path.join(suiteCopy, file), "utf8"));
     for (const file of testFiles) rmSync(path.join(suiteCopy, file));
-    testFiles.forEach((file: string, index: number): void => writeFileSync(path.join(suiteCopy, file), sources[index]));
+    for (const [index, file] of testFiles.entries()) writeFileSync(path.join(suiteCopy, file), sources[index]);
     const result: ReturnType<typeof spawnSync> = spawnSync("bun", ["run", "test:emdash-kit"], {
       cwd: scratch,
       encoding: "utf8",
