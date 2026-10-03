@@ -41,6 +41,9 @@ function walkMarkdownFiles(dir: string, files: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
+      // Installed dependency trees are not project content; fixture sites can
+      // leave their own node_modules behind after a run.
+      if (entry.name === 'node_modules') continue;
       walkMarkdownFiles(fullPath, files);
       continue;
     }
