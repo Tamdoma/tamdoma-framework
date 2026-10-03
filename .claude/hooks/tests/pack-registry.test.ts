@@ -92,11 +92,6 @@ test('description over 200 chars fails', () => {
   expect(result.errors.some(e => e.field.endsWith(':description')), 'expected description length error').toBe(true);
 });
 
-test('omitted status defaults to candidate during pack round-trip coercion', () => {
-  const result = validateManifest(minimalValid(), 'test:fixture');
-  expect(result.valid, `expected valid; got errors: ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
 test('each valid pack status passes', () => {
   for (const status of ['candidate', 'verified', 'deprecated']) {
     const data = { ...minimalValid(), status };

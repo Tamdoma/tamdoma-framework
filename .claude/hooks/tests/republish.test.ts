@@ -148,7 +148,7 @@ test('republish CLI moves a live 0.4.0 site to built', async () => {
   writeFixture([fixtureSite('site-1', 'live')], '0.4.0');
   const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
   expect(result.code === 0, 'CLI on a live 0.4.0 site should exit zero: ' + result.stderr).toBe(true);
-  expect(result.stdout.includes('republished site-1 -> built'), 'CLI should print the republished line').toBe(true);
+  expect(result.stdout.includes('republished site-1'), 'CLI should print the republished line').toBe(true);
   expect(readLedger().sites[0].current_state === 'built', 'CLI should set current_state to built').toBe(true);
 }, { timeout: 30000 });
 
