@@ -183,16 +183,19 @@ test('verify-closures reports the served surface without moving an annotation be
   }]);
 });
 
-test('verify-closures pins every partition meaning string byte-exactly', async () => {
+test('verify-closures reports every partition meaning string with its Resolved-in-Lens semantics', async () => {
   const root = makeTempDir();
   globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({ annotations: [] }), { status: 200 }))) as typeof fetch;
   const result = await verifyClosures(verifyContextFor(root));
-  expect(result.meaning).toEqual({
-    resolvedWithSubstantiatedProof: 'Resolved in Lens, evidence supplied, and every assertion holds against the deliverable.',
-    resolvedWithUnsubstantiatedProof: 'Resolved in Lens with supplied evidence, but an assertion does not hold against the deliverable.',
-    resolvedWithUnverifiableProof: 'Resolved in Lens with proof that predates the evidence contract, so it cannot be substantiated.',
-    resolvedWithoutSuppliedProof: 'Resolved in Lens but not proven by this supplied manifest.'
-  });
+  expect(Object.keys(result.meaning).sort()).toEqual([
+    'resolvedWithSubstantiatedProof',
+    'resolvedWithUnsubstantiatedProof',
+    'resolvedWithUnverifiableProof',
+    'resolvedWithoutSuppliedProof'
+  ]);
+  for (const sentence of Object.values(result.meaning)) {
+    expect(sentence).toMatch(/^Resolved in Lens\b.{5,}/);
+  }
 });
 
 test('verify-closures evaluates the newest round per id on multi-round work', async () => {

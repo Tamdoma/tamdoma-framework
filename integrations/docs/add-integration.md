@@ -12,7 +12,7 @@ Adding or changing an integration touches only `integrations/<slug>/` — no pac
 6. If the tool is a pinned local CLI, declare `cli` and create `SETUP.md`. The version pin lives only in this config.
 7. Config-only integrations (no `commands`) also need `secret-env.md`.
 8. Put everything else the integration needs in `settings`.
-9. Run `bun run integrations:verify` and `bun test integrations/tests`. If you declared a new credential env name, `bun run validators:verify-secret-env-index` reports the row to add to the root `.env.example`.
+9. Run `bun run integrations:verify` and `bun test ./integrations/`. If you declared a new credential env name, `bun run validators:verify-secret-env-index` reports the row to add to the root `.env.example`.
 
 ## SSH-Backed Integrations
 
