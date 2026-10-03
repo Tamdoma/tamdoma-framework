@@ -1,18 +1,9 @@
-import { afterAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import type { APIContext } from "astro";
 import memoryCache from "astro/cache/memory";
 import { createContext } from "astro/middleware";
-import { execFileSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-
-const siteRoot: string = path.join(import.meta.dir, "site");
-const installedSiteDependencies: boolean = !existsSync(path.join(siteRoot, "node_modules"));
-if (installedSiteDependencies) execFileSync("bun", ["install", "--frozen-lockfile"], { cwd: siteRoot, stdio: "inherit" });
-afterAll((): void => {
-  if (installedSiteDependencies) rmSync(path.join(siteRoot, "node_modules"), { recursive: true });
-});
 
 const require = createRequire(import.meta.url);
 const astroRoot: string = path.dirname(require.resolve("astro/package.json"));

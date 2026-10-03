@@ -517,6 +517,11 @@ function verifyHaltFixture(fixtureDir, fixtureName) {
 
 function verifyFlagPrecedence(fixtureRoot) {
   const firstDir = path.join(fixtureRoot, 'prepare-first-offer');
+  const clarityEnabledDir = path.join(fixtureRoot, 'prepare-clarity-enabled');
+  if (!fs.existsSync(firstDir) || !fs.existsSync(clarityEnabledDir)) {
+    console.error('flag precedence fixtures missing');
+    return 1;
+  }
   const slug = fs.readFileSync(path.join(firstDir, 'offer-slug.txt'), 'utf8').trim();
   const tempDir = copyFixtureToTemp(firstDir);
   try {
@@ -550,7 +555,7 @@ function verifyFlagPrecedence(fixtureRoot) {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 
-  const clarityDir = path.join(fixtureRoot, 'prepare-clarity-enabled');
+  const clarityDir = clarityEnabledDir;
   const claritySlug = fs.readFileSync(path.join(clarityDir, 'offer-slug.txt'), 'utf8').trim();
   const clarityTemp = copyFixtureToTemp(clarityDir);
   try {
@@ -615,15 +620,17 @@ function selfTest() {
       return 1;
     }
   }
+  let failures = 0;
   for (const name of names) {
     const dir = path.join(fixtureRoot, name);
     const expectedErrorPath = path.join(dir, 'expected-error.txt');
     const code = fs.existsSync(expectedErrorPath)
       ? verifyHaltFixture(dir, name)
       : verifyPassFixture(dir, name);
-    if (code !== 0) return 1;
+    if (code !== 0) failures += 1;
   }
-  if (verifyFlagPrecedence(fixtureRoot) !== 0) return 1;
+  if (verifyFlagPrecedence(fixtureRoot) !== 0) failures += 1;
+  if (failures > 0) return 1;
   console.log('[PASS] Offer import preparation fixtures verified');
   return 0;
 }

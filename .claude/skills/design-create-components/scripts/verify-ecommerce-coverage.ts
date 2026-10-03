@@ -316,54 +316,94 @@ function runFixture(name: "shop-positive" | "shop-negative", rows: ContractRow[]
   };
 }
 
-function assertFunctionalUrlDisambiguation(rows: ContractRow[]): void {
-  const cases: { label: string; pageTypes: EcommercePageType[]; expectedComponentIds: string[] }[] = [
-    {
-      label: "functional cart",
-      pageTypes: [{ token: "functional", url: "/cart/" }],
-      expectedComponentIds: [
-        "comp-section-cart-summary",
-        "comp-block-cart-line-item",
-        "comp-block-trust-signal-bar",
-      ],
-    },
-    {
-      label: "functional checkout",
-      pageTypes: [{ token: "functional", url: "/checkout/" }],
-      expectedComponentIds: ["comp-section-checkout-steps", "comp-block-trust-signal-bar"],
-    },
-    {
-      label: "functional account",
-      pageTypes: [{ token: "functional", url: "/account/" }],
-      expectedComponentIds: ["comp-block-trust-signal-bar"],
-    },
-    {
-      label: "functional shipping",
-      pageTypes: [{ token: "functional", url: "/shipping/" }],
-      expectedComponentIds: ["comp-block-trust-signal-bar"],
-    },
-  ];
+const functionalUrlDisambiguationCases: {
+  label: string;
+  pageTypes: EcommercePageType[];
+  expectedComponentIds: string[];
+}[] = [
+  {
+    label: "functional cart",
+    pageTypes: [{ token: "functional", url: "/cart/" }],
+    expectedComponentIds: [
+      "comp-section-cart-summary",
+      "comp-block-cart-line-item",
+      "comp-block-trust-signal-bar",
+    ],
+  },
+  {
+    label: "functional checkout",
+    pageTypes: [{ token: "functional", url: "/checkout/" }],
+    expectedComponentIds: ["comp-section-checkout-steps", "comp-block-trust-signal-bar"],
+  },
+  {
+    label: "functional account",
+    pageTypes: [{ token: "functional", url: "/account/" }],
+    expectedComponentIds: ["comp-block-trust-signal-bar"],
+  },
+  {
+    label: "functional shipping",
+    pageTypes: [{ token: "functional", url: "/shipping/" }],
+    expectedComponentIds: ["comp-block-trust-signal-bar"],
+  },
+];
 
-  for (const testCase of cases) {
-    assertArrayEquals(
-      `${testCase.label} URL disambiguation`,
-      uniqueInOrder(satisfiedRows(rows, testCase.pageTypes).map((row) => row.requiredComponentId)),
-      testCase.expectedComponentIds,
-    );
+interface CaseResult<T> {
+  name: string;
+  status: "pass" | "fail";
+  reason: string;
+  result?: T;
+}
+
+function runCase<T>(name: string, action: () => T): CaseResult<T> {
+  try {
+    return { name, status: "pass", reason: "", result: action() };
+  } catch (error) {
+    return { name, status: "fail", reason: error instanceof Error ? error.message : String(error) };
   }
 }
 
 const contractMarkdown = readFileSync(contractPath, "utf8");
 const rows = parseContractRows(contractMarkdown);
-const positive = runFixture("shop-positive", rows);
-const negative = runFixture("shop-negative", rows);
-assertFunctionalUrlDisambiguation(rows);
-const unexpectedNegativeIds = negative.requiredComponentIds.filter((componentId) => ecommerceComponentIds.has(componentId));
 
-if (unexpectedNegativeIds.length > 0) {
-  throw new Error(`shop-negative produced e-commerce component IDs: ${unexpectedNegativeIds.join(", ")}`);
+const results: Array<CaseResult<FixtureResult | undefined>> = (
+  ["shop-positive", "shop-negative"] as const
+).map((name) => runCase(name, () => runFixture(name, rows)));
+
+for (const testCase of functionalUrlDisambiguationCases) {
+  results.push(
+    runCase(`${testCase.label} URL disambiguation`, () => {
+      assertArrayEquals(
+        `${testCase.label} URL disambiguation`,
+        uniqueInOrder(satisfiedRows(rows, testCase.pageTypes).map((row) => row.requiredComponentId)),
+        testCase.expectedComponentIds,
+      );
+      return undefined;
+    }),
+  );
 }
 
+const negativeResult = results.find((entry) => entry.name === "shop-negative")?.result;
+const negativeIds = negativeResult === undefined ? [] : negativeResult.requiredComponentIds;
+results.push(
+  runCase("shop-negative produces no e-commerce components", () => {
+    const unexpected = negativeIds.filter((componentId) => ecommerceComponentIds.has(componentId));
+    if (unexpected.length > 0) {
+      throw new Error(`shop-negative produced e-commerce component IDs: ${unexpected.join(", ")}`);
+    }
+    return undefined;
+  }),
+);
+
+let failures = 0;
+for (const entry of results) {
+  if (entry.status === "fail") failures += 1;
+  console.log(entry.status === "fail" ? `FAIL ${entry.name} ${entry.reason}` : `PASS ${entry.name}`);
+}
+if (failures > 0) {
+  process.exit(1);
+}
+
+const positive = results[0].result as FixtureResult;
 console.log(
-  `E-commerce coverage verification passed: ${positive.requiredComponentIds.length} positive components, ${negative.requiredComponentIds.length} negative components.`,
+  `E-commerce coverage verification passed: ${positive.requiredComponentIds.length} positive components, ${negativeIds.length} negative components.`,
 );

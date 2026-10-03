@@ -265,12 +265,19 @@ function selfTest(): number {
     ['verify-operator-tooling', () => verifyFile(operatorToolingPath), 0]
   ];
 
-  for (const [name, run, expectedStatus, expectedHalt] of cases) {
-    if (expectStatus(name, run, expectedStatus, expectedHalt) !== 0) return 1;
-  }
+  return runCases(cases);
+}
 
-  console.log('[PASS] token-contrast fixtures verified');
-  return 0;
+export function runCases(cases: ReadonlyArray<readonly [string, () => number, number, string?]>): number {
+  let failures = 0;
+  for (const [name, run, expectedStatus, expectedHalt] of cases) {
+    if (expectStatus(name, run, expectedStatus, expectedHalt) !== 0) {
+      console.log(`FAIL ${name}`);
+      failures += 1;
+    }
+  }
+  if (failures === 0) console.log('[PASS] token-contrast fixtures verified');
+  return failures === 0 ? 0 : 1;
 }
 
 function main(args: string[]): number {

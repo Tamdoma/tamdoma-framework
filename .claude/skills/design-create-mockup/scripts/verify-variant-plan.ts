@@ -197,7 +197,7 @@ function verifyPlan(dir: string): number {
   return 0;
 }
 
-function expectStatus(name: string, run: () => number, expectedStatus: number, expectedPrefix?: string): number {
+function expectStatus(run: () => number, expectedStatus: number, expectedPrefix?: string): string | null {
   const errors: string[] = [];
   const originalError = console.error;
   console.error = (message?: unknown) => {
@@ -206,58 +206,77 @@ function expectStatus(name: string, run: () => number, expectedStatus: number, e
   try {
     const status: number = run();
     if (status !== expectedStatus) {
-      originalError(`${name}: expected exit ${expectedStatus}, got ${status}`);
-      return 1;
+      return `expected exit ${expectedStatus}, got ${status}`;
     }
     if (expectedPrefix !== undefined && !errors.some((message) => message.startsWith(expectedPrefix))) {
-      originalError(`${name}: expected ${expectedPrefix}, got ${errors.join(' | ') || 'no output'}`);
-      return 1;
+      return `expected ${expectedPrefix}, got ${errors.join(' | ') || 'no output'}`;
     }
-    return 0;
+    return null;
   } finally {
     console.error = originalError;
   }
 }
 
-function selfTest(): number {
-  const cases: Array<[string, number, string?]> = [
-    ['explore-freely', 0],
-    ['with-direction', 0],
-    ['reskin-bound', 0],
-    ['shared-structure', 0],
-    ['fail-count-2', 1, 'VARIANT_PLAN_COUNT'],
-    ['fail-missing-brief', 1, 'VARIANT_PLAN_MISSING_BRIEF'],
-    ['fail-empty-brief', 1, 'VARIANT_PLAN_EMPTY_BRIEF'],
-    ['fail-unit-missing-key', 1, 'VARIANT_PLAN_UNIT_KEY'],
-    ['fail-dangling-spec', 1, 'VARIANT_PLAN_DANGLING_PATH'],
-    ['fail-undeclared-requirement', 1, 'VARIANT_PLAN_UNKNOWN_REQUIREMENT'],
-    ['fail-missing-requirement', 1, 'VARIANT_PLAN_MISSING_REQUIREMENT'],
-    ['landing-pass', 0],
-    ['fail-landing-empty-field', 1, 'VARIANT_PLAN_LANDING_FIELD'],
-    ['fail-landing-unreadable-copy', 1, 'VARIANT_PLAN_LANDING_COPY'],
-    ['fail-landing-missing-copy', 1, 'VARIANT_PLAN_LANDING_CONTENT'],
-    ['fail-landing-forbidden-variants', 1, 'VARIANT_PLAN_LANDING_FORBIDDEN']
-  ];
-  for (const [name, expectedStatus, expectedPrefix] of cases) {
-    const dir: string = join(fixturesDir, name);
-    if (expectStatus(name, () => verifyPlan(dir), expectedStatus, expectedPrefix) !== 0) return 1;
-    console.log(`${name}: ${expectedStatus === 0 ? 'pass' : expectedPrefix}`);
-  }
-  console.log('[PASS] variant-plan fixtures verified (5 pass, 11 fail)');
-  return 0;
+export interface VariantPlanCase {
+  name: string;
+  expectedStatus: number;
+  expectedPrefix?: string;
 }
 
-function main(args: string[]): number {
+const SELF_TEST_CASES: VariantPlanCase[] = [
+  { name: 'explore-freely', expectedStatus: 0 },
+  { name: 'with-direction', expectedStatus: 0 },
+  { name: 'reskin-bound', expectedStatus: 0 },
+  { name: 'shared-structure', expectedStatus: 0 },
+  { name: 'fail-count-2', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_COUNT' },
+  { name: 'fail-missing-brief', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_MISSING_BRIEF' },
+  { name: 'fail-empty-brief', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_EMPTY_BRIEF' },
+  { name: 'fail-unit-missing-key', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_UNIT_KEY' },
+  { name: 'fail-dangling-spec', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_DANGLING_PATH' },
+  { name: 'fail-undeclared-requirement', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_UNKNOWN_REQUIREMENT' },
+  { name: 'fail-missing-requirement', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_MISSING_REQUIREMENT' },
+  { name: 'landing-pass', expectedStatus: 0 },
+  { name: 'fail-landing-empty-field', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_FIELD' },
+  { name: 'fail-landing-unreadable-copy', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_COPY' },
+  { name: 'fail-landing-missing-copy', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_CONTENT' },
+  { name: 'fail-landing-forbidden-variants', expectedStatus: 1, expectedPrefix: 'VARIANT_PLAN_LANDING_FORBIDDEN' }
+];
+
+export function selfTest(cases: readonly VariantPlanCase[] = SELF_TEST_CASES): number {
+  let failures = 0;
+  for (const { name, expectedStatus, expectedPrefix } of cases) {
+    const dir: string = join(fixturesDir, name);
+    const reason: string | null = expectStatus(() => verifyPlan(dir), expectedStatus, expectedPrefix);
+    if (reason !== null) {
+      console.log(`FAIL ${name} ${reason}`);
+      failures += 1;
+    } else {
+      console.log(`PASS ${name} (${expectedStatus === 0 ? 'pass' : expectedPrefix})`);
+    }
+  }
+  const passes: number = cases.filter((entry) => entry.expectedStatus === 0).length;
+  const negatives: number = cases.length - passes;
+  console.log(`[${failures === 0 ? 'PASS' : 'FAIL'}] variant-plan fixtures verified (${passes} pass, ${negatives} fail)`);
+  return failures === 0 ? 0 : 1;
+}
+
+export function main(args: string[]): number {
   if (args.includes('--self-test')) return selfTest();
   const dirs: string[] = args.filter((arg) => !arg.startsWith('--'));
   if (dirs.length === 0) {
     console.error('usage: verify-variant-plan.ts <plan-dir> [...] | --self-test');
     return 1;
   }
+  let failures = 0;
   for (const dir of dirs) {
-    if (verifyPlan(resolveRepoPath(dir)) !== 0) return 1;
+    if (verifyPlan(resolveRepoPath(dir)) !== 0) {
+      console.log(`FAIL ${dir}`);
+      failures += 1;
+    }
   }
-  return 0;
+  return failures === 0 ? 0 : 1;
 }
 
-process.exitCode = main(process.argv.slice(2));
+if (import.meta.main) {
+  process.exitCode = main(process.argv.slice(2));
+}

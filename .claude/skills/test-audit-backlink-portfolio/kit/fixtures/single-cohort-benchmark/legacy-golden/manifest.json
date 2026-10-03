@@ -5,6 +5,9 @@
   "pulled_at": "2026-04-29T12:00:00Z",
   "input_source": "user-csv",
   "quota_cost": null,
+  "discovery": {
+    "query_location": "Riverside"
+  },
   "target_site_tokens": {
     "domain_tokens": [
       "fixture-serviceco.test",

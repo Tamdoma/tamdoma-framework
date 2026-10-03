@@ -54,3 +54,9 @@ Fixture coverage:
 - `.claude/skills/test-verify/kit/fixtures/report-coverage/`
 
 coverage_basis: scope=census; surface=report sections 3, 4, 11, 15; renditions=rendered report slice
+gate: both
+
+The `gate:` field declares the WHO/social-layer quantifier as data for the
+corpus checker: `both` means both audience sections 3 and 4 must carry the
+social layer when sections 11/15 render WHO/Personal Trust; `either` would
+mean one suffices; `vacuous-pass` means WHO-rendered never fails.

@@ -145,8 +145,34 @@ function assertHalt(name: string): void {
   }
 }
 
-assertPass("positive-component-map.json");
-assertHalt("negative-missing-markdown-fields.json");
-assertHalt("negative-unrendered-markdown-field.json");
+interface CaseResult {
+  name: string;
+  status: "pass" | "fail";
+  reason: string;
+}
+
+function runCase(name: string, action: () => void): CaseResult {
+  try {
+    action();
+    return { name, status: "pass", reason: "" };
+  } catch (error) {
+    return { name, status: "fail", reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+const results = [
+  runCase("positive-component-map.json", () => assertPass("positive-component-map.json")),
+  runCase("negative-missing-markdown-fields.json", () => assertHalt("negative-missing-markdown-fields.json")),
+  runCase("negative-unrendered-markdown-field.json", () => assertHalt("negative-unrendered-markdown-field.json")),
+];
+
+let failures = 0;
+for (const entry of results) {
+  if (entry.status === "fail") failures += 1;
+  console.log(entry.status === "fail" ? `FAIL ${entry.name} ${entry.reason}` : `PASS ${entry.name}`);
+}
+if (failures > 0) {
+  process.exit(1);
+}
 
 console.log("Markdown field coverage verification passed: positive fixture passed and negative fixtures halted.");

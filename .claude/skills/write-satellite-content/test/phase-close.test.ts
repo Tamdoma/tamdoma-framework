@@ -58,6 +58,10 @@ function advance(args: string[]) {
 
 const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
 
+// Fixture skills carry the effort pin every dispatch requires; the
+// matching verified fork transcript lives in stopAgent.
+const FIXTURE_PIN = { model: 'sonnet', effort: 'high' };
+
 function skillMd(name: string): void {
   const dir = path.join(TEMP_ROOT, '.claude/skills', name);
   fs.mkdirSync(dir, { recursive: true });
@@ -65,10 +69,10 @@ function skillMd(name: string): void {
     '---',
     'name: ' + name,
     'description: phase-close fixture skill',
-    'model: sonnet',
-    'effort: medium',
     'argument-kind: handoff',
     'output-type: log',
+    'model: ' + FIXTURE_PIN.model,
+    'effort: ' + FIXTURE_PIN.effort,
     '---',
     '# ' + name,
     ''
@@ -261,19 +265,6 @@ function forkedReceipt(agentId: string, skill: string, handoffAbs: string, toolU
   });
 }
 
-function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
-  return runHook(STOP_HOOK, {
-    hook_event_name: 'SubagentStop',
-    session_id: SESSION,
-    agent_id: agentId,
-    agent_type: 'worker',
-    last_assistant_message: 'done',
-    ...extra
-  });
-}
-
-// A verified fork transcript matching the fixture skill pin; without it the
-// effort guard leaves a deferred_progression and the phase close is refused.
 function forkTranscript(agentId: string): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -282,11 +273,24 @@ function forkTranscript(agentId: string): string {
     agentId,
     sessionId: SESSION,
     version: '2.1.280',
-    effort: 'medium',
-    message: { role: 'assistant', model: 'sonnet', stop_reason: 'end_turn', content: [{ type: 'text', text: 'work' }] }
+    effort: FIXTURE_PIN.effort,
+    message: { role: 'assistant', model: FIXTURE_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
   }) + '\n');
   return abs;
 }
+
+function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
+  return runHook(STOP_HOOK, {
+    hook_event_name: 'SubagentStop',
+    session_id: SESSION,
+    agent_id: agentId,
+    agent_type: 'worker',
+    agent_transcript_path: forkTranscript(agentId),
+    last_assistant_message: 'done',
+    ...extra
+  });
+}
+
 
 function writeLogFor(handoff: Record<string, { log_path: string }>): void {
   const abs = path.join(TEST_SPEC_ROOT, handoff.outputs.log_path.slice('/.spec/'.length));

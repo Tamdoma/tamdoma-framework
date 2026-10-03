@@ -1,3 +1,12 @@
+#!/usr/bin/env bun
+
+// Spec-local procedure cases for verify/meta-content-coverage, restored under
+// verdict "open" (criterion-2 has no provable survivor; the spec is
+// agent-executed markdown and no live evaluator exists). These cases run the
+// procedure the spec declares against synthetic dist fixtures; they pin the
+// behavior vocabulary, not the spec prose. Kept checks are the real CLI/parser
+// cases in test/meta-content-coverage.test.ts.
+
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
@@ -45,7 +54,6 @@ const { parseMetaMapping, normalizeRouteKey } = require("../../_shared/libraries
 };
 
 const extractorPath = join(__dirname, "extract-meta-slice.js");
-const summaryPath = join(__dirname, "meta-plan-summary.js");
 
 function html(page: FixturePage): string {
   const robots = page.robots ? `<meta name="robots" content="${page.robots}">` : "";
@@ -95,46 +103,8 @@ function runExtractor(distPath: string): MetaRecord[] {
   if (result.status !== 0) {
     throw new Error(`extract-meta-slice failed: ${result.stderr}`);
   }
-  return result.stdout.trim().split(/\r?\n/).filter(Boolean).map((line: string) => JSON.parse(line) as MetaRecord);
+  return result.stdout.trim().split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line) as MetaRecord);
 }
-
-function assertExtractorJsonlBaseline(): void {
-  const root = mkdtempSync(join(tmpdir(), "meta-content-jsonl-"));
-  try {
-    const distPath = join(root, "dist");
-    mkdirSync(distPath, { recursive: true });
-    writePage(distPath, {
-      route: "/",
-      title: "Home",
-      description: "Home description",
-      h1: "<h1>Home&nbsp;Heading</h1>",
-      robots: "index,follow"
-    });
-    writePage(distPath, {
-      route: "/about/",
-      title: "About",
-      description: "About description",
-      h1: "<h1>About</h1>"
-    });
-
-    const result = spawnSync("node", [extractorPath, distPath], { encoding: "utf8" });
-    if (result.status !== 0) {
-      throw new Error(`extractor JSONL baseline failed: ${result.stderr}`);
-    }
-
-    const expected = [
-      '{"route":"/about/","title":"About","description":"About description","h1_count":1,"h1_first_nonempty_text":"About","robots_content":""}',
-      '{"route":"/","title":"Home","description":"Home description","h1_count":1,"h1_first_nonempty_text":"Home Heading","robots_content":"index,follow"}'
-    ].join("\n") + "\n";
-
-    if (result.stdout !== expected) {
-      throw new Error(`extractor JSONL baseline drift:\nexpected:\n${expected}\nactual:\n${result.stdout}`);
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
 function workspaceRootFromLogPath(logPath: string): string | null {
   const normalized = resolve(logPath);
   const parts = normalized.split(sep);
@@ -260,18 +230,6 @@ function runCase(name: string, pages: FixturePage[], expected: "PASS" | string, 
     rmSync(root, { recursive: true, force: true });
   }
 }
-
-function assertMetaMappingOverlay(): void {
-  const mapping = parseMetaMapping(metaMapping([
-    { route: "/about/", title: "About", description: "About description", h1: "<h1>About</h1>" }
-  ]));
-  const about = mapping.get("/about");
-  if (!about) throw new Error("primary keyword overlay: expected /about mapping");
-  if (about.primary_keyword !== "about keyword") {
-    throw new Error(`primary keyword overlay: expected about keyword, got ${about.primary_keyword}`);
-  }
-}
-
 function assertDiscoveryPaths(): void {
   const root = mkdtempSync(join(tmpdir(), "meta-content-discovery-"));
   try {
@@ -326,6 +284,8 @@ function assertDiscoveryPaths(): void {
   }
 }
 
+assertDiscoveryPaths();
+
 runCase(
   "duplicate description",
   [
@@ -371,49 +331,4 @@ runCase(
   "PASS"
 );
 
-function assertMetaPlanSummary(): void {
-  const root = mkdtempSync(join(tmpdir(), "meta-plan-summary-"));
-  try {
-    const distPath = join(root, "dist");
-    mkdirSync(distPath, { recursive: true });
-    const pages: FixturePage[] = [
-      { route: "/", title: "Home", description: "Home description", h1: "<h1>Home</h1>" },
-      { route: "/about/", title: "About", description: "About description", h1: "<h1>About</h1>" }
-    ];
-    for (const page of pages) writePage(distPath, page);
-
-    const mappingPath = join(root, "meta-mapping.md");
-    writeFileSync(mappingPath, metaMapping([
-      { route: "/", title: "Home", description: "Home description" },
-      { route: "/about/", title: "A".repeat(69), description: "About description" }
-    ]));
-
-    const result = spawnSync("node", [summaryPath, "--mapping", mappingPath, "--dist", distPath], { encoding: "utf8" });
-    if (result.status !== 0) {
-      throw new Error(`meta-plan-summary failed: ${result.stderr}`);
-    }
-    const summary = JSON.parse(result.stdout) as {
-      plan: MetaMappingRecord[];
-      plan_violations: string[];
-      rendered: MetaRecord[] | null;
-    };
-    if (summary.plan.length !== 2) {
-      throw new Error(`meta-plan-summary: expected 2 plan rows, got ${summary.plan.length}`);
-    }
-    if (!summary.plan_violations.includes("META_PLAN_TITLE_OVERCAP:/about/:69")) {
-      throw new Error(`meta-plan-summary: expected over-cap violation, got ${summary.plan_violations.join(", ")}`);
-    }
-    if (!summary.rendered || summary.rendered.length !== 2) {
-      throw new Error(`meta-plan-summary: expected 2 rendered rows, got ${JSON.stringify(summary.rendered)}`);
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
-assertExtractorJsonlBaseline();
-assertMetaMappingOverlay();
-assertDiscoveryPaths();
-assertMetaPlanSummary();
-
-console.log("PASS meta-content-coverage smoke");
+console.log("PASS meta-content-coverage spec-cases");

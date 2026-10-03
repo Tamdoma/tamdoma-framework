@@ -892,6 +892,7 @@ function verifySerializerFailures(fixtureRoot, tempRoot) {
     'missing-import-intent-fail',
     'duplicate-resource-name-fail'
   ];
+  let failures = 0;
   for (const name of failureCases) {
     const desired = path.join(fixtureRoot, name, DESIRED_STATE_FILE);
     const output = path.join(tempRoot, `${name}.json`);
@@ -899,10 +900,10 @@ function verifySerializerFailures(fixtureRoot, tempRoot) {
     const result = runSerializer(desired, output);
     if (result.status === 0 || fs.existsSync(output)) {
       console.error(`serializer fixture ${name} must fail and remove any prior output`);
-      return 1;
+      failures += 1;
     }
   }
-  return 0;
+  return failures > 0 ? 1 : 0;
 }
 
 function verifySerializerMutationFailures(fixtureRoot, tempRoot) {
@@ -921,6 +922,7 @@ function verifySerializerMutationFailures(fixtureRoot, tempRoot) {
       delete desired._metadata.import_requirements.public_id;
     }]
   ];
+  let failures = 0;
   for (const [name, mutate] of mutations) {
     const desired = readJson(structuralDesired);
     mutate(desired);
@@ -931,10 +933,10 @@ function verifySerializerMutationFailures(fixtureRoot, tempRoot) {
     const result = runSerializer(desiredPath, outputPath);
     if (result.status === 0 || fs.existsSync(outputPath)) {
       console.error(`serializer mutation ${name} must fail and remove any prior output`);
-      return 1;
+      failures += 1;
     }
   }
-  return 0;
+  return failures > 0 ? 1 : 0;
 }
 
 function runGate(deliverableDir) {
@@ -960,6 +962,7 @@ function verifyGateFidelityMutations(fixtureRoot) {
     }]
   ];
   try {
+    let failures = 0;
     for (const [name, expectedCode, mutate] of cases) {
       const target = path.join(tempRoot, name);
       fs.cpSync(path.join(fixtureRoot, 'structural-pass'), target, { recursive: true });
@@ -970,10 +973,10 @@ function verifyGateFidelityMutations(fixtureRoot) {
       const result = runGate(target);
       if (result.status !== 1 || !result.stderr.includes(expectedCode)) {
         console.error(`gate mutation ${name} must fail with ${expectedCode}`);
-        return 1;
+        failures += 1;
       }
     }
-    return 0;
+    return failures > 0 ? 1 : 0;
   } finally {
     fs.rmSync(tempRoot, { recursive: true });
   }
@@ -983,6 +986,7 @@ function verifyUnexpectedInapplicableImports(fixtureRoot) {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gtm-import-inapplicable-'));
   const importSource = path.join(fixtureRoot, 'structural-pass', IMPORT_FILE);
   try {
+    let failures = 0;
     for (const name of ['apply-elected-gtm-pass', 'declined-ga4-direct-pass']) {
       const source = path.join(fixtureRoot, name);
       const target = path.join(tempRoot, name);
@@ -990,10 +994,10 @@ function verifyUnexpectedInapplicableImports(fixtureRoot) {
       fs.copyFileSync(importSource, path.join(target, IMPORT_FILE));
       if (verifyGtmImport(target) === 0) {
         console.error(`inapplicable fixture ${name} must reject a retained import`);
-        return 1;
+        failures += 1;
       }
     }
-    return 0;
+    return failures > 0 ? 1 : 0;
   } finally {
     fs.rmSync(tempRoot, { recursive: true });
   }
@@ -1003,12 +1007,14 @@ function verifySerializerFixtures() {
   const fixtureRoot = path.join(__dirname, 'fixtures', 'gtm-import');
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gtm-import-'));
   try {
-    return verifyDeterministicSerialization(fixtureRoot, tempRoot)
-      || verifyClarityDisabledSerialization(fixtureRoot, tempRoot)
-      || verifySerializerFailures(fixtureRoot, tempRoot)
-      || verifySerializerMutationFailures(fixtureRoot, tempRoot)
-      || verifyUnexpectedInapplicableImports(fixtureRoot)
-      || verifyGateFidelityMutations(fixtureRoot);
+    let failures = 0;
+    if (verifyDeterministicSerialization(fixtureRoot, tempRoot) !== 0) failures += 1;
+    if (verifyClarityDisabledSerialization(fixtureRoot, tempRoot) !== 0) failures += 1;
+    if (verifySerializerFailures(fixtureRoot, tempRoot) !== 0) failures += 1;
+    if (verifySerializerMutationFailures(fixtureRoot, tempRoot) !== 0) failures += 1;
+    if (verifyUnexpectedInapplicableImports(fixtureRoot) !== 0) failures += 1;
+    if (verifyGateFidelityMutations(fixtureRoot) !== 0) failures += 1;
+    return failures > 0 ? 1 : 0;
   } finally {
     fs.rmSync(tempRoot, { recursive: true });
   }
@@ -1037,6 +1043,7 @@ function verifyOfferImportSerializerFixtures() {
   }
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gtm-offer-serializer-'));
   try {
+    let failures = 0;
     for (const name of names) {
       const dir = path.join(offerRoot, name);
       const slug = fs.readFileSync(path.join(dir, 'offer-slug.txt'), 'utf8').trim();
@@ -1051,21 +1058,22 @@ function verifyOfferImportSerializerFixtures() {
         const result = runOfferSerializer(desired, before, slug, output);
         if (result.status === 0 || fs.existsSync(output) || !result.stderr.includes(expectedCode)) {
           console.error('offer serializer fixture ' + name + ' must fail with ' + expectedCode);
-          return 1;
+          failures += 1;
         }
       } else {
         const result = runOfferSerializer(desired, before, slug, output);
         if (result.status !== 0) {
           console.error('offer serializer fixture ' + name + ' must pass, got ' + result.stderr);
-          return 1;
+          failures += 1;
+          continue;
         }
         if (!filesEqual(output, expectedImport)) {
           console.error('offer serializer fixture ' + name + ' output differs from expected import');
-          return 1;
+          failures += 1;
         }
       }
     }
-    return 0;
+    return failures > 0 ? 1 : 0;
   } finally {
     fs.rmSync(tempRoot, { recursive: true });
   }
@@ -1082,6 +1090,7 @@ function verifyOfferImportGateFixtures() {
     console.error('no gate-* fixtures found');
     return 1;
   }
+  let failures = 0;
   for (const name of names) {
     const dir = path.join(offerRoot, name);
     const expectedErrorPath = path.join(dir, 'expected-error.txt');
@@ -1091,14 +1100,14 @@ function verifyOfferImportGateFixtures() {
       if (result.status === 0 || !result.stderr.includes(expectedCode)) {
         console.error('offer gate fixture ' + name + ' must fail with ' + expectedCode);
         if (result.stderr) console.error(String(result.stderr).trim());
-        return 1;
+        failures += 1;
       }
     } else if (result.status !== 0) {
       console.error('offer gate fixture ' + name + ' must pass, got ' + result.stderr);
-      return 1;
+      failures += 1;
     }
   }
-  return 0;
+  return failures > 0 ? 1 : 0;
 }
 
 function assertRulesSourceParity() {
@@ -1154,15 +1163,21 @@ function selfTest() {
     ['declined-ga4-direct-pass', 0],
     ['apply-elected-gtm-pass', 0]
   ];
+  let failures = 0;
   for (const [name, expected] of cases) {
-    if (runFixture(name, expected) !== 0) return 1;
+    if (runFixture(name, expected) !== 0) failures += 1;
   }
   const realExportPath = path.join(__dirname, 'fixtures', 'gtm-import', 'real-export', IMPORT_FILE);
   if (verifyExportFile(realExportPath) !== 0) {
     console.error('real-export fixture must validate against schema gates');
-    return 1;
+    failures += 1;
   }
-  if (verifySerializerFixtures() !== 0 || verifyOfferImportSerializerFixtures() !== 0 || verifyOfferImportGateFixtures() !== 0 || verifyPrepareSelfTest() !== 0 || assertRulesSourceParity() !== 0) return 1;
+  if (verifySerializerFixtures() !== 0) failures += 1;
+  if (verifyOfferImportSerializerFixtures() !== 0) failures += 1;
+  if (verifyOfferImportGateFixtures() !== 0) failures += 1;
+  if (verifyPrepareSelfTest() !== 0) failures += 1;
+  if (assertRulesSourceParity() !== 0) failures += 1;
+  if (failures > 0) return 1;
   console.log('[PASS] GTM import structural and fidelity fixtures verified');
   return 0;
 }

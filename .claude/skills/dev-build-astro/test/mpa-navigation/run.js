@@ -128,6 +128,13 @@ async function main() {
   console.log('mpa-navigation: fixture ' + here);
 
   if (!fs.existsSync(path.join(here, 'node_modules'))) {
+    // existsSync misses a dangling symlink (copied fixture whose target went
+    // away); unlink it so bun install can create a real directory.
+    try {
+      if (fs.lstatSync(path.join(here, 'node_modules')).isSymbolicLink()) {
+        fs.rmSync(path.join(here, 'node_modules'), { force: true });
+      }
+    } catch { /* absent entirely */ }
     console.log('mpa-navigation: installing fixture deps...');
     const inst = await run('bun', ['install'], { cwd: here });
     process.stdout.write(inst.stdout);

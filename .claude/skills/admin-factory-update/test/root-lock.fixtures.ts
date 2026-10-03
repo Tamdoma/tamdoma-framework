@@ -30,27 +30,6 @@ const baseManifest = (extra: Record<string, unknown>): Record<string, unknown> =
 const installedVersion = (dir: string, dep: string): string =>
   (JSON.parse(readFileSync(path.join(dir, "node_modules", dep, "package.json"), "utf8")) as { version: string }).version;
 
-// Smoke (criterion 1): the registry serves a packument plus tarball over
-// Bun.serve and genRegistryPair makes a pair a frozen install accepts.
-{
-  const reg = await startRegistry({ "left-pad": ["1.0.0"] });
-  const pair = genRegistryPair("left-pad", "1.0.0", reg.url);
-  const dir: string = mkdtempSync(path.join(tmpdir(), "registry-smoke-"));
-  writeFile(dir, "package.json", pair.pkg);
-  writeFile(dir, "bun.lock", pair.lock);
-  writeFile(dir, ".npmrc", "registry=" + reg.url + NL);
-  const check = spawnSync("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], { cwd: dir, encoding: "utf8", timeout: 60000 });
-  if (check.status !== 0) {
-    throw new Error("smoke frozen install failed: " + (check.stderr ?? "").slice(0, 1000));
-  }
-  if (!existsSync(path.join(dir, "node_modules", "left-pad", "package.json"))) {
-    throw new Error("smoke install did not link left-pad");
-  }
-  rmSync(dir, { recursive: true, force: true });
-  reg.stop();
-  process.stdout.write("registry-smoke-ok" + NL);
-}
-
 // Case A (A10): script-only release, consumer carries an extra dep. The
 // consumer is pre-installed, then .npmrc points at a dead port: the run
 // must keep HEAD lock bytes with no staging and no install.

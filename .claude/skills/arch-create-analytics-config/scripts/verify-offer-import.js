@@ -486,12 +486,14 @@ function selfTest() {
     ['diff-missing-after-fail', 1, AFTER_FILE],
     ['diff-missing-preview-fail', 1, PREVIEW_FILE]
   ];
+  let failures = 0;
   for (const entry of cases) {
-    if (runGateCase(entry[0], entry[1], entry[2]) !== 0) return 1;
+    failures += runGateCase(entry[0], entry[1], entry[2]);
   }
-  if (runDirectCliCase() !== 0) return 1;
-  if (assertFixturePaths() !== 0) return 1;
-  if (assertRulesSourceParity() !== 0) return 1;
+  failures += runDirectCliCase() !== 0 ? 1 : 0;
+  failures += assertFixturePaths() !== 0 ? 1 : 0;
+  failures += assertRulesSourceParity() !== 0 ? 1 : 0;
+  if (failures > 0) return 1;
   console.log('[PASS] offer import diff fixtures verified');
   return 0;
 }

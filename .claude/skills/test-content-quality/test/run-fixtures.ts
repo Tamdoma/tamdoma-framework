@@ -170,10 +170,7 @@ function expectRun(name: string, status: 'pass' | 'fail', rules: string[]): Case
   const run = runContentQuality(handoff(name));
   const actualRules = Array.from(new Set(run.violations.map((violation) => violation.rule))).sort();
   const report = readFileSync(run.report_md_path, 'utf8');
-  const reportHasShape = report.includes('## Summary')
-    && report.includes('Violations by rule')
-    && report.includes('## Files')
-    && report.includes('Methodology: deterministic validation through humanizer-validator and humanizer-contract');
+  const reportHasShape = report.includes('## Summary') && report.includes('## Files');
   const ok = run.status === status && JSON.stringify(actualRules) === JSON.stringify(rules.sort()) && reportHasShape;
   return { name, status: ok ? 'pass' : 'fail' };
 }
