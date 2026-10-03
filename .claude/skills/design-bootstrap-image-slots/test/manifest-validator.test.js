@@ -24,6 +24,7 @@ test('image manifest schema rejects malformed manifests with named missing field
   const validate = await validator();
   const manifest = {
     _schema_version: '1.0.0',
+    stray_field: 'rejected',
     pages: [
       {
         slug: '',
@@ -44,8 +45,18 @@ test('image manifest schema rejects malformed manifests with named missing field
   const missing = validate.errors
     .filter((error) => error.keyword === 'required')
     .map((error) => error.params.missingProperty);
-  const fields = ['_library_version', 'site_id', 'persona_id', 'design_system_slug', 'aspect_tolerance_pct', 'dimensions_tolerance_pct'];
+  const fields = ['_library_version', 'site_id', 'persona_id', 'design_system_slug', 'aspect_tolerance_pct', 'dimensions_tolerance_pct', 'drop_path'];
   for (const field of fields) assert.ok(missing.includes(field), `missing required field ${field}`);
   assert.ok(validate.errors.some((error) => error.keyword === 'enum' && error.instancePath.endsWith('/slot_id')));
   assert.ok(validate.errors.some((error) => error.keyword === 'enum' && error.instancePath.endsWith('/exif_required')));
+  assert.ok(validate.errors.some((error) => error.keyword === 'additionalProperties' && error.params.additionalProperty === 'stray_field'));
+});
+
+test('image manifest schema accepts every advertised slot id', async () => {
+  const validate = await validator();
+  const manifest = await loadJsonFixture(fixtureRoot, 'sample-manifest.json');
+  for (const slotId of ['hero', 'inline_1', 'inline_2', 'og_card']) {
+    manifest.pages[0].slots = [{ ...manifest.pages[0].slots[0], slot_id: slotId }];
+    assert.equal(validate(manifest), true, `slot ${slotId}: ${JSON.stringify(validate.errors)}`);
+  }
 });

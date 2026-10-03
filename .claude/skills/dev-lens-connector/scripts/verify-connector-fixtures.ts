@@ -975,20 +975,29 @@ async function run(): Promise<void> {
   mkdirSync(fixtureDeliverableDir, { recursive: true });
   const results: CaseResult[] = [];
   const record: RecordCase = (name, failures) => results.push({ name, failures });
-  await recordPartnerAndProbeCases(record);
-  recordUploadCases(record);
-  recordSiteIdentityCases(record);
+  const guard = async (name: string, body: () => void | Promise<void>): Promise<void> => {
+    try {
+      await body();
+    } catch (error) {
+      record(name, ['unexpected error: ' + (error instanceof Error ? error.message : String(error))]);
+    }
+  };
+  await guard('partner-and-probe-cases', () => recordPartnerAndProbeCases(record));
+  await guard('upload-cases', () => recordUploadCases(record));
+  await guard('site-identity-cases', () => recordSiteIdentityCases(record));
   const gallery = createGalleryFixtureContext();
-  recordPublishIdentityCases(record, gallery);
-  recordResolveAndHandoffCases(record, createHandoffValidationContext());
-  const outputs = createGalleryOutputs(gallery);
-  recordGalleryGeneratorCase(record, outputs);
-  recordGalleryPresentationCases(record, outputs);
-  recordGalleryCliCases(record);
-  recordGalleryMaterializationCase(record, gallery.variantFiles);
-  recordStagingAndEvidenceCases(record);
-  recordReviewStateCase(record);
-  recordHaltInventoryCase(record);
+  await guard('publish-identity-cases', () => recordPublishIdentityCases(record, gallery));
+  await guard('resolve-and-handoff-cases', () => recordResolveAndHandoffCases(record, createHandoffValidationContext()));
+  await guard('gallery-cases', () => {
+    const outputs = createGalleryOutputs(gallery);
+    recordGalleryGeneratorCase(record, outputs);
+    recordGalleryPresentationCases(record, outputs);
+    recordGalleryCliCases(record);
+    recordGalleryMaterializationCase(record, gallery.variantFiles);
+  });
+  await guard('staging-and-evidence-cases', () => recordStagingAndEvidenceCases(record));
+  await guard('review-state-case', () => recordReviewStateCase(record));
+  await guard('halt-inventory-case', () => recordHaltInventoryCase(record));
   reportResults(results);
   rmSync(fixtureDeliverableDir, { recursive: true, force: true });
 }
