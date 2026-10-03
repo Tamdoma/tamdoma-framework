@@ -311,3 +311,95 @@ describe('runner failure reporting', () => {
     expectBothReported(result, ['pass', 'router-fail']);
   });
 });
+
+// D5 meta-tests: restructured A && B chains must run and report both legs.
+// Each leg's fixture root is copied to scratch, both legs are corrupted via
+// their env seams, and the chain is run as a child process asserting exit!=0
+// plus each leg's failure output named under its "<script> |" prefix.
+
+const repoRoot = join(import.meta.dir, '..', '..', '..', '..', '..');
+
+function runBunScript(name, env = {}, cwd = repoRoot) {
+  const result = spawnSync(process.execPath, ['run', name], {
+    encoding: 'utf8',
+    cwd,
+    env: { ...process.env, ...env },
+  });
+  return {
+    status: result.status ?? -1,
+    output: String(result.stdout || '') + String(result.stderr || ''),
+  };
+}
+
+function expectLegReported(output, legName, failureText) {
+  const legIndex = output.search(new RegExp(legName + ' *\\|'));
+  expect(legIndex).toBeGreaterThanOrEqual(0);
+  expect(output.slice(legIndex)).toContain(failureText);
+}
+
+describe('sequential chain failure reporting', () => {
+  test('test:motion-coverage reports both corrupted legs', () => {
+    const astroRoot = copyRoot(join(scriptsDir, 'fixtures', 'motion-coverage'));
+    const pitchRoot = copyRoot(join(testDir, '..', '..', 'dev-create-pitch', 'scripts', 'fixtures', 'pitch-motion-coverage'));
+    try {
+      swapDirs(astroRoot, 'pass', 'fail');
+      swapDirs(pitchRoot, 'pass', 'fail');
+      const result = runBunScript('test:motion-coverage', {
+        MOTION_COVERAGE_FIXTURE_ROOT: astroRoot,
+        PITCH_MOTION_COVERAGE_FIXTURE_ROOT: pitchRoot,
+      });
+      expect(result.status).not.toBe(0);
+      expectLegReported(result.output, 'test:sb-motion-astro', '[FAIL] fixture pass');
+      expectLegReported(result.output, 'test:sb-motion-pitch', '[FAIL] fixture pass');
+    } finally {
+      rmSync(astroRoot, { recursive: true, force: true });
+      rmSync(pitchRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 240000 });
+
+  test('test:sitemap-finalizer reports both corrupted legs', () => {
+    const finalizerRoot = copyRoot(join(testDir, 'sitemap-finalizer-fixtures'));
+    const pruneRoot = copyRoot(join(scriptsDir, 'fixtures', 'prune-sitemap-noindex'));
+    try {
+      swapDirs(finalizerRoot, 'current', 'missing-import');
+      const thankYou = join(pruneRoot, 'flat-prune', 'dist', 'thank-you.html');
+      writeFileSync(thankYou, readFileSync(thankYou, 'utf8').replace(' content="noindex"', ' content="index"'));
+      const result = runBunScript('test:sitemap-finalizer', {
+        SITEMAP_FINALIZER_FIXTURE_ROOT: finalizerRoot,
+        PRUNE_SITEMAP_NOINDEX_FIXTURE_ROOT: pruneRoot,
+      });
+      expect(result.status).not.toBe(0);
+      expectLegReported(result.output, 'test:sb-sitemap-finalizer', 'current');
+      expectLegReported(result.output, 'test:sb-sitemap-finalizer', 'missing-import');
+      expectLegReported(result.output, 'test:sb-sitemap-prune', 'flat-prune expected one removed URL');
+    } finally {
+      rmSync(finalizerRoot, { recursive: true, force: true });
+      rmSync(pruneRoot, { recursive: true, force: true });
+    }
+  }, { timeout: 120000 });
+
+  test('test:redirect-continuity parent runs both legs and reports both failures', () => {
+    const packageJson = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
+    const parent = packageJson.scripts['test:redirect-continuity'];
+    expect(parent).toBe('bun run --sequential --no-exit-on-error test:redirect-continuity:tsc test:redirect-continuity:fixtures');
+
+    const clean = runBunScript('test:redirect-continuity');
+    expect(clean.status).toBe(0);
+
+    const scratch = mkdtempSync(join(tmpdir(), 'redirect-chain-'));
+    try {
+      const scripts = {
+        'test:redirect-continuity:tsc': 'exit 3',
+        'test:redirect-continuity:fixtures': 'exit 7',
+        'test:redirect-continuity': packageJson.scripts['test:redirect-continuity'],
+      };
+      writeFileSync(join(scratch, 'package.json'), JSON.stringify({ name: 'redirect-chain-scratch', scripts }));
+      const result = runBunScript('test:redirect-continuity', {}, scratch);
+      expect(result.status).not.toBe(0);
+      expectLegReported(result.output, 'test:redirect-continuity:tsc', 'Exited with code 3');
+      expectLegReported(result.output, 'test:redirect-continuity:fixtures', 'Exited with code 7');
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }, { timeout: 240000 });
+});

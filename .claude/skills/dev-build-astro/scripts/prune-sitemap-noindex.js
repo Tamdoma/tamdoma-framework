@@ -7,8 +7,10 @@ const { finalizeSitemapOutput } = require('../kit/pattern-sitemap-finalizer.cjs'
 
 const finalizerTemplatePath = path.join(__dirname, '..', 'kit', 'pattern-sitemap-finalizer.cjs');
 
+const fixtureRoot = process.env.PRUNE_SITEMAP_NOINDEX_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'prune-sitemap-noindex');
+
 function fixtureProject(name) {
-  const source = path.join(__dirname, 'fixtures', 'prune-sitemap-noindex', name);
+  const source = path.join(fixtureRoot, name);
   const target = fs.mkdtempSync(path.join(os.tmpdir(), `sitemap-finalizer-${name}-`));
   fs.cpSync(source, target, { recursive: true });
   fs.copyFileSync(finalizerTemplatePath, path.join(target, 'sitemap-finalizer.cjs'));
