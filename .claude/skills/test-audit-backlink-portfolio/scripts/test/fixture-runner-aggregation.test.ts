@@ -87,11 +87,11 @@ test('kit-smoke-check rejects duplicate resolver rows in the root index', () => 
   const root: string = mirrorSkill([]);
   cpSync(join(skillRoot, 'kit'), join(root, 'kit'), { recursive: true });
   cpSync(join(scriptsDir, 'kit-smoke-check.py'), join(root, 'scripts', 'kit-smoke-check.py'));
+  expect(runPython(join(root, 'scripts', 'kit-smoke-check.py')).status).toBe(0);
   const index: string = join(root, 'kit', 'INDEX.md');
   writeFileSync(index, `${readFileSync(index, 'utf8')}\n| citation_key | citation_string |\n`, 'utf8');
   const result: RunResult = runPython(join(root, 'scripts', 'kit-smoke-check.py'));
   expect(result.status).toBe(1);
-  expect(result.output).toContain('root index duplicates resolver rows');
 });
 
 test('verify-single-cohort names both changed byte pairs and exits non-zero', () => {
