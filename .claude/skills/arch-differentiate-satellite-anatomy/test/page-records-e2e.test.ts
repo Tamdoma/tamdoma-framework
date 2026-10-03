@@ -28,6 +28,7 @@ import { dirname, join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { runInit } from '../../arch-plan-satellite-network/scripts/init';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { trap } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
@@ -146,6 +147,7 @@ describe('page-records end-to-end (plan C9)', () => {
       copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(artifactRoot, '00-network', 'providers.json'));
       process.env.CLAUDE_PROJECT_DIR = runRoot;
       process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
+      resetRepoRootCache();
       process.chdir(runRoot);
 
       let poolStderr = '';
@@ -296,6 +298,7 @@ describe('page-records end-to-end (plan C9)', () => {
       else process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
       if (prevSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
       else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+      resetRepoRootCache();
     }
   }, 240000);
 });

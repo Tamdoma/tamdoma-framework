@@ -37,6 +37,7 @@ import { join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { runInit } from '../scripts/init';
 import { runPlan } from '../scripts/network-plan';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   closeCycleSite,
@@ -234,6 +235,7 @@ async function withSandbox<T>(label: string, fn: (s: Sandbox) => Promise<T>): Pr
     copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(artifactRoot, '00-network', 'providers.json'));
     process.env.CLAUDE_PROJECT_DIR = runRoot;
     process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
+    resetRepoRootCache();
     process.chdir(runRoot);
     // prepare-briefs' batch-lane resolves REPO via git rev-parse (live-plan pattern).
     const git = Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: runRoot, stdout: 'pipe', stderr: 'pipe' });
@@ -246,6 +248,7 @@ async function withSandbox<T>(label: string, fn: (s: Sandbox) => Promise<T>): Pr
     else process.env.CLAUDE_PROJECT_DIR = prevProjectDir;
     if (prevSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
     else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
+    resetRepoRootCache();
     rmSync(runRoot, { recursive: true, force: true });
   }
 }
