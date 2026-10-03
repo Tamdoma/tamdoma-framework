@@ -179,7 +179,7 @@ test('failing selected scripts are both named and exit is non-zero', () => {
 });
 
 test('leaf set and folder-entry ownership resolve on pure inputs', () => {
-  const scripts = {
+  const scripts: Record<string, string> = {
     ...fixtureScripts('passing'),
     'test:docs-check': 'echo docs',
     'test:no-owner': 'bun .claude/hooks/scripts/no-owner.ts'
