@@ -65,6 +65,8 @@ function skillMd(name: string): void {
     '---',
     'name: ' + name,
     'description: phase-close fixture skill',
+    'model: sonnet',
+    'effort: medium',
     'argument-kind: handoff',
     'output-type: log',
     '---',
@@ -270,6 +272,22 @@ function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
   });
 }
 
+// A verified fork transcript matching the fixture skill pin; without it the
+// effort guard leaves a deferred_progression and the phase close is refused.
+function forkTranscript(agentId: string): string {
+  const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({
+    type: 'assistant',
+    agentId,
+    sessionId: SESSION,
+    version: '2.1.280',
+    effort: 'medium',
+    message: { role: 'assistant', model: 'sonnet', stop_reason: 'end_turn', content: [{ type: 'text', text: 'work' }] }
+  }) + '\n');
+  return abs;
+}
+
 function writeLogFor(handoff: Record<string, { log_path: string }>): void {
   const abs = path.join(TEST_SPEC_ROOT, handoff.outputs.log_path.slice('/.spec/'.length));
   fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -285,7 +303,7 @@ function completeDispatch(skill: string, phase: string, blueprintName: string, o
   writeLogFor(handoff as Record<string, { log_path: string }>);
   const rec = forkedReceipt(agentId, skill, abs, toolUseId);
   if (rec.status !== 0) throw new Error('receipt failed: ' + rec.stderr);
-  const stop = stopAgent(agentId);
+  const stop = stopAgent(agentId, { agent_transcript_path: forkTranscript(agentId) });
   if (stop.status !== 0) throw new Error('stop failed: ' + stop.stderr + stop.stdout);
   return { abs, handoff };
 }

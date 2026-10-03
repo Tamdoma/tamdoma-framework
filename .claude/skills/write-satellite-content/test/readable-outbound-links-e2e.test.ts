@@ -179,6 +179,7 @@ const RENDER_CTX: PageContext = {
     notFound: { heading: 'Page not found', body: 'This page does not exist.', returnLink: 'Back to the homepage' }
   },
   contactUrlPath: '/schedule-a-visit',
+  chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
   assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg' },
   rendererVersion: '1.0.0'
@@ -288,6 +289,25 @@ describe('readable-outbound-links e2e', () => {
     for (const [siteId, slug, kind, clientPosition] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body']] as const) {
       const dir = contentDir(repo.root, siteId);
       writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId));
+      // 0.2.0 plan read by the authored client-link check: the review site
+      // plans the link on the ranked top-N page (rank placement), the info
+      // site on the article (home-style placement).
+      writeJson(path.join(dir, 'link-plan.json'), {
+        schema_version: '0.2.0',
+        site_id: siteId,
+        mode: 'production',
+        generated_at: '2026-09-26T00:00:00Z',
+        client_url: CLIENT_URL,
+        ...(siteId === REVIEW_SITE ? { site_placement: 'rank', rank_topn_slug: slug } : {}),
+        total_pages: 1,
+        anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
+        pages: [{
+          slug,
+          page_kind: kind,
+          client_link: { url: CLIENT_URL, anchor_type: 'branded', anchor_text: 'Sunrise Air', position: 'body' },
+          cross_links: []
+        }]
+      });
       const doc = parseMarkdownDocument(fs.readFileSync(path.join(dir, 'pages', slug + '.md'), 'utf8'));
       const bodyHash = sha256(doc.body);
       const draft = readEvidence(slug);

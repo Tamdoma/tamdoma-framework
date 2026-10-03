@@ -6,6 +6,8 @@ Run fixture mode from the repository root:
 bun .claude/skills/write-network-link-plan/test/fixture.ts
 ```
 
+Fixture mode is wired into `framework:verify` as `test:network-link-plan`.
+
 Fixture mode does not use live WebSearch or Chrome. It validates the deterministic count, position, anchor allocation, schema, example, direct-mode, and production-mode error contracts.
 
 Run live mode only when Chrome is available with remote debugging and browser-core is installed:
