@@ -51,14 +51,14 @@ function runFixture(path: string): FixtureResult {
         const tmpDir = join(path, '.tmp');
         const logPath = join(tmpDir, 'coverage-report.json');
         const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
-        rmSync(tmpDir, { force: true, recursive: true });
         return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
       }
       throw error;
     }
   } catch (error) {
-    rmSync(join(path, '.tmp'), { force: true, recursive: true });
     return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
+  } finally {
+    rmSync(join(path, '.tmp'), { force: true, recursive: true });
   }
 }
 
@@ -73,7 +73,6 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
   if (existsSync(join(tmpProject, '.page-bindings.json'))) {
     const writer = Bun.spawnSync([process.execPath, writerPath, tmpProject]);
     if (writer.exitCode !== 0) {
-      rmSync(tmpDir, { force: true, recursive: true });
       return { name: path, status: 'fail', message: 'page-map-writer exited ' + String(writer.exitCode) + ': ' + writer.stderr.toString().trim() };
     }
   }
@@ -93,16 +92,11 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
     },
   }, null, 2));
 
-  try {
-    const report = runCoverage(testVerifyHandoffPath);
-    const problems = expectedMismatch(report, expected);
-    if (!existsSync(`${logPath}.render-coverage.json`)) problems.push('report was not written to <log_path>.render-coverage.json');
-    if (existsSync(logPath)) problems.push('runner wrote to log_path');
-    rmSync(tmpDir, { force: true, recursive: true });
-    return { name: path, status: problems.length === 0 ? 'pass' : 'fail', message: problems.join('; ') };
-  } finally {
-    rmSync(tmpDir, { force: true, recursive: true });
-  }
+  const report = runCoverage(testVerifyHandoffPath);
+  const problems = expectedMismatch(report, expected);
+  if (!existsSync(`${logPath}.render-coverage.json`)) problems.push('report was not written to <log_path>.render-coverage.json');
+  if (existsSync(logPath)) problems.push('runner wrote to log_path');
+  return { name: path, status: problems.length === 0 ? 'pass' : 'fail', message: problems.join('; ') };
 }
 
 function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixture): string[] {
