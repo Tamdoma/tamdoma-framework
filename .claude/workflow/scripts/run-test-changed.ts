@@ -109,7 +109,7 @@ export function selectScripts(
     }
   }
 
-  const selected = matched.size === 0
+  const selected = matched.size === 0 || changed.some((changedPath) => !folders.some((folder) => changedPath.startsWith(folder)))
     ? leaves
     : leaves.filter((name) => {
       const owner = owned.get(name);
