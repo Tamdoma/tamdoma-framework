@@ -141,7 +141,7 @@ const pageKinds = [
 
 function persona() {
   return {
-    _schema_version: '1.0.0',
+    _schema_version: '1.1.0',
     persona_id: '0123456789abcdef',
     business_name: 'Helio Check',
     brand_archetype: 'methodical_diagnostician',
@@ -155,6 +155,13 @@ function persona() {
       banned_transitions: ['Furthermore', 'Moreover', 'In conclusion', 'Delve into', 'It is important'],
       sensory_preference: 'visual',
       clause_depth_target: 2
+    },
+    editorial_identity: {
+      identity_id: 'ed-01',
+      site_reason: 'This site exists so homeowners can separate routine fixes from structural problems before they call anyone.',
+      topic_focus: 'Repair versus replacement judgments, red-flag symptoms, and questions worth asking during an estimate.',
+      research_method: 'Cross-checks manufacturer installation guides, municipal code summaries, and inspection checklists against each other.',
+      voice: 'A plain-spoken explainer that favors plain cause-and-effect over jargon.'
     }
   };
 }
