@@ -100,7 +100,9 @@ test('framework:verify closure preserves fast baseline and base framework:verify
   const reached = effectiveSteps(current, 'framework:verify');
   const expected = new Set<string>([
     ...effectiveSteps(current, 'framework:verify:fast'),
-    ...effectiveSteps(base, 'framework:verify:core')
+    ...[...effectiveSteps(base, 'framework:verify:core')].flatMap((name) =>
+      isCompositionAlias(script(current, name)) ? [...effectiveSteps(current, name)] : [name]
+    )
   ]);
   const missing = setDiff(expected, reached);
 
