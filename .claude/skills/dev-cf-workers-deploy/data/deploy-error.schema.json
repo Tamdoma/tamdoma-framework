@@ -66,7 +66,8 @@
         "HUB_CHECK_FAILED",
         "JOIN_HEAD_MOVED",
         "FORM_INTAKE_MISSING",
-        "UNCHANGED_OUTPUT_FAILED"
+        "UNCHANGED_OUTPUT_FAILED",
+        "UNCHANGED_OUTPUT_NOT_COMPARED"
       ]
     },
     "error_message": { "type": "string" },

@@ -61,6 +61,7 @@ export const HALT_CODES = [
   "JOIN_HEAD_MOVED",
   "FORM_INTAKE_MISSING",
   "UNCHANGED_OUTPUT_FAILED",
+  "UNCHANGED_OUTPUT_NOT_COMPARED",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];
