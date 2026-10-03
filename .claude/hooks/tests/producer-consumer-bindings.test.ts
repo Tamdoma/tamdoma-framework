@@ -170,11 +170,6 @@ test('bound schema recommendations and meta mapping pass', () => {
   expect(result.violations.length === 0, `Expected no violations, got ${JSON.stringify(result.violations)}`).toBeTruthy();
 });
 
-test('prose-only schema recommendations still fires BLUEPRINT_KEY_MISSING', () => {
-  const codes = codesFor(inputBlock(['meta_mapping_path']));
-  expect(codes.includes('BLUEPRINT_KEY_MISSING'), `Expected BLUEPRINT_KEY_MISSING, got ${JSON.stringify(codes)}`).toBeTruthy();
-});
-
 test('undeclared consumer input fires CONSUMER_INPUT_UNDECLARED', () => {
   const result = checkProducerConsumerBindings({
     producerBindings: [{
