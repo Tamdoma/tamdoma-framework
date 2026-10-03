@@ -71,8 +71,8 @@ const parseShutdownHandoff = async (handoffPath: string): Promise<ShutdownHandof
     if (!isNonEmptyString(inputs.restore_source_dist)) {
       halt("INVALID_HANDOFF", "restore-link requires restore_source_dist", "phases/shutdown");
     }
-    if (!(await directoryExists(resolveRepoPathField(inputs.restore_source_dist)))) {
-      halt("INVALID_HANDOFF", "restore_source_dist is not an existing directory", "phases/shutdown", { restore_source_dist: inputs.restore_source_dist });
+    if (!(await directoryExists(resolveRepoPathField(inputs.restore_source_dist!)))) {
+      halt("INVALID_HANDOFF", "restore_source_dist is not an existing directory", "phases/shutdown", { restore_source_dist: inputs.restore_source_dist ?? null });
     }
   }
   return {
@@ -112,7 +112,7 @@ const readReceipt = async (deployLogPath: string): Promise<DeployLog> => {
       missing_fields: missing.join(","),
     });
   }
-  return receipt;
+  return receipt as DeployLog;
 };
 
 const stripTags = (html: string): string => html.replace(/<[^>]*>/g, "");
