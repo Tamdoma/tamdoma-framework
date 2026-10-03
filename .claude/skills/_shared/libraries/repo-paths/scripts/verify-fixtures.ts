@@ -9,6 +9,11 @@ interface Fixture {
   expected(implementation: PathOperations, repoRoot: string, specRoot: string): string;
 }
 
+interface CheckFailure {
+  name: string;
+  message: string;
+}
+
 const fixtures: Fixture[] = [
   { name: 'spec marker', input: '/.spec/workspaces/site/state.md', expected: (impl, _repo, spec) => impl.join(spec, 'workspaces/site/state.md') },
   { name: 'claude marker', input: '/.claude/workflow/orchestrator.md', expected: (impl, repo) => impl.join(repo, '.claude/workflow/orchestrator.md') },
@@ -24,20 +29,41 @@ const platforms: Array<{ name: string; implementation: PathOperations; repoRoot:
   { name: 'win32', implementation: win32, repoRoot: 'C:\\repo', specRoot: 'D:\\sandbox\\.spec' },
 ];
 
+const expectedOverrides = new Map<string, string>();
+for (const [index, arg] of process.argv.entries()) {
+  if (arg !== '--expected') continue;
+  const pair = process.argv[index + 1];
+  const separator = pair.indexOf('=');
+  expectedOverrides.set(pair.slice(0, separator), pair.slice(separator + 1));
+}
+
+const failures: CheckFailure[] = [];
+const record = (name: string, check: () => void): void => {
+  try {
+    check();
+  } catch (error) {
+    failures.push({ name, message: error instanceof Error ? error.message : String(error) });
+  }
+};
+
 for (const platform of platforms) {
   for (const fixture of fixtures) {
-    const actual = resolveRepoPathWithOps(
-      {
-        operations: platform.implementation,
-        repositoryRoot: platform.repoRoot,
-        specRoot: platform.specRoot,
-      },
-      fixture.input,
-    );
-    const expected = fixture.expected(platform.implementation, platform.repoRoot, platform.specRoot);
-    if (actual !== expected) {
-      throw new Error(`${platform.name} ${fixture.name}: expected ${expected}, received ${actual}`);
-    }
+    const name = `${platform.name} ${fixture.name}`;
+    record(name, () => {
+      const actual = resolveRepoPathWithOps(
+        {
+          operations: platform.implementation,
+          repositoryRoot: platform.repoRoot,
+          specRoot: platform.specRoot,
+        },
+        fixture.input,
+      );
+      const expected = expectedOverrides.get(name)
+        ?? fixture.expected(platform.implementation, platform.repoRoot, platform.specRoot);
+      if (actual !== expected) {
+        throw new Error(`expected ${expected}, received ${actual}`);
+      }
+    });
   }
 
   const defaultSpecRoot = platform.implementation.join(platform.repoRoot, '.spec');
@@ -51,21 +77,24 @@ for (const platform of platforms) {
   );
   const expectedDefaultSpec = platform.implementation.join(defaultSpecRoot, 'workspaces/site/state.md');
   if (defaultSpecResult !== expectedDefaultSpec) {
-    throw new Error(`${platform.name} default spec root: expected ${expectedDefaultSpec}, received ${defaultSpecResult}`);
+    failures.push({ name: `${platform.name} default spec root`, message: `expected ${expectedDefaultSpec}, received ${defaultSpecResult}` });
   }
 
   for (const canonical of ['/.spec/workspaces/site/state.md', '/.claude/workflow/orchestrator.md', '/.temp/report.json']) {
-    const canonicalResult = resolveRepoPathWithOps(
-      {
-        operations: platform.implementation,
-        repositoryRoot: platform.repoRoot,
-        specRoot: platform.specRoot,
-      },
-      canonical,
-    );
-    if (platform.implementation.resolve(canonical) === canonicalResult) {
-      throw new Error(`${platform.name} negative control did not distinguish bare resolve for ${canonical}`);
-    }
+    const name = `${platform.name} negative control ${canonical}`;
+    record(name, () => {
+      const canonicalResult = resolveRepoPathWithOps(
+        {
+          operations: platform.implementation,
+          repositoryRoot: platform.repoRoot,
+          specRoot: platform.specRoot,
+        },
+        canonical,
+      );
+      if (platform.implementation.resolve(canonical) === canonicalResult) {
+        throw new Error(`did not distinguish bare resolve for ${canonical}`);
+      }
+    });
   }
 }
 
@@ -78,13 +107,13 @@ try {
   const rooted = resolveRepoPathField('/website/dist/');
   const expectedRooted = join(sandbox, 'website', 'dist');
   if (rooted !== expectedRooted) {
-    throw new Error(`rooted artifact dir: expected ${expectedRooted}, received ${rooted}`);
+    failures.push({ name: 'rooted artifact dir', message: `expected ${expectedRooted}, received ${rooted}` });
   }
 
   const unrooted = resolveRepoPathField('/other/dist/');
   const expectedUnrooted = resolve('/other/dist/');
   if (unrooted !== expectedUnrooted) {
-    throw new Error(`unrooted negative control: expected ${expectedUnrooted}, received ${unrooted}`);
+    failures.push({ name: 'unrooted negative control', message: `expected ${expectedUnrooted}, received ${unrooted}` });
   }
 } finally {
   if (previousProjectDir === undefined) {
@@ -95,4 +124,8 @@ try {
   rmSync(sandbox, { recursive: true, force: true });
 }
 
+for (const failure of failures) console.log(`FAIL ${failure.name}: ${failure.message}`);
+if (failures.length > 0) {
+  throw new Error(`repo-path fixture failures: ${failures.map((failure) => failure.name).join(', ')}`);
+}
 console.log('repo-path fixtures passed');

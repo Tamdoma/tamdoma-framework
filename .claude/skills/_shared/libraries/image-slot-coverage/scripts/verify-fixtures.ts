@@ -42,7 +42,10 @@ interface FixtureResult {
   message: string;
 }
 
-const fixtureRoot = '.claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures';
+const fixtureRootIndex = process.argv.indexOf('--fixtures-root');
+const fixtureRoot = fixtureRootIndex === -1
+  ? '.claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures'
+  : process.argv[fixtureRootIndex + 1];
 
 function fixtureDirectories(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
@@ -62,6 +65,14 @@ function readExpected(path: string): ExpectedFixture {
 }
 
 function runFixture(path: string): FixtureResult {
+  try {
+    return runFixtureBody(path);
+  } catch (error) {
+    return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function runFixtureBody(path: string): FixtureResult {
   const fixture = readFixture(path);
   const expected = readExpected(path);
   const tempPath = mkdtempSync(join(tmpdir(), 'image-slot-coverage-'));
@@ -75,6 +86,7 @@ function runFixture(path: string): FixtureResult {
   const logPath = join(tempPath, 'image-coverage-report.json');
   mkdirSync(tempPath, { recursive: true });
 
+  try {
   if (fixture.no_project !== true) materializeProject(projectPath, distPath, fixture);
   if (fixture.previous_project !== undefined) materializeProject(previousProjectPath, previousDistPath, fixture.previous_project);
 
@@ -140,10 +152,21 @@ function runFixture(path: string): FixtureResult {
   ].filter((part) => part.length > 0).join('; ');
   rmSync(tempPath, { force: true, recursive: true });
   return { name: path, status: message.length === 0 ? 'pass' : 'fail', message };
+  } finally {
+    rmSync(tempPath, { force: true, recursive: true });
+  }
 }
 
 function runCanonicalHandoffFixture(): FixtureResult {
   const name = 'canonical /.spec handoff';
+  try {
+    return runCanonicalHandoffFixtureBody(name);
+  } catch (error) {
+    return { name, status: 'fail', message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function runCanonicalHandoffFixtureBody(name: string): FixtureResult {
   const fixturePath = join(fixtureRoot, 'all-resolved-pass');
   const fixture = readFixture(fixturePath);
   const expected = readExpected(fixturePath);

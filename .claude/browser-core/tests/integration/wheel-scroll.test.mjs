@@ -106,7 +106,9 @@ test('wheel scrolls a tall page in headless Chromium (scrollY changes)', async (
 
   const tempDir = mkdtempSync(resolve(tmpdir(), 'browser-core-wheel-'));
   const homeDir = resolve(tempDir, 'home');
-  const runtimeDir = resolve(tempDir, 'runtime');
+  // The daemon socket lives under runtimeDir; a TMPDIR-rooted runtime dir can
+  // exceed the 107-char sun_path limit, so it roots at a short fixed base.
+  const runtimeDir = mkdtempSync(resolve(process.platform === 'win32' ? tmpdir() : '/tmp', 'bc-rt-'));
   const profileDir = resolve(runtimeDir, 'browser-profile');
   mkdirSync(profileDir, { recursive: true });
 
@@ -147,5 +149,6 @@ test('wheel scrolls a tall page in headless Chromium (scrollY changes)', async (
     chrome.kill('SIGKILL');
     server.close();
     rmSync(tempDir, { recursive: true, force: true });
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });

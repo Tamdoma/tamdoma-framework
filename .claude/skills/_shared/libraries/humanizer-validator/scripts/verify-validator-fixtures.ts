@@ -16,6 +16,7 @@ interface ExpectedFixture {
 interface FixtureResult {
   name: string;
   status: 'pass' | 'fail';
+  message?: string;
 }
 
 interface CliUsageErrorCase {
@@ -23,7 +24,10 @@ interface CliUsageErrorCase {
   args: string[];
 }
 
-const fixtureRoot = '.claude/skills/_shared/libraries/humanizer-validator/kit/fixtures';
+const fixtureRootIndex = process.argv.indexOf('--fixtures-root');
+const fixtureRoot = fixtureRootIndex === -1
+  ? '.claude/skills/_shared/libraries/humanizer-validator/kit/fixtures'
+  : process.argv[fixtureRootIndex + 1];
 const validatorCliPath = '.claude/skills/_shared/libraries/humanizer-validator/scripts/run-validator.ts';
 
 function readExpected(path: string): ExpectedFixture {
@@ -37,23 +41,27 @@ function fixtureMarkdown(path: string): string {
 }
 
 function runFixture(path: string): FixtureResult {
-  const expected = readExpected(path);
   try {
-    const report = validateMarkdownFile(fixtureMarkdown(path));
-    const actualRules = Array.from(new Set(report.violations.map((violation) => violation.rule))).sort();
-    const expectedRules = (expected.violation_rules ?? []).sort();
-    const exitCode = report.status === 'pass' ? 0 : 1;
-    const ok = exitCode === expected.exit_code
-      && report.status === expected.status
-      && JSON.stringify(actualRules) === JSON.stringify(expectedRules)
-      && (expected.skipped_count === undefined || report.skipped.length === expected.skipped_count);
-    return { name: path, status: ok ? 'pass' : 'fail' };
-  } catch (error) {
-    if (error instanceof ValidatorHalt) {
-      const ok = expected.exit_code === 2 && expected.halt_code === error.code;
+    const expected = readExpected(path);
+    try {
+      const report = validateMarkdownFile(fixtureMarkdown(path));
+      const actualRules = Array.from(new Set(report.violations.map((violation) => violation.rule))).sort();
+      const expectedRules = (expected.violation_rules ?? []).sort();
+      const exitCode = report.status === 'pass' ? 0 : 1;
+      const ok = exitCode === expected.exit_code
+        && report.status === expected.status
+        && JSON.stringify(actualRules) === JSON.stringify(expectedRules)
+        && (expected.skipped_count === undefined || report.skipped.length === expected.skipped_count);
       return { name: path, status: ok ? 'pass' : 'fail' };
+    } catch (error) {
+      if (error instanceof ValidatorHalt) {
+        const ok = expected.exit_code === 2 && expected.halt_code === error.code;
+        return { name: path, status: ok ? 'pass' : 'fail' };
+      }
+      throw error;
     }
-    throw error;
+  } catch (error) {
+    return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -87,5 +95,5 @@ const results = [
   ...cliUsageErrorCases.map(runCliUsageErrorCase),
 ];
 const failed = results.filter((result) => result.status === 'fail');
-for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
+for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}${result.message === undefined ? '' : ` - ${result.message}`}`);
 if (failed.length > 0) throw new Error(`validator fixture failures: ${failed.map((result) => result.name).join(', ')}`);

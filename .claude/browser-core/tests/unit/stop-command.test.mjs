@@ -10,42 +10,44 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = resolve(HERE, '..', '..', 'scripts', 'cdp-core.mjs');
 
-function runtimeDir(homeDir) {
-  return resolve(homeDir, '.tamdoma', 'browser-core', 'runtime');
+// Socket paths must stay well under the 107-char sun_path limit even when
+// TMPDIR is long, so the runtime dir roots at a short fixed base.
+function makeRuntimeDir() {
+  const base = process.platform === 'win32' ? tmpdir() : '/tmp';
+  return mkdtempSync(resolve(base, 'bc-rt-'));
 }
 
-function socketPath(homeDir, targetId) {
+function socketPath(runtimeDir, targetId) {
   return process.platform === 'win32'
     ? `\\\\.\\pipe\\browser-core-${targetId}`
-    : resolve(runtimeDir(homeDir), `browser-core-${targetId}.sock`);
+    : resolve(runtimeDir, `browser-core-${targetId}.sock`);
 }
 
-function writePagesCache(homeDir, targetId) {
-  const dir = runtimeDir(homeDir);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(resolve(dir, 'pages.json'), JSON.stringify([{ targetId }]));
+function writePagesCache(runtimeDir, targetId) {
+  mkdirSync(runtimeDir, { recursive: true });
+  writeFileSync(resolve(runtimeDir, 'pages.json'), JSON.stringify([{ targetId }]));
 }
 
-function writeOwnerRecord(homeDir, targetId) {
-  const dir = runtimeDir(homeDir);
-  mkdirSync(dir, { recursive: true });
+function writeOwnerRecord(runtimeDir, targetId) {
+  mkdirSync(runtimeDir, { recursive: true });
   writeFileSync(
-    resolve(dir, `browser-core-${targetId}.owner.json`),
+    resolve(runtimeDir, `browser-core-${targetId}.owner.json`),
     JSON.stringify({ adapter_path: SCRIPT, pid: process.pid, started_at: new Date().toISOString() })
   );
 }
 
-function childEnv(homeDir) {
+function childEnv(homeDir, runtimeDir) {
   return {
     ...process.env,
     HOME: homeDir,
     USERPROFILE: homeDir,
+    BROWSER_CORE_RUNTIME_DIR: runtimeDir,
     BROWSER_CORE_QUIET: '1',
   };
 }
 
-function startFakeStopDaemon(homeDir, targetId, response) {
-  writeOwnerRecord(homeDir, targetId);
+function startFakeStopDaemon(runtimeDir, targetId, response) {
+  writeOwnerRecord(runtimeDir, targetId);
   const requests = [];
   const server = net.createServer((conn) => {
     let buf = '';
@@ -61,7 +63,7 @@ function startFakeStopDaemon(homeDir, targetId, response) {
   });
   return new Promise((resolvePromise, reject) => {
     server.on('error', reject);
-    server.listen(socketPath(homeDir, targetId), () => resolvePromise({ server, requests }));
+    server.listen(socketPath(runtimeDir, targetId), () => resolvePromise({ server, requests }));
   });
 }
 
@@ -88,15 +90,16 @@ function runCli(args, env) {
 
 test('stop exits cleanly when the daemon reports success', async () => {
   const homeDir = mkdtempSync(resolve(tmpdir(), 'browser-core-stop-'));
+  const runtimeDir = makeRuntimeDir();
   const targetId = 'STOP1234ABCDEF90';
-  writePagesCache(homeDir, targetId);
-  const { server, requests } = await startFakeStopDaemon(homeDir, targetId, {
+  writePagesCache(runtimeDir, targetId);
+  const { server, requests } = await startFakeStopDaemon(runtimeDir, targetId, {
     ok: true,
     result: '',
     stopAfter: true,
   });
   try {
-    const result = await runCli(['stop'], childEnv(homeDir));
+    const result = await runCli(['stop'], childEnv(homeDir, runtimeDir));
     assert.equal(result.code, 0);
     assert.equal(requests.length, 1);
     assert.equal(requests[0].cmd, 'stop');
@@ -104,27 +107,29 @@ test('stop exits cleanly when the daemon reports success', async () => {
   } finally {
     server.close();
     rmSync(homeDir, { recursive: true, force: true });
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });
 
 test('stop surfaces the documented aggregated failure envelope from the daemon', async () => {
   const homeDir = mkdtempSync(resolve(tmpdir(), 'browser-core-stop-'));
+  const runtimeDir = makeRuntimeDir();
   const targetId = 'STOPFAILABCDEF12';
-  writePagesCache(homeDir, targetId);
+  writePagesCache(runtimeDir, targetId);
   const errorJson = {
     failures: [
       { surface: 'geolocation', source_action: 'set_geolocation', underlying: 'geo cleanup failed' },
       { surface: 'user_agent', source_action: 'set_user_agent', underlying: 'ua cleanup failed' },
     ],
   };
-  const { server } = await startFakeStopDaemon(homeDir, targetId, {
+  const { server } = await startFakeStopDaemon(runtimeDir, targetId, {
     ok: false,
     error: 'cleanup failed for geolocation (set_geolocation): geo cleanup failed; cleanup failed for user_agent (set_user_agent): ua cleanup failed',
     errorJson,
     stopAfter: true,
   });
   try {
-    const result = await runCli(['stop'], childEnv(homeDir));
+    const result = await runCli(['stop'], childEnv(homeDir, runtimeDir));
     assert.equal(result.code, 1);
     assert.match(result.stderr, /Error: cleanup failed for geolocation \(set_geolocation\): geo cleanup failed; cleanup failed for user_agent \(set_user_agent\): ua cleanup failed/);
     assert.match(result.stderr, /"surface":"geolocation"/);
@@ -132,14 +137,16 @@ test('stop surfaces the documented aggregated failure envelope from the daemon',
   } finally {
     server.close();
     rmSync(homeDir, { recursive: true, force: true });
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });
 
 test('stop preserves timeout failure entries surfaced by the daemon', async () => {
   const homeDir = mkdtempSync(resolve(tmpdir(), 'browser-core-stop-'));
+  const runtimeDir = makeRuntimeDir();
   const targetId = 'STOPTIMEABCDEF34';
-  writePagesCache(homeDir, targetId);
-  const { server } = await startFakeStopDaemon(homeDir, targetId, {
+  writePagesCache(runtimeDir, targetId);
+  const { server } = await startFakeStopDaemon(runtimeDir, targetId, {
     ok: false,
     error: 'cleanup failed for <timeout> (stop): drain exceeded 2s timeout',
     errorJson: {
@@ -154,7 +161,7 @@ test('stop preserves timeout failure entries surfaced by the daemon', async () =
     stopAfter: true,
   });
   try {
-    const result = await runCli(['stop'], childEnv(homeDir));
+    const result = await runCli(['stop'], childEnv(homeDir, runtimeDir));
     assert.equal(result.code, 1);
     assert.match(result.stderr, /cleanup failed for <timeout> \(stop\): drain exceeded 2s timeout/);
     assert.match(result.stderr, /"surface":"<timeout>"/);
@@ -162,5 +169,6 @@ test('stop preserves timeout failure entries surfaced by the daemon', async () =
   } finally {
     server.close();
     rmSync(homeDir, { recursive: true, force: true });
+    rmSync(runtimeDir, { recursive: true, force: true });
   }
 });

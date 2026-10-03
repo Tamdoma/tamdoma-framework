@@ -5,6 +5,7 @@ import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import * as yaml from "js-yaml";
 import { loadRegistry } from "../../../../../../integrations/_internal/registry";
+import type { IntegrationConfig } from "../../../../../../integrations/_internal/types";
 import { FRAMEWORK_DEFAULT_SECRET_NAMES } from "../index";
 import {
   assertConsumerCoverage,
@@ -44,6 +45,11 @@ const LIVE_COVERAGE_EXPECTATIONS: readonly CoverageExpectation[] = [
 
 const normalizeRepoPath = (value: string): string => value.replace(/\\/g, "/");
 
+interface CheckFailure {
+  name: string;
+  message: string;
+}
+
 function listFiles(repoRoot: string, relativeRoot: string, extension: string): string[] {
   const absoluteRoot = path.join(repoRoot, relativeRoot);
   const entries = fs.readdirSync(absoluteRoot, { withFileTypes: true });
@@ -62,25 +68,45 @@ function listFiles(repoRoot: string, relativeRoot: string, extension: string): s
   return files;
 }
 
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function collectResolveSecretNames(repoRoot: string): Set<string> {
   const names = new Set<string>();
+  const errors: string[] = [];
   for (const repoPath of [...listFiles(repoRoot, ".claude", ".ts"), ...listFiles(repoRoot, "integrations", ".ts")]) {
     const source = fs.readFileSync(path.join(repoRoot, repoPath), "utf8");
     if (!source.includes("resolveSecret")) continue;
-    for (const name of collectResolveSecretNamesFromSource(source, repoPath)) {
-      names.add(name);
+    try {
+      for (const name of collectResolveSecretNamesFromSource(source, repoPath)) {
+        names.add(name);
+      }
+    } catch (error) {
+      errors.push(`${repoPath}: ${describeError(error)}`);
     }
+  }
+  if (errors.length > 0) {
+    throw new Error(errors.join("\n"));
   }
   return names;
 }
 
 function collectBrowserPackSecretEnvNames(repoRoot: string): Set<string> {
   const names = new Set<string>();
+  const errors: string[] = [];
   for (const repoPath of listFiles(repoRoot, ".claude/browser-packs", "pack.yaml")) {
-    const parsed = yaml.load(fs.readFileSync(path.join(repoRoot, repoPath), "utf8"));
-    for (const name of collectSecretEnvNamesFromValue(parsed)) {
-      names.add(name);
+    try {
+      const parsed = yaml.load(fs.readFileSync(path.join(repoRoot, repoPath), "utf8"));
+      for (const name of collectSecretEnvNamesFromValue(parsed)) {
+        names.add(name);
+      }
+    } catch (error) {
+      errors.push(`${repoPath}: ${describeError(error)}`);
     }
+  }
+  if (errors.length > 0) {
+    throw new Error(errors.join("\n"));
   }
   return names;
 }
@@ -102,19 +128,43 @@ function unionDeclaredNameSources(sources: DeclaredNameSources): Set<string> {
   return new Set(Object.values(sources).flatMap((source) => [...source]));
 }
 
-async function collectDeclaredNames(repoRoot: string): Promise<DeclaredNameSources> {
-  const registry = await loadRegistry(repoRoot);
-  const configs = Object.values(registry).map((entry) => entry.config);
-  const sources = {
-    resolveSecretLiterals: collectResolveSecretNames(repoRoot),
-    browserPackSecretEnv: collectBrowserPackSecretEnvNames(repoRoot),
-    deployAccounts: collectDeployAccountEnvNamesFromRegistry(readDeployAccounts(repoRoot)),
-    frameworkDefaultSecrets: new Set(Object.values(FRAMEWORK_DEFAULT_SECRET_NAMES)),
-    integrationProfileCredentials: collectIntegrationProfileCredentialNamesFromConfigs(configs),
-    integrationSettingsEnvs: collectIntegrationSettingsEnvNamesFromConfigs(configs),
+interface DeclaredNameResult {
+  sources: DeclaredNameSources;
+  failures: CheckFailure[];
+}
+
+async function collectDeclaredNames(repoRoot: string): Promise<DeclaredNameResult> {
+  const failures: CheckFailure[] = [];
+  const collect = (name: string, collectSource: () => Set<string>): Set<string> => {
+    try {
+      return collectSource();
+    } catch (error) {
+      failures.push({ name, message: describeError(error) });
+      return new Set<string>();
+    }
   };
-  assertConsumerCoverage(sources, LIVE_COVERAGE_EXPECTATIONS);
-  return sources;
+
+  const configs = await loadRegistry(repoRoot)
+    .then((registry) => Object.values(registry).map((entry) => entry.config))
+    .catch((error: unknown) => {
+      failures.push({ name: "integration-registry", message: describeError(error) });
+      return [] as IntegrationConfig[];
+    });
+
+  const sources: DeclaredNameSources = {
+    resolveSecretLiterals: collect("resolve-secret-literals", () => collectResolveSecretNames(repoRoot)),
+    browserPackSecretEnv: collect("browser-pack-secret-env", () => collectBrowserPackSecretEnvNames(repoRoot)),
+    deployAccounts: collect("deploy-accounts", () => collectDeployAccountEnvNamesFromRegistry(readDeployAccounts(repoRoot))),
+    frameworkDefaultSecrets: new Set(Object.values(FRAMEWORK_DEFAULT_SECRET_NAMES)),
+    integrationProfileCredentials: collect("integration-profile-credentials", () => collectIntegrationProfileCredentialNamesFromConfigs(configs)),
+    integrationSettingsEnvs: collect("integration-settings-envs", () => collectIntegrationSettingsEnvNamesFromConfigs(configs)),
+  };
+  try {
+    assertConsumerCoverage(sources, LIVE_COVERAGE_EXPECTATIONS);
+  } catch (error) {
+    failures.push({ name: "consumer-coverage", message: describeError(error) });
+  }
+  return { sources, failures };
 }
 
 async function runCli(): Promise<void> {
@@ -123,9 +173,24 @@ async function runCli(): Promise<void> {
   if (selfTestOnly) return;
 
   const repoRoot = process.cwd();
-  const declaredNames = unionDeclaredNameSources(await collectDeclaredNames(repoRoot));
-  const exampleKeys = parseExampleKeys(fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8"), ".env.example");
-  assertNoDrift(computeIndexDrift(declaredNames, exampleKeys));
+  const { sources, failures } = await collectDeclaredNames(repoRoot);
+  const declaredNames = unionDeclaredNameSources(sources);
+  let exampleKeys = new Set<string>();
+  try {
+    exampleKeys = parseExampleKeys(fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8"), ".env.example");
+  } catch (error) {
+    failures.push({ name: "env-example-parse", message: describeError(error) });
+  }
+  try {
+    assertNoDrift(computeIndexDrift(declaredNames, exampleKeys));
+  } catch (error) {
+    failures.push({ name: "env-example-drift", message: describeError(error) });
+  }
+
+  for (const failure of failures) console.log(`FAIL ${failure.name}: ${failure.message}`);
+  if (failures.length > 0) {
+    throw new Error(`secret-env index verifier failures: ${failures.map((failure) => failure.name).join(", ")}`);
+  }
   console.log("secret-env index verifier ok");
 }
 

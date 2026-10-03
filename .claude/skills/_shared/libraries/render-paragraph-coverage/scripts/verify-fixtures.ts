@@ -22,7 +22,10 @@ interface FixtureResult {
   message: string;
 }
 
-const fixtureRoot = '.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures';
+const fixtureRootIndex = process.argv.indexOf('--fixtures-root');
+const fixtureRoot = fixtureRootIndex === -1
+  ? '.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures'
+  : process.argv[fixtureRootIndex + 1];
 const writerPath = fileURLToPath(new URL('../../../../dev-build-astro/kit/pattern-page-map-writer.cjs', import.meta.url));
 
 function readExpected(path: string): ExpectedFixture {
@@ -39,7 +42,27 @@ function fixtureDirectories(root: string): string[] {
 }
 
 function runFixture(path: string): FixtureResult {
-  const expected = readExpected(path);
+  try {
+    const expected = readExpected(path);
+    try {
+      return runFixtureBody(path, expected);
+    } catch (error) {
+      if (error instanceof RenderCoverageHalt) {
+        const tmpDir = join(path, '.tmp');
+        const logPath = join(tmpDir, 'coverage-report.json');
+        const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
+        rmSync(tmpDir, { force: true, recursive: true });
+        return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
+      }
+      throw error;
+    }
+  } catch (error) {
+    rmSync(join(path, '.tmp'), { force: true, recursive: true });
+    return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult {
   const tmpDir = join(path, '.tmp');
   const tmpProject = join(tmpDir, 'project');
   const producerHandoffPath = join(tmpDir, 'producer-handoff.json');
@@ -77,14 +100,8 @@ function runFixture(path: string): FixtureResult {
     if (existsSync(logPath)) problems.push('runner wrote to log_path');
     rmSync(tmpDir, { force: true, recursive: true });
     return { name: path, status: problems.length === 0 ? 'pass' : 'fail', message: problems.join('; ') };
-  } catch (error) {
-    if (error instanceof RenderCoverageHalt) {
-      const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
-      rmSync(tmpDir, { force: true, recursive: true });
-      return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
-    }
+  } finally {
     rmSync(tmpDir, { force: true, recursive: true });
-    throw error;
   }
 }
 
