@@ -316,8 +316,20 @@ async function launchBrowser(binary, runtimeDir) {
  * install message is written too (same exit 3). Callers write nothing before
  * this call.
  */
+// The blepsis daemon binds a unix socket at <runtimeDir>/browser-core-<id>.sock;
+// the kernel limit is ~107 bytes, so a long TMPDIR (macOS /var/folders, deep
+// CI temp roots) makes every op fail with daemon_start_failed. Fall back to
+// /tmp when the default base would overflow.
+function makeRuntimeDir() {
+  const base = tmpdir();
+  if (join(base, 'page-measure-').length + 43 + 8 <= 107) {
+    return mkdtempSync(join(base, 'page-measure-'));
+  }
+  return mkdtempSync(join('/tmp', 'page-measure-'));
+}
+
 export async function launchIsolatedBrowser() {
-  const runtimeDir = mkdtempSync(join(tmpdir(), 'page-measure-'));
+  const runtimeDir = makeRuntimeDir();
   const binary = resolveBrowserBinary(process.env);
   const launched = binary ? await launchBrowser(binary, runtimeDir) : null;
   if (!launched) {

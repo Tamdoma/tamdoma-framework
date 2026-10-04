@@ -1,6 +1,6 @@
 # For workspace-local incubation, see .claude/schemas/browser-recipe.schema.yaml.
 name: browser-pack-schema
-version: "1.0.0"
+version: "1.0.1"
 description: Validates browser pack manifests. A pack is a named, reusable browser workflow expressed as a flat ordered list of blepsis operations — no conditional, loop, retry, or template-string keys.
 
 required_fields:
