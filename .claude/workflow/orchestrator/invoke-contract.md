@@ -7,7 +7,7 @@
 
 This is the canonical procedure for skill invocation, including the consolidated dispatch-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
-Registered framework skills declare `argument-kind: handoff` or `positional`. Handoff skills are invoked through the canonical Skill lane: the orchestrator writes a handoff JSON, then calls the `Skill` tool with the handoff path as the argument. `pretool-skill` validates the handoff and opens the declared-output window; the skill runs in a fork with context injected by its single SKILL.md `!` line; `posttool-skill` records the log, runs verification gates, and advances non-parallelizable phases. Positional skills take a name, flags, or nothing and carry no `!` lines.
+Registered framework skills declare `argument-kind: handoff` or `positional`. Handoff skills are invoked through the canonical Skill lane: the orchestrator writes a handoff JSON, then calls the `Skill` tool with the handoff path as the argument. `pretool-skill` refuses the call when the parent transcript's latest version stamp is unreadable or below the `HOST_VERSION_FLOOR` 2.1.280, validates the handoff, and opens the declared-output window; the skill runs in a fork with context injected by its single SKILL.md `!` line; `posttool-skill` records the log, runs verification gates, and advances non-parallelizable phases. Positional skills take a name, flags, or nothing and carry no `!` lines.
 
 Before any agent-driven web access, follow the canonical `Browser Access` directive in [orchestrator.md](../orchestrator.md#browser-access).
 
