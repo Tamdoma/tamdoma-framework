@@ -1145,7 +1145,7 @@ function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[
     h.mode !== 'blueprint' ||
     h.blueprint !== DATA_LED_PR_CAMPAIGN_BLUEPRINT ||
     h.phase !== 'pr-research-build' ||
-    h.skill !== 'browser-core'
+    h.skill !== 'blepsis'
   ) {
     return;
   }

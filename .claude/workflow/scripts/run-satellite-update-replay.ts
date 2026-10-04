@@ -64,6 +64,7 @@ import type { NetworkLedger, SatelliteNetworkConfig, SiteLedger } from '../../wo
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 
 // ---------------------------------------------------------------------------
 // Binding shapes
@@ -825,7 +826,7 @@ function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
 
 interface ContrastPageEvidence { path: string; scheme: string; records: unknown[] }
 
-async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
+export async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
   const server = await serveStatic(dist, null);
   try {
     const pages: ContrastPageEvidence[] = [];
@@ -833,14 +834,9 @@ async function measureContrastPages(consumerRoot: string, dist: string, sampled:
       const route = distRoute(dist, file);
       const pagePath = slugForDistFile(dist, file);
       for (const scheme of schemes) {
-        const proc = Bun.spawn(['node', path.join(consumerRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
+        const { stdout, stderr, exitCode: code } = await commandResultAsync(['blepsis',
           'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
-          { stdout: 'pipe', stderr: 'pipe' });
-        const [stdout, stderr, code] = await Promise.all([
-          new Response(proc.stdout).text(),
-          new Response(proc.stderr).text(),
-          proc.exited,
-        ]);
+          'CONTRAST_BACKGROUND_UNRESOLVED');
         if (code !== 0) {
           throw new Error('contrast measurement failed for ' + route + ' [' + scheme + '] (exit ' + code + '): ' + stderr.slice(-800));
         }

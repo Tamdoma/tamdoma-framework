@@ -3,8 +3,8 @@
 The framework default for agent-driven browser work is the shared connector
 `connectors/browser-automation`, with `browser_packs:` as the dedup layer when
 an already-registered pack matches the workflow. The framework does not treat
-raw `browser-core` invocations, relay-era paths, or parallel browser launchers
-as peer entrypoints.
+raw `blepsis` invocations outside the connector, relay-era paths, or parallel
+browser launchers as peer entrypoints.
 
 ## What Counts As Framework Browser Work
 
@@ -36,9 +36,9 @@ This policy does not apply to:
 1. Tier 1: Use `connectors/browser-automation` for routine browser work.
 2. Tier 2: Use `browser_packs:` when a registered pack already encodes the same
    browser recipe and the phase would otherwise duplicate it inline.
-3. Tier 3: Treat raw `node` invocations of the `browser-core` adapter,
-   inline `puppeteer` or `playwright` browser-control code outside
-   `browser-core/`, `.claude/services/browser-automation`, and ad hoc browser
+3. Tier 3: Treat raw `blepsis` invocations outside the shared connector,
+   inline `puppeteer` or `playwright` browser-control code,
+   `.claude/services/browser-automation`, and ad hoc browser
    MCP registrations as forbidden alternatives.
 
 The connector keeps the framework on one canonical operation surface:
@@ -48,7 +48,7 @@ The connector keeps the framework on one canonical operation surface:
 `emulate_device`, `emulate_media`, `set_script_enabled`, `press_key`, `scroll`,
 `wheel`, `select_option`,
 `wait_for_selector`, `upload_file`, `back`, `reload`, `render_html`,
-`capture_creative`, and `render_pdf`.
+`extract_text_style_evidence`, `capture_creative`, and `render_pdf`.
 
 ## Exceptions
 
@@ -59,9 +59,9 @@ These require no per-issue exception note:
 - Human checkpoint review in the operator's own browser.
 - Local preview-server launch without framework-driven browser control.
 - Non-driving HTML or CSS edits that the operator renders later.
-- Browser-core maintenance through `bun run browser-core:*`.
-- Allowed command: the canonical `node .../browser-core/scripts/browser-core.mjs <op>` adapter
-  command emitted by the shared connector.
+- blepsis maintenance through its own repository tooling.
+- Allowed command: the canonical `blepsis <op>` command emitted by the shared
+  connector.
 - Playwright installation through `npx playwright install` with optional
   `--with-deps`, and project E2E entrypoints named `npm run test:e2e*`.
 - Without a dedicated browsing harness, an interactive agent uses whatever
@@ -85,7 +85,7 @@ quietly become a second standard.
 
 - surface: Hyperframes engine shellouts from `dev-create-pitch`, specifically `npx hyperframes render` and `npx hyperframes preview`.
 - reason: Hyperframes is a third-party rendering engine whose browser driver is internal to its CLI implementation.
-- return path: if Hyperframes upstream adds a CDP attachment mode, migrate pitch rendering through `browser-core` and retire this exception.
+- return path: if Hyperframes upstream adds a CDP attachment mode, migrate pitch rendering through `blepsis` and retire this exception.
 - review date: annual, aligned to the Hyperframes release cadence.
 
 ## Verifier Overview
@@ -99,8 +99,7 @@ quietly become a second standard.
   literal `WebFetch` declarations and prescriptions while ignoring prohibition
   and historical-example context.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
-  flow and a shared development-check flow resolve to the same
-  `$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs` adapter through
+  flow and a shared development-check flow resolve to the `blepsis` CLI through
   the shared connector path. These are representative chain proofs, not the
   boundary of instruction coverage.
 
@@ -120,9 +119,11 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
   Individual rule exceptions retain the engine's warning behavior.
 
 This is a bounded mechanism classifier. Bash classification is per shell segment;
-a `node` segment is allowed only when its resolved script path is the checkout adapter
-(`$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs`);
-foreign or unresolvable adapter paths are blocked. It does not inspect Write/Edit
+a segment is allowed as the approved browser path only when its executable is the
+literal `blepsis` command. The limit of this rule is unresolved indirection: a
+shell segment whose executable is a variable, such as `node "$B"` or `$runner`,
+stays unclassified and is not an approved spelling — literal `blepsis` is the
+only approved spelling. It does not inspect Write/Edit
 payloads, prove arbitrary shell programs browser-free, enforce manual operator browsing,
 or claim coverage for tool identities without a registered live matcher and a
 spawned-process fixture.
@@ -132,7 +133,6 @@ Blocked Bash and Skill invocations emit `browser-path-policy` with
 
 The verifier intentionally skips:
 
-- `.claude/browser-core/**`
 - `.claude/hooks/tests/fixtures/**`
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md`
 - `.claude/skills/_shared/subroutines/invoke/browser-pack.md`
@@ -140,7 +140,7 @@ The verifier intentionally skips:
 - `.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts`
 - `.claude/hooks/infrastructure/pack-registry.ts`
 
-Live browser readiness remains a separate operator check via the connector's `--self-check` op.
+Live browser readiness remains a separate operator check via `blepsis --self-check`. When `blepsis` is absent: Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).
 
 ## Related
 

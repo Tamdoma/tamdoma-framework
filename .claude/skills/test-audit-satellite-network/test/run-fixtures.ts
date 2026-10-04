@@ -2389,11 +2389,6 @@ async function run(): Promise<CaseResult[]> {
     assertRuntimePackageMajor('node-html-parser', '5', 'TOKENIZER_VERSION_MISMATCH');
   }));
 
-  results.push(await withEnv({ AUDIT_SATELLITE_BROWSER_CORE_CONNECTION: 'lost' }, () => expectHalt('BROWSER_CORE_CONNECTION_LOST', 'BROWSER_CORE_CONNECTION_LOST', async () => {
-    reset();
-    preflight(perSiteHandoff('site-1', makeSite('site-1')));
-  })));
-
   results.push(await clientLinkPassCase('clean'));
   results.push(await clientLinkPassCase('subdomain'));
   results.push(await clientLinkPassCase({ placement: 'home' }));

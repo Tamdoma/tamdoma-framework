@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -214,18 +216,18 @@ function expectDraftReject(name, mutate, pattern) {
 test('journalist-pitch-draft prompt mode writes next-step JSON without a real browser', () => {
   const runtimeRoot = createRuntime();
   try {
-    const fakeBrowserCore = resolve(runtimeRoot, 'fake-browser-core.mjs');
+    const fakeBin = resolve(runtimeRoot, 'fake-bin');
     const promptPath = resolve(runtimeRoot, 'prompt.txt');
     const draftPath = resolve(runtimeRoot, 'missing-draft.md');
-    writeFileSync(fakeBrowserCore, 'process.stdout.write(JSON.stringify({ok:true}))');
+    mkdirSync(fakeBin, { recursive: true });
+    writeFileSync(resolve(fakeBin, 'blepsis'), '#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify({ok:true})+"\\n");\n');
+    chmodSync(resolve(fakeBin, 'blepsis'), 0o755);
     const result = spawnSync(process.execPath, [
       DRAFT_SCRIPT,
       '--runtime-root',
       runtimeRoot,
       '--draft-markdown',
       draftPath,
-      '--browser-core',
-      fakeBrowserCore,
       '--chatgpt-target',
       'composer',
       '--prompt-output',
@@ -233,6 +235,7 @@ test('journalist-pitch-draft prompt mode writes next-step JSON without a real br
     ], {
       cwd: REPO_ROOT,
       encoding: 'utf8',
+      env: { ...process.env, PATH: fakeBin + ':' + process.env.PATH },
     });
     assert.equal(result.status, 0, result.stderr);
     const promptText = readFileSync(promptPath, 'utf8');

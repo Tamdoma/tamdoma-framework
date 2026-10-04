@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * review-variants.mjs — measure rendered HTML variants through browser-core.
+ * review-variants.mjs — measure rendered HTML variants through blepsis.
  *
  * Usage:
  *   review-variants.mjs --variants-dir <dir> --plan <_variant-assignments.yaml> --out <dir>
@@ -10,13 +10,13 @@
  * variant-NN.json plus variant-NN-360.png and variant-NN-1440.png into --out.
  * JSON holds measured fields only; no verdicts.
  *
- * Pages are served over loopback HTTP (browser-core navigate is http-only);
+ * Pages are served over loopback HTTP (blepsis navigate is http-only);
  * the server injects a first-party probe script into served HTML so console
  * errors and failed subresource loads are observable without a CDP event op.
  * On-disk files are never modified; files[] sha256 hashes the on-disk bytes.
  *
  * Browser: one headless Chrome-family launch per run via page-measure.mjs,
- * pinned into an isolated BROWSER_CORE_RUNTIME_DIR via browser-core --port,
+ * pinned into an isolated BLEPSIS_RUNTIME_DIR via blepsis --port,
  * one tab per capture. Binary resolution: CDP_BROWSER_BINARY, then
  * CHROME_PATH, then PATH probe.
  * No usable browser -> "BROWSER_UNAVAILABLE" on stderr, non-zero exit, and

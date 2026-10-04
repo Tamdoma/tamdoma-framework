@@ -963,7 +963,7 @@ if (!import.meta.main) {
   const summary = {
     network_id: NETWORK_ID,
     ...(TO_GATE ? { stopped_at: GATE_STEP + ' (awaiting approval)' } : {}),
-    tool_checks: { lighthouse: 'not run', browser_core: 'not run', exiftool: 'not run' },
+    tool_checks: { lighthouse: 'not run', blepsis: 'not run', exiftool: 'not run' },
     steps: reports[0].steps,
     run2_status: reports[1].status,
     determinism: det

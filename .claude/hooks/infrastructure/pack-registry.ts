@@ -400,10 +400,10 @@ export function checkInvokeBrowserPackDocContract(rootDir: string = repoRoot()):
       message: 'invoke/browser-pack doc must publish the pack.deprecated logging contract',
     });
   }
-  if (!content.includes('BROWSER_CORE_QUIET=1')) {
+  if (!content.includes('BLEPSIS_QUIET=1')) {
     errors.push({
       field: INVOKE_BROWSER_PACK_DOC_PATH,
-      message: 'invoke/browser-pack doc must note BROWSER_CORE_QUIET parity',
+      message: 'invoke/browser-pack doc must note BLEPSIS_QUIET parity',
     });
   }
 

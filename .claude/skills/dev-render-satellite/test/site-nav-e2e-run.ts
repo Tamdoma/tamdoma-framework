@@ -5,7 +5,7 @@
  * real upstream producers, runs the real U1 planner twice (all-affected, then
  * nine-affected with the peer's recorded static+sheet plan reserving seats),
  * renders through the real frozen CURRENT_RENDERER bundle, captures through the real U4
- * capture on headless Chromium (browser-core), drives Playwright Chromium for
+ * capture on headless Chromium (blepsis), drives Playwright Chromium for
  * the interaction asserts (headless, trace on, video off), then runs the real
  * U5 rendered-review gate. Both named negatives close the run. Writes
  * result.json next to the run root.
@@ -549,7 +549,7 @@ check("stale.clean", stale.length === 0, JSON.stringify(stale));
 
 const pageMeasure = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "page-measure.mjs"));
 const capture = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-site-capture.ts"));
-// One isolated browser per site, all captures in parallel: each browser-core
+// One isolated browser per site, all captures in parallel: each blepsis
 // op is a spawned subprocess, so sequential capture of ten sites would run
 // an order of magnitude past the harness timeout. Sites share nothing here.
 const manifestPaths: Record<string, string> = {};

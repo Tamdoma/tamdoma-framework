@@ -35,9 +35,12 @@ const ALLOWLIST_PATHS = [
   '.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts',
   '.claude/skills/dev-build-astro/libraries/testing-setup.md',
   '.claude/hooks/infrastructure/pack-registry.ts',
+  // Sanctioned Playwright entrypoints: the package.json test:e2e:satellite-*
+  // allowance covers these specs at runtime.
+  '.claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs',
+  '.claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs',
 ];
 const ALLOWLIST_PREFIXES = [
-  '.claude/browser-core/',
   '.claude/hooks/tests/fixtures/',
 ];
 const WORKFLOW_TEXT_EXTENSIONS = new Set([

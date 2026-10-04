@@ -15,7 +15,7 @@ import {
   sha256,
   extractSection,
   normalizeClaimText,
-  sendPromptToBrowserCore,
+  sendPromptToBlepsis,
 } from './draft-script-shared.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -28,9 +28,9 @@ function usage() {
   return `journalist-pitch-draft.mjs
 
 Usage:
-  journalist-pitch-draft.mjs --runtime-root <path> --draft-markdown <path> [--browser-core .claude/browser-core/scripts/browser-core.mjs] [--chatgpt-target <target-prefix>] [--prompt-output <path>]
+  journalist-pitch-draft.mjs --runtime-root <path> --draft-markdown <path> [--chatgpt-target <target-prefix>] [--prompt-output <path>]
 
-When --chatgpt-target is supplied, the script sends the drafting prompt through browser-core's live Chrome control path.
+When --chatgpt-target is supplied, the script sends the drafting prompt through blepsis's live Chrome control path.
 The operator then saves ChatGPT's single raw markdown output block to --draft-markdown before rerunning the script without --chatgpt-target.
 `;
 }
@@ -379,7 +379,6 @@ function main() {
 
   const runtimeRoot = resolve(requireStringFlag(flags, 'runtime-root'));
   const draftMarkdown = resolve(requireStringFlag(flags, 'draft-markdown'));
-  const browserCore = resolve(optionalStringFlag(flags, 'browser-core', '.claude/browser-core/scripts/browser-core.mjs'));
   const promptOutput = optionalStringFlag(flags, 'prompt-output', '');
   const chatgptTarget = optionalStringFlag(flags, 'chatgpt-target', '');
 
@@ -406,11 +405,11 @@ function main() {
   const prompt = buildDraftPrompt({ businessContext, selectedAngle, researchBundle, researchQa, pressRelease, researchArticle });
   if (promptOutput) writeText(resolve(promptOutput), prompt);
   if (chatgptTarget) {
-    sendPromptToBrowserCore({ browserCore, target: chatgptTarget, prompt });
+    sendPromptToBlepsis({ target: chatgptTarget, prompt });
     process.stdout.write(JSON.stringify({
       status: 'prompt_sent',
       connector: 'connectors/browser-automation',
-      browser_core_operation: 'type',
+      blepsis_operation: 'type',
       target: chatgptTarget,
       next: `Save ChatGPT's raw markdown block to ${draftMarkdown} and rerun without --chatgpt-target.`,
     }) + '\n');
@@ -460,7 +459,7 @@ function main() {
         relative(process.cwd(), pressReleasePath).replace(/\\/g, '/'),
         relative(process.cwd(), researchArticlePath).replace(/\\/g, '/'),
       ],
-      handoff_notes: `Drafted through connectors/browser-automation to browser-core; selected_angle_sha256=${sha256(selectedAngle.body)}; research_qa_sha256=${sha256(researchQa.body)}.`,
+      handoff_notes: `Drafted through connectors/browser-automation to blepsis; selected_angle_sha256=${sha256(selectedAngle.body)}; research_qa_sha256=${sha256(researchQa.body)}.`,
       client_slug: clientSlug,
       run_id: runId,
       produced_by_phase: 'pr-journalist-pitch',

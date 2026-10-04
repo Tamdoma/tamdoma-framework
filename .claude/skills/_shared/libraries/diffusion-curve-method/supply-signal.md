@@ -17,7 +17,7 @@ Count distinct domains ranking across the market's commercial query set, from th
 
 ## Advertiser density (ads-libraries-first)
 
-Advertiser counts per commercial query cluster are sourced ads-libraries-FIRST via browser-core:
+Advertiser counts per commercial query cluster are sourced ads-libraries-FIRST via blepsis:
 
 - **v1 provider: Google Ads Transparency Center** — the single ads-library provider in v1. Meta Ad Library attaches later without contract change (the signal shape — advertiser count per query cluster per market — is provider-agnostic).
 - SERP ad-slot observation is the fallback only where the library cannot answer per-query, at a low-rate posture (respect rate limits; sample, don't sweep).

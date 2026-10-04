@@ -18,25 +18,25 @@ Use one handoff JSON path as `$ARGUMENTS`. The handoff supplies `sitemap_path`, 
 
 Production Mode without `planned_network_client_link_total` halts with `MISSING_REQUIRED_INPUT`. Partial orchestrator state halts with `INVALID_MODE_INVOCATION`.
 
-## Browser-Core Preflight
+## Blepsis Preflight
 
 Run before WebSearch:
 
 ```bash
-node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" --self-check
+blepsis --self-check
 ```
 
 Candidate verification uses:
 
 ```bash
-node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" navigate <target> <url>
-node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" eval <target> 'document.title'
-node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" network <target>
+blepsis navigate <target> <url>
+blepsis eval <target> 'document.title'
+blepsis network <target>
 ```
 
 ## Runtime Discovery
 
-Authority URLs are not bundled into the framework. Blueprint execution sources candidates from `dilutor-queries.json`, applies the niche filter, and verifies every emitted URL through browser-core during the current invocation. If runtime discovery cannot satisfy the configured demand, the skill halts with `INSUFFICIENT_AUTHORITIES`.
+Authority URLs are not bundled into the framework. Blueprint execution sources candidates from `dilutor-queries.json`, applies the niche filter, and verifies every emitted URL through blepsis during the current invocation. If runtime discovery cannot satisfy the configured demand, the skill halts with `INSUFFICIENT_AUTHORITIES`.
 
 ## Protocol
 

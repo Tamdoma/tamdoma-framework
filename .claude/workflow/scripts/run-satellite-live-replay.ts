@@ -52,6 +52,7 @@ import {
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 
 // ---------------------------------------------------------------------------
 // Binding shapes (brief-2 section 4; checker and spec consume them verbatim)
@@ -931,7 +932,7 @@ function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: stri
 // (real scores are calibration territory, excluded from this leaf by
 // design); exiftool evidence asserts no EXIF (generated images carry none);
 // CONTRAST is measured live: the driver serves each dist over loopback and
-// runs browser-core extract_text_style_evidence per sampled page x scheme
+// runs blepsis extract_text_style_evidence per sampled page x scheme
 // (the same call the audit would make), because canned records cannot
 // resolve against live render output. Versions are pinned via env
 // (fixture-precedent values) since the binaries are absent here.
@@ -940,7 +941,7 @@ const AUDIT_EXIFTOOL_VERSION = '13.10';
 
 interface ContrastPageEvidence { path: string; scheme: string; records: unknown[] }
 
-async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
+export async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
   const server = await serveStatic(dist, null);
   try {
     const pages: ContrastPageEvidence[] = [];
@@ -948,14 +949,9 @@ async function measureContrastPages(consumerRoot: string, dist: string, sampled:
       const route = distRoute(dist, file);
       const pagePath = slugForDistFile(dist, file);
       for (const scheme of schemes) {
-        const proc = Bun.spawn(['node', path.join(consumerRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
+        const { stdout, stderr, exitCode: code } = await commandResultAsync(['blepsis',
           'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
-          { stdout: 'pipe', stderr: 'pipe' });
-        const [stdout, stderr, code] = await Promise.all([
-          new Response(proc.stdout).text(),
-          new Response(proc.stderr).text(),
-          proc.exited,
-        ]);
+          'CONTRAST_BACKGROUND_UNRESOLVED');
         if (code !== 0) {
           throw new Error('contrast measurement failed for ' + route + ' [' + scheme + '] (exit ' + code + '): ' + stderr.slice(-800));
         }

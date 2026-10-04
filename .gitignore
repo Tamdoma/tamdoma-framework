@@ -36,11 +36,6 @@ Thumbs.db
 !.claude/skills/_template/subroutines/_example-batch.md
 !.claude/skills/_template/subroutines/_example-targeted-apply-change.md
 
-# Browser core dev-home local artifacts (shipped form lives in ~/.claude/skills/ + ~/.codex/skills/)
-.claude/browser-core/node_modules/
-.claude/browser-core/test-results/
-.claude/browser-core/playwright-report/
-
 # Worktrees (ephemeral, not committed)
 issues/worktrees/
 

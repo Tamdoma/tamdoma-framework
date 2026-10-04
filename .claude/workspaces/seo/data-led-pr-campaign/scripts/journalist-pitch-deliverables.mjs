@@ -262,7 +262,7 @@ function main() {
     },
     handoff: {
       id: 'PCC-DLPR-008',
-      consumer: 'pr-browser-core-recording',
+      consumer: 'pr-blepsis-recording',
     },
     final_review_barrier: {
       id: 'PCC-DLPR-012',

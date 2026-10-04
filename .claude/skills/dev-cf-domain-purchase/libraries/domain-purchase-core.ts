@@ -143,14 +143,14 @@ export interface SmokeTestGate {
 }
 
 export interface BrowserCoreAutomationInput {
-  browser_core_available: boolean;
+  blepsis_available: boolean;
   operator_browser_session_available: boolean;
   dashboard_actions: ManualConfirmationKey[];
 }
 
 export interface BrowserCoreAutomationPlan {
   _schema_version: '1.0.0';
-  status: 'needs_browser_core_install' | 'needs_operator_browser_session' | 'ready_for_guided_dashboard_automation';
+  status: 'needs_blepsis_install' | 'needs_operator_browser_session' | 'ready_for_guided_dashboard_automation';
   framework_entrypoint: 'connectors/browser-automation';
   proving_path: 'dry_run_then_project_recipe_then_candidate_pack';
   dry_run_home: string;
@@ -359,8 +359,8 @@ export function buildSmokeTestGate(input: SmokeTestGateInput): SmokeTestGate {
 }
 
 export function buildBrowserCoreAutomationPlan(input: BrowserCoreAutomationInput): BrowserCoreAutomationPlan {
-  const status = !input.browser_core_available
-    ? 'needs_browser_core_install'
+  const status = !input.blepsis_available
+    ? 'needs_blepsis_install'
     : input.operator_browser_session_available
       ? 'ready_for_guided_dashboard_automation'
       : 'needs_operator_browser_session';

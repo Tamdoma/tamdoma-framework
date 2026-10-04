@@ -7,7 +7,7 @@ description: |
   .claude/browser-packs/, validates caller inputs against the pack's declared
   inputs schema, expands the flat ops list into sequential
   connectors/browser-automation invocations, and surfaces typed errors with
-  pack_id context. Zero-runtime contract layer above the shared browser engine.
+  pack_id context. Zero-runtime contract layer above the shared blepsis CLI.
 ---
 
 # Browser Pack Invocation
@@ -16,7 +16,7 @@ description: |
 
 Let skills and orchestrator phases invoke a reusable browser workflow by
 id instead of re-authoring operation scripts. Packs are flat ordered
-lists of `browser-core` operations — a deliberately non-Turing-complete
+lists of `blepsis` operations — a deliberately non-Turing-complete
 recipe format. This subroutine is the single contract used by every
 caller of a pack.
 
@@ -91,14 +91,14 @@ time without changing this subroutine's current non-resolving behavior.
 ## Logging
 
 Emit NDJSON lines on the skill's stderr pipe to match the logging
-style `browser-core` already uses for `cdp.attach` / `render.ok`:
+style `blepsis` already uses for `cdp.attach` / `render.ok`:
 
 - `{"event":"pack.start","pack_id":"<id>","pack_version":"<version>"}`
 - `{"event":"pack.candidate","pack_id":"<id>","pack_version":"<version>"}` when the resolved manifest has `status: candidate`
 - `{"event":"pack.deprecated","pack_id":"<id>","pack_version":"<version>"}` when the resolved manifest has `status: deprecated`
 - `{"event":"pack.end","pack_id":"<id>","outputs":{...},"duration_ms":<n>}`
 
-Honor `BROWSER_CORE_QUIET=1` parity with the existing `browser-core`
+Honor `BLEPSIS_QUIET=1` parity with the existing `blepsis`
 observable stderr stream.
 
 ## Outputs
@@ -115,7 +115,7 @@ context field added:
 
 - Unknown pack id → `unknown_pack`
 - Caller-input validation failure → `invalid_pack_inputs`
-- Underlying `browser-core` op failure → bubble the original
+- Underlying `blepsis` op failure → bubble the original
   `BrowserCoreError.code` with `pack_id` and `op_index` attached;
   do not reclassify.
 

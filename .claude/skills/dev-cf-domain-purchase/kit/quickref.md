@@ -34,7 +34,7 @@ Use the framework browser path:
 3. Workspace project recipes under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/` after a dashboard flow repeats cleanly.
 4. Global browser packs only after the framework promotion bar is met.
 
-Do not use raw `browser-core` script calls as the normal skill path. Browser Core is the engine; the connector and recipe layer are the framework contract.
+Do not use raw `blepsis` commands as the normal skill path. blepsis is the engine; the connector and recipe layer are the framework contract.
 
 ## Account Model
 

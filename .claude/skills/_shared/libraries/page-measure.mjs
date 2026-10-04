@@ -3,17 +3,17 @@
 // measurePage() per served URL per width, then closeBrowser(). The probe
 // contract: callers serving HTML must pass probeTransform to serveStatic;
 // callers serving final bytes pass null and probe fields come back empty.
-// Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then PATH probe.
+// Page ops spawn `blepsis` from PATH (BLEPSIS_RUNTIME_DIR pins the daemon's
+// runtime dir). Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then
+// PATH probe.
 // No usable browser -> "BROWSER_UNAVAILABLE" on stderr, exit code 3.
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..');
-const BROWSER_CORE = join(REPO_ROOT, '.claude', 'browser-core', 'scripts', 'browser-core.mjs');
+const BLEPSIS_INSTALL = 'Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
 const OP_TIMEOUT_MS = 30000;
 const LAUNCH_TIMEOUT_MS = 15000;
 
@@ -249,18 +249,21 @@ function resolveBrowserBinary(env) {
 }
 
 // Async spawn: the in-process HTTP server must stay responsive while
-// browser-core ops (navigate waits for load) run as subprocesses.
+// blepsis ops (navigate waits for load) run as subprocesses.
 function bc(runtimeDir, args) {
   return new Promise((resolvePromise) => {
-    const child = spawn(process.execPath, [BROWSER_CORE, ...args], {
-      env: { ...process.env, BROWSER_CORE_RUNTIME_DIR: runtimeDir, BROWSER_CORE_QUIET: '1' },
+    const child = spawn('blepsis', args, {
+      env: { ...process.env, BLEPSIS_RUNTIME_DIR: runtimeDir, BLEPSIS_QUIET: '1' },
     });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });
     const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, OP_TIMEOUT_MS);
-    child.on('error', (e) => { clearTimeout(timer); resolvePromise({ status: 1, stdout, stderr: stderr + String(e) }); });
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      resolvePromise({ status: 1, stdout, stderr: stderr + String(e) + '\n' + BLEPSIS_INSTALL, spawnError: true });
+    });
     child.on('close', (code) => { clearTimeout(timer); resolvePromise({ status: code ?? 1, stdout, stderr }); });
   });
 }
@@ -268,9 +271,17 @@ function bc(runtimeDir, args) {
 async function bcOk(runtimeDir, args) {
   const r = await bc(runtimeDir, args);
   if (r.status !== 0) {
-    throw new Error('browser-core ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
+    throw new Error('blepsis ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
   }
   return r.stdout.trim();
+}
+
+async function stopBrowser(child) {
+  if (child.exitCode === null && child.signalCode === null) {
+    const closed = once(child, 'close');
+    child.kill('SIGTERM');
+    await closed;
+  }
 }
 
 /** Spawn headless Chromium, wait for its DevToolsActivePort, pin via --port. */
@@ -293,23 +304,41 @@ async function launchBrowser(binary, runtimeDir) {
       if (lines[0] && lines[1]) {
         const port = Number(lines[0]);
         const pin = await bc(runtimeDir, ['--port', String(port), 'list_tabs']);
-        if (pin.status === 0) return { child, port };
+        if (pin.status === 0) return { child, port, blepsisMissing: false };
+        if (pin.spawnError === true) {
+          await stopBrowser(child);
+          return { child, port, blepsisMissing: true };
+        }
         break;
       }
     }
     await new Promise((r) => setTimeout(r, 100));
   }
-  try { child.kill('SIGKILL'); } catch {}
+  await stopBrowser(child);
   return null;
 }
 
 /**
- * One headless Chrome launch per run with an isolated BROWSER_CORE_RUNTIME_DIR.
+ * One headless Chrome launch per run with an isolated BLEPSIS_RUNTIME_DIR.
  * On no usable browser this writes "BROWSER_UNAVAILABLE" to stderr and exits
- * with code 3, never returning; callers write nothing before this call.
+ * with code 3, never returning; when blepsis itself cannot be spawned the
+ * install message is written too (same exit 3). Callers write nothing before
+ * this call.
  */
+// The blepsis daemon binds a unix socket at <runtimeDir>/browser-core-<id>.sock;
+// the kernel limit is ~107 bytes, so a long TMPDIR (macOS /var/folders, deep
+// CI temp roots) makes every op fail with daemon_start_failed. Fall back to
+// /tmp when the default base would overflow.
+function makeRuntimeDir() {
+  const base = tmpdir();
+  if (Buffer.byteLength(join(base, 'page-measure-')) + 6 + 51 <= 107) {
+    return mkdtempSync(join(base, 'page-measure-'));
+  }
+  return mkdtempSync(join('/tmp', 'page-measure-'));
+}
+
 export async function launchIsolatedBrowser() {
-  const runtimeDir = mkdtempSync(join(tmpdir(), 'page-measure-'));
+  const runtimeDir = makeRuntimeDir();
   const binary = resolveBrowserBinary(process.env);
   const launched = binary ? await launchBrowser(binary, runtimeDir) : null;
   if (!launched) {
@@ -317,12 +346,17 @@ export async function launchIsolatedBrowser() {
     process.stderr.write('BROWSER_UNAVAILABLE\n');
     process.exit(3);
   }
+  if (launched.blepsisMissing === true) {
+    rmSync(runtimeDir, { recursive: true, force: true });
+    process.stderr.write('BROWSER_UNAVAILABLE\n' + BLEPSIS_INSTALL + '\n');
+    process.exit(3);
+  }
   return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
 }
 
 export async function closeBrowser(browser) {
   await bc(browser.runtimeDir, ['stop']);
-  try { browser.child.kill('SIGKILL'); } catch {}
+  await stopBrowser(browser.child);
   rmSync(browser.runtimeDir, { recursive: true, force: true });
 }
 

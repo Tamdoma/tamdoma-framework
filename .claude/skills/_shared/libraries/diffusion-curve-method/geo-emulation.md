@@ -15,9 +15,9 @@ Every browser observation the supply signal makes (ads libraries, SERP fallback)
 
 `gl` (country), `hl` (interface language), and `uule` (encoded canonical location) on Google surfaces select the market's result context. These parameters carry most of the geo effect and cost nothing.
 
-## CDP locale dressing (browser-core operations)
+## CDP locale dressing (blepsis operations)
 
-So the browser itself presents locally, apply the browser-core overrides before observing:
+So the browser itself presents locally, apply the blepsis overrides before observing:
 
 | operation | what it sets |
 |---|---|
@@ -25,7 +25,7 @@ So the browser itself presents locally, apply the browser-core overrides before 
 | `set_timezone <target> <timezone-id>` | IANA timezone (`Emulation.setTimezoneOverride`: `Date`, `Intl` timezone) |
 | `set_geolocation <target> <lat> <lon> [accuracy]` | Geolocation API coordinates |
 
-All three clear on `stop` and daemon teardown — no override leaks into a later session. See `.claude/browser-core/SKILL.md` for the canonical operation table.
+All three clear on `stop` and daemon teardown — no override leaks into a later session. See `.claude/skills/_shared/subroutines/connectors/browser-automation.md` for the canonical operation table.
 
 ## Stated bias — real IP
 

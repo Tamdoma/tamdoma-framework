@@ -1,7 +1,7 @@
 # Browser Packs
 
 Browser packs are named, reusable browser workflows that blueprints
-reference by id. Each pack is a flat ordered list of `browser-core`
+reference by id. Each pack is a flat ordered list of `blepsis`
 operations wrapped behind a stable input/output contract. Packs are
 leaf-level recipes — not first-class framework entities like skills or
 blueprints.
@@ -15,7 +15,7 @@ one home and one contract:
 
 - **One id per recipe.** Blueprints name the recipe, not the script.
 - **No second orchestrator.** A pack is a flat list of existing
-  `browser-core` operations; there is no new runtime, no DSL, no
+  `blepsis` operations; there is no new runtime, no DSL, no
   conditional/loop/retry layer.
 - **No content in the blueprint.** Blueprints keep their frontmatter
   compact by referencing pack ids instead of inlining scripts.
@@ -72,11 +72,11 @@ which:
   (`file | string | json`); caller inputs substitute into `with:`
   args as values, not templates.
 - **Not a replacement for `connectors/browser-automation`.** The
-  connector is still the primitive that talks to `browser-core`.
+  connector is still the primitive that talks to `blepsis`.
   Packs sit above it; skills that do not need pack semantics keep
   calling the connector directly.
 - **Not a service.** No daemon, no runtime process, no state beyond
-  what `browser-core` already owns.
+  what `blepsis` already owns.
 
 ## Verification
 

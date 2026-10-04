@@ -196,13 +196,13 @@ async function main() {
     ['schema-conformance', 'node', [path.join(scriptsDir, 'verify-schema-conformance.js'), here]],
     ['mockup-prefix', 'node', [path.join(scriptsDir, 'verify-mockup-prefix.js'), '--self-test']],
   ];
-  // Isolated browser-core runtime: the shared profile can be pinned to a
+  // Isolated blepsis runtime: the shared profile can be pinned to a
   // foreign adapter path or locked by a live browser, so script-execution
   // gets a per-run profile and the browser it spawns is killed after gates.
   // /tmp not os.tmpdir(): the daemon's unix socket adds ~50 chars and the
   // kernel sun_path limit is 107; the env tmpdir here alone is ~50 already.
   const browserRuntimeDir = fs.mkdtempSync(path.join('/tmp', 'mpa-br-'));
-  const gateEnv = { ...process.env, BROWSER_CORE_RUNTIME_DIR: browserRuntimeDir };
+  const gateEnv = { ...process.env, BLEPSIS_RUNTIME_DIR: browserRuntimeDir };
   const killRunBrowser = () =>
     run('pkill', ['-f', 'user-data-dir=' + path.join(browserRuntimeDir, 'browser-profile')]);
   try {

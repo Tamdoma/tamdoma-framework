@@ -157,8 +157,8 @@ const run = async (): Promise<readonly CaseResult[]> => {
   process.env.TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT = path.join(peerMockRoot, "domain-purchaser-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT = path.join(peerMockRoot, "cf-pages-archive-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT = path.join(peerMockRoot, "cf-workers-delete-mock.ts");
-  process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT = path.join(peerMockRoot, "browser-core-mock.ts");
-  process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(tempRoot, "browser-core.jsonl");
+  process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE = path.join(peerMockRoot, "page-measure-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_LOG = path.join(tempRoot, "page-measure.jsonl");
   const results: CaseResult[] = [];
 
   results.push(await pass("Pages tear-down report schema remains valid", "tier1", async () => {
@@ -340,12 +340,12 @@ const run = async (): Promise<readonly CaseResult[]> => {
     assert(handoff.inputs.cf_account_id_env === "CF_TEST_ACCOUNT_ID" && handoff.inputs.cf_api_token_env === "CF_TEST_API_TOKEN", "Worker delete handoff should carry deploy credential env names");
   }));
 
-  results.push(await pass("browser-core invocation-shape lane", "tier2", async () => {
-    await rm(process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG ?? "", { force: true });
-    await stage1("browser-core-shape");
-    const log = await readFile(process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG ?? "", "utf8");
-    assert(log.includes('"command":"navigate"'), "browser-core mock should record navigate");
-    assert(log.includes('"command":"eval"'), "browser-core mock should record eval");
+  results.push(await pass("page-measure invocation-shape lane", "tier2", async () => {
+    await rm(process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_LOG ?? "", { force: true });
+    await stage1("page-measure-shape");
+    const log = await readFile(process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_LOG ?? "", "utf8");
+    assert(log.includes('"call":"openPage"'), "page-measure mock should record openPage");
+    assert(log.includes('"call":"evalOnPage"'), "page-measure mock should record evalOnPage");
   }));
 
   results.push(await expectHalt("cooldown refusal", "COOLDOWN_NOT_ELAPSED", async () => {

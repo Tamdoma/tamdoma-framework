@@ -253,7 +253,7 @@ const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const repoRoot = path.resolve(skillRoot, "..", "..", "..");
 const defaultsPath = path.join(skillRoot, "data", "teardown-defaults.json");
 const readmeTemplatePath = path.join(skillRoot, "kit", "archive-readme.template.md");
-const defaultBrowserCoreEntryPoint = path.join(repoRoot, ".claude", "browser-core", "scripts", "browser-core.mjs");
+const defaultPageMeasureModule = path.join(repoRoot, ".claude", "skills", "_shared", "libraries", "page-measure.mjs");
 const defaultDeployerEntryPoint = path.join(repoRoot, ".claude", "skills", "dev-cf-pages-deploy", "scripts", "run-per-site.ts");
 
 const isRecord = (value: JsonValue): value is JsonObject =>
@@ -701,27 +701,46 @@ const restoreClientPayload = async (context: RuntimeContext, snapshot: SnapshotR
   return readJson<SiteReport>(paths.logPath);
 };
 
-const liveVerify = async (context: RuntimeContext, sites: readonly SiteConfig[]): Promise<void> => {
-  const entryPoint = path.resolve(process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT ?? defaultBrowserCoreEntryPoint);
-  for (const site of sites) {
-    const resolved = await resolveShutdownRoutes(siteRoot(context, site), path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
-    if (!resolved.ok) throw new TeardownHalt(resolved.code, resolved.detail, resolved.context);
-    if (resolved.routes.length === 0) {
-      halt("LIVE_VERIFY_FAILED", "no routes resolved for live verify", { site_id: site.site_id });
-    }
-    for (const route of resolved.routes) {
-      await runEntryPoint(entryPoint, ["navigate", "teardown-live-verify", route.live_url]);
-      for (const link of route.client_links) {
-        const expression = `document.querySelector(\`a[href=${JSON.stringify(link.url)}]\`) !== null`;
-        const result = await runEntryPoint(entryPoint, ["eval", "teardown-live-verify", expression], {
-          ...process.env,
-          TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT: context.handoff.inputs.simulate_live_verify_failure === true ? "1" : "0",
-        });
-        if (result.stdout.trim() === "true") {
-          halt("LIVE_VERIFY_FAILED", "client link anchor still appears after deploy", { site_id: site.site_id, url: route.live_url, href: link.url });
+interface PageMeasureModule {
+  readonly launchIsolatedBrowser: () => Promise<unknown>;
+  readonly openPage: (browser: unknown, url: string) => Promise<string>;
+  readonly evalOnPage: (browser: unknown, target: string, expression: string) => Promise<unknown>;
+  readonly closePage: (browser: unknown, target: string) => Promise<void>;
+  readonly closeBrowser: (browser: unknown) => Promise<void>;
+}
+
+// liveVerify drives browser checks through page-measure helpers, which spawn
+// bare `blepsis` ops internally. Tests point TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE
+// at a stub module recording calls to TAMDOMA_TEARDOWN_PAGE_MEASURE_LOG and
+// answering evalOnPage from TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT.
+export const liveVerify = async (context: RuntimeContext, sites: readonly SiteConfig[]): Promise<void> => {
+  const pageMeasure = await import(process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE ?? defaultPageMeasureModule) as PageMeasureModule;
+  process.env.TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT = context.handoff.inputs.simulate_live_verify_failure === true ? "1" : "0";
+  const browser = await pageMeasure.launchIsolatedBrowser();
+  try {
+    for (const site of sites) {
+      const resolved = await resolveShutdownRoutes(siteRoot(context, site), path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
+      if (!resolved.ok) throw new TeardownHalt(resolved.code, resolved.detail, resolved.context);
+      if (resolved.routes.length === 0) {
+        halt("LIVE_VERIFY_FAILED", "no routes resolved for live verify", { site_id: site.site_id });
+      }
+      for (const route of resolved.routes) {
+        const target = await pageMeasure.openPage(browser, route.live_url);
+        try {
+          for (const link of route.client_links) {
+            const expression = `document.querySelector(\`a[href=${JSON.stringify(link.url)}]\`) !== null`;
+            const present = await pageMeasure.evalOnPage(browser, target, expression);
+            if (present === true) {
+              halt("LIVE_VERIFY_FAILED", "client link anchor still appears after deploy", { site_id: site.site_id, url: route.live_url, href: link.url });
+            }
+          }
+        } finally {
+          await pageMeasure.closePage(browser, target);
         }
       }
     }
+  } finally {
+    await pageMeasure.closeBrowser(browser);
   }
 };
 

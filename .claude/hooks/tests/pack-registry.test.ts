@@ -540,19 +540,6 @@ test('future non-canonical ops still fail', () => {
   expect(result.errors.some(e => e.field.includes('ops[0].op')), 'expected unknown-op error').toBe(true);
 });
 
-test('observe-only network implementation still reads performance resource entries', () => {
-  const cdpCorePath = path.join(process.cwd(), '.claude', 'browser-core', 'scripts', 'cdp-core.mjs');
-  const content = fs.readFileSync(cdpCorePath, 'utf8');
-  expect(content.includes("performance.getEntriesByType('resource')"), 'expected network op to keep using performance resource entries').toBe(true);
-});
-
-test('request interception runtime is still absent from cdp-core', () => {
-  const cdpCorePath = path.join(process.cwd(), '.claude', 'browser-core', 'scripts', 'cdp-core.mjs');
-  const content = fs.readFileSync(cdpCorePath, 'utf8');
-  expect(!content.includes('Fetch.enable'), 'did not expect Fetch.enable in contract-only issue').toBe(true);
-  expect(!content.includes('Fetch.requestPaused'), 'did not expect Fetch.requestPaused in contract-only issue').toBe(true);
-});
-
 test('connector doc canonical operations match CANONICAL_BROWSER_OPS', () => {
   const errors = checkConnectorDocMatchesAdapter(process.cwd());
   expect(errors.length === 0, `expected connector doc parity; got ${JSON.stringify(errors)}`).toBe(true);

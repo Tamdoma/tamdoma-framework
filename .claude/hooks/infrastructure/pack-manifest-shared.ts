@@ -37,6 +37,7 @@ export const CANONICAL_BROWSER_OPS = [
   'back',
   'reload',
   'render_html',
+  'extract_text_style_evidence',
   'capture_creative',
   'render_pdf',
 ] as const;

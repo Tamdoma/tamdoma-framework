@@ -8,10 +8,11 @@ const GATE = new URL(
   "../../../dev-build-astro/scripts/verify-script-execution.js",
   import.meta.url,
 ).pathname;
-const STUB_ADAPTER = new URL(
-  "../../../dev-build-astro/scripts/fixtures/script-execution-gate/browser-core/scripts/browser-core.mjs",
+const STUB_BIN_DIR = new URL(
+  "../../../dev-build-astro/scripts/fixtures/script-execution-gate/bin",
   import.meta.url,
 ).pathname;
+const stubEnv = { ...process.env, PATH: STUB_BIN_DIR + ":" + process.env.PATH };
 
 const CONTAINER_ID = "GTM-STUB123";
 
@@ -57,12 +58,10 @@ test(
         project,
         "--analytics-config-path",
         join(project, "analytics-config.yaml"),
-        "--browser-core-path",
-        STUB_ADAPTER,
         "--base-url",
         origin,
       ],
-      { env: { ...process.env, SCRIPT_EXECUTION_STUB_STATE: statePath } },
+      { env: { ...stubEnv, SCRIPT_EXECUTION_STUB_STATE: statePath } },
     );
     const exitCode = await proc.exited;
     expect(exitCode).toBe(0);
@@ -89,12 +88,10 @@ test("--base-url rejects a non-absolute URL", () => {
         project,
         "--analytics-config-path",
         join(project, "analytics-config.yaml"),
-        "--browser-core-path",
-        STUB_ADAPTER,
         "--base-url",
         "not-a-url",
       ],
-      { encoding: "utf8" },
+      { encoding: "utf8", env: stubEnv },
     );
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("SCRIPT_EXECUTION_BASE_URL_INVALID");

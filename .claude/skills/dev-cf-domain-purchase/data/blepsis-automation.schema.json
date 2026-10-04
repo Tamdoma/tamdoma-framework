@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://tamdoma.local/schemas/dev-cf-domain-purchase/browser-core-automation.schema.json",
+  "$id": "https://tamdoma.local/schemas/dev-cf-domain-purchase/blepsis-automation.schema.json",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
     "_schema_version": { "const": "1.0.0" },
     "status": {
       "enum": [
-        "needs_browser_core_install",
+        "needs_blepsis_install",
         "needs_operator_browser_session",
         "ready_for_guided_dashboard_automation"
       ]

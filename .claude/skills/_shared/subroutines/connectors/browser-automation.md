@@ -1,36 +1,36 @@
 ---
 name: connectors/browser-automation
 type: shared
-version: "3.1.0"
+version: "4.0.0"
 description: |
-  Browser automation via the `browser-core` checkout adapter. Attach-first CDP
+  Browser automation via the installed `blepsis` CLI. Attach-first CDP
   control to the operator's real Chrome, plus an internal managed-CDP render
-  path for exact-size synthetic screenshots. One unified adapter CLI,
-  canonical operation names, and typed errors.
+  path for exact-size synthetic screenshots. One unified CLI, canonical
+  operation names, and typed errors.
 ---
 
 # Browser Automation Connector
 
 ## Purpose
 
-Give any skill browser automation through one shared capability: `browser-core`. The framework sees one set of canonical operations. Engine routing (raw CDP for live-browser control, managed CDP for synthetic rendering) stays inside the core. Skills do not pick an engine and do not talk to a relay server.
+Give any skill browser automation through one shared capability: `blepsis`. The framework sees one set of canonical operations. Engine routing (raw CDP for live-browser control, managed CDP for synthetic rendering) stays inside blepsis. Skills do not pick an engine and do not talk to a relay server.
 
 ## Runtime shape
 
-- **Entrypoint (both runtimes):** `$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs`
-- **Transport:** node subprocess. Each operation is `node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" <op> <args...>`.
-- **Discovery:** the adapter runs from the repo checkout; a checkout is required at runtime.
-- **State:** shared runtime state is at `~/.tamdoma/browser-core/runtime/` (per-tab daemon sockets, `pages.json` cache).
+- **Entrypoint (both runtimes):** `blepsis`
+- **Transport:** spawned command. Each operation is `blepsis <op> <args...>`; CDP control ops accept a leading `blepsis --port <N> <op>` to pin discovery to CDP port N.
+- **Discovery:** `blepsis install` links the command on PATH and the agent skills to the blepsis checkout. Keep that checkout at its installed path.
+- **State:** shared runtime state is at `~/.blepsis/runtime/` (per-tab daemon sockets, `pages.json` cache).
 
 ## Prerequisites
 
-- A Chrome-family browser running with remote debugging enabled. Easiest posture: run `browser-core.mjs launch` once. It spawns a Chrome-family browser with `--remote-debugging-port=0` bound to `127.0.0.1` and a dedicated profile, then pins the runtime port file. Binary resolution: `CDP_BROWSER_BINARY` wins, otherwise PATH is searched for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order. There is no approval dialog on `--remote-debugging-port` and no automation infobar without `--enable-automation`; an enterprise policy disabling remote debugging surfaces as an error.
-- Node.js 22+ available on PATH.
+- Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).
+- A Chrome-family browser running with remote debugging enabled. Easiest posture: run `blepsis launch` once. It spawns a Chrome-family browser with `--remote-debugging-port=0` bound to `127.0.0.1` and a dedicated profile, then pins the runtime port file. Binary resolution: `CDP_BROWSER_BINARY` wins, otherwise PATH is searched for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order. There is no approval dialog on `--remote-debugging-port` and no automation infobar without `--enable-automation`; an enterprise policy disabling remote debugging surfaces as an error.
 - A local Chrome-family browser available for the render path. Set `CHROME_PATH` if the binary is not discoverable through the default platform lookup.
 
 ## Canonical Operations
 
-One contract, two engines, routed internally. Every operation is invoked through the unified adapter: `browser-core.mjs <op> <args...>`.
+One contract, two engines, routed internally. Every operation is invoked through the unified CLI: `blepsis <op> <args...>`.
 
 ### Control (live Chrome, CDP)
 
@@ -73,6 +73,7 @@ One contract, two engines, routed internally. Every operation is invoked through
 | Operation          | Required                            | Flags |
 |--------------------|-------------------------------------|-------|
 | `render_html`      | `<html-file\|url\|->`               | `--output <path>` `--width N` `--height N` `--dpr N` `--format png\|jpeg` `--quality N` `--full-page` `--channel chrome` |
+| `extract_text_style_evidence` | `<html-file\|url\|->`     | `--output <path>` `--color-scheme light\|dark` `--width N` `--height N` `--dpr N` `--channel chrome` |
 | `capture_creative` | `<html-file\|url\|->` `--output <path>` `--width N` `--height N` | `--dpr N` `--format png\|jpeg` `--quality N` `--channel chrome` |
 | `render_pdf`       | `<html-file\|url\|->` `--output <path>` | `--paper-width N` `--paper-height N` `--margin-top N` `--margin-bottom N` `--margin-left N` `--margin-right N` `--scale N` `--prefer-css-page-size` `--no-print-background` `--channel chrome` |
 
@@ -82,57 +83,49 @@ Source forms for render ops:
 - `https://…` / `http://…` / `file://…` / `data:…` URL (navigated by the isolated render browser).
 - `-` reads raw HTML from stdin.
 
-`capture_creative` and `render_pdf` always write to disk and return a JSON summary. `render_html` prints the summary to stdout when `--output` is given, or pipes the raw image bytes to stdout otherwise.
+`capture_creative` and `render_pdf` always write to disk and return a JSON summary. `render_html` prints the summary to stdout when `--output` is given, or pipes the raw image bytes to stdout otherwise. `extract_text_style_evidence` returns computed text styles and background-chain evidence as JSON without applying contrast policy.
 
 ## Invocation
-
-### Resolve the entrypoint
-
-Run the adapter from the repo checkout:
-
-```bash
-node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" list_tabs
-```
-
-For repeated calls, pin it once:
-
-```bash
-ENTRY="$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs"
-```
 
 ### Typical flow
 
 ```bash
 # 1. Discover tabs and pick one by its prefix.
-node "$ENTRY" list_tabs
+blepsis list_tabs
 
 # Example output:
 #   806E3381   active   Example — Docs            https://example.com/docs
 #   BE552364            New Tab                   chrome://newtab/
 
 # 2. Drive that tab.
-node "$ENTRY" navigate 806E3381 https://example.com/docs
-node "$ENTRY" snapshot 806E3381
-node "$ENTRY" click    806E3381 'button[data-test="submit"]'
-node "$ENTRY" type     806E3381 'hello world'
-node "$ENTRY" eval     806E3381 'document.title'
-node "$ENTRY" screenshot 806E3381 shot.png
-node "$ENTRY" stop     806E3381
+blepsis navigate 806E3381 https://example.com/docs
+blepsis snapshot 806E3381
+blepsis click    806E3381 'button[data-test="submit"]'
+blepsis type     806E3381 'hello world'
+blepsis eval     806E3381 'document.title'
+blepsis screenshot 806E3381 shot.png
+blepsis stop     806E3381
+```
+
+To pin control ops to a specific dedicated-profile CDP port:
+
+```bash
+blepsis --port 9333 list_tabs
 ```
 
 ### Render flow
 
 ```bash
 # Exact-size creative from a local HTML file:
-node "$ENTRY" capture_creative ./creative.html \
+blepsis capture_creative ./creative.html \
   --output out.png --width 1080 --height 1080 --format png
 
 # Raw HTML from stdin rendered at Meta feed size:
 echo '<!doctype html><body style="background:#0af">hi</body>' | \
-  node "$ENTRY" render_html - --output meta.png --width 1200 --height 628
+  blepsis render_html - --output meta.png --width 1200 --height 628
 
 # Print-first PDF from a local HTML file:
-node "$ENTRY" render_pdf ./page.html \
+blepsis render_pdf ./page.html \
   --output page.pdf --prefer-css-page-size
 ```
 
@@ -140,9 +133,9 @@ node "$ENTRY" render_pdf ./page.html \
 
 - **Success:** human-readable or JSON text on stdout. Per-tab control commands also spawn a short-lived background daemon on first use; the observable attach event is a single JSON line on stderr:
   ```json
-  {"ts":"2026-04-16T20:40:33.590Z","skill":"browser-core","event":"cdp.attach","targetId":"…","sessionId":"…","pid":45936}
+  {"ts":"2026-04-16T20:40:33.590Z","skill":"blepsis","event":"cdp.attach","targetId":"…","sessionId":"…","pid":45936}
   ```
-- **Failure:** non-zero exit code, with a JSON line on stderr matching `BrowserCoreError.toJSON()`:
+- **Failure:** non-zero exit code, with a JSON error envelope on stderr:
   ```json
   {"name":"RenderFailedError","code":"chrome_binary_not_found","retryable":false,"message":"…","context":{"hint":"set CHROME_PATH"}}
   ```
@@ -167,8 +160,8 @@ Always inspect the `code`, not the human message. Known codes:
 | `screenshot_failed`          | Screenshot capture failed after page setup.                             | false     |
 | `invalid_options`            | Render options failed validation (nonpositive viewport, missing source, …). | false     |
 | `invalid_port_file`          | `DevToolsActivePort` content was malformed. Surfaces only as a `dead_candidates` reason on `chrome_not_found`, never thrown top-level. | false     |
-| `engine_spawn_failed`        | Adapter couldn't spawn the sub-engine process.                          | false     |
-| `daemon_foreign`             | A live daemon owned by another checkout path, or a legacy unowned daemon, was refused — run `stop` from the owning checkout or let it idle out. | false     |
+| `engine_spawn_failed`        | The CLI couldn't spawn the sub-engine process.                          | false     |
+| `daemon_foreign`             | A live daemon owned by another install was refused — run `stop` from the owning install or let it idle out. | false     |
 
 ## Environment
 
@@ -176,16 +169,15 @@ Always inspect the `code`, not the human message. Known codes:
 |--------------------------|---------------|-------------|
 | `CDP_PORT_FILE`          | (auto-detect) | Override path to `DevToolsActivePort`. Use when the browser writes it outside the default locations. |
 | `CDP_HOST`               | `127.0.0.1`   | Override CDP host. |
-| `BROWSER_CORE_QUIET`     | unset         | Set to `1` to suppress observable NDJSON lines on stderr. |
+| `BLEPSIS_QUIET`          | unset         | Set to `1` to suppress observable NDJSON lines on stderr. |
+| `BLEPSIS_RUNTIME_DIR`    | `~/.blepsis/runtime/` | Override for the runtime-state directory. |
 | `CHROME_PATH`            | (auto-detect) | Override Chrome binary discovery for the render path. |
 | `CDP_BROWSER_BINARY`     | (auto-detect) | Explicit Chrome-family binary for `launch`; overrides the PATH search. |
 | `CDP_PROFILE_DIR`        | `<runtime>/browser-profile` | Profile directory used by `launch`. |
 
-Authentication in the relay era (`BROWSER_AUTOMATION_TOKEN`, `x-browser-automation-token`) is gone. The new core attaches directly to the operator's Chrome via CDP; trust is established by the browser's one-time "Allow debugging?" per-tab prompt.
-
 ## Interaction posture
 
-Default: CSS-selector-first. Unlike the old relay's snapshot-ref contract, selectors stay stable across small page updates and don't require a prior snapshot round-trip. Use `snapshot` when you need to reason about page structure as an ARIA tree. Use `eval` when you need a custom query, a bulk action, or to read structured data from the page.
+Default: CSS-selector-first. Selectors stay stable across small page updates and don't require a prior snapshot round-trip. Use `snapshot` when you need to reason about page structure as an ARIA tree. Use `eval` when you need a custom query, a bulk action, or to read structured data from the page.
 
 Render ops are internal and synthetic: they launch a fresh isolated headless Chrome via CDP, render HTML at a specified viewport, and close. They do not touch the operator's live tabs.
 
@@ -226,7 +218,7 @@ Invoke subroutine: connectors/browser-automation
 
 ## Notes
 
-- The adapter is identical across Claude Code and Codex; both run from the repo checkout.
+- The CLI is identical across Claude Code and Codex; both spawn `blepsis` from PATH.
 - Per-tab daemons auto-exit after 20 minutes of idleness or when the tab closes.
-- The core does not auto-spawn Chrome on attach, but `launch` spawns one on demand. Error codes (`chrome_not_found`, `connection_refused`) are explicit when Chrome isn't reachable.
-- Downstream issues should refer to canonical operation names in this file, not to engine specifics. Engine choice is an internal decision of `browser-core`.
+- blepsis does not auto-spawn Chrome on attach, but `launch` spawns one on demand. Error codes (`chrome_not_found`, `connection_refused`) are explicit when Chrome isn't reachable. `blepsis --self-check` probes both paths and reports readiness.
+- Downstream issues should refer to canonical operation names in this file, not to engine specifics. Engine choice is an internal decision of blepsis.

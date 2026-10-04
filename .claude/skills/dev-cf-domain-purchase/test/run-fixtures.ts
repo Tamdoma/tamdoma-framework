@@ -241,18 +241,18 @@ async function run(): Promise<CaseResult[]> {
     assert(approved.status === 'approved' && approved.safe_to_register, 'explicit approval under cap permits POST');
   }));
 
-  results.push(await pass('Browser Core automation plan keeps operator oversight boundaries explicit', () => {
+  results.push(await pass('blepsis automation plan keeps operator oversight boundaries explicit', () => {
     const missing = buildBrowserCoreAutomationPlan({
-      browser_core_available: false,
+      blepsis_available: false,
       operator_browser_session_available: false,
       dashboard_actions: ['registrar_tos_accepted', 'payment_method_attached']
     });
     const ready = buildBrowserCoreAutomationPlan({
-      browser_core_available: true,
+      blepsis_available: true,
       operator_browser_session_available: true,
       dashboard_actions: ['registrar_tos_accepted', 'payment_method_attached']
     });
-    assert(missing.status === 'needs_browser_core_install', 'missing Browser Core should be explicit');
+    assert(missing.status === 'needs_blepsis_install', 'missing blepsis should be explicit');
     assert(ready.status === 'ready_for_guided_dashboard_automation', 'available browser session should enable guided automation');
     assert(ready.framework_entrypoint === 'connectors/browser-automation', 'framework connector should be the entrypoint');
     assert(ready.proving_path === 'dry_run_then_project_recipe_then_candidate_pack', 'browser automation should follow the framework proving ladder');

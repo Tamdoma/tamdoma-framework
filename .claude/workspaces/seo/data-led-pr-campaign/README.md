@@ -19,7 +19,7 @@ The contract ships these artifacts:
 | `examples/research-qa.example.md` | Filled, placeholder-free example for the research QA verdict. |
 | `templates/print/press-release.html` | Print-first HTML shell for press release PDF rendering. |
 | `scripts/press-release-draft.mjs` | Press-release drafting gate: composes the ChatGPT prompt through `connectors/browser-automation`, imports one raw markdown block, and verifies selected-angle/evidence continuity before writing runtime `press-release.md`. |
-| `scripts/press-release-deliverables.mjs` | Press-release render gate: strips runtime frontmatter for hard markdown, resolves styling provenance, renders PDF through `browser-core render_pdf`, and records checkpoint/handoff notes. |
+| `scripts/press-release-deliverables.mjs` | Press-release render gate: strips runtime frontmatter for hard markdown, resolves styling provenance, renders PDF through `blepsis render_pdf`, and records checkpoint/handoff notes. |
 | `tests/press-release-scripts.test.mjs` | Regression coverage for the press-release draft boundary, PHASE 16 structure, supported-claim checks, QA alignment, and draft-time deliverable date reuse. |
 | `scripts/research-article-draft.mjs` | Research-article drafting gate: composes the ChatGPT prompt through `connectors/browser-automation`, imports one raw markdown block, verifies approved-QA evidence, press-release continuity, source coverage, and article shape, then writes runtime `research-article.md`. |
 | `scripts/research-article-deliverables.mjs` | Research-article delivery gate: strips runtime frontmatter into the hard markdown deliverable, verifies source-marker bijection and QA approval, and records checkpoint/handoff notes. |

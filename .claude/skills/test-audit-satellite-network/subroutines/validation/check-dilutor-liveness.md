@@ -30,7 +30,7 @@ Confirm every authority dilutor URL returns an acceptable live page.
 
 1. Run `scripts/check-dilutor-liveness.ts` with the handoff path.
 2. Visit every configured dilutor URL.
-3. Halt on any dead URL or browser-core connection loss.
+3. Halt on any dead URL.
 
 ## Outputs
 
@@ -39,4 +39,3 @@ Confirm every authority dilutor URL returns an acceptable live page.
 ## Halt Conditions
 
 - `DILUTOR_LIVENESS_FAILED`
-- `BROWSER_CORE_CONNECTION_LOST`

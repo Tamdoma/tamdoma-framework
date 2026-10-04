@@ -42,7 +42,7 @@ target site changes often.
 - Outputs: `reviews_raw` (json), `pages_captured` (integer)
 - Non-goals: no sentiment scoring, no login, no unbounded crawl
 - Note: `max_pages` is a good candidate for a future bounded-repeat
-  `browser-core` op if issue 07 adds one
+  `blepsis` op if issue 07 adds one
 
 ### Design unblocked: `auth_basic`
 

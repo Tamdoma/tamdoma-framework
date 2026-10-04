@@ -10,11 +10,11 @@ inputs:
   - name: client_latitude
     type: string
     required: true
-    description: Client location latitude in decimal degrees (for example, "30.2672"). Travels as a string; browser-core parses it via parseFloat.
+    description: Client location latitude in decimal degrees (for example, "30.2672"). Travels as a string; blepsis parses it via parseFloat.
   - name: client_longitude
     type: string
     required: true
-    description: Client location longitude in decimal degrees (for example, "-97.7431"). Travels as a string; browser-core parses it via parseFloat.
+    description: Client location longitude in decimal degrees (for example, "-97.7431"). Travels as a string; blepsis parses it via parseFloat.
   - name: max_competitors
     type: integer
     required: false

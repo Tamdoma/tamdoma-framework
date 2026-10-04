@@ -6242,13 +6242,13 @@ last_updated: null`);
     const result = validateHandoffSchema({
       $schema: 'handoff-v1',
       id: 'seo-pr-research-build',
-      skill: 'browser-core',
+      skill: 'blepsis',
       mode: 'blueprint',
       blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
       phase: 'pr-research-build',
       objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
       outputs: {
-        log_path: '.spec/workspaces/seo/logs/orchestrator/browser-core/2026-06-03-pr-research-build.md',
+        log_path: '.spec/workspaces/seo/logs/orchestrator/blepsis/2026-06-03-pr-research-build.md',
         deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
       },
       inputs: {
@@ -6268,7 +6268,7 @@ last_updated: null`);
       user_confirmation: {
         proceed: true
       }
-    }, 'browser-core');
+    }, 'blepsis');
 
     expect(result.valid, `angle-review handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
   });
@@ -6293,13 +6293,13 @@ last_updated: null`);
     };
     const baseHandoff: Record<string, unknown> = {
       $schema: 'handoff-v1',
-      skill: 'browser-core',
+      skill: 'blepsis',
       mode: 'blueprint',
       blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
       phase: 'pr-research-build',
       objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
       outputs: {
-        log_path: '.spec/workspaces/seo/logs/orchestrator/browser-core/2026-06-03-pr-research-build.md',
+        log_path: '.spec/workspaces/seo/logs/orchestrator/blepsis/2026-06-03-pr-research-build.md',
         deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
       },
       user_confirmation: {
@@ -6314,7 +6314,7 @@ last_updated: null`);
         ...baseHandoff,
         inputs,
         verified_inputs: Object.keys(inputs)
-      }, 'browser-core');
+      }, 'blepsis');
 
       expect(result.valid, `${missingInput} omission should fail validation`).toBe(false);
       expect(result.errors.some((error: string) => error.includes(`Missing required PCC-DLPR-003 input: ${missingInput}`)), `${missingInput} omission should report PCC-DLPR-003 missing input, got: ${result.errors.join('; ')}`).toBe(true);
@@ -6324,7 +6324,7 @@ last_updated: null`);
       ...baseHandoff,
       inputs: requiredInputs,
       verified_inputs: ['business_data_path', 'angle_options_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']
-    }, 'browser-core');
+    }, 'blepsis');
 
     expect(unverifiedResult.valid, 'unverified selected angle should fail validation').toBe(false);
     expect(unverifiedResult.errors.some((error: string) => error.includes('PCC-DLPR-003 input "selected_angle_path" is not listed in verified_inputs')), `unverified selected angle should report missing verified_inputs entry, got: ${unverifiedResult.errors.join('; ')}`).toBe(true);

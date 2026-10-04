@@ -88,6 +88,8 @@ export function commandOutput(cmd: string[], haltCode: string): string {
   return result.stdout;
 }
 
+const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Node 22+, Chrome-family browser).';
+
 // Async sibling for children that fetch a live URL: spawnSync runs zero event-loop
 // ticks, so the dist server beside a blocking spawn could never answer (learnings
 // 2026-09-26). Server-owning checks must use this.
@@ -96,7 +98,9 @@ export async function commandResultAsync(cmd: string[], haltCode: string): Promi
   try {
     proc = Bun.spawn({ cmd, stdout: 'pipe', stderr: 'pipe', env: process.env });
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new AuditHalt(haltCode, cmd[0]);
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      throw new AuditHalt(haltCode, cmd[0] === 'blepsis' ? `blepsis: ${BLEPSIS_INSTALL}` : cmd[0]);
+    }
     throw error;
   }
   const [stdout, stderr, exitCode] = await Promise.all([

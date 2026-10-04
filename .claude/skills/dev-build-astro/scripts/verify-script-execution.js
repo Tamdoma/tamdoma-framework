@@ -10,7 +10,11 @@ const yaml = require('js-yaml');
 const REPORT_NAME = '.script-execution-report.json';
 const POLL_INTERVAL_MS = 500;
 const POLL_DEADLINE_MS = 10000;
-const NODE_BIN = 'node';
+const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Node 22+, Chrome-family browser).';
+
+// Prepended to PATH for adapter spawns: '' normally, the fixture bin dir
+// during --self-test so the stub blepsis shadows any real install.
+let adapterPathPrefix = '';
 
 const PROVIDERS = {
   gtm: {
@@ -27,7 +31,6 @@ function parseArgs(args) {
   const parsed = {
     projectPath: null,
     analyticsConfigPath: null,
-    browserCorePath: null,
     baseUrl: null,
     selfTest: false
   };
@@ -38,9 +41,6 @@ function parseArgs(args) {
       parsed.selfTest = true;
     } else if (arg === '--analytics-config-path') {
       parsed.analyticsConfigPath = args[index + 1] || '';
-      index += 1;
-    } else if (arg === '--browser-core-path') {
-      parsed.browserCorePath = args[index + 1] || '';
       index += 1;
     } else if (arg === '--base-url') {
       parsed.baseUrl = args[index + 1] || '';
@@ -53,30 +53,13 @@ function parseArgs(args) {
   return parsed;
 }
 
-function adapterCandidates(flagPath) {
-  if (flagPath) return [flagPath];
-  const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
-  return [
-    path.join(repoRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs')
-  ];
-}
-
-function resolveAdapter(flagPath) {
-  const candidates = adapterCandidates(flagPath);
-  for (const candidate of candidates) {
-    if (candidate && fs.existsSync(candidate)) return candidate;
-  }
-  return null;
-}
-
 let lastAdapterInvocation = null;
 
-function runAdapter(adapterPath, args) {
-  const spawnArgs = [adapterPath, ...args];
-  lastAdapterInvocation = { file: NODE_BIN, args: spawnArgs };
+function runAdapter(args) {
+  lastAdapterInvocation = { file: 'blepsis', args };
   return new Promise((resolve) => {
-    const child = spawn(NODE_BIN, spawnArgs, {
-      env: { ...process.env, BROWSER_CORE_QUIET: '1' },
+    const child = spawn('blepsis', args, {
+      env: { ...process.env, BLEPSIS_QUIET: '1', PATH: adapterPathPrefix + process.env.PATH },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     const stdout = [];
@@ -84,7 +67,11 @@ function runAdapter(adapterPath, args) {
     child.stdout.on('data', (chunk) => stdout.push(chunk));
     child.stderr.on('data', (chunk) => stderr.push(chunk));
     child.on('error', (error) => {
-      resolve({ status: 1, stdout: '', stderr: String(error && error.message ? error.message : error) });
+      resolve({
+        status: 1,
+        stdout: '',
+        stderr: `${String(error && error.message ? error.message : error)} ${BLEPSIS_INSTALL}`
+      });
     });
     child.on('close', (code) => {
       resolve({
@@ -215,9 +202,9 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function pollContainerGlobal(adapterPath, target, expression, deadline) {
+async function pollContainerGlobal(target, expression, deadline) {
   for (;;) {
-    const result = await runAdapter(adapterPath, ['eval', target, expression]);
+    const result = await runAdapter(['eval', target, expression]);
     if (result.status !== 0) {
       return { ok: false, error: result.stderr.trim() || `eval exited ${result.status}` };
     }
@@ -227,9 +214,9 @@ async function pollContainerGlobal(adapterPath, target, expression, deadline) {
   }
 }
 
-async function pollLoaderRequest(adapterPath, target, loaderMatch, deadline) {
+async function pollLoaderRequest(target, loaderMatch, deadline) {
   for (;;) {
-    const result = await runAdapter(adapterPath, ['network', target]);
+    const result = await runAdapter(['network', target]);
     if (result.status !== 0) {
       return { ok: false, error: result.stderr.trim() || `network exited ${result.status}` };
     }
@@ -239,7 +226,7 @@ async function pollLoaderRequest(adapterPath, target, loaderMatch, deadline) {
   }
 }
 
-async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCorePath, baseUrl = '') {
+async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl = '') {
   const finish = (report, exitCode, stderrLine, stdoutLine) => {
     writeReport(projectPath, report);
     if (stderrLine) console.error(stderrLine);
@@ -328,15 +315,6 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
     }
   }
 
-  const adapterPath = resolveAdapter(browserCorePath);
-  if (!adapterPath) {
-    return finish(
-      baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_BROWSER_CORE_MISSING' }),
-      1,
-      'SCRIPT_EXECUTION_BROWSER_CORE_MISSING: browser-core adapter not found in resolution ladder'
-    );
-  }
-
   let entryPathname;
   let origin;
   let server = null;
@@ -354,7 +332,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
   try {
     const url = new URL(entryPathname, origin).href;
 
-    const opened = await runAdapter(adapterPath, ['open_tab']);
+    const opened = await runAdapter(['open_tab']);
     if (opened.status !== 0) {
       const code = adapterErrorCode(opened.stderr) || 'adapter_failed';
       return finish(
@@ -373,7 +351,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
     }
     target = targetMatch[1];
 
-    const navigated = await runAdapter(adapterPath, ['navigate', target, url]);
+    const navigated = await runAdapter(['navigate', target, url]);
     if (navigated.status !== 0) {
       const code = adapterErrorCode(navigated.stderr) || 'adapter_failed';
       return finish(
@@ -384,8 +362,8 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
     }
 
     const deadline = Date.now() + POLL_DEADLINE_MS;
-    const globalResult = await pollContainerGlobal(adapterPath, target, provider.globalExpression(id), deadline);
-    const loaderResult = await pollLoaderRequest(adapterPath, target, (line) => provider.loaderMatch(line, id), deadline);
+    const globalResult = await pollContainerGlobal(target, provider.globalExpression(id), deadline);
+    const loaderResult = await pollLoaderRequest(target, (line) => provider.loaderMatch(line, id), deadline);
 
     const checks = { containerGlobal: globalResult.ok, loaderRequest: loaderResult.ok };
     const pollError = globalResult.error || loaderResult.error || null;
@@ -404,7 +382,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, browserCo
     );
   } finally {
     if (target) {
-      await runAdapter(adapterPath, ['stop', target]);
+      await runAdapter(['stop', target]);
     }
     if (server !== null) {
       await new Promise((resolve) => server.close(() => resolve()));
@@ -453,11 +431,10 @@ function scriptExecutionGateFixtureRoot() {
 
 async function runFixture(name, options) {
   const fixtureRoot = path.join(scriptExecutionGateFixtureRoot(), name);
-  const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'browser-core', 'scripts', 'browser-core.mjs');
   const configPath = options.configPath !== undefined
     ? options.configPath
     : path.join(fixtureRoot, 'analytics-config.yaml');
-  const exitCode = await verifyScriptExecution(fixtureRoot, configPath, stubPath);
+  const exitCode = await verifyScriptExecution(fixtureRoot, configPath);
   if (exitCode !== options.exit) {
     console.error(`fixture ${name}: expected exit ${options.exit}, got ${exitCode}`);
     return 1;
@@ -469,11 +446,12 @@ async function runFixture(name, options) {
 }
 
 async function selfTest() {
-  const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'browser-core', 'scripts', 'browser-core.mjs');
+  const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'bin', 'blepsis');
   if (!fs.existsSync(stubPath)) {
     console.error(`self-test stub adapter missing: ${stubPath}`);
     return 1;
   }
+  adapterPathPrefix = path.join(scriptExecutionGateFixtureRoot(), 'bin') + ':';
   process.env.SCRIPT_EXECUTION_STUB_STATE = path.join(os.tmpdir(), `script-execution-stub-${process.pid}.json`);
 
   const cases = [
@@ -499,13 +477,13 @@ async function selfTest() {
       console.error('self-test: no adapter invocation recorded');
       failures += 1;
     } else {
-      if (lastAdapterInvocation.file !== NODE_BIN) {
-        console.error(`self-test: adapter spawn file is ${lastAdapterInvocation.file}, expected node`);
+      if (lastAdapterInvocation.file !== 'blepsis') {
+        console.error(`self-test: adapter spawn file is ${lastAdapterInvocation.file}, expected blepsis`);
         failures += 1;
       }
       const adapterArg = lastAdapterInvocation.args[0] || '';
-      if (!/browser-core[\\/]scripts[\\/]browser-core\.mjs$/.test(adapterArg)) {
-        console.error(`self-test: adapter path ${adapterArg} does not match browser-core scripts entrypoint`);
+      if (!['open_tab', 'navigate', 'eval', 'network', 'stop'].includes(adapterArg)) {
+        console.error(`self-test: adapter argv[0] ${adapterArg} is not a blepsis op name`);
         failures += 1;
       }
     }
@@ -532,7 +510,6 @@ if (parsed.selfTest) {
   verifyScriptExecution(
     path.resolve(parsed.projectPath || '.'),
     parsed.analyticsConfigPath || '',
-    parsed.browserCorePath || '',
     parsed.baseUrl || ''
   )
     .then((code) => process.exit(code))

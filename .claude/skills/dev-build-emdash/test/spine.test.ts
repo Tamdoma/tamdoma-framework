@@ -9,7 +9,7 @@ const SPINE = path.join(HERE, "..", "scripts", "spine.ts");
 // Short name: per-tab daemon sockets live under the runtime dir and a
 // long sandbox TMPDIR overflows the 107-char unix socket path limit
 // (daemon_start_failed). Same repair as simple-banner.test.ts.
-process.env["BROWSER_CORE_RUNTIME_DIR"] ??= path.join(os.tmpdir(), "bc-sp");
+process.env["BLEPSIS_RUNTIME_DIR"] ??= path.join(os.tmpdir(), "bc-sp");
 const FIXTURE_DIR = path.join(HERE, "fixture");
 const repoRootDir = path.resolve(HERE, "..", "..", "..", "..");
 

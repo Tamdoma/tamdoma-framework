@@ -420,8 +420,8 @@ const main = async (): Promise<void> => {
   process.env.TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT = path.join(peerMockRoot, "domain-purchaser-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT = path.join(peerMockRoot, "cf-pages-archive-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT = path.join(peerMockRoot, "cf-workers-delete-mock.ts");
-  process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT = path.join(peerMockRoot, "browser-core-mock.ts");
-  process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(proofRoot, "browser-core.jsonl");
+  process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE = path.join(peerMockRoot, "page-measure-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_LOG = path.join(proofRoot, "page-measure.jsonl");
   delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
 
   console.log(`PROOF_ROOT ${proofRoot}`);
