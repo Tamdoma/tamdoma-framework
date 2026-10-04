@@ -83,3 +83,17 @@ test('raw google-chrome-stable debug launch stays blocked', () => {
   expect(decision.status).toBe('blocked');
   expect(decision.violationKind).toBe('chrome-debug-launch');
 });
+
+test('path-qualified node and bun runners cannot invoke browser engine scripts', () => {
+  const commands: readonly string[] = [
+    '/usr/bin/node /home/agent/blepsis/scripts/blepsis.mjs navigate ABC https://example.com',
+    '/opt/homebrew/bin/node .claude/browser-core/scripts/browser-core.mjs list_tabs',
+    '"/usr/local/bin/bun" /home/agent/blepsis/scripts/blepsis.mjs list_tabs',
+    'C:\\tools\\bun.exe C:\\blepsis\\scripts\\blepsis.mjs list_tabs',
+  ];
+  for (const command of commands) {
+    const decision: ReturnType<typeof classifyBrowserCommand> = classifyBrowserCommand(command, FIXTURE_ROOT);
+    expect(decision.status, command).toBe('blocked');
+    expect(decision.violationKind, command).toBe('raw-browser-core');
+  }
+});
