@@ -148,14 +148,16 @@
               "items": [
                 {
                   "unit_id": "u1",
-                  "unit_type": "service-page"
+                  "unit_type": "service-page",
+                  "spec_path": "/.spec/orchestrator/handoffs/allowed_slot_dispatch_writes_record-spec.md"
                 }
               ]
             },
             "user_confirmation": {
               "proceed": true
             }
-          }
+          },
+          "/.spec/orchestrator/handoffs/allowed_slot_dispatch_writes_record-spec.md": "fixture spec stub\n"
         }
       },
       "expected": {
@@ -197,7 +199,8 @@
               "items": [
                 {
                   "unit_id": "u1",
-                  "unit_type": "service-page"
+                  "unit_type": "service-page",
+                  "spec_path": "/.spec/orchestrator/handoffs/blocked_occupied_slot-spec.md"
                 }
               ]
             },
@@ -247,7 +250,8 @@
               "items": [
                 {
                   "unit_id": "u1",
-                  "unit_type": "service-page"
+                  "unit_type": "service-page",
+                  "spec_path": "/.spec/orchestrator/handoffs/blocked_unmapped_slot-spec.md"
                 }
               ]
             },

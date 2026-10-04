@@ -53,6 +53,12 @@ import { escapeRegex, normalizePath as normalizeSpecPath, specPathFamily } from 
 import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
+// Untyped require: context-build/context-pages sit under skills/_shared/scripts, outside
+// the hooks tsconfig's checked set; a static import would pull that module's pending
+// type errors into this program.
+const { buildContext, buildSlotRender, resolveHandoffPath, skillBuildable, buildSeesProjectDir } = require('../../skills/_shared/scripts/context-build');
+const { checkFit, formatRefusal } = require('../../skills/_shared/scripts/context-pages');
+
 export interface HandoffValidationResult {
   valid: boolean;
   errors: string[];
@@ -62,6 +68,7 @@ export interface HandoffValidationResult {
 interface HandoffValidationContext {
   invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
   resolveEffectivePhases: () => EffectivePhasesResult;
+  handoffPath?: string;
 }
 
 interface HandoffPhaseContext {
@@ -95,11 +102,13 @@ interface InPhaseInputProvenance {
 }
 
 function createHandoffValidationContext(
-  resolveEffectivePhases: () => EffectivePhasesResult = readEffectivePhases
+  resolveEffectivePhases: () => EffectivePhasesResult = readEffectivePhases,
+  options: { handoffPath?: string } = {}
 ): HandoffValidationContext {
   return {
     invariantDeclarationsByWorkspace: new Map(),
-    resolveEffectivePhases
+    resolveEffectivePhases,
+    handoffPath: options.handoffPath
   };
 }
 
@@ -147,6 +156,9 @@ function validateNoFillInputValue(value: unknown, key: string): string | null {
 }
 
 const VALID_DELTA_REASONS: string[] = ['revision', 'followup', 'retry'];
+// Slot invocations render through buildSlotRender, not buildContext. Same contract
+// hook-state-tracking's SLOT_SKILL_PATTERN carries; kept local to avoid an import cycle.
+const SLOT_NAME: RegExp = /^meta-batch-slot-\d+$/;
 const HANDOFF_ID_MAX_LENGTH = 200;
 const CONTROL_CHARACTER_PATTERN = new RegExp('[\\u0000-\\u001F\\u007F]');
 
@@ -1641,6 +1653,40 @@ function validateHandoffSchema(
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
   validateManifestInputs(h, manifest, { errors, warnings }, inPhaseInputProvenance, absentByDecision);
   validateBusinessDataPath(h, errors, warnings);
+
+  // Dispatch-time fit: build the same context the page lines inject and refuse it
+  // when it cannot be built or does not fit the page budget. Skips when the file is
+  // absent at the resolved path (normalize never produced it; the build would only
+  // echo 'handoff file missing'), when the builder reads a different .claude tree
+  // than this process's CLAUDE_PROJECT_DIR, or when the skill is not present at the
+  // builder's anchor (a real dispatch cannot name a skill the repo does not ship).
+  const fitSkill = invokedSkill ?? h.skill ?? '';
+  const fitTarget = invokedSkill && SLOT_NAME.test(invokedSkill) ? h.skill ?? '' : fitSkill;
+  if (
+    errors.length === 0 &&
+    context.handoffPath &&
+    buildSeesProjectDir(process.env.CLAUDE_PROJECT_DIR) &&
+    fs.existsSync(resolveHandoffPath(context.handoffPath)) &&
+    skillBuildable(fitTarget)
+  ) {
+    const build = invokedSkill && SLOT_NAME.test(invokedSkill)
+      ? buildSlotRender(invokedSkill, context.handoffPath)
+      : buildContext({ skillName: fitSkill, handoffPath: context.handoffPath });
+    if (build.status === 'fail') {
+      errors.push(build.reason);
+    } else {
+      for (const failure of checkFit({
+        skill: fitSkill,
+        route: build.routeName,
+        batch: build.batchName,
+        handoffText: build.handoffText,
+        text: build.text
+      })) {
+        errors.push(formatRefusal(failure));
+      }
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,

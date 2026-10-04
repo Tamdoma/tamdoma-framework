@@ -3,7 +3,7 @@
 // briefs, subroutines) in the one fixed order; buildSlotRender splices that build into a
 // worker SKILL.md body for --render. Both return BuildResult instead of exiting; the CLI
 // (inject-context.ts) prefixes failures with 'inject-context:' and exits 1.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as nodePath from 'node:path';
 import { load } from 'js-yaml';
@@ -84,8 +84,29 @@ const repoPathOps = () => ({
     : join(root, '.spec'),
 });
 
-const resolveHandoffPath = (handoffArg: string): string => {
+// Exported so callers can gate on the resolved file existing the same way the build
+// resolves it (specRoot env, repo-root-relative '/.spec' forms) before attempting a build.
+export const resolveHandoffPath = (handoffArg: string): string => {
   return resolveRepoPathWithOps(repoPathOps(), handoffArg);
+};
+
+// Same check buildContext runs first. Lets callers gate on the skill being present at
+// this anchor before attempting a build (test fixtures register skills under a
+// CLAUDE_PROJECT_DIR .claude that this anchor cannot see).
+export const skillBuildable = (skillName: string): boolean =>
+  existsSync(join(root, '.claude', 'skills', skillName, 'SKILL.md'));
+
+// True when the hook environment's project root names the same .claude tree this
+// builder reads (realpath compare: a symlinked .claude counts). A copied or
+// relocated tree means the build would validate against frontmatter the dispatch
+// never sees.
+export const buildSeesProjectDir = (projectDir: string | null | undefined): boolean => {
+  if (!projectDir) return true;
+  try {
+    return realpathSync(join(projectDir, '.claude')) === realpathSync(join(root, '.claude'));
+  } catch {
+    return false;
+  }
 };
 
 const loadHandoff = (handoffPath: string): { text: string; data: HandoffData } | BuildResult => {

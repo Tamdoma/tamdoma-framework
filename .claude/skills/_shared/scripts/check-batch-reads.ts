@@ -8,8 +8,10 @@ import { join } from 'node:path';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 
 // Same repo root as batch-lane (git rev-parse): handoffs resolve paths against
-// the repo the command runs in, not the tree the script file lives in.
-const root: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+// the repo the command runs in, not the tree the script file lives in. Resolved
+// lazily: importing for deriveUnitMode must not exec git (module import is not
+// the CLI, and callers may run from a non-git cwd).
+const root = (): string => execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
 type Mode = 'create' | 'review' | 'repair';
 
@@ -20,9 +22,10 @@ export function deriveUnitMode(item: Record<string, unknown>): Mode {
 }
 
 const resolveUnderRepo = (p: string): string => {
-  if (p === root || p.startsWith(root + '/')) return p;
-  if (p.startsWith('/')) return join(root, p.slice(1));
-  return join(root, p);
+  const repo = root();
+  if (p === repo || p.startsWith(repo + '/')) return p;
+  if (p.startsWith('/')) return join(repo, p.slice(1));
+  return join(repo, p);
 };
 
 const fail = (unit: unknown, mode: Mode, key: string, offending?: string): never => {
@@ -34,7 +37,7 @@ const fail = (unit: unknown, mode: Mode, key: string, offending?: string): never
 };
 
 const loadReadsByMode = (skill: string): Record<string, unknown> | null => {
-  const skillMd: string = join(root, '.claude', 'skills', skill, 'SKILL.md');
+  const skillMd: string = join(root(), '.claude', 'skills', skill, 'SKILL.md');
   if (!existsSync(skillMd)) return null;
 
   const fm = extractFrontmatter(readFileSync(skillMd, 'utf8'));
