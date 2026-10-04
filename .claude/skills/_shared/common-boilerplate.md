@@ -85,6 +85,7 @@ Dispatch is controlled by the resolved route, not by `handoff.mode`. Route resol
 
 Required behavior:
 - Resolved route with entries: read each `subroutines/<partition>/<name>.md` target in route order and execute inline. Do not substitute, reorder, skip, or fall back. Record the executed plan in the log.
+- A resolved route entry may end itself through its own written guard; when it does, the run must log the guard's result.
 - Resolved route with no entries: read `handoff.objective` plus resolved `handoff.inputs.*`, choose one subroutine or an ordered set from the advertised `## Subroutines` catalog, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION` when no safe plan exists. Record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill path is chosen.
 - `handoff.mode` governs workspace, log path, deliverable path, checkpoint policy, and other non-dispatch concerns. It does not gate mandatory versus delegated dispatch.
 

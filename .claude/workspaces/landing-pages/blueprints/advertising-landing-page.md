@@ -105,6 +105,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: component-build
+    route: component-build
     parallelizable: true
     parallel-with: development-data-extraction
   - name: development-data-extraction-finalize

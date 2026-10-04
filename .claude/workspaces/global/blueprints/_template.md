@@ -78,6 +78,7 @@ phases:
   - name: development-component-build
     skill: dev-build-astro
     scope: component-build
+    route: component-build
     parallel-with: development-data-extraction
   - name: development-data-extraction-finalize
     skill: dev-build-astro

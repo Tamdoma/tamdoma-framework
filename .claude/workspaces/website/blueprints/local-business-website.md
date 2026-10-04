@@ -139,6 +139,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: component-build
+    route: component-build
     parallel-with: development-data-extraction
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
