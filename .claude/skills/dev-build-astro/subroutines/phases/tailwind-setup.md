@@ -55,6 +55,7 @@ Configure Tailwind CSS v4:
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
 4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
 
+
    **NEVER use CSS `@import url()` for external font stylesheets** - see `../../libraries/tailwind-integration.md` section `External Font Stylesheet Prohibition (CRITICAL)`.
 
 **Reference:** `../../libraries/tailwind-integration.md`

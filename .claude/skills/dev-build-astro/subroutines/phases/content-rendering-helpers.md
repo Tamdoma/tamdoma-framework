@@ -36,6 +36,7 @@ Invoke on the component-build route before phases/component-build builds markdow
 
 ## Process
 
+#### Content Rendering Pattern: `md()` + `contentAreaClasses`
 
 Mode A (composition maps present) uses structured section-ID entries with `blocks[]` and typed props. Mode B (no composition maps) may store raw markdown in `rawSections`. In both modes, markdown-bearing values render via `md()` + `set:html` with `contentAreaClasses`; no intermediate rendering abstraction.
 
