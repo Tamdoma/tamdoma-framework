@@ -940,7 +940,7 @@ const AUDIT_EXIFTOOL_VERSION = '13.10';
 
 interface ContrastPageEvidence { path: string; scheme: string; records: unknown[] }
 
-async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
+export async function measureContrastPages(consumerRoot: string, dist: string, sampled: string[], schemes: string[]): Promise<ContrastPageEvidence[]> {
   const server = await serveStatic(dist, null);
   try {
     const pages: ContrastPageEvidence[] = [];
