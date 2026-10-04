@@ -720,6 +720,8 @@ This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage
 
 **Load:** `tailwind-setup.md`
 
+**Load:** `font-setup.md`
+
 ### Phase 6: Content Collections (Optional)
 
 **Load:** `content-collections.md`
