@@ -14,7 +14,9 @@ export type GuardReason =
   | 'effort-cap-below-pin'
   | 'model-not-available'
   | 'slot-worker-pin-mismatch'
-  | 'effort-pin-missing';
+  | 'effort-pin-missing'
+  | 'host-version-below-floor'
+  | 'host-version-unreadable';
 
 export interface EffortPin {
   model: string;
@@ -128,6 +130,29 @@ export function evaluateDispatch(input: EvaluateInput): EvaluateResult {
     return block('model-not-available', `pinned model ${pin.model} is not in the effective availableModels list`);
   }
 
+  return { allow: true };
+}
+
+/**
+ * Check the running host version against the required floor. An unreadable
+ * stamp blocks, as does a version below the floor. The floor parameter
+ * exists only so a unit test can lower it by one patch for a deliberate
+ * below-floor case; callers use the default HOST_VERSION_FLOOR.
+ */
+export function evaluateHostVersion(
+  stamp: string | null,
+  source: string,
+  floor: string = HOST_VERSION_FLOOR,
+): EvaluateResult {
+  if (stamp === null) {
+    return block('host-version-unreadable', 'running version could not be read from ' + source);
+  }
+  if (compareVersions(stamp, floor) < 0) {
+    return block(
+      'host-version-below-floor',
+      'running version ' + stamp + ' is below the required host version floor ' + floor,
+    );
+  }
   return { allow: true };
 }
 

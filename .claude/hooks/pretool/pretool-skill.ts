@@ -66,7 +66,9 @@ const GUARD_FIX_LINES: Record<GuardReason, string> = {
   'effort-cap-below-pin': 'raise the maxEffortLevel cap or lower the pinned effort',
   'model-not-available': 'add the pinned model to availableModels or repin the skill',
   'slot-worker-pin-mismatch': 'dispatch a worker pinned to the same model and effort as the slot',
-  'effort-pin-missing': 'add model and effort frontmatter to the skill'
+  'effort-pin-missing': 'add model and effort frontmatter to the skill',
+  'host-version-below-floor': 'upgrade Claude Code to 2.1.280 or newer',
+  'host-version-unreadable': 'start the session on Claude Code 2.1.280 or newer'
 };
 
 // Reconcile pending inline completions for this session. This call's own
