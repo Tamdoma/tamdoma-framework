@@ -40,7 +40,7 @@ phases: []
 contributions: []
 ```
 
-Use the canonical candidate's `phases` and `contributions`. Keep phase field names identical to the extension schema. The contribution selected-target field is `subroutines`.
+Use the canonical candidate's `phases` and `contributions`. Keep phase field names identical to the extension schema. Contributions carry `target_phase` and `inputs` only.
 
 ### Step 3: Write `extension.md`
 

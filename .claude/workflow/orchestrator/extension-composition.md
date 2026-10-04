@@ -55,14 +55,14 @@ For a target phase handoff:
 
 The single-extension input-collision authoring rule lives in [Extensions](../../docs/extensions.md#contribution-merge). Keep that page as the authoring contract and this section as the multi-extension runtime merge order.
 
-Contributed `subroutines` entries are validated statically against the target skill's subroutine catalog but are not carried into the handoff: the handoff has no `subroutines` field, and dispatch is governed by the resolved route (the phase's `route:` key, or `handoff.route` for a targeted dispatch). A contribution that must change the dispatched subroutine set requires a `route:` on the target phase naming a route that includes those entries.
+Dispatch is governed by the resolved route (the phase's `route:` key, or `handoff.route` for a targeted dispatch). Changing the dispatched subroutine set requires a `route:` on the target phase naming a route that includes those entries.
 
 ## Contribution Validation
 
-Before writing the target handoff, validate contributed `subroutines` entries against the target skill's subroutine catalog:
+Before writing the target handoff, validate contributed `inputs` keys:
 
-- every contributed entry must resolve to an on-disk target accepted by the target skill's subroutine catalog
-- contributed entries that are not reachable through the target phase's resolved route are flagged: they validate but do not execute
+- every contributed key merges into the target phase `inputs` object
+- colliding keys with identical values after YAML parsing merge cleanly; colliding keys with differing values halt the merge
 
 Static dangling-reference enforcement for extension manifests belongs to `06s-verify-gates`.
 
@@ -113,8 +113,6 @@ phases:
     scope: evidence-capture
 contributions:
   - target_phase: render-report
-    subroutines:
-      - report/render-client-report
     inputs:
       search_console_evidence_path: .spec/workspaces/seo/deliverables/search-console/evidence.json
 ```
@@ -162,7 +160,7 @@ When drafting `render-report`, merge the selected contribution's `inputs` into t
 }
 ```
 
-The contributed `subroutines` entry is validated against the skill's catalog but does not appear in the handoff; the `render-report` phase's `route:` governs which subroutines execute.
+The `render-report` phase's `route:` governs which subroutines execute.
 
 ## Forward Verification Handoff
 
@@ -172,7 +170,6 @@ The contributed `subroutines` entry is validated against the skill's catalog but
 - missing or dangling extension ids
 - selected ids that do not resolve
 - contributed `inputs` key collisions with differing values (identical values after YAML parsing dedupe cleanly)
-- invalid contributed `subroutines` targets
 
 This runbook remains the authoritative human-readable runtime contract.
 

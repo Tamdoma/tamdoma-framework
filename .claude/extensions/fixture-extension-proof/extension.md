@@ -15,11 +15,12 @@ baseline phase and contributes to that blueprint's `fixture-final-check` phase.
 ## Skill Choice
 
 Both inserted phases and the contribution target use `test-verify`. The skill is
-neutral framework infrastructure with on-disk subroutines, so the fixture proves
-composition without dragging in a production specialist skill. The capture phase
-cites `verify/render-coverage` and the contribution cites
-`verify/invariant-adherence`; both resolve on disk under
-`.claude/skills/test-verify/subroutines/verify/`.
+neutral framework infrastructure with on-disk routes and subroutines, so the
+fixture proves composition without dragging in a production specialist skill. The
+capture phase names `route: fixture-final`, which resolves to
+`verify/render-coverage`, and the review phase names `route: invariant-adherence`,
+which resolves to `verify/invariant-adherence`; both subroutine files exist on
+disk under `.claude/skills/test-verify/subroutines/verify/`.
 
 ## Phase Contracts
 
@@ -63,16 +64,11 @@ fixture-setup
 
 **Target handoff after contribution merge:**
 
-`fixture-final-check` owns `verify/render-coverage`; the contribution appends
-`verify/invariant-adherence` after the target phase's own subroutines, with no
-duplicate and no input-key collision. The merged subroutine order is:
-
-```
-[verify/render-coverage, verify/invariant-adherence]
-```
-
-The contribution also merges one handoff input key,
-`fixture_evidence_path`, into `fixture-final-check`.
+`fixture-final-check` runs `route: fixture-final`, which resolves to
+`verify/render-coverage`. The contribution merges one handoff input key,
+`fixture_evidence_path`, into `fixture-final-check` `inputs` with no
+input-key collision; it contributes no subroutines. The review phase runs
+`route: invariant-adherence` independent of the contribution.
 
 **Resume re-derivation:**
 

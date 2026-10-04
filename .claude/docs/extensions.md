@@ -32,17 +32,14 @@ inputs, route, repairs_with, browser_packs, invokes_blueprint
 ```
 
 The manifest also declares `contributions[]`. Each contribution names a
-`target_phase` and may provide `subroutines` and `inputs`.
+`target_phase` and may provide `inputs`.
 
 ## Contribution Merge
 
-Subroutine contributions are validated statically against the target
-skill's subroutine catalog but are not carried into the handoff: the
-handoff has no `subroutines` field, and dispatch is governed by the
-resolved route (the target phase's `route:` key, or `handoff.route` for
-a targeted dispatch). A contribution that must change the dispatched
-subroutine set requires a `route:` on the target phase naming a route
-that includes those entries.
+Dispatch is governed by the resolved route (the target phase's
+`route:` key, or `handoff.route` for a targeted dispatch). Changing the
+dispatched subroutine set requires a `route:` on the target phase naming
+a route that includes those entries.
 
 Input contributions merge into the target phase's `inputs` object.
 A colliding key whose value is identical after YAML parsing (structural
@@ -102,8 +99,6 @@ phases:
     scope: evidence-capture
 contributions:
   - target_phase: render-report
-    subroutines:
-      - validation/source-citation-check
     inputs:
       search_console_evidence_path: .spec/workspaces/seo/deliverables/search-console/evidence.json
 ```

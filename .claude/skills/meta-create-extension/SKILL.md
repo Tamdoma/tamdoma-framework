@@ -54,7 +54,7 @@ Create a definition-only extension under `.claude/extensions/<id>/`. The skill p
 
 ## Hard Rule
 
-Never create or edit a skill, consumer subroutine, blueprint, hook, schema, runtime mechanism, or workspace state. Missing phase skills route to `meta-create-skill`. Missing consumer subroutines route to `meta-update-skill-subroutines`. Missing contribution target phases route back to `meta-create-extension` as an operator input correction. The output definition is written only after all referenced execution targets are sufficient.
+Never create or edit a skill, consumer subroutine, blueprint, hook, schema, runtime mechanism, or workspace state. Missing phase skills route to `meta-create-skill`. Missing inserted-phase subroutines route to `meta-update-skill-subroutines`. Missing contribution target phases route back to `meta-create-extension` as an operator input correction. The output definition is written only after all referenced execution targets are sufficient.
 
 ## Startup Contract
 
@@ -138,9 +138,9 @@ Report: [structured routed report]
 - [ ] Handoff loaded before planning.
 - [ ] Extension id matches `^[a-z][a-z0-9-]*$`.
 - [ ] Missing phase skills routed to `meta-create-skill`, not scaffolded.
-- [ ] Missing consumer subroutines routed to `meta-update-skill-subroutines`, not edited.
+- [ ] Missing inserted-phase subroutines routed to `meta-update-skill-subroutines`, not edited.
 - [ ] Missing contribution target phases routed to `meta-create-extension` input correction, not blueprint edits.
-- [ ] Contributions with subroutines name at least one candidate target blueprint.
+- [ ] Contributions name at least one candidate target blueprint.
 - [ ] `extension.yaml` contains only schema-valid extension fields.
 - [ ] `extension.md` uses the extension `### Coverage` table grammar.
 - [ ] `bun .claude/hooks/tests/test-extension-verify-gates.ts` passes after writing.

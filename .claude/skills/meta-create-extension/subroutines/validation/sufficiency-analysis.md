@@ -49,9 +49,9 @@ Record missing inserted-phase subroutines as:
 |---|---|
 | `missing_phase_subroutine` | `meta-update-skill-subroutines` |
 
-### Step 3: Validate Contribution Subroutines
+### Step 3: Validate Contribution Targets
 
-For each contribution with `subroutines`, read each named candidate target blueprint and find the phase whose `name` equals `contribution.target_phase`.
+For each contribution, read each named candidate target blueprint and check that `target_phase` exists in a named candidate blueprint: find the phase whose `name` equals `contribution.target_phase`.
 
 If a named candidate target blueprint does not contain that target phase, record a blocking gap before any write. Do not edit the blueprint or invent an alternate target.
 
@@ -59,19 +59,7 @@ If a named candidate target blueprint does not contain that target phase, record
 |---|---|
 | `missing_contribution_target_phase` | `meta-create-extension` |
 
-For each matching target phase:
-
-1. Take the target phase `skill`.
-2. Resolve that skill through `skill-registry.ts manifest`.
-3. Path-check every contributed subroutine under that canonical skill.
-
-This is a read-only authoring mirror of the contribution merge and merged-array validation rules in `.claude/workflow/orchestrator/extension-composition.md`. It validates existence only. Suitability and semantic fit belong to `meta-update-skill-subroutines`, not this skill.
-
-Record missing contribution subroutines as:
-
-| gap_kind | owner_skill_to_run |
-|---|---|
-| `missing_consumer_subroutine` | `meta-update-skill-subroutines` |
+This is a read-only authoring mirror of the contribution merge rules in `.claude/workflow/orchestrator/extension-composition.md`. It validates existence only. Suitability and semantic fit belong to `meta-update-skill-subroutines`, not this skill.
 
 ### Step 4: Emit Sufficiency Result
 
@@ -95,7 +83,7 @@ Returns a canonicalized candidate plus structured sufficiency findings.
 - [ ] Every inserted phase skill was checked with `skill-registry.ts manifest`.
 - [ ] Stored phase skill names use canonical manifest output.
 - [ ] Every inserted phase selected target was path-checked on disk.
-- [ ] Every contributed selected target was checked against the named target blueprint phase skill.
+- [ ] Every contribution `target_phase` exists in a named candidate target blueprint.
 - [ ] Missing skills route to `meta-create-skill`.
 - [ ] Missing subroutines route to `meta-update-skill-subroutines`.
 - [ ] Missing contribution target phases route to `meta-create-extension`.
