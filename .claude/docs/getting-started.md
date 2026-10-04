@@ -78,7 +78,7 @@ Main verification path:
 bun run framework:verify
 ```
 
-Browser readiness is checked via the connector's `--self-check` op (see
+Browser readiness is checked via `blepsis --self-check` (see
 [connectors/browser-automation](../skills/_shared/subroutines/connectors/browser-automation.md)
 for the invocation).
 

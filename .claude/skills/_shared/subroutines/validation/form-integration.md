@@ -4,7 +4,7 @@ type: shared
 version: "2.1.0"
 description: |
   Validates landing-page form structure in all cases, adds browser-based
-  client-side behavior checks when the browser-core connector is available,
+  client-side behavior checks when the blepsis CLI is available,
   and on provider-backed forms verifies wiring provenance against forms.yaml
   plus — with per-run operator consent — live delivery evidence.
 ---
@@ -131,7 +131,7 @@ See `.claude/skills/_shared/subroutines/connectors/browser-automation.md`.
 2. If it succeeds and reports at least one attachable tab, continue with
    **Browser Mode** in Step 6a.
 3. If it fails with `chrome_not_found`, `connection_refused`, or the
-   `browser-core` adapter is unavailable, switch to **Fallback Mode** in Step
+   `blepsis` CLI is unavailable, switch to **Fallback Mode** in Step
    6b and record
    `WARNING: Browser automation unavailable. Using fallback mode (static evidence).`
 

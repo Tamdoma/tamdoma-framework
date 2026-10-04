@@ -1,7 +1,7 @@
 /**
  * landing-measures.mjs — in-page eval expressions for landing variants.
  *
- * Each export is a JS source string evaluated in the page via browser-core
+ * Each export is a JS source string evaluated in the page via blepsis
  * 'eval'; each returns a JSON string. Measured fields only: no verdicts,
  * no thresholds. review-variants.mjs evaluates them only when the loaded
  * plan has meta.landing === true.

@@ -18,7 +18,7 @@ Verified on 2026-05-05.
 | `outputs` | `outputs[].key` | MATCH |
 | `partitions` | `## Subroutines` plus `subroutines/<partition>/<name>.md` | MATCH |
 
-Browser-core verified command surface from `.claude/browser-core/SKILL.md` in the repo checkout:
+blepsis verified command surface (the `blepsis` CLI installed on the operator machine):
 
 - self-check: `--self-check`
 - navigate: `navigate <target> <url>`

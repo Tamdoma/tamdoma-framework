@@ -7,7 +7,7 @@ description: |
   .claude/browser-packs/, validates caller inputs against the pack's declared
   inputs schema, expands the flat ops list into sequential
   connectors/browser-automation invocations, and surfaces typed errors with
-  pack_id context. Zero-runtime contract layer above the shared browser engine.
+  pack_id context. Zero-runtime contract layer above the shared blepsis CLI.
 ---
 
 # Browser Pack Invocation
@@ -16,7 +16,7 @@ description: |
 
 Let skills and orchestrator phases invoke a reusable browser workflow by
 id instead of re-authoring operation scripts. Packs are flat ordered
-lists of `browser-core` operations — a deliberately non-Turing-complete
+lists of `blepsis` operations — a deliberately non-Turing-complete
 recipe format. This subroutine is the single contract used by every
 caller of a pack.
 
@@ -35,14 +35,14 @@ caller of a pack.
    `getPack(pack_id)`.
 2. If `getPack` returns `undefined`, HALT with a typed error:
    ```
-   BrowserCoreError: unknown pack_id "<pack_id>" — no directory under
+   BlepsisError: unknown pack_id "<pack_id>" — no directory under
    .claude/browser-packs/<pack_id>/ with a valid pack.yaml
    ```
 3. Validate `inputs` against the pack manifest's `inputs[]` declaration:
    - Unknown keys → HALT with
-     `BrowserCoreError: pack "<pack_id>" rejected input "<key>" (not declared)`.
+     `BlepsisError: pack "<pack_id>" rejected input "<key>" (not declared)`.
    - Missing required inputs (no `required: false`) → HALT with
-     `BrowserCoreError: pack "<pack_id>" missing required input "<name>"`.
+     `BlepsisError: pack "<pack_id>" missing required input "<name>"`.
    - Type mismatch against `type: string|integer|boolean|enum` → HALT
      with the field path and expected type.
 4. Apply declared defaults for omitted optional inputs.
@@ -58,7 +58,7 @@ Expand the flat `ops:` list into sequential
   literal (no template strings; the schema forbids them).
 - The ops list is not a DSL: there are no `if:`, `when:`, `loop:`,
   `retry:`, `wait:`, or `assert:` keys. If an op fails, bubble the
-  underlying `BrowserCoreError` up immediately, wrapped in a
+  underlying `BlepsisError` up immediately, wrapped in a
   `{ pack_id, op_index, op }` context field — do not re-classify the
   error.
 
@@ -91,14 +91,14 @@ time without changing this subroutine's current non-resolving behavior.
 ## Logging
 
 Emit NDJSON lines on the skill's stderr pipe to match the logging
-style `browser-core` already uses for `cdp.attach` / `render.ok`:
+style `blepsis` already uses for `cdp.attach` / `render.ok`:
 
 - `{"event":"pack.start","pack_id":"<id>","pack_version":"<version>"}`
 - `{"event":"pack.candidate","pack_id":"<id>","pack_version":"<version>"}` when the resolved manifest has `status: candidate`
 - `{"event":"pack.deprecated","pack_id":"<id>","pack_version":"<version>"}` when the resolved manifest has `status: deprecated`
 - `{"event":"pack.end","pack_id":"<id>","outputs":{...},"duration_ms":<n>}`
 
-Honor `BROWSER_CORE_QUIET=1` parity with the existing `browser-core`
+Honor `BLEPSIS_QUIET=1` parity with the existing `blepsis`
 observable stderr stream.
 
 ## Outputs
@@ -110,13 +110,13 @@ are literal `file | string | json` — no template strings.
 
 ## Error surface
 
-All failures propagate as `BrowserCoreError` with a `pack_id`
+All failures propagate as `BlepsisError` with a `pack_id`
 context field added:
 
 - Unknown pack id → `unknown_pack`
 - Caller-input validation failure → `invalid_pack_inputs`
-- Underlying `browser-core` op failure → bubble the original
-  `BrowserCoreError.code` with `pack_id` and `op_index` attached;
+- Underlying `blepsis` op failure → bubble the original
+  `BlepsisError.code` with `pack_id` and `op_index` attached;
   do not reclassify.
 
 ## Related

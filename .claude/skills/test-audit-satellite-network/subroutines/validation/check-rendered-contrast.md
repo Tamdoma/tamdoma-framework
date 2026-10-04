@@ -22,7 +22,7 @@ inputs:
 
 ## Purpose
 
-Validate every built page's semantic surface/foreground carrier, then evaluate the shared deterministic page sample through browser-core text-style evidence for every declared scheme.
+Validate every built page's semantic surface/foreground carrier, then evaluate the shared deterministic page sample through blepsis text-style evidence for every declared scheme.
 
 ## Inputs
 

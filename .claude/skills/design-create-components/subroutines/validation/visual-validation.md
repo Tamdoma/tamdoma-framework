@@ -169,5 +169,5 @@ plugin wiring:
 ## Reference
 
 See: `.claude/skills/_shared/subroutines/connectors/browser-automation.md` for
-the canonical `browser-core` operation surface (`list_tabs`, `open_tab`,
+the canonical `blepsis` operation surface (`list_tabs`, `open_tab`,
 `navigate`, `screenshot`, `render_html`, `capture_creative`, ...).

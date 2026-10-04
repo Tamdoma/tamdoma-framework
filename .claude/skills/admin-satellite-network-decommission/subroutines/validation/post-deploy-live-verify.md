@@ -9,7 +9,7 @@ Use the browser automation operation surface to assert the client link anchors a
 | Input | Type | Description |
 |---|---|---|
 | `site_root` | path | Site folder; routes are resolved from its link plan, sitemap, and receipt. |
-| `browser_core_entrypoint` | path | Browser-core operation surface. |
+| `blepsis_entrypoint` | path | Blepsis operation surface. |
 
 ## Procedure
 
@@ -22,7 +22,7 @@ Use the browser automation operation surface to assert the client link anchors a
 7. Per route, eval the presence of an anchor whose `href` equals each listed client URL.
 8. Record one result per route and link.
 9. Halt `LIVE_VERIFY_FAILED` when any anchor is found.
-10. Halt on browser-core invocation-shape mismatch.
+10. Halt on blepsis invocation-shape mismatch.
 11. Preserve operation output in the report.
 12. Keep runtime O(number of resolved routes times client links).
 

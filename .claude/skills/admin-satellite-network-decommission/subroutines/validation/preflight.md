@@ -33,7 +33,7 @@ Validate handoff, confirmation, writable archive target, and peer invocation rea
 5. Reject fixture clock outside fixture mode.
 6. Confirm archive root can be created.
 7. Confirm peer deployer path or mock path is configured.
-8. Confirm browser-core invocation shape is available or fixture-substituted.
+8. Confirm blepsis invocation shape is available or fixture-substituted.
 9. Confirm CF token requirement is satisfied for non-fixture stage 2.
 10. Confirm ledger state is compatible with requested action.
 11. Record missing peers as durable ask status, not fallback edits.

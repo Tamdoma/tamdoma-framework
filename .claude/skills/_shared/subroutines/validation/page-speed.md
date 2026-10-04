@@ -4,7 +4,7 @@ type: shared
 version: "1.0.0"
 description: |
   Measures landing-page performance from a Cloudflare Pages preview when the
-  browser-core connector is available and falls back to static asset heuristics when it is not.
+  blepsis CLI is available and falls back to static asset heuristics when it is not.
 ---
 
 # Page Speed
@@ -25,7 +25,7 @@ See `.claude/skills/_shared/subroutines/connectors/browser-automation.md`.
 2. If it succeeds and reports at least one attachable tab, continue with
    **Browser Mode** in Step 2a.
 3. If it fails with `chrome_not_found`, `connection_refused`, or the
-   `browser-core` adapter is unavailable, switch to **Fallback Mode** in Step
+   `blepsis` CLI is unavailable, switch to **Fallback Mode** in Step
    2b and record
    `WARNING: Browser automation unavailable. Using fallback mode (static evidence).`
 

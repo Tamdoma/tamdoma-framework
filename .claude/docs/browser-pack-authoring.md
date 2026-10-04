@@ -56,14 +56,14 @@ subroutine.
 
 ### `ops`
 
-Flat ordered list of `browser-core` operations. This is the load-bearing
+Flat ordered list of `blepsis` operations. This is the load-bearing
 non-DSL constraint: each entry has exactly two keys, `op:` and
 (optional) `with:`. No other keys are permitted. The schema explicitly
 forbids DSL escape hatches - `if:`, `when:`, `loop:`, `retry:`, `wait:`,
 `assert:` - and the validator rejects any op entry that contains them.
 
-- `op:` is an enum constrained to the canonical set (32
-  browser-core operations): `list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`,
+- `op:` is an enum constrained to the canonical set (33
+  blepsis operations): `list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`,
   `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`,
   `set_geolocation`, `set_locale`, `set_timezone`, `press_key`, `scroll`,
   `select_option`, `wait_for_selector`, `upload_file`, `back`, `reload`,
@@ -660,11 +660,11 @@ shape is locked without polluting the registry.
 ## What not to add
 
 - A pack-specific secret store. Credentials stay with the underlying
-  `browser-core` install.
+  `blepsis` install.
 - Pack-to-pack composition. If a recipe calls another recipe, that is a
   skill-level concern, not a pack-level one.
 - Cross-pack state. Each invocation is independent; persistent state is
-  `browser-core`'s responsibility.
+  `blepsis`'s responsibility.
 
 ## Related
 

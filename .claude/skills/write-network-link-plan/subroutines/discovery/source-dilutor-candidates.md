@@ -12,7 +12,7 @@ Build one site-level candidate set before per-page allocation.
 4. Query until the raw candidate set reaches `(dilutor_count_range.max + 2) * page_count` or the template list is exhausted.
 5. Normalize candidates to `{url, title, h1, category, source: "fresh"}`.
 6. Apply the niche filter to URL, title, and H1. Do not inspect body text.
-7. Pass survivors to `connectors/browser-core-verify`.
+7. Pass survivors to `connectors/blepsis-verify`.
 8. If verified fresh candidates are fewer than `dilutor_demand`, continue runtime discovery through the remaining query templates. Do not load framework-bundled authority links.
 9. If verified runtime-discovered candidates are still fewer than `dilutor_demand`, halt with `INSUFFICIENT_AUTHORITIES` and include `{site_id, geography, page_count, dilutor_demand, fresh_count}`.
 

@@ -53,7 +53,7 @@ routes:
 | `prep/load-purchase-records` | Index purchase logs by stable site/domain id. | Stage 2 needs registrar evidence. | yes | site roots | purchase index |
 | `prep/resolve-network` | Resolve network root, config, and ledger. | Startup validates target network. | no | handoff inputs | network context |
 | `validation/post-deploy` | Validate deploy logs after surgical link removal. | Stage 1 deploy lane finishes. | yes | deploy logs | deploy gate |
-| `validation/post-deploy-live-verify` | Verify client link anchor absence through browser-core shape. | Stage 1 finishes deploys. | yes | resolved routes | live verify gate |
+| `validation/post-deploy-live-verify` | Verify client link anchor absence through blepsis shape. | Stage 1 finishes deploys. | yes | resolved routes | live verify gate |
 | `validation/post-snapshot` | Recompute snapshot manifest and check immutability. | Snapshot is created or rechecked. | yes | snapshot path, manifest | hash gate |
 | `validation/post-stage-2` | Require terminal domain and project archive outcomes. | Stage 2 is about to archive ledger. | yes | report statuses | terminal gate |
 | `validation/preflight` | Validate handoff, confirm, writable archive root, and peer readiness. | Before any destructive action. | no | handoff, defaults | preflight result |

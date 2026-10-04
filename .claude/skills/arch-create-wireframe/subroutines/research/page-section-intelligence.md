@@ -87,7 +87,7 @@ Invoke subroutine: `connectors/browser-automation`
 
 If no debug Chrome is reachable (`chrome_not_found` / `connection_refused`), fall back per the Degraded-Mode Fallback rules at the bottom of this file.
 
-Opened research tabs are tracked in this subroutine as a local array `research_targets: []`. Each element is the `targetId` printed by `open_tab`. There is no server-side session concept in the `browser-core` surface; the tabs are independent Chrome tabs and the subroutine is responsible for closing them in Step 6.
+Opened research tabs are tracked in this subroutine as a local array `research_targets: []`. Each element is the `targetId` printed by `open_tab`. There is no server-side session concept in the `blepsis` surface; the tabs are independent Chrome tabs and the subroutine is responsible for closing them in Step 6.
 
 ### Step 2: Competitive Page Analysis (Source 1)
 
@@ -121,7 +121,7 @@ For each competitor URL:
    - expr: (extraction script — see Extraction Script below)
    ```
 
-4. Per-URL timeout: 30s navigate + 15s extraction. Skip URLs that timeout and log as degraded. Treat typed errors on the `browser-core` adapter (`action_failed`, `cdp_protocol_error`) as per-URL failures, not subroutine-level failures — continue to the next URL.
+4. Per-URL timeout: 30s navigate + 15s extraction. Skip URLs that timeout and log as degraded. Treat typed errors on the `blepsis` CLI (`action_failed`, `cdp_protocol_error`) as per-URL failures, not subroutine-level failures — continue to the next URL.
 
 **2c. Aggregate into frequency matrix:**
 

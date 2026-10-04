@@ -12,7 +12,7 @@ import { getCheckpointGate, setCheckpointGate } from '../../hooks/infrastructure
 import { approveSatelliteGate } from '../../skills/admin-satellite-approve/scripts/resolve-gate';
 import { rejectSatelliteGate } from '../../skills/admin-satellite-reject/scripts/resolve-gate';
 import { buildFixtureSite } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-astro-builder';
-import { fixtureBrowserSnapshot } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-browser-core';
+import { fixtureBlepsisSnapshot } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-blepsis';
 import { FixtureClock } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-clock';
 import { recordDeploy } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-deployer';
 import { recordPurchase } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
@@ -484,7 +484,7 @@ function validateFixture(): Result {
   const stubs = readdirSync(join(root, 'stubs')).filter((entry) => entry.endsWith('.ts')).sort();
   const expected = [
     'fixture-astro-builder.ts',
-    'fixture-browser-core.ts',
+    'fixture-blepsis.ts',
     'fixture-clock.ts',
     'fixture-deployer.ts',
     'fixture-domain-purchaser.ts'
@@ -553,7 +553,7 @@ function validateStubsExecuted(siteIds: string[]): { deploys: FixtureDeploys; re
   const built = siteIds.map((siteId) => buildFixtureSite(siteId));
   const purchases = siteIds.map((siteId) => recordPurchase({ siteId, domain: `${siteId}.example` }));
   const deploys = built.map((site) => recordDeploy({ siteId: site.siteId, distPath: site.output }));
-  const snapshot = fixtureBrowserSnapshot('https://fixture.example/status');
+  const snapshot = fixtureBlepsisSnapshot('https://fixture.example/status');
   const result = assertResult('fixture-stubs-executed', built.length === 5 && purchases.length === 5 && deploys.length === 5 && snapshot.status === 200, `built=${built.length} purchases=${purchases.length} deploys=${deploys.length}`);
   return { deploys, result };
 }

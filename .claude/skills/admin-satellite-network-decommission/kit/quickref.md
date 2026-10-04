@@ -39,7 +39,7 @@ pending + no deploy log -> cancel-pending -> archived
 - `MISSING_FIXTURE_ENV`: fixture clock was supplied outside fixture mode.
 - `LINK_PLAN_SCHEMA_UNSUPPORTED`: a per-site link plan uses an unrecognized schema version.
 - `LINK_TARGET_UNRESOLVED`: a link plan slug has no sitemap entry or its resolved dist file is missing.
-- `LIVE_VERIFY_FAILED`: browser-core verification still finds a client link anchor.
+- `LIVE_VERIFY_FAILED`: blepsis verification still finds a client link anchor.
 - `NETWORK_ALREADY_ARCHIVED`: stage 1 was requested after archive completion.
 - `INVALID_STATE`: the requested action does not match the ledger state.
 - `COOLDOWN_NOT_ELAPSED`: stage 2 was requested before the cooldown ready time.
@@ -54,7 +54,7 @@ Load `_shared/subroutines/connectors/browser-automation.md` before editing live-
 
 ## Fixture Connector Overrides
 
-The smoke harness uses `TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT`, `TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT`, `TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT`, and `TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT` to route connector handoffs to fixture mocks; no deployer mock exists. Deploy connector handoffs run the real `dev-cf-pages-deploy/scripts/run-per-site.ts` entry with `dry_run: true` and `CF_TEST_ACCOUNT_ID` plus `CF_TEST_API_TOKEN` placeholder credential env names. Stage 2 requires the domain-purchaser and CF Pages archive entrypoint env vars until those peer leaves land real runtime entrypoints.
+The smoke harness uses `TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT`, `TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT`, `TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT`, and `TAMDOMA_TEARDOWN_BLEPSIS_ENTRYPOINT` to route connector handoffs to fixture mocks; no deployer mock exists. Deploy connector handoffs run the real `dev-cf-pages-deploy/scripts/run-per-site.ts` entry with `dry_run: true` and `CF_TEST_ACCOUNT_ID` plus `CF_TEST_API_TOKEN` placeholder credential env names. Stage 2 requires the domain-purchaser and CF Pages archive entrypoint env vars until those peer leaves land real runtime entrypoints.
 
 ## Ranking Impact Default
 
@@ -64,7 +64,7 @@ The smoke harness uses `TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT`, `TAMDOMA_
 
 - `dev-cf-pages-deploy`: surgical link-removal deploy handoff target.
 - `dev-cf-domain-purchase`: purchase log and registrar evidence source.
-- `browser-core`: local invocation-shape surface for live verification.
+- `blepsis`: local invocation-shape surface for live verification.
 
 ## Operator Pre-Rollout
 

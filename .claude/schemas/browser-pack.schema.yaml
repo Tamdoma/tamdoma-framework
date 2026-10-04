@@ -1,7 +1,7 @@
 # For workspace-local incubation, see .claude/schemas/browser-recipe.schema.yaml.
 name: browser-pack-schema
 version: "1.0.0"
-description: Validates browser pack manifests. A pack is a named, reusable browser workflow expressed as a flat ordered list of browser-core operations — no conditional, loop, retry, or template-string keys.
+description: Validates browser pack manifests. A pack is a named, reusable browser workflow expressed as a flat ordered list of blepsis operations — no conditional, loop, retry, or template-string keys.
 
 required_fields:
   - id
@@ -93,7 +93,7 @@ fields:
   ops:
     type: array
     min_items: 1
-    description: "Flat ordered list of browser-core operations. Each entry has exactly `op:` and `with:` keys. No conditional (if/when), loop, retry, wait, or assert keys. The op layer is deliberately non-Turing-complete."
+    description: "Flat ordered list of blepsis operations. Each entry has exactly `op:` and `with:` keys. No conditional (if/when), loop, retry, wait, or assert keys. The op layer is deliberately non-Turing-complete."
     item_fields:
       op:
         type: enum

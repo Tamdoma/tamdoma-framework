@@ -1,7 +1,7 @@
 # Browser Packs
 
 Browser packs are named, reusable browser workflows that blueprint phases
-can invoke by id. Each pack is a flat ordered list of `browser-core`
+can invoke by id. Each pack is a flat ordered list of `blepsis`
 operations — no conditionals, loops, retry, or template-string DSL. Packs
 are leaf-level recipes, not first-class framework entities.
 
