@@ -9,6 +9,12 @@ description: |
   the gate failure-recovery table.
 inputs:
   optional:
+  - key: project_path
+    type: path
+    description: "Astro project path."
+  - key: schema_recommendations_path
+    type: path
+    description: "Path to seo-planning schema-recommendations.md (authoritative source for structured-data recommendations when supplied)"
   - key: output_path
     type: path
     path_class: workspace-artifact-root
@@ -57,6 +63,8 @@ Invoke on the page-assembly-finalize route after phases/build-verify, before the
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `project_path` | string | No | Astro project path |
+| `schema_recommendations_path` | string | No | Path to authoritative structured-data recommendations |
 | `output_path` | string | No | Path to Astro project |
 | `project_name` | string | No | Project identifier |
 | `mockup_path` | string | No | Path to original mockup |
@@ -316,4 +324,3 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | `FOUR_OH_FOUR_NOINDEX_MISSING` or `FOUR_OH_FOUR_TAGGED:<tag>` | Rebuild `src/pages/404.astro` so it emits a `noindex` robots meta and no canonical, `og:url`, or `twitter:url` head tags, then rerun the canonical Astro build closure |
 | Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |
 | Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
-
