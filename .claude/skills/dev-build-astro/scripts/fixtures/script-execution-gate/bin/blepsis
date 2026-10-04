@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node "$(dirname "$0")/blepsis.mjs" "$@"
+exec "$(dirname "$0")/blepsis.mjs" "$@"

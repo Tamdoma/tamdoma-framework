@@ -99,7 +99,7 @@ test('Bash hook blocks every runtime red-team family with formatted policy outpu
       assertTerminated(result, command);
       expect(result.status, command).toBe(2);
       expect(result.stderr.includes('[browser-path-policy]'), command).toBe(true);
-      expect(result.stderr.includes('connectors/browser-automation or browser_packs:'), command).toBe(true);
+      expect(result.stderr.includes('`blepsis <op>`'), command).toBe(true);
     }
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
@@ -126,7 +126,7 @@ test('Skill hook reaches browser enforcement and emits the formatted typed halt'
     assertTerminated(result, cases.blockedSkill);
     expect(result.status, cases.blockedSkill).toBe(2);
     expect(result.stderr.includes('[browser-path-policy]'), cases.blockedSkill).toBe(true);
-    expect(result.stderr.includes('connectors/browser-automation or browser_packs:'), cases.blockedSkill).toBe(true);
+    expect(result.stderr.includes('`blepsis <op>`'), cases.blockedSkill).toBe(true);
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
   }
