@@ -9,7 +9,7 @@ Use the browser automation operation surface to assert the client link anchors a
 | Input | Type | Description |
 |---|---|---|
 | `site_root` | path | Site folder; routes are resolved from its link plan, sitemap, and receipt. |
-| `blepsis_entrypoint` | path | Blepsis operation surface. |
+| *(none beyond site_root)* | — | Browser checks run through `_shared/libraries/page-measure.mjs` helpers, which spawn bare `blepsis` ops; tests override the module via `TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE`. |
 
 ## Procedure
 
