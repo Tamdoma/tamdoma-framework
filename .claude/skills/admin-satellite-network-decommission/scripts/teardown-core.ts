@@ -713,7 +713,7 @@ interface PageMeasureModule {
 // bare `blepsis` ops internally. Tests point TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE
 // at a stub module recording calls to TAMDOMA_TEARDOWN_PAGE_MEASURE_LOG and
 // answering evalOnPage from TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT.
-const liveVerify = async (context: RuntimeContext, sites: readonly SiteConfig[]): Promise<void> => {
+export const liveVerify = async (context: RuntimeContext, sites: readonly SiteConfig[]): Promise<void> => {
   const pageMeasure = await import(process.env.TAMDOMA_TEARDOWN_PAGE_MEASURE_MODULE ?? defaultPageMeasureModule) as PageMeasureModule;
   process.env.TAMDOMA_TEARDOWN_BROWSER_EXPECT_PRESENT = context.handoff.inputs.simulate_live_verify_failure === true ? "1" : "0";
   const browser = await pageMeasure.launchIsolatedBrowser();

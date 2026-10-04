@@ -36,5 +36,20 @@
     ".claude/skills/dev-build-redirects/",
     ".claude/skills/test-audit-technical-seo/",
     ".claude/skills/test-verify/"
-  ]
+  ],
+  "test:redirect-continuity:tsc": [
+    ".claude/skills/dev-build-redirects/",
+    ".claude/skills/test-audit-technical-seo/",
+    ".claude/skills/test-verify/"
+  ],
+  "test:redirect-continuity:fixtures": [
+    ".claude/skills/test-verify/"
+  ],
+  "test:migrate-deploy-workers:typecheck": [
+    ".claude/skills/_shared/libraries/cf-workers-deploy/",
+    ".claude/skills/dev-cf-pages-deploy/",
+    ".claude/skills/dev-cf-workers-deploy/",
+    ".claude/skills/admin-satellite-network-decommission/"
+  ],
+  "test:data-led-pr-campaign": ".claude/workspaces/seo/data-led-pr-campaign/"
 }

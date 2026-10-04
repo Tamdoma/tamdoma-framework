@@ -261,7 +261,7 @@ function bc(runtimeDir, args) {
     const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, OP_TIMEOUT_MS);
     child.on('error', (e) => {
       clearTimeout(timer);
-      resolvePromise({ status: 1, stdout, stderr: stderr + String(e) + '\n' + BLEPSIS_INSTALL });
+      resolvePromise({ status: 1, stdout, stderr: stderr + String(e) + '\n' + BLEPSIS_INSTALL, spawnError: true });
     });
     child.on('close', (code) => { clearTimeout(timer); resolvePromise({ status: code ?? 1, stdout, stderr }); });
   });
@@ -295,7 +295,11 @@ async function launchBrowser(binary, runtimeDir) {
       if (lines[0] && lines[1]) {
         const port = Number(lines[0]);
         const pin = await bc(runtimeDir, ['--port', String(port), 'list_tabs']);
-        if (pin.status === 0) return { child, port };
+        if (pin.status === 0) return { child, port, blepsisMissing: false };
+        if (pin.spawnError === true) {
+          try { child.kill('SIGKILL'); } catch {}
+          return { child, port, blepsisMissing: true };
+        }
         break;
       }
     }
@@ -308,7 +312,9 @@ async function launchBrowser(binary, runtimeDir) {
 /**
  * One headless Chrome launch per run with an isolated BLEPSIS_RUNTIME_DIR.
  * On no usable browser this writes "BROWSER_UNAVAILABLE" to stderr and exits
- * with code 3, never returning; callers write nothing before this call.
+ * with code 3, never returning; when blepsis itself cannot be spawned the
+ * install message is written too (same exit 3). Callers write nothing before
+ * this call.
  */
 export async function launchIsolatedBrowser() {
   const runtimeDir = mkdtempSync(join(tmpdir(), 'page-measure-'));
@@ -317,6 +323,11 @@ export async function launchIsolatedBrowser() {
   if (!launched) {
     rmSync(runtimeDir, { recursive: true, force: true });
     process.stderr.write('BROWSER_UNAVAILABLE\n');
+    process.exit(3);
+  }
+  if (launched.blepsisMissing === true) {
+    rmSync(runtimeDir, { recursive: true, force: true });
+    process.stderr.write('BROWSER_UNAVAILABLE\n' + BLEPSIS_INSTALL + '\n');
     process.exit(3);
   }
   return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
