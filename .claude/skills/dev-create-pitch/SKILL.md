@@ -80,7 +80,16 @@ routes:
     - finalize/build-deploy-handoff
 ---
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS"`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS" --page 10`
 
 
 # dev-create-pitch

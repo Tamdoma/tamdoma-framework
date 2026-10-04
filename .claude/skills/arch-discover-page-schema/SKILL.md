@@ -55,7 +55,16 @@ libraries:
   required: []
 ---
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS"`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-page-schema "$ARGUMENTS" --page 10`
 
 
 # Discover Page Schema

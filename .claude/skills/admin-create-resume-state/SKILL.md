@@ -45,7 +45,16 @@ kit:
   quickref: kit/quickref.md
 ---
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS"`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-create-resume-state "$ARGUMENTS" --page 10`
 
 
 # admin-create-resume-state

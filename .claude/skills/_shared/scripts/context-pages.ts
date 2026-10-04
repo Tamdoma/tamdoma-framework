@@ -7,9 +7,7 @@ import { createHash } from 'node:crypto';
 export const PAGE_SIZE = 28000;
 export const PAGE_COUNT = 10;
 
-// ponytail: expected count of inject lines in a worker SKILL.md. The SKILL.md rewrite unit
-// flips this to 10 when every worker carries the ten page lines.
-export const EXPECTED_WORKER_PAGE_LINES = 1;
+export const EXPECTED_WORKER_PAGE_LINES = 10;
 
 // The fingerprint line is the page's last line and counts inside PAGE_SIZE. Longest form:
 // '<!-- tamdoma-context page 10 of 10 length=4294967295 sha256=<64 hex> -->' is 52 fixed

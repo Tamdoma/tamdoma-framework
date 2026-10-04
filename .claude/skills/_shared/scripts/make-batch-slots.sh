@@ -29,6 +29,15 @@ output-type: log
 
 # Meta Batch Slot $i
 
-!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS"\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 1\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 2\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 3\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 4\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 5\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 6\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 7\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 8\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 9\`
+!\`bun "\$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render $member "\$ARGUMENTS" --page 10\`
 EOF
 done
