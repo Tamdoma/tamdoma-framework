@@ -1,7 +1,7 @@
 ---
 name: meta-create-extension
 description: |
-  Creates declarative extension definitions for blueprint composition. Normalizes extension intent into inserted phases and target-phase contributions, validates referenced skills and subroutines before writing, routes missing capabilities to the owning meta skill, and emits only the two registry files required for a schema-valid extension.
+  Creates declarative extension definitions for blueprint composition. Normalizes extension intent into inserted phases and target-phase contributions, validates referenced skills, routes and route subroutines before writing, routes missing capabilities to the owning meta skill, and emits only the two registry files required for a schema-valid extension.
 version: 1.0.0
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -54,7 +54,7 @@ Create a definition-only extension under `.claude/extensions/<id>/`. The skill p
 
 ## Hard Rule
 
-Never create or edit a skill, consumer subroutine, blueprint, hook, schema, runtime mechanism, or workspace state. Missing phase skills route to `meta-create-skill`. Missing inserted-phase subroutines route to `meta-update-skill-subroutines`. Missing contribution target phases route back to `meta-create-extension` as an operator input correction. The output definition is written only after all referenced execution targets are sufficient.
+Never create or edit a skill, consumer subroutine, blueprint, hook, schema, runtime mechanism, or workspace state. Missing phase skills route to `meta-create-skill`. Missing inserted-phase routes and route subroutines route to `meta-update-skill-subroutines`. Missing contribution target phases route back to `meta-create-extension` as an operator input correction. The output definition is written only after all referenced execution targets are sufficient.
 
 ## Startup Contract
 
@@ -72,8 +72,8 @@ Read the handoff JSON from `$ARGUMENTS` before any planning or file writes.
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `analysis/intent-normalization` | Normalize the operator request into a concrete extension definition candidate. | Every whole-skill run before sufficiency checks. | ordered-only | extension_intent, optional phases, optional contributions | normalized extension draft |
-| `validation/sufficiency-analysis` | Prove referenced skills and subroutines exist before writing. | After intent normalization and before any output write. | ordered-only | normalized extension draft, candidate target blueprints | sufficiency findings |
-| `finalize/routed-report` | Emit owner-routed blocking gaps and stop without writing a definition. | Sufficiency analysis finds any missing skill, subroutine, or contribution target phase. | ordered-only | sufficiency findings | halt report |
+| `validation/sufficiency-analysis` | Prove referenced skills, routes and route subroutines exist before writing. | After intent normalization and before any output write. | ordered-only | normalized extension draft, candidate target blueprints | sufficiency findings |
+| `finalize/routed-report` | Emit owner-routed blocking gaps and stop without writing a definition. | Sufficiency analysis finds any missing skill, route, route subroutine, or contribution target phase. | ordered-only | sufficiency findings | halt report |
 | `finalize/write-definition` | Write `extension.yaml` and `extension.md` for a clean candidate. | Sufficiency analysis is clean. | ordered-only | normalized extension draft | extension registry files |
 
 ## Dispatch and Local Planning
@@ -138,7 +138,7 @@ Report: [structured routed report]
 - [ ] Handoff loaded before planning.
 - [ ] Extension id matches `^[a-z][a-z0-9-]*$`.
 - [ ] Missing phase skills routed to `meta-create-skill`, not scaffolded.
-- [ ] Missing inserted-phase subroutines routed to `meta-update-skill-subroutines`, not edited.
+- [ ] Missing inserted-phase routes and route subroutines routed to `meta-update-skill-subroutines`, not edited.
 - [ ] Missing contribution target phases routed to `meta-create-extension` input correction, not blueprint edits.
 - [ ] Contributions name at least one candidate target blueprint.
 - [ ] `extension.yaml` contains only schema-valid extension fields.
