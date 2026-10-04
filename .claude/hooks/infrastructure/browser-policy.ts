@@ -93,7 +93,7 @@ const BROWSER_TOKEN_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cd
 const IGNORED_BROWSER_SKILLS = new Set(['claude-in-chrome']);
 const BLEPSIS_SKILLS = new Set(['blepsis']);
 const BLEPSIS_PATH_TOKEN_PATTERN = /[\\/]blepsis(?:\.mjs)?$/i;
-const NODE_BUN_TOKEN_PATTERN = /^(?:node|bun)(?:\.exe)?$/i;
+const NODE_BUN_TOKEN_PATTERN = /^(?:.*[\\/])?(?:node|bun)(?:\.exe)?$/i;
 const BLEPSIS_MJS_TOKEN_PATTERN = /blepsis\.mjs$/i;
 
 const STATIC_RAW_BROWSER_CORE_PATTERN = /(?:node|bun)\s+.*(?:browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)|blepsis\.mjs)/i;
