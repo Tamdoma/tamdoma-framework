@@ -1,0 +1,319 @@
+// Pure context builder for forked skills. buildContext assembles the sections a skill's
+// frontmatter routes declare (handoff, principles, kit, contracts, libraries, docs, unit
+// briefs, subroutines) in the one fixed order; buildSlotRender splices that build into a
+// worker SKILL.md body for --render. Both return BuildResult instead of exiting; the CLI
+// (inject-context.ts) prefixes failures with 'inject-context:' and exits 1.
+import { readFileSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import * as nodePath from 'node:path';
+import { load } from 'js-yaml';
+import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
+import { deriveUnitMode } from './check-batch-reads';
+import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
+import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
+
+// The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
+const root = join(import.meta.dir, '..', '..', '..', '..');
+
+export type BuildResult =
+  | {
+      status: 'ok';
+      text: string;
+      routeName: string | null;
+      batchName: string | null;
+      handoffText: string;
+    }
+  | { status: 'fail'; reason: string };
+
+const fail = (reason: string): BuildResult => ({ status: 'fail', reason });
+type Frontmatter = {
+  kit?: { quickref?: string; contracts?: string };
+  libraries?: { required?: { path: string }[] };
+  docs?: { library: string; query: string; version_source: string; source_url?: string }[];
+  routes?: Record<string, string[]>;
+  batch?: {
+    parent: string;
+    libraries?: string[];
+    inject?: { create?: string[] };
+    units?: Record<string, string>;
+    repairs?: Record<string, string>;
+    reads?: Record<string, string[]>;
+  };
+  context_loading?: {
+    always?: { libraries?: string[] };
+    targets?: {
+      full?: { libraries?: string[] };
+      subroutines?: Record<string, { libraries?: string[] }>;
+    };
+  };
+};
+
+type HandoffItem = {
+  unit_id?: string;
+  unit_type?: string;
+  review_only?: boolean;
+  repair?: { kind?: string } | null;
+  [key: string]: unknown;
+};
+
+type HandoffData = {
+  mode?: string;
+  skill?: string;
+  blueprint?: string;
+  phase?: string;
+  scope?: string;
+  route?: string;
+  work?: { items?: HandoffItem[] };
+};
+
+const parseFrontmatter = (source: string): Record<string, unknown> => {
+  const match = /^---\n([\s\S]*?)\n---/.exec(source);
+  return (match ? (load(match[1]) as Record<string, unknown>) : {}) ?? {};
+};
+
+const stripFrontmatter = (source: string): string => {
+  const m = /^---\n[\s\S]*?\n---\n?/.exec(source);
+  return m ? source.slice(m[0].length) : source;
+};
+
+const repoPathOps = () => ({
+  operations: nodePath,
+  repositoryRoot: root,
+  specRoot: process.env[TEST_SPEC_ROOT_ENV]
+    ? resolve(process.env[TEST_SPEC_ROOT_ENV] as string)
+    : join(root, '.spec'),
+});
+
+const resolveHandoffPath = (handoffArg: string): string => {
+  return resolveRepoPathWithOps(repoPathOps(), handoffArg);
+};
+
+const loadHandoff = (handoffPath: string): { text: string; data: HandoffData } | BuildResult => {
+  if (!existsSync(handoffPath)) return fail(`handoff file missing: ${handoffPath}`);
+  const text = readFileSync(handoffPath, 'utf8');
+  try {
+    return { text, data: JSON.parse(text) as HandoffData };
+  } catch {
+    return fail(`handoff file malformed: ${handoffPath}`);
+  }
+};
+
+
+
+export const buildContext = (args: {
+  skillName: string;
+  handoffPath: string;
+  routeArg?: string;
+}): BuildResult => {
+  const { skillName, handoffPath: handoffArg, routeArg } = args;
+  const skillDir = join(root, '.claude', 'skills', skillName);
+  if (!existsSync(join(skillDir, 'SKILL.md'))) return fail(`skill not found: ${skillDir}/SKILL.md`);
+  const fm = parseFrontmatter(readFileSync(join(skillDir, 'SKILL.md'), 'utf8')) as Frontmatter;
+  const handoffPath = resolveHandoffPath(handoffArg);
+  const loaded = loadHandoff(handoffPath);
+  if ('status' in loaded) return loaded;
+  const { text: handoffText, data: handoff } = loaded;
+
+  const resolveRouteName = (): string | BuildResult => {
+    if (routeArg) return routeArg;
+    if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
+    if (!handoff.blueprint) return 'default';
+    const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
+    if (resolution.status === 'resolved') return resolution.phase.route ?? 'default';
+    return fail(resolution.reason);
+  };
+
+  const batch = fm.batch;
+  let emitDir = skillDir;
+  let emitFm = fm;
+  if (batch) {
+    emitDir = join(root, '.claude', 'skills', batch.parent);
+    const parentSkillMd = join(emitDir, 'SKILL.md');
+    if (!existsSync(parentSkillMd)) return fail(`batch parent skill not found: ${parentSkillMd}`);
+    emitFm = parseFrontmatter(readFileSync(parentSkillMd, 'utf8')) as Frontmatter;
+  }
+
+  const hasSubroutinesDir = existsSync(join(skillDir, 'subroutines'));
+  const routes = fm.routes ?? {};
+  if (!batch && hasSubroutinesDir && !fm.routes) return fail(`skill ${skillName} has subroutines/ but no routes: frontmatter map`);
+
+  const selected: string[] = [];
+  let routeName: string | null = null;
+  if (batch) {
+    const workItems: unknown = handoff.work?.items;
+    if (!Array.isArray(workItems)) return fail('batch-missing-work-items: handoff.work.items absent or not an array');
+    const items = workItems as HandoffItem[];
+    const seen = new Set<string>();
+    for (const item of items) {
+      if (deriveUnitMode(item) === 'repair') {
+        const kind: unknown = item.repair?.kind;
+        if (typeof kind !== 'string' || !batch.repairs?.[kind]) {
+          return fail(`batch-unmapped-repair-kind: unit ${item.unit_id ?? '<unknown>'} kind ${typeof kind === 'string' ? kind : '<missing>'} not in batch.repairs`);
+        }
+      } else if (typeof item.unit_type !== 'string' || !batch.units?.[item.unit_type]) {
+        return fail(`batch-unmapped-unit-type: unit ${item.unit_id ?? '<unknown>'} type ${typeof item.unit_type === 'string' ? item.unit_type : '<missing>'} not in batch.units`);
+      }
+      for (const mapped of [item.unit_type && batch.units?.[item.unit_type], item.repair?.kind && batch.repairs?.[item.repair.kind]]) {
+        if (mapped && !seen.has(mapped)) {
+          seen.add(mapped);
+          selected.push(mapped);
+        }
+      }
+    }
+  } else {
+    const resolved = resolveRouteName();
+    if (typeof resolved !== 'string') return resolved;
+    routeName = resolved;
+    const route = routes[routeName];
+    if (hasSubroutinesDir && !route) return fail(`route ${routeName} not declared in ${skillName} routes:`);
+    selected.push(...(route ?? []));
+  }
+
+  const sections: string[] = [];
+  const section = (title: string, file: string): BuildResult | null => {
+    if (!existsSync(file)) return fail(`${title} file missing: ${file}`);
+    sections.push(`## ${title}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+  };
+
+  const prefix = skillName.split('-')[0];
+  const principlesFile = join(root, '.claude', 'skills', '_principles', `principles-${prefix}.md`);
+  if (existsSync(principlesFile)) {
+    const r = section('Principles', principlesFile);
+    if (r) return r;
+  }
+  if (emitFm.kit?.quickref) {
+    const r = section('Quick reference', join(emitDir, emitFm.kit.quickref));
+    if (r) return r;
+  }
+  if (emitFm.kit?.contracts) {
+    const r = section('Contracts', join(emitDir, emitFm.kit.contracts));
+    if (r) return r;
+  }
+
+  const cl = emitFm.context_loading;
+  const libraryList: string[] = cl
+    ? [
+        ...(cl.always?.libraries ?? []),
+        ...(batch
+          ? (batch.libraries ?? [])
+          : selected.length > 0
+            ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+            : cl.targets?.full?.libraries ?? []),
+      ]
+    : (emitFm.libraries?.required ?? []).map((l) => l.path);
+  for (const lib of [...new Set(libraryList)]) {
+    const r = section(`Library: ${lib}`, join(emitDir, lib));
+    if (r) return r;
+  }
+
+  if (batch && Array.isArray(emitFm.docs) && emitFm.docs.length > 0) {
+    const yamlList = emitFm.docs
+      .map((d) => {
+        const lines = [`- library: ${d.library}`, `  query: ${d.query}`, `  version_source: ${d.version_source}`];
+        if (d.source_url) lines.push(`  source_url: ${d.source_url}`);
+        return lines.join('\n');
+      })
+      .join('\n');
+    sections.push(`## Docs declarations\n\n${yamlList}\n`);
+  }
+
+  if (batch?.inject?.create) {
+    for (const item of handoff.work?.items ?? []) {
+      if (item.repair !== undefined && item.repair !== null) continue;
+      if (item.review_only === true) continue;
+      for (const key of batch.inject.create) {
+        const value = item[key];
+        if (typeof value !== 'string' || value.trim() === '') {
+          return fail(`unit ${item.unit_id ?? '<unknown>'} key ${key} path <missing>`);
+        }
+        const file =
+          value.startsWith('/') && !value.startsWith(`${root}/`) && !existsSync(value)
+            ? join(root, value.slice(1))
+            : resolveRepoPathWithOps(repoPathOps(), value);
+        if (!existsSync(file)) return fail(`unit ${item.unit_id ?? '<unknown>'} key ${key} path ${value}`);
+        sections.push(`## Unit brief: ${item.unit_id ?? '<unknown>'}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+      }
+    }
+  }
+
+  const subroutineFile = (entry: string): string | BuildResult => {
+    const flat = join(emitDir, 'subroutines', `${entry}.md`);
+    if (existsSync(flat)) return flat;
+    const nested = join(emitDir, 'subroutines', entry, 'SKILL.md');
+    if (existsSync(nested)) return nested;
+    return fail(`Subroutine: ${entry} file missing: ${flat}`);
+  };
+
+  for (const s of selected) {
+    const file = subroutineFile(s);
+    if (typeof file !== 'string') return file;
+    sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+  }
+
+  if (batch && batch.reads) {
+    for (const item of handoff.work?.items ?? []) {
+      const mode = deriveUnitMode(item);
+      for (const key of batch.reads[mode] ?? []) {
+        if (!(key in item) || item[key] === undefined) {
+          return fail(`batch-missing-read: unit ${item.unit_id ?? '<unknown>'} mode ${mode} missing required key ${key}`);
+        }
+      }
+    }
+  }
+
+  sections.unshift(`## Handoff\n\n${handoffText.trim()}\n`);
+
+  return {
+    status: 'ok',
+    text: sections.join('\n---\n\n'),
+    routeName,
+    batchName: batch ? skillName : null,
+    handoffText,
+  };
+};
+
+export const buildSlotRender = (slotName: string, handoffArg: string): BuildResult => {
+  void slotName;
+  const handoffPath = resolveHandoffPath(handoffArg);
+  const loaded = loadHandoff(handoffPath);
+  if ('status' in loaded) return loaded;
+  const { text: handoffText, data: handoff } = loaded;
+  const worker = handoff.skill;
+  if (typeof worker !== 'string' || worker.trim() === '') return fail(`handoff skill missing: ${handoffPath}`);
+  const workerMd = join(root, '.claude', 'skills', worker, 'SKILL.md');
+  if (!existsSync(workerMd)) return fail(`skill not found: ${workerMd}`);
+  const workerSrc = readFileSync(workerMd, 'utf8');
+  const workerFm = parseFrontmatter(workerSrc) as Frontmatter;
+  if (!workerFm.batch) return fail(`skill ${worker} has no batch: frontmatter`);
+  const body = stripFrontmatter(workerSrc);
+  const lines = body.split('\n');
+  const matches: number[] = [];
+  lines.forEach((l, i) => {
+    if (/^!`.*inject-context\.ts/.test(l)) matches.push(i);
+  });
+  if (matches.length !== EXPECTED_WORKER_PAGE_LINES) {
+    return fail(`worker ${worker} has ${matches.length} inject lines, want exactly ${EXPECTED_WORKER_PAGE_LINES}`);
+  }
+  if (EXPECTED_WORKER_PAGE_LINES === 10) {
+    // Page lines must carry --page 1..10 ascending; a misordered rewrite refuses
+    // loudly instead of paging the rendered slot out of order.
+    const ordered = matches.every((lineIndex, i) => {
+      const m = /--page\s+(\d+)/.exec(lines[lineIndex]);
+      return m !== null && Number(m[1]) === i + 1;
+    });
+    if (!ordered) return fail(`worker ${worker} page lines are not --page 1..10 ascending`);
+  }
+  const context = buildContext({ skillName: worker, handoffPath: handoffArg });
+  if (context.status === 'fail') return context;
+  // First inject line becomes the worker context once; the rest are dropped.
+  const out = lines
+    .map((l, i) => (i === matches[0] ? context.text : l.replaceAll('$ARGUMENTS', handoffArg)))
+    .filter((_, i) => i === matches[0] || !matches.includes(i));
+  return {
+    status: 'ok',
+    text: out.join('\n'),
+    routeName: context.routeName,
+    batchName: context.batchName,
+    handoffText,
+  };
+};
