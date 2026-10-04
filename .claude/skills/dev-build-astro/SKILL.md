@@ -185,138 +185,43 @@ context_loading:
         - libraries/testing-setup.md
         - libraries/view-transitions-guide.md
     subroutines:
-      analytics/apply-config:
-        libraries:
-          - libraries/csp-security-guide.md
-          - libraries/view-transitions-guide.md
+      analytics/apply-config: { libraries: [libraries/csp-security-guide.md, libraries/view-transitions-guide.md] }
       analytics/consent-lifecycle:
         libraries: []
-      analytics/ga4-direct:
-        libraries:
-          - libraries/csp-security-guide.md
-          - libraries/view-transitions-guide.md
-      analytics/gtm:
-        libraries:
-          - libraries/csp-security-guide.md
-          - libraries/view-transitions-guide.md
+      analytics/ga4-direct: { libraries: [libraries/csp-security-guide.md, libraries/view-transitions-guide.md] }
+      analytics/gtm: { libraries: [libraries/csp-security-guide.md, libraries/view-transitions-guide.md] }
       finalize/completion-check:
         libraries: []
-      finalize/coverage:
-        libraries:
-          - libraries/content-separation-patterns.md
+      finalize/coverage: { libraries: [libraries/content-separation-patterns.md] }
       finalize/forms-declaration: { libraries: [] }
-      finalize/page-assembly-finalize:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/seo-structured-data.md
-          - libraries/schema-graph-rendering.md
-      phases/build-mockup:
-        libraries:
-          - libraries/view-transitions-guide.md
-      phases/build-verify:
-        libraries:
-          - libraries/performance-checklist.md
-      phases/component-build:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/tailwind-integration.md
-          - libraries/prohibitions.md
-      phases/component-library-analysis:
-        libraries:
-          - libraries/mockup-to-components-guide.md
-          - libraries/tailwind-integration.md
-      phases/content-collections:
-        libraries:
-          - libraries/content-collections-guide.md
-      phases/content-extraction:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/seo-structured-data.md
-      phases/environment-check:
-        libraries:
-          - libraries/tailwind-integration.md
-      phases/content-rendering-helpers:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/tailwind-integration.md
-      phases/fidelity-gate:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/mockup-to-components-guide.md
-      phases/font-setup:
-        libraries:
-          - libraries/csp-security-guide.md
-          - libraries/performance-checklist.md
-          - libraries/tailwind-integration.md
-      phases/image-prop-wiring:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/performance-checklist.md
-      phases/islands:
-        libraries:
-          - libraries/islands-patterns.md
-      phases/layouts:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/typed-nav-rendering.md
-      phases/media-asset-integration:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/performance-checklist.md
-      phases/mockup-analysis:
-        libraries:
-          - libraries/mockup-to-components-guide.md
-      phases/page-assembly:
-        libraries:
-          - libraries/content-collections-guide.md
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/seo-structured-data.md
-          - libraries/schema-graph-rendering.md
-      phases/plugin-dependency-setup:
-        libraries:
-          - libraries/tailwind-integration.md
-      phases/post-build-gate:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/csp-security-guide.md
-          - libraries/islands-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/performance-checklist.md
-          - libraries/seo-structured-data.md
-          - libraries/schema-graph-rendering.md
+      finalize/page-assembly-finalize: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
+      phases/build-mockup: { libraries: [libraries/view-transitions-guide.md] }
+      phases/build-verify: { libraries: [libraries/performance-checklist.md] }
+      phases/component-build: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md, libraries/prohibitions.md] }
+      phases/component-library-analysis: { libraries: [libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
+      phases/content-collections: { libraries: [libraries/content-collections-guide.md] }
+      phases/content-extraction: { libraries: [libraries/content-separation-patterns.md, libraries/seo-structured-data.md] }
+      phases/environment-check: { libraries: [libraries/tailwind-integration.md] }
+      phases/content-rendering-helpers: { libraries: [libraries/content-separation-patterns.md, libraries/tailwind-integration.md] }
+      phases/fidelity-gate: { libraries: [libraries/content-separation-patterns.md, libraries/mockup-to-components-guide.md] }
+      phases/font-setup: { libraries: [libraries/csp-security-guide.md, libraries/performance-checklist.md, libraries/tailwind-integration.md] }
+      phases/image-prop-wiring: { libraries: [libraries/content-separation-patterns.md, libraries/performance-checklist.md] }
+      phases/islands: { libraries: [libraries/islands-patterns.md] }
+      phases/layouts: { libraries: [libraries/content-separation-patterns.md, libraries/mockup-to-components-guide.md, libraries/typed-nav-rendering.md] }
+      phases/media-asset-integration: { libraries: [libraries/content-separation-patterns.md, libraries/performance-checklist.md] }
+      phases/mockup-analysis: { libraries: [libraries/mockup-to-components-guide.md] }
+      phases/page-assembly: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
+      phases/plugin-dependency-setup: { libraries: [libraries/tailwind-integration.md] }
+      phases/post-build-gate: { libraries: [libraries/content-separation-patterns.md, libraries/csp-security-guide.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/performance-checklist.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
       phases/pre-page-gate:
         libraries: []
       phases/setup:
         libraries: []
-      phases/tailwind-setup:
-        libraries:
-          - libraries/tailwind-integration.md
-          - libraries/motion-mount-guide.md
-      phases/team-data-integration:
-        libraries:
-          - libraries/content-separation-patterns.md
+      phases/tailwind-setup: { libraries: [libraries/tailwind-integration.md, libraries/motion-mount-guide.md] }
+      phases/team-data-integration: { libraries: [libraries/content-separation-patterns.md] }
       phases/version-migration:
         libraries: [libraries/csp-security-guide.md, libraries/content-collections-guide.md]
-      phases/whole-skill-default:
-        libraries:
-          - libraries/content-collections-guide.md
-          - libraries/content-separation-patterns.md
-          - libraries/csp-security-guide.md
-          - libraries/islands-patterns.md
-          - libraries/middleware-auth-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/performance-checklist.md
-          - libraries/seo-structured-data.md
-          - libraries/schema-graph-rendering.md
-          - libraries/tailwind-integration.md
-          - libraries/testing-setup.md
-          - libraries/view-transitions-guide.md
+      phases/whole-skill-default: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/csp-security-guide.md, libraries/islands-patterns.md, libraries/middleware-auth-patterns.md, libraries/mockup-to-components-guide.md, libraries/performance-checklist.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md, libraries/tailwind-integration.md, libraries/testing-setup.md, libraries/view-transitions-guide.md] }
       prep/compute-batch-assignments:
         libraries: []
       prep/compute-content-batch-assignments:
@@ -325,28 +230,10 @@ context_loading:
         libraries: []
       prep/shared-data-prepass:
         libraries: []
-      targeted/apply-change:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/tailwind-integration.md
-      targeted/apply-site-annotations:
-        libraries:
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/seo-structured-data.md
-      targeted/failing-checks:
-        libraries:
-          - libraries/content-collections-guide.md
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/seo-structured-data.md
-          - libraries/schema-graph-rendering.md
-      targeted/missing-fields:
-        libraries:
-          - libraries/content-separation-patterns.md
+      targeted/apply-change: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/tailwind-integration.md] }
+      targeted/apply-site-annotations: { libraries: [libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/seo-structured-data.md] }
+      targeted/failing-checks: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md] }
+      targeted/missing-fields: { libraries: [libraries/content-separation-patterns.md] }
 
 # PE2: Parallel Execution Flags
 parallelizable: true

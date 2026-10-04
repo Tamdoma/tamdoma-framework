@@ -13,6 +13,7 @@ inputs:
       description: "Path to media manifest JSON (media-manifest-v1 schema)"
     - key: media_manifest_mode
       type: enum
+      values: [auto, require, skip]
       description: "auto (default), require, or skip. Controls behavior when manifest is absent."
     - key: component_library_path
       type: path

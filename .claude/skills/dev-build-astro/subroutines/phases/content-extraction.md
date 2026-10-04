@@ -31,6 +31,7 @@ inputs:
       description: "Path to media manifest JSON (photo-to-page mapping)"
     - key: media_manifest_mode
       type: enum
+      values: [auto, require, skip]
       description: "auto (default), require, or skip. Passed through to media-asset-integration."
     - key: media_path
       type: path

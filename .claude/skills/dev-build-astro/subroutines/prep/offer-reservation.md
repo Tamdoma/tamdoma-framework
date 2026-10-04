@@ -8,10 +8,11 @@ description: |
   (offers-v1) and refuses any slug, folder, or route already reserved by
   another offer or already present in the built site.
 inputs:
-  optional:
+  required:
     - key: workspace
       type: string
       description: "Workspace name resolving [workspace] in the offers.yaml path"
+  optional:
     - key: slug
       type: string
       description: "Offer slug; namespaces src/offers/<slug>/, public/offers/<slug>/, and routes /<slug>*"
