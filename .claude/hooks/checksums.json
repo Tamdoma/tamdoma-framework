@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-04T14:12:38.501Z",
+  "_generated": "2026-10-04T14:21:49.405Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -255,6 +255,7 @@
     "validation/validate-state-transition.ts": "71e32a327c50c777e9e7e5b02233754525cc495366ca23d080eea0d781c20234",
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
-    "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3"
+    "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
+    "tests/browser-policy-hooks.test.ts": "0506cc1a7d4bcfb850772437b9fcbe565d5070395f647b44481ddb1c55bc7e47"
   }
 }
