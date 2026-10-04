@@ -313,6 +313,8 @@ routes:
     - prep/redirect-inventory
   finalize:
     - finalize/audit-merge
+  redirect-inventory:
+    - prep/redirect-inventory
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-technical-seo "$ARGUMENTS"`

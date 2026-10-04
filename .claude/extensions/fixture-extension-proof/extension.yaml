@@ -11,14 +11,11 @@ phases:
     route: fixture-final
     inputs:
       fixture_source_path: fixture-extension-proof/source.md
-    subroutines:
-      - verify/render-coverage
   - name: fixture-evidence-review
     skill: test-verify
     checkpoint: true
+    route: invariant-adherence
 contributions:
   - target_phase: fixture-final-check
-    subroutines:
-      - verify/invariant-adherence
     inputs:
       fixture_evidence_path: fixture-extension-proof/evidence.md

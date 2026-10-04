@@ -361,6 +361,8 @@ routes:
     - targeted/apply-site-annotations
   analytics:
     - analytics/apply-config
+  build-verify:
+    - phases/build-verify
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS"`
