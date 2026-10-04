@@ -1,10 +1,9 @@
 /**
  * variant-builder-no-browser hook stdin tests
  *
- * Feeds real hook stdin JSON through both enforcement entry points
- * (pretool-bash-astro-init.ts and pretool-web-surface.ts):
- * - bound design-variant-batch agent blocked on Bash (both hooks) and on
- *   mcp__claude-in-chrome__navigate (web-surface hook)
+ * Feeds real hook stdin JSON through the enforcement entry point
+ * (pretool-bash-astro-init.ts):
+ * - bound design-variant-batch agent blocked on Bash
  * - unbound child blocked while a variant-batch slot dispatch is claimed-unbound
  * - bound design-compose-batch agent allowed
  * - main session (no agent_id) allowed even with a pending variant dispatch
@@ -18,7 +17,6 @@ import * as path from 'path';
 import { test, expect } from 'bun:test';
 
 const bashHookPath = path.join(__dirname, '..', 'pretool', 'pretool-bash-astro-init.ts');
-const webSurfaceHookPath = path.join(__dirname, '..', 'pretool', 'pretool-web-surface.ts');
 
 const SESSION = 'sess-variant-guard';
 const SLOT = 'meta-batch-slot-1';
@@ -146,31 +144,13 @@ function bashStdin(agentId?: string, sessionId: string = SESSION): Record<string
 console.log('\nVariant Builder No-Browser Hook Tests');
 console.log('='.repeat(50));
 
-test('bound design-variant-batch agent blocked on Bash through both entry points', () => {
+test('bound design-variant-batch agent blocked on Bash', () => {
   const rootDir = createHookRoot(boundVariantState('agent-v1'));
   try {
-    for (const hookPath of [bashHookPath, webSurfaceHookPath]) {
-      const result = runHook(hookPath, rootDir, bashStdin('agent-v1'));
-      expect(result.status, path.basename(hookPath) + ' status').toBe(2);
-      expect(result.stderr.includes(RULE_TAG), path.basename(hookPath) + ' stderr: ' + result.stderr).toBe(true);
-      expect(result.stderr.includes(VARIANT_HANDOFF), 'block names bound dispatch').toBe(true);
-    }
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}, { timeout: 60000 });
-
-test('bound design-variant-batch agent blocked on browser MCP navigate', () => {
-  const rootDir = createHookRoot(boundVariantState('agent-v1'));
-  try {
-    const result = runHook(webSurfaceHookPath, rootDir, {
-      tool_name: 'mcp__claude-in-chrome__navigate',
-      tool_input: { url: 'https://example.com' },
-      session_id: SESSION,
-      agent_id: 'agent-v1'
-    });
-    expect(result.status, 'navigate status').toBe(2);
-    expect(result.stderr.includes(RULE_TAG), 'navigate stderr: ' + result.stderr).toBe(true);
+    const result = runHook(bashHookPath, rootDir, bashStdin('agent-v1'));
+    expect(result.status, 'bash status').toBe(2);
+    expect(result.stderr.includes(RULE_TAG), 'bash stderr: ' + result.stderr).toBe(true);
+    expect(result.stderr.includes(VARIANT_HANDOFF), 'block names bound dispatch').toBe(true);
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
   }

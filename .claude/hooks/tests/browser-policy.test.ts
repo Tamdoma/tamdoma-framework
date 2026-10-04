@@ -5,7 +5,6 @@ import {
   classifyBrowserCommand,
   classifyBrowserMcpRecord,
   classifyBrowserSkillName,
-  classifyBrowserToolName,
   type BrowserMcpRecord,
   type BrowserPolicyAllowance,
   type BrowserPolicyViolationKind,
@@ -83,10 +82,4 @@ test('raw google-chrome-stable debug launch stays blocked', () => {
   const decision = classifyBrowserCommand('google-chrome-stable --remote-debugging-port=9222', FIXTURE_ROOT);
   expect(decision.status).toBe('blocked');
   expect(decision.violationKind).toBe('chrome-debug-launch');
-});
-
-test('runtime tool classifier warns only for the proven claude-in-chrome server identity', () => {
-  expect(classifyBrowserToolName('mcp__claude-in-chrome__read_page').status, 'claude-in-chrome').toBe('warned');
-  expect(classifyBrowserToolName('mcp__chrome-cdp__read_page').status, 'unproven chrome-cdp').toBe('unrelated');
-  expect(classifyBrowserToolName('mcp__astro-docs__search').status, 'unrelated MCP').toBe('unrelated');
 });

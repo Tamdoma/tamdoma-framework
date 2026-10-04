@@ -42,7 +42,6 @@ const CRITICAL_HOOKS: string[] = [
   'pretool/pretool-read.ts',
   'pretool/pretool-bash-astro-init.ts',
   'pretool/pretool-skill.ts',     // CC2.x Skill tool enforcement
-  'pretool/pretool-web-surface.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',    // CC2.x Skill tool post-processing
   'posttool/subagentstop-skill.ts',
@@ -169,7 +168,6 @@ const ENTRYPOINT_HOOKS: ReadonlySet<string> = new Set([
   'pretool/pretool-read.ts',
   'pretool/pretool-bash-astro-init.ts',
   'pretool/pretool-skill.ts',
-  'pretool/pretool-web-surface.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',
   'posttool/subagentstop-skill.ts',

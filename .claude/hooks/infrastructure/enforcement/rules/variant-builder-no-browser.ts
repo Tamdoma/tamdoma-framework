@@ -1,8 +1,7 @@
 /**
  * VARIANT BUILDER NO-BROWSER RULE
  *
- * design-variant-batch workers are Read/Write only. Blocks Bash and
- * claude-in-chrome browser tools for:
+ * design-variant-batch workers are Read/Write only. Blocks Bash for:
  *   1. Agents bound to a design-variant-batch dispatch.
  *   2. Unbound agents while a claimed-but-unbound design-variant-batch slot
  *      dispatch exists in the same session (post-claim / pre-bind window).
@@ -23,10 +22,8 @@ import type { EnforcementContext, NormalizedInvocation, Rule, RuleResult } from 
 
 const VARIANT_WORKER = 'design-variant-batch';
 const RULE_CODE = 'variant-builder-no-browser';
-const BROWSER_MCP_PREFIX = 'mcp__claude-in-chrome__';
-
 function isCoveredTool(tool: string): boolean {
-  return tool === 'Bash' || tool.startsWith(BROWSER_MCP_PREFIX);
+  return tool === 'Bash';
 }
 
 function pendingVariantDispatch(sessionId: string): SlotDispatch | null {
@@ -46,8 +43,8 @@ function pendingVariantDispatch(sessionId: string): SlotDispatch | null {
 const rule: Rule = {
   id: RULE_CODE,
   appliesTo: {
-    // Engine matches tool names exactly; the browser-MCP family is a prefix,
-    // so this rule subscribes to all tools and filters inside run().
+    // Engine matches tool names exactly; this rule subscribes to all tools
+    // and filters inside run().
     tools: ['*'],
     phase: 'pre'
   },
