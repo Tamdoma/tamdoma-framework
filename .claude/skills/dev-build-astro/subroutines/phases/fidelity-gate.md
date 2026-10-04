@@ -76,18 +76,6 @@ bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-
 - [ ] All named template types have corresponding composition files in `templates/`
 - [ ] All `comp-*` references in composition sections exist in the component library
 
-**CUSTOM page file strategy** (when `composition_maps_path` provided — automated Check 18):
-- [ ] Every CUSTOM composition in `custom/` has a dedicated `.astro` page file (Check 18 — automated, BLOCKING)
-- [ ] No CUSTOM page is served by a dynamic route (`[slug].astro` or `[...slug].astro`) (Check 18 — automated, BLOCKING)
-
-**Overflow strategy alignment** (all pages):
-- [ ] Components with `contentArea.overflow` have corresponding overflow rendering in page assembly
-- [ ] Overflow content renders in the correct position relative to the parent section
-- [ ] When `contentArea.maxParagraphs` is set, page assembly applies overflow when content exceeds threshold
-- [ ] Overflow strategy matches resolution order: composition `overflowStrategy` > component `overflowStrategies[0]` > `"subsection"` default
-- [ ] `"accordion"` overflow uses `<details>`/`<summary>` elements with proper open/close behavior
-- [ ] `"readmore"` overflow has JS toggle and accessible show/hide state
-
 **Automated check** (when `component_library_path` provided and `mockup_path` available):
 ```bash
 bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-path <mockup-path> --component-library-path <library-path> --strict

@@ -127,6 +127,18 @@ Runs before the skill reports completion.
 - [ ] No extra section-level components appear that aren't in the composition
 - [ ] Template dynamic routes render contentArea.sections in order (Check 16 — automated, FAIL in strict mode when route missing)
 
+**CUSTOM page file strategy** (when `composition_maps_path` provided — automated Check 18):
+- [ ] Every CUSTOM composition in `custom/` has a dedicated `.astro` page file (Check 18 — automated, BLOCKING)
+- [ ] No CUSTOM page is served by a dynamic route (`[slug].astro` or `[...slug].astro`) (Check 18 — automated, BLOCKING)
+
+**Overflow strategy alignment** (all pages):
+- [ ] Components with `contentArea.overflow` have corresponding overflow rendering in page assembly
+- [ ] Overflow content renders in the correct position relative to the parent section
+- [ ] When `contentArea.maxParagraphs` is set, page assembly applies overflow when content exceeds threshold
+- [ ] Overflow strategy matches resolution order: composition `overflowStrategy` > component `overflowStrategies[0]` > `"subsection"` default
+- [ ] `"accordion"` overflow uses `<details>`/`<summary>` elements with proper open/close behavior
+- [ ] `"readmore"` overflow has JS toggle and accessible show/hide state
+
 5. **Content Completeness (Prohibition 6):**
    - No `substring(0,` in any `.astro` render file
    - No `blocks[0]` cherry-picking in any `.astro` render file
