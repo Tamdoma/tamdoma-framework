@@ -35,14 +35,14 @@ caller of a pack.
    `getPack(pack_id)`.
 2. If `getPack` returns `undefined`, HALT with a typed error:
    ```
-   BlepsisError: unknown pack_id "<pack_id>" — no directory under
+   BrowserCoreError: unknown pack_id "<pack_id>" — no directory under
    .claude/browser-packs/<pack_id>/ with a valid pack.yaml
    ```
 3. Validate `inputs` against the pack manifest's `inputs[]` declaration:
    - Unknown keys → HALT with
-     `BlepsisError: pack "<pack_id>" rejected input "<key>" (not declared)`.
+     `BrowserCoreError: pack "<pack_id>" rejected input "<key>" (not declared)`.
    - Missing required inputs (no `required: false`) → HALT with
-     `BlepsisError: pack "<pack_id>" missing required input "<name>"`.
+     `BrowserCoreError: pack "<pack_id>" missing required input "<name>"`.
    - Type mismatch against `type: string|integer|boolean|enum` → HALT
      with the field path and expected type.
 4. Apply declared defaults for omitted optional inputs.
@@ -58,7 +58,7 @@ Expand the flat `ops:` list into sequential
   literal (no template strings; the schema forbids them).
 - The ops list is not a DSL: there are no `if:`, `when:`, `loop:`,
   `retry:`, `wait:`, or `assert:` keys. If an op fails, bubble the
-  underlying `BlepsisError` up immediately, wrapped in a
+  underlying `BrowserCoreError` up immediately, wrapped in a
   `{ pack_id, op_index, op }` context field — do not re-classify the
   error.
 
@@ -110,13 +110,13 @@ are literal `file | string | json` — no template strings.
 
 ## Error surface
 
-All failures propagate as `BlepsisError` with a `pack_id`
+All failures propagate as `BrowserCoreError` with a `pack_id`
 context field added:
 
 - Unknown pack id → `unknown_pack`
 - Caller-input validation failure → `invalid_pack_inputs`
 - Underlying `blepsis` op failure → bubble the original
-  `BlepsisError.code` with `pack_id` and `op_index` attached;
+  `BrowserCoreError.code` with `pack_id` and `op_index` attached;
   do not reclassify.
 
 ## Related

@@ -61,7 +61,7 @@ which:
    schema.
 3. Expands the pack's flat `ops[]` list into sequential
    `connectors/browser-automation` invocations.
-4. Bubbles up any `BlepsisError` with a `pack_id` context field.
+4. Bubbles up any `BrowserCoreError` with a `pack_id` context field.
 
 ## What packs are not
 
