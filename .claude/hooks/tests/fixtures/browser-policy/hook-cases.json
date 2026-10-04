@@ -19,12 +19,21 @@
     "Invoke-WebRequest -UserAgent \"Mozilla/5.0 Edg/126.0\" https://example.com",
     "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com",
     "node /opt/other/.claude/browser-core/scripts/browser-core.mjs list_tabs",
+    "node \"$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs\" list_tabs",
+    "node .claude/browser-core/scripts/browser-core.mjs eval ABC x",
+    "bun browser-core/scripts/browser-core.mjs list_tabs",
+    "node blepsis.mjs list_tabs",
+    "bun /opt/blepsis/scripts/blepsis.mjs eval ABC x",
+    "./blepsis list_tabs",
+    "~/bin/blepsis navigate ABC https://x",
+    "blepsis list_tabs && npx playwright codegen",
     "bun run browser-core:test & chrome --remote-debugging-port=9222"
   ],
   "allowedBash": [
-    "bun run browser-core:test",
-    "bun run browser-core:test-render",
-    "node \"$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs\" list_tabs",
+    "blepsis list_tabs",
+    "blepsis navigate ABC https://example.com",
+    "BLEPSIS_QUIET=1 blepsis eval ABC 'document.title'",
+    "blepsis --port 9222 list_tabs",
     "npx playwright install",
     "npx playwright install --with-deps",
     "npm run test:e2e",
@@ -36,8 +45,9 @@
     "curl -A tamdoma-indexer/1.0 https://example.com/robots.txt",
     "cat <<'EOF'\nchrome --remote-debugging-port=9222\nEOF"
   ],
-  "blockedSkill": "browser-control",
+  "blockedSkill": "browser-core",
   "allowedSkills": [
+    "blepsis",
     "session-helper"
   ],
   "scaffoldingCommand": "npm create astro@latest"

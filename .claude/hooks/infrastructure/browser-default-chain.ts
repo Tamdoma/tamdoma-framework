@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { repoRoot } from './paths';
 
-export const CANONICAL_BROWSER_CORE_ENTRYPOINT = '$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs';
+export const CANONICAL_BROWSER_ENTRYPOINT = 'blepsis';
 
 export interface BrowserDefaultChainStep {
   filePath: string;
@@ -49,8 +49,8 @@ function resolvePageSpeedConnectorChain(rootDir: string, flow: string, steps: Br
 
   const connectorContent = readNormalized(rootDir, CONNECTOR_DOC);
   const adapterPath = extractEntrypoint(connectorContent);
-  if (adapterPath !== CANONICAL_BROWSER_CORE_ENTRYPOINT) {
-    throw new Error(`connector entrypoint mismatch: expected ${CANONICAL_BROWSER_CORE_ENTRYPOINT}, got ${adapterPath}`);
+  if (adapterPath !== CANONICAL_BROWSER_ENTRYPOINT) {
+    throw new Error(`connector entrypoint mismatch: expected ${CANONICAL_BROWSER_ENTRYPOINT}, got ${adapterPath}`);
   }
 
   steps.push({

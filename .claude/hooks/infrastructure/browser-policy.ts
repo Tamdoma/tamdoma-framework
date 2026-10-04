@@ -1,15 +1,11 @@
-import * as os from 'os';
-import * as path from 'path';
-
 export const BROWSER_POLICY_CODE = 'browser-path-policy';
-export const CANONICAL_BROWSER_REPLACEMENT = 'connectors/browser-automation or browser_packs:';
+export const CANONICAL_BROWSER_REPLACEMENT = '`blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
 
 export type BrowserPolicyAllowance =
-  | 'browser-core-script'
-  | 'browser-core-adapter'
+  | 'blepsis-command'
   | 'playwright-install'
   | 'playwright-package-script'
-  | 'browser-core-skill';
+  | 'blepsis-skill';
 
 export type BrowserPolicyViolationKind =
   | 'raw-browser-core'
@@ -72,7 +68,6 @@ const COMMAND_TOKEN = String.raw`(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s;&|]+)`;
 const TRAILING_ARGUMENTS = String.raw`(?:\s+${COMMAND_TOKEN})*`;
 
 const APPROVED_COMMANDS: readonly [BrowserPolicyAllowance, RegExp][] = [
-  ['browser-core-script', new RegExp(String.raw`^\s*bun\s+run\s+browser-core:[a-z0-9:_-]+${TRAILING_ARGUMENTS}\s*$`, 'i')],
   ['playwright-install', /^\s*npx\s+playwright\s+install(?:\s+--with-deps)?\s*$/i],
   ['playwright-package-script', new RegExp(String.raw`^\s*npm\s+run\s+test:e2e(?:[:a-z0-9_-]*)?${TRAILING_ARGUMENTS}\s*$`, 'i')],
 ];
@@ -95,15 +90,17 @@ const USER_AGENT_VALUE_PATTERNS = [
   /(?:^|\s)-H(?:\s+|=)(?:"User-Agent:\s*([^"]*)"|'User-Agent:\s*([^']*)'|User-Agent:\s*([^\s;&|]+))/ig,
 ];
 const BROWSER_TOKEN_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
-const BROWSER_CORE_SKILLS = new Set(['browser-core']);
 const IGNORED_BROWSER_SKILLS = new Set(['claude-in-chrome']);
+const BLEPSIS_SKILLS = new Set(['blepsis']);
+const BLEPSIS_PATH_TOKEN_PATTERN = /[\\/]blepsis(?:\.mjs)?$/i;
+const NODE_BUN_TOKEN_PATTERN = /^(?:node|bun)(?:\.exe)?$/i;
+const BLEPSIS_MJS_TOKEN_PATTERN = /blepsis\.mjs$/i;
 
-const STATIC_RAW_BROWSER_CORE_PATTERN = /node\s+.*browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)/i;
+const STATIC_RAW_BROWSER_CORE_PATTERN = /(?:node|bun)\s+.*(?:browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)|blepsis\.mjs)/i;
 const STATIC_PUPPETEER_PATTERN = /require\(['"]puppeteer/i;
 const STATIC_PLAYWRIGHT_PATTERN = /import\s+.*playwright/i;
 const RELAY_PATH_PATTERN = /\.claude[\\/]services[\\/]browser-automation/i;
 
-const GIT_TOPLEVEL_PREFIX = '$(git rev-parse --show-toplevel)';
 const BROWSER_CORE_TOKEN_PATTERN = /browser-core(?:\.mjs|[\\/])/i;
 
 function allowed(allowance: BrowserPolicyAllowance): BrowserPolicyDecision {
@@ -540,19 +537,6 @@ function stripEnvPrefixes(segment: string): string {
   return rest;
 }
 
-function extractCommandWord(segment: string): string | null {
-  const rest = stripEnvPrefixes(segment);
-  if (rest.length === 0) return null;
-  const parsed = parseShellToken(rest);
-  if (parsed === null) return null;
-  const raw = stripSurroundingQuotes(parsed.token);
-  const normalized = raw.replace(/\\/g, '/');
-  const basename = normalized.slice(normalized.lastIndexOf('/') + 1);
-  const lower = basename.toLowerCase();
-  const withoutExe = lower.endsWith('.exe') ? lower.slice(0, -4) : lower;
-  return withoutExe.length > 0 ? withoutExe : null;
-}
-
 function extractNodeScriptCandidate(segment: string): string | null {
   const rest = stripEnvPrefixes(segment);
   if (rest.length === 0) return null;
@@ -571,45 +555,28 @@ function extractNodeScriptCandidate(segment: string): string | null {
   return null;
 }
 
-function isAbsoluteScriptPath(value: string): boolean {
-  if (value.startsWith('/') || value.startsWith('\\')) return true;
-  return /^[A-Za-z]:[\\/]/.test(value);
-}
-
-function normalizeForComparison(value: string): string {
-  let normalized = value.replace(/\\/g, '/');
-  normalized = path.posix.normalize(normalized);
-  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
-}
-
-function classifyNodeScriptToken(rawToken: string, checkoutRoot: string): BrowserPolicyDecision | null {
+function classifyRunnerScriptToken(rawToken: string): BrowserPolicyDecision | null {
   const stripped = stripSurroundingQuotes(rawToken);
-  let mapped = stripped;
-  if (mapped.startsWith(GIT_TOPLEVEL_PREFIX)) {
-    mapped = checkoutRoot + mapped.slice(GIT_TOPLEVEL_PREFIX.length);
-  } else if (mapped.startsWith('~')) {
-    mapped = os.homedir() + mapped.slice(1);
-  } else if (!isAbsoluteScriptPath(mapped)) {
-    mapped = path.join(checkoutRoot, mapped);
-  }
-  const unresolvable = mapped.includes('$') || mapped.includes('`');
-  if (!unresolvable) {
-    const expected = path.join(checkoutRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs');
-    if (normalizeForComparison(mapped) === normalizeForComparison(expected)) {
-      return allowed('browser-core-adapter');
-    }
-  }
-  if (BROWSER_CORE_TOKEN_PATTERN.test(stripped)) {
+  if (BROWSER_CORE_TOKEN_PATTERN.test(stripped) || BLEPSIS_MJS_TOKEN_PATTERN.test(stripped)) {
     return blocked('raw-browser-core');
   }
   return null;
 }
 
-function classifySegment(segment: string, checkoutRoot: string): BrowserPolicyDecision {
-  if (extractCommandWord(segment) === 'node') {
+function classifySegment(segment: string): BrowserPolicyDecision {
+  const rest = stripEnvPrefixes(segment);
+  const parsed = rest.length > 0 ? parseShellToken(rest) : null;
+  const rawToken = parsed === null ? '' : stripSurroundingQuotes(parsed.token);
+  if (rawToken === 'blepsis') {
+    return allowed('blepsis-command');
+  }
+  if (rawToken === 'blepsis.mjs' || BLEPSIS_PATH_TOKEN_PATTERN.test(rawToken)) {
+    return blocked('raw-browser-core');
+  }
+  if (NODE_BUN_TOKEN_PATTERN.test(rawToken)) {
     const candidate = extractNodeScriptCandidate(segment);
     if (candidate !== null) {
-      const nodeDecision = classifyNodeScriptToken(candidate, checkoutRoot);
+      const nodeDecision = classifyRunnerScriptToken(candidate);
       if (nodeDecision !== null) {
         return nodeDecision;
       }
@@ -636,11 +603,11 @@ function classifySegment(segment: string, checkoutRoot: string): BrowserPolicyDe
   return UNRELATED_DECISION;
 }
 
-export function classifyBrowserCommand(command: string, checkoutRoot: string): BrowserPolicyDecision {
+export function classifyBrowserCommand(command: string, _checkoutRoot: string): BrowserPolicyDecision {
   const segments = splitShellSegments(command);
   let firstAllowed: BrowserPolicyAllowance | null = null;
   for (const segment of segments) {
-    const decision = classifySegment(segment, checkoutRoot);
+    const decision = classifySegment(segment);
     if (decision.status === 'blocked') {
       return decision;
     }
@@ -656,11 +623,11 @@ export function classifyBrowserCommand(command: string, checkoutRoot: string): B
 
 export function classifyBrowserSkillName(skillName: string): BrowserPolicyDecision {
   const normalized = skillName.trim().toLowerCase();
+  if (BLEPSIS_SKILLS.has(normalized)) {
+    return allowed('blepsis-skill');
+  }
   if (!BROWSER_TOKEN_PATTERN.test(normalized)) {
     return UNRELATED_DECISION;
-  }
-  if (BROWSER_CORE_SKILLS.has(normalized)) {
-    return allowed('browser-core-skill');
   }
   if (IGNORED_BROWSER_SKILLS.has(normalized)) {
     return UNRELATED_DECISION;
@@ -686,13 +653,13 @@ export function classifyStaticBrowserText(line: string): StaticBrowserPolicyViol
   if (STATIC_RAW_BROWSER_CORE_PATTERN.test(line)) {
     violations.push({
       violationKind: 'raw-browser-core',
-      expectedReplacement: 'Use connectors/browser-automation or browser_packs: instead of direct browser-core invocation.',
+      expectedReplacement: 'Run `blepsis <op>` via connectors/browser-automation instead of invoking a browser-core or blepsis.mjs script path.',
     });
   }
   if (STATIC_PUPPETEER_PATTERN.test(line) || STATIC_PLAYWRIGHT_PATTERN.test(line)) {
     violations.push({
       violationKind: 'browser-engine',
-      expectedReplacement: 'Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation.',
+      expectedReplacement: 'Route browser-engine work through `blepsis <op>` via connectors/browser-automation.',
     });
   }
   if (RELAY_PATH_PATTERN.test(line)) {

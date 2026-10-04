@@ -15,13 +15,13 @@
         "filePath": ".claude/browser-packs/red-team/pack.md",
         "lineNumber": 3,
         "lineContent": "import { webkit } from 'playwright';",
-        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+        "expectedReplacement": "Route browser-engine work through `blepsis <op>` via connectors/browser-automation."
       },
       {
         "filePath": ".claude/docs/red-team.md",
         "lineNumber": 3,
         "lineContent": "import { chromium } from 'playwright';",
-        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+        "expectedReplacement": "Route browser-engine work through `blepsis <op>` via connectors/browser-automation."
       },
       {
         "filePath": ".claude/docs/webfetch-prescription.md",
@@ -39,19 +39,19 @@
         "filePath": ".claude/scripts/red-team.ts",
         "lineNumber": 2,
         "lineContent": "import { firefox } from 'playwright';",
-        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+        "expectedReplacement": "Route browser-engine work through `blepsis <op>` via connectors/browser-automation."
       },
       {
         "filePath": ".claude/workspaces/site/blueprints/red-team.md",
         "lineNumber": 3,
         "lineContent": "import { chromium } from 'playwright';",
-        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+        "expectedReplacement": "Route browser-engine work through `blepsis <op>` via connectors/browser-automation."
       },
       {
         "filePath": ".claude/workspaces/site/scripts/red-team.ts",
         "lineNumber": 2,
         "lineContent": "const browser = require('puppeteer');",
-        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+        "expectedReplacement": "Route browser-engine work through `blepsis <op>` via connectors/browser-automation."
       },
       {
         "filePath": ".claude/mcp-tools.json",
