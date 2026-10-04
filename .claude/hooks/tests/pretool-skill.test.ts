@@ -942,6 +942,35 @@ result: FAILED
     expect(result.stderr).toContain('could not be read');
   });
 
+  const conflictingStamps: readonly { earlier: string; latest: string; allowed: boolean }[] = [
+    { earlier: '2.1.279', latest: '2.1.280', allowed: true },
+    { earlier: '2.1.280', latest: '2.1.279', allowed: false }
+  ];
+  for (const { earlier, latest, allowed } of conflictingStamps) {
+    test('host-version floor uses latest stamp ' + latest + ' over earlier stamp ' + earlier, () => {
+      const sessionId = 'sess-host-latest-' + latest;
+      const toolUseId = 'tu-host-latest-' + latest;
+      const transcriptPath: string = writeHostFloorTranscript('latest-' + latest, earlier);
+      const lines: string[] = fs.readFileSync(transcriptPath, 'utf8').trimEnd().split('\n');
+      const transcript: string = lines.map((line: string, index: number): string => index === lines.length - 1
+        ? JSON.stringify({ ...JSON.parse(line) as Record<string, unknown>, version: latest })
+        : line).join('\n');
+      fs.writeFileSync(transcriptPath, transcript + '\n' + JSON.stringify({ type: 'queue-operation' }) + '\n');
+      const result: SpawnSyncReturns<string> = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+        sessionId,
+        toolUseId,
+        transcriptPath
+      });
+      if (allowed) {
+        expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+      } else {
+        expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
+        expect(result.stderr).toContain('running version ' + latest);
+        expect(result.stderr).toContain('2.1.280');
+      }
+    });
+  }
+
   test('evaluateHostVersion allows a stamp at a lowered floor (deliberate break)', () => {
     const decision = evaluateHostVersion('2.1.279', 'fixture', '2.1.279');
     expect(decision.allow).toBe(true);
