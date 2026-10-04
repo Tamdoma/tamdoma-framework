@@ -52,6 +52,7 @@ import {
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 
 // ---------------------------------------------------------------------------
 // Binding shapes (brief-2 section 4; checker and spec consume them verbatim)
@@ -948,14 +949,9 @@ export async function measureContrastPages(consumerRoot: string, dist: string, s
       const route = distRoute(dist, file);
       const pagePath = slugForDistFile(dist, file);
       for (const scheme of schemes) {
-        const proc = Bun.spawn(['blepsis',
+        const { stdout, stderr, exitCode: code } = await commandResultAsync(['blepsis',
           'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
-          { stdout: 'pipe', stderr: 'pipe' });
-        const [stdout, stderr, code] = await Promise.all([
-          new Response(proc.stdout).text(),
-          new Response(proc.stderr).text(),
-          proc.exited,
-        ]);
+          'CONTRAST_BACKGROUND_UNRESOLVED');
         if (code !== 0) {
           throw new Error('contrast measurement failed for ' + route + ' [' + scheme + '] (exit ' + code + '): ' + stderr.slice(-800));
         }
