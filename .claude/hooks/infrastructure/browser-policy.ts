@@ -9,15 +9,13 @@ export type BrowserPolicyAllowance =
   | 'browser-core-adapter'
   | 'playwright-install'
   | 'playwright-package-script'
-  | 'browser-core-skill'
-  | 'user-browser-tool';
+  | 'browser-core-skill';
 
 export type BrowserPolicyViolationKind =
   | 'raw-browser-core'
   | 'browser-engine'
   | 'chrome-debug-launch'
   | 'ua-spoof-fetch'
-  | 'personal-browser-mcp'
   | 'browser-mcp-registration'
   | 'browser-skill'
   | 'relay-browser-path';
@@ -25,12 +23,6 @@ export type BrowserPolicyViolationKind =
 export type BrowserPolicyDecision =
   | { status: 'unrelated' }
   | { status: 'allowed'; allowance: BrowserPolicyAllowance }
-  | {
-      status: 'warned';
-      code: typeof BROWSER_POLICY_CODE;
-      violationKind: BrowserPolicyViolationKind;
-      replacement: typeof CANONICAL_BROWSER_REPLACEMENT;
-    }
   | {
       status: 'blocked';
       code: typeof BROWSER_POLICY_CODE;
@@ -103,9 +95,8 @@ const USER_AGENT_VALUE_PATTERNS = [
   /(?:^|\s)-H(?:\s+|=)(?:"User-Agent:\s*([^"]*)"|'User-Agent:\s*([^']*)'|User-Agent:\s*([^\s;&|]+))/ig,
 ];
 const BROWSER_TOKEN_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
-const USER_BROWSER_SKILLS = new Set(['chrome-cdp', 'claude-in-chrome']);
-const PERSONAL_BROWSER_MCP_TOOL_PATTERN = /^mcp__claude-in-chrome__.+$/;
 const BROWSER_CORE_SKILLS = new Set(['browser-core']);
+const IGNORED_BROWSER_SKILLS = new Set(['claude-in-chrome']);
 
 const STATIC_RAW_BROWSER_CORE_PATTERN = /node\s+.*browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)/i;
 const STATIC_PUPPETEER_PATTERN = /require\(['"]puppeteer/i;
@@ -382,15 +373,6 @@ function hasBlockedChromeLaunch(segment: string): boolean {
   return executableMatch !== null &&
     REMOTE_DEBUGGING_PATTERN.test(segment) &&
     !BROWSER_CORE_PATH_PATTERN.test(executableMatch[1]);
-}
-
-function warned(violationKind: BrowserPolicyViolationKind): BrowserPolicyDecision {
-  return {
-    status: 'warned',
-    code: BROWSER_POLICY_CODE,
-    violationKind,
-    replacement: CANONICAL_BROWSER_REPLACEMENT,
-  };
 }
 
 function hasUaSpoofFetch(segment: string): boolean {
@@ -680,16 +662,10 @@ export function classifyBrowserSkillName(skillName: string): BrowserPolicyDecisi
   if (BROWSER_CORE_SKILLS.has(normalized)) {
     return allowed('browser-core-skill');
   }
-  if (USER_BROWSER_SKILLS.has(normalized)) {
-    return allowed('user-browser-tool');
+  if (IGNORED_BROWSER_SKILLS.has(normalized)) {
+    return UNRELATED_DECISION;
   }
   return blocked('browser-skill');
-}
-
-export function classifyBrowserToolName(toolName: string): BrowserPolicyDecision {
-  return PERSONAL_BROWSER_MCP_TOOL_PATTERN.test(toolName)
-    ? warned('personal-browser-mcp')
-    : UNRELATED_DECISION;
 }
 
 export function classifyBrowserMcpRecord(record: BrowserMcpRecord): BrowserPolicyDecision {

@@ -56,7 +56,7 @@ The connector keeps the framework on one canonical operation surface:
 
 These require no per-issue exception note:
 
-- Human checkpoint review in a personal browser.
+- Human checkpoint review in the operator's own browser.
 - Local preview-server launch without framework-driven browser control.
 - Non-driving HTML or CSS edits that the operator renders later.
 - Browser-core maintenance through `bun run browser-core:*`.
@@ -64,10 +64,9 @@ These require no per-issue exception note:
   command emitted by the shared connector.
 - Playwright installation through `npx playwright install` with optional
   `--with-deps`, and project E2E entrypoints named `npm run test:e2e*`.
-- User-level `chrome-cdp` and `claude-in-chrome` skills for explicit operator requests only,
-  interacting with the operator's personal tab.
-  Routine authenticated browsing uses the dedicated profile.
-  Agent-initiated research, verification, or fetching is framework browser work.
+- Without a dedicated browsing harness, an interactive agent uses whatever
+  browser tool its harness provides by default. The framework adds no stop,
+  prompt, gate or marker for that path.
 
 ### Documented Exceptions
 
@@ -114,12 +113,9 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
   `Invoke-WebRequest`, and `iwr` segments that carry a browser-signature
   User-Agent value; plain and honestly identified HTTP requests remain allowed.
 - `WebFetch` is allowed and has no PreToolUse matcher.
-- Skill blocks browser-capability names after preserving the standing user-tool
-  carve-outs. Agent carries the same rule as defense-in-depth for names visible
+- Skill blocks browser-capability names after the browser-core skill
+  allowance. Agent carries the same rule as defense-in-depth for names visible
   through normalized handoffs or the framework registry.
-- The proven `mcp__claude-in-chrome__.*` server identity exits successfully with
-  one structured warning that redirects framework research, verification, and
-  fetching to the connector.
 - Lifecycle gates keep their earlier priority and may preempt the browser halt.
   Individual rule exceptions retain the engine's warning behavior.
 
@@ -131,10 +127,6 @@ payloads, prove arbitrary shell programs browser-free, enforce manual operator b
 or claim coverage for tool identities without a registered live matcher and a
 spawned-process fixture.
 
-The current runtime exposes `chrome-cdp` as a user skill, not a proven MCP server
-identity, so there is no `chrome-cdp` MCP matcher. Its instruction boundary is
-enforced by the explicit operator-directed personal-tab rule above; runtime MCP
-warning coverage begins only if a concrete emitted server identity is observed.
 Blocked Bash and Skill invocations emit `browser-path-policy` with
 `connectors/browser-automation` / `browser_packs:` as the replacement.
 

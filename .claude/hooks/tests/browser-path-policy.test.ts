@@ -88,11 +88,3 @@ test('WebFetch is allowed without diagnostics', () => {
   expect(result.warnings.length, 'WebFetch warning count').toBe(0);
 });
 
-test('proven personal-browser MCP tools accumulate one warning without blocking', () => {
-  const result = rule.run(normalizeInvocation('mcp__claude-in-chrome__read_page', { tabId: 1 }), { phase: 'pre' });
-  expect(!(result instanceof Promise) && result !== null, 'rule should return synchronously').toBe(true);
-  expect(result.blocks.length, 'MCP block count').toBe(0);
-  expect(result.warnings.length, 'MCP warning count').toBe(1);
-  expect(result.warnings[0].meta?.violationKind, 'MCP violation kind').toBe('personal-browser-mcp');
-});
-

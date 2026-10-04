@@ -38,8 +38,6 @@
   ],
   "blockedSkill": "browser-control",
   "allowedSkills": [
-    "chrome-cdp",
-    "claude-in-chrome",
     "session-helper"
   ],
   "scaffoldingCommand": "npm create astro@latest"

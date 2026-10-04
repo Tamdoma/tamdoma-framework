@@ -268,11 +268,11 @@
     },
     {
       "skillName": "chrome-cdp",
-      "status": "allowed"
+      "status": "blocked"
     },
     {
       "skillName": "claude-in-chrome",
-      "status": "allowed"
+      "status": "unrelated"
     },
     {
       "skillName": "browser-control",
