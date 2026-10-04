@@ -1,0 +1,44 @@
+[
+  {
+    "name": "selector",
+    "command": "bun test ./.claude/workflow/scripts/run-test-changed.test.ts",
+    "exit_code": 0,
+    "seconds": 0.56
+  },
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exit_code": 0,
+    "seconds": 1.05
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 0.21
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.35
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.18
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exit_code": 0,
+    "seconds": 99.31
+  },
+  {
+    "name": "verify",
+    "command": "bun run framework:verify",
+    "exit_code": 0,
+    "seconds": 1007.87
+  }
+]

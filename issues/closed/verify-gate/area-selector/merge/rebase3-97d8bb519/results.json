@@ -1,0 +1,56 @@
+[
+  {
+    "name": "selector",
+    "command": "bun test ./.claude/workflow/scripts/run-test-changed.test.ts",
+    "exit_code": 0,
+    "seconds": 0.64
+  },
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exit_code": 0,
+    "seconds": 1.24
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 0.21
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.61
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.52
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exit_code": 0,
+    "seconds": 106.67
+  },
+  {
+    "name": "verify",
+    "command": "bun run framework:verify",
+    "exit_code": 0,
+    "seconds": 987.74
+  },
+  {
+    "name": "preflight",
+    "command": "akrogon phase area-selector merged --slot B --check",
+    "exit_code": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "push",
+    "command": "git push origin HEAD:main",
+    "exit_code": 1,
+    "seconds": 0.7
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exit_code": 0,
+    "seconds": 1.22,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-pass-_fmm9r12/parity.log",
+    "base": "481402d9d8f78c77d4d9325d404949e2984e8290",
+    "head": "f4a41391407873c6aceb12dd8ac25b1a71c9cc93"
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 0.25,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-pass-_fmm9r12/contracts.log",
+    "base": "481402d9d8f78c77d4d9325d404949e2984e8290",
+    "head": "f4a41391407873c6aceb12dd8ac25b1a71c9cc93"
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.43,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-pass-_fmm9r12/test.log",
+    "base": "481402d9d8f78c77d4d9325d404949e2984e8290",
+    "head": "f4a41391407873c6aceb12dd8ac25b1a71c9cc93"
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit_code": 0,
+    "seconds": 1.55,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-pass-_fmm9r12/test_changed.log",
+    "base": "481402d9d8f78c77d4d9325d404949e2984e8290",
+    "head": "f4a41391407873c6aceb12dd8ac25b1a71c9cc93"
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exit_code": 0,
+    "seconds": 111.27,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-pass-_fmm9r12/selftest.log",
+    "base": "481402d9d8f78c77d4d9325d404949e2984e8290",
+    "head": "f4a41391407873c6aceb12dd8ac25b1a71c9cc93"
+  },
+  {
+    "name": "merge_verify",
+    "command": "bun run framework:verify",
+    "exit_code": 0,
+    "seconds": 1093.29,
+    "log": "/tmp/akrogon-1000/test-cleanup-satelli-e8393cf28e1d/satellite-merge-pass-_fmm9r12/merge_verify.log",
+    "base": "481402d9d8f78c77d4d9325d404949e2984e8290",
+    "head": "f4a41391407873c6aceb12dd8ac25b1a71c9cc93"
+  }
+]

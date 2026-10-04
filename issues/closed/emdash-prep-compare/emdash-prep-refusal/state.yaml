@@ -1,0 +1,32 @@
+slug: emdash-prep-refusal
+phase: merged
+created: 2026-10-02
+repo: framework
+debate: "no"
+blocked-by: 
+  - emdash-offer-join
+sources: 
+  - "Tamdoma/tamdoma-framework#121"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9B
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-prep-refusal
+pane: 
+  A: wA:pHT
+  B: wA:pHV
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

@@ -1,0 +1,32 @@
+slug: test-cleanup-emdash
+phase: merged
+created: 2026-10-03
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#115"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t95
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-emdash
+pane: 
+  A: wA:pHE
+  B: wA:pHF
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

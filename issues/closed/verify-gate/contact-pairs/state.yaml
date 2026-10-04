@@ -1,0 +1,32 @@
+slug: contact-pairs
+phase: merged
+created: 2026-10-03
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#115"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t93
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/contact-pairs
+pane: 
+  A: wA:pHA
+  B: wA:pHB
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

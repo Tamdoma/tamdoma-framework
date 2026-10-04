@@ -10,3 +10,7 @@ Q1: Should browser-path-policy keep treating variable-built adapter calls (`node
 
 ## Findings
 See INTAKE.md Agent findings.
+
+## Findings (2026-10-04)
+- Full returns: slots/indirection-A.md, -B.md, -merged.md. Rebuttal: no disagreement.
+- (A,B) D11's reason is gone after framework-link 5a. Recommend keeping unresolved calls unclassified, with the limit documented.
