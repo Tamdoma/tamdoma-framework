@@ -281,6 +281,22 @@
     {
       "command": "cat <<'EOF'\nhello\nEOF\nnpx playwright codegen https://example.com",
       "violationKind": "browser-engine"
+    },
+    {
+      "command": "/usr/bin/node /home/agent/blepsis/scripts/blepsis.mjs navigate ABC https://example.com",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "/opt/homebrew/bin/node .claude/browser-core/scripts/browser-core.mjs list_tabs",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "\"/usr/local/bin/bun\" /home/agent/blepsis/scripts/blepsis.mjs list_tabs",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "C:\\tools\\bun.exe C:\\blepsis\\scripts\\blepsis.mjs list_tabs",
+      "violationKind": "raw-browser-core"
     }
   ],
   "unrelatedCommands": [

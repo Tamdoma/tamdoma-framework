@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-04T16:56:35.422Z",
+  "_generated": "2026-10-04T16:56:50.287Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -228,7 +228,7 @@
     "tests/validate-handoff-schema.test.ts": "a2957f567cc0271bcf73cf93b415a2af9de1b48f448bcce58c3d3e1253e6a9ef",
     "tests/validate-spec-path.test.ts": "7f0ecfa8687adbfadc237ed8eb112e6631ba683baeeaa4e4180c41796c3f21a0",
     "tests/browser-policy-hooks.test.ts": "d8981a990e7733d377c34cbe14d0c4bce6d9df7bed856580701ce3356ce337d3",
-    "tests/browser-policy.test.ts": "144bebf185692fc2b7a5b7b595cf29a0ea58b2de819dcd7eb4c2c6d3aaf8d0f5",
+    "tests/browser-policy.test.ts": "f0a7eefeea7f3212d42c1c9e217e2e3296e9406b0b6638ad9a0b31061e8a3331",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
