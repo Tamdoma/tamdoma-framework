@@ -1,5 +1,5 @@
 name: extension-schema
-version: "1.0.0"
+version: "1.0.1"
 description: Validates extension manifests. An extension is a named, declarative blueprint composition unit with ordinary phase entries and explicit target-phase contributions.
 
 required_fields:
