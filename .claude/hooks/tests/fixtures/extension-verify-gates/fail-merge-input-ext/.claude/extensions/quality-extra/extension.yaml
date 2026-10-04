@@ -7,8 +7,6 @@ phases:
   - name: extra-prep
     skill: test-verify
     checkpoint: false
-    subroutines:
-      - validation/phase-check
   - name: extra-review
     skill: test-verify
     checkpoint: false

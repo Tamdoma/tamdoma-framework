@@ -1,4 +1,0 @@
-name: fixture
-scope: named
-default_artifact_root: fixture/
-default_planning_root: .spec/workspaces/fixture/
