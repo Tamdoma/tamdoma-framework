@@ -59,7 +59,7 @@ const DOC_CONTRACTS: Record<string, string[]> = {
     'offer_slug',
     'per-offer',
   ],
-  'subroutines/finalize/content-extraction-finalize.md': [
+  'subroutines/finalize/coverage.md': [
     'offer_slug',
     'src/offers/<slug>/data/',
     'public/offers/<slug>/',
@@ -207,7 +207,7 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
       ].join('\n')
     );
   }
-  // finalize/content-extraction-finalize -> phases/media-asset-integration.
+  // phases/media-asset-integration.
   // Bound runs model the delegated provisioning end to end: Step 1A invokes
   // media/resolve-assets with offer_slug forwarded; resolve delegates the copy
   // to prep/media-asset-preparation (offer_slug forwarded again), so photos
