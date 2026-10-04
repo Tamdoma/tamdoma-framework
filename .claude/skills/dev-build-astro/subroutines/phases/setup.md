@@ -1,0 +1,87 @@
+---
+name: phases/setup
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Create the Astro project structure manually (no interactive wizards):
+  src/ folders, config, package.json from the pinned template, env files,
+  and kit pattern files copied byte-unchanged.
+inputs:
+  required:
+  - key: output_path
+    type: path
+    path_class: workspace-artifact-root
+    description: "Where to build the Astro project under the active workspace artifact root"
+  - key: project_name
+    type: string
+    description: "Project identifier (from blueprint)"
+  optional:
+  - key: site_url
+    type: string
+    description: "Canonical site URL. Written to <output_path>/.env as SITE."
+  - key: offer_slug
+    type: string
+    description: "Bound offer slug (join mode)."
+outputs:
+  - key: project_path
+    type: path
+    description: "Astro project path"
+---
+
+# Subroutine: phases/setup
+
+## Purpose
+
+Create project structure manually (no interactive wizards).
+
+## When to Use
+
+Invoke on the data-extraction-prep route after phases/environment-check reports a fresh project, or when the whole-skill default path reaches Phase 2.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `output_path` | path | Yes | Project output directory under the active workspace artifact root |
+| `project_name` | string | Yes | Project identifier (from blueprint) |
+| `site_url` | string | No | Canonical site URL written to .env as SITE |
+| `offer_slug` | string | No | Bound offer slug (join mode) |
+
+## Process
+
+### Step 1: Existing-Project Guard
+
+If [output_path] already holds an Astro project (package.json with an astro dependency, astro.config.mjs, and src/), end this entry and log it; its writes apply to fresh projects only.
+
+Create project structure manually (no interactive wizards):
+
+```
+[output_path]/
+|-- src/
+|   |-- components/     # Astro components
+|   |-- layouts/        # Page layouts
+|   |-- pages/          # Route files
+|   |-- data/           # JSON content files
+|   |-- content/        # Content Collections
+|   \-- styles/         # Global CSS
+|-- public/             # Static assets
+|-- astro.config.mjs    # Configuration
+|-- site-url.cjs        # Site URL resolver (byte-equal to kit pattern)
+|-- page-map-writer.cjs # Page map writer (byte-equal to kit pattern)
+|-- .env                # Build-provided SITE=<site_url> (gitignored)
+|-- .env.development    # Dev environment (SITE=http://localhost:4321)
+|-- .env.example        # Environment template for reference
+|-- tailwind.config.mjs # Tailwind config
+\-- package.json        # Dependencies
+```
+
+**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`. Copy `../../kit/pattern-page-map-writer.cjs` byte-unchanged to `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`; the config's `page-map` integration imports it, so `astro dev` breaks when the file is absent. Copy `../../kit/pattern-build-origin.cjs` byte-unchanged to `[output_path]/build-origin.cjs` beside `astro.config.mjs`; the config's `build-origin` integration imports it and it writes `dist/.build-origin.json`. Copy `../../kit/pattern-page-url.ts` byte-unchanged to `[output_path]/src/scripts/page-url.ts`.
+
+**Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
+
+**Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `.env` is gitignored by `pattern-gitignore` and the handoff stays the authority.
+
+**Gitignore:** Use `../../kit/pattern-gitignore` as the env section of the project's `.gitignore`.
+
+**Production override:** For Cloudflare Pages production, add `SITE=https://yourdomain.com` in the dashboard. On other platforms, set `SITE` in their env vars UI.
+

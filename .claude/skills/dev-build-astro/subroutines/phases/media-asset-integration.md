@@ -339,6 +339,38 @@ Status: [PASS / FAIL]
 - [ ] Validation report emitted with accurate counts
 - [ ] When `offer_slug` is bound, data-file matches land under `src/offers/<slug>/data/`, photo and brand bytes land under `public/offers/<slug>/`, and `src/data/` plus `public/images/` are byte-identical before and after the run
 
+## From the Finalize Wrapper
+
+- Step 2 executes `phases/media-asset-integration` with `offer_slug` forwarded, so its writes follow the bound scoping in that subroutine.
+- Brand delivery inside the media call (media-asset-integration Step 1C) writes nothing shared: offer-specific brand variants land under `public/offers/<slug>/images/brand/`, and bytes under `public/images/` are read-only inputs (shared assets already deployed).
+
+### Step 2: Media Asset Integration
+
+Execute `phases/media-asset-integration` with inputs:
+- `media_manifest_path`
+- `media_manifest_mode`
+- `media_path`
+
+This subroutine writes to shared page data surfaces such as `src/data/services/<slug>.ts`, `src/data/locations/<slug>.ts`, and general page data files. These operations require single-writer access because multiple pages can reference the same shared data files.
+
+See: `phases/media-asset-integration.md` for full process.
+
+**Skip if:** `media_manifest_mode` is `skip` or no media inputs provided.
+
+### Step 2.1: Post-Media Diagnostic
+
+After `phases/media-asset-integration` returns:
+
+1. If `media_manifest_mode` was `skip`: do NOT emit this warning.
+2. If `media_path` was set and the source directory contained image files:
+   - Check if `public/images/` exists and contains files
+   - If empty or missing: emit `WARN: media_path was set with [N] source files, but public/images/ is empty after media-asset-integration. The copy chain may not have executed. Check Phase 4D execution log.`
+
+
+- [ ] Media integration runs in single-writer context (not parallel)
+- [ ] Post-media diagnostic warns when media was expected but `public/images/` is still empty
+- [ ] Per-service/per-location data files updated atomically
+
 ## Schema Reference
 
 See: [`_shared/schemas/media-manifest.md`](../../../_shared/schemas/media-manifest.md)

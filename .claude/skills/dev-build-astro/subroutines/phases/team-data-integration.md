@@ -188,6 +188,25 @@ Write `src/data/shared/team-directory.json` with the full team data:
 - [ ] `team-directory.json` contains all leadership + providers
 - [ ] Provider count per location matches source data
 
+## From the Finalize Wrapper
+
+- Step 3 writes `src/offers/<slug>/data/team-directory.json` and maps providers to location data files under `src/offers/<slug>/data/locations/`. `src/data/shared/team-directory.json` stays read-only.
+
+### Step 3: Team Data Integration
+
+When `team_data_path` is provided, execute the team data integration logic from `phases/team-data-integration.md`:
+
+1. Validate team data (schema, PII denylist, safe-path checks)
+2. Map providers to per-location data files (`src/data/locations/<slug>.ts`)
+3. Write `src/data/shared/team-directory.json`
+
+These are shared-artifact writes that require single-writer context.
+
+**Skip if:** `team_data_path` not provided.
+
+- [ ] Team integration runs in single-writer context (not parallel)
+- [ ] `team-directory.json` written once (not per-page)
+
 ## Schema Reference
 
 See: [`_shared/schemas/team-data.md`](../../../_shared/schemas/team-data.md)

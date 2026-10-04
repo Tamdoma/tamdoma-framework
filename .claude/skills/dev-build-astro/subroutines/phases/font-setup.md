@@ -7,7 +7,7 @@ description: |
   Reads _font-delivery.json and loads each family per its recorded
   source: Fontsource, local @font-face, provider <link>, or system.
 inputs:
-  required:
+  optional:
     - key: font_delivery_path
       type: path
       description: "Path to the components-stage _font-delivery.json note"
@@ -15,7 +15,6 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Path to Astro project root"
-  optional:
     - key: offer_slug
       type: string
       description: 'Bound offer slug (join mode). Font files write under public/offers/<slug>/fonts/ and tokens plus @font-face rules scope under [data-offer="<slug>"] in the offer stylesheet; when absent, paths are unchanged.'
@@ -39,17 +38,19 @@ Bridge font delivery note data to working browser font delivery.
 
 ## When to Use
 
-Invoke from Phase 5 (Tailwind Setup) after `@theme {}` token configuration.
+Invoke on the `data-extraction-prep` route after `phases/tailwind-setup` and `@theme {}` token configuration.
 
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `font_delivery_path` | string | Yes | Path to the components-stage `_font-delivery.json` note |
-| `project_path` | string | Yes | Path to Astro project root |
+| `font_delivery_path` | string | No | Path to the components-stage `_font-delivery.json` note |
+| `project_path` | string | No | Path to Astro project root |
 | `offer_slug` | string | No | Bound offer slug (join mode); scopes font output to `public/offers/<slug>/fonts/` and styles to `[data-offer="<slug>"]` |
 
 ## Process
+
+If `font_delivery_path` is absent or the note is unreadable, end this entry and log it; font delivery runs only when a `_font-delivery.json` note is supplied.
 
 This subroutine loads each family per the `source` recorded in the note. The note is the source of truth: never hardcode weights, subsets, or package names. A family keeps exactly one delivery path.
 

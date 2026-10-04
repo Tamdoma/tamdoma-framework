@@ -193,7 +193,9 @@ context_loading:
         libraries:
           - libraries/csp-security-guide.md
           - libraries/view-transitions-guide.md
-      finalize/content-extraction-finalize:
+      finalize/completion-check:
+        libraries: []
+      finalize/coverage:
         libraries:
           - libraries/content-separation-patterns.md
       finalize/forms-declaration: { libraries: [] }
@@ -215,10 +217,14 @@ context_loading:
           - libraries/islands-patterns.md
           - libraries/mockup-to-components-guide.md
           - libraries/tailwind-integration.md
+          - libraries/prohibitions.md
       phases/component-library-analysis:
         libraries:
           - libraries/mockup-to-components-guide.md
           - libraries/tailwind-integration.md
+      phases/content-collections:
+        libraries:
+          - libraries/content-collections-guide.md
       phases/content-extraction:
         libraries:
           - libraries/content-separation-patterns.md
@@ -226,6 +232,14 @@ context_loading:
       phases/environment-check:
         libraries:
           - libraries/tailwind-integration.md
+      phases/content-rendering-helpers:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/tailwind-integration.md
+      phases/fidelity-gate:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/mockup-to-components-guide.md
       phases/font-setup:
         libraries:
           - libraries/csp-security-guide.md
@@ -235,6 +249,14 @@ context_loading:
         libraries:
           - libraries/content-separation-patterns.md
           - libraries/performance-checklist.md
+      phases/islands:
+        libraries:
+          - libraries/islands-patterns.md
+      phases/layouts:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/typed-nav-rendering.md
       phases/media-asset-integration:
         libraries:
           - libraries/content-separation-patterns.md
@@ -253,10 +275,7 @@ context_loading:
       phases/plugin-dependency-setup:
         libraries:
           - libraries/tailwind-integration.md
-      phases/team-data-integration:
-        libraries:
-          - libraries/content-separation-patterns.md
-      phases/verification-gates:
+      phases/post-build-gate:
         libraries:
           - libraries/content-separation-patterns.md
           - libraries/csp-security-guide.md
@@ -265,8 +284,17 @@ context_loading:
           - libraries/performance-checklist.md
           - libraries/seo-structured-data.md
           - libraries/schema-graph-rendering.md
+      phases/pre-page-gate:
+        libraries: []
+      phases/setup:
+        libraries: []
+      phases/tailwind-setup:
+        libraries:
           - libraries/tailwind-integration.md
-          - libraries/view-transitions-guide.md
+          - libraries/motion-mount-guide.md
+      phases/team-data-integration:
+        libraries:
+          - libraries/content-separation-patterns.md
       phases/version-migration:
         libraries: [libraries/csp-security-guide.md, libraries/content-collections-guide.md]
       phases/whole-skill-default:
@@ -339,15 +367,34 @@ routes:
     - phases/whole-skill-default
   data-extraction-prep:
     - phases/environment-check
+    - phases/setup
+    - phases/tailwind-setup
+    - phases/font-setup
+    - phases/content-collections
     - prep/offer-reservation
     - prep/shared-data-prepass
     - prep/compute-content-batch-assignments
+  component-build:
+    - phases/component-library-analysis
+    - phases/content-rendering-helpers
+    - phases/component-build
+    - phases/islands
+    - phases/fidelity-gate
   data-extraction-finalize:
-    - finalize/content-extraction-finalize
+    - finalize/completion-check
+    - phases/media-asset-integration
+    - phases/image-prop-wiring
+    - phases/team-data-integration
+    - finalize/coverage
   page-assembly-prep:
+    - phases/plugin-dependency-setup
+    - phases/layouts
+    - phases/pre-page-gate
     - prep/compute-batch-assignments
   page-assembly-finalize:
     - finalize/page-assembly-finalize
+    - phases/build-verify
+    - phases/post-build-gate
   finalize/forms-declaration:
     - finalize/forms-declaration
   apply-change:
@@ -394,23 +441,32 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `analytics/consent-lifecycle` | Shared Consent Mode v2 lifecycle contract used by `analytics/gtm` and `analytics/ga4-direct`; owns consent defaults and reachable grant paths. | Invoked by `analytics/gtm` or `analytics/ga4-direct`; not chosen directly. | ordered-only | - | see subroutine outputs |
 | `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Use this when GTM is NOT used as the container. | `analytics-config.yaml` provider is GA4 without a GTM container. | ordered-only | - | see subroutine outputs |
 | `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. | `analytics-config.yaml` provider is GTM. | ordered-only | - | see subroutine outputs |
-| `finalize/content-extraction-finalize` | Finalize phase for content extraction batching. Runs media-asset-integration | Single-writer finalization is needed after batched work. | yes | manifest_path, output_path, media_manifest_path, media_manifest_mode | see subroutine outputs |
+| `finalize/completion-check` | Verify all content extraction batch units completed or failed before single-writer integrations run. | The local plan needs the finalize/completion-check phase. | yes | manifest_path, output_path | see subroutine outputs |
+| `finalize/coverage` | Verify content coverage across all extracted pages and apply the per-page-type hero field gate, then return. | The local plan needs the finalize/coverage phase. | yes | manifest_path, output_path, offer_slug, team_data_path | see subroutine outputs |
 | `finalize/forms-declaration` | Single-writer merge of collected form declarations into forms.yaml. | Form entries were collected by page-assembly-finalize. | yes | workspace, form_entries_log | see subroutine outputs |
 | `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes | manifest_path, output_path, composition_maps_path, component_map | page_files |
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
 | `phases/build-mockup` | Build a routerless review dist, rewrite root-absolute references for prefix serving, and verify the transformed output. | A static Astro mockup will be published beneath a path prefix. | yes | project_path | mockup_dist |
 | `phases/component-build` | Converts comp-* definitions from the component library HTML into .astro components with Props interfaces, Tailwind classes, and content-area wiring. | The local plan needs the phases/component-build phase. | yes | component_library_path, component_map, design_system_path, batch | see subroutine outputs |
 | `phases/component-library-analysis` | Cross-references component library comp-* definitions against existing Astro components to detect gaps and drift. | The local plan needs the phases/component-library-analysis phase. | yes | component_library_path, composition_maps_path, component_gap_report, updated_component_map | see subroutine outputs |
+| `phases/content-collections` | Set up Astro Content Collections: src/content/config.ts with Zod schemas, collection folders, and type generation. | The local plan needs the phases/content-collections phase. | yes | output_path | see subroutine outputs |
+| `phases/content-rendering-helpers` | Content rendering helpers: src/utils/inner-content-styles.ts contentAreaClasses and markdown.ts md()/mdInline() helpers with the set:html hard rules. | The local plan needs the phases/content-rendering-helpers phase. | yes | output_path | see subroutine outputs |
 | `phases/content-extraction` | Extracts all mockup content to JSON data files, including writer content integration for local-business-website. | The local plan needs the phases/content-extraction phase. | yes | component_map, mockup_path, writer_content_path, composition_maps_path, meta_mapping_path | see subroutine outputs |
 | `phases/environment-check` | Validates project state before any operations and determines the starting phase from existing artifacts. | The local plan needs the phases/environment-check phase. | yes | project_name, output_path, starting_phase, project_state | see subroutine outputs |
+| `phases/fidelity-gate` | Mockup fidelity checkpoint gate. Verifies component markup, classes, content, component-library parity, and composition-map parity before layouts proceed. | The local plan needs the phases/fidelity-gate phase. | yes | mockup_path, chosen_variant_path, component_library_path, composition_maps_path | see subroutine outputs |
 | `phases/font-setup` | Bridge font delivery note data to working browser font delivery. | The local plan needs the phases/font-setup phase. | yes | font_delivery_path, project_path, delivery_method, preload_imports | see subroutine outputs |
 | `phases/image-prop-wiring` | Normalize image-bearing section entries to SectionImage[] and derive singular image aliases before page assembly. | The local plan needs image props wired from composition, media manifests, or satellite 06-images slots before pages render. | yes | data_files_path, component_map, composition_maps_path, media_manifest_path, image_slots_path | wired_data_files, wiring_report |
+| `phases/islands` | Build Svelte islands for interactive components: .svelte files in src/components/islands/ with client:visible hydration and assetUrl() for browser-emitted local asset URLs. | The local plan needs the phases/islands phase. | yes | output_path | see subroutine outputs |
+| `phases/layouts` | Create the layout system (BaseLayout and header/mobile-nav wiring) using components, including font preload consumption and the motion and variant script mounts. | The local plan needs the phases/layouts phase. | yes | output_path, offer_slug | see subroutine outputs |
 | `phases/media-asset-integration` | Maps user-provided photos from a media manifest to service, location, and general page data files, with security and semantic validation. | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path | see subroutine outputs |
 | `phases/mockup-analysis` | Perform lossless translation from mockup HTML to Astro component map. | The local plan needs the phases/mockup-analysis phase. | yes | mockup_path, component_map, section_count | see subroutine outputs |
 | `phases/page-assembly` | Generates Astro page files from composition JSON, rendering the specified components in order and branching on pageType. | The local plan needs the phases/page-assembly phase. | yes | composition_maps_path, pages, component_map, data_files_path | see subroutine outputs |
 | `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
+| `phases/post-build-gate` | Post-execution verification gate. Runs architecture, data-granularity, content-safety, composition-compliance, and completeness checks before the skill reports completion; also carries hook-enforced gate docs and the gate failure-recovery table. | The local plan needs the phases/post-build-gate phase. | yes | output_path, project_name, mockup_path, chosen_variant_path, component_library_path, composition_maps_path, media_manifest_path, team_data_path, analytics_config_path | see subroutine outputs |
+| `phases/pre-page-gate` | Pre-page assembly checkpoint gate. Blocks page assembly until data files, section components, and composition consumption checks pass. | The local plan needs the phases/pre-page-gate phase. | yes | mockup_path, chosen_variant_path, composition_maps_path, output_path | see subroutine outputs |
+| `phases/setup` | Create the Astro project structure manually (no interactive wizards): src/ folders, config, package.json from the pinned template, env files, and kit pattern files copied byte-unchanged. | The local plan needs the phases/setup phase. | yes | output_path, project_name, site_url, offer_slug | see subroutine outputs |
+| `phases/tailwind-setup` | Configure Tailwind CSS v4: pinned install, src/styles/app.css with layer discipline, @theme tokens, and the vite plugin. | The local plan needs the phases/tailwind-setup phase. | yes | output_path, offer_slug | see subroutine outputs |
 | `phases/team-data-integration` | Consume structured team data JSON and map providers to location page data files. This is Phase 4E of dev-build-astro, executed after media asset integration (Phase 4D). | The local plan needs the phases/team-data-integration phase. | yes | - | see subroutine outputs |
-| `phases/verification-gates` | Enforce architecture compliance through mandatory checkpoint gates. Includes mockup fidelity checks, pre-page assembly verification, and post-execution validation. | The local plan needs the phases/verification-gates phase. | yes | - | see subroutine outputs |
 | `phases/version-migration` | Migrate an existing Astro project to the skill baseline as a byte-safe transaction: preflight, baseline capture, migrate steps on a temp copy, candidate build plus comparison, then a reviewed-patch apply. | The local plan needs the phases/version-migration phase. | yes | output_path | migration_report |
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, site_url, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
@@ -469,15 +525,15 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 |---|---|---|
 | Component-first architecture | Every mockup section becomes a component before pages are assembled. | `phases/component-build`, `phases/page-assembly` |
 | Content separation | Text, links, images, and structured values live in per-route data files, never inline page/component prose. Writer-authored prose renders through the hard rules in `libraries/content-separation-patterns.md`. | `phases/content-extraction`, `libraries/content-separation-patterns.md` |
-| Route source discipline | Render-eligible URLs come from canonical per-route data or a declared canonical `dataSource` route projection; components never derive hrefs from sibling slugs. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
-| Data granularity | Dynamic families use one file per slug and do not create centralized bundles or bulk re-export indexes. | `phases/content-extraction`, `phases/verification-gates` |
-| Render coverage | Every render-eligible data field is consumed or explicitly classified as metadata/conditional. | `phases/page-assembly`, `phases/verification-gates` |
+| Route source discipline | Render-eligible URLs come from canonical per-route data or a declared canonical `dataSource` route projection; components never derive hrefs from sibling slugs. | `phases/component-build`, `phases/page-assembly`, `phases/post-build-gate` |
+| Data granularity | Dynamic families use one file per slug and do not create centralized bundles or bulk re-export indexes. | `phases/content-extraction`, `libraries/prohibitions.md` |
+| Render coverage | Every render-eligible data field is consumed or explicitly classified as metadata/conditional. | `phases/page-assembly`, `phases/post-build-gate` |
 | Typed nav renderer | `navigation-spec-v1` desktop items render through the canonical typed header and mobile-nav templates without flattening dropdowns or mega-menus. | `kit/typed-header-template.astro`, `kit/typed-mobile-nav-template.astro`, `libraries/typed-nav-rendering.md` |
-| Plugin-class dependency resolution | Plugin-dependent utility classes declared in the component map have their plugin installed and registered before page assembly. | `phases/plugin-dependency-setup`, `phases/verification-gates` |
+| Plugin-class dependency resolution | Plugin-dependent utility classes declared in the component map have their plugin installed and registered before page assembly. | `phases/plugin-dependency-setup`, `phases/pre-page-gate` |
 | Svelte-only islands | Interactive islands use Svelte; static UI stays Astro. | `phases/whole-skill-default`, `libraries/islands-patterns.md` |
-| Mockup fidelity | Preserve canonical markup, order, classes, component-library mapping, and composition authority. | `phases/mockup-analysis`, `phases/component-library-analysis`, `phases/component-build`, `phases/verification-gates` |
+| Mockup fidelity | Preserve canonical markup, order, classes, component-library mapping, and composition authority. | `phases/mockup-analysis`, `phases/component-library-analysis`, `phases/component-build`, `phases/fidelity-gate` |
 | Section padding ownership | Section containers own vertical rhythm; child blocks do not add competing section spacing. | `phases/component-build`, `phases/page-assembly` |
-| CSS cascade discipline | Tailwind-expressible styling stays in utility classes; scoped styles are limited to behavior Tailwind cannot express. | `libraries/tailwind-integration.md`, `phases/verification-gates` |
+| CSS cascade discipline | Tailwind-expressible styling stays in utility classes; scoped styles are limited to behavior Tailwind cannot express. | `libraries/tailwind-integration.md`, `phases/fidelity-gate` |
 | Composition-data vocabulary | Composition metadata keys are the single source of truth for data access. | `phases/content-extraction`, `phases/page-assembly`, `kit/contracts.md` |
 | Organic overflow | Overflow content stays semantically attached and renders through subsection, accordion, or readmore strategies. | `libraries/content-separation-patterns.md`, `phases/component-build`, `phases/page-assembly` |
 
@@ -485,16 +541,17 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 
 | prohibition | rationale | enforcement owner |
 |---|---|---|
-| Raw `<img>` where the image component contract applies | Breaks image optimization and media treatment consistency. | `scripts/verify-astro-architecture.js`, `phases/verification-gates` |
-| External decorative assets | Production output must use local, provisioned assets. | `phases/media-asset-integration`, `phases/verification-gates` |
+| Raw `<img>` where the image component contract applies | Breaks image optimization and media treatment consistency. | `scripts/verify-astro-architecture.js`, `libraries/prohibitions.md` |
+| External decorative assets | Production output must use local, provisioned assets. | `phases/media-asset-integration`, `libraries/prohibitions.md` |
 | Scaffolding commands inside an existing project | Risks nested projects and overwritten configuration. | `phases/environment-check` |
 | Changing an existing package module type | Astro supports `.mjs`; module-type changes are unrelated and risky. | `phases/environment-check` |
 | Nested project creation without explicit multi-project blueprint | Violates workspace layout and handoff paths. | `phases/environment-check` |
-| Centralized multi-page bundles | Recreates oversized data surfaces and breaks route-level ownership. | `phases/content-extraction`, `phases/verification-gates` |
-| Inline URL synthesis in components/pages | `.replace()` on hrefs, template-literal href construction from sibling slugs, or any other inline route derivation bypasses canonical route sources. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
-| Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `phases/verification-gates` |
-| Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
-| Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `phases/verification-gates` |
+| Centralized multi-page bundles | Recreates oversized data surfaces and breaks route-level ownership. | `phases/content-extraction`, `libraries/prohibitions.md` |
+| Inline URL synthesis in components/pages | `.replace()` on hrefs, template-literal href construction from sibling slugs, or any other inline route derivation bypasses canonical route sources. | `phases/component-build`, `phases/page-assembly`, `phases/post-build-gate` |
+| Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `libraries/prohibitions.md` |
+| Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `libraries/prohibitions.md` |
+| Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `libraries/prohibitions.md` |
+
 ## Final Verification
 
-Before completing, run the verification gates in `subroutines/phases/verification-gates.md`, then run project build verification through `subroutines/phases/build-verify.md`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, page-assembly-finalize carries phases/post-build-gate, and both build routes end with phases/build-verify. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
