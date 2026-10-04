@@ -9,7 +9,6 @@ effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: log
 workspace: development
-
 # Input Manifest (handoff.inputs.* contract)
 inputs:
   required:
@@ -361,8 +360,7 @@ routes:
     - targeted/apply-site-annotations
   analytics:
     - analytics/apply-config
-  build-verify:
-    - phases/build-verify
+  build-verify: [phases/build-verify]
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS"`
