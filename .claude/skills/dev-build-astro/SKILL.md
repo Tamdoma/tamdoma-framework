@@ -146,8 +146,12 @@ libraries:
       purpose: Middleware authentication patterns
     - path: libraries/mockup-to-components-guide.md
       purpose: Converting mockups to Astro components
+    - path: libraries/motion-mount-guide.md
+      purpose: Layout-level reveal motion mount contract
     - path: libraries/performance-checklist.md
       purpose: Performance optimization checklist
+    - path: libraries/prohibitions.md
+      purpose: Blocking prohibited-operation checks for build output
     - path: libraries/seo-structured-data.md
       purpose: SEO and structured data implementation
     - path: libraries/schema-graph-rendering.md
@@ -156,6 +160,8 @@ libraries:
       purpose: Tailwind CSS v4 integration
     - path: libraries/testing-setup.md
       purpose: Vitest and Playwright test setup
+    - path: libraries/typed-nav-rendering.md
+      purpose: navigation-spec-v1 typed nav render contract
     - path: libraries/view-transitions-guide.md
       purpose: View Transitions API usage
 context_loading:
