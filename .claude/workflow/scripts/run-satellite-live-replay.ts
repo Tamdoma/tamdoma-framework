@@ -931,7 +931,7 @@ function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: stri
 // (real scores are calibration territory, excluded from this leaf by
 // design); exiftool evidence asserts no EXIF (generated images carry none);
 // CONTRAST is measured live: the driver serves each dist over loopback and
-// runs browser-core extract_text_style_evidence per sampled page x scheme
+// runs blepsis extract_text_style_evidence per sampled page x scheme
 // (the same call the audit would make), because canned records cannot
 // resolve against live render output. Versions are pinned via env
 // (fixture-precedent values) since the binaries are absent here.
@@ -948,7 +948,7 @@ async function measureContrastPages(consumerRoot: string, dist: string, sampled:
       const route = distRoute(dist, file);
       const pagePath = slugForDistFile(dist, file);
       for (const scheme of schemes) {
-        const proc = Bun.spawn(['node', path.join(consumerRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
+        const proc = Bun.spawn(['blepsis',
           'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
           { stdout: 'pipe', stderr: 'pipe' });
         const [stdout, stderr, code] = await Promise.all([

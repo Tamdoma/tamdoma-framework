@@ -27,7 +27,7 @@ function usage() {
   return `press-release-deliverables.mjs
 
 Usage:
-  press-release-deliverables.mjs --runtime-root <path> [--output-root seo/deliverables/pr] [--browser-core .claude/browser-core/scripts/browser-core.mjs] [--run-date yyyy-mm-dd] [--operator-styling-source <label>] [--branding-evidence <path-or-url>] [--pdftotext pdftotext]
+  press-release-deliverables.mjs --runtime-root <path> [--output-root seo/deliverables/pr] [--run-date yyyy-mm-dd] [--operator-styling-source <label>] [--branding-evidence <path-or-url>] [--pdftotext pdftotext]
 
 Writes:
   <runtime-root>/press-release-print.html
@@ -398,12 +398,13 @@ function fillPrintTemplate(input) {
     .replaceAll('{{font_stack}}', 'Arial, Helvetica, sans-serif');
 }
 
+const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Node 22+, Chrome-family browser).';
+
 /**
- * @param {{ browserCore: string, htmlPath: string, pdfPath: string }} input
+ * @param {{ htmlPath: string, pdfPath: string }} input
  */
 function renderPdf(input) {
-  const result = spawnSync(process.execPath, [
-    input.browserCore,
+  const result = spawnSync('blepsis', [
     'render_pdf',
     input.htmlPath,
     '--output',
@@ -415,10 +416,10 @@ function renderPdf(input) {
   });
 
   if (result.error) {
-    throw new Error(`browser-core render_pdf failed to spawn: ${result.error.message}`);
+    throw new Error(`blepsis render_pdf failed to spawn: ${result.error.message}. ${BLEPSIS_INSTALL}`);
   }
   if (result.status !== 0) {
-    throw new Error(`browser-core render_pdf failed: status=${result.status} stdout=${result.stdout.trim()} stderr=${result.stderr.trim()}`);
+    throw new Error(`blepsis render_pdf failed: status=${result.status} stdout=${result.stdout.trim()} stderr=${result.stderr.trim()}`);
   }
   return JSON.parse(result.stdout.trim());
 }
@@ -454,7 +455,6 @@ function main() {
 
   const runtimeRoot = resolve(requireStringFlag(flags, 'runtime-root'));
   const outputRoot = resolve(optionalStringFlag(flags, 'output-root', 'seo/deliverables/pr'));
-  const browserCore = resolve(optionalStringFlag(flags, 'browser-core', '.claude/browser-core/scripts/browser-core.mjs'));
   const pdftotext = optionalStringFlag(flags, 'pdftotext', 'pdftotext');
   const notesPath = resolve(runtimeRoot, 'press-release-render-notes.json');
   const existingNotes = readExistingNotes(notesPath);
@@ -514,7 +514,7 @@ function main() {
   });
   writeText(htmlPath, html);
 
-  const renderResult = renderPdf({ browserCore, htmlPath, pdfPath });
+  const renderResult = renderPdf({ htmlPath, pdfPath });
   const pdfStats = statSync(pdfPath);
   if (pdfStats.size <= 0) {
     throw new Error(`PDF render wrote an empty file: ${pdfPath}`);

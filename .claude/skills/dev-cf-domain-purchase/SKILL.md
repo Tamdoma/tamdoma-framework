@@ -58,7 +58,7 @@ routes:
 
 Buy and verify one Cloudflare Registrar domain per satellite-network site using the Cloudflare account already assigned to host that site. The skill keeps cost-bearing registration behind an explicit operator approval boundary and writes durable purchase artifacts for deploy, status, teardown, and orchestrator consumers.
 
-Operator setup must be beginner-friendly and repeatable. For every project, generate an operator readiness report from `data/operator-readiness.schema.json`, then use `connectors/browser-automation` for dashboard-only setup that the Cloudflare API cannot verify. Exploratory dashboard automation is recorded as a browser dry run under `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`; repeated stable dashboard flows are promoted to project recipes under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/`. Do not call raw `browser-core` scripts directly as the normal framework path.
+Operator setup must be beginner-friendly and repeatable. For every project, generate an operator readiness report from `data/operator-readiness.schema.json`, then use `connectors/browser-automation` for dashboard-only setup that the Cloudflare API cannot verify. Exploratory dashboard automation is recorded as a browser dry run under `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`; repeated stable dashboard flows are promoted to project recipes under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/`. Do not call raw `blepsis` commands directly as the normal framework path.
 
 ## Subroutines
 

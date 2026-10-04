@@ -337,8 +337,6 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   const config = readConfig(handoff);
   const missingThresholds = requiredThresholdFields.filter((field) => config[field] === undefined || config[field] === 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION');
   if (missingThresholds.length > 0) throw new AuditHalt('THRESHOLDS_NOT_CALIBRATED', missingThresholds.join(','));
-  if (!existsSync('.claude/browser-core') && !existsSync('.claude/browser-core/SKILL.md')) throw new AuditHalt('BROWSER_CORE_CONNECTION_LOST', '.claude/browser-core');
-  if (process.env.AUDIT_SATELLITE_BROWSER_CORE_CONNECTION === 'lost') throw new AuditHalt('BROWSER_CORE_CONNECTION_LOST', 'browser-core fixture lost connection');
   const lighthouseVersion = process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION || commandOutput(['lighthouse', '--version'], 'LIGHTHOUSE_VERSION_MISMATCH');
   const exiftoolVersion = process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION || commandOutput(['exiftool', '-ver'], 'EXIFTOOL_VERSION_MISMATCH');
   if (!majorInRange(lighthouseVersion, 11, 12)) throw new AuditHalt('LIGHTHOUSE_VERSION_MISMATCH', lighthouseVersion);
@@ -1084,8 +1082,7 @@ function contrastRecordedOutput(value: unknown, evidencePath: string): ContrastR
 
 async function liveContrastEvidence(pageUrl: string, route: string, scheme: Scheme): Promise<TextStyleEvidence[]> {
   const result = await commandResultAsync([
-    'node',
-    '.claude/browser-core/scripts/browser-core.mjs',
+    'blepsis',
     'extract_text_style_evidence',
     pageUrl,
     '--color-scheme',

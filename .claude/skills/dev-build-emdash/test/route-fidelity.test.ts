@@ -86,7 +86,7 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * Browser env for browser-backed steps: dedicated runtime and profile dirs
- * so concurrent workers repinning the shared browser-core runtime cannot
+ * so concurrent workers repinning the shared blepsis runtime cannot
  * collide with this run's Chrome launch. The runtime dir must stay short:
  * per-tab daemon sockets live under it and a long sandbox TMPDIR plus a
  * long dir name overflows the 107-char unix socket path limit
@@ -97,7 +97,7 @@ async function browserEnv(scratchRoot: string): Promise<Record<string, string>> 
   await mkdir(runtimeRoot, { mode: 0o700 });
   scratchParents.push(runtimeRoot);
   return {
-    BROWSER_CORE_RUNTIME_DIR: runtimeRoot,
+    BLEPSIS_RUNTIME_DIR: runtimeRoot,
     CDP_PROFILE_DIR: path.join(scratchRoot, "chrome-profile"),
   };
 }
@@ -169,9 +169,9 @@ test("concurrent browser runs have separate temporary runtime state", async () =
     browserEnv(firstScratch),
     browserEnv(secondScratch),
   ]);
-  expect(first["BROWSER_CORE_RUNTIME_DIR"]).not.toBe(second["BROWSER_CORE_RUNTIME_DIR"]);
+  expect(first["BLEPSIS_RUNTIME_DIR"]).not.toBe(second["BLEPSIS_RUNTIME_DIR"]);
   for (const env of [first, second]) {
-    const runtime: string = env["BROWSER_CORE_RUNTIME_DIR"];
+    const runtime: string = env["BLEPSIS_RUNTIME_DIR"];
     expect(path.dirname(runtime)).toBe(os.tmpdir());
     expect(existsSync(runtime)).toBe(true);
     expect(path.join(runtime, "browser-core-" + "0".repeat(32) + ".sock").length).toBeLessThanOrEqual(107);

@@ -28,28 +28,23 @@ const POLL_INTERVAL_MS = 1500;
 interface GateArgs {
   projectPath: string;
   analyticsConfigPath: string;
-  browserCorePath: string;
   port: number | undefined;
   localId: string;
 }
 
 function usage(): string {
-  return "usage: bun gate-script-execution.ts <project> [--analytics-config-path <path>] [--browser-core-path <path>] [--port <n>] [--local-id <id>]";
+  return "usage: bun gate-script-execution.ts <project> [--analytics-config-path <path>] [--port <n>] [--local-id <id>]";
 }
 
 function parseArgs(argv: string[]): GateArgs | undefined {
   let projectPath: string | undefined;
   let analyticsConfigPath = "";
-  let browserCorePath = "";
   let port: number | undefined;
   let localId = DEFAULT_LOCAL_ID;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     if (arg === "--analytics-config-path") {
       analyticsConfigPath = argv[i + 1] ?? "";
-      i++;
-    } else if (arg === "--browser-core-path") {
-      browserCorePath = argv[i + 1] ?? "";
       i++;
     } else if (arg === "--port") {
       const raw = argv[i + 1] ?? "";
@@ -64,7 +59,7 @@ function parseArgs(argv: string[]): GateArgs | undefined {
     }
   }
   if (projectPath === undefined) return undefined;
-  return { projectPath, analyticsConfigPath, browserCorePath, port, localId };
+  return { projectPath, analyticsConfigPath, port, localId };
 }
 
 /** Free ephemeral port: bind :0, read the assignment, release it. */
@@ -103,7 +98,6 @@ async function waitForOrigin(origin: string): Promise<void> {
 function verifyArgs(args: GateArgs, baseUrl: string | undefined): string[] {
   const out = [VERIFY_SCRIPT, args.projectPath];
   if (args.analyticsConfigPath !== "") out.push("--analytics-config-path", args.analyticsConfigPath);
-  if (args.browserCorePath !== "") out.push("--browser-core-path", args.browserCorePath);
   if (baseUrl !== undefined) out.push("--base-url", baseUrl);
   return out;
 }

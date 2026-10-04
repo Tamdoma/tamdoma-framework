@@ -95,10 +95,11 @@ export function normalizeClaimText(text) {
   return text.toLowerCase().replace(/[^a-z0-9%$]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/** @param {{ browserCore: string, target: string, prompt: string }} input */
-export function sendPromptToBrowserCore(input) {
-  const result = spawnSync(process.execPath, [
-    input.browserCore,
+export const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Node 22+, Chrome-family browser).';
+
+/** @param {{ target: string, prompt: string }} input */
+export function sendPromptToBlepsis(input) {
+  const result = spawnSync('blepsis', [
     'type',
     input.target,
     input.prompt,
@@ -106,8 +107,8 @@ export function sendPromptToBrowserCore(input) {
     cwd: process.cwd(),
     encoding: 'utf8',
   });
-  if (result.error) throw new Error(`browser-core type failed to spawn: ${result.error.message}`);
+  if (result.error) throw new Error(`blepsis type failed to spawn: ${result.error.message}. ${BLEPSIS_INSTALL}`);
   if (result.status !== 0) {
-    throw new Error(`browser-core type failed: status=${result.status} stdout=${result.stdout.trim()} stderr=${result.stderr.trim()}`);
+    throw new Error(`blepsis type failed: status=${result.status} stdout=${result.stdout.trim()} stderr=${result.stderr.trim()}`);
   }
 }

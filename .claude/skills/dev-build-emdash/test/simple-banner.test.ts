@@ -23,14 +23,14 @@ afterEach(async () => {
 
 process.env["TEST_EMDASH_FOOTER_LABEL"] ??= FOOTER_VALUE;
 process.env["TEST_EMDASH_SENDER_DOMAIN"] ??= "mail.banner-test.invalid";
-// Peer worktrees share the default browser-core runtime profile; an
+// Peer worktrees share the default blepsis runtime profile; an
 // isolated runtime dir keeps the script-execution gate's browser launch
 // free of profile-lock collisions when suites run concurrently. Kept under
 // /tmp because the daemon's Unix socket path must stay under Node's ~107 char
 // limit, which a long TMPDIR (akrogon seats) exceeds.
 const browserRuntimeDir: string = mkdtempSync("/tmp/bc-sb-");
 scratchRoots.push(browserRuntimeDir);
-process.env["BROWSER_CORE_RUNTIME_DIR"] ??= browserRuntimeDir;
+process.env["BLEPSIS_RUNTIME_DIR"] ??= browserRuntimeDir;
 
 interface RunResult {
   exitCode: number | null;

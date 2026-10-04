@@ -833,7 +833,7 @@ async function measureContrastPages(consumerRoot: string, dist: string, sampled:
       const route = distRoute(dist, file);
       const pagePath = slugForDistFile(dist, file);
       for (const scheme of schemes) {
-        const proc = Bun.spawn(['node', path.join(consumerRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
+        const proc = Bun.spawn(['blepsis',
           'extract_text_style_evidence', server.origin + route, '--color-scheme', scheme],
           { stdout: 'pipe', stderr: 'pipe' });
         const [stdout, stderr, code] = await Promise.all([

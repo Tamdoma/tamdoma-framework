@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stub adapter for the script-execution gate self-test. Simulates the
-// browser-core control surface: navigate fetches the page over HTTP from the
+// blepsis control surface: navigate fetches the page over HTTP from the
 // gate's own server, discovers loader script srcs, fetches them, and records
 // container state that eval/network answer from.
 
