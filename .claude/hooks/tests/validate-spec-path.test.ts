@@ -149,7 +149,7 @@ last_updated: null`);
 blueprint: data-led-pr-campaign
 phase: pr-prompt-intake
 current_phase_index: 1
-active_skill: browser-core
+active_skill: blepsis
 blocked: false`, 'seo');
 
     const sourcePromptResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/source-prompt.md');

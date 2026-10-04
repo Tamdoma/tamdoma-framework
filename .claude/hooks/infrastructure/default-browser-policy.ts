@@ -37,7 +37,6 @@ const ALLOWLIST_PATHS = [
   '.claude/hooks/infrastructure/pack-registry.ts',
 ];
 const ALLOWLIST_PREFIXES = [
-  '.claude/browser-core/',
   '.claude/hooks/tests/fixtures/',
 ];
 const WORKFLOW_TEXT_EXTENSIONS = new Set([
