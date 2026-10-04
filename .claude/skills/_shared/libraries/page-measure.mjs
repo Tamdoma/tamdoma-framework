@@ -8,6 +8,7 @@
 // PATH probe.
 // No usable browser -> "BROWSER_UNAVAILABLE" on stderr, exit code 3.
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -275,6 +276,14 @@ async function bcOk(runtimeDir, args) {
   return r.stdout.trim();
 }
 
+async function stopBrowser(child) {
+  if (child.exitCode === null && child.signalCode === null) {
+    const closed = once(child, 'close');
+    child.kill('SIGTERM');
+    await closed;
+  }
+}
+
 /** Spawn headless Chromium, wait for its DevToolsActivePort, pin via --port. */
 async function launchBrowser(binary, runtimeDir) {
   const profileDir = join(runtimeDir, 'browser-profile');
@@ -297,7 +306,7 @@ async function launchBrowser(binary, runtimeDir) {
         const pin = await bc(runtimeDir, ['--port', String(port), 'list_tabs']);
         if (pin.status === 0) return { child, port, blepsisMissing: false };
         if (pin.spawnError === true) {
-          try { child.kill('SIGKILL'); } catch {}
+          await stopBrowser(child);
           return { child, port, blepsisMissing: true };
         }
         break;
@@ -305,7 +314,7 @@ async function launchBrowser(binary, runtimeDir) {
     }
     await new Promise((r) => setTimeout(r, 100));
   }
-  try { child.kill('SIGKILL'); } catch {}
+  await stopBrowser(child);
   return null;
 }
 
@@ -347,7 +356,7 @@ export async function launchIsolatedBrowser() {
 
 export async function closeBrowser(browser) {
   await bc(browser.runtimeDir, ['stop']);
-  try { browser.child.kill('SIGKILL'); } catch {}
+  await stopBrowser(browser.child);
   rmSync(browser.runtimeDir, { recursive: true, force: true });
 }
 
