@@ -331,7 +331,7 @@ async function launchBrowser(binary, runtimeDir) {
 // /tmp when the default base would overflow.
 function makeRuntimeDir() {
   const base = tmpdir();
-  if (join(base, 'page-measure-').length + 43 + 8 <= 107) {
+  if (Buffer.byteLength(join(base, 'page-measure-')) + 6 + 51 <= 107) {
     return mkdtempSync(join(base, 'page-measure-'));
   }
   return mkdtempSync(join('/tmp', 'page-measure-'));
