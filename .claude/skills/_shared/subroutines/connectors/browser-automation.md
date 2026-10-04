@@ -19,7 +19,7 @@ Give any skill browser automation through one shared capability: `blepsis`. The 
 
 - **Entrypoint (both runtimes):** `blepsis`
 - **Transport:** spawned command. Each operation is `blepsis <op> <args...>`; CDP control ops accept a leading `blepsis --port <N> <op>` to pin discovery to CDP port N.
-- **Discovery:** `blepsis` resolves on PATH after `blepsis install`; no repo checkout is required at runtime.
+- **Discovery:** `blepsis install` links the command on PATH and the agent skills to the blepsis checkout. Keep that checkout at its installed path.
 - **State:** shared runtime state is at `~/.blepsis/runtime/` (per-tab daemon sockets, `pages.json` cache).
 
 ## Prerequisites
