@@ -1,0 +1,7 @@
+slug: route-required
+phase: plan.synthesis
+created: '2026-10-05'
+repo: framework
+debate: 'no'
+blocked-by: [substrate-verify-route, extension-routes]
+sources: [Tamdoma/tamdoma-framework#122]

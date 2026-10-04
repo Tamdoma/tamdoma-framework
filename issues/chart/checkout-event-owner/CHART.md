@@ -14,7 +14,10 @@ None.
 None.
 
 ## Off route
+- Held until the Shopify extension is charted (operator 2026-10-04). Findings in forks/event-owner.md and slots/event-owner-*.md carry into that chart.
 - Headless storefront search and Merchant work (headless-shopify-search).
 
 ## Territory map
 See browser-core-path/slots/map-merged.md and map-rebuttal-B.md.
+
+Held 2026-10-04

@@ -1,0 +1,70 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-10-04'
+    answer: '"ok" to D2 (local throwaway Chrome and fixture servers, never the operator browser or outside sites), handoff review 2026-10-04'
+  principal: operator local OS user on this machine
+  account: local machine only, no outside account
+  credential:
+    name: none
+    holder: none
+  targets:
+  - Chrome launched by blepsis on a mkdtemp scratch profile under a short runtime dir
+  - local fixture HTTP servers on 127.0.0.1 started by the tests
+  fixtures:
+  - account: local machine
+    purpose: isolated blepsis runtime and Chrome for real spawned caller runs
+    marker: runtime dir created by mkdtemp with a test-named prefix, Chrome user-data-dir inside it
+    naming: <os tmpdir>/<short test prefix>XXXXXX, total socket path under 107 chars
+    count: 1
+    cleanup:
+    - step: blepsis stop <target> for each opened tab, then blepsis stop
+      identity: operator local OS user
+    - step: kill the Chrome process started on the scratch profile
+      identity: operator local OS user
+    - step: remove the scratch runtime dir and stop the fixture server
+      identity: operator local OS user
+    absence_check: no process whose command line contains the scratch user-data-dir, and the runtime dir path does not exist
+  operations:
+  - blepsis ops listed in the design inventory, spawned directly or through page-measure helpers
+  - launch and kill of a scratch Chrome
+  - start and stop of local fixture servers
+  effects: local processes and temp files only. No public, billing, DNS or account effect. Nothing retained.
+  bounds: repeat freely. A leftover scratch Chrome or runtime dir is a blocker recorded with its path.
+  stop_line: never set BLEPSIS_RUNTIME_DIR to ~/.blepsis/runtime, never drive the operator browser or its tabs, never navigate to a non-fixture site
+  expires: leaf delivery
+retained: []
+proofs:
+- operation: blepsis CLI list_tabs, render_html, --self-check, unknown op
+  command: blepsis list_tabs; echo <html> | blepsis render_html - --output <scratch>/probe.png --width 200 --height 100; blepsis --self-check; blepsis nosuchop
+  identity: operator local user, no credentials
+  target: local blepsis clone 90e325e via ~/.local/bin/blepsis
+  version: blepsis 0.1.0 (--version), 0.4.0-phase-d (self-check)
+  date: '2026-10-04'
+  result: 'list_tabs exit 0, render_html exit 0 with 569-byte PNG, self-check exit 0, unknown op prints "unknown command: nosuchop"'
+  cleanup: probe PNG deleted, checked absent
+  limits: no navigate or snapshot proof in this record, ran before blepsis migrate, not a fresh machine
+  record: issues/chart/browser-core-path/forks/framework-link.md
+- operation: blepsis CDP ops eval, snapshot, navigate (http and non-http)
+  command: blepsis eval <tab> 'document.title'; blepsis snapshot <tab>; blepsis navigate <tab> https://example.com; blepsis navigate <tab> about:blank
+  identity: operator local user, no credentials
+  target: dedicated browser on ~/.blepsis/runtime after blepsis migrate
+  version: blepsis clone 90e325e
+  date: '2026-10-04'
+  result: eval, snapshot and https navigate exit 0; non-http navigate exit 1 with stderr envelope code action_failed, retryable false
+  cleanup: none, the operator owns the tab; it was left on example.com
+  limits: one tab, one machine; other ops are in the isolated-runtime proof
+  record: issues/chart/browser-core-path/forks/framework-link.md
+- operation: every blepsis op in an isolated runtime
+  command: 'see the invocation record: BLEPSIS_RUNTIME_DIR=/tmp/bp.znfZ BLEPSIS_QUIET=1 blepsis <op> <target> <args> per op, inputs listed there'
+  identity: operator local user, no credentials
+  target: disposable local static site on 127.0.0.1:8765 and a blepsis-launched Chrome on a scratch profile
+  version: blepsis clone 90e325e, Google Chrome 154.0.8037.57, Linux
+  date: '2026-10-04'
+  result: 'exit 0 with expected output for every op the framework code spawns and all others except: set_user_agent and emulate_device fail (action_failed, empty platformVersion on Linux), back fails (event_timeout
+    after going back), stop without a target fails once no daemon is left (ENOENT). These are limits, not proofs of those ops.'
+  cleanup: scratch Chrome and http server killed, scratch runtime and site deleted, checked no process and paths absent
+  limits: one Linux machine, local static pages only; no real sites, no macOS, not a machine without the legacy runtime
+  record: issues/chart/browser-core-path/slots/proof-blepsis-ops-2026-10-04.md

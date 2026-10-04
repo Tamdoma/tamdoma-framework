@@ -1,0 +1,7 @@
+slug: context-acceptance
+phase: plan.synthesis
+created: '2026-10-05'
+repo: framework
+debate: 'no'
+blocked-by: [paged-injection, delivery-live-check, batch-size-fit, component-build-split]
+sources: [Tamdoma/tamdoma-framework#122]

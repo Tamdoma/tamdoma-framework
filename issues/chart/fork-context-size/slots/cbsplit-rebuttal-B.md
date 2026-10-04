@@ -1,0 +1,21 @@
+# Component-build split rebuttal — B
+
+1. **F1 — X1: I change these owners.** Collections belongs before extraction, not in page prep. Tailwind's CSS/token preparation belongs before the parallel branches. Fonts and islands can remain with component creation. Layouts stays in page prep.
+
+   | Job | One owner | Reason |
+   |---|---|---|
+   | Tailwind CSS/token setup | development-data-extraction-prep | Config/foundation precedes both branches in the DAG (`.claude/skills/dev-build-astro/subroutines/phases/whole-skill-default.md:133-146`). Font setup requires configured tokens (`phases/font-setup.md:42`). Its later mounting instructions are a separate job, not part of this early preparation. |
+   | Content Collections | development-data-extraction-prep | Schema definition precedes extraction (`whole-skill-default.md:136-138`). My earlier aprep assignment was too late. Preserve the template-only conditional. |
+   | font-setup | development-component-build | After prep's tokens, before layouts consume preload data (`whole-skill-default.md:1041`). D&R actually executed fonts here (`/home/ivan/Work/personal/Net Reach Consulting/D & R Maintenance & Office Cleaning/.spec/workspaces/website/logs/development/dev-build-astro/2026-09-09-dr-maintenance-component-build-c1.md:19-20`). |
+   | Islands | development-component-build | Interactive component creation belongs with components and must finish before page use (`whole-skill-default.md:1043-1081`). Mark's run demonstrates the conditional CSS-only case (`/home/ivan/Work/personal/MDConsultingNY/Mark Epstein/.spec/development/logs/dev-build-astro/2026-03-20-component-build.md:25-30`). |
+   | Layouts | development-page-assembly-prep | Page prep follows the extraction/component barrier (`.claude/workspaces/website/blueprints/local-business-website.md:138-161`). This keeps layout consumption after shared data finalization. D&R created BaseLayout and ProseLayout here (`/home/ivan/Work/personal/Net Reach Consulting/D & R Maintenance & Office Cleaning/.spec/workspaces/website/logs/development/dev-build-astro/2026-09-10-dr-maintenance-page-assembly-prep.md:108,163`). |
+
+   The parallel-with rule means C must not absorb extraction/media jobs just to recreate the monolithic order (`local-business-website.md:138-145`). These owner changes do not settle resume/offer behavior.
+
+2. **F2 — X2 / M4:** The mount instructions are lines **763-764**, not 762-763. Line 762 is font loading (`whole-skill-default.md:762-766`). Keep a separate motion/variant-mount subroutine after Layouts. Folding mounting into Layouts combines separate jobs despite the operator's instruction. Remove the duplicate font execution instruction from Tailwind's selected preparation portion by moving it to the font owner.
+
+3. **F3 — X3:** Required resume/offer behavior cannot wait for the rewrite chart while this split is declared complete. Literal Setup replaces package/config/env (`whole-skill-default.md:255-263`), while offer font rules require shared app.css and BaseLayout to remain read-only (`phases/font-setup.md:61-63`). Specify fresh initialization, resume preservation/migration and offer infrastructure ownership here. General prose optimization remains in skill-model-rewrite. “Skip all shared jobs on offers” alone does not provide the offer CSS/head work those jobs used to supply.
+
+4. **F4 — X4:** Do not put all shared prohibitions only with the post-build gate. Component creation must receive applicable rules before it writes, including the raw-image and content-truncation prohibitions (`phases/verification-gates.md:463-482,595-613`). Use a shared injected contract for the relevant earlier routes as well. A later gate can detect a violation but cannot replace its earlier instruction.
+
+5. **F5 — Q11:** Do not move the entire composition-parity block to post-build. Lines 144-146 check composition existence and library references, which can already be checked before page assembly. Lines 147-151 require page/render evidence. Preserve the early checks with the component/pre-page gates and move the actual page/render checks later (`phases/verification-gates.md:143-151`). This keeps prerequisite failures from surfacing only after assembly.

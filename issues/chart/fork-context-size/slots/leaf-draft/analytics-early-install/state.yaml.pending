@@ -1,0 +1,7 @@
+slug: analytics-early-install
+phase: plan.synthesis
+created: '2026-10-05'
+repo: framework
+debate: 'no'
+blocked-by: [component-build-split]
+sources: [Tamdoma/tamdoma-framework#122]

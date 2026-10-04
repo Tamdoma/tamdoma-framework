@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: one forked skill prompt near 280,000 characters through ten `!` page lines
+    command: claude -p "<probe skill invocation>" --allowedTools Skill --output-format json (no --dangerously-skip-permissions)
+    identity: operator's Claude Code login (run by slot C)
+    target: Claude Code host, scratch workspace
+    version: Claude Code 2.1.289 and 2.1.280
+    date: '2026-10-04'
+    result: 279,900-character first prompt, ten fingerprint lines in order and equal, joined bodies hash-match, no persisted output, worker reported the page-10 fact
+    cleanup: scratch workspace only, no outside resources
+    limits: stand-in pager, print mode, untrusted workspace (Bash came from skill allowed-tools)
+    record: issues/chart/fork-context-size/forks/checks-acceptance.md
+  - operation: Claude Code `!` page lines under framework settings with "Bash(bun:*)" in permissions.allow
+    command: claude -p "<probe skill invocation>" --allowedTools Skill --output-format json (trusted consumer .temp/proof-34b/consumer, no --dangerously-skip-permissions)
+    identity: operator's Claude Code login (run by slot C)
+    target: Claude Code host, trusted consumer workspace
+    version: Claude Code 2.1.289 and 2.1.280
+    date: '2026-10-05'
+    result: without the rule page line 1 is refused; with the rule ten pages run, 279,845-character prompt, fingerprints match, page-10 fact reported
+    cleanup: scratch consumer kept for acceptance (36a); its .spec leftover is an operator step
+    limits: only that rule text tried; deny rules not exercised; print mode only; positional probe skill without handoff validation, slot claim or completion gates; 2.1.281-2.1.288 not run
+    record: issues/chart/fork-context-size/forks/checks-acceptance.md

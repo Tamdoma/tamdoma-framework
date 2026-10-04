@@ -1,0 +1,13 @@
+# Overflow and oversize: slot A view
+
+K2 Fail-loud. Every page run builds the full text anyway (delivery 4a), so every page knows the total. When total > 10 x 28,000 the injector writes one line to stderr and exits non-zero: `inject-context: over limit: skill=<s> route=<r> chars=<n> limit=280000 pages_needed=<k>`. The host aborts the invocation at the first failing `!` (map M5), so page 1 is enough; the other pages fail the same way. Same message for batch slots with batch id added. Open: what the orchestrator sees for an aborted forked invocation, and whether SubagentStop fires so the slot is released (batch-concurrency L2). That needs a live probe before handoff.
+
+K3 Batch cap. Batches are emitted in one place: `batch-lane.ts` `emitHandoffs` (:165-210), which stages every batch handoff in a temp dir and copies only after all are built. It already validates the partition and unit cap (`validatePartition` :93-150). Two paths feed it:
+- `create` (:235-300): batches come from a model-written assignments file (prep subroutines `compute-batch-assignments`, `compute-content-batch-assignments`), and the worker reads that file as an input (`batch_assignments_path`). Code must not re-split silently, or the file and the handoff disagree.
+- `repair` (:311-400): code chunks units by `units_per_batch` (:344-370).
+Recommendation: one size gate in `emitHandoffs`. For each staged handoff, build the slot render in-process with the same builder and fail before any copy when a batch exceeds the limit, naming batch id, unit ids, size and limit. For `repair`, chunk by size as well as count, since code owns that split. For `create`, the refusal sends the prep back to re-plan with smaller batches, and the prep subroutines get the size budget as an input. A single unit whose own render exceeds the limit fails as oversize content, not as a batch to split.
+Margin: gate at the limit, not near it. The commit test (fork checks) owns the near-limit warning for routes.
+
+K10 Handoff placement. No special rule. The handoff is first and pages join exactly, so a handoff larger than one page spans pages like any text. It counts toward the 280,000 total. Pitfall: the cut rule "last line break before 28,000" needs a fallback for a single line longer than a page (minified JSON, long table row): hard cut at 28,000. Safe only if Claude Code inserts nothing between consecutive `!` outputs that would split a token or JSON line in a misleading way. Check p9's transcript for any separator between pages.
+
+K9 Dead rule `skill-shape-contract.md:79`: delete. With paging, the context arrives inline or the invocation aborts. There is nothing for a worker to recover, and the live first-prompt check (fork checks) detects any `<persisted-output>`.

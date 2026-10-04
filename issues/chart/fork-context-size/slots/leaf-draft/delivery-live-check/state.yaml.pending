@@ -1,0 +1,7 @@
+slug: delivery-live-check
+phase: plan.synthesis
+created: '2026-10-05'
+repo: framework
+debate: 'no'
+blocked-by: [paged-injection]
+sources: [Tamdoma/tamdoma-framework#122]

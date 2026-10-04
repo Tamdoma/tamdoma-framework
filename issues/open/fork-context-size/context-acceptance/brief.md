@@ -1,0 +1,18 @@
+# Brief: context-acceptance
+
+## What
+Run the paged-context system on an installed Claude Code host in the trusted consumer `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer`, through a scripted run/check pair and a set of hand runs, recording tokens, cache use and time from transcripts.
+
+Repair scope and final proof: a bug in another leaf's code is fixed in this branch only when no locked decision changes, no feature is added and no acceptance rule changes, each with a fail-first test in the owning code's tests. Every changed stage and its consumers rerun, and the final proof is valid at the final commit.
+
+Consumes: the pager, size refusals and settings rule from paged-injection; the live check, its classifier and slot release from delivery-live-check; regrouped batch assignments from batch-size-fit; the data-extraction-prep and component-build routes from component-build-split.
+
+## Why
+Unit and static tests cannot prove host delivery, permission behavior under shipped settings, live slot release or that a worker uses late-page content. 12a and 32a require a live run of slot release.
+
+## Done-criteria
+1. A scripted run/check pair in the existing `run-`/`check-` trace pattern passes, launched without `--dangerously-skip-permissions`, for: a near-limit context of about 275,000 characters whose answer exists only on the last page; an over-limit context refused before launch; a page failure after validation that releases the slot, where a scratch-only extra PreToolUse hook on the `Skill` matcher waits until `pretool-skill.ts` has opened the declared-output authority for that handoff (`openDeclaredOutputAuthority`, `:333-340`, reached only after enforcement allows) and only then grows a fixture library, and the evidence shows validation pass, then growth, then the real page failure (B); an oversize handoff spanning pages; shell execution disabled, giving `shell-disabled`; and `bashOutputMaxChars` below 28,000, giving `persisted`. For those two cases the evidence is the child transcript, or the Skill failure record when the host starts no fork (C).
+2. The normal, shell-disabled and low-`bashOutputMaxChars` runs are saved as host-delivery recordings with capture command, Claude Code version and date, replayed by delivery-live-check's classifier in the spine (`bun run hooks:selftest`), and any classifier fix they force is made in this branch under the repair scope above. (A,B,C)
+3. The near-limit and slot-release cases also pass on Claude Code 2.1.280 for delivery and slot release. A model mismatch caused by that version's model list (`unrecognized_model`, C run R4) is recorded, not a failure (C).
+4. By hand, with the live check passing: the heaviest real route with late-section work proven by its output, a heavy batch slot after regroup, a real handoff skill plus a batch slot under the shipped settings, and a fresh local-business site through the new data-extraction-prep route: a new empty site folder in the consumer, started at `development-data-extraction-prep` from a handoff the leaf writes, whose inputs are dev-build-astro's required website inputs (`SKILL.md:113-127`) resolved to copies of the D&R project's deliverables (C), passing when the Astro project is scaffolded, Tailwind, fonts and content collections are set once, shared data and `_content-batch-assignments.yaml` are written and the phase log is DONE (A, B,C asked for a named source).
+5. Each run's saved evidence (transcript path, tokens, cache, time, result) is kept in a form a second agent can check without rerunning. The review itself is the issue's normal review step (C).

@@ -1,0 +1,32 @@
+slug: blepsis-link
+phase: merged
+created: 2026-10-04
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#110"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t9D
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/blepsis-link
+pane: 
+  A: wA:pHZ
+  B: wA:pH0
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
