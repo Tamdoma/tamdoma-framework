@@ -7,6 +7,9 @@ description: |
   files, section components, and composition consumption checks pass.
 inputs:
   optional:
+  - key: project_path
+    type: path
+    description: "Astro project path."
   - key: mockup_path
     type: path
     description: "Path to HTML/Tailwind mockup file(s) to convert"
@@ -40,6 +43,7 @@ Invoke on the page-assembly-prep route before page batches start; a non-zero exi
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `project_path` | string | No | Astro project path |
 | `output_path` | string | No | Path to Astro project |
 | `mockup_path` | string | No | Path to original mockup |
 | `chosen_variant_path` | string | No | Path to client-chosen mockup variant |
@@ -78,4 +82,3 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 # Without mockup path (composition_maps_path-primary flow):
 bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path> --composition-maps-path <composition-path>
 ```
-
