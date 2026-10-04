@@ -328,6 +328,8 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 
 ## Subroutines
 
+Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md).
+
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `analytics/apply-config` | Reads an analytics configuration YAML file (from `arch-create-analytics-config`) and coordinates the implementation of analytics tracking in an Astro project. This is the entry point subroutine that validates the config and dispatches to provider-specific subroutines. | Analytics implementation is requested; entry point that dispatches to the provider subroutine. | ordered-only | - | see subroutine outputs |
