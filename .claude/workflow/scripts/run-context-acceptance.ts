@@ -234,6 +234,23 @@ function probeHandoff(name: CaseName, extraInputs: Record<string, unknown>): Rec
   };
 }
 
+export function oversizeProbeHandoff(token: string): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {
+    task: 'Report the exact tail token carried in this handoff inputs.tail_token. Also write your run log.',
+    tail_token: token,
+  };
+  const handoff: Record<string, unknown> = probeHandoff('oversize-handoff', inputs);
+  const currentLength: number = JSON.stringify(handoff, null, 2).length + 1;
+  const payloadLines: number = Math.ceil(Math.max(0, OVERSIZE_HANDOFF_TARGET - currentLength) / PAD_LINE.length);
+  return {
+    ...handoff,
+    inputs: {
+      ...inputs,
+      payload_lines: (Array.from({ length: payloadLines }, () => PAD_LINE).join('\n') + '\n' + token).split('\n'),
+    },
+  };
+}
+
 function slotHandoff(): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
@@ -951,23 +968,8 @@ function prepareCase(name: CaseName, fact: string | null): PreparedCase {
     }
     case 'oversize-handoff': {
       const token = 'HANDOFF-TAIL-' + runGit(['rev-parse', '--short', 'HEAD'], ROOT);
-      writeJson(path.join(CONSUMER, handoff), probeHandoff(name, {
-        task: 'Report the exact tail token carried in this handoff inputs.tail_token. Also write your run log.',
-        tail_token: token,
-      }));
-      // Grow the handoff file past 28,000 chars: inputs.payload_lines
-      // serializes last inside inputs, so it lands deepest in the prompt.
-      // Lines must each stay under a page or the build refuses line-over-page
-      // (first run hit size=59577 on a single JSON line).
       const handoffPath = path.join(CONSUMER, handoff);
-      const parsed = JSON.parse(fs.readFileSync(handoffPath, 'utf8')) as { inputs: Record<string, unknown> };
-      const current = fs.readFileSync(handoffPath, 'utf8');
-      const padTotal = Math.max(0, OVERSIZE_HANDOFF_TARGET - current.length);
-      const perLine = PAD_LINE.length;
-      const payloadLines = Math.ceil(padTotal / perLine);
-      parsed.inputs.payload_lines = (Array.from({ length: payloadLines }, () => PAD_LINE).join('\n')
-        + '\n' + token).split('\n');
-      writeJson(handoffPath, parsed);
+      writeJson(handoffPath, oversizeProbeHandoff(token));
       writePad(0, null);
       const build = injectorBuild(PROBE_SKILL, [handoff, 'probe'], false);
       return {
