@@ -39,12 +39,6 @@ Default-loaded context for `test-audit-technical-seo`. This quickref anchors the
 5. **Classify findings:** use `libraries/severity-classification.md` to assign severity and verdict.
 6. **Write outputs:** use kit templates and include actionable remediation steps.
 
-## When to Load Full Libraries
+## Bound Libraries
 
-Load these on-demand for the detailed checklists and edge cases:
-
-- `libraries/crawling-indexation-guide.md`
-- `libraries/international-seo-guide.md`
-- `libraries/mobile-indexing-guide.md`
-- `libraries/on-page-elements-guide.md`
-- `libraries/schema-structured-data-guide.md`
+The eight technical SEO libraries listed in `bindings:` above are loaded by `context_loading.targets` for every route and phase of this skill, including `phases/whole-skill-validation`. No library waits for an on-demand load; use them directly for the detailed checklists and edge cases.
