@@ -803,6 +803,17 @@ batches:
     unit_count: 8
 
   # ... batches 3-7
+
+# Round schedule: retained documentation of how batches sequence under
+# parallel_max; NOT part of the declared schema (contracts.md) and not read by
+# batch-lane.ts, which takes the round number as a CLI argument.
+rounds:
+  - round_number: 1
+    batch_ids: [1, 2, 3, 4, 5]  # first parallel_max batches run in parallel
+    units_in_round: 40          # 5 batches × 8 units
+  - round_number: 2
+    batch_ids: [6, 7]           # remaining batches
+    units_in_round: 10
 ```
 
 #### 8.6 Batch Config Handoff to init-manifest
