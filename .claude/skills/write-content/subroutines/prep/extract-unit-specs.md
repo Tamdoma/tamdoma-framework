@@ -328,7 +328,7 @@ inputs:
       use: ["sanctuary", "harmony", "..."]
       avoid: ["premier", "cheap", "..."]
 
-  # Page structure (from IA + content research)
+  # Page structure (from wireframes)
   sections:
     - "hero"
     - "service-intro"
@@ -411,7 +411,7 @@ inputs:
   # Brand voice (from brand voice file, null if not provided)
   voice: null                    # Same structure as local spec if provided
 
-  # Page structure (from IA + content research)
+  # Page structure (from wireframes)
   sections:
     - "hero"
     - "solution-overview"
@@ -509,7 +509,7 @@ inputs:
   # Brand voice (from brand voice file, null if not provided)
   voice: null                    # Same structure as local spec if provided
 
-  # Page structure (from IA + content research)
+  # Page structure (from wireframes)
   sections:
     - "product-title"
     - "product-description"

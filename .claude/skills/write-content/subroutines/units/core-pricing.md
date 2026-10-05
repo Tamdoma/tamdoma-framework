@@ -110,7 +110,7 @@ If required data is missing from unit spec:
 - `inputs.seo.description`: Meta description
 - `inputs.seo.keywords`: Target keywords (e.g. "[brand] pricing", "[solution] pricing", "[solution] cost")
 - `inputs.brand.name`: Brand name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.value_proposition`: Core pricing value proposition
 - `inputs.pricing_tiers`: Tier definitions (name, price, features, CTA per tier)

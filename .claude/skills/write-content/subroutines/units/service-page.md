@@ -116,7 +116,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.business.type`: PLB or SAB
 - `inputs.business.usps`: Unique selling points
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.primary_service`: Service being described
 - `inputs.primary_location`: Target location

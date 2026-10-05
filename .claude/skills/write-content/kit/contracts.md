@@ -80,7 +80,7 @@ inputs:
     vocabulary:
       use: [string]          # Approved words (max 10)
       avoid: [string]        # Words to avoid (max 10)
-  sections: [string] | null   # Required: from IA + content research (null for core-homepage)
+  sections: [string] | null   # Required: from wireframes (null for core-homepage)
   internal_links:            # Required: from IA
     - to_route: string
       anchor_text: string

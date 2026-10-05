@@ -111,7 +111,7 @@ If required data is missing from unit spec:
 - `inputs.seo.keywords`: Target keywords (e.g. "[solution] for [industry]")
 - `inputs.brand.name`: Brand name
 - `inputs.brand.usps`: Unique selling points
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.industry_name`: Industry vertical name
 - `inputs.industry_challenges`: Key pain points for this industry

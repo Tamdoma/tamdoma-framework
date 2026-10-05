@@ -114,7 +114,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.seo.keywords`: Target keywords (e.g. "[solution name]", "[solution] software", "[solution] platform")
 - `inputs.brand.name`: Brand name
 - `inputs.brand.usps`: Unique selling points
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.solution_name`: Name of the solution/product
 - `inputs.solution_category`: Category (e.g. CRM, ERP, analytics)

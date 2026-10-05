@@ -112,7 +112,7 @@ If required data is missing from unit spec:
 - `inputs.seo.keywords`: Target keywords (e.g. "[customer name] case study")
 - `inputs.brand.name`: Brand name
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles when the case study names people
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.customer_name`: Customer/company name
 - `inputs.customer_industry`: Customer's industry

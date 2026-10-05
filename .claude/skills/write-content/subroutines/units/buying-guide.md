@@ -111,7 +111,7 @@ If required data is missing from unit spec:
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "best [category] for [use case]", "how to choose [product type]")
 - `inputs.brand.name`: Brand/store name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.guide_topic`: Topic of the guide
 - `inputs.target_audience`: Who this guide is for (use case or persona)

@@ -111,7 +111,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.brand.name`: Brand/store name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.page_function`: The functional page type (cart | checkout | account | wishlist | order-tracking)
 - `inputs.trust_signals`: Trust elements to include (e.g. secure checkout badge, return policy, shipping guarantee)

@@ -114,7 +114,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[product A] vs [product B]", "[category] comparison")
 - `inputs.brand.name`: Brand/store name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.comparison_category`: Product category being compared (e.g. "wireless earbuds")
 - `inputs.products`: Array of products being compared (at least 2), each with:

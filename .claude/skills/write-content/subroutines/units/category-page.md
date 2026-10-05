@@ -111,7 +111,7 @@ If required data is missing from unit spec:
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[category name]", "shop [category]")
 - `inputs.brand.name`: Brand/store name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.category_name`: Category display name
 - `inputs.category_hierarchy`: Breadcrumb path (e.g. Home > Department > Category)
