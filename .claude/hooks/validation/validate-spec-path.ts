@@ -198,8 +198,8 @@ function buildWorkspaceContextPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/[unit-id].yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
-      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/_batch-assignments\.yaml/, description: 'workspace batch assignments file',
-      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments.yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/_batch-assignments(?:\.candidate)?\.yaml/, description: 'workspace batch assignments or candidate file',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments[.candidate].yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /context\/([a-z-]+)(\/[a-z0-9-]+)?(\/unit-specs)?\/\.gitkeep/, description: 'workspace context gitkeep placeholder',
@@ -310,8 +310,8 @@ function buildRootContextPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/[category]/context/[project]/unit-specs/[unit-id].yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
-      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/_batch-assignments\.yaml/, description: 'batch assignments file',
-      displayPattern: '.spec/[category]/context/[project]/unit-specs/_batch-assignments.yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/_batch-assignments(?:\.candidate)?\.yaml/, description: 'batch assignments or candidate file',
+      displayPattern: '.spec/[category]/context/[project]/unit-specs/_batch-assignments[.candidate].yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /([a-z-]+)\/context(\/[a-z0-9-]+)?(\/unit-specs)?\/\.gitkeep/, description: 'context gitkeep placeholder',
