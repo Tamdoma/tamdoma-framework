@@ -166,7 +166,7 @@ The accent color must pass contrast both ways:
   --color-brand-900: #134e4a;
 
   /* Semantic tokens (USE THESE IN COMPONENTS) */
-  --color-brand-accent: var(--color-brand-600);  /* 4.5:1 on white */
+  --color-brand-accent: var(--color-brand-700);  /* 5.47:1 on white */
   --color-brand-tint: var(--color-brand-100);    /* Subtle backgrounds */
   --color-brand-on-accent: #ffffff;              /* Text on accent */
 }
