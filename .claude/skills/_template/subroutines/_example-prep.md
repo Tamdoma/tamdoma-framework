@@ -61,6 +61,8 @@ FOR each unit (index i):
 
 ### Step 4: Write `_batch-assignments.yaml`
 
+Before writing, size-check the candidate batches with `bun .claude/skills/_shared/scripts/batch-lane.ts fit <manifest> <batch-assignments> <skill>`: on `context-over-limit` regroup that batch's same-type units into more batches and re-check; on `unit-over-limit` or `handoff-over-limit` report to the operator and write nothing (`line-over-page` means one source line exceeds 27,871 chars). Write only when `fit` accepts every batch.
+
 Write to `[output_path]/_batch-assignments.yaml`:
 
 ```yaml
@@ -123,6 +125,6 @@ Manifest: [output_path]/manifest.yaml
 - [ ] All inventory items accounted for in batch assignments
 - [ ] `_batch-assignments.yaml` written with correct schema
 - [ ] `manifest.yaml` initialized with all units at `pending`
-- [ ] Batch sizes do not exceed `units_per_agent_per_round`
+- [ ] Batch sizes do not exceed `units_per_agent_per_round` and every batch passes `batch-lane.ts fit`
 - [ ] Output paths are under `.spec/`
 - [ ] Zero-item case handled with HALT + diagnostics

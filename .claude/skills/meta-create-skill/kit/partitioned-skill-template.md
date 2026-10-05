@@ -99,7 +99,7 @@ parallel_notes: |
 |----|---------|----------|-----------|------------|-------------|
 | `<prefix>-batch` | Forked batch skill; processes a batch of units sequentially. | Batch assignments exist and bounded parallel execution is active. | ordered-only | handoff path | unit outputs, log |
 | `finalize/[name]` | Perform cross-unit work such as dedupe, consistency, or link validation. | All units must be reviewed together before completion. | ordered-only | output_path, manifest_path | final manifest, cross-unit report |
-| `prep/compute-batch-assignments` | Partition units into bounded batches. | Unit specs exist and the orchestrator needs batch work assignments. | ordered-only | manifest_path | _batch-assignments.yaml |
+| `prep/compute-batch-assignments` | Partition units into bounded batches; check candidates with `batch-lane.ts fit`, regrouping oversize batches before writing. | Unit specs exist and the orchestrator needs batch work assignments. | ordered-only | manifest_path | _batch-assignments.yaml |
 | `prep/extract-unit-specs` | Parse input into deterministic unit specs. | Shared source material must be split into unit specs before writing. | ordered-only | source inputs | unit spec files |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing artifact edits. | A bounded artifact change is requested without rerunning the full skill pipeline. | yes | [artifact_path] | affected_files |
 | `units/[unit-type]` | Write one specific unit type. | A unit spec selects this unit writer. | yes | unit_spec_path, output_path, manifest_path | unit artifact, manifest update |

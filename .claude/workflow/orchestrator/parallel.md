@@ -94,6 +94,7 @@ The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.cla
 - `bun .claude/skills/_shared/scripts/batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — writes one handoff JSON per contiguous batch. Units carry `unit_id`, `unit_type`, `path`, and any per-unit keys the manifest holds.
 - `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` — same, from a gate phase's `repairs.json`; repair units carry `repair: {kind, items}` plus passthrough keys such as `spec_path`, and every repairs entry carries `kind` (kind-less entries are rejected). A batch handoff may mix full and repair units. `<gate-handoff>` is that gate run's own handoff path: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs.
 - `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument. File presence is coverage only, never acceptance: the worker log carries outcome and the gate verdict carries acceptance.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>]` — check only, writes nothing. Prints `batch=<id> pages=<n> size=<n>` per batch; refuses oversize batches with one stderr line (`reason=<word> skill=<worker> batch=<batch_id>|shared [unit=<unit_id>] size=<n> pages_needed=<n> max_pages=10`) and exit 1. Reason words: `context-over-limit` (multi-unit batch render needs >10 pages), `line-over-page` (one source line >27,871 chars), `unit-over-limit` (a single unit can never fit — goes to the operator), `handoff-over-limit` (shared handoff/context overhead alone over 280,000 — `batch=shared`). `create` and `repair` refuse oversize batches before publishing any handoff of that run; `repair` chunks each group by largest fitting prefix bounded by both size and `units_per_batch`.
 
 ### Round Dispatch Protocol
 
@@ -297,7 +298,7 @@ When invoking multiple skills:
 1. **Identify the batch unit** — What is the atomic work item? (one page, one template type, one check category). Confirm units are truly independent: no shared file writes, no cross-unit coordination during batch execution. Shared reads (design tokens, brand voice, kit files) are fine.
 
 2. **Create the prep subroutine** — `subroutines/prep/<name>.md`
-   - Reads inventory, partitions into contiguous batches of `units_per_agent_per_round`, writes immutable `_batch-assignments.yaml`
+   - Reads inventory, partitions into contiguous batches bounded by both `units_per_agent_per_round` and slot fit (`batch-lane.ts fit` on the candidate batches: regroup `context-over-limit` batches' same-type units into more batches and re-check; report `unit-over-limit`/`handoff-over-limit` to the operator and write nothing), writes immutable `_batch-assignments.yaml`
    - Output paths must be under `.spec/` (containment enforcement in `manifest-enforcement.ts`, which checks only handoffs carrying `inputs.unit_id`)
    - Include phase gates if batch execution depends on prior phases completing
 
