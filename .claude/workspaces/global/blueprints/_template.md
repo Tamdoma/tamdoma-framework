@@ -10,6 +10,7 @@ phases:
   - name: delegated-phase
     skill: prefix-skill-name
     checkpoint: false
+    route: default
   - name: hard-pinned-phase
     skill: prefix-skill-name
     checkpoint: false
@@ -20,6 +21,7 @@ phases:
   - name: next-phase-dispatch
     skill: prefix-skill-name
     checkpoint: false
+    route: <route-name>
 ---
 
 # [Project Type]
@@ -80,6 +82,7 @@ phases:
     scope: component-build
     route: component-build
     parallel-with: development-data-extraction
+    route: default
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     scope: data-extraction-finalize
@@ -149,14 +152,14 @@ extension_points:
 - **Skill:** [prefix]-[skill]
 - **Type:** [artifact | log]
 - **Checkpoint:** [Yes/No]
-- **Dispatch:** Delegates target selection to SKILL.md local planning; omit `route:` in frontmatter so the skill's default route applies.
+- **Dispatch:** Delegates target selection to SKILL.md local planning: name a `route:` key whose `routes:` entry is empty (for example `default: []`), so the resolved route carries no subroutine list. Omitting `route:` on a skill that has a `routes:` map is an error; phases on skills with no `routes:` map (such as `admin-project-status`) carry no `route:` at all.
 
 ### Phase 2: [Name]
 - **Agent:** [prefix]-[name]
 - **Skill:** [prefix]-[skill]
 - **Type:** [artifact | log]
 - **Checkpoint:** [Yes/No]
-- **Dispatch:** Hard-pins execution to a named route through the `route:` frontmatter key; the value must exist in the skill's `routes:` map.
+- **Dispatch:** Hard-pins execution to a named route through the `route:` frontmatter key; the value must exist in the skill's `routes:` map and is the mandatory ordered subroutine list.
 
 ## Agent + Skill Assignments
 

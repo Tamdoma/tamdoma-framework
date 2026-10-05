@@ -15,6 +15,7 @@ phases:
     scope: distill
     inputs:
       strategy_output_path: .spec/workspaces/[workspace]/deliverables/audit/journey-strategy/[client_slug]/distilled/
+    route: distill
 contributions:
   - target_phase: information-architecture
     inputs:

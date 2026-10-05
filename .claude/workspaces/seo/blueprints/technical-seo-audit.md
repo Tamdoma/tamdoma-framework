@@ -16,6 +16,7 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: false
     scope: crawl
+    route: crawl
   - name: seo-analysis
     skill: test-audit-technical-seo
     checkpoint: false

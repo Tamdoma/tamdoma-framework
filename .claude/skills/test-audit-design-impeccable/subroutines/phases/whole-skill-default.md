@@ -45,10 +45,6 @@ Validate design outputs against the shared Impeccable-derived contract before th
 | `phase_handoff_path` | path | Current phase handoff whose declared outputs identify design artifacts. |
 | `previous_phase_handoff_path` | path | Optional previous handoff, only when a rule needs upstream comparison. |
 
-## Phase Branch
-
-Runs after the Startup Contract (which resolves `handoff.phase`), before anything below. When `handoff.phase` is `composition-maps-impeccable-audit`, execute `.claude/skills/test-audit-design-impeccable/subroutines/phases/composition-slot-audit.md` and return its result; this document's process does not run for that phase. Every other phase continues unchanged.
-
 ## Rule Contract
 
 Load `.claude/skills/_shared/libraries/impeccable-design-contract/INDEX.md` and every rule where `binds_to_pass == 1`.

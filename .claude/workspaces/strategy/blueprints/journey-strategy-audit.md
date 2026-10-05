@@ -11,26 +11,32 @@ phases:
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: intake
+    route: intake
   - name: r0-harvest
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: harvest
+    route: harvest
   - name: r0-recon
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: recon
+    route: recon
   - name: r0-sweep
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: sweep
+    route: sweep
   - name: r0-keywords
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: keywords
+    route: keywords
   - name: r0-substrate
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: substrate
+    route: substrate
   - name: r0-substrate-verify
     skill: test-verify
     checkpoint: true
@@ -40,46 +46,57 @@ phases:
     skill: test-audit-journey-strategy
     checkpoint: true
     scope: diffusion-curve
+    route: diffusion-curve
   - name: r1-reach
     skill: test-audit-journey-strategy
     checkpoint: true
     scope: reach
+    route: reach
   - name: r2-relevance-ia
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: relevance
+    route: relevance
   - name: r3-relatability
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: relatability
+    route: relatability
   - name: r4-resonance-manifesto
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: manifesto
+    route: manifesto
   - name: r4-resonance-identity
     skill: test-audit-journey-strategy
     checkpoint: true
     scope: identity
+    route: identity
   - name: r5-relationship-nurture
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: nurture
+    route: nurture
   - name: r5-relationship-crm
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: crm
+    route: crm
   - name: r6-reliance
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: reliance
+    route: reliance
   - name: r7-reality-pr
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: reality-pr
+    route: reality-pr
   - name: r7-reality-audit
     skill: test-audit-journey-strategy
     checkpoint: true
     scope: reality-audit
+    route: reality-audit
   - name: report-build
     skill: test-audit-journey-strategy
     checkpoint: false
@@ -89,6 +106,7 @@ phases:
     skill: test-verify
     checkpoint: false
     scope: report-coverage
+    route: report-coverage
   - name: report-review
     skill: manual
     checkpoint: true

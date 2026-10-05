@@ -4,7 +4,7 @@ parent_skill: test-audit-design-impeccable
 version: "1.0.0"
 description: |
   Composition slot checklist for the `composition-maps-impeccable-audit` phase on
-  the default route. Applies the mechanical slot rules from
+  the `composition-slots` route. Applies the mechanical slot rules from
   design-create-compositions/kit/contracts.md over every composition JSON,
   records findings, and writes repairs.json to the minted run directory through
   the shared gate-repairs adapter.
@@ -123,7 +123,7 @@ Exit 0 prints `WRITTEN <path> <unit-count>` and writes the repairs envelope (`re
 - `VALIDATION_OK: anti-ai-design-smell` when the checklist found nothing (emit wrote `repairs: []`).
 - `HALT: VALIDATION_FAIL: anti-ai-design-smell` when any finding exists, including when emit exits 1 on an unmappable finding.
 
-Write the execution log at `handoff.outputs.log_path` with `Route: default (composition-maps-impeccable-audit: composition-slot-audit)`, a `Run directory: <path>` line, the per-file checklist results, and the paths of `findings.json` and `repairs.json`.
+Write the execution log at `handoff.outputs.log_path` with `Route: composition-slots`, a `Run directory: <path>` line, the per-file checklist results, and the paths of `findings.json` and `repairs.json`.
 
 Return only:
 
