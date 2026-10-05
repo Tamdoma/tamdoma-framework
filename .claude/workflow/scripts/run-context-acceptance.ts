@@ -689,10 +689,19 @@ function prepareHeaviestRoute(): Record<string, unknown> {
 const ROOT_STATE = () => path.join(CONSUMER, '.spec', 'orchestrator', 'state.md');
 const WS_STATE = () => path.join(CONSUMER, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 
+function dbg(line: string): void {
+  const dbgPath = path.join(CONSUMER, '.temp', 'ctx-acc-debug.log');
+  fs.mkdirSync(path.dirname(dbgPath), { recursive: true });
+  fs.appendFileSync(dbgPath, line + '\n');
+}
+
 function enterBlueprintState(): void {
   const existing = fs.existsSync(WS_STATE()) ? fs.readFileSync(WS_STATE(), 'utf8') : '';
   if (/^blueprint:\s*\S/m.test(existing)) return; // already in blueprint mode
+  const before = fs.existsSync(ROOT_STATE()) ? fs.readFileSync(ROOT_STATE(), 'utf8') : '';
+  dbg(`[enterBlueprint] sentinel=${/^workspace:.*$/m.exec(before)?.[0] ?? 'ABSENT'}`);
   const out = Bun.spawnSync(['bun', '.claude/workflow/scripts/enter-blueprint.ts', 'website/local-business-website'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
+  dbg(`[enterBlueprint] exit=${out.exitCode} ws_exists=${fs.existsSync(WS_STATE())}`);
   if (out.exitCode !== 0) {
     throw new Error('enter-blueprint refused: ' + (out.stderr.toString() + out.stdout.toString()).slice(0, 500));
   }
@@ -717,6 +726,7 @@ function activateWorkspace(): void {
     ? text.replace(/^workspace:.*$/m, 'workspace: website')
     : text.replace(/^---\s*\n/, '---\nworkspace: website\n');
   fs.writeFileSync(statePath, withWs);
+  dbg(`[activateWorkspace] wrote workspace=website (matched=${/^workspace:/m.test(text)})`);
 }
 
 function canonicalState(): void {
