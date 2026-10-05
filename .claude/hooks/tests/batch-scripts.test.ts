@@ -15,7 +15,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { activeWorkspace } from '../infrastructure/paths';
 import { decideSpecPath, normalizePath, specPathFamily } from '../validation/validate-spec-path';
 
@@ -25,8 +25,25 @@ const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
 const fixtureRoot = path.join(repoRoot, '.temp/batch-scripts-test');
-// SKILL must resolve to a pool group through its SKILL.md pin: opus-group worker.
-const SKILL = 'test-schema-batch';
+// The emitHandoffs backstop renders every candidate batch against the worker's
+// SKILL.md, so the test worker must declare the fixture's unit types and repair
+// kinds. The real test-schema-batch maps only unit_type 'schema' and no repairs,
+// so SKILL points at this temp worker whose batch vocabulary covers the
+// fixtures (all subroutine files it names live under write-content). The name
+// carries a test- prefix so the skill registry discovers it.
+const SKILL = 'test-bsf-scripts-batch';
+const WORKER_DIR = path.join(repoRoot, '.claude/skills', SKILL);
+fs.mkdirSync(WORKER_DIR, { recursive: true });
+fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
+  '---\nname: ' + SKILL + '\ndescription: Temp batch-scripts fixture worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
+  'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
+  'batch:\n  parent: write-content\n  libraries: []\n  units:\n    core-homepage: units/core-homepage\n    service-page: units/service-page\n    core-about: units/core-about\n    legal-page: units/legal-page\n  repairs:\n    violations: targeted/violations\n---\n\n' +
+  '# Temp ' + SKILL + '\n\nHandoff path: $ARGUMENTS\n\n' +
+  Array.from({ length: 10 }, (_, i) =>
+    '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + SKILL + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n');
+afterAll(() => {
+  fs.rmSync(WORKER_DIR, { recursive: true, force: true });
+});
 const WRITE_SKILL = 'write-batch';
 const PHASE = 'test-phase';
 
