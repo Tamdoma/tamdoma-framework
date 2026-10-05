@@ -551,7 +551,7 @@ async function launchCase(skill: string, args: string, pin: { model: string; eff
     '--model', pin.model, '--effort', pin.effort,
     '--allowedTools', 'Skill', skillPrompt(skill, args),
   ];
-  const launch = { consumer: CONSUMER, prompt: skillPrompt(skill, args), model: pin.model, effort: pin.effort, skipPermissions: false } as SkillLaunch & { skipPermissions?: boolean };
+  const launch = { consumer: CONSUMER, prompt: skillPrompt(skill, args), model: pin.model, effort: pin.effort, skipPermissions: false };
   try {
     const record = await launchSkillSession(launch);
     return {
