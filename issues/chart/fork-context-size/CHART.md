@@ -11,7 +11,7 @@ Every forked handoff skill run starts with its full handoff, principles, kit, ro
 - [scope](forks/scope.md): 2026-10-04, 18a 19a. Claude Code only, recorded once. Floor 2.1.280 (paging proven on 2.1.280 and 2.1.289), refused before launch from the parent transcript version.
 - [Direct-mode route](forks/direct-mode-route.md): 2026-10-04, 20a 21a. Handoffs without a blueprint name a route when the skill has routes, `route: default` allowed when written, refusal lists each route with its subroutines, fallback removed.
 - [extension contributions](forks/extension-contributions.md): 2026-10-04, 22a 23a. Contribution `subroutines` removed and rejected, contributions carry inputs only, extra work is an inserted phase, fixture's never-run check dropped with one negative test.
-- [leftover owners](forks/leftover-owners.md): 2026-10-04, 24a 25a 27a 29c 30a (26b replaced by 29c, Q28 dropped). New substrate verifier route, fixture review on `invariant-adherence`, route entries may end themselves through a written guard, Google analytics accounts created before page-assembly-prep with the production URL and the real ID installed there after layouts, no preview-traffic handling.
+- [leftover owners](forks/leftover-owners.md): 2026-10-04, 24a 25a 27a 29c 30a (26b replaced by 29c, Q28 dropped). New substrate verifier route, fixture review on `invariant-adherence`, route entries may end themselves through a written guard, analytics installed in page-assembly-prep after layouts from the operator's hand-made IDs with no phase move, declined execute writes the GTM import (39a 40a, 2026-10-05, replace 29c's move), no preview-traffic handling.
 - [checks and acceptance](forks/checks-acceptance.md): 2026-10-04, 31a 32a 33a. Live check in the completion path compares page fingerprint lines, failed runs stop with a reason word, static coverage in hooks:verify (contracts:verify added), scripted and hand acceptance on an installed host, tenth page warns.
 
 ## Open forks
@@ -45,11 +45,13 @@ Rule owner for page size, page count and fingerprint format: paged-injection.
 
 ## Handoff (2026-10-05)
 Leaves drafted by A, reviewed by B and C as implementers (slots/leaf-review-request.md, leaf-review-B.md, leaf-review-C.md), merged in slots/leaf-draft/, final-shape check slots/leaf-final-B.md, leaf-final-C.md.
-- Held: analytics-early-install. B says the Take operation-proof rule needs one real GA4 create call before handoff (resolve-target creates the GTM container, GA4 property and stream). C says no new Google call is introduced (resolve-target already runs in execute through a pointer, `arch-create-analytics-config/SKILL.md:350`). Operator decides. Draft kept at slots/leaf-draft/analytics-early-install/. Nothing depends on it.
-- Written 2026-10-05: 9 leaves in issues/open/fork-context-size/ (akrogon status parses all). analytics-early-install waits for the operator; when decided, write it from slots/leaf-draft/analytics-early-install/ (blocked-by component-build-split) and add its line to ISSUE.md.
+- Held, then resolved: analytics-early-install. B and C disagreed on a GA4 proof. The operator answered Q38-Q40 on 2026-10-05 (manual GA4 and GTM, IDs from the integrations file, 39a 40a), so no Google call remains. Final-shape check slots/analytics-final-B.md, analytics-final-C.md, recorded in forks/leftover-owners.md.
+- Written 2026-10-05: 9 leaves in issues/open/fork-context-size/ (akrogon status parses all).
+- Written 2026-10-05: analytics-early-install (blocked-by component-build-split), ISSUE.md line added, akrogon status parses all 10.
 
 ## Territory map
 slots/map-merged.md, with map-rebuttal-B.md and map-rebuttal-C.md.
 
 Handed off 2026-10-05
 Held 2026-10-05
+Handed off 2026-10-05

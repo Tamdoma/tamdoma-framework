@@ -1,7 +1,32 @@
 slug: batch-size-fit
-phase: plan.synthesis
-created: '2026-10-05'
+phase: merge
+created: 2026-10-05
 repo: framework
-debate: 'no'
-blocked-by: [paged-injection]
-sources: [Tamdoma/tamdoma-framework#122]
+debate: "no"
+blocked-by: 
+  - paged-injection
+sources: 
+  - "Tamdoma/tamdoma-framework#122"
+busy_since: 
+  B: 2026-10-05T06:23:04.234Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t9P
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-size-fit
+pane: 
+  A: wA:pJH
+  B: wA:pJJ
+prompted: 
+  B: 01a10a40-9f38-7e90-9566-157241f788cf
+prompted_at: 
+  B: 2026-10-05T06:23:04.234Z
+delivery_error: 
+  {}

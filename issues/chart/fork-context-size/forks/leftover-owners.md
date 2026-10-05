@@ -78,3 +78,27 @@ Operator, after asking whether the URL in GTM settings matters and how it fits t
 - 30a: no preview-traffic handling. No host check in site code, no GTM trigger condition, no build switch, no GA4 filter step. Reports are read from launch day.
 - Evidence (slots/host-merged.md, A,B,C): GTM sends no URL and GA4 `defaultUri` is an editable label, so an early production URL is safe. Preview visits are already counted today because execute precedes `site-client-review`. A site-side host rule can silently drop real visits (www vs apex) and stops the offer check when its `live_url` is workers.dev. GA4's hostname exclude filter (`contains workers.dev`) stays an optional manual step the operator can add on any later day.
 - Reason: the exposure exists today, is small and dated before launch, and every guard adds a way to lose real data.
+
+## Answer, Q38-Q40 (2026-10-05)
+
+Operator, Q38: "38 - this is a manual step, the operator will always create the GA account manually, and give the measurement ID. That measurement ID is used to create the JSON object for the GTM import which is done today I believe?"
+Operator: "39a | 40a | challenge: look at the merge that happened on September 18th when we actually created the proper json export format."
+
+- Q38 recheck (A): the declined branch works in code. D&R `analytics-apply-branch.json` records `decision: declined`, `GTM-NLHL3J49`, `G-PQEY3MD74C`, 0 API calls. The serializer also needs the GTM container ID (`serialize-gtm-import.js:118`), and the site reads `gtm_container_id` (`dev-build-astro/subroutines/analytics/gtm.md:147`).
+- Challenge (A): merge `21a73e956` (2026-09-18, gtm-import-boundary, #18) fixed the import format (export dialect, builtInVariable, container descriptor from `import_requirements.public_id`, Merge instruction). It changed no route or blueprint. Blueprint `analytics-config` runs `route: plan` without `mode: apply` (`local-business-website.md:116-120`), so `write-deliverables.md:79-84` Step 4 is skipped. `analytics-apply-execute` runs `route: execute` = `[apply/execute-api-sequence]` (`SKILL.md:171-172`). D&R's 9-18 import came from direct-mode `targeted` runs.
+- 39a: no phase move. The operator supplies the IDs in the integrations file before page-assembly-prep, page-assembly-prep installs from that file after layouts, the analytics phases stay in place, and the execute run writes the import file. Missing IDs halt page-assembly-prep naming file and keys.
+- 40a: the operator always creates the GA4 property and GTM container by hand and supplies both IDs.
+- Reason: the IDs exist before the build, so 29c's move (made because only execute created them) has no purpose. Same pattern as the landing page (`advertising-landing-page.md:915`).
+- Supersedes from 29c: the phase move, the production-URL step, `api/resolve-target` in execute, the `outputs.json`-first ladder, removal of `local-business-website.md:1433,1164`, the emdash retarget, and C P7's risk. Kept: 27a entries in page-assembly-prep after layouts, apply-config restructure, event markup rule, bound offers not applicable, 30a.
+- No external call in the leaf, so the held B/C proof disagreement ends.
+
+## Final-shape check of 39a/40a (2026-10-05)
+
+Sources: slots/analytics-final-request.md, analytics-final-B.md, analytics-final-C.md. Accepted (A):
+- Execute (B F2-F4, C J1-J3): one new written step for the declined branch. It reads `decision` and IDs from `analytics-apply-branch.json`, goals, container type and Clarity from the plan's `analytics-config.yaml` (handoff `analytics_config_path`), rebuilds the desired state through `_shared/mapping/goal-to-gtm` (delivered to the route), writes `gtm-desired-state.json` and runs the serializer (write-deliverables Steps 3 and 4 only). No rerun of decision subroutines or credential election, no fetch-docs, no rewrite of plan files. `outputs.json` stays absent (B, C J5).
+- Gate (B F5, C J4): `analytics-apply-output` on declined with container type `gtm` requires `gtm-container-import.json` and runs `verify-gtm-import.js`. Own-test through real regeneration and serializer: valid envelope, supplied IDs, no pending placeholder, missing-ID refusal, enabled-Clarity input.
+- Prerequisite keys (C J6, J7, B F2): nested `gtm.container_public_id`, `ga4.measurement_id`, plus `analytics_apply.decision: declined`.
+- page-assembly-prep halt names only the key the configured container type needs (C J10). A missing `ga4.measurement_id` on a GTM site is caught by the serializer at execute.
+- Greenfield create is no longer reachable from the website blueprints (40a). Fix `local-business-website.md:1445` parent-account text (C J9).
+- Known limit (C J8): with OAuth variables set, check-credentials elects apply on its own (`check-credentials.md:217-220`) and the run calls Google on the hand-made container. The leaf holds while those variables are absent. Not changed here.
+- Held (A vs B F1): B asks to record the operator prerequisite in `readiness.yaml` inputs. A keeps `inputs: []`: the IDs are per consumer project at run time, not a need for implementing this leaf, and an input would block dispatch. The halt enforces it.

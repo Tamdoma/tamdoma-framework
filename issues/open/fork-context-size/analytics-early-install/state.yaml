@@ -1,0 +1,32 @@
+slug: analytics-early-install
+phase: merge
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  - component-build-split
+sources: 
+  - "Tamdoma/tamdoma-framework#122"
+busy_since: 
+  B: 2026-10-05T05:08:44.131Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:t9R
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install
+pane: 
+  A: wA:pJN
+  B: wA:pJP
+prompted: 
+  B: 01a10a4c-9fb9-7083-a33d-233789f3d4b9
+prompted_at: 
+  B: 2026-10-05T05:08:44.131Z
+delivery_error: 
+  {}

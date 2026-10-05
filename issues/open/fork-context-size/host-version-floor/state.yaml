@@ -1,7 +1,32 @@
 slug: host-version-floor
-phase: plan.synthesis
-created: '2026-10-05'
+phase: merged
+created: 2026-10-05
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: [Tamdoma/tamdoma-framework#122]
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#122"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9J
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/host-version-floor
+pane: 
+  A: wA:pJ9
+  B: wA:pJA
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

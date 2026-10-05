@@ -145,3 +145,5 @@
 - 2026-10-03: Bun hidden-directory test files need an explicit `./` path to avoid filter lookup. History: `history/2026-10-03-bun-hidden-test-path.md`.
 
 - 2026-10-03: Repeat determinism does not establish historical byte compatibility. Cite the historical snapshot’s consumer or compatibility contract. [History](history/2026-10-03-satellite-snapshot-contract.md).
+
+- Prose guard proof: token presence cannot establish guard polarity or missing-input behavior; use agent-executed outcome probes while checking literal interfaces mechanically. 2026-10-05. [History](history/2026-10-05-analytics-guard-proof.md).

@@ -1,0 +1,2 @@
+./analytics-config.yaml
+./.spec/shared/business/integrations/google-analytics.yaml

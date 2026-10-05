@@ -1,0 +1,161 @@
+ 1:  62539664b !  1:  2d1089077 feat(routes): require explicit route, remove silent default fallback
+    @@ .claude/hooks/validation/validate-log-route.ts: export function validateLogRoute
+            return coverageResult(body, filePath);
+          }
+     
+    - ## .claude/skills/_shared/scripts/inject-context.ts ##
+    -@@
+    - //
+    - // Usage: bun .claude/skills/_shared/scripts/inject-context.ts <skill-name> <handoff-path> [route-name]
+    - //        bun .claude/skills/_shared/scripts/inject-context.ts --render <slot-name> <handoff-path>
+    --// Route resolution: argv override -> handoff.route -> handoff blueprint+phase(+scope) -> phase record `route:` -> `default`.
+    -+// Route resolution: argv override -> handoff blueprint+phase(+scope) -> handoff.route -> phase record `route:`.
+    -+// A resolved blueprint phase without `route:` refuses even when handoff.route is set; a no-blueprint
+    -+// handoff to a non-batch skill with a routes: map refuses without argv/handoff route. No `default` fallback.
+    - import { readFileSync, existsSync } from 'node:fs';
+    - import { join, resolve } from 'node:path';
+    - import * as nodePath from 'node:path';
+    -@@ .claude/skills/_shared/scripts/inject-context.ts: const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
+    + ## .claude/skills/_shared/scripts/context-build.ts ##
+    +@@ .claude/skills/_shared/scripts/context-build.ts: export const buildContext = (args: {
+    +   if ('status' in loaded) return loaded;
+    +   const { text: handoffText, data: handoff } = loaded;
+      
+    -   const resolveRouteName = (): string => {
+    +-  const resolveRouteName = (): string | BuildResult => {
+    ++  const resolveRouteName = (): string | null | BuildResult => {
+          if (routeArg) return routeArg;
+     +    if (handoff.blueprint) {
+     +      const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
+     +      if (resolution.status !== 'resolved') return fail(resolution.reason);
+    -+      if (!resolution.phase.route) {
+    ++      if (!resolution.phase.route && !batch && fm.routes && Object.keys(fm.routes).length > 0) {
+     +        return fail('phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase');
+     +      }
+     +      if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
+    -+      return resolution.phase.route;
+    ++      return resolution.phase.route ?? null;
+     +    }
+          if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
+     -    if (!handoff.blueprint) return 'default';
+    @@ .claude/skills/_shared/scripts/inject-context.ts: const buildContext = (skillNam
+     +      const declared = Object.entries(fm.routes).map(([name, subs]) => name + ' (' + subs.join(', ') + ')').join(', ');
+     +      return fail('no route: handoff carries no blueprint or route; skill ' + skillName + ' routes: ' + declared);
+     +    }
+    -+    return 'default';
+    ++    return null;
+        };
+      
+        const batch = fm.batch;
+    -@@ .claude/skills/_shared/scripts/inject-context.ts: const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
+    +@@ .claude/skills/_shared/scripts/context-build.ts: export const buildContext = (args: {
+    +     }
+        } else {
+    -     const routeName = resolveRouteName();
+    -     const route = routes[routeName];
+    --    if (hasSubroutinesDir && !route) fail(`route ${routeName} not declared in ${skillName} routes:`);
+    -+    if (fm.routes && !(routeName in fm.routes)) fail(`route ${routeName} not declared in ${skillName} routes:`);
+    +     const resolved = resolveRouteName();
+    +-    if (typeof resolved !== 'string') return resolved;
+    ++    if (resolved !== null && typeof resolved !== 'string') return resolved;
+    +     routeName = resolved;
+    +-    const route = routes[routeName];
+    +-    if (hasSubroutinesDir && !route) return fail(`route ${routeName} not declared in ${skillName} routes:`);
+    ++    const route = routeName === null ? undefined : routes[routeName];
+    ++    if (fm.routes && routeName !== null && !(routeName in fm.routes)) return fail(`route ${routeName} not declared in ${skillName} routes:`);
+          selected.push(...(route ?? []));
+        }
+      
+     
+    + ## .claude/skills/_shared/scripts/inject-context.ts ##
+    +@@
+    + //        bun .claude/skills/_shared/scripts/inject-context.ts --render <slot-name> <handoff-path> [--page N]
+    + // --page N prints page N (1..PAGE_COUNT) of the build ending in its fingerprint line; a page past
+    + // the end of content is the fingerprint line alone. No --page prints the full build.
+    +-// Route resolution: argv override -> handoff.route -> handoff blueprint+phase(+scope) -> phase
+    +-// record `route:` -> `default`.
+    ++// Route resolution: argv override -> handoff.route -> blueprint phase route.
+    ++// Routed non-batch phases must declare route even with a handoff override; direct handoffs
+    ++// must name a route. No implicit default route.
+    + import { PAGE_COUNT, checkFit, formatRefusal, paginate } from './context-pages';
+    + import { buildContext, buildSlotRender, type BuildResult } from './context-build';
+    + 
+    +
+      ## .claude/skills/dev-lens-connector/fixtures/handoffs/client-review.json ##
+     @@
+        "id": "lens-client-review-fixture",
+ 2:  a7505e394 !  2:  e9e8fa5df feat(blueprints): name explicit routes on every routed phase
+    @@ .claude/skills/test-audit-design-impeccable/SKILL.md: routes:
+     +    - phases/composition-slot-audit
+      ---
+      
+    - !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-design-impeccable "$ARGUMENTS"`
+    + !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-design-impeccable "$ARGUMENTS" --page 1`
+     @@ .claude/skills/test-audit-design-impeccable/SKILL.md: routes:
+      
+      | id | purpose | use when | multi-fit | key inputs | key outputs |
+    @@ .claude/workspaces/global/blueprints/_template.md: phases:
+      
+      # [Project Type]
+     @@ .claude/workspaces/global/blueprints/_template.md: phases:
+    -     skill: dev-build-astro
+          scope: component-build
+    +     route: component-build
+          parallel-with: development-data-extraction
+     +    route: default
+        - name: development-data-extraction-finalize
+    @@ .claude/workspaces/landing-pages/blueprints/advertising-landing-page.md: phases:
+        - name: analytics-config
+          skill: arch-create-analytics-config
+     @@ .claude/workspaces/landing-pages/blueprints/advertising-landing-page.md: phases:
+    -     scope: component-build
+    +     route: component-build
+          parallelizable: true
+          parallel-with: development-data-extraction
+     +    route: default
+ 3:  a98acd7ff !  3:  63d85ce10 docs(workflow): state route-required rule for routed skills
+    @@ .claude/workflow/orchestrator/handoff-schema.md: Supersession is explicit: a dec
+      
+      #### Context Injection Traceability
+      
+    --- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's single SKILL.md `!` line on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default` — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails on a missing route, a missing listed file, or a malformed handoff file.
+    -+- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's single SKILL.md `!` line on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails when no route resolves — a phase record without `route:`, or a direct handoff without `handoff.route` on a routed skill — and on a missing listed file or a malformed handoff file.
+    +-- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's ten ordered SKILL.md `!` page lines — one `--page N` call per page — on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default` — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails on a missing route, a missing listed file, or a malformed handoff file.
+    ++- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's ten ordered SKILL.md `!` page lines — one `--page N` call per page — on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails when no route resolves — a phase record without `route:`, or a direct handoff without `handoff.route` on a routed skill — and on a missing listed file or a malformed handoff file.
+      
+      ### Revision-Scoped Handoffs
+      
+    @@ .claude/workflow/scripts/run-effort-guard-live.ts: function handoffJson(run: Run
+            log_path: '/.spec/testing/logs/' + run.worker + '/2026-09-23-' + run.run + '.md',
+     
+      ## .claude/workflow/skill-shape-contract.md ##
+    -@@ .claude/workflow/skill-shape-contract.md: Context delivery for `argument-kind: handoff` is the single SKILL.md `!` line ru
+    +@@ .claude/workflow/skill-shape-contract.md: Context delivery for `argument-kind: handoff` is exactly ten SKILL.md `!` page l
+      <a id="omitted-target-local-planning"></a>
+      ### Mode-Independent Dispatch
+      
+ 4:  bd21eb3b4 =  4:  ad8325236 fix(docs): align stale default-fallback claims and satellite blueprint fixture with route-required rule
+ 5:  cc34555d3 =  5:  c1cb45d6c feat(contracts): require route on routed-skill phases in contracts-verify
+ 6:  17be33e64 !  6:  425a46e26 fix(inject-context): exempt routes-less skills from routeless-phase refusal
+    @@ .claude/hooks/tests/inject-context.test.ts: test('dev-build-astro default route
+      });
+      
+      test('direct handoff without route refuses, listing routes and subroutines', () => {
+    -
+    - ## .claude/skills/_shared/scripts/inject-context.ts ##
+    -@@ .claude/skills/_shared/scripts/inject-context.ts: const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
+    -     if (handoff.blueprint) {
+    -       const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
+    -       if (resolution.status !== 'resolved') return fail(resolution.reason);
+    --      if (!resolution.phase.route) {
+    -+      if (!resolution.phase.route && !batch && fm.routes && Object.keys(fm.routes).length > 0) {
+    -         return fail('phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase');
+    -       }
+    -       if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
+ 7:  f122dd973 =  7:  0611550a4 chore(test-change): cite fixture route additions
+ 8:  7a9aaa088 =  8:  80a61e87a fix(docs): require explicit routes in Direct handoff instructions
+ -:  --------- >  9:  82c250dd6 fix(merge): retain component-build routes after split landed
+ -:  --------- > 10:  be21b986a fix(test): give paged Direct build an explicit route
+ -:  --------- > 11:  22a8a1575 fix(test): give oversized paging fixture an explicit route
+ -:  --------- > 12:  16e6d6c8b fix(test): retain missing-input coverage with an explicit Lens route
+ -:  --------- > 13:  3f05e44df fix(test): retain retired-input coverage with an explicit writer route

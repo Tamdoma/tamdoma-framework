@@ -1,0 +1,44 @@
+[
+  {
+    "name": "parity",
+    "command": "bun run hooks:parity",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/route-required-10ccfbc18963/route-required-merge-B-390xuvzz",
+    "tail": "(pass) pretool-skill-baseline: non_framework_skill_passthrough [48.01ms]\n(pass) pretool-skill-baseline: allowed_positional_no_args [88.66ms]\n(pass) pretool-skill-baseline: allowed_slot_dispatch_writes_record [104.16ms]\n(pass) pretool-skill-baseline: blocked_occupied_slot [48.14ms]\n(pass) pretool-skill-baseline: blocked_unmapped_slot [88.39ms]\n\n 17 pass\n 0 fail\n 17 expect() calls\nRan 17 tests across 1 file. [944.00ms]"
+  },
+  {
+    "name": "contracts",
+    "command": "bun run contracts:verify",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/route-required-10ccfbc18963/route-required-merge-B-tjj3mm9z",
+    "tail": "contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[8] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[1] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[2] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-client-report.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-team-report.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)\ncontracts: ok"
+  },
+  {
+    "name": "test",
+    "command": "bun run hooks:parity && bun run contracts:verify",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/route-required-10ccfbc18963/route-required-merge-B-ht4fvxmf",
+    "tail": "contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[8] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[1] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[2] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-client-report.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-team-report.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)\ncontracts: ok"
+  },
+  {
+    "name": "test_changed",
+    "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/route-required-10ccfbc18963/route-required-merge-B-kqg45erb",
+    "tail": "contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[8] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[1] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[2] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-client-report.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-team-report.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)\ncontracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)\ncontracts: ok"
+  },
+  {
+    "name": "selftest",
+    "command": "bun run hooks:selftest",
+    "exit": 0,
+    "log": "/tmp/akrogon-1000/route-required-10ccfbc18963/route-required-merge-B-apbm9bi7",
+    "tail": "(pass) dev-build-astro data-extraction-prep route emits its locked subroutine list [18.19ms]\n(pass) dev-build-astro component-build route emits its locked subroutine list [20.65ms]\n(pass) dev-build-astro data-extraction-finalize route emits its locked subroutine list [19.57ms]\n(pass) dev-build-astro page-assembly-prep route emits its locked subroutine list [19.81ms]\n(pass) dev-build-astro page-assembly-finalize route emits its locked subroutine list [21.37ms]\n\n 2106 pass\n 0 fail\n 17211 expect() calls\nRan 2106 tests across 141 files. [96.89s]"
+  },
+  {
+    "name": "merge_verify",
+    "command": "bun run framework:verify",
+    "exit": 1,
+    "log": "/tmp/akrogon-1000/route-required-10ccfbc18963/route-required-merge-B-n3xpyyui",
+    "tail": "framework:verify:core | test:invariant-adherence                       |   [PASS] direct no-workspace run is unchanged\nframework:verify:core | test:invariant-adherence                       |   [PASS] active-workspace mini-blueprint carries invariant refs\nframework:verify:core | test:invariant-adherence                       |   [PASS] missing declaration fails\nframework:verify:core | test:invariant-adherence                       |   [PASS] superseded declaration yields to successor ref\nframework:verify:core | test:invariant-adherence                       |   [PASS] unsupported recipe kind fails\nframework:verify:core | test:invariant-adherence                       | \nframework:verify:core | test:invariant-adherence                       | Results: 7 passed, 0 failed\nframework:verify:core | test:invariant-adherence                       | Done in 5ms\nframework:verify:core | Exited with code 1\nerror: script \"framework:verify\" exited with code 1"
+  }
+]

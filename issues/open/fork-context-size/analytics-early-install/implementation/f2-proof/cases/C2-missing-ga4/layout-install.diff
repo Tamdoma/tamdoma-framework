@@ -1,0 +1,4 @@
+19a20
+> import Analytics from '../components/Analytics.astro';
+85a87
+>     <Analytics debug={import.meta.env.DEV} />

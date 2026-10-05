@@ -7,5 +7,6 @@
 - [component-build-split](component-build-split/brief.md): split the whole dev-build-astro default into per-job subroutines owned by phases
 - [delivery-live-check](delivery-live-check/brief.md): check delivered pages at completion and release slots on page failure
 - [batch-size-fit](batch-size-fit/brief.md): regroup batches so every slot fits ten pages
+- [analytics-early-install](analytics-early-install/brief.md): install analytics in page-assembly-prep from the operator's IDs and write the declined GTM import in execute
 - [route-required](route-required/brief.md): require a route on every phase and Direct handoff, remove the default fallback
 - [context-acceptance](context-acceptance/brief.md): prove the system live on an installed host

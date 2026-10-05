@@ -1,0 +1,29 @@
+ 1:  14b2bd705 !  1:  5f1a69f5e feat(dev-build-astro): split whole-build jobs into route subroutines
+    @@ .claude/skills/dev-build-astro/SKILL.md: The finalize step runs once after every
+     +| Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `libraries/prohibitions.md` |
+     +| Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `libraries/prohibitions.md` |
+     +| Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `libraries/prohibitions.md` |
+    - 
+    ++
+      ## Final Verification
+      
+     -Before completing, run the verification gates in `subroutines/phases/verification-gates.md`, then run project build verification through `subroutines/phases/build-verify.md`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+     +Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, page-assembly-finalize carries phases/post-build-gate, and both build routes end with phases/build-verify. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+    - 
+    - ## Sources
+    - 
+     
+      ## .claude/skills/dev-build-astro/libraries/prohibitions.md (new) ##
+     @@
+ 2:  fc04b9f3f =  2:  a26da465a feat(blueprints): route development-component-build + ownership record
+ 3:  753811205 =  3:  c9486a427 fix(dev-build-astro): declare libraries required by new route targets
+ 4:  0cb180dbd =  4:  2a2067cc4 test(inject-context): assert dev-build-astro 9a route contents
+ 5:  8e176e249 =  5:  bf0a0dadb chore(hooks): regenerate context-loading coverage after dev-build-astro split
+ 6:  5a26f8e92 =  6:  0dac88812 fix(dev-build-astro): restore moved-text byte parity in tailwind-setup and content-rendering-helpers
+ 7:  f313d3f40 =  7:  601be7524 fix(dev-build-astro): schema-checkpoint repairs for route split
+ 8:  d2f05bca7 =  8:  84ca8fcbd chore(tests): cite test changes for component-build-split
+ 9:  540821472 =  9:  443a48975 fix(dev-build-astro): restore post-build gate input declarations
+10:  cd271edd8 = 10:  6340dcd57 fix(dev-build-astro): restore pre-page gate project input
+11:  147f1ae8a = 11:  27497e82e fix(dev-build-astro): link subroutine ownership record
+12:  3827b4605 = 12:  8941b694e fix(dev-build-astro): retain font setup in whole-build default
+13:  9eaf22828 = 13:  e3b3d39b4 fix(dev-build-astro): move page-dependent checks from fidelity-gate to post-build-gate

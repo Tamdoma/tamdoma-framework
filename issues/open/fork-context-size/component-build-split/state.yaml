@@ -1,7 +1,32 @@
 slug: component-build-split
-phase: plan.synthesis
-created: '2026-10-05'
+phase: merged
+created: 2026-10-05
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: [Tamdoma/tamdoma-framework#122]
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#122"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t9G
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/component-build-split
+pane: 
+  A: wA:pJ5
+  B: wA:pJ6
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
