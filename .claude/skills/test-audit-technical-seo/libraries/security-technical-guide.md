@@ -65,7 +65,7 @@ cat netlify.toml | grep -A 20 "headers"
 | Status | Meaning | SEO Impact | Severity if Problematic |
 |--------|---------|------------|------------------------|
 | 200 | OK | Good | N/A |
-| 301 | Permanent redirect | Passes ~90% link equity | Check chains |
+| 301 | Permanent redirect | Consolidates link signals into the preferred URL | Check chains |
 | 302 | Temporary redirect | May not pass equity | Medium |
 | 404 | Not found | Wastes crawl budget | High if linked |
 | 410 | Gone | Signals removal | N/A (intentional) |

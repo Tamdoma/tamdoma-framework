@@ -68,10 +68,10 @@ cat static/robots.txt
 | Finding | Severity | Impact |
 |---------|----------|--------|
 | robots.txt blocks CSS/JS | High | Rendering issues |
-| Missing sitemap | Medium | Discovery delays |
-| Missing canonical | Medium | Duplicate content |
+| Missing sitemap | High | Discovery delays |
+| Missing canonical | High | Duplicate content |
 | Noindex on content pages | Critical | Pages won't rank |
-| Sitemap has 404 URLs | Medium | Crawl budget waste |
+| Sitemap has 404 URLs | High | Crawl budget waste |
 
 ## Output
 

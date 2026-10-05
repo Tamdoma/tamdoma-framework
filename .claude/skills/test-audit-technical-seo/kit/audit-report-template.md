@@ -4,7 +4,7 @@ skill: test-audit-technical-seo
 version: 1.0.0
 target: [URL or project path]
 audit_mode: [live-site|codebase]
-scope: [full|crawl-only|architecture-only|security-only]
+scope: [validation|full|crawl-only|architecture-only|security-only]
 status: complete
 verdict: [pass|needs-work|critical-issues]
 ---

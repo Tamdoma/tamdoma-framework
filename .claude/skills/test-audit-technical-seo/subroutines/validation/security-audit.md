@@ -130,9 +130,9 @@ Invoke during Validation Mode (Step V6) of test-audit-technical-seo.
 
 | Header | Purpose | Severity if Missing |
 |--------|---------|---------------------|
-| Strict-Transport-Security | Force HTTPS | High |
-| X-Content-Type-Options | Prevent MIME sniffing | Medium |
-| X-Frame-Options | Prevent clickjacking | Medium |
+| Strict-Transport-Security | Force HTTPS | Medium |
+| X-Content-Type-Options | Prevent MIME sniffing | Low |
+| X-Frame-Options | Prevent clickjacking | Low |
 | Content-Security-Policy | XSS protection | Medium |
 | Referrer-Policy | Control referrer info | Low |
 
@@ -175,13 +175,13 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 - Proper 301 redirects (not 302 for permanent)
 - 404 pages return 404 status (not 200)
 - No 5xx server errors
-- Redirect chains (max 2 hops)
+- Redirect chains (flag chains of 2+ hops)
 
 ### Redirect Chain Analysis
 
 **Check for:**
 - Single redirect (HTTP → HTTPS, non-www → www)
-- No chains longer than 2 redirects
+- No chains longer than 1 redirect (2-4 hops: Medium, 5+: High)
 - No redirect loops
 - Consistent trailing slash handling
 

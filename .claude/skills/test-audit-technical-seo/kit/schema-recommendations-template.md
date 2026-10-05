@@ -4,7 +4,7 @@ skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
 project: [Project Name]
-business_type: [PLB or SAB]
+business_type: [PLB|SAB|B2B|B2C|D2C|marketplace]
 business_schema_type: [Specific Schema.org type]
 status: complete
 ---
@@ -17,7 +17,7 @@ status: complete
 
 This document provides JSON-LD structured data recommendations for each template type. Every page includes the organization entity alongside page-specific schemas in a single `@graph` array, ensuring all `@id` references resolve on the same page.
 
-**Business Type:** [PLB or SAB]
+**Business Type:** [PLB|SAB|B2B|B2C|D2C|marketplace]
 **IA Source:** [path to architecture.md]
 
 ---

@@ -43,9 +43,9 @@ Google primarily uses the mobile version of content for indexing and ranking. Si
 
 | Check | Method | Severity if Failed |
 |-------|--------|-------------------|
-| Same primary content | Compare mobile/desktop | High |
-| Same headings (H1, H2) | Compare heading structure | High |
-| Same structured data | Compare JSON-LD | High |
+| Same primary content | Compare mobile/desktop | Medium |
+| Same headings (H1, H2) | Compare heading structure | Medium |
+| Same structured data | Compare JSON-LD | Medium |
 | Same internal links | Compare link count | Medium |
 | Same images (with alt text) | Compare image counts | Medium |
 

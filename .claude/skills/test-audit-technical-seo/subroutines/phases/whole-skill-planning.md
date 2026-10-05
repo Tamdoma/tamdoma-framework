@@ -86,4 +86,4 @@ Write to `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[proje
 
 Write log exactly to: `handoff.outputs.log_path`
 
-**Skip to Output section for deliverable format.**
+**See `whole-skill-validation.md` → Output → Planning Mode Deliverables for deliverable format.**

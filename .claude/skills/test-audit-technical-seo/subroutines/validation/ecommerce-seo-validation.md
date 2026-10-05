@@ -113,7 +113,7 @@ Validate e-commerce-specific SEO requirements — covering product schema comple
 
 ## When to Use
 
-Invoke during Validation Mode (Step V2-V3) of test-audit-technical-seo when scope is **ecommerce**.
+Invoke during Validation Mode (Steps V3, V4, V8) of test-audit-technical-seo when scope is **ecommerce**.
 
 ## Input
 
@@ -136,14 +136,14 @@ For each product page, verify the presence and completeness of Product JSON-LD:
 |----------|----------|-------------|
 | `@type` | Yes | `Product` |
 | `name` | Yes | Non-empty string |
-| `description` | Yes | Non-empty string, 50+ characters |
+| `description` | Recommended | Non-empty string, 50+ characters |
 | `image` | Yes | Valid URL(s) |
-| `sku` | Yes | Non-empty string |
-| `brand.name` | Yes | Non-empty string |
+| `sku` | Recommended | Non-empty string |
+| `brand.name` | Recommended | Non-empty string |
 | `offers.@type` | Yes | `Offer` or `AggregateOffer` |
 | `offers.price` | Yes | Numeric string or number |
 | `offers.priceCurrency` | Yes | ISO 4217 code (e.g., `USD`, `EUR`) |
-| `offers.availability` | Yes | Schema.org availability URL |
+| `offers.availability` | Recommended | Schema.org availability URL |
 
 **Conditional properties:**
 
@@ -179,7 +179,7 @@ Product variants (color, size) often generate separate URLs. Verify canonical st
 curl -s [variant_url] | grep 'rel="canonical"'
 ```
 
-**Flag:** Variant pages with self-referencing canonicals that create near-duplicate index entries.
+**Flag:** Variant pages that are near-duplicates of the parent product without a canonical to the parent.
 
 ### 3. Category Page Pagination
 
@@ -269,7 +269,7 @@ curl -s [out_of_stock_url] | grep -o '"availability":"[^"]*"'
 | Indexable faceted navigation URLs | High | Massive index bloat, crawl budget waste |
 | Missing BreadcrumbList | Medium | No breadcrumb rich results |
 | No unique category description | Medium | Thin content, poor ranking signal |
-| Variant pages without canonical to parent | Medium | Near-duplicate index entries |
+| Near-duplicate variant pages without canonical to parent | Medium | Near-duplicate index entries |
 | No pagination signals on paginated pages | Medium | Crawl coverage gaps |
 | Out-of-stock page returning 404 | High | Lost page authority and backlinks |
 | Out-of-stock schema shows InStock | High | Google policy violation risk |

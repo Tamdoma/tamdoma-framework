@@ -5,7 +5,7 @@ mode: planning
 version: 2.0.0
 project: [Project Name]
 business_name: [Business Name]
-business_type: [PLB or SAB]
+business_type: [PLB|SAB|B2B|B2C|D2C|marketplace]
 status: complete
 ---
 
@@ -85,6 +85,8 @@ All titles follow these principles:
 | LOCATION | `[Business Type] in [City] - [Business Name]` |
 | SERVICE | `[Service Name] - [Location] - [Business Name]` |
 | SERVICE-LOCATION | `[Service] in [City] - [Business Name]` |
+| SERVICE-AREA | `[Service] [County] - [Business Name]` |
+| SERVICE-AREA-COMBO | `[Service] [County] ([Base Location]) - [Business Name]` |
 | CUSTOM | `[Hub Title] - [Business Name]` |
 | SECONDARY | `[Page Title] - [Business Name]` |
 
