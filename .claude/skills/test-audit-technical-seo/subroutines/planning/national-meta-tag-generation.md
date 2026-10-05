@@ -159,7 +159,7 @@ Invoke during Planning Mode (Steps P2-P3) of test-audit-technical-seo when scope
 | SECONDARY | `[Page purpose]. [Key info]. [CTA if applicable].` | `Meet the Datawise team. Learn about our mission and values. Join us.` |
 
 **Description Guidelines:**
-- Length: 140-155 characters optimal (hard max: 155)
+- Length: 150-160 characters optimal (hard max: 155)
 - Include primary keyword naturally
 - Compelling call-to-action at the end
 - Unique per page
