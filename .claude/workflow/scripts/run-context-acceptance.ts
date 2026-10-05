@@ -720,6 +720,7 @@ function activateWorkspace(): void {
   }
   const statePath = ROOT_STATE();
   const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '---\nworkspace: website\n---\n';
+  dbg(`[activateWorkspace] entry workspace_line=${/^workspace:.*$/m.exec(text)?.[0] ?? 'ABSENT'} exists=${fs.existsSync(statePath)}`);
   if (/^workspace:\s*\S/m.test(text)) return;
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
   const withWs = /^workspace:/m.test(text)
