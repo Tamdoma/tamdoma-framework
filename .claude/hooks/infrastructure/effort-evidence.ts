@@ -127,7 +127,9 @@ function readTranscriptEntries(transcriptPath: string): TranscriptEntry[] | null
   for (const line of content.split('\n')) {
     if (line.trim() === '') continue;
     try {
-      entries.push(JSON.parse(line) as TranscriptEntry);
+      const entry: TranscriptEntry | null = JSON.parse(line);
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return null;
+      entries.push(entry);
     } catch {
       continue;
     }

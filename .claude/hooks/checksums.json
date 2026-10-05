@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-05T04:04:33.042Z",
+  "_generated": "2026-10-05T04:06:18.164Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -10,7 +10,7 @@
     "infrastructure/checksum-utils.ts": "f0c1a0ddf9ce7d99590978b023e5ea7dfb4296ad2276d2d8a978f6f245832017",
     "infrastructure/default-browser-policy.ts": "dc25f587b3f3a925cea1862742b4b8c21a09d42b16a03a00f16be5a696b94a66",
     "infrastructure/deliverable-verification.ts": "b4d868b03d9eb229bc9f18069947e2f937f63d3b9900a852041c525fdb16da03",
-    "infrastructure/effort-evidence.ts": "a2e08d18f97750dbe08927867e559f39d1b4d635588c44c84e5d0a7a4cee7b77",
+    "infrastructure/effort-evidence.ts": "7c4063c4deb69f2b8ad284275a14f2e4d9d384807c3e653c35338633e573a7e6",
     "infrastructure/effort-guard.ts": "e7372ad468f09cbd64361839155e7c180cc28eedeb4350fd55900eeb46662a02",
     "infrastructure/effort-settings.ts": "70ade7b0828d71aec444eb38e13ebbb3e814bf1f7d594306aac929c67ee4d402",
     "infrastructure/enforcement/engine.ts": "41f7ac7a6d04bb2dbc9877a584eea1edd3e2186b360c2b54be94cfc3b68cc842",
@@ -238,7 +238,7 @@
     "tests/effort-evidence-reconcile.test.ts": "d21aac0142559cb0765116a3e6571ae890c602f965146666d8d91d94ab95c6ea",
     "tests/dispatch-outcome.test.ts": "53ef714edd9ff858862634f08796c6f5eb09638552f925589299746e3a939c38",
     "tests/effort-failures.test.ts": "146a20b26ce119da4baa32fc7645651fa44106ce6bcfdd71c6b49fd5c7c1cff0",
-    "tests/subagent-stop-completion.test.ts": "d997d33d5f8ad6f67cd4ce37ca2be8246328cbb2d02df3198309a93de61d42f7",
+    "tests/subagent-stop-completion.test.ts": "7af2dadb258be062bddf1047e50d2aa108a6ec838d186de66939c2ae297e0c76",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
