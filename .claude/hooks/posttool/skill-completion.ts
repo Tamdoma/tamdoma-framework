@@ -168,7 +168,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
         : null);
   recordDispatchSkillFailure(dispatch, failureEvidence);
 
-  if (effort && effort.guarded && effort.status === 'unverified' && logPath) {
+  if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
     putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at });
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';

@@ -259,7 +259,7 @@ describe('completeDispatch outcome evaluator', () => {
     expect(stepCommits()).not.toEqual([]);
   });
 
-  test('unverified effort defers with the admission opened_at and the delivery check records its failure', () => {
+  test('unverified effort with failed delivery records its failure without deferred progression', () => {
     const dispatch = seedDispatch('deferral');
     writeLog(dispatch.log_path, 'complete');
 
@@ -272,8 +272,7 @@ describe('completeDispatch outcome evaluator', () => {
 
     const dispatchId = SESSION + ':tu-deferral';
     const deferred = readHookState(true).deferred_progressions?.[dispatchId];
-    expect(deferred?.opened_at).toBe(dispatch.opened_at);
-    expect(deferred?.logPath).toBe(dispatch.log_path);
+    expect(deferred).toBeUndefined();
     expect(listEffortFailures()[dispatchId]).toBeUndefined();
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/context-delivery transcript-unreadable/);
     expect(stepCommits()).toEqual([]);

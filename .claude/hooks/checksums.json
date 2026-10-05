@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-05T03:57:32.450Z",
+  "_generated": "2026-10-05T04:04:33.042Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -76,7 +76,7 @@
     "posttool/posttool-taskstop-skill.ts": "f83ef31dd12fc165d10309497e98a43997952405ac3021db0a20b941d2c71b6d",
     "posttool/subagentstop-skill.ts": "42f8f605c58b1764ddcb6077ebfc8dea50e570721ce77c68570a557a4651889e",
     "posttool/posttool-failure-skill.ts": "d65bd79e167c46128d6918fd85841cfe2a16c330a4c0593db23bce5da0306c22",
-    "posttool/skill-completion.ts": "440617c8c05525cd10227ba1370ff47b50ba5eff53a947e8be58baea9bf595b8",
+    "posttool/skill-completion.ts": "4fc0f7f01f8f2f9ac458621e52364a1c5b4d68fe40accc8e7eccb7332f051e24",
     "pretool/declared-output-window.ts": "eaae0392685066f50b5fcf2ba160370c2fdb4a9202edd1dd3210f60308c6b030",
     "pretool/pretool-bash-astro-init.ts": "28306d4f10aa18ed4db40b854e49a29334c2cceb5b9fcd3e8e046d5ddb8f6ec3",
     "pretool/pretool-grep.ts": "5c035919cc1133bdca8eec4c93e1b42f30ccff8f66efb50b0fb87b67633380c9",
@@ -235,9 +235,9 @@
     "tests/context-delivery.test.ts": "012d89e31d6d481eb9480ddbab999513b3a2d34bc2f1f79221c833bd15242350",
     "tests/phase-advance-replays.test.ts": "f81fdd6eb92142a929d64d7e84f877d524a008d9c5f63ca37c14011260b2f958",
     "tests/session-lease-replay.test.ts": "68aa53928b35bfe95e4a9cfa841e88fcca06a82a91b31af2eac691909cfdebb9",
-    "tests/effort-evidence-reconcile.test.ts": "c41d34e9de0200d9921a4bbdbc20a2fa30cca788dd5999d19b897f9cc5007e56",
-    "tests/dispatch-outcome.test.ts": "c800ecd52791d9a9caf3b9e8931c8a1af8288a0ed48e29d365835c9a6e8568a3",
-    "tests/effort-failures.test.ts": "e381e69286b2db766a016bf22222b11771947601d86935a28fe620933a533be1",
+    "tests/effort-evidence-reconcile.test.ts": "d21aac0142559cb0765116a3e6571ae890c602f965146666d8d91d94ab95c6ea",
+    "tests/dispatch-outcome.test.ts": "53ef714edd9ff858862634f08796c6f5eb09638552f925589299746e3a939c38",
+    "tests/effort-failures.test.ts": "146a20b26ce119da4baa32fc7645651fa44106ce6bcfdd71c6b49fd5c7c1cff0",
     "tests/subagent-stop-completion.test.ts": "d997d33d5f8ad6f67cd4ce37ca2be8246328cbb2d02df3198309a93de61d42f7",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
