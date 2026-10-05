@@ -110,7 +110,7 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[category name]", "shop [category]")
-- `inputs.brand.name`: Brand/store name
+- `inputs.business.name`: Brand/store name
 - `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.category_name`: Category display name
@@ -142,7 +142,7 @@ required:
   - inputs.seo.title
   - inputs.seo.description
   - inputs.seo.keywords
-  - inputs.brand.name
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.category_name

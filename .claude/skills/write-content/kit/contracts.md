@@ -118,7 +118,7 @@ inputs:
 
 ```yaml
 inputs:
-  brand:                     # Required: from business data (note: brand.*, not business.*)
+  business:                  # Required: from business data
     name: string
     usps: [string]           # Unique selling points
   # Solution page fields
@@ -162,7 +162,7 @@ inputs:
 
 ```yaml
 inputs:
-  brand:                     # Required: from business data (note: brand.*, not business.*)
+  business:                  # Required: from business data
     name: string
   # Product page fields
   product_name: string       # Render-ready display label

@@ -110,7 +110,7 @@ This surfaces the problem to prep phase where it belongs.
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.brand.name`: Brand/store name
+- `inputs.business.name`: Brand/store name
 - `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.page_function`: The functional page type (cart | checkout | account | wishlist | order-tracking)
@@ -139,7 +139,7 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
-  - inputs.brand.name
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.page_function

@@ -110,7 +110,7 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[customer name] case study")
-- `inputs.brand.name`: Brand name
+- `inputs.business.name`: Brand name
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles when the case study names people
 - `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
@@ -145,7 +145,7 @@ required:
   - inputs.seo.title
   - inputs.seo.description
   - inputs.seo.keywords
-  - inputs.brand.name
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.customer_name
