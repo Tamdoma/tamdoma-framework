@@ -710,10 +710,13 @@ function activateWorkspace(): void {
     fs.cpSync(template, specRoot, { recursive: true });
   }
   const statePath = ROOT_STATE();
-  const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '---\n---\n';
+  const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '---\nworkspace: website\n---\n';
   if (/^workspace:\s*\S/m.test(text)) return;
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
-  fs.writeFileSync(statePath, text.replace(/^---\s*\n/, '---\nworkspace: website\n'));
+  const withWs = /^workspace:/m.test(text)
+    ? text.replace(/^workspace:.*$/m, 'workspace: website')
+    : text.replace(/^---\s*\n/, '---\nworkspace: website\n');
+  fs.writeFileSync(statePath, withWs);
 }
 
 function canonicalState(): void {
