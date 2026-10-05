@@ -29,8 +29,8 @@ test('claimed slot refuses a render over ten pages even when worker context fits
   for (let n: number = 1; n <= 2000; n++) {
     items.push({ unit_id: 'u' + n, unit_type: 'buying-guide', spec_path: spec });
     fs.writeFileSync(handoffPath, JSON.stringify(handoff, null, 2));
-    const context = buildContext({ skillName: worker, handoffPath });
-    const render = buildSlotRender(slot, handoffPath);
+    const context = buildContext({ skillName: worker, handoffPath: '/.spec/handoff.json' });
+    const render = buildSlotRender(slot, '/.spec/handoff.json');
     if (context.status === 'fail') throw new Error(context.reason);
     if (render.status === 'fail') throw new Error(render.reason);
     const contextCut = pageBodies(context.text);

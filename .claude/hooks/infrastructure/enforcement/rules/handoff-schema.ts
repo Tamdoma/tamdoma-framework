@@ -25,7 +25,10 @@ const rule = {
 
   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
-    const validationContext = createHandoffValidationContext(undefined, { handoffPath: invocation.handoffPath ?? undefined });
+    const validationContext = createHandoffValidationContext(undefined, {
+      handoffPath: invocation.handoffPath ?? undefined,
+      deliverySkill: invocation.skillName ?? undefined
+    });
     const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(ctx.sessionId, invocation.skillName) : invocation.skillName;
 
     // Only validate tamdoma skills

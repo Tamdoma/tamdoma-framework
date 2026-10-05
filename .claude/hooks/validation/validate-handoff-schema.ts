@@ -69,6 +69,7 @@ interface HandoffValidationContext {
   invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
   resolveEffectivePhases: () => EffectivePhasesResult;
   handoffPath?: string;
+  deliverySkill?: string;
 }
 
 interface HandoffPhaseContext {
@@ -103,12 +104,13 @@ interface InPhaseInputProvenance {
 
 function createHandoffValidationContext(
   resolveEffectivePhases: () => EffectivePhasesResult = readEffectivePhases,
-  options: { handoffPath?: string } = {}
+  options: { handoffPath?: string; deliverySkill?: string } = {}
 ): HandoffValidationContext {
   return {
     invariantDeclarationsByWorkspace: new Map(),
     resolveEffectivePhases,
-    handoffPath: options.handoffPath
+    handoffPath: options.handoffPath,
+    deliverySkill: options.deliverySkill
   };
 }
 
@@ -1660,8 +1662,8 @@ function validateHandoffSchema(
   // echo 'handoff file missing'), when the builder reads a different .claude tree
   // than this process's CLAUDE_PROJECT_DIR, or when the skill is not present at the
   // builder's anchor (a real dispatch cannot name a skill the repo does not ship).
-  const fitSkill = invokedSkill ?? h.skill ?? '';
-  const fitTarget = invokedSkill && SLOT_NAME.test(invokedSkill) ? h.skill ?? '' : fitSkill;
+  const fitSkill = context.deliverySkill ?? invokedSkill ?? h.skill ?? '';
+  const fitTarget = SLOT_NAME.test(fitSkill) ? h.skill ?? '' : fitSkill;
   if (
     errors.length === 0 &&
     context.handoffPath &&
@@ -1669,8 +1671,8 @@ function validateHandoffSchema(
     fs.existsSync(resolveHandoffPath(context.handoffPath)) &&
     skillBuildable(fitTarget)
   ) {
-    const build = invokedSkill && SLOT_NAME.test(invokedSkill)
-      ? buildSlotRender(invokedSkill, context.handoffPath)
+    const build = SLOT_NAME.test(fitSkill)
+      ? buildSlotRender(fitSkill, context.handoffPath)
       : buildContext({ skillName: fitSkill, handoffPath: context.handoffPath });
     if (build.status === 'fail') {
       errors.push(build.reason);
