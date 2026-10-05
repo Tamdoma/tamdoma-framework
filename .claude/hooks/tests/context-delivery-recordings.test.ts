@@ -32,6 +32,7 @@ import * as path from 'path';
 import { test, expect } from 'bun:test';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
 import { classifyFailureEvidence } from '../../workflow/scripts/check-context-acceptance';
+import type { ArchivedDispatch } from '../../workflow/scripts/run-context-acceptance';
 
 const RECORDINGS_DIR = process.env.RECORDINGS_DIR
   ?? path.resolve(import.meta.dir, 'fixtures', 'context-delivery', 'recordings');
@@ -200,6 +201,16 @@ for (const [position, entry] of entries.entries()) {
       const toReason = (v: unknown): string | null =>
         typeof v === 'string' ? (/^context-delivery ([a-z-]+)/.exec(v)?.[1] ?? v) : null;
       expect(toReason(actual), `recording ${name} verdict`).toBe(toReason(meta.expected_verdict));
+      if (meta.case === 'combined') {
+        const dispatches: ArchivedDispatch[] = meta.dispatches as ArchivedDispatch[];
+        expect(dispatches.length).toBe(2);
+        for (const dispatch of dispatches) {
+          expect(checkContextDelivery({
+            transcriptPath: path.join(dir, dispatch.transcript_path),
+            agentId: dispatch.agent_id,
+          })).toEqual({ status: 'ok' });
+        }
+      }
     } else if (fs.existsSync(failurePath)) {
       const text = failureText(failurePath);
       const actualReason = classifyFailureEvidence(text);

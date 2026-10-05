@@ -15,8 +15,20 @@
     "Skill"
   ],
   "claude_version": "2.1.289 (Claude Code)",
-  "captured_at": "2026-10-05T10:13:08.768Z",
-  "recorded_at_utc": "2026-10-05T10:13:08.768Z",
+  "captured_at": "2026-10-05T10:26:09.170Z",
+  "recorded_at_utc": "2026-10-05T10:26:09.170Z",
   "agent_id": "ab8db315a1812517c",
-  "expected_verdict": "ok"
+  "expected_verdict": "ok",
+  "dispatches": [
+    {
+      "skill": "dev-build-astro",
+      "agent_id": "adb8ff3fa575a9716",
+      "transcript_path": "child-adb8ff3fa575a9716.jsonl"
+    },
+    {
+      "skill": "meta-batch-slot-1",
+      "agent_id": "ab8db315a1812517c",
+      "transcript_path": "child-ab8db315a1812517c.jsonl"
+    }
+  ]
 }

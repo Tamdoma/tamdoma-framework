@@ -55,6 +55,7 @@ import {
   DELIVERY_REASONS,
 } from '../../hooks/infrastructure/context-delivery';
 import { defaultRoot } from './shared-utils';
+import { readJsonl, sumUsage, mergeTokens, type ArchivedDispatch } from './run-context-acceptance';
 
 const RECORDINGS_ROOT = path.join(
   defaultRoot(),
@@ -112,6 +113,8 @@ export interface CaseEvidence {
   fact_found?: boolean;
   slot_released?: boolean;
   hook_log_path?: string;
+  dispatches?: ArchivedDispatch[];
+  parent_transcript_path?: string;
 }
 
 export interface CaseResult {
@@ -197,6 +200,27 @@ function schemaErrors(raw: Record<string, unknown>, caseName: string): string[] 
   if (caseName === 'page-failure') {
     if (typeof raw.slot_released !== 'boolean') errors.push('page-failure requires slot_released');
     if (typeof raw.hook_log_path !== 'string' || raw.hook_log_path === '') errors.push('page-failure requires hook_log_path');
+  }
+  if (caseName === 'combined') {
+    if (kind !== 'transcript') errors.push('combined requires child transcripts');
+    if (typeof raw.parent_transcript_path !== 'string' || raw.parent_transcript_path === '') {
+      errors.push('combined requires parent_transcript_path');
+    }
+    if (!Array.isArray(raw.dispatches) || raw.dispatches.length !== 2) {
+      errors.push('combined requires two archived dispatches');
+    } else {
+      for (const dispatch of raw.dispatches) {
+        if (!isRecord(dispatch)) {
+          errors.push('combined dispatch must be an object');
+        } else {
+          for (const field of ['skill', 'agent_id', 'transcript_path']) {
+            if (typeof dispatch[field] !== 'string' || dispatch[field] === '') {
+              errors.push(`combined dispatch requires ${field}`);
+            }
+          }
+        }
+      }
+    }
   }
   return errors;
 }
@@ -340,6 +364,32 @@ function checkNearLimit(evidence: CaseEvidence): { failure: string; detail: stri
   return null;
 }
 
+function checkCombined(evidence: CaseEvidence, caseDir: string, evidenceDir: string): { failure: string; detail: string } | null {
+  const dispatches: ArchivedDispatch[] = evidence.dispatches as ArchivedDispatch[];
+  const skills: string[] = dispatches.map((dispatch) => dispatch.skill).sort();
+  if (skills[0] !== 'dev-build-astro' || skills[1] !== 'meta-batch-slot-1'
+    || new Set(dispatches.map((dispatch) => dispatch.agent_id)).size !== 2
+    || new Set(dispatches.map((dispatch) => dispatch.transcript_path)).size !== 2) {
+    return { failure: 'combined-dispatches', detail: 'requires a distinct real handoff and slot child' };
+  }
+  const parentPath: string = resolveArtifact(evidence.parent_transcript_path as string, caseDir, evidenceDir);
+  if (!fs.existsSync(parentPath)) return { failure: 'artifact-missing', detail: parentPath };
+  let tokens: CaseEvidence['tokens'] = sumUsage(readJsonl(parentPath));
+  for (const dispatch of dispatches) {
+    const transcriptPath: string = resolveArtifact(dispatch.transcript_path, caseDir, evidenceDir);
+    if (!fs.existsSync(transcriptPath)) return { failure: 'artifact-missing', detail: transcriptPath };
+    const verdict = checkContextDelivery({ transcriptPath, agentId: dispatch.agent_id });
+    if (verdict.status === 'fail') return { failure: 'dispatch-delivery', detail: dispatch.skill + ': ' + verdict.evidence };
+    tokens = mergeTokens(tokens, sumUsage(readJsonl(transcriptPath)));
+  }
+  for (const field of TOKEN_FIELDS) {
+    if (tokens[field] !== evidence.tokens[field]) {
+      return { failure: 'token-mismatch', detail: `${field} recorded=${evidence.tokens[field]} derived=${tokens[field]}` };
+    }
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Case checking
 // ---------------------------------------------------------------------------
@@ -405,6 +455,10 @@ function checkCase(caseDir: string, evidenceDir: string): CaseOutcome {
     const extra = checkPageFailure(evidence, caseDir, evidenceDir);
     if (extra !== null) return done({ ...base, derived: verdict, failure: extra.failure, detail: extra.detail }, evidence);
   }
+  if (evidence.case === 'combined') {
+    const extra = checkCombined(evidence, caseDir, evidenceDir);
+    if (extra !== null) return done({ ...base, derived: verdict, failure: extra.failure, detail: extra.detail }, evidence);
+  }
 
   return done({ ...base, derived: verdict, pass: true }, evidence);
 }
@@ -440,6 +494,11 @@ function writeRecordings(outcomes: CaseOutcome[], evidenceDir: string): void {
     const source = resolveArtifact(recorded, result.dir, evidenceDir);
     if (!fs.existsSync(source)) throw new Error(`case ${result.name}: recorded artifact missing at ${source}`);
     fs.copyFileSync(source, path.join(destDir, artifact));
+    const dispatches: ArchivedDispatch[] = (evidence.dispatches ?? []).map((dispatch) => {
+      const transcriptPath: string = 'child-' + dispatch.agent_id + '.jsonl';
+      fs.copyFileSync(resolveArtifact(dispatch.transcript_path, result.dir, evidenceDir), path.join(destDir, transcriptPath));
+      return { ...dispatch, transcript_path: transcriptPath };
+    });
     const meta = {
       case: evidence.case,
       kind: evidence.observed.kind,
@@ -449,6 +508,7 @@ function writeRecordings(outcomes: CaseOutcome[], evidenceDir: string): void {
       recorded_at_utc: new Date().toISOString(),
       ...(evidence.agent_id !== undefined ? { agent_id: evidence.agent_id } : {}),
       expected_verdict: evidence.observed.verdict,
+      ...(evidence.case === 'combined' ? { dispatches } : {}),
     };
     fs.writeFileSync(path.join(destDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
     index.recordings = index.recordings.filter((r) => r.recording !== result.name);

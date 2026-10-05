@@ -29,7 +29,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import { launchSkillSession, type SessionRecord, type SkillLaunch } from './lib/session-trace';
+import { launchSkillSession, type SessionRecord, type SkillLaunch, type SkillDispatchRecord } from './lib/session-trace';
 import {
   CONSUMER_ROOT,
   ConsumerTrustError,
@@ -305,6 +305,22 @@ interface CaseEvidence {
   fact_found?: boolean;
   slot_released?: boolean;
   hook_log_path?: string;
+  dispatches?: ArchivedDispatch[];
+  parent_transcript_path?: string;
+}
+
+export interface ArchivedDispatch {
+  skill: string;
+  agent_id: string;
+  transcript_path: string;
+}
+
+export function archiveDispatches(dispatches: SkillDispatchRecord[], caseDir: string): ArchivedDispatch[] {
+  return dispatches.map((dispatch) => {
+    const transcriptPath: string = 'child-' + dispatch.agent_id + '.jsonl';
+    fs.copyFileSync(dispatch.child_transcript_path, path.join(caseDir, transcriptPath));
+    return { skill: dispatch.skill, agent_id: dispatch.agent_id, transcript_path: transcriptPath };
+  });
 }
 
 // ~/.claude/projects/<mangled-cwd>: every path char outside [A-Za-z0-9]
@@ -321,7 +337,7 @@ function transcriptPathFor(sessionId: string): string | null {
 
 interface AssistantUsage { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 
-function readJsonl(absPath: string): Record<string, unknown>[] {
+export function readJsonl(absPath: string): Record<string, unknown>[] {
   return fs.readFileSync(absPath, 'utf8')
     .split('\n')
     .filter((line) => line.trim() !== '')
@@ -329,7 +345,7 @@ function readJsonl(absPath: string): Record<string, unknown>[] {
     .filter((entry): entry is Record<string, unknown> => entry !== null);
 }
 
-function sumUsage(entries: Record<string, unknown>[]): Tokens {
+export function sumUsage(entries: Record<string, unknown>[]): Tokens {
   let any = false;
   const totals = { input: 0, output: 0, cache_read: 0, cache_creation: 0 };
   for (const entry of entries) {
@@ -346,7 +362,7 @@ function sumUsage(entries: Record<string, unknown>[]): Tokens {
 
 const NULL_TOKENS: Tokens = { input: null, output: null, cache_read: null, cache_creation: null };
 
-function mergeTokens(a: Tokens, b: Tokens): Tokens {
+export function mergeTokens(a: Tokens, b: Tokens): Tokens {
   const both: Tokens = { input: null, output: null, cache_read: null, cache_creation: null };
   let any = false;
   for (const key of ['input', 'output', 'cache_read', 'cache_creation'] as const) {
@@ -1178,6 +1194,9 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
   const record = outcome.record;
   const salvage = outcome.salvage;
   const dispatch = record?.dispatches[0] ?? null;
+  const archivedDispatches: ArchivedDispatch[] = name === 'combined' && record !== null
+    ? archiveDispatches(record.dispatches, caseDir)
+    : [];
 
   const childTranscript = dispatch?.child_transcript_path ?? salvage.child_transcript_path;
   let childTranscriptCopy: string | null = null;
@@ -1225,9 +1244,13 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
     && models.size > 0
     && ![...models].some((m) => m.includes(pinUsed.model) || pinUsed.model.includes(m));
 
-  const tokens = mergeTokens(
+  const childUsage: Tokens = name === 'combined'
+    ? archivedDispatches.reduce((total: Tokens, child: ArchivedDispatch): Tokens =>
+      mergeTokens(total, sumUsage(readJsonl(path.join(caseDir, child.transcript_path)))), NULL_TOKENS)
+    : childTranscriptCopy !== null ? sumUsage(childEntries) : NULL_TOKENS;
+  const tokens: Tokens = mergeTokens(
     parentTranscript !== null ? sumUsage(readJsonl(parentTranscript)) : NULL_TOKENS,
-    childTranscriptCopy !== null ? sumUsage(childEntries) : NULL_TOKENS,
+    childUsage,
   );
 
   const evidence: CaseEvidence = {
@@ -1248,6 +1271,7 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
     ...(agentId !== null ? { agent_id: agentId } : {}),
     ...(result.extra ?? {}),
     ...(result.extra?.slot_released !== undefined && fs.existsSync(hookLogCopy) ? { hook_log_path: hookLogCopy } : {}),
+    ...(name === 'combined' ? { dispatches: archivedDispatches, parent_transcript_path: 'parent-transcript.jsonl' } : {}),
   };
 
   writeJson(path.join(caseDir, 'evidence.json'), evidence);
