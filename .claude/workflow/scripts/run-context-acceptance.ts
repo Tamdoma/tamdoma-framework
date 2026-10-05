@@ -746,7 +746,7 @@ function prepareFreshSite(): Record<string, unknown> {
     blueprint: 'website/local-business-website',
     phase: 'development-data-extraction-prep',
     workspace: 'website',
-    objective: 'Fresh-site scaffold through development-data-extraction-prep for the context-acceptance run.',
+    objective: 'Fresh-site scaffold through development-data-extraction-prep for the context-acceptance run. Complete every step: run font setup on font_delivery_path, set up content collections, and publish _content-batch-assignments.yaml (rename the candidate once batch-lane fit passes) before ending.',
     skipped_phases: skippedPhaseNames('development-data-extraction-prep'),
     inputs,
     verified_inputs: Object.keys(inputs),
@@ -766,7 +766,7 @@ function prepareFreshSite(): Record<string, unknown> {
     log_path: logRel,
     copies: [
       [siteRel + '/font-delivery.json', 'site-artifacts/font-delivery.json'],
-      [siteRel + '/src/content/config.ts', 'site-artifacts/content-config.ts'],
+      [siteRel + '/src/content.config.ts', 'site-artifacts/content-config.ts'],
       ['.spec/workspaces/website/context/development/' + FRESH_PROJ + '/_content-batch-assignments.yaml', 'site-artifacts/assignments.yaml'],
       [logRel, 'site-artifacts/phase-log.md'],
     ],
@@ -1283,7 +1283,9 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
       const checks: Record<string, boolean> = {
         scaffold: fs.existsSync(path.join(siteAbs, 'package.json')) && fs.existsSync(path.join(siteAbs, 'astro.config.mjs')),
         tailwind: fs.existsSync(path.join(siteAbs, 'src', 'styles')) || fs.existsSync(path.join(siteAbs, 'src', 'app.css')),
-        collections: fs.existsSync(path.join(siteAbs, 'src', 'content', 'config.ts')),
+        // The kit template for this Astro version emits src/content.config.ts;
+        // the subroutine doc names src/content/config.ts — accept either.
+        collections: fs.existsSync(path.join(siteAbs, 'src', 'content', 'config.ts')) || fs.existsSync(path.join(siteAbs, 'src', 'content.config.ts')),
         fonts: fontFiles.length > 0 && fs.existsSync(path.join(siteAbs, 'font-delivery.json')),
         shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data', 'shared')),
         assignments: fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')),
