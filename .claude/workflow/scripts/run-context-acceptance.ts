@@ -1125,6 +1125,10 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
     if (claude.path !== 'claude') {
       process.env.PATH = path.dirname(claude.path) + path.delimiter + process.env.PATH;
     }
+    pre.state_snapshot = {
+      root: fs.existsSync(ROOT_STATE()) ? fs.readFileSync(ROOT_STATE(), 'utf8').split('\n').slice(0, 10).join('\n') : null,
+      workspace: fs.existsSync(WS_STATE()) ? fs.readFileSync(WS_STATE(), 'utf8').split('\n').slice(0, 10).join('\n') : null,
+    };
     outcome = await launchCase(prepared.skill, prepared.args, prepared.pin, prepared.prompt);
   } catch (error) {
     outcome = {
