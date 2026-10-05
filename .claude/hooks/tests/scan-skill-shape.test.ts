@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { scanRepo, toExitCode, renderHumanReport } from '../scripts/scan-skill-shape';
+import { scanRepo, toExitCode, renderHumanReport, crossSkillCalls } from '../scripts/scan-skill-shape';
 import { afterAll, test, expect } from 'bun:test';
 
 interface FixtureTree {
@@ -409,12 +409,16 @@ test('T33 non-skill tokens and third-person descriptions are clean', () => {
   expect(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`).toBe(true);
 });
 
-test('T34 fenced directives and the canonical sentence alone are clean', () => {
-  const report = run({
+test('T34 fenced directives stay clean and the standalone lane sentence is a blocking orphan', () => {
+  const fenced = run({
     ...compliantTree('admin-target-skill'),
-    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `\`\`\`markdown\nRun \`admin-target-skill\`.\n\`\`\`\n\n${laneSentence}`)
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `\`\`\`markdown\nRun \`admin-target-skill\`.\n\`\`\``)
   });
-  expect(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`).toBe(true);
+  const orphan = run({
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', laneSentence)
+  });
+  expect(toExitCode(fenced) === 0, `Expected fenced directive clean, got ${toExitCode(fenced)}`).toBe(true);
+  expect(toExitCode(orphan) === 1 && firstViolationKind(orphan, 'cross_skill_lane_orphan'), 'Expected the standalone sentence to be a blocking orphan').toBe(true);
 });
 
 test('T35 bare list and mid-sentence directives are blocking', () => {
@@ -568,6 +572,94 @@ test('T40 a following block annotates only its own directive', () => {
     '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Run \`admin-target-skill\`.\n\nRun \`admin-other-skill\`. ${laneSentence}`)
   });
   expect(toExitCode(report) === 1, `Expected the bare directive in the first block to stay blocking, got ${toExitCode(report)}`).toBe(true);
+});
+
+test('T52 a reworded directive verb leaves the lane sentence a blocking orphan', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Call \`admin-target-skill\` now. ${laneSentence}`)
+  });
+  expect(toExitCode(report) === 1 && firstViolationKind(report, 'cross_skill_lane_orphan'), 'Expected blocking cross_skill_lane_orphan finding').toBe(true);
+});
+
+test('T53 a verb-less mention leaves a following-block lane sentence a blocking orphan', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Hand off to \`admin-target-skill\`.\n\n${laneSentence}`)
+  });
+  expect(toExitCode(report) === 1 && firstViolationKind(report, 'cross_skill_lane_orphan'), 'Expected blocking cross_skill_lane_orphan finding').toBe(true);
+});
+
+test('T54 a lane sentence naming no known skill is a blocking orphan', () => {
+  const report = run({
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', laneSentence)
+  });
+  expect(toExitCode(report) === 1 && firstViolationKind(report, 'cross_skill_lane_orphan'), 'Expected blocking cross_skill_lane_orphan finding').toBe(true);
+});
+
+test('T55 a reworded directive verb without the lane sentence stays clean', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', 'Call `admin-target-skill` now.')
+  });
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`).toBe(true);
+});
+
+test('T56 a fenced lane sentence stays clean', () => {
+  const report = run({
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `\`\`\`markdown\n${laneSentence}\n\`\`\``)
+  });
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`).toBe(true);
+});
+
+test('T57 crossSkillCalls returns directive and orphan rows in file order', () => {
+  const body = [
+    '- Invoke `admin-target-skill` with action `stage_1`.',
+    `   ${laneSentence}`,
+    '- Invoke `admin-target-skill` with action `stage_2`.',
+    `   ${laneSentence}`,
+    '- Call `admin-target-skill` with action `stage_1`.',
+    `   ${laneSentence}`,
+    '',
+    'Hand off to `admin-target-skill` with action `stage_2`.',
+    '',
+    laneSentence
+  ].join('\n');
+  const { root } = setupFixture({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', body)
+  });
+  const calls = crossSkillCalls('admin-source-skill', root);
+  const file = '.claude/skills/admin-source-skill/SKILL.md';
+  expect(calls).toEqual([
+    { source: 'admin-source-skill', target: 'admin-target-skill', file, verb: 'Invoke', args: 'with action `stage_1`.' },
+    { source: 'admin-source-skill', target: 'admin-target-skill', file, verb: 'Invoke', args: 'with action `stage_2`.' },
+    { source: 'admin-source-skill', target: 'admin-target-skill', file, verb: 'orphan', args: 'with action `stage_1`.' },
+    { source: 'admin-source-skill', target: 'admin-target-skill', file, verb: 'orphan', args: 'with action `stage_2`.' }
+  ]);
+});
+
+test('T58 crossSkillCalls leaves target empty across a table cell boundary', () => {
+  const { root } = setupFixture({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `| Action | Notes |\n|---|---|\n| Call \`admin-target-skill\`. | ${laneSentence} |`)
+  });
+  const calls = crossSkillCalls('admin-source-skill', root);
+  expect(calls).toEqual([
+    { source: 'admin-source-skill', target: '', file: '.claude/skills/admin-source-skill/SKILL.md', verb: 'orphan', args: '' }
+  ]);
+});
+
+test('T59 crossSkillCalls returns no row for a fenced lane sentence', () => {
+  const { root } = setupFixture({
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `\`\`\`markdown\n${laneSentence}\n\`\`\``)
+  });
+  expect(crossSkillCalls('admin-source-skill', root)).toEqual([]);
+});
+
+test('T60 crossSkillCalls returns [] for a skill with no calls', () => {
+  const { root } = setupFixture(compliantTree());
+  expect(crossSkillCalls('dev-fixture-skill', root)).toEqual([]);
 });
 
 test('T44 plural handoff field in prose is blocking', () => {
