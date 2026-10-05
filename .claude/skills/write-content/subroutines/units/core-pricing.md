@@ -364,7 +364,7 @@ Run validation shortcuts:
 
 ### Step 13: Write Output File
 
-Write to `[output_path]/core-pages/pricing.md`
+Write to `[output_path]/pricing-pages/pricing.md`
 
 ### Step 14: Update Manifest (Complete, direct dispatch only)
 
@@ -372,7 +372,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Output
 
-- Page file at `[output_path]/core-pages/pricing.md`
+- Page file at `[output_path]/pricing-pages/pricing.md`
 - Updated manifest entry (direct dispatch only)
 
 ## Validation
