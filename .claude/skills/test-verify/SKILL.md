@@ -186,7 +186,7 @@ node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-i
 
 - `rule_id` is the subroutine id (for example `verify/render-coverage`); `scope` is the artifact path the finding cites.
 - When `matched` is `true`, downgrade the finding to WARN and cite the entry's `authority`, `justification`, and `date`. Sanctioned findings stay listed in the log; no entry suppresses a finding.
-- When the resolver exits 2 (`SANCTIONS_REGISTER_INVALID`), fail the verification and record the stderr detail.
+- When the resolver exits 2 (`SANCTIONS_REGISTER_INVALID`), halt the verification and record the stderr detail; the epilogue's halt verdict applies (neither findings nor repairs file is written).
 
 ### Step 4: Write the Verification Log
 
