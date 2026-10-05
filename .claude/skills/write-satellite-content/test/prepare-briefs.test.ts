@@ -14,6 +14,7 @@ import { networkPoolPaths } from '../../../workspaces/seo/satellite-network/lib/
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
 const BATCH_LANE = path.join(WORKTREE, '.claude/skills/_shared/scripts/batch-lane.ts');
+const INJECT = path.join(WORKTREE, '.claude/skills/_shared/scripts/inject-context.ts');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
@@ -1389,6 +1390,109 @@ describe('prepare-briefs', () => {
       expect(client.google_business_profile).toEqual(gbp);
       expect(brief.provider_context.providers[1].google_business_profile).toBeNull();
     }
+  });
+
+  // Criterion 2/F1: the only ledger-driven axis that grows serialized
+  // work.items is the dilutor-choice unit's choice path, which embeds cycle_id
+  // and idea_id verbatim (unit_id/spec_path slugify at 50). Eight pending
+  // dilutor ideas under one site make the naive 8-unit batch's real render
+  // exceed the 10-page budget while staying under the handoff cap: fit refuses
+  // context-over-limit, the script bisects, and only the accepted 4+4 batches
+  // publish.
+  test('F1/F3 dilutor-choice batch over the page budget regroups and publishes only accepted batches', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', Array.from({ length: 8 }, (_, i) =>
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-' + i + '-' + 'd'.repeat(11000),
+              replace_url: 'https://old.example/resource',
+              candidate_urls: ['https://new.example/a']
+            })))
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    expect(r.stderr).toBe('');
+
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(8);
+    const naive = Math.ceil(manifest.units.length / 8);
+    const assignments = readAssignments(repo);
+    expect(assignments.batches.length).toBeGreaterThan(naive);
+    const flat = assignments.batches.flatMap((b) => b.unit_ids);
+    expect(flat).toEqual(manifest.units.map((u) => u.unit_id as string));
+    for (const batch of assignments.batches) {
+      expect(batch.unit_ids.length).toBeLessThanOrEqual(8);
+      const groups = new Set(batch.unit_ids.map((id) => manifest.units.find((u) => u.unit_id === id)?.group));
+      expect(groups.size).toBe(1);
+    }
+    // The staged candidate is consumed by the publish rename, never left behind.
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.candidate.yaml'))).toBe(false);
+
+    // Every emitted handoff renders through the real worker slot builder.
+    const handoffs = emittedHandoffs(repo, 1);
+    expect(handoffs.length).toBe(assignments.batches.length);
+    for (const handoff of handoffs) {
+      const render = runScript(repo, [INJECT, 'write-satellite-batch', path.join(handoffDir(repo, 1), handoff.file)]);
+      expect(render.code, 'render ' + handoff.file + ': ' + render.stderr).toBe(0);
+    }
+  });
+
+  // Criterion 4/F1: a single dilutor-choice unit whose serialized path is wider
+  // than one page refuses unit-over-limit (line-over-page mapped). The refusal
+  // publishes nothing: the candidate is removed, the previously published
+  // canonical file stays byte-identical, and no handoff is emitted.
+  test('F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    writeLedger(repo, ['site-1'], null);
+    const first = runPrep(repo);
+    expectOk(first);
+    const assignmentsFile = path.join(repo.artifact, '_batch-assignments.yaml');
+    const published = fs.readFileSync(assignmentsFile, 'utf8');
+
+    const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-2',
+        opened_at: '2026-09-03T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-' + 'x'.repeat(30000),
+              replace_url: 'https://old.example/resource',
+              candidate_urls: ['https://new.example/a']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('reason=unit-over-limit');
+    expect(r.stderr).toContain('unit=site-1/dilutor-choice-');
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.candidate.yaml'))).toBe(false);
+    expect(fs.readFileSync(assignmentsFile, 'utf8')).toBe(published);
+    expect(emittedHandoffs(repo, 2)).toEqual([]);
   });
 
   test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', () => {
