@@ -12,6 +12,7 @@ import { pageBodySha256 } from "../../write-satellite-content/scripts/content-we
 type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
 const fixtureRoot = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
+const replayCannedDir = ".claude/workflow/scripts/fixtures/satellite-update-replay/canned-llm-output";
 const absoluteFixtureRoot = resolve(fixtureRoot);
 const expectedRoot = resolve(".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network");
 
@@ -307,6 +308,70 @@ const cannedSuggestions = {
   ]
 } as const;
 
+const replayCannedSuggestions = {
+  "new-article": [
+    {
+      idea_id: "site-1-new-1",
+      subject: "Monsoon season plumbing preparation",
+      title: "Monsoon Season Plumbing Prep for Tucson Homes",
+      slug: "monsoon-season-plumbing-prep",
+      page_kind: "blog_post",
+      group: null,
+      topic_tags: ["blog_post"],
+      rationale: "Extends the site persona with a practical seasonal topic."
+    }
+  ],
+  "refresh-without-rewrite": [
+    {
+      idea_id: "site-1-refresh-1",
+      page_id: "products-we-use",
+      angle: "Add a current-season maintenance note.",
+      rationale: "Keeps the page useful without rewriting the core content."
+    }
+  ],
+  "internal-linking": [
+    {
+      idea_id: "site-1-internal-1",
+      source_page_id: "home",
+      target_page_id: "products-we-use",
+      anchor_text_options: ["the products we use", "fixture recommendations"],
+      topical_authority_rationale: "Connects the home page to a closely related service page."
+    }
+  ],
+  "outbound-authority-linking": [
+    {
+      idea_id: "site-1-authority-1",
+      source_page_id: "home",
+      target_url: "https://www.epa.gov/watersense/about-watersense",
+      target_domain: "epa.gov",
+      anchor_text_options: ["EPA WaterSense program"],
+      authority_rationale: "Curated authority source on water-efficient fixtures."
+    }
+  ],
+  "dilutor-refresh": [
+    {
+      idea_id: "site-1-dilutor-1",
+      replace_url: "https://cottonwood-plumbing.example/",
+      candidates: [
+        { url: "https://www.epa.gov/watersense/showerheads", title: "Showerheads | US EPA", verified: false },
+        { url: "https://www.epa.gov/watersense/statistics-and-facts", title: "WaterSense Statistics and Facts", verified: false },
+        { url: "https://www.energy.gov/energysaver/articles/which-water-heater-right-you", title: "Which Water Heater Is Right for You?", verified: false }
+      ],
+      rationale: "Refreshes a stale neutral citation with curated replacements."
+    },
+    {
+      idea_id: "site-1-dilutor-2",
+      replace_url: "https://old-dilutor.example/resource",
+      candidates: [
+        { url: "https://www.energystar.gov/products/heat_pump_water_heaters", title: "Heat Pump Water Heaters | ENERGY STAR", verified: false },
+        { url: "https://www.pima.gov/1141/Online-Building-Permits", title: "Online Building Permits | Pima County", verified: false },
+        { url: "https://www.epa.gov/ground-water-and-drinking-water", title: "Ground Water and Drinking Water | US EPA", verified: false }
+      ],
+      rationale: "Refreshes an older neutral citation with curated alternatives."
+    }
+  ]
+} as const;
+
 for (const template of ["new-article", "refresh-without-rewrite", "internal-linking", "outbound-authority-linking", "dilutor-refresh"] as const) {
   const templateText = readFileSync(`.claude/skills/write-satellite-publish-cadence/kit/prompt-templates/${template}.md`, "utf8");
   const promptHash = createHash("sha256").update(templateText).digest("hex");
@@ -316,6 +381,19 @@ for (const template of ["new-article", "refresh-without-rewrite", "internal-link
     prompt_hash: promptHash,
     model_used: "fixture-replay",
     suggestions: cannedSuggestions[template]
+  });
+}
+
+rmSync(replayCannedDir, { recursive: true, force: true });
+for (const template of ["new-article", "refresh-without-rewrite", "internal-linking", "outbound-authority-linking", "dilutor-refresh"] as const) {
+  const templateText = readFileSync(`.claude/skills/write-satellite-publish-cadence/kit/prompt-templates/${template}.md`, "utf8");
+  const promptHash = createHash("sha256").update(templateText).digest("hex");
+  writeJson(`${replayCannedDir}/${promptHash}.json`, {
+    _schema_version: "1.0.0",
+    prompt_template: template,
+    prompt_hash: promptHash,
+    model_used: "fixture-replay",
+    suggestions: replayCannedSuggestions[template]
   });
 }
 
