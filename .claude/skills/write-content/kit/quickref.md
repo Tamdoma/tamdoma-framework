@@ -58,14 +58,12 @@ cart/checkout/* → functional → units/commerce-functional
 privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
 ```
 
-### When to Load Full Library
+### Full Library
 
-Load `libraries/seo-conversion-blueprint.md` when:
-- [ ] Deep SEO principle explanation needed
-- [ ] Edge case not covered in quickref
+`libraries/seo-conversion-blueprint.md` is injected at spawn for every unit writer — no manual load. It covers:
+- [ ] Deep SEO principle explanation
+- [ ] Edge cases not covered in quickref
 - [ ] Training or onboarding new patterns
-
-Otherwise, use quickref principles below (no full load needed).
 
 ---
 
@@ -263,12 +261,12 @@ route: /locations/[location-slug]/
 
 ---
 
-## When to Use Full Library
+## Full Library Coverage
 
-Escalate to `libraries/seo-conversion-blueprint.md` for:
+The injected `libraries/seo-conversion-blueprint.md` adds:
 - [ ] Detailed explanation of any principle
 - [ ] Uncommon page types not covered here
 - [ ] Training new execution patterns
 - [ ] QA deep-dive requiring full checklist
 
-**Default behavior:** Use quickref only. Full library is on-demand.
+**Default behavior:** No manual load — the blueprint is already in context via `context_loading` injection.
