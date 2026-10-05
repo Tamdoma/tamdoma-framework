@@ -128,7 +128,7 @@ E-commerce sites use **Organization** as the root entity on the homepage, with *
 
 | ID Pattern | Entity Type | Defined On |
 |------------|-------------|------------|
-| `[Home_URL]#organization` | Organization (full) | HOME page only |
+| `[Home_URL]#organization` | Organization | Every page (full on HOME, compact elsewhere) |
 | `[Home_URL]#website` | WebSite (with SearchAction) | HOME page only |
 | `[Current_URL]#webpage` | WebPage or subtype | All pages |
 | `[Current_URL]#breadcrumb` | BreadcrumbList | All pages |
@@ -142,11 +142,11 @@ E-commerce sites use **Organization** as the root entity on the homepage, with *
 | Page Type | Primary Schema | Secondary Schema | Notes |
 |-----------|---------------|-----------------|-------|
 | HOME | Organization, WebSite | WebPage, BreadcrumbList | Full Organization with `logo`, `sameAs`. WebSite with `potentialAction` (SearchAction) for site search. |
-| PRODUCT | Product | WebPage, BreadcrumbList | Must include required Product properties (see section 4). Add AggregateRating if reviews exist. |
-| CATEGORY | ItemList, CollectionPage | BreadcrumbList | ItemList with `itemListElement` referencing each product URL. CollectionPage as WebPage subtype. |
-| COLLECTION | ItemList, CollectionPage | BreadcrumbList | Same as CATEGORY. Used for curated/seasonal groupings. |
-| BUYING-GUIDE | Article | WebPage, ItemList, BreadcrumbList | Article for the editorial content. Optional ItemList for product recommendations embedded in the guide. |
-| COMPARISON | Article | WebPage, BreadcrumbList | Article with `headline`, `author`, `datePublished`. Avoid Product schema here (page compares, does not sell). |
+| PRODUCT | Product | WebPage, BreadcrumbList, Organization (compact) | Must include required Product properties (see section 4). Add AggregateRating if reviews exist. |
+| CATEGORY | ItemList, CollectionPage | BreadcrumbList, Organization (compact) | ItemList with `itemListElement` referencing each product URL. CollectionPage as WebPage subtype. |
+| COLLECTION | ItemList, CollectionPage | BreadcrumbList, Organization (compact) | Same as CATEGORY. Used for curated/seasonal groupings. |
+| BUYING-GUIDE | Article | WebPage, ItemList, BreadcrumbList, Organization (compact) | Article for the editorial content. Optional ItemList for product recommendations embedded in the guide. |
+| COMPARISON | Article | WebPage, BreadcrumbList, Organization (compact) | Article with `headline`, `author`, `datePublished`. Avoid Product schema here (page compares, does not sell). |
 | FUNCTIONAL | WebPage | None | Cart, checkout, account, search results. Apply `noindex` — no rich schema needed. |
 
 ### 4. Required Product Schema Properties
@@ -247,6 +247,6 @@ Returns schema recommendations per page type with:
 - [ ] AggregateRating only recommended when reviews actually exist
 - [ ] ItemList recommended on CATEGORY and COLLECTION pages
 - [ ] BreadcrumbList recommended on all pages
-- [ ] Organization schema on homepage only
+- [ ] Organization schema on every page (full on HOME, compact on inner pages)
 - [ ] FUNCTIONAL pages marked as noindex with no rich schema
 - [ ] E-commerce model nuances applied correctly (D2C vs marketplace vs hybrid)
