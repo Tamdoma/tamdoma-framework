@@ -6,7 +6,7 @@ Apply the 12 SEO conversion principles from the blueprint during content writing
 
 ## When to Use
 
-Invoke during Step 7 of write-content, while writing each section.
+Invoke during Step 4a (Apply SEO Blueprint) of write-content, while writing each section.
 
 ## Input
 

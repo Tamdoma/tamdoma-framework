@@ -6,7 +6,7 @@ Enforce paragraph structure patterns for readability and token proximity. Valida
 
 ## When to Use
 
-Invoke during the Paragraph Validation Pass step (Step Na) of each unit writer subroutine, after content completion and before the `<!-- METADATA -->` delimiter.
+Invoke during the Paragraph Validation Pass step of each unit writer subroutine, after content completion and before the `<!-- METADATA -->` delimiter.
 
 ## Input
 

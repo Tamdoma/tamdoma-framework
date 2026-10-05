@@ -6,7 +6,7 @@ Transform generic CTAs into SEO-optimized, vectorized versions that include serv
 
 ## When to Use
 
-Invoke during Step 8 of write-content, for every CTA in the content.
+Invoke during Step 4 (Apply Draft-Time Writing Contracts) of write-content, for every CTA in the content.
 
 ## Input
 
