@@ -23,10 +23,10 @@ inputs:
     - key: phase_handoff_path
       type: path
       description: "Handoff JSON for the phase being verified"
-  optional:
     - key: previous_phase_handoff_path
       type: path
       description: "Previous phase handoff when verification needs upstream context"
+  optional:
     - key: existing_url_inventory_path
       type: path
       description: "Canonical crawled-200 URL inventory."
@@ -159,7 +159,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 2. HALT with `HALT: MISSING_INPUT: [handoff_path]` if `$ARGUMENTS` is empty
 3. Validate `$schema` is `handoff-v1`
 4. Extract `handoff.inputs.phase_handoff_path`
-5. Extract `handoff.inputs.previous_phase_handoff_path` when present
+5. Extract `handoff.inputs.previous_phase_handoff_path`
 6. Extract `handoff.outputs.log_path`
 
 ### Step 1: Load Verification Target
