@@ -237,7 +237,6 @@ function probeHandoff(name: CaseName, extraInputs: Record<string, unknown>): Rec
 export function oversizeProbeHandoff(token: string): Record<string, unknown> {
   const inputs: Record<string, unknown> = {
     task: 'Report the exact tail token carried in this handoff inputs.tail_token. Also write your run log.',
-    tail_token: token,
   };
   const handoff: Record<string, unknown> = probeHandoff('oversize-handoff', inputs);
   const currentLength: number = JSON.stringify(handoff, null, 2).length + 1;
@@ -246,7 +245,8 @@ export function oversizeProbeHandoff(token: string): Record<string, unknown> {
     ...handoff,
     inputs: {
       ...inputs,
-      payload_lines: (Array.from({ length: payloadLines }, () => PAD_LINE).join('\n') + '\n' + token).split('\n'),
+      payload_lines: Array.from({ length: payloadLines }, () => PAD_LINE),
+      tail_token: token,
     },
   };
 }
