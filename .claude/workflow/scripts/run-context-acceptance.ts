@@ -721,7 +721,9 @@ function activateWorkspace(): void {
   const statePath = ROOT_STATE();
   const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '---\nworkspace: website\n---\n';
   dbg(`[activateWorkspace] entry workspace_line=${/^workspace:.*$/m.exec(text)?.[0] ?? 'ABSENT'} exists=${fs.existsSync(statePath)}`);
-  if (/^workspace:\s*\S/m.test(text)) return;
+  // Same-line value only: \s would match the following line's first char and
+  // an empty `workspace:` line would look already-set.
+  if (/^workspace:[ \t]*\S/m.test(text)) return;
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
   const withWs = /^workspace:/m.test(text)
     ? text.replace(/^workspace:.*$/m, 'workspace: website')
