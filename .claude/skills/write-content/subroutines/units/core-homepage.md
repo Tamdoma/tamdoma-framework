@@ -96,7 +96,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
 - `inputs.sections`: Sections list (null — homepage uses hardcoded structure below)
 - `inputs.primary_location`: Primary service area
-- `inputs.services`: All services offered
+- `inputs.services`: All services offered (optional)
 - `inputs.internal_links`: Links to service and location pages
 - `inputs.value_proposition`: Core value proposition (optional)
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
