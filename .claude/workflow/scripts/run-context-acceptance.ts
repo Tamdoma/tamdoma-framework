@@ -677,8 +677,8 @@ const CONSUMER_PHASE_ACTOR = '.claude/hooks/infrastructure/phase-actor.ts';
 // blueprint; handoffs dispatching mid-blueprint must record them as
 // skipped_phases or the phase-sequence gate refuses.
 function skippedPhaseNames(target: string): string[] {
-  const script = 'import { parseAllSelectablePhases } from ' + JSON.stringify(path.join(CONSUMER, CONSUMER_PHASE_ACTOR)) + ';\n'
-    + 'const r = parseAllSelectablePhases("website/local-business-website");\n'
+  const script = 'import { readEffectivePhases } from ' + JSON.stringify(path.join(CONSUMER, CONSUMER_PHASE_ACTOR)) + ';\n'
+    + 'const r = readEffectivePhases();\n'
     + 'if (r.status !== "resolved") { console.error(JSON.stringify(r)); process.exit(1); }\n'
     + 'const names = r.phases.map((p: { name: string }) => p.name);\n'
     + 'console.log(JSON.stringify(names.slice(0, names.indexOf(' + JSON.stringify(target) + '))));';
