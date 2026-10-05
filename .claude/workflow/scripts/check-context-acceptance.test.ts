@@ -160,7 +160,7 @@ const SITE_FILES: Record<string, string> = {
   'site-artifacts/font-delivery.json': '{"assets_root":"public/fonts","fonts":[{"family":"Acceptance Serif"}]}',
   'site-artifacts/content-config.ts': 'export const collections = { blog: defineCollection({}) };',
   'site-artifacts/assignments.yaml': 'batches:\n- batch_id: 1\n  unit_ids: [page-1]\n',
-  'site-artifacts/phase-log.md': '# run log\nall steps done\n',
+  'site-artifacts/phase-log.md': fs.readFileSync(path.join(fixtures, 'context-acceptance/new-site-complete.md'), 'utf8'),
 };
 
 test('stale 38af4c4 evidence is rejected on the three repaired cases', () => {
@@ -216,4 +216,12 @@ test('new-site requires fresh-site artifacts and all checks true', () => {
     stubEvidence('new-site', { fresh_checks: FRESH_ALL_TRUE }),
     { 'transcript.jsonl': okTranscript(pagedPrompt('p')), ...SITE_FILES });
   expect(code, output).toBe(0);
+});
+
+test('new-site rejects the recorded worker log while its phase is in progress', () => {
+  const initialLog: string = fs.readFileSync(path.join(fixtures, 'context-acceptance/new-site-in-progress.md'), 'utf8');
+  const { code, output }: ReturnType<typeof writeCase> = writeCase('new-site',
+    stubEvidence('new-site', { fresh_checks: FRESH_ALL_TRUE }),
+    { 'transcript.jsonl': okTranscript(pagedPrompt('p')), ...SITE_FILES, 'site-artifacts/phase-log.md': initialLog });
+  expect(code, output).toBe(1);
 });
