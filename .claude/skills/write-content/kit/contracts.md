@@ -363,7 +363,7 @@ updated: YYYY-MM-DD          # Required: last modification date
 # Batching configuration (derived from SKILL.md parallel_max)
 batching:
   parallel_max: 5            # Max concurrent forked workers (from SKILL.md parallel_max; bounded by the worker's slot-group capacity)
-  total_batches: number      # Computed: min(total_units, parallel_max)
+  total_batches: number      # Computed: ceil(total_units / units_per_agent_per_round)
 
 units:                       # Required: array of unit entries
   - unit_id: string          # Required: slug
@@ -414,7 +414,7 @@ config:
   parallel_max: 5            # From SKILL.md parallel_max
   units_per_agent_per_round: 8  # Context window safety limit
   total_units: number        # Total count of units
-  total_batches: number      # Computed: min(total_units, parallel_max)
+  total_batches: number      # Computed: ceil(total_units / units_per_agent_per_round)
 
 # Batch definitions (READ-ONLY during execution)
 batches:
@@ -430,7 +430,7 @@ batches:
 
 ### Batch Assignment Algorithm
 
-1. **Compute batch count:** `min(total_units, parallel_max)`
+1. **Compute batch count:** `ceil(total_units / units_per_agent_per_round)`
 2. **Contiguous assignment:** Distribute units across batches evenly
 3. **Write _batch-assignments.yaml** with all assignments computed
 

@@ -74,7 +74,7 @@ total_units: [N]
 # Batching configuration (from _batch-assignments.candidate.yaml)
 batching:
   parallel_max: 5              # From SKILL.md parallel_max
-  total_batches: [M]           # min(total_units, parallel_max)
+  total_batches: [M]           # ceil(total_units / units_per_agent_per_round)
 
 units:
   - unit_id: homepage
