@@ -269,6 +269,6 @@
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
     "validation/validate-handoff-schema.ts": "40eec8cb1521e6bdfc075e6a5150769093afc596dd32b0adc8ad77687a9e7d9b",
-    "tests/batch-size-fit.test.ts": "7b8e30593b97cfa75b7e3df66d47b523599261aabff696e94fe7961645aae7dd"
+    "tests/batch-size-fit.test.ts": "a5141c52f7043b1711ede2dd3a9ab856b7ef8d46f2671f5d98fb56ea8b8c1a7a"
   }
 }
