@@ -3,6 +3,7 @@
   "id": "lens-invalid-missing-inputs-fixture",
   "skill": "dev-lens-connector",
   "mode": "direct",
+  "route": "default",
   "objective": "Provision is targeted but project_name and mockup_host are absent.",
   "inputs": {},
   "outputs": {

@@ -16,6 +16,7 @@ phases:
     actor: system
   - name: network-research
     skill: arch-discover-providers
+    route: default
     checkpoint: false
   - name: network-plan
     skill: arch-plan-satellite-network
@@ -44,6 +45,7 @@ phases:
     checkpoint: false
   - name: network-build
     skill: dev-render-satellite
+    route: default
     checkpoint: false
   - name: review-prep
     skill: test-audit-satellite-network
@@ -64,13 +66,14 @@ phases:
     actor: user
   - name: per-site-domain-purchase
     skill: dev-cf-domain-purchase
-    route: default
+    route: per-site
     checkpoint: false
   - name: network-deploy
     skill: dev-cf-pages-deploy
     checkpoint: false
     inputs:
       deploy_mode: satellite-network
+    route: default
 ---
 
 # Satellite Network v2
@@ -91,7 +94,7 @@ foundation-init -> network-research -> network-plan -> content-prep -> content-w
 
 ## Dispatch
 
-Each phase's `route:` key names the skill's `routes:` entry; absent `route:` means the skill's default route. `network-photo-gate` collects operator-supplied photos before `network-build`; tokens and image assets are produced inside `network-build`; there is no separate audit phase.
+Each phase's `route:` key names the skill's `routes:` entry; phases on skills with a `routes:` map must carry `route:`. `network-photo-gate` collects operator-supplied photos before `network-build`; tokens and image assets are produced inside `network-build`; there is no separate audit phase.
 
 ## Close Branches
 

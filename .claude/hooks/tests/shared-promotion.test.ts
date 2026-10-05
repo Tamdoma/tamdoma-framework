@@ -86,6 +86,7 @@ test('the same skill on the default route keeps shared ownership for the client-
     id: 'client-brand-dispatch',
     skill: 'design-create-design-system',
     mode: 'direct',
+    route: 'default',
     inputs: { output_path: '.spec/workspaces/website/deliverables/design/systems/acme' },
     outputs: { deliverable_dir: '.spec/workspaces/website/deliverables/design/systems/acme' }
   };
@@ -236,6 +237,7 @@ function writeDesignSkillHandoff(relativePath: string, deliverableName: string, 
     $schema: 'handoff-v1',
     skill: 'design-create-design-system',
     mode: 'direct',
+    route: 'default',
     inputs: {
       output_path: `.spec/workspaces/website/deliverables/design/${deliverableName}/`
     },
@@ -254,6 +256,7 @@ function writeWorkspaceDefaultHandoff(relativePath: string, deliverableName: str
     $schema: 'handoff-v1',
     skill: 'test-workspace-default',
     mode: 'direct',
+    route: 'default',
     inputs: {
       output_path: `.spec/workspaces/website/deliverables/design/${deliverableName}/`
     },

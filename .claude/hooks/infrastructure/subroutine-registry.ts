@@ -156,8 +156,11 @@ export function resolveRouteEntries(
   skillName: string,
   phase: ParsedPhase | null,
   routeOverride?: string
-): { route: string; entries: string[] } {
-  const route = routeOverride ?? phase?.route ?? 'default';
+): { route: string | null; entries: string[] } {
+  const route = routeOverride ?? phase?.route ?? null;
+  if (route === null) {
+    return { route: null, entries: [] };
+  }
   const skill = getSkillByName(skillName);
   return { route, entries: skill?.routes?.[route] ?? [] };
 }

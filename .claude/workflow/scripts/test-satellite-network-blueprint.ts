@@ -53,20 +53,20 @@ interface RegistryRow {
 // repairs_with, inputs.
 const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'foundation-init', skill: 'arch-plan-satellite-network', route: 'init', checkpoint: false, actor: 'system' },
-  { name: 'network-research', skill: 'arch-discover-providers', checkpoint: false },
+  { name: 'network-research', skill: 'arch-discover-providers', route: 'default', checkpoint: false },
   { name: 'network-plan', skill: 'arch-plan-satellite-network', route: 'plan', checkpoint: false },
   { name: 'content-prep', skill: 'write-satellite-content', route: 'prep', checkpoint: false },
   { name: 'content-writing', skill: 'write-satellite-batch', checkpoint: false, parallelizable: true },
   { name: 'content-finalize', skill: 'write-satellite-content', route: 'finalize', checkpoint: false },
   { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch' },
   { name: 'network-photo-gate', skill: 'dev-render-satellite', route: 'photo-gate', checkpoint: false },
-  { name: 'network-build', skill: 'dev-render-satellite', checkpoint: false },
+  { name: 'network-build', skill: 'dev-render-satellite', route: 'default', checkpoint: false },
   { name: 'review-prep', skill: 'test-audit-satellite-network', route: 'rendered-review-prep', checkpoint: false },
   { name: 'network-rendered-review', skill: 'test-rendered-satellite-batch', checkpoint: false, parallelizable: true },
   { name: 'network-review-verify', skill: 'test-audit-satellite-network', route: 'rendered-review-verify', checkpoint: false, repairs_with: 'test-rendered-satellite-batch' },
   { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
-  { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', route: 'default', checkpoint: false },
-  { name: 'network-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, inputs: { deploy_mode: 'satellite-network' } }
+  { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', route: 'per-site', checkpoint: false },
+  { name: 'network-deploy', skill: 'dev-cf-pages-deploy', route: 'default', checkpoint: false, inputs: { deploy_mode: 'satellite-network' } }
 ];
 
 const satelliteV2SkillNames = [

@@ -52,6 +52,8 @@ routes:
     - phases/whole-skill-default
   rendered-variants:
     - phases/rendered-variant-review
+  composition-slots:
+    - phases/composition-slot-audit
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-design-impeccable "$ARGUMENTS" --page 1`
@@ -72,9 +74,9 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `phases/whole-skill-default` | Runs the existing impeccable design audit unchanged for non-variant callers. | `default` route, no `route:` on the phase | no | phase_handoff_path, previous_phase_handoff_path | impeccable-audit.json, impeccable-audit.md, log |
+| `phases/whole-skill-default` | Runs the existing impeccable design audit unchanged for non-variant callers. | `default` route | no | phase_handoff_path, previous_phase_handoff_path | impeccable-audit.json, impeccable-audit.md, log |
 | `phases/rendered-variant-review` | Rendered P1 functional + P2 distinctness review of the 3 homepage variants with repairs and summary. | `rendered-variants` route on `mockups-impeccable-audit` | no | variants_dir, plan, briefs_dir | variant-NN.json, repairs.json, summary.json |
-| `phases/composition-slot-audit` | Mechanical composition slot checklist with `missing_slots` repairs via the gate-repairs adapter. | `default` route when `handoff.phase` is `composition-maps-impeccable-audit` | no | phase_handoff_path (compositions dir, manifest) | findings.json, repairs.json, log |
+| `phases/composition-slot-audit` | Mechanical composition slot checklist with `missing_slots` repairs via the gate-repairs adapter. | `composition-slots` route on `composition-maps-impeccable-audit` | no | phase_handoff_path (compositions dir, manifest) | findings.json, repairs.json, log |
 | `phases/rendered-satellite-review` | P1 functional plus P2 distinctness judgment of one rendered satellite site against its peers; writes site-review.json through the records module. | `test-rendered-satellite-batch` units of type `site` | no | spec_path (capture manifest), peers manifests | site-review.json |
 | `repairs/rendered-satellite-repair` | Applies an assignment repair through apply-review-repair.ts, then re-judges the site against peers. | `test-rendered-satellite-batch` repair units of kind `assignment` | no | path, spec_path | site-review.json |
 
@@ -93,7 +95,7 @@ Validate design outputs against the shared Impeccable-derived contract before th
 
 ## Execution
 
-This skill resolves a route through `inject-context.ts` and executes the injected subroutine document for that route: `default` runs `phases/whole-skill-default` (the Process below), `rendered-variants` runs `phases/rendered-variant-review`. On the `default` route, `phases/whole-skill-default` branches to `phases/composition-slot-audit` when `handoff.phase` is `composition-maps-impeccable-audit`. The skill is a leaf executor: it does not spawn sibling skills, infer unrelated workspace state, or edit design artifacts. The execution log records `Route: <resolved-route>`.
+This skill resolves a route through `inject-context.ts` and executes the injected subroutine document for that route: `default` runs `phases/whole-skill-default` (the Process below), `rendered-variants` runs `phases/rendered-variant-review`, `composition-slots` runs `phases/composition-slot-audit`. The skill is a leaf executor: it does not spawn sibling skills, infer unrelated workspace state, or edit design artifacts. The execution log records `Route: <resolved-route>`.
 
 ## Required Inputs
 

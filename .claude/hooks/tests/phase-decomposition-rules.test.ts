@@ -268,7 +268,7 @@ test('9. Valid parallel-with passes validation', () => {
 name: test-valid-pw
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: build-prep
     skill: dev-build-astro
@@ -297,7 +297,7 @@ phases:
 name: test-invalid-pw
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: build-prep
     skill: dev-build-astro
@@ -334,7 +334,7 @@ phases:
 name: test-missing-name
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - skill: dev-build-astro
     checkpoint: false
@@ -354,7 +354,7 @@ phases:
 name: test-missing-skill
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: build
     checkpoint: false
@@ -373,7 +373,7 @@ phases:
 name: test-missing-checkpoint
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: build
     skill: dev-build-astro
@@ -392,7 +392,7 @@ phases:
 name: test-valid-required
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: build
     skill: dev-build-astro
@@ -414,7 +414,7 @@ phases:
 name: test-phase-inputs
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: deploy
     skill: dev-cf-pages-deploy
@@ -435,7 +435,7 @@ phases:
 name: test-invalid-phase-inputs
 version: 1.0.0
 type: blueprint
-_schema_version: "1.0.0"
+_schema_version: "1.0.1"
 phases:
   - name: deploy
     skill: dev-cf-pages-deploy

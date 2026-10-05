@@ -69,7 +69,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `blueprint` | string\|null | Blueprint name in Blueprint mode. Set to `null` in Direct mode. |
 | `phase` | string\|null | Active blueprint phase in Blueprint mode. Set to `null` in Direct mode. |
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
-| `route` | string | Optional route override: a key in the skill's `routes:` frontmatter map. When present it overrides the blueprint phase's `route:` for subroutine resolution. Use for targeted follow-up dispatches (for example a mid-gate `connectors/pull` run) that need a route other than the phase's declared route. Omit for ordinary phase dispatches. |
+| `route` | string | Route override: a key in the skill's `routes:` frontmatter map. When present it overrides the blueprint phase's `route:` for subroutine resolution. Use for targeted follow-up dispatches (for example a mid-gate `connectors/pull` run) that need a route other than the phase's declared route. In Direct mode (no `blueprint`), it is required when the skill has a `routes:` map. Omit for ordinary phase dispatches. |
 | `objective` | string | User outcome framing for the skill. Required and non-empty in Blueprint mode; optional in Direct mode. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys, including paths produced by an earlier selected subroutine in the same phase. |
 | `skipped_phases` | string[] | Blueprint mode only. Names of prior blueprint phases this handoff intentionally skips. See Phase Skip Records below. |
@@ -97,7 +97,7 @@ Supersession is explicit: a declaration with `status: superseded` must name `sup
 
 #### Context Injection Traceability
 
-- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's ten ordered SKILL.md `!` page lines — one `--page N` call per page — on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default` — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails on a missing route, a missing listed file, or a malformed handoff file.
+- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's ten ordered SKILL.md `!` page lines — one `--page N` call per page — on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails when no route resolves — a phase record without `route:`, or a direct handoff without `handoff.route` on a routed skill — and on a missing listed file or a malformed handoff file.
 
 ### Revision-Scoped Handoffs
 
@@ -159,7 +159,7 @@ These fields are real and supported. They serve specialized skills and revision 
 
 #### Removed Fields
 
-The handoff no longer carries `subroutines`, `libraries`, or `outputs.deliverable_path`. Subroutine selection comes from `handoff.route` when present, else the blueprint phase `route:` key resolved against the skill's `routes:` frontmatter map; a phase without `route:` resolves the `default` route. Library selection comes from the skill's `context_loading` contract. Handoffs carrying any removed field are blocked.
+The handoff no longer carries `subroutines`, `libraries`, or `outputs.deliverable_path`. Subroutine selection comes from `handoff.route` when present, else the blueprint phase `route:` key resolved against the skill's `routes:` frontmatter map; a phase without `route:` on a routed skill is an error, and a direct handoff must name `handoff.route`. Library selection comes from the skill's `context_loading` contract. Handoffs carrying any removed field are blocked.
 
 ## Warnings
 
@@ -466,12 +466,15 @@ PreToolUse validates the field only as handoff data. Invocation authority comes 
 
 ### Direct mode (Ad-Hoc)
 
+Without `blueprint`, a handoff to a non-batch skill with a non-empty `routes:` map must name `route`. This full-audit example selects the declared `default` route explicitly.
+
 ```json
 {
   "$schema": "handoff-v1",
   "id": "2026-01-22T20-00-00Z__task-seo-audit",
   "mode": "direct",
   "skill": "test-audit-technical-seo",
+  "route": "default",
   "blueprint": null,
   "phase": null,
   "inputs": {
@@ -681,7 +684,7 @@ After this sub-phase completes, hooks run deterministic deliverable verification
 
 ### Route Dispatch
 
-A blueprint phase selects subroutines through its `route:` key, resolved against the skill's `routes:` frontmatter map. The handoff carries only the phase identity; the route resolves at dispatch. A handoff may carry `route` to override the phase route for a targeted follow-up dispatch; the value must name a key in the skill's `routes:` map.
+A blueprint phase selects subroutines through its `route:` key, resolved against the skill's `routes:` frontmatter map. An ordinary blueprint handoff carries the phase identity; the route resolves at dispatch. A handoff may carry `route` to override the phase route for a targeted follow-up dispatch; the value must name a key in the skill's `routes:` map.
 
 ```json
 {

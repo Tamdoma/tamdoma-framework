@@ -617,6 +617,7 @@ describe('handoff-schema-ownership', () => {
       id: `ownership-${ownership || 'omitted'}`,
       skill: 'test-verify',
       mode: 'direct',
+      route: 'default',
       inputs: {
         phase_handoff_path: PHASE_HANDOFF_REL,
         previous_phase_handoff_path: PHASE_HANDOFF_REL
@@ -1902,6 +1903,7 @@ describe('input-manifest-vocabulary', () => {
       id: 'deploy-integer-vocabulary',
       skill: 'dev-cf-workers-deploy',
       mode: 'direct',
+      route: 'default',
       inputs: {
         deploy_action: 'go_live',
         project_root: ARTIFACT_ROOT_RELATIVE,
@@ -1925,6 +1927,7 @@ describe('input-manifest-vocabulary', () => {
       id: 'deploy-descriptor-vocabulary',
       skill: 'dev-cf-workers-deploy',
       mode: 'direct',
+      route: 'default',
       inputs: {
         deploy_action: 'prep',
         project_root: ARTIFACT_ROOT_RELATIVE,
@@ -1961,6 +1964,7 @@ describe('input-manifest-vocabulary', () => {
       id: 'optional-input-compatibility',
       skill: 'test-audit-technical-seo',
       mode: 'direct',
+      route: 'default',
       objective: 'Verify optional-input compatibility.',
       inputs: {
         scope: 'setup',
@@ -2767,7 +2771,7 @@ for (const schemaPath of discoveredPaths) {
   });
 
   test(`${fixture.skill} canonical direct handoff passes live hook then local schema`, () => {
-    const hookResult = validateHandoffSchema(fixture.handoff, fixture.skill);
+    const hookResult = validateHandoffSchema({ ...fixture.handoff, route: 'default' }, fixture.skill);
     expect(hookResult.valid, `${fixture.skill} live hook rejected canonical handoff: ${hookResult.errors.join('; ')}`).toBe(true);
     expect(validate(fixture.handoff), `${fixture.skill} local schema rejected canonical handoff: ${ajv.errorsText(validate.errors)}`).toBe(true);
   });
@@ -2784,7 +2788,7 @@ for (const schemaPath of discoveredPaths) {
 
 test('Cloudflare prep config-relative build settings pass the live hook and local schema', () => {
   const handoff = canonicalCloudflarePrepHandoff();
-  const hookResult = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
+  const hookResult = validateHandoffSchema({ ...handoff, route: 'default' }, 'dev-cf-workers-deploy');
   const validate = validators.get(CLOUDFLARE_DEPLOY_SCHEMA_PATH) as ValidateFunction;
 
   expect(hookResult.valid, `Cloudflare prep live hook rejected ./dist or / config: ${hookResult.errors.join('; ')}`).toBe(true);
@@ -3231,8 +3235,8 @@ function routeFixturePhase(route: string): ParsedPhase {
   };
 }
 
-function routeFixtureContext(route: string): ReturnType<typeof createHandoffValidationContext> {
-  return createHandoffValidationContext(() => resolvedEffectivePhases(ROUTE_FIXTURE_BLUEPRINT, [routeFixturePhase(route)]));
+function routeFixtureContext(phase: ParsedPhase): ReturnType<typeof createHandoffValidationContext> {
+  return createHandoffValidationContext(() => resolvedEffectivePhases(ROUTE_FIXTURE_BLUEPRINT, [phase]));
 }
 
 function writeRouteFixtureSkill(): void {
@@ -3245,6 +3249,9 @@ description: Temporary route-resolution fixture skill.
 argument-kind: handoff
 output-type: log
 routes:
+  default:
+    - validation/provenance-producer-test
+    - validation/provenance-consumer-test
   provenance:
     - validation/provenance-producer-test
     - validation/provenance-consumer-test
@@ -3440,6 +3447,7 @@ function makeSubroutineHandoff(
     id: 'subroutine-structure-a',
     skill: SKILL_NAME,
     mode: 'direct',
+    route: 'default',
     inputs,
     outputs: {
       deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
@@ -3472,6 +3480,7 @@ function makeSkillManifestHandoff(inputOverrides: Record<string, unknown> = {}):
     id: 'subroutine-skill-manifest',
     skill: SKILL_NAME,
     mode: 'direct',
+    route: 'default',
     inputs,
     outputs: {
       deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
@@ -3530,6 +3539,7 @@ function makeLogSkillPostureHandoff(skill: string): Record<string, unknown> {
     id: `${skill}-output-posture`,
     skill,
     mode: 'direct',
+    route: 'default',
     inputs: {},
     outputs: {
       log_path: `.spec/administration/logs/${skill}/posture.md`
@@ -3544,6 +3554,7 @@ function makeAstroArtifactRootHandoff(outputPath: string): Record<string, unknow
     id: 'workspace-artifact-root',
     skill: 'dev-build-astro',
     mode: 'direct',
+    route: 'default',
     inputs: {
       output_path: outputPath,
       project_name: 'test-project',
@@ -3564,6 +3575,7 @@ function makePagesDeployHandoff(networkRoot?: string): Record<string, unknown> {
     id: 'workspace-artifact-root-optional',
     skill: 'dev-cf-pages-deploy',
     mode: 'direct',
+    route: 'default',
     inputs: {
       deploy_mode: 'satellite',
       site_id: 'site-1',
@@ -3695,7 +3707,7 @@ beforeAll(() => {
   subroutineRequiredInputs = parseSubroutineRequiredInputs(SKILL_NAME, STRUCTURE_A_SUBROUTINE_ID);
   const defaultRouteManifest = resolveEffectiveInputManifest(
     { skill: SKILL_NAME, inputs: {} },
-    resolveRouteEntries(SKILL_NAME, null).entries
+    resolveRouteEntries(SKILL_NAME, null, 'default').entries
   );
   routeRequiredInputs = (defaultRouteManifest?.required ?? [])
     .filter((entry) => typeof entry?.key === 'string' && typeof entry?.type === 'string')
@@ -4020,7 +4032,7 @@ test('strictly earlier file output satisfies an absent required path input', () 
   const handoff = makeProvenanceHandoff('provenance');
   const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
   expect(fs.existsSync(path.join(repoRoot(), findingsPath)), 'Forward target must not be materialized by the fixture').toBe(false);
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertNotContains(result.errors, 'findings_path" references non-existent file', 'Matched earlier output should exempt existence only');
   expect(result.valid, `Matched provenance handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
 });
@@ -4028,29 +4040,72 @@ test('strictly earlier file output satisfies an absent required path input', () 
 test('later producer does not satisfy an earlier consumer', () => {
   writeBasicProvenancePair();
   const handoff = makeProvenanceHandoff('provenance-reversed');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-reversed'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-reversed')));
   assertContains(result.errors, 'findings_path" references non-existent file', 'Reversed order must retain existence enforcement');
 });
 
 test('handoff.route overrides the phase route for entry resolution', () => {
   writeBasicProvenancePair();
   const handoff = { ...makeProvenanceHandoff('provenance'), route: 'provenance-reversed' };
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'findings_path" references non-existent file', 'handoff.route must switch resolution to the reversed route');
 });
 
 test('handoff.route naming an undeclared route is rejected', () => {
   writeBasicProvenancePair();
   const handoff = { ...makeProvenanceHandoff('provenance'), route: 'not-a-route' };
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'phase-route-unknown', 'Unknown handoff.route must fail closed');
 });
 
 test('handoff.route with a non-string value is rejected', () => {
   writeBasicProvenancePair();
   const handoff = { ...makeProvenanceHandoff('provenance'), route: 7 };
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'handoff-route-invalid', 'Non-string handoff.route must be rejected');
+});
+
+const ROUTELESS_PHASE: ParsedPhase = {
+  name: ROUTE_FIXTURE_PHASE,
+  skill: ROUTE_FIXTURE_SKILL,
+  checkpoint: false,
+  actor: 'skill',
+  scope: null,
+  parallelizable: false,
+  parallel_with: null
+};
+
+test('blueprint phase without route is refused even when handoff.route is set', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff('routeless');
+  for (const routed of [handoff, { ...handoff, route: 'provenance' }]) {
+    const result = validateHandoffSchema(routed, ROUTE_FIXTURE_SKILL, routeFixtureContext(ROUTELESS_PHASE));
+    assertContains(result.errors, 'phase-route-required', 'Routeless phase must refuse dispatch');
+    assertContains(result.errors, 'route-fixture-phase', 'Refusal should name the phase');
+  }
+});
+
+test('direct handoff without route is refused listing each route and its subroutines', () => {
+  writeBasicProvenancePair();
+  const handoff = { ...makeProvenanceHandoff('routeless'), mode: 'direct', blueprint: undefined, phase: undefined };
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
+  assertContains(result.errors, 'direct-route-required', 'Routeless direct handoff must be refused');
+  assertContains(result.errors, 'provenance (validation/provenance-producer-test, validation/provenance-consumer-test)', 'Refusal should list routes with subroutine names');
+  assertContains(result.errors, 'provenance-consumer-only (validation/provenance-consumer-test)', 'Refusal should list every declared route');
+});
+
+test('explicit route: default is accepted when the skill declares it', () => {
+  writeBasicProvenancePair();
+  const handoff = { ...makeProvenanceHandoff('default'), mode: 'direct', blueprint: undefined, phase: undefined, route: 'default' };
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
+  expect(result.valid, `Explicit default route should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('direct handoff naming an undeclared route is rejected', () => {
+  writeBasicProvenancePair();
+  const handoff = { ...makeProvenanceHandoff('routeless'), mode: 'direct', blueprint: undefined, phase: undefined, route: 'not-a-route' };
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
+  assertContains(result.errors, 'phase-route-unknown', 'Unknown direct route must fail closed');
 });
 
 test('different earlier file output reports candidates and retains existence enforcement', () => {
@@ -4059,7 +4114,7 @@ test('different earlier file output reports candidates and retains existence enf
     'provenance',
     { findings_path: `${createPlaceholderDir('provenance')}other.json` }
   );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'findings_path" references non-existent file', 'Unmatched target must retain existence enforcement');
   assertContains(result.errors, 'earlier declared outputs considered', 'Mismatch should name the candidates considered');
   assertContains(result.errors, 'provenance-producer-test', 'Candidate diagnostic should name the producer');
@@ -4075,7 +4130,7 @@ test('directory-shaped earlier declaration grants no provenance to contained inp
       type: path
   `);
   const handoff = makeProvenanceHandoff('provenance-directory');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-directory'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-directory')));
   expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-directory')).has('findings_path'), 'Directory-shaped output must not grant provenance to contained inputs').toBe(false);
   assertContains(result.errors, 'findings_path" references non-existent file', 'Contained input under a directory declaration must retain existence enforcement');
 });
@@ -4097,7 +4152,7 @@ test('nonexistent required file inside deliverable_dir with no producer fails na
     }
   };
   expect(fs.existsSync(path.join(repoRoot(), deliverableDir)), 'deliverable_dir must not exist for this case').toBe(false);
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-consumer-only'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-consumer-only')));
   expect(result.valid, 'Undeclared file inside deliverable_dir must fail').toBe(false);
   assertContains(result.errors, 'findings_path" references non-existent file', 'Failure must name the missing file input');
 });
@@ -4105,7 +4160,7 @@ test('nonexistent required file inside deliverable_dir with no producer fails na
 test('exact file declared only by a later producer fails', () => {
   writeBasicProvenancePair();
   const handoff = makeProvenanceHandoff('provenance-reversed');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-reversed'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-reversed')));
   expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-reversed')).has('findings_path'), 'Later producer must not grant provenance').toBe(false);
   assertContains(result.errors, 'findings_path" references non-existent file', 'Later producer must retain existence enforcement');
 });
@@ -4116,7 +4171,7 @@ test('sibling file of an exact earlier file producer fails', () => {
     'provenance',
     { findings_path: `${createPlaceholderDir('provenance')}sibling.json` }
   );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance')).has('findings_path'), 'Sibling of the declared file must not grant provenance').toBe(false);
   assertContains(result.errors, 'findings_path" references non-existent file', 'Sibling file must retain existence enforcement');
 });
@@ -4127,7 +4182,7 @@ test('exact earlier file producer grants provenance without the file existing', 
   const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
   expect(fs.existsSync(path.join(repoRoot(), findingsPath)), 'Forward target must not be materialized by the fixture').toBe(false);
   expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance')).has('findings_path'), 'Exact earlier file output must grant provenance').toBe(true);
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   expect(result.valid, `Exact earlier file producer should validate: ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
@@ -4145,7 +4200,7 @@ test('input equal to deliverable_dir is exempt in trailing-slash and leading-sla
         deliverable_dir: `${deliverableDir}/`
       }
     };
-    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
     assertNotContains(result.errors, 'findings_path" references non-existent file', `deliverable_dir spelling ${spelling} must skip existence enforcement`);
     expect(result.valid, `deliverable_dir spelling ${spelling} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
   }
@@ -4154,7 +4209,7 @@ test('input equal to deliverable_dir is exempt in trailing-slash and leading-sla
 test('unresolved earlier output placeholder does not grant provenance', () => {
   writeBasicProvenancePair('[missing_key]/findings.json');
   const handoff = makeProvenanceHandoff('provenance');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Existing parity diagnostic should remain');
   assertContains(result.errors, 'findings_path" references non-existent file', 'Unresolved output must not grant provenance');
 });
@@ -4205,7 +4260,7 @@ test('unparseable producer frontmatter grants no provenance and retains its pari
       type: path
 `);
   const handoff = makeProvenanceHandoff('provenance-unparseable');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-unparseable'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-unparseable')));
   assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable producer should retain the parity diagnostic');
   assertContains(result.errors, 'findings_path" references non-existent file', 'Unparseable producer must not grant provenance');
 });
@@ -4216,7 +4271,7 @@ test('path traversal remains blocked for an otherwise matched in-phase input', (
     'provenance',
     { findings_path: '.spec/_test-subroutine-contracts/provenance/../findings.json' }
   );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'path traversal', 'Existence exemption must retain path security');
 });
 
@@ -4226,7 +4281,7 @@ test('unrelated absent required path remains blocked', () => {
     'provenance',
     { external_path: '.spec/_test-subroutine-contracts/missing-external.json' }
   );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'external_path" references non-existent file', 'External precondition must still exist before dispatch');
 });
 
@@ -4257,12 +4312,12 @@ test('route output parity accepts containment for directory-shaped authority', (
   const handoff = makeRouteFixtureParityHandoff('parity-directory', {
     deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report/'
   });
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-directory'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-directory')));
   assertContains(result.errors, 'output-parity-mismatch', 'A deliverable_dir inside the declared directory should not cover it');
   const covering = makeRouteFixtureParityHandoff('parity-directory', {
     deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
   });
-  const coveringResult = validateHandoffSchema(covering, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-directory'));
+  const coveringResult = validateHandoffSchema(covering, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-directory')));
   assertNotContains(coveringResult.errors, 'output-parity-mismatch', 'Directory-shaped authority should allow the declared directory itself');
   expect(coveringResult.valid, `Expected covering directory-shaped handoff to validate. Errors: ${JSON.stringify(coveringResult.errors)}`).toBe(true);
 });
@@ -4272,7 +4327,7 @@ test('route output parity rejects unresolved outputs_written placeholders', () =
   const handoff = makeRouteFixtureParityHandoff('parity-placeholder', {
     deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
   });
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-placeholder'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-placeholder')));
   assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Unresolved placeholder should block dispatch');
   assertContains(result.errors, '[missing_key]', 'Error should name the unresolved placeholder key');
 });
@@ -4283,7 +4338,7 @@ test('route output parity requires every union candidate inside deliverable_dir'
   const handoff = makeRouteFixtureParityHandoff('parity-union', {
     deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
   });
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-union'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-union')));
   assertNotContains(result.errors, 'output-parity-mismatch', 'A deliverable_dir covering every route candidate should satisfy parity');
   expect(result.valid, `Expected multi-entry union handoff to validate. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
 });
@@ -4293,7 +4348,7 @@ test('route output parity rejects unparseable outputs_written frontmatter', () =
   const handoff = makeRouteFixtureParityHandoff('parity-unparseable', {
     deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
   });
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-unparseable'));
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-unparseable')));
   assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable outputs_written should block dispatch');
   assertContains(result.errors, 'report/parity-unparseable-test', 'Error should name the route subroutine');
 });
@@ -5039,6 +5094,7 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
     id: 'dev-build-astro-no-subroutine',
     skill: 'dev-build-astro',
     mode: 'direct',
+    route: 'default',
     inputs: {
       output_path: 'website/test-project',
       project_name: 'test-project',
@@ -5208,6 +5264,7 @@ function skipPhases(targetOverrides: Partial<ParsedPhase> = {}): ParsedPhase[] {
     skipPhase('mockups'),
     skipPhase(SKIP_TARGET_PHASE, {
       skill: SKIP_SKILL,
+      route: 'default',
       inputs: { chosen_variant_path: DECLARED_VARIANT_TEMPLATE },
       ...targetOverrides
     }),
@@ -5435,7 +5492,7 @@ describe('wireframe-default-route-parity', () => {
     const handoff = makeRouteFixtureParityHandoff('parity-directory', {
       deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
     });
-    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-directory'));
+    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-directory')));
     assertContains(result.errors, 'output-parity-mismatch', 'Outside path must still mismatch');
   });
 
@@ -5957,6 +6014,12 @@ describe('blueprint-output-declarations', () => {
     const phaseKey = `${blueprint.qualified_name}:${phase.name}`;
     const authorizedSkip = AUTHORIZED_SKIPS.get(phaseKey);
     if (authorizedSkip) {
+      return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
+    }
+    const phaseSkill = getSkillByName(phase.skill);
+    if (phaseSkill && !phaseSkill.batch && phaseSkill.routes && !phase.route) {
+      // Route-required refusals make an unrouted D1 phase unencodable; route rows
+      // land with the content unit and the commit check refuses new unrouted phases.
       return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
     }
     const dispatch = dispatchHandoff(blueprint, phase);

@@ -2,7 +2,7 @@
  * audit-routes.test.ts
  *
  * Renders test-audit-design-impeccable through the real inject-context.ts:
- * - a handoff with no route resolves the `default` route
+ * - a handoff with route: default resolves the `default` route
  * - a handoff with route: rendered-variants resolves that route
  * - an undeclared route exits non-zero naming the route
  */
@@ -40,8 +40,8 @@ function run(args: string[]): RunResult {
 const sectionTitles = (stdout: string): string[] =>
   stdout.split(/\n---\n+/).map((s) => s.split('\n')[0].trim()).filter((l) => l.startsWith('## '));
 
-test('handoff with no route resolves default', () => {
-  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
+test('handoff with route default resolves default', () => {
+  const handoff = writeHandoff({ blueprint: null, phase: null, route: 'default', objective: 'test' });
   const r = run(['test-audit-design-impeccable', handoff]);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));

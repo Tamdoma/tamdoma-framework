@@ -173,7 +173,7 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
 
   if (value === 'whole-skill') {
     const hasSubroutinesDir = fs.existsSync(resolveInClaude('skills', skill.name, 'subroutines'));
-    const routeEntries = skill.routes?.['whole-skill'] ?? skill.routes?.['default'] ?? [];
+    const routeEntries = skill.routes?.['whole-skill'] ?? [];
     if (!hasSubroutinesDir || routeEntries.length === 0) {
       return coverageResult(body, filePath);
     }

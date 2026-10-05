@@ -192,6 +192,7 @@ test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => 
     id: 'rule-pipeline-order',
     skill: TEST_SKILL_NAME,
     mode: 'direct',
+    route: 'default',
     inputs: {
       output_path: repoRelative(files.outputDir),
       brand_voice_path: repoRelative(files.brandVoicePath),

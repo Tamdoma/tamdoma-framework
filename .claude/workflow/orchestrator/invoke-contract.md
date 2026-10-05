@@ -47,7 +47,7 @@ Resolve the inputs the target skill needs before writing the handoff.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
 
-Route selection is not a handoff field: the blueprint phase's `route:` key names the route, resolved against the skill's `routes:` frontmatter map. A phase without `route:` resolves the `default` route. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
+For a non-batch skill with a non-empty `routes:` map, a blueprint phase must name `route:` and a handoff without `blueprint` must name `route`. Both select a key in the skill's `routes:` map; explicit `default` is valid. A blueprint handoff may override the phase's declared route with `handoff.route`, but cannot bypass a missing phase route. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
 
 See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
@@ -97,7 +97,7 @@ Create the handoff JSON at the active runtime handoff location:
 
 Include `blueprint` and `phase` in Blueprint mode.
 
-- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, `verified_inputs`, and `outputs`.
+- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, `verified_inputs`, and `outputs`, plus `route` when required or overriding the phase route.
 - Include `verified_inputs` whenever the manifest declares path-backed or deliverable-backed inputs.
 - Omit `user_confirmation` for ordinary continuations. If compatibility or resume metadata requires it, record the value without treating it as authority.
 - Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the resolved route's output contracts, the skill manifest `output_scope`, or the workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
@@ -145,11 +145,11 @@ Inline execution is never a permissible fallback for a registered framework skil
 
 ### Unit-Execution Dispatch
 
-Dispatch is route-based. The blueprint phase's `route:` key names the route; `inject-context.ts` resolves it against the skill's `routes:` frontmatter map and prints that route's subroutine documents into the fork. A phase without `route:` resolves the `default` route, which carries the whole-skill outcome path.
+Dispatch is route-based. The blueprint phase's `route:` key names the route; `inject-context.ts` resolves it against the skill's `routes:` frontmatter map and prints that route's subroutine documents into the fork. A phase on a skill with a `routes:` map must name `route:`; the `default` route carries the whole-skill outcome path and must be named explicitly.
 
 - A `batch` route handoff carries `work.items` plus the batch inputs the validator requires.
 - A unit route handoff carries `unit_spec_path` in resolved inputs.
-- The orchestrator selects the route through the blueprint phase; it does not reinterpret route entries itself.
+- The orchestrator selects the route through the blueprint phase or `handoff.route`; it does not reinterpret route entries itself.
 
 ### Parallelizable Skills Required Infrastructure
 

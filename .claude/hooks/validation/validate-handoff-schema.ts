@@ -1371,6 +1371,12 @@ function validateObjective(h: HandoffObject, errors: string[], warnings: string[
   }
 }
 
+function describeSkillRoutes(routes: Record<string, string[]>): string {
+  return Object.entries(routes)
+    .map(([name, subs]) => `${name} (${subs.join(', ')})`)
+    .join(', ');
+}
+
 function validateRouteContracts(
   h: HandoffObject,
   phaseContext: HandoffPhaseContext,
@@ -1378,16 +1384,22 @@ function validateRouteContracts(
 ): { entries: string[]; phase: ParsedPhase | null } {
   const phase = resolveBlueprintPhase({ handoff: h, phaseContext, errors });
   const skill = h.skill ? getSkillByName(h.skill) : null;
-  if (h.mode === 'blueprint' && !phase) {
-    return { entries: [], phase };
-  }
-
   if (h.route !== undefined && (typeof h.route !== 'string' || h.route.trim() === '')) {
     errors.push('handoff-route-invalid: route must be a non-empty string naming a key in the skill routes map');
   }
   const override = typeof h.route === 'string' && h.route.trim() !== '' ? h.route : undefined;
+  const requiresRoute = skill !== null && !skill.batch && skill.routes !== null && Object.keys(skill.routes).length > 0;
+  if (phase && !phase.route && requiresRoute && skill) {
+    errors.push(`phase-route-required: phase ${phase.name} declares no route for ${skill.name}; set route: on the phase (routes: ${describeSkillRoutes(skill.routes ?? {})})`);
+  } else if (!h.blueprint && override === undefined && requiresRoute && skill) {
+    errors.push(`direct-route-required: handoff declares no blueprint and no route; skill ${skill.name} requires a route naming one of: ${describeSkillRoutes(skill.routes ?? {})}`);
+  }
+  if (h.mode === 'blueprint' && !phase) {
+    return { entries: [], phase };
+  }
+
   const { route, entries } = resolveRouteEntries(h.skill ?? '', phase, override);
-  if (skill?.routes && !(route in skill.routes)) {
+  if (skill?.routes && route !== null && !(route in skill.routes)) {
     errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes (declared: ${Object.keys(skill.routes).join(', ')})`);
   }
   validateSubroutineOutputParity(h, entries, errors);

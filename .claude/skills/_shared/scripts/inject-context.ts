@@ -6,8 +6,9 @@
 //        bun .claude/skills/_shared/scripts/inject-context.ts --render <slot-name> <handoff-path> [--page N]
 // --page N prints page N (1..PAGE_COUNT) of the build ending in its fingerprint line; a page past
 // the end of content is the fingerprint line alone. No --page prints the full build.
-// Route resolution: argv override -> handoff.route -> handoff blueprint+phase(+scope) -> phase
-// record `route:` -> `default`.
+// Route resolution: argv override -> handoff.route -> blueprint phase route.
+// Routed non-batch phases must declare route even with a handoff override; direct handoffs
+// must name a route. No implicit default route.
 import { PAGE_COUNT, checkFit, formatRefusal, paginate } from './context-pages';
 import { buildContext, buildSlotRender, type BuildResult } from './context-build';
 

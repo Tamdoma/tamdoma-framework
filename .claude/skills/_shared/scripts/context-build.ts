@@ -135,13 +135,23 @@ export const buildContext = (args: {
   if ('status' in loaded) return loaded;
   const { text: handoffText, data: handoff } = loaded;
 
-  const resolveRouteName = (): string | BuildResult => {
+  const resolveRouteName = (): string | null | BuildResult => {
     if (routeArg) return routeArg;
+    if (handoff.blueprint) {
+      const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
+      if (resolution.status !== 'resolved') return fail(resolution.reason);
+      if (!resolution.phase.route && !batch && fm.routes && Object.keys(fm.routes).length > 0) {
+        return fail('phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase');
+      }
+      if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
+      return resolution.phase.route ?? null;
+    }
     if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
-    if (!handoff.blueprint) return 'default';
-    const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
-    if (resolution.status === 'resolved') return resolution.phase.route ?? 'default';
-    return fail(resolution.reason);
+    if (!batch && fm.routes && Object.keys(fm.routes).length > 0) {
+      const declared = Object.entries(fm.routes).map(([name, subs]) => name + ' (' + subs.join(', ') + ')').join(', ');
+      return fail('no route: handoff carries no blueprint or route; skill ' + skillName + ' routes: ' + declared);
+    }
+    return null;
   };
 
   const batch = fm.batch;
@@ -183,10 +193,10 @@ export const buildContext = (args: {
     }
   } else {
     const resolved = resolveRouteName();
-    if (typeof resolved !== 'string') return resolved;
+    if (resolved !== null && typeof resolved !== 'string') return resolved;
     routeName = resolved;
-    const route = routes[routeName];
-    if (hasSubroutinesDir && !route) return fail(`route ${routeName} not declared in ${skillName} routes:`);
+    const route = routeName === null ? undefined : routes[routeName];
+    if (fm.routes && routeName !== null && !(routeName in fm.routes)) return fail(`route ${routeName} not declared in ${skillName} routes:`);
     selected.push(...(route ?? []));
   }
 

@@ -19,9 +19,11 @@ phases:
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
+    route: default
   - name: wireframing
     skill: arch-create-wireframe
     checkpoint: false
+    route: default
   - name: seo-planning
     skill: test-audit-technical-seo
     checkpoint: false
@@ -57,9 +59,11 @@ phases:
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
+    route: default
   - name: design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    route: default
   - name: mockups-prep
     skill: design-create-mockup
     checkpoint: false
@@ -87,6 +91,7 @@ phases:
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
+    route: site-review
   - name: mockups-refine
     skill: design-create-mockup
     checkpoint: true
@@ -94,9 +99,11 @@ phases:
   - name: design-components
     skill: design-create-components
     checkpoint: false
+    route: default
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    route: default
   - name: composition-maps-prep
     skill: design-create-compositions
     checkpoint: false
@@ -112,6 +119,7 @@ phases:
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    route: composition-slots
     repairs_with: design-compose-batch
   - name: analytics-config
     skill: arch-create-analytics-config

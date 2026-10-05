@@ -63,7 +63,9 @@ export type CoverageFindingKind =
   | 'sibling-advisory-missing-issue-slug'
   | 'sibling-advisory-missing-promotion-criterion'
   | 'no-blocking-row-missing-reason'
-  | 'parallel-barrier-missing';
+  | 'parallel-barrier-missing'
+  | 'phase-route-missing'
+  | 'phase-route-unknown';
 
 export interface CoverageFinding {
   kind: CoverageFindingKind;

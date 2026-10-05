@@ -4,8 +4,9 @@
  * Resolves the subroutine entries a handoff dispatches against. Mirrors the
  * validator's phase lookup (validate-handoff-schema resolveBlueprintPhase):
  * name match -> skill match -> scope match, unique match required. Direct
- * mode, absent phases, and unresolvable lookups fall back to the skill's
- * 'default' route; the handoff-schema rule blocks those handoffs anyway.
+ * mode, absent phases, and unresolvable lookups resolve no route
+ * (route: null, entries: []); the handoff-schema rule and inject-context
+ * refuse those dispatches before a fork can run them.
  */
 
 import {
@@ -105,7 +106,7 @@ export function resolveHandoffPhase(handoff: HandoffRouteCarrier): ParsedPhase |
 export function resolveHandoffRouteEntries(
   handoff: HandoffRouteCarrier | null,
   skillName: string
-): { route: string; entries: string[] } {
+): { route: string | null; entries: string[] } {
   const override = typeof handoff?.route === 'string' && handoff.route.trim() !== '' ? handoff.route : undefined;
   return resolveRouteEntries(skillName || handoff?.skill || '', handoff ? resolveHandoffPhase(handoff) : null, override);
 }

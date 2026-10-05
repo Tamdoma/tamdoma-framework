@@ -43,6 +43,7 @@ phases:
     checkpoint: false
     inputs:
       deploy_mode: pitch
+    route: per-pitch
 ---
 
 # Client Pitch Presentation

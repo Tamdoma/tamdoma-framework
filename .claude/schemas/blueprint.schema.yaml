@@ -1,5 +1,5 @@
 name: blueprint-schema
-version: "1.0.0"
+version: "1.0.1"
 description: Validates blueprint frontmatter for multi-phase project workflows
 
 required_fields:
@@ -62,7 +62,7 @@ fields:
       route:
         type: string
         required: false
-        description: "Optional routes: map key on the assigned skill's frontmatter selecting which subroutine set this phase runs. Absent means 'default'."
+        description: "Routes: map key on the assigned skill's frontmatter selecting which subroutine set this phase runs. Required when the skill has a routes: map; absent there is an error, not an implicit 'default'. Explicit 'default' is allowed."
       repairs_with:
         type: string
         required: false

@@ -85,7 +85,7 @@ Context delivery for `argument-kind: handoff` is exactly ten SKILL.md `!` page l
 <a id="omitted-target-local-planning"></a>
 ### Mode-Independent Dispatch
 
-After a handoff passes admission, the discriminator for worker dispatch behavior is the resolved route — `handoff.route` when present, else the blueprint phase's `route:` key resolved against the skill's `routes:` frontmatter map, falling back to `default` when the phase names no route — not `handoff.mode`. The handoff carries no subroutine field.
+After a handoff passes admission, the discriminator for worker dispatch behavior is the resolved route — `handoff.route` when present, else the blueprint phase's `route:` key resolved against the skill's `routes:` frontmatter map — not `handoff.mode`. A blueprint phase on a skill with a `routes:` map that omits `route:` is refused; no `default` fallback exists. The handoff carries no subroutine field.
 
 When the resolved route carries entries, they are the mandatory ordered execution list. `SKILL.md` must dispatch to each listed `<partition>/<name>` subroutine, in route order, inline within the single skill invocation. It must not substitute, reorder, skip, or fall back to another route. The controller made the choice; the skill obeys exactly.
 
@@ -96,9 +96,9 @@ This rule applies to every handoff origin:
 | Origin | Resolved route | Dispatch result |
 |---|---|---|
 | Blueprint first dispatch from a phase with `route:` | the named route | mandatory exact ordered execution |
-| Blueprint first dispatch from a phase without `route:` | `default` | mandatory exact ordered execution of the `default` entries; delegated local planning when `default` is empty |
-| Follow-up dispatch from an active Blueprint phase | `handoff.route` when present, else the phase's `route:` or `default` | same rule: entries = mandatory exact ordered execution; empty = delegated local planning |
-| Direct Mode | `handoff.route` when present, else `default` (no blueprint phase exists to name a route) | mandatory exact ordered execution of the resolved entries; delegated local planning when the resolved route is empty |
+| Blueprint first dispatch from a phase without `route:` | none — refused | a routed skill phase must name `route:` |
+| Follow-up dispatch from an active Blueprint phase | `handoff.route` when present, else the phase's `route:` | same rule: entries = mandatory exact ordered execution; empty = delegated local planning |
+| Direct Mode | `handoff.route` (required when the skill has a `routes:` map) | mandatory exact ordered execution of the resolved entries; delegated local planning when the resolved route is empty |
 
 An explicit `route-name` argument to `inject-context.ts` overrides this resolution for context printing; an override, `handoff.route`, or phase `route:` value naming no declared route is an error, never a silent `default`.
 
@@ -108,14 +108,14 @@ An explicit `route-name` argument to `inject-context.ts` overrides this resoluti
 <a id="whole-skill-fallback"></a>
 ### Direct Mode Preservation
 
-Direct Mode remains usable without the user knowing subroutine IDs. A Direct Mode handoff resolves the `default` route; when that route carries no entries, the skill chooses a best-fit local plan from its own advertised catalog, runs a documented whole-skill path when that is better, or halts with `NEEDS_CLARIFICATION`/`INVALID_HANDOFF` when the request or inputs are insufficient. Removing the delegated-planning path without replacement violates this contract.
+Direct Mode remains usable without the user knowing subroutine IDs. A Direct Mode handoff must name `handoff.route` when the skill has a `routes:` map (writing `default` is valid and resolves the whole-skill outcome path); a missing route on a routed skill is refused. When the resolved route carries no entries, the skill chooses a best-fit local plan from its own advertised catalog, runs a documented whole-skill path when that is better, or halts with `NEEDS_CLARIFICATION`/`INVALID_HANDOFF` when the request or inputs are insufficient. Removing the delegated-planning path without replacement violates this contract.
 
 <a id="local-subroutine-plan-rule"></a>
 <a id="local-plan-inline-execution"></a>
 <a id="one-shot-local-planning"></a>
 ### Local Planning Bounds
 
-`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when the resolved route carries no entries. The orchestrator must include `handoff.objective` whenever the phase names no `route:` and the `default` route is empty, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation.
+`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when the resolved route carries no entries. The orchestrator must include `handoff.objective` whenever the resolved route carries no entries, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation.
 
 Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not invoke additional skills to chain its own subroutines.
 
@@ -140,28 +140,28 @@ Intent comes from a blueprint phase or a Direct Mode user request. The blueprint
 <a id="blueprint-phase-target-encoding"></a>
 ### Blueprint Phase Target Encoding
 
-Blueprint phases encode subroutine selection with `route:` as a single route name resolved against the skill's `routes:` frontmatter map. The handoff carries only the phase identity; the route resolves at dispatch and the injector prints the resolved route's ordered subroutine documents into the fork. The skill receives that ordered list and does not compress, split, filter, reorder, or substitute it. A blueprint phase may omit `route:` to resolve the `default` route. A `route:` value naming no declared route is an error, never a silent `default`.
+Blueprint phases encode subroutine selection with `route:` as a single route name resolved against the skill's `routes:` frontmatter map. An ordinary blueprint handoff carries the phase identity; `handoff.route` may override the phase's declared route. The route resolves at dispatch and the injector prints the resolved route's ordered subroutine documents into the fork. The skill receives that ordered list and does not compress, split, filter, reorder, or substitute it. A blueprint phase on a non-batch skill with a non-empty `routes:` map must name `route:`; omitting it is an error even when the handoff sets `route`. A `route:` value naming no declared route is an error, never a silent `default`.
 
 ### Field-Shape Relationship
 
 | Surface | Field | Cardinality | Authority |
 |---|---|---|---|
-| Blueprint phase | `route:` (route name only) | 0..1 | Author-time route selection. Absent resolves the `default` route. A name not declared in the skill's `routes:` map is an error. |
-| Handoff JSON | none | 0 | The handoff carries no subroutine or target field; it carries only the phase identity (`blueprint`, `phase`, `scope`) from which the route resolves. |
+| Blueprint phase | `route:` (route name only) | 0..1 | Author-time route selection. Required when the skill has a `routes:` map; absent is an error there. A name not declared in the skill's `routes:` map is an error. |
+| Handoff JSON | `route` (route name only) | 0..1 | Required without `blueprint` for a non-batch skill with a non-empty `routes:` map. Blueprint handoffs resolve from phase identity (`blueprint`, `phase`, `scope`), with `route` available to override a declared phase route. No subroutine or target field. |
 | SKILL.md | `routes:` frontmatter map | 0..N routes, each an ordered list | The catalog of named routes; `default` is required when the skill has a `subroutines/` folder and carries the whole-skill outcome path. |
 | SKILL.md | `## Subroutines` catalog | 0..N | Full advertised catalog; the local-planning candidate set when the resolved route delegates. |
 
 <a id="plural-subroutines-field"></a>
 ### Plural Handoff Field
 
-The handoff carries no target field; route names live on the blueprint phase's `route:` key, and the ordered entry lists live in the skill's `routes:` frontmatter map. Route order is execution order. `SKILL.md` must not reorder, skip, or substitute entries. The singular noun `subroutine` refers to one procedure at one `<partition>/<name>` path; a route names an ordered list of them.
+The handoff carries no target field; route names live on the blueprint phase's `route:` key or `handoff.route`, and the ordered entry lists live in the skill's `routes:` frontmatter map. Route order is execution order. `SKILL.md` must not reorder, skip, or substitute entries. The singular noun `subroutine` refers to one procedure at one `<partition>/<name>` path; a route names an ordered list of them.
 
 <a id="named-routes"></a>
 ### Named Routes
 
 A skill with a `subroutines/` folder declares a `routes:` frontmatter map: route name to ordered list of subroutine targets (`<partition>/<name>` tokens, same shape as `context_loading.targets.subroutines`). `default` is required on every such skill and carries the whole-skill outcome path — the `whole-skill-*` subroutine where one exists, else the ordered set the SKILL.md local-planning block names for the full skill outcome.
 
-Named routes describe the work and are authored per skill; they are not derived from blueprint phase scope or name. A blueprint phase names a route by name only, or nothing, which means `default`. The injector (`.claude/skills/_shared/scripts/inject-context.ts`) resolves the route in order: an explicit `route-name` argument, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default`. It prints that route's subroutine documents. An explicit argument or phase `route:` value that names no declared route is an error, never a silent `default`.
+Named routes describe the work and are authored per skill; they are not derived from blueprint phase scope or name. A blueprint phase names a route by name only, and a phase on a skill with a `routes:` map must name one. The injector (`.claude/skills/_shared/scripts/inject-context.ts`) resolves the route in order: an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key; a phase record without `route:` fails. It prints that route's subroutine documents. An explicit argument, `handoff.route`, or phase `route:` value that names no declared route is an error, never a silent `default`.
 
 <a id="execution-log-route-line"></a>
 ### Execution Log Route Line

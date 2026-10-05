@@ -608,6 +608,96 @@ function readPhaseNames(content: string): Set<string> {
   return new Set(phases);
 }
 
+interface RoutePhaseRef {
+  filePath: string;
+  name: string;
+  skill: string;
+  route: string | null;
+}
+
+interface RouteSkillInfo {
+  routes: Set<string>;
+}
+
+function routePhaseRefs(filePath: string, phases: unknown[]): RoutePhaseRef[] {
+  return phases
+    .filter((value): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value))
+    .filter((value) => typeof value.name === 'string' && value.name.trim() !== '')
+    .filter((value) => typeof value.skill === 'string' && value.skill.trim() !== '')
+    .map((value) => ({
+      filePath,
+      name: String(value.name).trim(),
+      skill: String(value.skill).trim(),
+      route: typeof value.route === 'string' && value.route.trim() !== '' ? value.route.trim() : null
+    }));
+}
+
+function readRoutePhases(filePath: string, content: string): RoutePhaseRef[] {
+  const fm = extractFrontmatter(content);
+  if (!fm || isFrontmatterError(fm) || !Array.isArray(fm.phases)) {
+    return [];
+  }
+  return routePhaseRefs(filePath, fm.phases);
+}
+
+function readExtensionManifestPhases(filePath: string): RoutePhaseRef[] {
+  let doc: unknown;
+  try {
+    doc = yaml.load(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return [];
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !Array.isArray((doc as Record<string, unknown>).phases)) {
+    return [];
+  }
+  return routePhaseRefs(filePath, (doc as Record<string, unknown>).phases as unknown[]);
+}
+
+function discoverExtensionManifests(repoRoot: string = defaultRoot()): string[] {
+  const root = path.resolve(repoRoot);
+  const extensionsRoot = path.join(root, '.claude', 'extensions');
+  if (!fs.existsSync(extensionsRoot)) return [];
+
+  return fs.readdirSync(extensionsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(extensionsRoot, entry.name, 'extension.yaml'))
+    .filter((manifestPath) => fs.existsSync(manifestPath))
+    .sort((a, b) => normalizePathForReport(root, a).localeCompare(normalizePathForReport(root, b)));
+}
+
+function loadRouteSkillInfo(root: string, cache: Map<string, RouteSkillInfo | null>, skill: string): RouteSkillInfo | null {
+  const cached = cache.get(skill);
+  if (cached !== undefined) return cached;
+
+  let info: RouteSkillInfo | null = null;
+  const skillPath = path.join(root, '.claude', 'skills', skill, 'SKILL.md');
+  if (fs.existsSync(skillPath)) {
+    const fm = extractFrontmatter(fs.readFileSync(skillPath, 'utf8'));
+    if (fm && !isFrontmatterError(fm) && fm.batch === undefined) {
+      const routes = fm.routes;
+      if (routes && typeof routes === 'object' && !Array.isArray(routes) && Object.keys(routes).length > 0) {
+        info = { routes: new Set(Object.keys(routes)) };
+      }
+    }
+  }
+  cache.set(skill, info);
+  return info;
+}
+
+function checkPhaseRoutes(root: string, phases: RoutePhaseRef[], cache: Map<string, RouteSkillInfo | null>): CoverageFinding[] {
+  const findings: CoverageFinding[] = [];
+  for (const phase of phases) {
+    const info = loadRouteSkillInfo(root, cache, phase.skill);
+    if (info === null) continue;
+    if (phase.route === null) {
+      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-route-missing', `Phase ${phase.name} lacks route: (skill ${phase.skill} declares routes: ${Array.from(info.routes).join(', ')})`, null));
+    } else if (!info.routes.has(phase.route)) {
+      findings.push(makeCoverageFinding(root, phase.filePath, 'phase-route-unknown', `Phase ${phase.name} route ${phase.route} is not a key in skill ${phase.skill} routes: (${Array.from(info.routes).join(', ')})`, null));
+    }
+  }
+  return findings;
+}
+
 export function discoverBlueprints(repoRoot: string = defaultRoot()): string[] {
   const root = path.resolve(repoRoot);
   const workspacesRoot = path.join(root, '.claude', 'workspaces');
@@ -852,10 +942,19 @@ function checkDuplicateFailureCodes(root: string, rows: Array<{ filePath: string
 
 export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): CoverageFinding[] {
   const root = path.resolve(repoRoot);
-  const parsed = discoverBlueprints(root).map((blueprintPath) => ({
-    filePath: blueprintPath,
-    parsed: parseBlueprintCoverageWithFindings(blueprintPath, root)
-  }));
+  const routeCache = new Map<string, RouteSkillInfo | null>();
+  const parsed = discoverBlueprints(root).map((blueprintPath) => {
+    const content = fs.readFileSync(blueprintPath, 'utf8');
+    return {
+      filePath: blueprintPath,
+      parsed: parsePhaseContractsCoverage(blueprintPath, root, content, readPhaseInfo(content)),
+      routePhases: readRoutePhases(blueprintPath, content)
+    };
+  });
+  const routePhases = [
+    ...parsed.flatMap((entry) => entry.routePhases),
+    ...discoverExtensionManifests(root).flatMap((manifestPath) => readExtensionManifestPhases(manifestPath))
+  ];
   const allBlockingRows = parsed.flatMap((entry) => (
     entry.parsed.report.blocking.map((row) => ({ filePath: entry.filePath, row }))
   ));
@@ -868,6 +967,7 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
     ...checkNoBlockingRows(root, entry.filePath, entry.parsed.report),
     ...checkParallelBarrierRows(root, entry.filePath, entry.parsed.report)
   ]);
+  findings.push(...checkPhaseRoutes(root, routePhases, routeCache));
   findings.push(...checkDuplicateFailureCodes(root, allBlockingRows));
   return findings.sort((a, b) => (
     a.path.localeCompare(b.path)

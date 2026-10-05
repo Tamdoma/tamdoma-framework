@@ -1149,6 +1149,7 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
     id: 'resolver-complete-synthetic',
     skill: 'dev-build-astro',
     mode: 'direct',
+    route: 'default',
     inputs: {
       output_path: 'website/resolver-test',
       project_name: 'resolver-test',

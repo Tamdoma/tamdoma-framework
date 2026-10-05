@@ -112,6 +112,7 @@ function handoffJson(run: RunSpec): Record<string, unknown> {
     id: 'live-effort-' + run.run,
     skill: run.worker,
     mode: 'direct',
+    route: 'live-smoke',
     inputs: {},
     outputs: {
       log_path: '/.spec/testing/logs/' + run.worker + '/2026-09-23-' + run.run + '.md',

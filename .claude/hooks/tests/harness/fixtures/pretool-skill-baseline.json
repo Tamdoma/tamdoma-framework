@@ -50,6 +50,7 @@
             "id": "fixture-test-verify",
             "skill": "test-verify",
             "mode": "direct",
+            "route": "default",
             "inputs": {
               "phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json",
               "previous_phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json"
