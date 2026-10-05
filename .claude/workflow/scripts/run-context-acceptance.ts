@@ -605,6 +605,7 @@ function copyDir(srcAbs: string, destAbs: string): number {
 }
 
 function prepareFreshSite(): Record<string, unknown> {
+  enterBlueprintState();
   const copied: Record<string, string> = {};
   for (const { key, srcRel, destRel } of DR_INPUTS) {
     const src = path.join(DR_SOURCE, srcRel);
@@ -627,7 +628,7 @@ function prepareFreshSite(): Record<string, unknown> {
     id: 'context-acceptance-new-site',
     skill: 'dev-build-astro',
     mode: 'blueprint',
-    blueprint: 'local-business-website',
+    blueprint: 'website/local-business-website',
     phase: 'development-data-extraction-prep',
     workspace: 'website',
     inputs: {
@@ -659,7 +660,18 @@ function prepareHeaviestRoute(): Record<string, unknown> {
   return { handoff: rel, route: 'dev-build-astro/default', probe: 'last Phase Exit Criteria row' };
 }
 
+// Canonical blueprint state, the same entry the orchestrator performs before
+// blueprint-mode dispatches. Consumer-qualified name required: bare names do
+// not resolve without an active workspace.
+function enterBlueprintState(): void {
+  const out = Bun.spawnSync(['bun', '.claude/workflow/scripts/enter-blueprint.ts', 'website/local-business-website'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) {
+    throw new Error('enter-blueprint refused: ' + (out.stderr.toString() + out.stdout.toString()).slice(0, 500));
+  }
+}
+
 function prepareBatchSlot(): Record<string, unknown> {
+  enterBlueprintState();
   const work = path.join(CONSUMER, '.temp', 'context-acceptance', 'batch-slot');
   fs.mkdirSync(work, { recursive: true });
   const specsDir = path.join(work, 'specs');
