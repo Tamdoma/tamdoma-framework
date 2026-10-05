@@ -33,7 +33,7 @@ Brand identity tokens only. No spacing, shadows, component specs, or DNA dimensi
 1. **Input Validation** — HALT if brand colors missing (no smart defaults)
 2. **Establish Brand Identity** — Vision, principles, archetype
 3. **Define Color System** — Brand scales, neutrals, semantic, surfaces, WCAG check
-4. **Establish Typography** — Record client fonts from any source into `client_fonts`; `font_family` roles only for client-supplied roles; system entry when `typography_class: "system-fonts-operator-tooling"`
+4. **Establish Typography** — Record client fonts from any source into `client_fonts`; `font_family` roles only for client-supplied roles; system entry when `discovery_answers.typography_class: "system-fonts-operator-tooling"`
 4.5. **Photo Treatment Tokens** — Only client-supplied image rules, each naming its source; no block when the client supplies none
 5. **Generate Dual Output** — design-system.md + tokens.yaml
 
