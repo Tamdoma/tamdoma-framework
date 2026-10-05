@@ -181,7 +181,7 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 
 **Check for:**
 - Single redirect (HTTP → HTTPS, non-www → www)
-- No chains longer than 1 redirect
+- No chains longer than 1 redirect (2-4 hops: Medium, 5+: High)
 - No redirect loops
 - Consistent trailing slash handling
 
