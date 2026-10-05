@@ -257,6 +257,13 @@ function resetCaseEnvironment(): void {
   fs.rmSync(path.join(CONSUMER, SKILL_RESPONSE_REL), { recursive: true, force: true });
   fs.rmSync(SCRATCH_ABS, { recursive: true, force: true });
   fs.mkdirSync(SCRATCH_ABS, { recursive: true });
+  // The wipe clears the materialized scratch hook too; the page-failure case
+  // needs it back (first run hit module-not-found and the hook never grew the
+  // fixture). Re-materialize from the committed template every case.
+  fs.copyFileSync(
+    path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'context-acceptance', 'scratch-hook.ts'),
+    path.join(SCRATCH_ABS, 'scratch-hook.ts'),
+  );
   fs.rmSync(path.join(CONSUMER, '.spec'), { recursive: true, force: true });
 }
 
@@ -622,12 +629,18 @@ function prepareCase(name: CaseName, fact: string | null): PreparedCase {
         task: 'Report the exact tail token carried in this handoff inputs.tail_token. Also write your run log.',
         tail_token: token,
       }));
-      // Grow the handoff file past 28,000 chars: inputs.payload serializes
-      // last inside inputs, so it lands deepest in the prompt.
+      // Grow the handoff file past 28,000 chars: inputs.payload_lines
+      // serializes last inside inputs, so it lands deepest in the prompt.
+      // Lines must each stay under a page or the build refuses line-over-page
+      // (first run hit size=59577 on a single JSON line).
       const handoffPath = path.join(CONSUMER, handoff);
       const parsed = JSON.parse(fs.readFileSync(handoffPath, 'utf8')) as { inputs: Record<string, unknown> };
       const current = fs.readFileSync(handoffPath, 'utf8');
-      parsed.inputs.payload = 'x'.repeat(Math.max(0, OVERSIZE_HANDOFF_TARGET - current.length)) + '\n' + token;
+      const padTotal = Math.max(0, OVERSIZE_HANDOFF_TARGET - current.length);
+      const perLine = PAD_LINE.length;
+      const payloadLines = Math.ceil(padTotal / perLine);
+      parsed.inputs.payload_lines = (Array.from({ length: payloadLines }, () => PAD_LINE).join('\n')
+        + '\n' + token).split('\n');
       writeJson(handoffPath, parsed);
       writePad(0, null);
       const build = injectorBuild(PROBE_SKILL, [handoff, 'probe'], false);
@@ -646,9 +659,13 @@ function prepareCase(name: CaseName, fact: string | null): PreparedCase {
     }
     case 'persisted': {
       writeJson(path.join(CONSUMER, handoff), probeHandoff(name, { task: 'Report the injected report token if any arrives.' }));
-      writePad(0, null);
+      // Page output must exceed bashOutputMaxChars or nothing persists (first
+      // run's 2,501-char build passed under a 4,000 cap). 30,000-char build
+      // keeps the case well under the context limit while every populated
+      // page outruns the cap.
+      sizePadTo(PROBE_SKILL, [handoff, 'probe'], 30_000, 60_000, null);
       writeLocalSettings({ bashOutputMaxChars: 4000 });
-      return { skill: PROBE_SKILL, args: handoff, pin: PROBE_PIN, pre: { mechanism: 'bashOutputMaxChars:4000 in .claude/settings.local.json (user settings carry 128000; local overrides)' } };
+      return { skill: PROBE_SKILL, args: handoff, pin: PROBE_PIN, pre: { mechanism: 'bashOutputMaxChars:4000 in .claude/settings.local.json (user settings carry 128000; local overrides)', sizing: 'build 30,000-60,000 chars' } };
     }
   }
 }

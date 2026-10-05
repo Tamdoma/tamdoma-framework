@@ -69,11 +69,13 @@ function hasToolResultBlock(entry: TranscriptEntry): boolean {
   );
 }
 
+// The host marks the skill-injected first prompt isMeta: true (real transcript
+// shape, context-acceptance near-limit run), so isMeta does not disqualify; only
+// compaction summaries and tool_result entries do.
 function isPromptCandidate(entry: TranscriptEntry, agentId: string): boolean {
   return entry.type === 'user'
     && entry.isSidechain === true
     && entry.agentId === agentId
-    && entry.isMeta !== true
     && entry.isCompactSummary !== true
     && !hasToolResultBlock(entry)
     && promptText(entry) !== null;
@@ -103,6 +105,7 @@ function firstPrompt(content: string, agentId: string): { prompt: string } | { v
     }
     entryCount++;
     if (entry.type === 'assistant') break;
+    // The host marks the skill-injected first prompt isMeta: true; do not skip it.
     if (entry.type !== 'user' || entry.isSidechain !== true || entry.agentId !== agentId) continue;
     if (hasToolResultBlock(entry)) continue;
     if (firstIdentityLine < 0) firstIdentityLine = lineIndex;

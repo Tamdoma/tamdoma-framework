@@ -49,8 +49,10 @@ function toolResultEntry(agentId: string = AGENT): Record<string, unknown> {
   };
 }
 
-function metaEntry(agentId: string = AGENT): Record<string, unknown> {
-  return { type: 'user', isSidechain: true, isMeta: true, agentId, message: { role: 'user', content: 'meta' } };
+// A sidechain user entry carrying no text content (attachments only): not a
+// prompt candidate, but it still counts as the first user entry for ordering.
+function noTextEntry(agentId: string = AGENT): Record<string, unknown> {
+  return { type: 'user', isSidechain: true, agentId, message: { role: 'user', content: [] } };
 }
 
 function assistantEntry(agentId: string = AGENT): Record<string, unknown> {
@@ -209,8 +211,14 @@ test('tool_result user entry before the prompt does not disqualify it', () => {
 });
 
 test('prompt that is not the first non-tool_result user entry returns prompt-ambiguous', () => {
-  const transcriptPath = writeTranscript([metaEntry(), promptEntry(pagedPrompt(SHORT_PAGES)), assistantEntry()]);
+  const transcriptPath = writeTranscript([noTextEntry(), promptEntry(pagedPrompt(SHORT_PAGES)), assistantEntry()]);
   expectFail(checkContextDelivery({ transcriptPath, agentId: AGENT }), 'prompt-ambiguous', 'first');
+});
+
+test('isMeta flag on the first prompt does not disqualify it (real host shape)', () => {
+  const metaPrompt = { ...promptEntry(pagedPrompt(SHORT_PAGES)), isMeta: true };
+  const transcriptPath = writeTranscript([metaPrompt, assistantEntry()]);
+  expect(checkContextDelivery({ transcriptPath, agentId: AGENT })).toEqual({ status: 'ok' });
 });
 
 test('classifyDelivery is exported for direct prompt checks', () => {
