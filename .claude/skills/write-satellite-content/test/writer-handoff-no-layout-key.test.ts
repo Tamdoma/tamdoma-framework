@@ -33,6 +33,7 @@ const handoff = {
   id: "writer-handoff-no-layout-key-direct",
   mode: "direct",
   skill: "write-satellite-content",
+  route: "default",
   objective: "Weave fixture site pages without a layout plan input.",
   inputs: {
     mode: "prep",
