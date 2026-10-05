@@ -495,7 +495,6 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 | Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `phases/verification-gates` |
 | Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
 | Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `phases/verification-gates` |
-
 ## Final Verification
 
 Before completing, run the verification gates in `subroutines/phases/verification-gates.md`, then run project build verification through `subroutines/phases/build-verify.md`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
