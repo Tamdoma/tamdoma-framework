@@ -561,13 +561,23 @@ function writeHandoffFile(name: string, handoff: Record<string, unknown>): strin
 }
 
 function directHandoff(skill: string, route: string, task: string, id: string): Record<string, unknown> {
+  const inputs: Record<string, unknown> = { task };
+  // dev-build-astro's schema pins whole-build inputs even on the default route.
+  if (skill === 'dev-build-astro') {
+    Object.assign(inputs, {
+      output_path: 'website/dr-hand-site',
+      project_name: 'dr-hand-site',
+      site_url: 'https://example.com',
+    });
+  }
   return {
     $schema: 'handoff-v1',
     id,
     skill,
     mode: 'direct',
     route,
-    inputs: { task },
+    inputs,
+    verified_inputs: Object.keys(inputs),
     outputs: { log_path: '.temp/context-acceptance/logs/' + id + '.log.md' },
     user_confirmation: { proceed: true },
   };
