@@ -696,6 +696,7 @@ function prepareBatchSlot(): Record<string, unknown> {
     if (render.status === 'ok' && (best === null || render.text.length > best.chars)) best = { file: rel, chars: render.text.length };
   }
   if (best === null) throw new Error('no batch handoff rendered');
+  fs.mkdirSync(HANDOFFS_ABS, { recursive: true });
   fs.copyFileSync(path.join(CONSUMER, best.file), path.join(HANDOFFS_ABS, 'hand-slot.json'));
   return { handoff: '.temp/context-acceptance/handoffs/hand-slot.json', emitted: emitted.length, render_chars: best.chars };
 }
