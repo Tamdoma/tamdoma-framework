@@ -40,7 +40,7 @@ Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Rou
 | `targeted/apply-site-annotations` | default/direct | same | same | skill text |
 | `targeted/failing-checks` | default/direct | same | same | skill text |
 | `targeted/missing-fields` | default/direct | same | same | skill text |
-| `analytics/apply-config` | default/direct | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 3) |
-| `analytics/consent-lifecycle` | default/direct | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 3) |
-| `analytics/ga4-direct` | default/direct | same | same | skill text |
-| `analytics/gtm` | default/direct | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 3) |
+| `analytics/apply-config` | development-page-assembly-prep | same | guarded self-end (skill text) | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 3) |
+| `analytics/consent-lifecycle` | development-page-assembly-prep | same | guarded self-end (skill text) | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 3) |
+| `analytics/ga4-direct` | development-page-assembly-prep | same | guarded self-end (skill text) | skill text |
+| `analytics/gtm` | development-page-assembly-prep | same | guarded self-end (skill text) | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 3) |

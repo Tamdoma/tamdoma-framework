@@ -27,6 +27,9 @@ inputs:
     - key: collection_types
       type: object
       description: "Collection type definitions from 5.1a (for template-type components)"
+    - key: analytics_config_path
+      type: path
+      description: "Path to analytics-config.yaml from arch-create-analytics-config"
 outputs:
   - key: component_files
     type: array
@@ -55,8 +58,13 @@ Invoke during sub-phase 5.2 of dev-build-astro. Runs in parallel with phases/con
 | `collection_types` | object | No | Collection type definitions from 5.1a (for template-type components) |
 | `batch` | array | Yes | Component IDs to build in this batch |
 | `offer_slug` | string | No | Bound offer slug (join mode); scopes writes to `src/offers/<slug>/` and `public/offers/<slug>/` |
+| `analytics_config_path` | path | No | Path to analytics-config.yaml from arch-create-analytics-config |
 
 ## Process
+
+### Analytics Event Markup
+
+When `analytics_config_path` is supplied and the config's `tracking.custom_events` includes the `cta_click` event (selector `[data-track-cta]`), mark CTA elements with `data-track-cta` and `data-cta-location="<location>"`. When the input or the event is absent, emit no tracking markup and do not halt.
 
 ### Offer-Scoped Paths
 

@@ -111,6 +111,17 @@ function checkHeadTags() {
   return problems;
 }
 
+function distHtmlFiles(dir) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...distHtmlFiles(full));
+    else if (ent.isFile() && ent.name.endsWith('.html')) out.push(full);
+  }
+  return out;
+}
+
 function findTraces(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -160,6 +171,16 @@ async function main() {
   console.log('mpa-navigation: head-tag check...');
   for (const problem of checkHeadTags()) {
     console.error('HEAD_TAGS_MISMATCH:' + problem);
+    failed = true;
+  }
+
+  console.log('mpa-navigation: cta-markup check...');
+  const ctaMarkupPresent = distHtmlFiles(distDir).some((file) => {
+    const content = fs.readFileSync(file, 'utf8');
+    return content.includes('data-track-cta') && content.includes('data-cta-location');
+  });
+  if (!ctaMarkupPresent) {
+    console.error('CTA_MARKUP_MISSING: no dist html carries data-track-cta + data-cta-location');
     failed = true;
   }
 
@@ -260,6 +281,94 @@ async function main() {
     }
   } else {
     console.log('mpa-navigation: skipping negative phase (main gates failed)');
+  }
+
+  // Negative phase: rebuild a temp copy with the measurement id replaced by the
+  // denylisted placeholder; the analytics-id gate must fail it.
+  if (!failed) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mpa-negative-id-'));
+    try {
+      const excluded = new Set(['node_modules', 'dist', '.astro', 'test-results'].map((name) => path.join(here, name)));
+      fs.cpSync(here, tmp, { recursive: true, filter: (src) => !excluded.has(src) });
+      fs.symlinkSync(path.join(here, 'node_modules'), path.join(tmp, 'node_modules'));
+
+      const dataPath = path.join(tmp, 'src', 'data', 'analytics.public.json');
+      const realId = 'G-MPA1234567';
+      const data = fs.readFileSync(dataPath, 'utf8');
+      if (!data.includes(realId)) {
+        console.error('mpa-navigation: missing-id phase: ga4_measurement_id not found in analytics.public.json');
+        failed = true;
+      } else {
+        fs.writeFileSync(dataPath, data.replace(realId, 'G-XXXXXXXXXX'));
+
+        console.log('mpa-navigation: missing-id build (denylisted measurement id)...');
+        const negBuild = await run('bunx', ['astro', 'build'], { cwd: tmp, env: { ...process.env, SITE: 'http://localhost' } });
+        process.stdout.write(negBuild.stdout);
+        process.stderr.write(negBuild.stderr);
+        if (negBuild.code !== 0) { console.error('mpa-navigation: missing-id build failed'); failed = true; }
+        else {
+          const neg = await run('node', [path.join(scriptsDir, 'verify-analytics-id.js'), tmp, '--analytics-config-path', path.join(tmp, 'analytics-config.yaml')], { cwd: here });
+          process.stdout.write(neg.stdout);
+          process.stderr.write(neg.stderr);
+          const combined = neg.stdout + neg.stderr;
+          if (neg.code !== 0 && combined.includes('ANALYTICS_ID_PLACEHOLDER')) {
+            console.log('mpa-navigation: missing-id analytics-id gate: expected ANALYTICS_ID_PLACEHOLDER');
+          } else {
+            console.error('mpa-navigation: missing-id analytics-id gate: expected nonzero + ANALYTICS_ID_PLACEHOLDER, got code ' + neg.code);
+            failed = true;
+          }
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+
+  // Negative phase: rebuild a temp copy with the analytics install removed
+  // (bound offer: no component, no id sink); the analytics-id gate must pass
+  // it with no --analytics-config-path.
+  if (!failed) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mpa-negative-offer-'));
+    try {
+      const excluded = new Set(['node_modules', 'dist', '.astro', 'test-results'].map((name) => path.join(here, name)));
+      fs.cpSync(here, tmp, { recursive: true, filter: (src) => !excluded.has(src) });
+      fs.symlinkSync(path.join(here, 'node_modules'), path.join(tmp, 'node_modules'));
+
+      const layoutPath = path.join(tmp, 'src', 'layouts', 'BaseLayout.astro');
+      const analyticsImport = "import Analytics from '../components/Analytics.astro';\n";
+      const analyticsUsage = '<Analytics />';
+      let layout = fs.readFileSync(layoutPath, 'utf8');
+      if (!layout.includes(analyticsImport) || !layout.includes(analyticsUsage)) {
+        console.error('mpa-navigation: bound-offer phase: Analytics wiring not found in BaseLayout.astro');
+        failed = true;
+      } else {
+        layout = layout.replace(analyticsImport, '');
+        layout = layout.replace('    <Analytics />\n', '');
+        fs.writeFileSync(layoutPath, layout);
+        fs.rmSync(path.join(tmp, 'src', 'components', 'Analytics.astro'));
+        fs.rmSync(path.join(tmp, 'src', 'data', 'analytics.public.json'));
+
+        console.log('mpa-navigation: bound-offer build (no analytics install)...');
+        const negBuild = await run('bunx', ['astro', 'build'], { cwd: tmp, env: { ...process.env, SITE: 'http://localhost' } });
+        process.stdout.write(negBuild.stdout);
+        process.stderr.write(negBuild.stderr);
+        if (negBuild.code !== 0) { console.error('mpa-navigation: bound-offer build failed'); failed = true; }
+        else {
+          const neg = await run('node', [path.join(scriptsDir, 'verify-analytics-id.js'), tmp], { cwd: here });
+          process.stdout.write(neg.stdout);
+          process.stderr.write(neg.stderr);
+          const combined = neg.stdout + neg.stderr;
+          if (neg.code === 0 && combined.includes('no analytics output')) {
+            console.log('mpa-navigation: bound-offer analytics-id gate: expected no-analytics pass');
+          } else {
+            console.error('mpa-navigation: bound-offer analytics-id gate: expected 0 + no analytics output, got code ' + neg.code);
+            failed = true;
+          }
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   }
 
   const traces = findTraces(path.join(here, 'test-results'));

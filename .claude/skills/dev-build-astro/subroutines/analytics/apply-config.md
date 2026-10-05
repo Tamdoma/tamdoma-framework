@@ -17,6 +17,9 @@ inputs:
     type: path
     description: Path to analytics-config.yaml.
   optional:
+  - key: offer_slug
+    type: string
+    description: Bound offer slug (join mode).
   - key: mockup_path
     type: path
     description: Path to HTML/Tailwind mockup file(s) to convert
@@ -88,16 +91,13 @@ inputs:
     - key: writer_content_path
       type: path
       description: Path to writer deliverables folder
-    - key: analytics_config_path
-      type: path
-      description: Path to analytics-config.yaml from arch-create-analytics-config
 ---
 
 # Subroutine: analytics/apply-config
 
 ## Purpose
 
-Reads an analytics configuration YAML file (from `arch-create-analytics-config`) and coordinates the implementation of analytics tracking in an Astro project. This is the entry point subroutine that validates the config and dispatches to provider-specific subroutines.
+Reads an analytics configuration YAML file (from `arch-create-analytics-config`), resolves the operator public analytics ID from the integrations file, writes the `src/data/analytics.public.json` sink, and verifies the installed analytics output as the last analytics route entry.
 
 ## Inputs
 
@@ -105,6 +105,8 @@ Reads an analytics configuration YAML file (from `arch-create-analytics-config`)
 - `analytics_config_path`: Path to analytics-config.yaml
 
 ## Process
+
+When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable.
 
 ### 1. Validate Config File
 
@@ -117,35 +119,33 @@ Reads an analytics configuration YAML file (from `arch-create-analytics-config`)
 
 ### 2. Resolve Public Analytics ID
 
-Resolve the public analytics ID after config validation and before provider
-dispatch. Public analytics IDs are not secrets and must not use `.env`.
+Resolve the public analytics ID after config validation. Public analytics IDs
+are not secrets and must not use `.env`.
 
 Framework constants:
 
-| Container Type | `outputs.json` source | Sink file | Sink key |
-|----------------|-----------------------|-----------|----------|
-| `gtm` | `container.public_id` | `src/data/analytics.public.json` | `gtm_container_id` |
-| `ga4-direct` | `data_stream.measurement_id` | `src/data/analytics.public.json` | `ga4_measurement_id` |
+| Container Type | Integrations key | Sink file | Sink key |
+|----------------|------------------|-----------|----------|
+| `gtm` | `gtm.container_public_id` | `src/data/analytics.public.json` | `gtm_container_id` |
+| `ga4-direct` | `ga4.measurement_id` | `src/data/analytics.public.json` | `ga4_measurement_id` |
 
-Strict ladder:
+Read `/.spec/shared/business/integrations/google-analytics.yaml` and resolve the
+key for the configured `container.type`:
 
 ```
-IF fresh outputs.json exists and contains the provider ID:
-  resolved_public_id = provider ID from outputs.json
-ELSE IF src/data/analytics.public.json exists and contains the provider key:
-  resolved_public_id = committed sink value
-ELSE:
-  AskUserQuestion:
-    "Enter the public analytics ID to write to src/data/analytics.public.json at key {provider_key}."
+IF container.type == "gtm":
+  resolved_public_id = integrations.gtm.container_public_id
+ELSE IF container.type == "ga4-direct":
+  resolved_public_id = integrations.ga4.measurement_id
 
-IF resolved_public_id is missing, empty, undefined, malformed, or denylisted:
-  HALT: MISSING_ANALYTICS_ID: Real public analytics ID required for {provider_key}. Validity is defined in .claude/skills/dev-build-astro/scripts/analytics-id-rules.js.
+IF resolved_public_id is missing or empty:
+  HALT: MISSING_ANALYTICS_ID: /.spec/shared/business/integrations/google-analytics.yaml requires {integrations_key} for container.type {container.type}.
+
+IF resolved_public_id is malformed or denylisted:
+  HALT: MISSING_ANALYTICS_ID: Real public analytics ID required for {integrations_key}. Validity is defined in .claude/skills/dev-build-astro/scripts/analytics-id-rules.js.
 
 Write src/data/analytics.public.json with the selected provider key.
 ```
-
-`outputs.json` always wins when present. The committed sink is only a rerun
-fallback when there is no fresh `outputs.json`.
 
 ### 3. Verify Project Structure
 
@@ -167,51 +167,13 @@ Write spa_mode into src/data/analytics.public.json alongside the provider key.
 
 The sink then holds the provider key plus `spa_mode`.
 
-### 5. Dispatch to Provider and Consent Subroutines
+### 5. Provider and Consent Entries
 
-Dispatch in two dimensions:
-
-1. Provider by `container.type`
-2. Consent lifecycle by `privacy.consent.mode`, through
-   `analytics/consent-lifecycle`
-
-Based on `container.type`:
-
-| Container Type | Subroutine | Description |
-|----------------|------------|-------------|
-| `gtm` | `analytics/gtm` | GTM container with GA4 inside (recommended) |
-| `ga4-direct` | `analytics/ga4-direct` | Direct gtag.js without GTM |
-
-Based on `privacy.consent.mode`:
-
-| Consent Mode | Lifecycle closure |
-|--------------|-------------------|
-| `none` | Emits the configured default and no UI. Valid with `default: granted` only when `privacy.consent.regions` is non-empty and contains no opt-in region (`[us]` is the default no-opt-in value). |
-| `simple_banner` | Emits deny-first default, accept/reject UI, persistence, and `gtag('consent', 'update', ...)` wiring. |
-| `external_cmp` | Emits deny-first default and a dataLayer/CMP `consent_update` listener bridge. |
-
-**GTM (default/recommended):**
-```
-Invoke: analytics/gtm
-Pass: project_path, analytics_config (parsed), analytics/consent-lifecycle output
-```
-
-GTM is the recommended approach - GA4 runs inside GTM container, providing flexibility for future changes.
-
-**GA4 Direct:**
-```
-Invoke: analytics/ga4-direct
-Pass: project_path, analytics_config (parsed), analytics/consent-lifecycle output
-```
-
-Use only when:
-- Client specifically wants direct GA4 without GTM
-- Minimal tracking requirements
-- No plans to add marketing pixels
+Provider and consent subroutines run as their own route entries earlier in the route, and each ends itself through its written `container.type` or `offer_slug` guard.
 
 ### 6. Verify Implementation
 
-After provider subroutine completes, verify:
+After the provider and consent route entries have run, verify:
 
 - [ ] Analytics component created at `src/components/Analytics.astro`
 - [ ] Public ID sink written at `src/data/analytics.public.json`
@@ -238,7 +200,7 @@ DONE
 
 ## Output
 
-This subroutine coordinates implementation. Actual files are created by the provider subroutines:
+This subroutine writes `src/data/analytics.public.json` and verifies the install. Provider components are created by the provider entries:
 - `analytics/gtm` - Creates GTM-based Analytics.astro
 - `analytics/ga4-direct` - Creates gtag.js-based Analytics.astro
 
@@ -257,6 +219,7 @@ This subroutine coordinates implementation. Actual files are created by the prov
 - `HALT: MISSING_INPUT: analytics_config_path` - Config path not provided
 - `HALT: CONFIG_NOT_FOUND` - Config file doesn't exist at path
 - `HALT: INVALID_CONFIG` - Config file invalid or wrong schema
+- `HALT: MISSING_ANALYTICS_ID` - `/.spec/shared/business/integrations/google-analytics.yaml` is missing or has an empty/invalid `gtm.container_public_id` or `ga4.measurement_id` for the configured `container.type`
 - `HALT: UNSUPPORTED_CONTAINER: [type]` - Container type not `gtm` or `ga4-direct`
 - `HALT: NO_LAYOUTS` - No layout files found to inject Analytics component
 - `HALT: LAYOUT_PARSE_ERROR` - Could not parse layout file

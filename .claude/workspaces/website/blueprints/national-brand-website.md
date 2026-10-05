@@ -146,6 +146,7 @@ phases:
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     checkpoint: false
@@ -161,6 +162,8 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: page-assembly-prep
+    inputs:
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     route: page-assembly-prep
   - name: development-page-assembly
     skill: dev-assemble-batch
@@ -218,6 +221,7 @@ phases:
     scope: execute
     inputs:
       mode: apply
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     route: execute
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
@@ -1113,10 +1117,10 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - `analytics_config_path` from Phase 4e (re-uses existing desired state)
 
 **Output:**
-- Validated credentials, resolved workspace IDs
+- `analytics-apply-branch.json` recording the apply/decline decision
 
 **Prerequisites:**
-- OAuth credentials configured (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`)
+- OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
 - Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
 - Website is live (for GSC site verification, optional but recommended)
 
@@ -1130,7 +1134,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - **Purpose:** Create real GTM container and GA4 property via Google APIs, publish container version
 
 **Input:**
-- Validated credentials and workspace IDs from Phase 6a-i
+- `analytics-apply-branch.json` from Phase 6a-i; credentials and workspace IDs are API-branch inputs only
 - `mode: apply` (must be set explicitly in handoff `inputs.mode`)
 - `analytics_config_path` from Phase 4e (re-uses existing desired state)
 - `deliverable_dir` from Phase 4e (writes `outputs.json` alongside existing files)
@@ -1180,7 +1184,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 | 5d | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
 | 6-prep | dev-cf-workers-deploy (prep) | artifact | Deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
-| 6a-i | arch-create-analytics-config (preflight) | artifact | Validated credentials, workspace IDs |
+| 6a-i | arch-create-analytics-config (preflight) | artifact | analytics-apply-branch.json |
 | 6a-ii | arch-create-analytics-config (execute) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 6-go-live | dev-cf-workers-deploy (go_live) | log | Custom-domain cutover evidence |
 | url-indexing | dev-index-urls | artifact | URL indexing submission result |
@@ -1437,21 +1441,21 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 **Validation criteria:**
 - User confirmed website is live at production URL
-- OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
-- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.parent_account_id` and `ga4.parent_account_id`
+- `analytics_apply.decision: declined` permits preflight without OAuth. API apply requires `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN`
+- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `analytics_apply.decision: declined` (preflight records the declined branch from that key)
 - `analytics-config.yaml` exists from Phase 4e
 
-**Failure action:** block (credentials not configured = cannot apply; instruct user to configure OAuth credentials and re-run)
+**Failure action:** block on missing integrations/config or elected API apply without credentials. Allow explicitly declined runs
 
 ### Phase 6a-i → Phase 6a-ii (Analytics Apply — Execute)
 **Context to pass:**
-- Validated credentials and workspace IDs from Phase 6a-i
+- `analytics-apply-branch.json` from Phase 6a-i; credentials and workspace IDs are API-branch inputs only
 - `inputs.mode: apply` (explicit — required because the skill defaults to plan mode)
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - `deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/`
 
 **Validation criteria:**
-- Preflight passed (credentials validated, workspace IDs resolved)
+- Preflight passed and `analytics-apply-branch.json` records the branch to execute
 - `analytics-config.yaml` exists
 
 **Failure action:** block

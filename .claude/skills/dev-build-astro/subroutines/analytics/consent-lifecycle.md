@@ -13,7 +13,13 @@ inputs:
   - key: project_path
     type: path
     description: Astro project path.
+  - key: analytics_config_path
+    type: path
+    description: Path to analytics-config.yaml (from arch-create-analytics-config)
   optional:
+  - key: offer_slug
+    type: string
+    description: Bound offer slug (join mode).
   - key: mockup_path
     type: path
     description: Path to HTML/Tailwind mockup file(s) to convert
@@ -29,9 +35,6 @@ inputs:
   - key: component_map
     type: object
     description: Component map object (output of phases/mockup-analysis; used for subroutine execution)
-  - key: analytics_config_path
-    type: path
-    description: Path to analytics-config.yaml (from arch-create-analytics-config)
   - key: component_library_path
     type: path
     description: Path to design component library HTML (_component-library.html with comp-* IDs). Required when design chain includes design-create-components.
@@ -88,31 +91,30 @@ inputs:
     - key: writer_content_path
       type: path
       description: Path to writer deliverables folder
-    - key: analytics_config_path
-      type: path
-      description: Path to analytics-config.yaml from arch-create-analytics-config
 ---
 
 # Subroutine: analytics/consent-lifecycle
 
 ## Purpose
 
-Defines the shared Consent Mode v2 lifecycle contract used by
-`analytics/gtm` and `analytics/ga4-direct`. Provider subroutines still own
-provider loading, SPA page views, event tracking, public ID sink imports,
-layout injection, and GTM noscript behavior; this subroutine owns consent
-defaults and reachable grant paths.
+Emits the shared Consent Mode v2 lifecycle contract that the
+`analytics/gtm` and `analytics/ga4-direct` route entries embed in their
+`Analytics.astro` output. It parses `privacy.consent.*` from
+`analytics_config_path` and owns consent defaults and reachable grant paths;
+provider subroutines still own provider loading, SPA page views, event
+tracking, public ID sink imports, layout injection, and GTM noscript behavior.
 
 ## Inputs
 
 - `project_path`: Root path of the Astro project
-- `analytics_config`: Parsed analytics configuration object
+- `analytics_config_path`: Path to analytics-config.yaml; parsed for `privacy.consent.*`
 - `privacy.consent.mode`: `none`, `external_cmp`, or `simple_banner`
 - `privacy.consent.default`: `granted` or `denied`
 - `privacy.consent.regions`: zero or more of `eu`, `uk`, `br`, `us_ca`, `us`
-- Provider context from `analytics/gtm` or `analytics/ga4-direct`
 
 ## Process
+
+When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable.
 
 ### 1. Resolve Region Requirement
 
@@ -169,7 +171,7 @@ from `default: granted`.
 
 ### 4. Provider Integration
 
-Providers consume this contract inside their `Analytics.astro` instructions:
+The provider route entries embed this contract in their `Analytics.astro` output:
 
 - Initialize `window.dataLayer` and `gtag()` before loading GTM or GA4.
 - Emit the mode/default block from this subroutine before provider loading.
@@ -181,7 +183,7 @@ Providers consume this contract inside their `Analytics.astro` instructions:
 
 ## Output
 
-Consent lifecycle instructions for the provider subroutine to embed in
+Consent lifecycle instructions for the provider entries to embed in
 `src/components/Analytics.astro`.
 
 ## Validation
