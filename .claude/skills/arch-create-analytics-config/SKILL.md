@@ -59,6 +59,9 @@ context_loading:
         libraries: []
       api/workspace-resolver:
         libraries: []
+      apply/declined-import:
+        libraries:
+          - libraries/goal-event-mapping.md
       apply/execute-api-sequence:
         libraries: []
       apply/offer-import:
@@ -170,6 +173,7 @@ routes:
     - api/check-credentials
   execute:
     - apply/execute-api-sequence
+    - apply/declined-import
   targeted:
     - targeted/apply-change
   offer-import-preflight:
@@ -203,6 +207,7 @@ routes:
 | `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
 | `api/resolve-target` | Resolves the GTM container and GA4 property/stream to operate on: greenfield creates new resources, configure-existing resolves operator public IDs to canonical paths. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, target_mode, container_path, property_name, measurement_id | -- |
 | `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
+| `apply/declined-import` | Rebuilds the desired state and serializes the manual console import on the declined GTM branch. | Only when `decision=declined` AND `container.type=gtm` - After execute-api-sequence | yes | deliverable_dir, analytics_config_path, project_slug | gtm-container-import.json |
 | `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
 | `apply/offer-import` | Runs the operator Merge import checkpoint and collects the preview screenshot and after-export. | Landing offer-import execute step - After the before-export is saved | yes | deliverable_dir, offer_slug | preview_path, after_export_path |
 | `apply/offer-import-preflight` | Records the offer-import branch decision, collects the operator-saved before-export, prepares the plan import inputs, and serializes the offer import. | Landing offer-import preflight step - Before the import checkpoint | yes | deliverable_dir, offer_slug, gtm_container_public_id | branch_artifact_path, before_export_path, plan_backup_path, import_path |
