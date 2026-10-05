@@ -255,7 +255,7 @@ Verify ALL required inputs:
 
 If MISSING: search `/.spec/shared/business/**/*` and previous deliverables. If STILL MISSING: `HALT: MISSING_INPUT: [list]`.
 
-#### Step 2: Detect Scope and Load Libraries
+#### Detect Scope and Load Libraries
 
 Determine scope from `business_type` or `business_scope` input:
 
@@ -267,7 +267,7 @@ Determine scope from `business_type` or `business_scope` input:
 | NATIONAL | true | All three libraries |
 | ECOMMERCE | - | `libraries/section-patterns.md` + `libraries/ecommerce-section-patterns.md` |
 
-#### Step 3: Execute Wireframing Process
+#### Execute Wireframing Process
 
 Load and follow `kit/process-wireframing.md` - the wireframe creation process covering:
 - Reading IA deliverable and extracting template types
@@ -280,6 +280,6 @@ Load and follow `kit/process-wireframing.md` - the wireframe creation process co
 - Creating `_wireframe-notes.md` with decisions and research evidence
 - Validating against checklist
 
-#### Final Step: Write Execution Log
+#### Step 10: Write Execution Log
 
 Write log to `handoff.outputs.log_path`. Log must include: Summary, Deliverables Created, Decisions, Handoff Notes.
