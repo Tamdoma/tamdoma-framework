@@ -143,7 +143,7 @@ For each product page, verify the presence and completeness of Product JSON-LD:
 | `offers.@type` | Yes | `Offer` or `AggregateOffer` |
 | `offers.price` | Yes | Numeric string or number |
 | `offers.priceCurrency` | Yes | ISO 4217 code (e.g., `USD`, `EUR`) |
-| `offers.availability` | Yes | Schema.org availability URL |
+| `offers.availability` | Recommended | Schema.org availability URL |
 
 **Conditional properties:**
 
