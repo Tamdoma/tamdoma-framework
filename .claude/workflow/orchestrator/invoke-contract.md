@@ -47,7 +47,7 @@ Resolve the inputs the target skill needs before writing the handoff.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
 
-Route selection is not a handoff field: the blueprint phase's `route:` key names the route, resolved against the skill's `routes:` frontmatter map. A phase without `route:` resolves the `default` route. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
+Route selection is not a handoff field: the blueprint phase's `route:` key names the route, resolved against the skill's `routes:` frontmatter map. A phase on a skill with a `routes:` map must name `route:`; omitting it is an error, not a `default` fallback. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
 
 See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
@@ -145,7 +145,7 @@ Inline execution is never a permissible fallback for a registered framework skil
 
 ### Unit-Execution Dispatch
 
-Dispatch is route-based. The blueprint phase's `route:` key names the route; `inject-context.ts` resolves it against the skill's `routes:` frontmatter map and prints that route's subroutine documents into the fork. A phase without `route:` resolves the `default` route, which carries the whole-skill outcome path.
+Dispatch is route-based. The blueprint phase's `route:` key names the route; `inject-context.ts` resolves it against the skill's `routes:` frontmatter map and prints that route's subroutine documents into the fork. A phase on a skill with a `routes:` map must name `route:`; the `default` route carries the whole-skill outcome path and must be named explicitly.
 
 - A `batch` route handoff carries `work.items` plus the batch inputs the validator requires.
 - A unit route handoff carries `unit_spec_path` in resolved inputs.

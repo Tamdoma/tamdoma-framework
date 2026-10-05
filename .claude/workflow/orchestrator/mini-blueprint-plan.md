@@ -18,7 +18,7 @@ phases:
   - name: <unique-kebab-case>
     skill: <existing-skill>
     objective: <actionable-string>
-    route: <declared-route>      # optional
+    route: <declared-route>      # required when the skill has a routes: map
     inputs: {}                   # optional
     outputs: {}                  # optional
     work:
@@ -97,7 +97,7 @@ Expand `work.items[]` per `parallel.md` and the target skill manifest. If the sk
 
 ## Route Resolution
 
-A phase may name a declared route through its optional `route` field; the handoff then carries that route and dispatch resolves it against the skill's `routes:` map. Phases without `route` resolve the target skill's `default` route: no blueprint phase record exists to name another route. The `default` route carries the whole-skill outcome path; see `/.claude/workflow/skill-shape-contract.md` for route semantics.
+A phase names a declared route through its `route` field; the handoff then carries that route and dispatch resolves it against the skill's `routes:` map. `route` is required when the target skill has a `routes:` map — without it no route resolves and the handoff is refused. The `default` route carries the whole-skill outcome path and is a valid explicit value; see `/.claude/workflow/skill-shape-contract.md` for route semantics.
 
 ## Malformed Plan Recovery
 
