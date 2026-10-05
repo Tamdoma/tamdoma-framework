@@ -1,0 +1,21 @@
+{
+  "case": "over-limit",
+  "kind": "skill-failure",
+  "capture_command": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "low",
+    "--allowedTools",
+    "Skill",
+    "Invoke the Skill tool with skill \"test-context-probe\" and args \".temp/context-acceptance/handoffs/over-limit.json\". Then stop."
+  ],
+  "claude_version": "2.1.289 (Claude Code)",
+  "captured_at": "2026-10-05T11:23:55.352Z",
+  "recorded_at_utc": "2026-10-05T11:23:55.352Z",
+  "expected_verdict": "context-over-limit"
+}
