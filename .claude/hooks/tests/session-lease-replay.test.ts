@@ -15,6 +15,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { test, expect } from 'bun:test';
+import { forkPromptEntry } from './harness/paged-prompt';
 
 const SOURCE_ROOT = process.cwd();
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'session-lease-'));
@@ -287,7 +288,7 @@ function writeGuardEntry(root: string, sessionId: string, toolUseId: string): vo
 
 function writeVerifiedForkTranscript(root: string, sessionId: string, agentId: string): string {
   const p = path.join(root, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
-  writeFile(p, JSON.stringify({
+  writeFile(p, JSON.stringify(forkPromptEntry(agentId, sessionId)) + '\n' + JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId,

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
+import { forkPromptEntry } from './harness/paged-prompt';
 import { afterAll, expect, spyOn, test } from 'bun:test';
 
 const SOURCE_ROOT = process.cwd();
@@ -302,7 +303,7 @@ function withLiveTranscript(fixture: { json: string; data: Record<string, any> }
 
 function writeForkTranscript(filePath: string, agentId: string, sessionId: string, entries: Array<Record<string, unknown>>): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const lines = entries.map((entry) => JSON.stringify({
+  const lines = [JSON.stringify(forkPromptEntry(agentId, sessionId)), ...entries.map((entry) => JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId,
@@ -310,7 +311,7 @@ function writeForkTranscript(filePath: string, agentId: string, sessionId: strin
     effort: 'medium',
     message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'worker output' }], ...entry },
     ...entry
-  }));
+  }))];
   fs.writeFileSync(filePath, lines.join('\n') + '\n', 'utf8');
 }
 
