@@ -142,6 +142,14 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
+### Step 4.6: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [batch_assignments_path] dev-assemble-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's page units into more batches, rewrite `_batch-assignments.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+
 ### Step 5: Return
 
 ```
@@ -156,6 +164,7 @@ Total batches: [N]
 - [ ] All components exist (phase gate passed)
 - [ ] _batch-assignments.yaml written to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
+- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row

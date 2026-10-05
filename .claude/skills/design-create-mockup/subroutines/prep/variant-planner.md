@@ -313,6 +313,14 @@ batches:
 
 `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. One variant per batch: each variant builds in its own worker.
 
+### Step 13.5: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.yaml design-variant-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). One-unit batches still run `fit` — a single variant's slot render can exceed the page bound on its own.
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's variant units into more batches, rewrite `_batch-assignments.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+
 ### Step 14: Write Execution Log
 
 Write prep execution log to `outputs.log_path` with:
@@ -384,6 +392,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] `_variant-assignments.yaml` written to unit-specs path
 - [ ] `manifest.yaml` written with all 10 unit keys and `reference_path` per reskin rule
 - [ ] `_batch-assignments.yaml` written with `units_per_batch: 1` and 3 one-unit batches
+- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
 - [ ] Execution log includes assignments path for orchestrator
 
 ## Return

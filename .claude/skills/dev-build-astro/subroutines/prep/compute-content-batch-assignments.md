@@ -5,8 +5,8 @@ version: "1.0.0"
 description: |
   Consumes prepass outputs and partitions content extraction into
   script-extracted template families and agent units (CUSTOM and
-  SECONDARY pages plus one representative page unit per family for review). Writes immutable
-  _content-batch-assignments.yaml for batch agents.
+  SECONDARY pages plus one representative page unit per family for review). Writes
+  _content-batch-assignments.yaml, immutable once the batch-lane fit check passes for batch agents.
 inputs:
   required:
     - key: output_path
@@ -148,7 +148,7 @@ rounds:
 
 Example: a site with three families (services, locations, industries) and one CUSTOM page (homepage) yields one agent extraction unit (`homepage`) and one representative review unit per family (`services-plumbing`, `locations-harrison`, `industries-restaurants`) — four agent units in one batch, plus three `script_families` entries.
 
-**This file is IMMUTABLE after creation.**
+**This file is IMMUTABLE once it passes the Step 4.6 `fit` check.**
 
 **Path constraint:** Output must be under `.spec/` to satisfy containment enforcement.
 
@@ -193,6 +193,14 @@ units:
 
 Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — the extraction source for create units and the writer source review units read; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family representative units); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
 
+### Step 4.6: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest.yaml path] [content_batch_assignments_path] dev-extract-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `manifest.yaml` sits beside the assignments file when `offer_slug` is bound, at `output_path` otherwise — same check, unchanged inputs in both modes.
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's same-type agent units into more batches, rewrite `_content-batch-assignments.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+
 ### Step 5: Return Summary
 
 ```
@@ -213,6 +221,7 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 - [ ] `script_families` maps each family name to its page slugs
 - [ ] `_content-batch-assignments.yaml` written under `.spec/` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering agent units only, each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`status`
+- [ ] `_content-batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
 - [ ] No non-representative script-extracted family page appears as a manifest unit or batch `unit_ids` entry
 - [ ] One representative `page` unit per `script_families` entry, marked `review_for` + `review_only: true`
 - [ ] `script_families` script runs complete before agent batches dispatch

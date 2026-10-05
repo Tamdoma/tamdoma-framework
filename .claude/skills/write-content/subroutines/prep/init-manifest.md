@@ -147,6 +147,14 @@ Also create ecommerce directories in addition to scope-specific ones:
 
 Write to `[output_path]/manifest.yaml`
 
+### Step 4.5: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [batch_assignments_path] write-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): `_batch-assignments.yaml` is final and becomes immutable.
+- `reason=context-over-limit batch=<id>`: split that batch's same-type units into more batches, rewrite `_batch-assignments.yaml` (this subroutine reads it and owns it until the check passes), refresh the manifest batch fields, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+
 ### Step 5: Confirm Creation
 
 ```
@@ -201,6 +209,7 @@ Directories created:
 - [ ] All units start with `pending` status
 - [ ] All units have `batch_id` and `batch_sequence` (from `_batch-assignments.yaml`)
 - [ ] `batching` block has `parallel_max` and `total_batches`
+- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
 - [ ] Output directories exist
 
 ## Notes

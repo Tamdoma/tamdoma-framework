@@ -106,6 +106,14 @@ units:
 
 `research_path` is the repo-rooted path to `_section-research.yaml`. Consumed by the injected subroutine's research slice for the unit's `template_type`.
 
+### Step 3.5: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [batch_assignments] arch-template-build-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). Manifest and assignments both live at `context/architecture/[project]/unit-specs/`.
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's template-type units into more batches, rewrite `_batch-assignments.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+
 ### Step 4: Return Summary
 
 ```
@@ -122,4 +130,5 @@ Research status: complete
 - [ ] All template types accounted for
 - [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, mapped `wireframe_stem`, and `research_path` — one row per emitted stem, with split stems using `unit_id` `<template_type>/<wireframe_stem>`
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
+- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
 - [ ] Output paths under `.spec/`

@@ -781,7 +781,7 @@ batch:
 
 Write to `[spec_output_path]/_batch-assignments.yaml`:
 
-**Note:** This file is IMMUTABLE after creation. Do NOT include status fields - status is tracked in manifest.
+**Note:** This file is IMMUTABLE once the size fit check passes at `prep/init-manifest`. Do NOT include status fields - status is tracked in manifest. The fit check runs at `prep/init-manifest` after the manifest is written (it requires the manifest); `_batch-assignments.yaml` is final only when that check passes.
 
 ```yaml
 config:
@@ -870,6 +870,7 @@ Token savings: ~90% reduction vs N-agents pattern
 - [ ] All routes are unique
 - [ ] All slugs are path-safe
 - [ ] Internal links reference valid routes
+- [ ] `_batch-assignments.yaml` left for the `prep/init-manifest` `batch-lane.ts fit` check (not run here — the manifest does not exist yet)
 
 ## Notes
 
