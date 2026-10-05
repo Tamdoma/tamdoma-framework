@@ -534,7 +534,7 @@ This is a separate restructuring pass — not a self-check within the Validate O
 ### CTA Requirements
 
 - MUST include service keyword (local) or solution/product keyword (national/ecommerce)
-- MUST include location keyword for local pages
+- MUST include location keyword
 - MUST include brand name for homepage CTAs
 - National: MUST include value proposition or social proof signal
 - E-commerce: SHOULD include trust signal (free shipping, return policy, etc.)
