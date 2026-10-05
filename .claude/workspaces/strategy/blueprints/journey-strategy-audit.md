@@ -35,6 +35,7 @@ phases:
     skill: test-verify
     checkpoint: true
     scope: substrate-coverage
+    route: substrate-coverage
   - name: r0-diffusion-curve
     skill: test-audit-journey-strategy
     checkpoint: true
@@ -185,7 +186,7 @@ All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/str
 - `scope: substrate`. Synthesizes the audience-concept substrate from the R0 intelligence. This is the lossy R0 producer; it carries no checkpoint so the gate can sit on its verifier.
 
 ### r0-substrate-verify
-- `test-verify` with `scope: substrate-coverage`. Verifies substrate coverage and integrity before the R0 commitment. Carries the R0 checkpoint (verify-then-approve). No fabricated verifier subroutines are declared; verification intent lives in this body and the skill resolves it at execution time.
+- `test-verify` with `scope: substrate-coverage` on route `substrate-coverage`. Delivers the `verify/substrate-coverage` subroutine, verifying substrate coverage and integrity before the R0 commitment. Carries the R0 checkpoint (verify-then-approve).
 
 ### r0-diffusion-curve
 - `scope: diffusion-curve`. Measured adoption-curve placement per client-declared market: mechanism and offer curves as calibrated tribe-mix bands, per the method pack at `.claude/skills/_shared/libraries/diffusion-curve-method/`. Consumes the verified substrate and keyword corpus; its dots steer R1–R7 authoring. Carries its own producer checkpoint: the approval object is the machine verification bundle written beside `diffusion-curve.md` (scorer-stamped calibration verdict, reproducibility hash, budget ledger, demotion state), not the producer narrative. Client-declared target markets are confirmed at gate dispatch.
@@ -375,7 +376,7 @@ PCC-JSA-007 (the former direct `substrate-verify -> reach` transition) is retire
 ### Gap Notes
 
 - `test-audit-journey-strategy` does not exist yet; it is built in 09s. This blueprint references it as the contract 09s fulfils. Every R-identity phase shares the skill and is disambiguated by its `scope:`.
-- `test-verify` exists. `report-coverage` now has a real registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule; `substrate-coverage` remains scope-described verification intent. Additional journey-strategy-specific verifier subroutines beyond this parity rule remain a 09s decision.
+- `test-verify` exists. `report-coverage` now has a real registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule. `substrate-coverage` is now a real registered verifier route (`verify/substrate-coverage` subroutine) serving `r0-substrate-verify`. Additional journey-strategy-specific verifier subroutines beyond this parity rule remain a 09s decision.
 - `manual` exists by actor convention; `report-review` uses `actor: user`.
 - Promotion is executed by `test-audit-journey-strategy` in 09s, not by this blueprint. The promoting subroutine must declare an `outputs_written[]` entry with `ownership: shared` whose `path` lands under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/` (`.claude/hooks/infrastructure/shared-promotion.ts`).
 

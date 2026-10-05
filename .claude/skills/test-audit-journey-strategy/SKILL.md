@@ -259,7 +259,7 @@ Log: [handoff.outputs.log_path]
 - [ ] Resolved route entries executed exactly as supplied.
 - [ ] The selected leaf read `libraries/run-spine.md` and its mapped method library.
 - [ ] The output landed under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/` (producer scopes) or under the resolved `strategy_output_path` (`distill`).
-- [ ] `test-verify` remains untouched for `substrate-coverage` and `report-coverage`.
+- [ ] This skill carries no verifier subroutines; `substrate-coverage` is a registered `test-verify` route owned by the substrate-verify-route work and `report-coverage` remains on `test-verify`.
 - [ ] `report-review` remains manual.
 - [ ] No invented audit data or placeholder output remains.
 

@@ -45,6 +45,50 @@ inputs:
     - key: wrangler_config_path
       type: path
       description: "Optional Wrangler static-assets config when deployment prep already exists."
+libraries:
+  required:
+    - path: ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md
+      purpose: Audience-concept substrate ontology — slot structure, conditional rules, and 7R feed checked by the substrate-coverage census.
+    - path: ../_shared/libraries/r0-intel-method/input-distillation.md
+      purpose: The 16 input-distillation slots the substrate-coverage census checks.
+context_loading:
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    subroutines:
+      verify/component-coverage:
+        libraries: []
+      verify/content-extraction-coverage:
+        libraries: []
+      verify/content-writing-coverage:
+        libraries: []
+      verify/css-output-coverage:
+        libraries: []
+      verify/image-coverage:
+        libraries: []
+      verify/invariant-adherence:
+        libraries: []
+      verify/meta-content-coverage:
+        libraries: []
+      verify/mockup-content-coverage:
+        libraries: []
+      verify/nav-render-coverage:
+        libraries: []
+      verify/proper-noun-consistency:
+        libraries: []
+      verify/redirect-continuity:
+        libraries: []
+      verify/remediation-coverage:
+        libraries: []
+      verify/render-coverage:
+        libraries: []
+      verify/report-coverage:
+        libraries: []
+      verify/substrate-coverage:
+        libraries:
+          - ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md
+          - ../_shared/libraries/r0-intel-method/input-distillation.md
 routes:
   default:
     - verify/render-coverage
@@ -79,6 +123,8 @@ routes:
     - verify/css-output-coverage
   invariant-adherence:
     - verify/invariant-adherence
+  substrate-coverage:
+    - verify/substrate-coverage
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-verify "$ARGUMENTS"`
@@ -220,6 +266,7 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 | `verify/redirect-continuity` | Independently checks map coverage, emitted rules, rebuilt byte parity, terminal targets, and Worker routing shape. | A redirect-continuity extension has rebuilt the site. | yes | inventory, approved map, public redirects, dist root | coverage report, verdict |
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
 | `verify/render-coverage` |  |  | yes | phase_handoff_path |  |
+| `verify/substrate-coverage` | Verifies the R0 audience-concept substrate against the five upstream parts, the source-choice gate, and the 16-slot method list. | An `r0-substrate-verify` phase must prove the substrate is complete and faithful to its R0 evidence. | yes | phase_handoff_path | verdict |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

@@ -202,6 +202,23 @@ test('handoff route overrides the phase-declared route', () => {
   expect(!subs.some((t) => t.includes('planning/')), `planning entries leaked into crawl route: ${subs.join(', ')}`).toBeTruthy();
 });
 
+test('r0-substrate-verify resolves the substrate-coverage route', () => {
+  const root = mkSpecRoot('substrate');
+  writeBlueprintState(root, 'strategy/journey-strategy-audit');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'strategy/journey-strategy-audit',
+    phase: 'r0-substrate-verify',
+    skill: 'test-verify',
+  });
+  const r = run(['test-verify', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const titles = sectionTitles(r.stdout);
+  expect(titles.includes('## Subroutine: verify/substrate-coverage'), 'missing substrate-coverage subroutine').toBeTruthy();
+  expect(titles.includes('## Library: ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md'), 'missing substrate ontology library').toBeTruthy();
+  expect(titles.includes('## Library: ../_shared/libraries/r0-intel-method/input-distillation.md'), 'missing input-distillation library').toBeTruthy();
+  expect(!titles.includes('## Subroutine: verify/render-coverage'), 'default route leaked into substrate-coverage').toBeTruthy();
+});
+
 test('blueprint resolution without state exits non-zero naming the missing state', () => {
   const root = mkSpecRoot('empty');
   const handoff = writeBlueprintHandoff(root, {
