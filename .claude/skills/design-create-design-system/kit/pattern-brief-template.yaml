@@ -53,10 +53,10 @@ design_language:
 # TYPOGRAPHY [REQUIRED]
 # -----------------------------------------------------------------------------
 typography:
-  # Heading font (for H1-H6, display text) — any source is valid unless typography_class is "system-fonts-operator-tooling"
+  # Heading font (for H1-H6, display text) — any source is valid unless discovery_answers.typography_class is "system-fonts-operator-tooling"
   heading_font: ""                  # [REQUIRED] e.g., "Playfair Display", "Manrope"
 
-  # Body font (for paragraphs, UI text) — any source is valid unless typography_class is "system-fonts-operator-tooling"
+  # Body font (for paragraphs, UI text) — any source is valid unless discovery_answers.typography_class is "system-fonts-operator-tooling"
   body_font: ""                     # [REQUIRED] e.g., "Lato", "Source Sans Pro"
 
   # Monospace font (for code, technical content)
