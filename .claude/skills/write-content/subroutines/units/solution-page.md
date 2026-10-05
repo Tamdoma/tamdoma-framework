@@ -418,7 +418,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 Run validation shortcuts:
 - [ ] Solution name in first 100 words
-- [ ] Brand re-anchored every 3 sections
+- [ ] Brand re-anchored every 3 sentences
 - [ ] Exactly 1 Citation Nugget
 - [ ] CTAs vectorized with solution name + benefit
 - [ ] No paragraph > 45 words

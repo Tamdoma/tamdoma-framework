@@ -379,7 +379,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 Run validation shortcuts:
 - [ ] Customer name in first 100 words
-- [ ] Brand re-anchored in each major section
+- [ ] Brand re-anchored every 3 sentences
 - [ ] Exactly 1 Citation Nugget
 - [ ] At least 2 measurable metrics with specific numbers
 - [ ] CTAs vectorized with solution + social proof
