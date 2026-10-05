@@ -5,9 +5,12 @@
 // Usage:
 //   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>
 //   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
+//   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>]
 //   batch-lane.ts sync <manifest>
-// create/repair print one line per handoff: <path> <unit-count>. sync prints
-// per-status counts. Exit 0 success, 1 failure, 2 usage.
+// create/repair print one line per handoff: <path> <unit-count>. fit checks
+// each emitted batch against the real slot render and prints
+// batch=<id> pages=<n> size=<n>. sync prints per-status counts.
+// Exit 0 success, 1 failure, 2 usage.
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -16,7 +19,6 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,18 +30,22 @@ import { activeWorkspace } from '../../../hooks/infrastructure/paths';
 import { logHasResidueCoverage } from '../../../hooks/infrastructure/log-coverage';
 import { validateBatchReads } from './check-batch-reads';
 import { parseRepairsEnvelope, resolveUnitsPerBatch } from './repairs-envelope';
+import {
+  batchHandoffJson,
+  createBatchItems,
+  fileExists,
+  fitSlot,
+  probeFit,
+  jqRender,
+  jqTruthy,
+  refusalLine,
+  type HandoffFields,
+  type Unit,
+} from './batch-size-fit';
 
 const REPO: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
-type Unit = Record<string, unknown>;
 type Batch = { batch_id: unknown; unit_ids: unknown[] };
-
-// jq semantics: only null and false are falsy ('' , 0, {} are truthy).
-const jqTruthy = (v: unknown): boolean => v !== null && v !== undefined && v !== false;
-
-// jq -r rendering: strings raw, everything else JSON (null/undefined -> 'null').
-const jqRender = (v: unknown): string =>
-  v === null || v === undefined ? 'null' : typeof v === 'string' ? v : JSON.stringify(v);
 
 const isRecord = (v: unknown): v is Unit => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -54,15 +60,6 @@ const absPath = (p: string): string => {
 const relPath = (abs: string): string =>
   '/' + (abs.startsWith(REPO + '/') ? abs.slice(REPO.length + 1) : abs);
 
-const localToday = (): string => {
-  const d = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-};
-
-const logBasename = (id: string): string =>
-  localToday() + '-' + id.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.md';
-
 const laneCheck = (logPath: string): boolean => {
   const normalized = normalizePath(logPath);
   if (!normalized) return false;
@@ -70,8 +67,6 @@ const laneCheck = (logPath: string): boolean => {
   if (specPathFamily(normalized, ws) !== 'logs') return false;
   return decideSpecPath(normalized, ws).allowed;
 };
-
-const fileExists = (p: string): boolean => existsSync(p) && statSync(p).isFile();
 
 const fail = (msg: string): never => {
   throw new Error('batch-lane: ' + msg);
@@ -142,20 +137,9 @@ const validatePartition = (units: Unit[], batches: Batch[], cap: number, outdirR
   }
 };
 
-interface EmitOpts {
+interface EmitOpts extends HandoffFields {
   batches: { batch_id: unknown; items: Unit[] }[];
   handoffDirAbs: string;
-  idPrefix: string;
-  round: string;
-  objective: string;
-  logDirRel: string;
-  phase: string;
-  skill: string;
-  blueprint: string;
-  manifestRel: string;
-  assignmentsRel: string;
-  outdirRel: string;
-  pool: number;
   afterStage?: () => void;
 }
 
@@ -169,34 +153,29 @@ const emitHandoffs = (opts: EmitOpts): void => {
     const order: { file: string; count: number }[] = [];
     for (const b of opts.batches) {
       validateBatchReads(opts.skill, b.items);
-      const id = opts.idPrefix + '-r' + opts.round + '-b' + jqRender(b.batch_id);
-      const basename = logBasename(id);
-      const log = opts.logDirRel + '/' + basename;
+      const { id, log, handoff } = batchHandoffJson({ ...opts, batchId: b.batch_id, items: b.items });
+      const basename = log.slice(log.lastIndexOf('/') + 1);
       const prev = seenBasename.get(basename);
       if (prev !== undefined) fail('colliding log basename: ' + basename + ': ' + prev + ' ' + id);
       seenBasename.set(basename, id);
       if (!laneCheck(log)) fail('invalid log_path: ' + log);
-      const bidJson = JSON.parse(jqRender(b.batch_id)) as unknown;
-      const handoff = {
-        '$schema': 'handoff-v1',
-        id,
-        mode: 'blueprint',
-        skill: opts.skill,
-        objective: opts.objective,
-        blueprint: opts.blueprint,
-        phase: opts.phase,
-        inputs: {
-          batch_id: bidJson,
-          manifest_path: opts.manifestRel,
-          batch_assignments_path: opts.assignmentsRel,
-          output_path: opts.outdirRel + '/',
-        },
-        verified_inputs: ['manifest_path', 'batch_assignments_path', 'output_path'],
-        outputs: { deliverable_dir: opts.outdirRel + '/', log_path: log },
-        work: { batchId: 'b' + String(bidJson), parallel_max: opts.pool, items: b.items },
-      };
       writeFileSync(join(stage, id + '.json'), JSON.stringify(handoff, null, 2) + '\n');
       order.push({ file: id + '.json', count: b.items.length });
+    }
+    // Size backstop: a shared-overhead probe (empty items) then each candidate,
+    // checked on the same handoff object just staged. First failure refuses the
+    // whole emit; the staged files are discarded so nothing publishes.
+    if (opts.batches.length > 0) {
+      const probe = probeFit(opts);
+      if (probe.status === 'fail') {
+        fail(refusalLine({ reason: probe.reason, skill: opts.skill, batch: 'shared', size: probe.size, pagesNeeded: probe.pagesNeeded }));
+      }
+      for (const b of opts.batches) {
+        const res = fitSlot({ ...opts, batchId: b.batch_id, items: b.items });
+        if (res.status === 'fail') {
+          fail(refusalLine({ reason: res.reason, skill: opts.skill, batch: jqRender(b.batch_id), unit: res.unit, size: res.size, pagesNeeded: res.pagesNeeded }));
+        }
+      }
     }
     opts.afterStage?.();
     for (const { file, count } of order) {
@@ -232,22 +211,16 @@ const blueprintOf = (envelope: Unit, who: string): string => {
   return jqRender(bp);
 };
 
-const create = (args: string[]): void => {
-  if (args.length !== 9) {
-    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>\n');
-    process.exit(2);
-  }
-  const [m, a, h, p, r, obj, l, phase, skill] = args;
-  const mAbs = absPath(m);
-  const aAbs = absPath(a);
-  const hAbs = absPath(h);
-  const lAbs = absPath(l);
-  mkdirSync(hAbs, { recursive: true });
-
+// create/fit shared loading: manifest + assignments, the partition check,
+// and the emitted per-batch items under create's identical item rule.
+const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string): {
+  blueprint: string;
+  outdirRel: string;
+  emitted: { batch_id: unknown; items: Unit[] }[];
+} => {
   const manifest = loadYaml(mAbs);
   const assignments = loadYaml(aAbs);
-  const objective = readFileSync(absPath(obj), 'utf8');
-  const blueprint = blueprintOf(manifest, 'create');
+  const blueprint = blueprintOf(manifest, who);
   const outdirAbs = resolveOutdir(manifest, dirname(mAbs));
   const outdirRel = relPath(outdirAbs);
   const cap = resolveUnitsPerBatch(manifest);
@@ -263,25 +236,25 @@ const create = (args: string[]): void => {
   validatePartition(units, batches, cap, outdirRel);
 
   const emitted = batches
-    .map((b) => {
-      const ids = new Set(b.unit_ids.map(jqRender));
-      const items = units
-        .filter((u) => ids.has(jqRender(u.unit_id)))
-        .filter((u) => u.review_only === true || !jqTruthy(u.path) || jqRender(u.path) === '' ||
-          !fileExists(outdirAbs + '/' + jqRender(u.path)))
-        .map((u) => {
-          const unit: Unit = { ...u };
-          delete unit.status;
-          if (jqTruthy(u.path)) {
-            const op = outdirRel + '/' + jqRender(u.path);
-            unit.path = op;
-            unit.output_path = op;
-          }
-          return unit;
-        });
-      return { batch_id: b.batch_id, items };
-    })
+    .map((b) => ({ batch_id: b.batch_id, items: createBatchItems(b, units, outdirAbs, outdirRel) }))
     .filter((b) => b.items.length > 0);
+  return { blueprint, outdirRel, emitted };
+};
+
+const create = (args: string[]): void => {
+  if (args.length !== 9) {
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>\n');
+    process.exit(2);
+  }
+  const [m, a, h, p, r, obj, l, phase, skill] = args;
+  const mAbs = absPath(m);
+  const aAbs = absPath(a);
+  const hAbs = absPath(h);
+  const lAbs = absPath(l);
+  mkdirSync(hAbs, { recursive: true });
+
+  const objective = readFileSync(absPath(obj), 'utf8');
+  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'create');
 
   emitHandoffs({
     batches: emitted,
@@ -298,6 +271,58 @@ const create = (args: string[]): void => {
     outdirRel,
     pool: workerPoolCapacity(skill),
   });
+};
+
+// Check-only: loads manifest + assignments like create, runs the overhead
+// probe once, then fitSlot per emitted batch. Writes nothing; the first failure
+// prints one refusal line and exits 1.
+const fit = (args: string[]): void => {
+  const usage = (): never => {
+    process.stderr.write('usage: batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>]\n');
+    process.exit(2);
+  };
+  const positional: string[] = [];
+  const flags = new Map<string, string>();
+  for (let i = 0; i < args.length; i++) {
+    if (args[i].startsWith('--')) {
+      if (flags.has(args[i]) || i + 1 >= args.length) usage();
+      flags.set(args[i], args[i + 1]);
+      i++;
+    } else {
+      positional.push(args[i]);
+    }
+  }
+  if (positional.length !== 3) usage();
+  const [m, a, skill] = positional;
+  const mAbs = absPath(m);
+  const aAbs = absPath(a);
+  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit');
+  const fields: HandoffFields = {
+    idPrefix: flags.get('--id-prefix') ?? 'fit',
+    round: flags.get('--round') ?? '1',
+    objective: flags.has('--objective') ? readFileSync(absPath(flags.get('--objective')!), 'utf8') : 'Produce every unit the handoff carries.\n',
+    logDirRel: relPath(absPath(flags.get('--log-dir') ?? '/.spec/orchestrator/logs')),
+    phase: flags.get('--phase') ?? 'prep',
+    skill,
+    blueprint,
+    manifestRel: relPath(mAbs),
+    assignmentsRel: relPath(aAbs),
+    outdirRel,
+    pool: workerPoolCapacity(skill),
+  };
+  if (emitted.length > 0) {
+    const probe = probeFit(fields);
+    if (probe.status === 'fail') {
+      fail(refusalLine({ reason: probe.reason, skill, batch: 'shared', size: probe.size, pagesNeeded: probe.pagesNeeded }));
+    }
+  }
+  for (const b of emitted) {
+    const res = fitSlot({ ...fields, batchId: b.batch_id, items: b.items });
+    if (res.status === 'fail') {
+      fail(refusalLine({ reason: res.reason, skill, batch: jqRender(b.batch_id), unit: res.unit, size: res.size, pagesNeeded: res.pagesNeeded }));
+    }
+    process.stdout.write('batch=' + jqRender(b.batch_id) + ' pages=' + res.pagesNeeded + ' size=' + res.size + '\n');
+  }
 };
 
 const parseJsonFile = (file: string): Unit => {
@@ -364,12 +389,55 @@ const repair = (args: string[]): void => {
     const g = groupKey(u);
     byGroup.set(g, [...(byGroup.get(g) ?? []), u]);
   }
+  // Largest fitting prefix in stable order: extend a batch while the count is
+  // under the cap and the candidate passes fitSlot; cut at the first non-fit
+  // item or at the cap and continue from it. A first-in-batch item that fails
+  // fit refuses unit-over-limit naming its unit_id.
+  const fitFields: HandoffFields = {
+    idPrefix: p,
+    round: r,
+    objective,
+    logDirRel: relPath(lAbs),
+    phase,
+    skill,
+    blueprint,
+    manifestRel: relPath(rAbs),
+    assignmentsRel: relPath(batchesAbs),
+    outdirRel,
+    pool: workerPoolCapacity(skill),
+  };
+  if (units.length > 0) {
+    const probe = probeFit(fitFields);
+    if (probe.status === 'fail') {
+      fail(refusalLine({ reason: probe.reason, skill, batch: 'shared', size: probe.size, pagesNeeded: probe.pagesNeeded }));
+    }
+  }
   const batches: { batch_id: number; items: Unit[] }[] = [];
   let nextBid = 1;
   for (const groupUnits of byGroup.values()) {
-    for (let i = 0; i < groupUnits.length; i += per) {
-      batches.push({ batch_id: nextBid++, items: groupUnits.slice(i, i + per) });
+    let cur: Unit[] = [];
+    for (const u of groupUnits) {
+      if (cur.length >= per) {
+        batches.push({ batch_id: nextBid++, items: cur });
+        cur = [];
+      }
+      const res = fitSlot({ ...fitFields, batchId: nextBid, items: [...cur, u] });
+      if (res.status === 'ok') {
+        cur.push(u);
+        continue;
+      }
+      if (cur.length === 0) {
+        fail(refusalLine({ reason: res.reason, skill, batch: jqRender(nextBid), unit: res.unit, size: res.size, pagesNeeded: res.pagesNeeded }));
+      }
+      batches.push({ batch_id: nextBid++, items: cur });
+      cur = [];
+      const alone = fitSlot({ ...fitFields, batchId: nextBid, items: [u] });
+      if (alone.status === 'fail') {
+        fail(refusalLine({ reason: alone.reason, skill, batch: jqRender(nextBid), unit: alone.unit, size: alone.size, pagesNeeded: alone.pagesNeeded }));
+      }
+      cur.push(u);
     }
+    if (cur.length > 0) batches.push({ batch_id: nextBid++, items: cur });
   }
 
   validatePartition(
@@ -443,9 +511,10 @@ const main = (): void => {
   try {
     if (sub === 'create') create(rest);
     else if (sub === 'repair') repair(rest);
+    else if (sub === 'fit') fit(rest);
     else if (sub === 'sync') sync(rest);
     else {
-      process.stderr.write('usage: batch-lane.ts <create|repair|sync> ...\n');
+      process.stderr.write('usage: batch-lane.ts <create|repair|fit|sync> ...\n');
       process.exit(2);
     }
   } catch (err) {
