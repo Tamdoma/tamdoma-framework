@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { forkPromptEntry } from '../../../hooks/tests/harness/paged-prompt';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -268,7 +269,7 @@ function forkedReceipt(agentId: string, skill: string, handoffAbs: string, toolU
 function forkTranscript(agentId: string): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, JSON.stringify({
+  fs.writeFileSync(abs, JSON.stringify(forkPromptEntry(agentId, SESSION)) + '\n' + JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId: SESSION,

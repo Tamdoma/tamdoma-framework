@@ -3,6 +3,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml, dump as dumpYaml } from 'js-yaml';
+import { forkPromptEntry } from './harness/paged-prompt';
 
 const SOURCE_ROOT = process.cwd();
 const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'phase-advance-replays-'));
@@ -1747,7 +1748,7 @@ function mainTranscript(toolUseId: string): string {
 function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, JSON.stringify({
+  fs.writeFileSync(abs, JSON.stringify(forkPromptEntry(agentId, SESSION)) + '\n' + JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId: SESSION,

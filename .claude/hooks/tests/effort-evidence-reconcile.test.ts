@@ -17,6 +17,7 @@ import * as path from 'path';
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, test as runTest, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { forkPromptEntry } from './harness/paged-prompt';
 import { resetHookState } from './harness/index';
 
 const SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -207,6 +208,46 @@ function runReconcile(): SpawnSyncReturns<string> {
   });
 }
 
+for (const delivery of ['persisted', 'complete'] as const) {
+  test(`lagging fork with ${delivery} delivery reconciles without losing its delivery verdict`, () => {
+    const label = 'delivery-' + delivery;
+    const dispatch = seedDispatch(label);
+    writeHandoff(label);
+    writeLog(label);
+    const prompt = delivery === 'complete'
+      ? forkPromptEntry(AGENT, SESSION)
+      : { type: 'user', isSidechain: true, agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: '<persisted-output>partial context</persisted-output>' } };
+    const transcript = writeForkTranscript(label, AGENT, SESSION, [
+      prompt,
+      forkAssistant(AGENT, SESSION, {
+        message: { role: 'assistant', model: EXPECTED.model, stop_reason: 'tool_use', content: [{ type: 'text', text: 'done' }] }
+      })
+    ]);
+    const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(TEMP_ROOT, handoffRel(label)), 'utf8'));
+    completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff,
+      toolOutput: 'Log: /' + logRel(label),
+      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, hookEffortLevel: null }
+    });
+    const stored: SkillDispatch = readHookState(true).skill_dispatches![dispatch.window_key];
+    if (delivery === 'persisted') expect(stored.failure_evidence).toMatch(/context-delivery persisted/);
+    else expect(stored.failure_evidence).toBeUndefined();
+    const commitsBefore: string[] = stepCommits();
+    fs.appendFileSync(transcript, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n');
+    const result: SpawnSyncReturns<string> = runReconcile();
+    expect(result.status, result.stderr).toBe(0);
+    if (delivery === 'persisted') {
+      expect(stepCommits()).toEqual(commitsBefore);
+      expect(reconcileSummary(result.stdout).reconciled).toBe(0);
+    } else {
+      expect(stepCommits().length).toBeGreaterThan(commitsBefore.length);
+      expect(reconcileSummary(result.stdout).reconciled).toBe(1);
+    }
+  });
+}
+
 test('cleared dispatch with latest unverified record stays untouched and gains no failure', () => {
   const dispatch = seedDispatch('cleared', { claimed_at: Date.now(), completed_at: Date.now() });
   writeHandoff('cleared');
@@ -358,6 +399,7 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
   // older deferred progression instead of leaving it for the CLI.
   const rerun = seedDispatch(label, { tool_use_id: 'tu-retired-b', agent_id: 'agent-reconcile-2' });
   const rerunTranscript = writeForkTranscript('retired-rerun', 'agent-reconcile-2', SESSION, [
+    forkPromptEntry('agent-reconcile-2', SESSION),
     forkAssistant('agent-reconcile-2', SESSION)
   ]);
   const handoff: ParsedHandoff = {

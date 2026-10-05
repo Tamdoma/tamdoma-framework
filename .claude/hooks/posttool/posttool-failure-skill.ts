@@ -38,6 +38,21 @@ function extractFailureText(raw: Record<string, unknown>): string {
   return 'status: failed (unparsed PostToolUseFailure payload)';
 }
 
+// Keeps the host's actual error text; appends the diagnosed cause only when
+// the text itself shows it: a page-line permission refusal names the
+// Bash(bun:*) allow rule, an untrusted-workspace refusal names workspace
+// trust. Plain errors (spawn ENOENT) pass through unchanged.
+export function classifySkillFailureText(text: string): string {
+  let evidence = text;
+  if (/permission check failed|requires approval/.test(text)) {
+    evidence += ' (permissions.allow needs Bash(bun:*) for page lines)';
+  }
+  if (/has not been trusted|untrusted workspace/.test(text)) {
+    evidence += ' (workspace trust required for settings allow rules)';
+  }
+  return evidence;
+}
+
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -59,7 +74,7 @@ async function main(): Promise<void> {
     ?? (args ? resolveDispatchByWindowKey(normalizeRepoRelative(args)) : null);
   if (!dispatch) exitAllow();
 
-  const evidence = extractFailureText(raw);
+  const evidence = classifySkillFailureText(extractFailureText(raw));
   if (dispatch.agent_id) {
     try {
       recordDispatchFailure(dispatch.window_key, evidence);
@@ -77,7 +92,8 @@ async function main(): Promise<void> {
       skillName: dispatch.skill !== '' ? dispatch.skill : (typeof inputSkill === 'string' ? inputSkill : ''),
       argsPath,
       handoff: parsed ? parsed.handoff : null,
-      terminalEvidence: evidence
+      terminalEvidence: evidence,
+      skillFailure: evidence
     });
   } catch (error) {
     console.log(`[posttool-failure-skill] Completion warning: ${(error as Error).message}`);

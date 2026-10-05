@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
+import { forkPromptEntry } from './harness/paged-prompt';
 import { afterAll, expect, spyOn, test } from 'bun:test';
 
 const SOURCE_ROOT = process.cwd();
@@ -302,7 +303,7 @@ function withLiveTranscript(fixture: { json: string; data: Record<string, any> }
 
 function writeForkTranscript(filePath: string, agentId: string, sessionId: string, entries: Array<Record<string, unknown>>): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const lines = entries.map((entry) => JSON.stringify({
+  const lines = [JSON.stringify(forkPromptEntry(agentId, sessionId)), ...entries.map((entry) => JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId,
@@ -310,7 +311,7 @@ function writeForkTranscript(filePath: string, agentId: string, sessionId: strin
     effort: 'medium',
     message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'worker output' }], ...entry },
     ...entry
-  }));
+  }))];
   fs.writeFileSync(filePath, lines.join('\n') + '\n', 'utf8');
 }
 
@@ -541,7 +542,9 @@ test('2f: stop with no log is non-success and clears pending entries', () => {
   expect(pendingLogPaths().length, 'stale pending entry seeded').toBeGreaterThan(0);
   const commitsBefore = stepCommits();
 
-  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'worker killed' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-nolog.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'worker killed', agent_transcript_path: forkTranscript });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
 
   expect(windowOpen(handoff), 'killed run closes window').toBe(false);
@@ -564,7 +567,9 @@ test('2g: residue log plus HALT evidence vetoes progression', () => {
   writeResidueLog(log);
   const commitsBefore = stepCommits();
 
-  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-veto.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed', agent_transcript_path: forkTranscript });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
 
   expect(windowOpen(handoff), 'vetoed run closes window').toBe(false);
@@ -599,6 +604,7 @@ test('2h: pre-agent launch failure closes window without progression', () => {
   const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
   expect(dispatch?.claimed_at !== undefined, 'launch failure claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'launch failure completed').toBe(true);
+  expect(dispatch?.failure_evidence, 'plain error text records verbatim').toBe('spawn ENOENT');
   expect(stepCommits(), 'launch failure does not progress').toEqual([]);
 }, { timeout: 120000 });
 
@@ -629,6 +635,281 @@ test('2i: synchronous return keeps today terminal path', () => {
   expect(stepCommits(), 'sync return progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
+test('delivery-a: persisted first prompt records failure and skips progression', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('delivery-persisted');
+  const sessionId = 'sess-delivery-persisted';
+  const toolUseId = 'tu-delivery-persisted';
+  writeHandoff(handoff, log, 'stop-delivery-persisted');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+  writeSuccessLog(log);
+
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-delivery-persisted.jsonl');
+  fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
+  fs.writeFileSync(forkTranscript, [
+    JSON.stringify({ type: 'user', isSidechain: true, agentId: 'a1', sessionId, message: { role: 'user', content: '<persisted-output>\nOutput too large (39KB). Full output saved to: /tmp/x.txt\n</persisted-output>' } }),
+    JSON.stringify({ type: 'assistant', agentId: 'a1', sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } })
+  ].join('\n') + '\n', 'utf8');
+  const startedAt = Date.now();
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
+  const elapsedMs = Date.now() - startedAt;
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+  expect(elapsedMs, 'failing check finishes inside the hook timeout').toBeLessThan(8000);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'persisted delivery evidence recorded').toMatch(/^context-delivery persisted/);
+  expect(dispatch?.claimed_at !== undefined, 'dispatch claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
+  expect(windowOpen(handoff), 'failed delivery still closes the window').toBe(false);
+  expect(pendingLogPaths().some((p) => p.includes('delivery-persisted')), 'log still recorded').toBe(true);
+  expect(stepCommits(), 'failed delivery does not progress').toEqual([]);
+}, { timeout: 120000 });
+
+test('delivery-b: missing transcript path records transcript-unreadable', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('delivery-unreadable');
+  const sessionId = 'sess-delivery-unreadable';
+  const toolUseId = 'tu-delivery-unreadable';
+  writeHandoff(handoff, log, 'stop-delivery-unreadable');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+  writeSuccessLog(log);
+
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'missing transcript records unreadable').toMatch(/^context-delivery transcript-unreadable/);
+  expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
+  expect(windowOpen(handoff), 'window closed').toBe(false);
+  expect(stepCommits(), 'failed delivery does not progress').toEqual([]);
+}, { timeout: 120000 });
+
+test('delivery-c: a thrown check records check-error, never a pass', () => {
+  clearStateArtifacts();
+  // An unpinned worker keeps the effort recorder off the transcript, so the
+  // delivery check is the first transcript reader. The dispatch carries no
+  // tool_use_id: the effort guard refuses unpinned skills at admission when
+  // the call is attributable, so this invocation omits it.
+  const unpinned = 'test-delivery-unpinned';
+  writeFile(
+    path.join(TEMP_ROOT, '.claude', 'skills', unpinned, 'SKILL.md'),
+    '---\nname: ' + unpinned + '\nversion: "1.0.0"\ndescription: "Unpinned handoff fixture"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + unpinned + '\n'
+  );
+  const handoff = '/.spec/orchestrator/handoffs/stop-delivery-checkerror.json';
+  const log = '/.spec/testing/logs/' + unpinned + '/stop-delivery-checkerror.md';
+  const sessionId = 'sess-delivery-checkerror';
+  writeFile(
+    path.join(TEMP_ROOT, handoff.replace(/^\/+/, '')),
+    JSON.stringify({ $schema: 'handoff-v1', id: 'stop-delivery-checkerror', mode: 'direct', skill: unpinned, inputs: {}, outputs: { log_path: log }, user_confirmation: { proceed: true } }, null, 2) + '\n'
+  );
+  removeLog(log);
+
+  expect(runPretool(unpinned, handoff, { session_id: sessionId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(unpinned, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId }).status, 'receipt').toBe(0);
+  writeSuccessLog(log);
+
+  // A 'null' line is valid JSON but not an entry: the checker's first-prompt
+  // walk dereferences it, the checker's outer catch returns check-error.
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-delivery-checkerror.jsonl');
+  fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
+  fs.writeFileSync(forkTranscript, 'null\n' + [
+    JSON.stringify(forkPromptEntry('a1', sessionId)),
+    JSON.stringify({ type: 'assistant', agentId: 'a1', sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } })
+  ].join('\n') + '\n', 'utf8');
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'thrown check records check-error').toMatch(/^context-delivery check-error \(/);
+  expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
+  expect(stepCommits(), 'check-error does not progress').toEqual([]);
+}, { timeout: 120000 });
+
+test('delivery-pinned-error: corrupt transcript records failure and releases the pinned slot', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const run: EffortRun = runEffortDispatch('delivery-corrupt');
+  writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+  fs.writeFileSync(run.forkTranscript, 'null\n' + fs.readFileSync(run.forkTranscript, 'utf8'));
+  writeLiveSuccessLog(run.log, EFFORT_WORKER);
+
+  const startedAt: number = Date.now();
+  const stop = runSubagentStop({
+    session_id: run.sessionId,
+    agent_id: run.agentId,
+    agent_transcript_path: run.forkTranscript,
+    last_assistant_message: 'DONE'
+  });
+  expect(stop.status, stop.stderr).toBe(0);
+  expect(Date.now() - startedAt).toBeLessThan(8000);
+  const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+  expect(dispatch?.failure_evidence).toMatch(/context-delivery check-error/);
+  expect(dispatch?.completed_at).toBeDefined();
+  expectSlotReleased(run);
+  expect(windowOpen(run.handoff)).toBe(false);
+  expect(stepCommits()).toEqual([]);
+  expect(readState().deferred_progressions?.[run.dispatchId]).toBeUndefined();
+}, { timeout: 120000 });
+
+test('delivery-d: delivery failure outranks the killed-run text when no log exists', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('delivery-killed');
+  const sessionId = 'sess-delivery-killed';
+  const toolUseId = 'tu-delivery-killed';
+  writeHandoff(handoff, log, 'stop-delivery-killed');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'worker killed' });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'delivery reason kept over killed-run text').toMatch(/^context-delivery transcript-unreadable/);
+  expect(String(dispatch?.failure_evidence).includes('killed run'), 'killed-run text not recorded').toBe(false);
+  expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
+  expect(windowOpen(handoff), 'window closed').toBe(false);
+  expect(stepCommits(), 'does not progress').toEqual([]);
+}, { timeout: 120000 });
+
+test('delivery-e: held stop drains to a delivery failure through the receipt', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('delivery-drain');
+  const sessionId = 'sess-delivery-drain';
+  const toolUseId = 'tu-delivery-drain';
+  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.280');
+  writeHandoff(handoff, log, 'stop-delivery-drain');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId, transcript_path: mainTranscript }).status, 'pretool').toBe(0);
+  writeSuccessLog(log);
+
+  // The stop races ahead of the receipt and is held; its transcript carries
+  // an unpaged first prompt so the drained completion fails the check.
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-delivery-drain.jsonl');
+  fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
+  fs.writeFileSync(forkTranscript, [
+    JSON.stringify({ type: 'user', isSidechain: true, agentId: 'a1', sessionId, message: { role: 'user', content: 'plain context with no fingerprint lines' } }),
+    JSON.stringify({ type: 'assistant', agentId: 'a1', sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } })
+  ].join('\n') + '\n', 'utf8');
+  const early = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
+  expect(early.status, 'early stop exit: ' + early.stderr).toBe(0);
+  expect(getPendingStops()[sessionId + ':a1'] !== undefined, 'stop held before receipt').toBe(true);
+
+  const receipt = runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId });
+  expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'drained completion records delivery failure').toMatch(/^context-delivery incomplete/);
+  expect(dispatch?.claimed_at !== undefined, 'drained dispatch claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'drained dispatch finalized').toBe(true);
+  expect(getPendingStops()[sessionId + ':a1'], 'held stop drained').toBe(undefined);
+  expect(windowOpen(handoff), 'window closed').toBe(false);
+  expect(stepCommits(), 'drained failure does not progress').toEqual([]);
+}, { timeout: 120000 });
+
+test('delivery-f: PostToolUseFailure on a claimed slot clears occupancy and keeps the error text', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const { handoff, log } = effortPathsFor('slotfail');
+  const sessionId = 'sess-effort-slotfail';
+  const toolUseId = 'tu-effort-slotfail';
+  const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.280');
+  writeSlotHandoff(handoff, log, 'effort-slotfail', EFFORT_WORKER);
+  removeLog(log);
+
+  const pre = runPretool(EFFORT_SLOT, handoff, { session_id: sessionId, tool_use_id: toolUseId, transcript_path: mainTranscript });
+  expect(pre.status, 'slot pretool exit: ' + pre.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + EFFORT_SLOT] !== undefined, 'slot claimed').toBe(true);
+
+  const failure = runPosttoolFailure({
+    tool_name: 'Skill',
+    tool_input: { skill: EFFORT_SLOT, args: handoff },
+    tool_use_id: toolUseId,
+    tool_response: { error: 'spawn ENOENT' },
+    session_id: sessionId
+  });
+  expect(failure.status, 'failure hook exit: ' + failure.stderr).toBe(0);
+
+  expect(getSlotDispatches()[sessionId + ':' + EFFORT_SLOT], 'unbound failure releases the slot').toBe(undefined);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'error text records verbatim').toBe('spawn ENOENT');
+  expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
+  expect(windowOpen(handoff), 'window closed').toBe(false);
+  expect(stepCommits(), 'failure does not progress').toEqual([]);
+}, { timeout: 120000 });
+
+test('delivery-g: bound PostToolUseFailure keeps the text and the completing stop releases the slot', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const run = runEffortDispatch('boundfail');
+  writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+  writeLiveSuccessLog(run.log, EFFORT_WORKER);
+
+  const failure = runPosttoolFailure({
+    tool_name: 'Skill',
+    tool_input: { skill: EFFORT_SLOT, args: run.handoff },
+    tool_use_id: run.toolUseId,
+    tool_response: { error: 'Shell command permission check failed for pattern "bun inject-context.ts --page 1": This command requires approval' },
+    session_id: run.sessionId
+  });
+  expect(failure.status, 'failure hook exit: ' + failure.stderr).toBe(0);
+
+  const bound = getDispatches()[normalizeRepoRelative(run.handoff)];
+  expect(bound?.failure_evidence, 'bound failure keeps the refusal text').toContain('permission check failed');
+  expect(bound?.failure_evidence, 'refusal names the allow rule').toContain('permissions.allow');
+  expect(bound?.failure_evidence, 'refusal names the rule text').toContain('Bash(bun:*)');
+  expect(getSlotDispatches()[run.sessionId + ':' + EFFORT_SLOT], 'slot held until the worker stops').not.toBe(undefined);
+
+  const stop = runSubagentStop({
+    session_id: run.sessionId,
+    agent_id: run.agentId,
+    last_assistant_message: 'DONE\nLog: ' + run.log + '\nCoverage: complete',
+    agent_transcript_path: run.forkTranscript,
+    effort: { level: 'medium' }
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+  expect(dispatch?.failure_evidence, 'recorded evidence survives completion').toContain('Bash(bun:*)');
+  expect(dispatch?.completed_at !== undefined, 'stop completes the dispatch').toBe(true);
+  expect(getSlotDispatches()[run.sessionId + ':' + EFFORT_SLOT], 'bound release lands on the completing stop').toBe(undefined);
+}, { timeout: 120000 });
+
+test('delivery-h: untrusted-workspace failure text keeps its text and names workspace trust', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('delivery-trust');
+  const sessionId = 'sess-delivery-trust';
+  const toolUseId = 'tu-delivery-trust';
+  writeHandoff(handoff, log, 'stop-delivery-trust');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  const failure = runPosttoolFailure({
+    tool_name: 'Skill',
+    tool_input: { skill: SKILL, args: handoff },
+    tool_use_id: toolUseId,
+    tool_response: { error: 'Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted' },
+    session_id: sessionId
+  });
+  expect(failure.status, 'failure hook exit: ' + failure.stderr).toBe(0);
+
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.failure_evidence, 'untrusted text kept').toContain('has not been trusted');
+  expect(dispatch?.failure_evidence, 'trust named').toContain('workspace trust');
+  expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
+}, { timeout: 120000 });
+
 test('3a: userprompt drain emits queued notice once per session', () => {
   clearStateArtifacts();
   const { handoff, log } = pathsFor('drain');
@@ -640,7 +921,9 @@ test('3a: userprompt drain emits queued notice once per session', () => {
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
   writeSuccessLog(log);
-  expect(runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' }).status, 'stop').toBe(0);
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-drain.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  expect(runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript }).status, 'stop').toBe(0);
 
   const key = normalizeRepoRelative(handoff);
   const notice = getDispatches()[key]?.notice_line as string | undefined;
@@ -671,7 +954,9 @@ test('3b: task notification dedups against queued notice', () => {
   expect(runPretool(SKILL, firstPaths.handoff, { session_id: firstSession, tool_use_id: 'tu-dedup-a' }).status, 'pretool a').toBe(0);
   expect(runPosttoolReceipt(SKILL, firstPaths.handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: firstSession, tool_use_id: 'tu-dedup-a' }).status, 'receipt a').toBe(0);
   writeSuccessLog(firstPaths.log);
-  expect(runSubagentStop({ session_id: firstSession, agent_id: 'a1', last_assistant_message: 'DONE' }).status, 'stop a').toBe(0);
+  const firstForkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dedup-drain.jsonl');
+  writeVerifiedForkTranscript(firstForkTranscript, 'a1', firstSession);
+  expect(runSubagentStop({ session_id: firstSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: firstForkTranscript }).status, 'stop a').toBe(0);
   const firstKey = normalizeRepoRelative(firstPaths.handoff);
   const firstNotice = getDispatches()[firstKey]?.notice_line as string;
   expect(runUserprompt('PROCEED', firstSession).stdout.toString().includes(firstNotice), 'drain emits first').toBe(true);
@@ -687,7 +972,9 @@ test('3b: task notification dedups against queued notice', () => {
   expect(runPretool(SKILL, secondPaths.handoff, { session_id: secondSession, tool_use_id: 'tu-dedup-b' }).status, 'pretool b').toBe(0);
   expect(runPosttoolReceipt(SKILL, secondPaths.handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: secondSession, tool_use_id: 'tu-dedup-b' }).status, 'receipt b').toBe(0);
   writeSuccessLog(secondPaths.log);
-  expect(runSubagentStop({ session_id: secondSession, agent_id: 'a1', last_assistant_message: 'DONE' }).status, 'stop b').toBe(0);
+  const secondForkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dedup-notif.jsonl');
+  writeVerifiedForkTranscript(secondForkTranscript, 'a1', secondSession);
+  expect(runSubagentStop({ session_id: secondSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: secondForkTranscript }).status, 'stop b').toBe(0);
   const secondKey = normalizeRepoRelative(secondPaths.handoff);
   const secondNotice = getDispatches()[secondKey]?.notice_line as string;
   const notifFirst = runUserprompt('<task-notification>\ntask_id: batch-y\nLog: ' + secondPaths.log + '\n</task-notification>', 'sess-other');
@@ -1180,7 +1467,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
   expect(stepCommits(), 'mismatch does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
-test('effort-d: missing fork transcript records unverified and defers progression', () => {
+test('effort-d: missing fork transcript records unverified without deferred progression', () => {
   clearStateArtifacts();
   ensureEffortSkill(EFFORT_SLOT);
   ensureEffortSkill(EFFORT_WORKER);
@@ -1201,7 +1488,7 @@ test('effort-d: missing fork transcript records unverified and defers progressio
   expect(record.status).toBe('unverified');
   expect(record.reason).toBe('missing-transcript');
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
-  expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified defers progression').toBe(run.log);
+  expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
   expectSlotReleased(run);
   expect(stepCommits(), 'unverified does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
@@ -1363,7 +1650,7 @@ test('effort-i: TaskStop with a derived transcript records verified and releases
   expect(stepCommits(), 'verified TaskStop completion progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
-test('effort-j: TaskStop without a derived transcript records unverified and defers', () => {
+test('effort-j: TaskStop without a derived transcript records unverified without deferring', () => {
   clearStateArtifacts();
   ensureEffortSkill(EFFORT_SLOT);
   ensureEffortSkill(EFFORT_WORKER);
@@ -1387,7 +1674,7 @@ test('effort-j: TaskStop without a derived transcript records unverified and def
   expect(record.reason).toBe('missing-transcript');
   expect(record.source).toBe('taskstop');
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
-  expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified TaskStop defers progression').toBe(run.log);
+  expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
   expectSlotReleased(run);
   expect(stepCommits(), 'unverified TaskStop does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });

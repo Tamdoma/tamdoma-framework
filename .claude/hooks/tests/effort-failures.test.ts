@@ -17,6 +17,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { forkPromptEntry } from './harness/paged-prompt';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
 import {
@@ -160,6 +161,12 @@ function writeTranscript(entries: Record<string, unknown>[]): string {
   const filePath = path.join(dir, 'transcript.jsonl');
   fs.writeFileSync(filePath, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
   return filePath;
+}
+
+// Fork transcripts open with the paged prompt entry the delivery check
+// requires; the assistant entries the caller passes follow it.
+function writeForkTranscript(entries: Record<string, unknown>[]): string {
+  return writeTranscript([forkPromptEntry(AGENT, SESSION), ...entries]);
 }
 
 function forkEvidence(transcriptPath: string | null) {
@@ -369,7 +376,7 @@ describe('completeDispatch effort evidence', () => {
   test('verified fork evidence progresses and writes no failure', () => {
     const dispatch = seedDispatch('verified');
     writeLog(dispatch.log_path);
-    const transcriptPath = writeTranscript([assistantEntry()]);
+    const transcriptPath = writeForkTranscript([assistantEntry()]);
 
     completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
 
@@ -384,7 +391,7 @@ describe('completeDispatch effort evidence', () => {
   test('mismatch writes an effort failure and blocks progression', () => {
     const dispatch = seedDispatch('mismatch');
     writeLog(dispatch.log_path);
-    const transcriptPath = writeTranscript([assistantEntry({ effort: 'high' })]);
+    const transcriptPath = writeForkTranscript([assistantEntry({ effort: 'high' })]);
 
     completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
 
@@ -402,7 +409,7 @@ describe('completeDispatch effort evidence', () => {
     expect(stepCommits()).toEqual([]);
   });
 
-  test('unverified defers progression and writes no effort failure', () => {
+  test('unverified effort with failed delivery does not defer progression or write an effort failure', () => {
     const dispatch = seedDispatch('unverified');
     writeLog(dispatch.log_path);
 
@@ -415,12 +422,8 @@ describe('completeDispatch effort evidence', () => {
     const dispatchId = SESSION + ':tu-unverified';
     expect(listEffortFailures()).toEqual({});
     const deferred = readHookState(true).deferred_progressions ?? {};
-    expect(deferred[dispatchId]).toEqual({
-      skillName: SKILL,
-      logPath: dispatch.log_path,
-      handoff_path: dispatch.handoff_path,
-      opened_at: dispatch.opened_at,
-    });
+    expect(deferred[dispatchId]).toBeUndefined();
+    expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toMatch(/context-delivery transcript-unreadable/);
     expect(stepCommits()).toEqual([]);
   });
 
@@ -439,6 +442,7 @@ describe('completeDispatch effort evidence', () => {
     expect(readHookState(true).deferred_progressions).toBeUndefined();
     const stored = readHookState(true).skill_dispatches?.[dispatch.window_key];
     expect(stored?.completed_at).not.toBeUndefined();
+    expect(stored?.failure_evidence, 'delivery failure outranks the killed-run text').toMatch(/context-delivery transcript-unreadable/);
     expect(stepCommits()).toEqual([]);
   });
 
@@ -484,7 +488,7 @@ describe('completeDispatch effort evidence', () => {
     const dispatchId = SESSION + ':tu-rerun';
     setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: dispatch.handoff_path, status: 'mismatch', record_id: 'old' });
     setEffortFailure('sess-1:other', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
-    const transcriptPath = writeTranscript([assistantEntry()]);
+    const transcriptPath = writeForkTranscript([assistantEntry()]);
 
     completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
 
@@ -496,7 +500,7 @@ describe('completeDispatch effort evidence', () => {
     const dispatch = seedDispatch('retry', { tool_use_id: 'tu-retry-new' });
     writeLog(dispatch.log_path);
     setEffortFailure(SESSION + ':tu-retry-old', { skill: SKILL, phase: 'direct-mode', handoff_path: dispatch.handoff_path, status: 'mismatch', record_id: 'old' });
-    const transcriptPath = writeTranscript([assistantEntry()]);
+    const transcriptPath = writeForkTranscript([assistantEntry()]);
 
     completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
 
@@ -532,7 +536,7 @@ describe('completeDispatch effort evidence', () => {
   test('sync-finished fork with an incomplete child transcript allows an unrelated dispatch', () => {
     const dispatch = seedDispatch('syncfork', { agent_id: AGENT });
     writeLog(dispatch.log_path);
-    const transcriptPath = writeTranscript([assistantEntry({ stopReason: 'tool_use' })]);
+    const transcriptPath = writeForkTranscript([assistantEntry({ stopReason: 'tool_use' })]);
     const dispatchId = SESSION + ':tu-syncfork';
 
     completeDispatch(dispatch, {
@@ -568,7 +572,7 @@ describe('completeDispatch effort evidence', () => {
         claimed_at: Date.now(),
       };
     });
-    const transcriptPath = writeTranscript([assistantEntry({ effort: 'high' })]);
+    const transcriptPath = writeForkTranscript([assistantEntry({ effort: 'high' })]);
 
     completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
 
