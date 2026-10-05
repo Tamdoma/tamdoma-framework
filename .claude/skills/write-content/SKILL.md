@@ -364,7 +364,7 @@ All content applies 12 principles from `libraries/seo-conversion-blueprint.md`:
 5. Entity Anchoring
 6. Russian Doll Logic
 7. Information Gain & Density
-8. Definition Nugget
+8. Citation Nugget
 9. Double Duty Rule
 10. Conversion Pattern Integration
 11. Technical Hygiene
