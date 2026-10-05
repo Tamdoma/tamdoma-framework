@@ -131,7 +131,7 @@ Invoke during Validation Mode (Step V6) of test-audit-technical-seo.
 | Header | Purpose | Severity if Missing |
 |--------|---------|---------------------|
 | Strict-Transport-Security | Force HTTPS | Medium |
-| X-Content-Type-Options | Prevent MIME sniffing | Medium |
+| X-Content-Type-Options | Prevent MIME sniffing | Low |
 | X-Frame-Options | Prevent clickjacking | Medium |
 | Content-Security-Policy | XSS protection | Medium |
 | Referrer-Policy | Control referrer info | Low |
