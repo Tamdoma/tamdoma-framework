@@ -325,13 +325,15 @@ const fit = (args: string[]): void => {
       fail(refusalLine({ reason: probe.reason, skill, batch: 'shared', size: probe.size, pagesNeeded: probe.pagesNeeded }));
     }
   }
+  const lines: string[] = [];
   for (const b of emitted) {
     const res = fitSlot({ ...fields, batchId: b.batch_id, items: b.items });
     if (res.status === 'fail') {
       fail(refusalLine({ reason: res.reason, skill, batch: jqRender(b.batch_id), unit: res.unit, size: res.size, pagesNeeded: res.pagesNeeded }));
     }
-    process.stdout.write('batch=' + jqRender(b.batch_id) + ' pages=' + res.pagesNeeded + ' size=' + res.size + '\n');
+    lines.push('batch=' + jqRender(b.batch_id) + ' pages=' + res.pagesNeeded + ' size=' + res.size + '\n');
   }
+  process.stdout.write(lines.join(''));
 };
 
 const parseJsonFile = (file: string): Unit => {
