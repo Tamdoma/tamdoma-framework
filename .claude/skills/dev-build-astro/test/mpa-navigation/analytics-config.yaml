@@ -20,7 +20,12 @@ tracking:
   page_views:
     enabled: true
     spa_mode: false
-  custom_events: []
+  custom_events:
+    - name: cta_click
+      selector: "[data-track-cta]"
+      on: click
+      params:
+        location_attr: data-cta-location
 
 security:
   csp_hints:

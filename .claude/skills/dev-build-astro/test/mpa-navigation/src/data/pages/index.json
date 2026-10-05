@@ -11,5 +11,10 @@
   "block": {
     "heading": "How this fixture works",
     "body": "Each route renders from its own JSON file through shared components only."
+  },
+  "cta": {
+    "href": "/contact",
+    "label": "Contact the fixture",
+    "location": "index"
   }
 }

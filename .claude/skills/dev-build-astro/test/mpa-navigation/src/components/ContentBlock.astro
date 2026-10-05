@@ -3,10 +3,12 @@
 interface Props {
   heading: string;
   body: string;
+  cta?: { href: string; label: string; location: string };
 }
-const { heading, body } = Astro.props;
+const { heading, body, cta } = Astro.props;
 ---
 <section class="content-block" data-animate="fade-in">
   <h2>{heading}</h2>
   <p>{body}</p>
+  {cta && <a href={cta.href} data-track-cta data-cta-location={cta.location}>{cta.label}</a>}
 </section>
