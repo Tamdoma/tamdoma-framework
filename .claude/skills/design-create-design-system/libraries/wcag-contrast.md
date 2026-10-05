@@ -104,7 +104,7 @@ Use **neutral-600 or darker** for body text to guarantee AA compliance.
 Use **neutral-400 or lighter** for body text to guarantee AA compliance.
 
 ### Brand Colors for Text
-- Light mode: Verify the selected shade against its background for the text's required contrast ratio
+- Light mode: Verify the selected shade against its background for the text's required contrast ratio. On white, `-600` is not always AA — `blue-600` and `red-600` pass; `green`, `amber`, `cyan`, `teal`, and `emerald` need `-700` or darker
 - Dark mode: Use **-400** or lighter shade
 
 ### Placeholder Text

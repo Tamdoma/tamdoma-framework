@@ -46,7 +46,7 @@ Choose based on brand feel:
 
 ## Brand Color Palettes
 
-### Blue (Default Primary)
+### Blue (Default Primary, Info)
 ```
 50:  #eff6ff    600: #2563eb
 100: #dbeafe    700: #1d4ed8
@@ -85,8 +85,7 @@ Choose based on brand feel:
 400: #fbbf24    950: #451a03
 500: #f59e0b
 ```
-
-### Cyan/Sky (Info)
+### Cyan/Sky
 ```
 50:  #ecfeff    600: #0891b2
 100: #cffafe    700: #0e7490
@@ -133,7 +132,7 @@ text.muted:     choose a value that passes the configured AA threshold
 | Success | green-600 | green-400 |
 | Warning | amber-600 | amber-400 |
 | Error | red-600 | red-400 |
-| Info | cyan-600 | cyan-400 |
+| Info | blue-600 | blue-400 |
 
 ## Semantic Brand Tokens (required)
 
@@ -154,7 +153,7 @@ The accent color must pass contrast both ways:
 2. White text on `brand.accent` background ≥ 4.5:1
 
 **Safe choices from any brand palette:**
-- Use `-600` or darker shade (e.g., `blue-600`, `emerald-600`)
+- Use `-600` or darker only where it passes AA on white — `blue-600` and `red-600` pass at -600; `green`, `amber`, `cyan`, `teal`, and `emerald` need `-700` or darker
 - Test with [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)
 
 ### Example: Teal Brand
@@ -175,7 +174,7 @@ The accent color must pass contrast both ways:
   --color-brand-900: #134e4a;
 
   /* Semantic tokens (USE THESE IN COMPONENTS) */
-  --color-brand-accent: var(--color-brand-600);  /* 4.5:1 on white */
+  --color-brand-accent: var(--color-brand-700);  /* 5.47:1 on white */
   --color-brand-tint: var(--color-brand-100);    /* Subtle backgrounds */
   --color-brand-on-accent: #ffffff;              /* Text on accent */
 }
