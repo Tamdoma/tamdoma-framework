@@ -137,6 +137,7 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
+  - inputs.seo.keywords
   - inputs.brand.name
   - inputs.sections
   - inputs.internal_links

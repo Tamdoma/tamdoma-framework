@@ -142,6 +142,7 @@ required:
   - inputs.seo.description
   - inputs.seo.keywords
   - inputs.brand.name
+  - inputs.brand.usps
   - inputs.sections
   - inputs.internal_links
   - inputs.industry_name

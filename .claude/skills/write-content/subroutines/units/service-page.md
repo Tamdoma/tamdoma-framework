@@ -141,7 +141,11 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
+  - inputs.seo.keywords
   - inputs.business.name
+  - inputs.business.type
+  - inputs.business.usps
+  - inputs.team.people
   - inputs.sections
   - inputs.internal_links
   - inputs.primary_service
