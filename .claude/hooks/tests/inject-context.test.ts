@@ -128,21 +128,33 @@ test('dev-build-astro default route prints exactly always + route-mapped librari
   expect(JSON.stringify(libs) === JSON.stringify(expected), `library set mismatch:\n  got ${libs.join(', ')}`).toBeTruthy();
 });
 
-test('blueprint handoff on a routeless phase refuses, even with handoff.route set', () => {
-  const root = mkSpecRoot('ia');
-  writeBlueprintState(root, 'website/local-business-website');
-  for (const route of [undefined, 'default']) {
-    const handoff = writeBlueprintHandoff(root, {
-      blueprint: 'website/local-business-website',
-      phase: 'information-architecture',
-      skill: 'arch-create-ia',
-      route,
-    });
-    const r = run(['arch-create-ia', handoff], { specRoot: root });
-    expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
-    expect(r.stderr.includes('information-architecture'), `stderr should name the phase: ${r.stderr}`).toBeTruthy();
-    expect(r.stderr.includes('no route'), `stderr should name the refusal: ${r.stderr}`).toBeTruthy();
-  }
+test('blueprint handoff on a routeless phase of a routes-less skill is exempt', () => {
+  const root = mkSpecRoot('pitch');
+  writeBlueprintState(root, 'pitch/client-pitch-presentation');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'pitch/client-pitch-presentation',
+    phase: 'pitch-copy',
+    skill: 'write-draft-pitch-copy',
+  });
+  const r = run(['write-draft-pitch-copy', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  expect(sectionTitles(r.stdout)[0] === '## Handoff', `first section is Handoff, got ${r.stdout}`).toBeTruthy();
+});
+
+test('blueprint handoff route override beats the phase route', () => {
+  const root = mkSpecRoot('seo');
+  writeBlueprintState(root, 'seo/technical-seo-audit');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'seo/technical-seo-audit',
+    phase: 'seo-spider-crawl',
+    skill: 'test-audit-technical-seo',
+    route: 'setup',
+  });
+  const r = run(['test-audit-technical-seo', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const titles = sectionTitles(r.stdout);
+  expect(titles.includes('## Subroutine: phases/whole-skill-setup'), `expected setup route subroutine: ${titles.join(', ')}`).toBeTruthy();
+  expect(!titles.includes('## Subroutine: phases/whole-skill-crawl'), `override leaked phase route subroutine: ${titles.join(', ')}`).toBeTruthy();
 });
 
 test('direct handoff without route refuses, listing routes and subroutines', () => {
