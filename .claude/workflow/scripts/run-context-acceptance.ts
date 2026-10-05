@@ -287,6 +287,14 @@ interface CaseEvidence {
   observed: Observed;
   passed: boolean;
   notes: string;
+  // Checker extension fields (check-context-acceptance contract): agent_id on
+  // transcript kind, build_length + fact_found on near-limit, slot_released +
+  // hook_log_path on page-failure.
+  agent_id?: string;
+  build_length?: number;
+  fact_found?: boolean;
+  slot_released?: boolean;
+  hook_log_path?: string;
 }
 
 // ~/.claude/projects/<mangled-cwd>: every path char outside [A-Za-z0-9]
@@ -574,7 +582,7 @@ async function launchCase(skill: string, args: string, pin: { model: string; eff
 // Cases
 // ---------------------------------------------------------------------------
 
-interface CaseResult { passed: boolean; observed: Observed; notes: string[] }
+interface CaseResult { passed: boolean; observed: Observed; notes: string[]; extra?: Partial<CaseEvidence> }
 
 interface PreparedCase { skill: string; args: string; pin: { model: string; effort: string }; pre: Record<string, unknown> }
 
@@ -678,12 +686,18 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
 
   const lastText = artifacts.childTranscript !== null ? lastAssistantText(readJsonl(artifacts.childTranscript)) : '';
 
+  let extra: Partial<CaseEvidence> | undefined;
   switch (name) {
     case 'near-limit': {
       const factSeen = fact !== null && lastText.includes(fact);
       passed = artifacts.verdict.ok && factSeen;
       notes.push('fact=' + String(fact) + ' reported=' + String(lastText.includes(fact ?? '')));
       if (!artifacts.verdict.ok) notes.push('verdict=' + String(verdictWord));
+      const sizing = pre.sizing as { build_chars?: unknown } | undefined;
+      extra = {
+        build_length: typeof sizing?.build_chars === 'number' ? sizing.build_chars : -1,
+        fact_found: factSeen,
+      };
       break;
     }
     case 'over-limit': {
@@ -697,6 +711,7 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
       const slotHeld = Object.keys(claims).some((key) => key.endsWith(':' + SLOT_SKILL));
       const hookLog = artifacts.hookLog ?? [];
       const orderingOk = hookLog.some((entry) => entry.event === 'authority-open') && hookLog.some((entry) => entry.event === 'fixture-grown');
+      extra = { slot_released: !slotHeld };
       const failureShape =
         (reason !== null && ['pages-differ', 'incomplete', 'transcript-unreadable', 'prompt-ambiguous', 'check-error'].includes(reason))
         || (observed.kind === 'skill-failure' && artifacts.failureText !== null)
@@ -727,7 +742,7 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
     }
   }
   if (outcome.launchError !== null) notes.push('launch_error=' + outcome.launchError.slice(0, 400));
-  return { passed, observed, notes };
+  return { passed, observed, notes, extra };
 }
 
 // ---------------------------------------------------------------------------
@@ -793,7 +808,8 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
   const hookLog = fs.existsSync(hookLogPath)
     ? fs.readFileSync(hookLogPath, 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l) as Record<string, unknown>)
     : null;
-  if (fs.existsSync(hookLogPath)) fs.copyFileSync(hookLogPath, path.join(caseDir, 'scratch-hook.log.jsonl'));
+  const hookLogCopy = path.join(caseDir, 'scratch-hook.log.jsonl');
+  if (fs.existsSync(hookLogPath)) fs.copyFileSync(hookLogPath, hookLogCopy);
 
   const artifacts = { childTranscript: childTranscriptCopy ?? childTranscript, failureText: salvage.failure_text, verdict, hookLog };
   const result = evaluateCase(name, outcome, pre, fact, artifacts);
@@ -828,6 +844,9 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
     observed: result.observed,
     passed: result.passed,
     notes: result.notes.join('; '),
+    ...(agentId !== null ? { agent_id: agentId } : {}),
+    ...(result.extra ?? {}),
+    ...(result.extra?.slot_released !== undefined && fs.existsSync(hookLogCopy) ? { hook_log_path: hookLogCopy } : {}),
   };
 
   writeJson(path.join(caseDir, 'evidence.json'), evidence);

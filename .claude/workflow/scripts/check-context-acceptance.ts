@@ -443,7 +443,9 @@ function writeRecordings(outcomes: CaseOutcome[], evidenceDir: string): void {
       kind: evidence.observed.kind,
       capture_command: evidence.argv,
       claude_version: evidence.claude_version,
+      captured_at: new Date().toISOString(),
       recorded_at_utc: new Date().toISOString(),
+      agent_id: evidence.agent_id ?? null,
       expected_verdict: evidence.observed.verdict,
     };
     fs.writeFileSync(path.join(destDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
