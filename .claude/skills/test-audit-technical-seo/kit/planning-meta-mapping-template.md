@@ -5,7 +5,7 @@ mode: planning
 version: 2.0.0
 project: [Project Name]
 business_name: [Business Name]
-business_type: [PLB or SAB]
+business_type: [PLB|SAB|B2B|B2C|D2C|marketplace]
 status: complete
 ---
 
