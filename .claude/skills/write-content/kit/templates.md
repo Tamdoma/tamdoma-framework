@@ -99,7 +99,7 @@ target_word_count: [number|null]
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[quote]" |
-| 2. Vector Space & Semantic Embeddings | "[quote]" |
+| 2. Vector Space & Semantic Clustering | "[quote]" |
 | 3. SPO Integrity | "[quote]" |
 | 4. Trojan Horse Strategy | "[quote]" |
 | 5. Entity Anchoring | "[quote]" |

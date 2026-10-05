@@ -480,7 +480,7 @@ This is a separate restructuring pass — not a self-check within the Validate O
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[Quoted example]" |
-| 2. Vector Space & Semantic Embeddings | "[Quoted example]" |
+| 2. Vector Space & Semantic Clustering | "[Quoted example]" |
 | 3. SPO Integrity | "[Quoted example]" |
 | 4. Trojan Horse Strategy | "[Quoted example]" |
 | 5. Entity Anchoring | "[Quoted example]" |

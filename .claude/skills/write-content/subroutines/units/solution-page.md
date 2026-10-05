@@ -390,7 +390,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
 | 4. Trojan Horse | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |

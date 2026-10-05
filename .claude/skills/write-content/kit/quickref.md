@@ -76,7 +76,7 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 **Rule:** Never write abstract fluff. Use real data or specific hypothetical scenarios.
 **Evidence:** Specific numbers, names, dates, or concrete scenarios in content.
 
-### 2. Vector Space & Semantic Embeddings
+### 2. Vector Space & Semantic Clustering
 
 **Rule:** Use semantic neighbors + 1 "Bursty" entity per 5 standard keywords.
 **Evidence:** Include uncommon industry-specific terms alongside standard vocabulary.

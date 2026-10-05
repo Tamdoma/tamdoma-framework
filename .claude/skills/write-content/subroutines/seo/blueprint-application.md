@@ -26,7 +26,7 @@ Apply each of the 12 principles from `libraries/seo-conversion-blueprint.md`:
 | # | Principle | Application |
 |---|-----------|-------------|
 | 1 | **Context Injection & Simulated Specificity** | Use real data or specific hypothetical scenarios, never abstract fluff |
-| 2 | **Vector Space & Semantic Embeddings** | Use semantic neighbors plus 1 "Bursty" entity per 5 standard keywords |
+| 2 | **Vector Space & Semantic Clustering** | Use semantic neighbors plus 1 "Bursty" entity per 5 standard keywords |
 | 3 | **SPO Integrity** | Clear Subject-Verb-Object in technical claims |
 | 4 | **Trojan Horse** | Hide SPO logic inside emotional hooks; define Bursty terms immediately |
 | 5 | **Entity Anchoring** | Re-anchor to brand every 3 sentences using Synonym Ladder |
@@ -58,7 +58,7 @@ Create evidence for each principle:
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[Quoted example showing real data or simulated specificity]" |
-| 2. Vector Space & Semantic Embeddings | "[Quoted example showing semantic neighbors + a Bursty entity]" |
+| 2. Vector Space & Semantic Clustering | "[Quoted example showing semantic neighbors + a Bursty entity]" |
 | ... | ... |
 ```
 
