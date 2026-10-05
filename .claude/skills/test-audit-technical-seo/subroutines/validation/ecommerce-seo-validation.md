@@ -136,10 +136,10 @@ For each product page, verify the presence and completeness of Product JSON-LD:
 |----------|----------|-------------|
 | `@type` | Yes | `Product` |
 | `name` | Yes | Non-empty string |
-| `description` | Yes | Non-empty string, 50+ characters |
+| `description` | Recommended | Non-empty string, 50+ characters |
 | `image` | Yes | Valid URL(s) |
-| `sku` | Yes | Non-empty string |
-| `brand.name` | Yes | Non-empty string |
+| `sku` | Recommended | Non-empty string |
+| `brand.name` | Recommended | Non-empty string |
 | `offers.@type` | Yes | `Offer` or `AggregateOffer` |
 | `offers.price` | Yes | Numeric string or number |
 | `offers.priceCurrency` | Yes | ISO 4217 code (e.g., `USD`, `EUR`) |
