@@ -92,7 +92,7 @@ Writes a single service page based on a pre-generated unit spec. Produces one ma
 
 If required data is missing from unit spec:
 1. **Do NOT** read shared files to find it
-2. **DO** update manifest (direct dispatch only): `status: failed`, `reason: "Missing inputs.seo.title"`
+2. **DO** update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
 3. **DO** exit immediately (fail fast)
 
 This surfaces the problem to prep phase where it belongs.
