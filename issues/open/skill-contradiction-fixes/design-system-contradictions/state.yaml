@@ -1,0 +1,32 @@
+slug: design-system-contradictions
+phase: check.fix
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  A: 2026-10-05T18:51:38.643Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tA8
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/design-system-contradictions
+pane: 
+  A: wA:pKN
+  B: wA:pKP
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-design-system-contradictions--/2026-10-05T16-47-08-269Z_01a10cf6-43ed-7279-8255-c5f88e6b89f0.jsonl
+prompted_at: 
+  A: 2026-10-05T18:51:38.643Z
+delivery_error: 
+  {}

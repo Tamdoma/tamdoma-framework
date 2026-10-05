@@ -1,0 +1,25 @@
+{
+  accentReference: "var(--color-brand-600)",
+  accent: "#0d9488",
+  onAccent: "#ffffff",
+  actual: 3.7442568195065666,
+  expected: 5.473250081210842,
+}
+13 | const accent: string = declarations.get(accentReference.slice(4, -1))!;
+14 | const onAccent: string = declarations.get('--color-brand-on-accent')!;
+15 | const actual: number = contrastRatio(parseColor(accent), parseColor(onAccent));
+16 | const expected: number = Number(process.argv[3]);
+17 | console.log({ accentReference, accent, onAccent, actual, expected });
+18 | assert(Math.abs(actual - expected) < 0.000001);
+     ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /home/ivan/Work/infra/tamdoma/framework/issues/open/skill-contradiction-fixes/design-system-contradictions/implementation/teal-example-proof.ts:18:1
+
+Bun v1.4.2 (Linux x64)

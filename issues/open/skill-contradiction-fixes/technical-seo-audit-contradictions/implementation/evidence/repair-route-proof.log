@@ -1,0 +1,30 @@
+Route: planning-local
+`context_loading.targets` loads the libraries mapped to the resolved route's subroutines. The whole-skill phases load all eight libraries listed in `bindings:` above; leaf routes load only their mapped subset. Use the injected libraries directly, and read any additional library needed for the selected procedure.
+## Library: libraries/on-page-elements-guide.md
+## Library: libraries/schema-structured-data-guide.md
+Route: analysis
+`context_loading.targets` loads the libraries mapped to the resolved route's subroutines. The whole-skill phases load all eight libraries listed in `bindings:` above; leaf routes load only their mapped subset. Use the injected libraries directly, and read any additional library needed for the selected procedure.
+## Library: libraries/severity-classification.md
+## Library: libraries/international-seo-guide.md
+Route: prep
+`context_loading.targets` loads the libraries mapped to the resolved route's subroutines. The whole-skill phases load all eight libraries listed in `bindings:` above; leaf routes load only their mapped subset. Use the injected libraries directly, and read any additional library needed for the selected procedure.
+Route: validation-ecommerce
+`context_loading.targets` loads the libraries mapped to the resolved route's subroutines. The whole-skill phases load all eight libraries listed in `bindings:` above; leaf routes load only their mapped subset. Use the injected libraries directly, and read any additional library needed for the selected procedure.
+## Library: libraries/severity-classification.md
+## Library: libraries/crawling-indexation-guide.md
+## Library: libraries/mobile-indexing-guide.md
+## Library: libraries/security-technical-guide.md
+## Library: libraries/on-page-elements-guide.md
+## Library: libraries/schema-structured-data-guide.md
+Verify BreadcrumbList JSON-LD on all page types:
+- [ ] BreadcrumbList verified on all page types
+Route: default
+`context_loading.targets` loads the libraries mapped to the resolved route's subroutines. The whole-skill phases load all eight libraries listed in `bindings:` above; leaf routes load only their mapped subset. Use the injected libraries directly, and read any additional library needed for the selected procedure.
+## Library: libraries/severity-classification.md
+## Library: libraries/crawling-indexation-guide.md
+## Library: libraries/international-seo-guide.md
+## Library: libraries/mobile-indexing-guide.md
+## Library: libraries/on-page-elements-guide.md
+## Library: libraries/schema-structured-data-guide.md
+## Library: libraries/security-technical-guide.md
+## Library: libraries/site-architecture-guide.md

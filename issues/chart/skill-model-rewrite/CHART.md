@@ -45,10 +45,10 @@ arch-create-ia, from the prototype (report.md U1):
 - S2 "duplicate content penalty" as a reason: `arch-create-ia/libraries/product-page-guide.md:21`. Source: Google SEO Starter Guide, updated 2025-12-10.
 
 ## Fog
-- Exact test command per skill, including suites outside `framework:verify` and orphan verifiers.
-- Full `framework:verify` baseline at main `852bf22ef`: not yet run. Map sizes and line references are stale since main moved 102 commits (126 skill markdown files changed). Re-measure at the first leaf.
 
 ## Off route
+- Full `framework:verify` baseline on main (operator 2026-10-05): not run. Rewrite-era need. Each fix leaf instead treats a check already failing at its own base commit as not its own, and the akrogon merge check runs `framework:verify`.
+- Per-skill test commands: resolved into each fix leaf design (blocking checks plus the skill's package scripts and unwired tests).
 - Rendered size above the compaction keep limit (forks/model-style.md 6b) and unused-looking text records (forks/contradictions.md round 5, 2a) were carried to K11, which ended with the rewrite. Seed if wanted.
 - Silent frontmatter readers return empty or drop data instead of failing: `hooks/infrastructure/skill-registry.ts:297-306`, `subroutine-registry.ts:150-152,169-175`, `skills/_shared/scripts/context-build.ts:69-72`, `check-batch-reads.ts:39-51` (forks/protected-text.md 2a). Separate seed, not this chart.
 
@@ -61,3 +61,5 @@ arch-create-ia, from the prototype (report.md U1):
 - #122 leaves have landed on main `852bf22ef` (checked 2026-10-05).
 - Real saving on the pilot under the no-loss rule: about 15% (probe 6a), not 20-30%.
 - Anthropic says existing prompts "should perform well without changes" on 5.5. The 20-30% target is the operator's.
+
+Handed off 2026-10-05

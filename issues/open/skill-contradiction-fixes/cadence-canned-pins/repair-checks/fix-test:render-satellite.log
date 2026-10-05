@@ -1,0 +1,357 @@
+$ bun test ./.claude/skills/dev-render-satellite/test/
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:
+command: bun /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/cadence-canned-pins/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/chrome-copy-e2e-T0gRx8
+exit: 0
+output dir: /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/chrome-copy-e2e-T0gRx8
+(pass) chrome-copy e2e > verify, render, repair lane and negatives [75212.02ms]
+
+.claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts:
+E2E_TEMP_ROOT /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/contact-page-e2e-Ovq4oP
+(pass) contact page end-to-end > pool build, plan, write, assemble, render and build over a five-site network [8773.68ms]
+(pass) contact page end-to-end > missing contact pool halts CONTACT_POOL_MISSING before any site write [16.76ms]
+(pass) contact page end-to-end > a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at plan [17.10ms]
+(pass) contact page end-to-end > a network larger than the contact pair count halts naming both counts [1.94ms]
+(pass) contact page end-to-end > a 15-site network halts with 14 contact pairs and draws 15 distinct pairs with the real pool [325.71ms]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > canned skip: drop folders for affected sites only; dist identical to a no-gate build [2466.33ms]
+(pass) operator-photos e2e > canned supplied set: all four placement kinds render at targets; alt and opaque wrapper hold; second build keeps photo bytes [2237.31ms]
+(pass) operator-photos e2e > unresolved target halts the gate naming site, page and file [714.42ms]
+(pass) operator-photos e2e > same photo bytes on two sites fail the comparison PHOTO_HASH_SHARED naming both [1381.13ms]
+
+.claude/skills/dev-render-satellite/test/package-pool-size.test.ts:
+(pass) package size fits pools > largest package.size fits the contact pair pool and the identity pool [0.06ms]
+(pass) package size fits pools > a pair pool one below the largest package.size fails the check [0.02ms]
+(pass) package size fits pools > an identity pool one below the largest package.size fails the check [0.02ms]
+
+.claude/skills/dev-render-satellite/test/photo-emission.test.ts:
+(pass) photos.schema.json > accepts a valid photos.json [0.29ms]
+(pass) photos.schema.json > rejects an unknown placement [0.02ms]
+(pass) photos.schema.json > rejects a missing alt on a non-decorative entry [0.02ms]
+(pass) photos.schema.json > rejects an extra entry key [0.02ms]
+(pass) listPhotoTargets > returns hero, data-section ids and block indexes from the render-page parse [4.06ms]
+(pass) listPhotoTargets > halts PHOTO_TARGET_UNRESOLVED for an unknown slug [0.15ms]
+(pass) readImageDimensions > reads JPEG SOF dimensions [0.08ms]
+(pass) readImageDimensions > reads WebP VP8, VP8L and VP8X dimensions [0.22ms]
+(pass) readImageDimensions > halts PHOTO_ENTRY_INVALID on truncated or foreign bytes [0.09ms]
+(pass) validatePhotoEntries > accepts valid entries for every placement [0.25ms]
+(pass) validatePhotoEntries > halts PHOTO_TARGET_UNRESOLVED naming site, page and file on bad targets [0.11ms]
+(pass) validatePhotoEntries > halts PHOTO_ENTRY_INVALID on bad format, oversize and empty alt [0.04ms]
+(pass) photo emission > hero-background sets the image and wraps hero text in bg-surface-card [0.91ms]
+(pass) photo emission > hero-image emits an eager img inside the hero [0.40ms]
+(pass) photo emission > section-background wraps the named section in a data-section element with the image [0.39ms]
+(pass) photo emission > inline places a lazy figure before or after the named block [0.46ms]
+(pass) photo emission > decorative entries render alt="" [0.15ms]
+(pass) no-photo output > a page with no photos matches the committed pre-change render [0.30ms]
+(pass) no-photo output > block splitting is byte-identical to single-pass markdown render [0.24ms]
+
+.claude/skills/dev-render-satellite/test/photo-gate.test.ts:
+(pass) photo gate folders and request > creates drop folders for affected sites only, writes and prints the request [311.61ms]
+(pass) photo gate renderer check > halts PHOTO_RENDERER_UNSUPPORTED on a 1.0.0 build record before creating folders [8.77ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate replies > skip writes empty photos.json per affected site and exits ok [191.70ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate replies > done with empty folders writes empty photos.json [184.33ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > valid canned placements write photos.json entries with _content_hashes after prepare [189.11ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > halts PHOTO_TARGET_UNRESOLVED naming site, page and file: unresolved target [194.72ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > halts PHOTO_ENTRY_INVALID naming site, page and file: missing file [179.28ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/akrogon-1000/cadence-canned-pins-05cb61a01528/photo-gate-fixture-Ok1Yg3/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > halts PHOTO_ENTRY_INVALID naming site, page and file: bad entry (unsupported format) [170.76ms]
+
+.claude/skills/dev-render-satellite/test/record-expectations.test.ts:
+(pass) record-expectations aggregation > two failing checks are both named and the report is non-zero [0.50ms]
+[PASS] expectations 1.0.0 reproduce on Bun x
+(pass) record-expectations aggregation > all-pass checks report zero [0.05ms]
+
+.claude/skills/dev-render-satellite/test/render-frozen-tight-list.test.ts:
+(pass) frozen 1.1.0 tight list > dist HTML emits no <p> inside <li> and stays balanced [184.04ms]
+
+.claude/skills/dev-render-satellite/test/render-page.test.ts:
+(pass) markdown body > paragraphs and headings get text-role classes [0.23ms]
+(pass) markdown body > authored footer halts RAW_HTML_IN_PAGE naming the page url_path [0.13ms]
+(pass) markdown body > raw non-footer HTML halts RAW_HTML_IN_PAGE naming the page url_path [0.06ms]
+(pass) markdown body > markup inside code spans and fences does not halt [0.22ms]
+(pass) markdown body > markdown links render with text-role-link [0.23ms]
+(pass) markdown body > tight list items emit no <p> tags and stay balanced [0.56ms]
+(pass) markdown body > loose list items wrap paragraphs in <p> and stay balanced [0.14ms]
+(pass) chrome copy > strapline renders as a brand tagline when present [0.14ms]
+(pass) chrome copy > no strapline element when chrome has none [0.10ms]
+(pass) chrome copy > footer line renders after copyright and before links [0.08ms]
+(pass) chrome copy > menu label renders inside the details summary [0.05ms]
+(pass) site nav and menu > every header variant renders the full section-root nav inside details [0.26ms]
+(pass) site nav and menu > menu class follows chromePlan.mobileMenu [0.12ms]
+(pass) site nav and menu > pinned renders a sticky header; static renders none [0.09ms]
+(pass) site nav and menu > pinned-bar renders a body-level sticky topbar plus a static header nav [0.06ms]
+(pass) site nav and menu > h2/h3 headings get deduped id slugs per page [0.17ms]
+(pass) site nav and menu > one inline script closes the menu on Escape and refocuses the summary [0.17ms]
+(pass) noindex plumbing > noindex source keeps canonical and gains robots noindex [0.18ms]
+(pass) noindex plumbing > indexable source emits canonical without robots meta [0.06ms]
+(pass) form button contrast and two-col stacking > contact page submit button uses the proven onAccent/accent pair, AA in both schemes [0.24ms]
+(pass) form button contrast and two-col stacking > .layout-two-col stacks to one column under the 48rem breakpoint [0.05ms]
+(pass) contact field profiles > the five new profiles declare pairwise different field-id sets [0.03ms]
+(pass) contact field profiles > callback/stacked renders every declared field with its required flag [0.15ms]
+(pass) contact field profiles > callback/two-column renders every declared field with its required flag [0.08ms]
+(pass) contact field profiles > compact/stacked renders every declared field with its required flag [0.09ms]
+(pass) contact field profiles > compact/two-column renders every declared field with its required flag [0.06ms]
+(pass) contact field profiles > service/stacked renders every declared field with its required flag [0.05ms]
+(pass) contact field profiles > service/two-column renders every declared field with its required flag [0.05ms]
+(pass) contact field profiles > review/stacked renders every declared field with its required flag [0.04ms]
+(pass) contact field profiles > review/two-column renders every declared field with its required flag [0.05ms]
+(pass) contact field profiles > commercial/stacked renders every declared field with its required flag [0.10ms]
+(pass) contact field profiles > commercial/two-column renders every declared field with its required flag [0.08ms]
+(pass) 404 page > 404 differs across personas [0.30ms]
+(pass) 404 page > 404 renders not_found copy with robots noindex and no canonical [0.09ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > renders all sites, audits pass unmodified, ledger carries receipts [1285.57ms]
+(pass) dev-render-satellite e2e > rerender is deterministic (same dist tree hash) [2222.02ms]
+(pass) dev-render-satellite e2e > fixture variant assignment is honored verbatim [619.63ms]
+(pass) dev-render-satellite e2e > injected audit failure keeps the site-render receipt and fails network-build [696.62ms]
+(pass) dev-render-satellite e2e > renderer_upgrade intent is recorded and applied [1492.28ms]
+(pass) dev-render-satellite e2e > renderer_upgrade migrates the assignment: removed module halts, upgrade renders [991.31ms]
+(pass) dev-render-satellite e2e > recorded renderer_version pins the site; missing frozen dir halts RENDERER_VERSION_UNAVAILABLE [507.43ms]
+(pass) dev-render-satellite e2e > --dev-source renders dist without record, ledger or audit writes [358.87ms]
+(pass) dev-render-satellite e2e > open cycle re-renders only site-1; site-2 stays a read-only comparison peer [1946.14ms]
+(pass) dev-render-satellite e2e > renderer deploy preflight passes and refuses each mutated input e2e [1444.05ms]
+(pass) dev-render-satellite e2e > network spread: four fixture sites render with distinct (hero, columns) pairs [1548.03ms]
+(pass) renderer version gating > unlisted Bun halts RENDERER_RUNTIME_UNTESTED naming both [0.43ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts:
+(pass) planned client link in dist > footer placement emits the planned footer link on every route [11.58ms]
+(pass) planned client link in dist > rank placement emits no client link in dist [4.25ms]
+(pass) planned client link in dist > home placement emits no client link in dist [4.38ms]
+(pass) chrome-plan.json input > absent chrome-plan halts CHROME_PLAN_MISSING naming the site [3.05ms]
+(pass) chrome-plan.json input > unparseable chrome-plan halts CHROME_PLAN_INVALID [2.35ms]
+(pass) chrome-plan.json input > shape-wrong and site_id mismatch halt CHROME_PLAN_INVALID naming the site [4.12ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-photos.test.ts:
+(pass) renderSiteDist photos > copies photos content-hashed and emits all placements at their targets [23.52ms]
+(pass) renderSiteDist photos > a page with no photos.json renders without figures [4.65ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: missing file [10.63ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: unsupported format [9.20ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: over-size image [8.69ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: blank alt [9.22ms]
+(pass) renderSiteDist photos > halts PHOTO_TARGET_UNRESOLVED naming site, page and file on a bad target [8.96ms]
+(pass) renderSiteDist photos > halts PHOTO_PLACEMENT_STALE when a content hash drifts [8.25ms]
+(pass) bootstrap stamp > svg_only writes SVGs plus the stamp; an unchanged rerun does not rewrite SVGs [29.07ms]
+(pass) bootstrap stamp > a changed input (persona) rewrites the stamp and the SVGs [32.84ms]
+(pass) design-input reuse > an existing variant-assignment is honored verbatim and tokens regenerate identically [8.58ms]
+(pass) render.js prepare mode > writes tokens, assignment and a no-photo preview per slug [96.04ms]
+
+.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:
+error: script "test:render-satellite" was terminated by signal SIGTERM (Polite quit request)

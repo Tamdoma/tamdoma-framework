@@ -1,0 +1,32 @@
+slug: slice-boundary-anchors
+phase: merged
+created: 2026-10-05
+repo: framework
+debate: "yes"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9Y
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors
+pane: 
+  A: wA:pK1
+  B: wA:pK2
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

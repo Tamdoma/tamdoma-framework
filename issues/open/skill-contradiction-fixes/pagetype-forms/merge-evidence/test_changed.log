@@ -1,0 +1,52 @@
+$ bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/enforcement-parity.test.ts:
+(pass) posttool-skill-baseline: skill_completion_sets_pending_log [52.50ms]
+(pass) posttool-skill-baseline: skill_halt_sets_pending_halt [51.27ms]
+(pass) posttool-skill-baseline: non_skill_tool_passthrough [23.50ms]
+(pass) pretool-skill-baseline: blocked_missing_handoff [104.87ms]
+(pass) pretool-skill-baseline: blocked_invalid_handoff_path [143.52ms]
+(pass) pretool-skill-baseline: allowed_valid_handoff [120.97ms]
+(pass) pretool-skill-baseline: non_skill_tool_passthrough [22.02ms]
+(pass) pretool-skill-baseline: non_framework_skill_passthrough [58.22ms]
+(pass) pretool-skill-baseline: allowed_positional_no_args [101.13ms]
+(pass) pretool-skill-baseline: allowed_slot_dispatch_writes_record [110.50ms]
+(pass) pretool-skill-baseline: blocked_occupied_slot [60.93ms]
+(pass) pretool-skill-baseline: blocked_unmapped_slot [109.28ms]
+(pass) write-edit-baseline: write_to_temp_directory_allowed [33.89ms]
+(pass) write-edit-baseline: write_to_unmatched_spec_path_allowed [33.09ms]
+(pass) write-edit-baseline: write_to_protected_spec_path_blocked [27.85ms]
+(pass) write-edit-baseline: write_to_protected_spec_core_blocked [27.70ms]
+(pass) write-edit-baseline: read_tool_passthrough [27.62ms]
+
+ 17 pass
+ 0 fail
+ 17 expect() calls
+Ran 17 tests across 1 file. [1117.00ms]
+$ bun .claude/workflow/scripts/contracts-verify.ts
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/diff-vs-prior-run.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md has malformed outputs_written[2] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/findings-consolidate.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/toxicity-tiering.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/toxicity-tiering.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[2] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[3] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[4] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[5] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[6] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[7] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[8] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[1] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[2] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-client-report.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-team-report.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)
+contracts: ok

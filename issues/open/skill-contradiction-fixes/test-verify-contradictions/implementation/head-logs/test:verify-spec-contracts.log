@@ -1,0 +1,2 @@
+$ bun .claude/skills/test-verify/scripts/verify-spec-contracts.ts
+Results: all checks passed

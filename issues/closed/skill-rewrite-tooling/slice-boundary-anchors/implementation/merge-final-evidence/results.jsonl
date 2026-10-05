@@ -1,0 +1,6 @@
+{"check": "parity", "command": "bun run hooks:parity", "exit": 0, "seconds": 1.65}
+{"check": "contracts", "command": "bun run contracts:verify", "exit": 0, "seconds": 3.26}
+{"check": "test", "command": "bun run hooks:parity && bun run contracts:verify", "exit": 0, "seconds": 4.91}
+{"check": "test_changed", "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify", "exit": 0, "seconds": 4.87}
+{"check": "selftest", "command": "bun run hooks:selftest", "exit": 0, "seconds": 152.68}
+{"check": "verify", "command": "bun run framework:verify", "exit": 0, "seconds": 2014.41}

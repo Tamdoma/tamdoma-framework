@@ -1,0 +1,32 @@
+slug: technical-seo-audit-contradictions
+phase: merge
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  B: 2026-10-05T19:35:26.586Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tA7
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions
+pane: 
+  A: wA:pKK
+  B: wA:pKM
+prompted: 
+  B: 01a10d48-cbf1-7af0-a993-5753a79d9460
+prompted_at: 
+  B: 2026-10-05T19:35:26.587Z
+delivery_error: 
+  {}

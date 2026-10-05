@@ -1,0 +1,1 @@
+BASEWT=/tmp/akrogon-1000/test-verify-contradi-2547dd8c8d69/tmp.OQ4bODba2V

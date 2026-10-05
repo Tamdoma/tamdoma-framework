@@ -1,0 +1,106 @@
+Script started on 2026-10-05 19:55:54+02:00 [COMMAND="bun run hooks:verify-libraries && bun run skills:scan && bun run sections:scan" <not executed on terminal>]
+$ bun .claude/hooks/tests/scan-context-loading.ts
+Context Loading Scan
+====================
+PASS: 96 skills classified
+Coverage: .claude/hooks/tests/context-loading-coverage.md
+$ bun .claude/hooks/scripts/scan-skill-shape.ts
+admin-activate-partner: COMPLIANT
+admin-activate-workspace: COMPLIANT
+admin-apply-framework-update: COMPLIANT
+admin-create-resume-state: COMPLIANT
+admin-design-mini-blueprint: COMPLIANT
+admin-emdash-fleet: COMPLIANT
+admin-factory-update: COMPLIANT
+admin-project-init: COMPLIANT
+admin-project-status: COMPLIANT
+admin-satellite-approve: COMPLIANT
+admin-satellite-decommission: COMPLIANT
+admin-satellite-decommission-abort: COMPLIANT
+admin-satellite-decommission-stage2: COMPLIANT
+admin-satellite-discard: COMPLIANT
+admin-satellite-help: COMPLIANT
+admin-satellite-mark-handoff: COMPLIANT
+admin-satellite-network-decommission: COMPLIANT
+admin-satellite-publish-cadence: COMPLIANT
+admin-satellite-reject: COMPLIANT
+admin-satellite-republish: COMPLIANT
+admin-satellite-resume: COMPLIANT
+admin-satellite-status: COMPLIANT
+admin-schema-sync: COMPLIANT
+admin-select-blueprint: COMPLIANT
+admin-select-extensions: COMPLIANT
+arch-create-analytics-config: COMPLIANT
+arch-create-ia: COMPLIANT
+arch-create-wireframe: COMPLIANT
+arch-define-entity: COMPLIANT
+arch-design-landing-wireframe: COMPLIANT
+arch-differentiate-satellite-anatomy: COMPLIANT
+arch-discover-page-schema: COMPLIANT
+arch-discover-providers: COMPLIANT
+arch-plan-satellite-network: COMPLIANT
+arch-template-build-batch: COMPLIANT
+cast-draft-changelog: COMPLIANT
+cast-satellite-status-report: COMPLIANT
+design-bootstrap-image-slots: COMPLIANT
+design-compose-batch: COMPLIANT
+design-create-components: COMPLIANT
+design-create-compositions: COMPLIANT
+design-create-design-system: COMPLIANT
+design-create-mockup: COMPLIANT
+design-shape-extraction-batch: COMPLIANT
+design-variant-batch: COMPLIANT
+dev-assemble-batch: COMPLIANT
+dev-build-astro: COMPLIANT
+dev-build-emdash: COMPLIANT
+dev-build-redirects: COMPLIANT
+dev-cf-domain-purchase: COMPLIANT
+dev-cf-pages-deploy: COMPLIANT
+dev-cf-workers-deploy: COMPLIANT
+dev-cf-workers-setup: COMPLIANT
+dev-create-pitch: COMPLIANT
+dev-extract-batch: COMPLIANT
+dev-index-urls: COMPLIANT
+dev-lens-connector: COMPLIANT
+dev-render-satellite: COMPLIANT
+meta-batch-slot-1: COMPLIANT
+meta-batch-slot-10: COMPLIANT
+meta-batch-slot-2: COMPLIANT
+meta-batch-slot-3: COMPLIANT
+meta-batch-slot-4: COMPLIANT
+meta-batch-slot-5: COMPLIANT
+meta-batch-slot-6: COMPLIANT
+meta-batch-slot-7: COMPLIANT
+meta-batch-slot-8: COMPLIANT
+meta-batch-slot-9: COMPLIANT
+meta-create-blueprint: COMPLIANT
+meta-create-extension: COMPLIANT
+meta-create-skill: COMPLIANT
+meta-update-skill-subroutines: COMPLIANT
+test-audit-backlink-portfolio: COMPLIANT
+test-audit-deliverable: COMPLIANT
+test-audit-design-impeccable: COMPLIANT
+test-audit-journey-strategy: COMPLIANT
+test-audit-satellite-network: COMPLIANT
+test-audit-technical-seo: COMPLIANT
+test-check-batch: COMPLIANT
+test-content-quality: COMPLIANT
+test-meta-tag-batch: COMPLIANT
+test-rendered-satellite-batch: COMPLIANT
+test-schema-batch: COMPLIANT
+test-verify: COMPLIANT
+write-batch: COMPLIANT
+write-content: COMPLIANT
+write-draft-landing-copy: COMPLIANT
+write-draft-pitch-copy: COMPLIANT
+write-network-link-plan: COMPLIANT
+write-satellite-batch: COMPLIANT
+write-satellite-content: COMPLIANT
+write-satellite-publish-cadence: COMPLIANT
+Summary: compliant=92 exempt=0 failures=0 shape_findings=0 regressions=0 orphans=0
+$ bun .claude/hooks/scripts/scan-section-shape-alignment.ts
+sections:scan COMPLIANT
+INFO .claude/hooks/scripts/fixtures/section-shape-alignment/06-flat-consumer-legacy/fixture.json: LEGACY_FLAT_CONSUMER: comp-section-services reads flat entry fields while declaring structured consumes_shape
+Summary: fixtures=6 violations=0 legacy_findings=1 scanner_errors=0
+
+Script done on 2026-10-05 19:55:55+02:00 [COMMAND_EXIT_CODE="0"]

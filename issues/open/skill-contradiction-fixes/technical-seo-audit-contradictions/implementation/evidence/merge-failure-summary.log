@@ -1,0 +1,25 @@
+framework:verify:fast | skills:typecheck                   | .claude/skills/dev-render-satellite/scripts/render-page.ts(8,79): error TS2307: Cannot find module 'markdown-it' or its corresponding type declarations.
+framework:verify:fast | skills:typecheck                   | Exited with code 2
+framework:verify:fast | Exited with code 2
+framework:verify:core | test:render-satellite                          | error: Cannot find package 'markdown-it' from '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts'
+framework:verify:core | test:render-satellite                          | error: Cannot find package 'markdown-it' from '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts'
+framework:verify:core | test:render-satellite                          | error: Cannot find package 'markdown-it' from '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts'
+framework:verify:core | test:render-satellite                          |  19 fail
+framework:verify:core | test:render-satellite                          |  8 errors
+framework:verify:core | test:render-satellite                          | Ran 25 tests across 15 files. [9.99s]
+framework:verify:core | test:render-satellite                          | Exited with code 1
+framework:verify:core | test:renderer-colour                           | error: Cannot find package 'markdown-it' from '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts'
+framework:verify:core | test:renderer-colour                           | Exited with code 1
+framework:verify:core | test:renderer-expectations                     | [FAIL] current source reproduces frozen 1.6.3: Cannot find package 'markdown-it' imported from /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts
+framework:verify:core | test:renderer-expectations                     | Exited with code 1
+framework:verify:core | test:audit-satellite-network                   | error: Cannot find package 'markdown-it' from '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts'
+framework:verify:core | test:audit-satellite-network                   | Exited with code 1
+framework:verify:core | test:satellite-content                         | error: Cannot find package 'markdown-it' from '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/technical-seo-audit-contradictions/.claude/skills/dev-render-satellite/scripts/render-page.ts'
+framework:verify:core | test:satellite-content                         | Exited with code 1
+framework:verify:core | test:emdash-kit                                | + error: Cannot find package 'typescript' from '/tmp/akrogon-1000/technical-seo-audit--95cfbe5d9964/emdash-cold-install-I9PUsr/.claude/skills/dev-build-astro/scripts/verify-emdash-seed.ts'
+framework:verify:core | test:emdash-kit                                | +  15 fail
+framework:verify:core | test:emdash-kit                                | +  3 errors
+framework:verify:core | test:emdash-kit                                | (fail) EmDash cache and worker responses pass with fixture dependencies initially absent [1175.02ms]
+framework:verify:core | test:emdash-kit                                | (fail) EmDash cache and worker responses pass with fixture dependencies initially absent [1175.02ms]
+framework:verify:core | test:emdash-kit                                | Exited with code 1
+framework:verify:core | Exited with code 1

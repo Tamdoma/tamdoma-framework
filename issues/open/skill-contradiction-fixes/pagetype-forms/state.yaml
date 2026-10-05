@@ -1,0 +1,32 @@
+slug: pagetype-forms
+phase: merge
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  B: 2026-10-05T18:14:28.901Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tA1
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/pagetype-forms
+pane: 
+  A: wA:pK7
+  B: wA:pK8
+prompted: 
+  B: 01a10d12-d3ba-7af0-a041-db0bfad8d020
+prompted_at: 
+  B: 2026-10-05T18:14:28.902Z
+delivery_error: 
+  {}
