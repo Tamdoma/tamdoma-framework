@@ -36,10 +36,10 @@ project: [project-name]
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
 ├── 📂 Service Areas | /service-areas/ | CUSTOM | CUSTOM | -
-│   ├── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | location-page | "[service] [county] ([base])"
-│   └── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | location-page | "[service] [county] ([base])"
+│   ├── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[service] [county] ([base])"
+│   └── 📍 [County] | /service-areas/[county-slug]/ | SERVICE-AREA | SERVICE-AREA | "[service] [county] ([base])"
 ├── 📂 Services | /services/ | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /services/[slug]/ | SERVICE | service-page | "[service keyword]"
+│   └── 🔧 [Service] | /services/[slug]/ | SERVICE | SERVICE | "[service keyword]"
 ├── 📂 About | /about/ | CUSTOM | CUSTOM | -
 ├── 📂 Contact | /contact/ | CUSTOM | CUSTOM | -
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -

@@ -34,10 +34,10 @@ project: [project-name]
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
 ├── 📂 Locations | /locations/ | CUSTOM | CUSTOM | -
-│   ├── 📍 [Location 1] | /locations/[slug]/ | LOCATION | location-page | "[business] in [city]"
-│   └── 📍 [Location 2] | /locations/[slug]/ | LOCATION | location-page | "[business] in [city]"
+│   ├── 📍 [Location 1] | /locations/[slug]/ | LOCATION | LOCATION | "[business] in [city]"
+│   └── 📍 [Location 2] | /locations/[slug]/ | LOCATION | LOCATION | "[business] in [city]"
 ├── 📂 Services | /services/ | CUSTOM | CUSTOM | "[services keyword]"
-│   └── 🔧 [Service] | /services/[slug]/ | SERVICE | service-page | "[service keyword]"
+│   └── 🔧 [Service] | /services/[slug]/ | SERVICE | SERVICE | "[service keyword]"
 ├── 📂 About | /about/ | CUSTOM | CUSTOM | -
 ├── 📂 Contact | /contact/ | CUSTOM | CUSTOM | -
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
