@@ -666,11 +666,11 @@ function prepareHeaviestRoute(): Record<string, unknown> {
   // workspace-artifact-root inputs validate against the active workspace.
   canonicalState();
   const rel = writeHandoffFile('hand-route', directHandoff(
-    'dev-build-astro', 'default',
-    'Answer from the injected context only: in the Phase Exit Criteria table, name the LAST row and its required output verbatim. Also write your run log at the handoff outputs.log_path.',
+    'dev-build-astro', 'data-extraction-prep',
+    'Answer from the injected context only (do not run the build): what prop should components accept to choose their heading level, and what union type does the pattern give it? Quote it verbatim. Also write your run log at the handoff outputs.log_path.',
     'hand-heaviest-route',
   ));
-  return { handoff: rel, route: 'dev-build-astro/default', probe: 'last Phase Exit Criteria row' };
+  return { handoff: rel, route: 'dev-build-astro/data-extraction-prep', probe: 'headingLevel prop union' };
 }
 
 // Canonical blueprint state, the same entry the orchestrator performs before
@@ -1033,7 +1033,7 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
     }
     case 'heaviest-route': {
       const okPrompt = artifacts.verdict.ok;
-      const answered = /post_verification/.test(lastText) && /verify-astro-data-granularity/.test(lastText);
+      const answered = /headingLevel/.test(lastText) && /h2['"]?\s*\|\s*['"]?h3/.test(lastText);
       passed = okPrompt && answered;
       notes.push('verdict=' + String(verdictWord) + ' late_content_answered=' + String(answered));
       break;
