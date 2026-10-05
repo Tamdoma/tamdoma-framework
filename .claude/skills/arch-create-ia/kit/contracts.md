@@ -85,7 +85,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 1. Home → 2. **Solutions/Products** → 3. Industries → 4. Resources → 5. Pricing → 6. About → 7. Contact/Demo
 
 ### National — B2C
-1. Home → 2. **Products/Features** → 3. Pricing → 4. Resources/Blog → 5. About → 6. Contact/Sign Up
+1. Home → 2. **Products/Features** → 3. Pricing → 4. Resources/Blog → 5. About → 6. Sign Up/Get Started (CTA button)
 
 ### E-commerce
 1. Home → 2. **Shop/Categories** → 3. Collections/Brands → 4. Deals/Sale → 5. Blog/Guides → 6. About → 7. Cart/Account
