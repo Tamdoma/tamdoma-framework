@@ -47,7 +47,7 @@ outputs:
     description: "Internal links map at [spec_output_path]/internal-links.yaml"
   - key: batch_assignments
     type: path
-    description: "Batch assignments at [spec_output_path]/_batch-assignments.yaml"
+    description: "Staged candidate at [spec_output_path]/_batch-assignments.candidate.yaml, published as _batch-assignments.yaml by prep/init-manifest after fit"
 ---
 
 # Extract Unit Specs
@@ -269,7 +269,7 @@ page_voice_guidance = {
 For each IA page mapped to `legal-page` (Step 4), read `<business_data_path>/legal/<unit_id>.md`:
 
 - File absent → omit both `inputs.legal_source` and `inputs.legal_source_path`; the unit proceeds as standard content. This is a normal zero-hit, not a Step 6.5 data gap.
-- File exists but whitespace-only → write the spec with `status: failed`, `reason: LEGAL_SOURCE_EMPTY`, and both fields omitted. The failed unit stays in `_batch-assignments.yaml` and the manifest so it is visibly logged, not silently dropped.
+- File exists but whitespace-only → write the spec with `status: failed`, `reason: LEGAL_SOURCE_EMPTY`, and both fields omitted. The failed unit stays in `_batch-assignments.candidate.yaml` and the manifest so it is visibly logged, not silently dropped.
 - File present with content → emit both fields:
   - `inputs.legal_source`: file text byte-identical via a YAML literal block scalar. Choose the chomping indicator to preserve the file's trailing newline: `|` when the file ends in exactly one trailing newline, `|-` when it ends with none, `|+` when it ends in multiple trailing newlines. Emit with every source line indented to block indent, relative indentation preserved; never rewrap, reformat, or trim.
   - `inputs.legal_source_path`: repo-rooted `<business_data_path>/legal/<unit_id>.md` (leading slash as handed off).
@@ -777,11 +777,11 @@ batch:
   sequence: 2              # Order within the batch (0-based)
 ```
 
-#### 8.5 Write _batch-assignments.yaml
+#### 8.5 Stage _batch-assignments.candidate.yaml
 
-Write to `[spec_output_path]/_batch-assignments.yaml`:
+Write to `[spec_output_path]/_batch-assignments.candidate.yaml`:
 
-**Note:** This file is IMMUTABLE once the size fit check passes at `prep/init-manifest`. Do NOT include status fields - status is tracked in manifest. The fit check runs at `prep/init-manifest` after the manifest is written (it requires the manifest); `_batch-assignments.yaml` is final only when that check passes.
+**Note:** This file is a candidate, not the final assignments. `prep/init-manifest` runs the `batch-lane.ts fit` check on it after the manifest is written (the check requires the manifest) and publishes it as `_batch-assignments.yaml` only when every batch passes; on refusal it removes the candidate and leaves an existing `_batch-assignments.yaml` untouched. Do NOT include status fields - status is tracked in manifest. The published `_batch-assignments.yaml` is IMMUTABLE once that check passes and it is published.
 
 ```yaml
 config:
@@ -842,7 +842,7 @@ BATCH ASSIGNMENTS
 =================
 Total batches: 7
 Units per batch: ~8
-Batch assignments: [spec_output_path]/_batch-assignments.yaml
+Batch assignments candidate: [spec_output_path]/_batch-assignments.candidate.yaml
 
 Batch distribution:
 - Batch 1: 8 units (homepage, about, services-drain-cleaning, ...)
@@ -860,7 +860,7 @@ Token savings: ~90% reduction vs N-agents pattern
 
 - Unit spec files at `[spec_output_path]/[unit_id].yaml`
 - Internal links map at `[spec_output_path]/internal-links.yaml`
-- Batch assignments at `[spec_output_path]/_batch-assignments.yaml`
+- Batch assignments candidate at `[spec_output_path]/_batch-assignments.candidate.yaml` (published as `_batch-assignments.yaml` by `prep/init-manifest`)
 - Summary for orchestrator
 
 ## Validation
@@ -870,7 +870,7 @@ Token savings: ~90% reduction vs N-agents pattern
 - [ ] All routes are unique
 - [ ] All slugs are path-safe
 - [ ] Internal links reference valid routes
-- [ ] `_batch-assignments.yaml` left for the `prep/init-manifest` `batch-lane.ts fit` check (not run here — the manifest does not exist yet)
+- [ ] `_batch-assignments.candidate.yaml` left for the `prep/init-manifest` `batch-lane.ts fit` check (not run here — the manifest does not exist yet)
 
 ## Notes
 

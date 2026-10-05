@@ -23,7 +23,7 @@ outputs:
     description: "Composition plan with custom_pages, template_types, secondary_pages, and component_inventory"
   - key: batch_assignments
     type: path
-    description: "_batch-assignments.yaml — standard batch contract for design-compose-batch, written to output_path"
+    description: "_batch-assignments.yaml — standard batch contract for design-compose-batch, published to output_path after the fit check passes"
 ---
 
 # Subroutine: prep/page-planner
@@ -114,7 +114,7 @@ plan:
 
 ## Write Batch Assignments
 
-After writing the plan YAML, also write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `design-compose-batch` workers:
+After writing the plan YAML, also stage `_batch-assignments.candidate.yaml` at `output_path` in the standard batch contract format consumed by `design-compose-batch` workers:
 
 ```yaml
 total_units: N           # Total units across all batches (CUSTOM pages + template types)
@@ -172,11 +172,11 @@ units:
 
 ## Check Batch Fit
 
-After writing `_batch-assignments.yaml` and `manifest.yaml`, run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.yaml design-compose-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+After staging `_batch-assignments.candidate.yaml` and writing `manifest.yaml`, run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-compose-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
 
-- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
-- `reason=context-over-limit batch=<id>`: split that batch's same-type units (same `unit_type` group) into more batches, rewrite `_batch-assignments.yaml`, re-run `fit`.
-- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming the candidate to `[output_path]/_batch-assignments.yaml`; the published file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's same-type units (same `unit_type` group) into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
 
 ## Validation
 
@@ -185,7 +185,6 @@ After writing `_batch-assignments.yaml` and `manifest.yaml`, run `bun .claude/sk
 - [ ] Template types have sample pages identified
 - [ ] Component inventory loaded from `_component-map.json`
 - [ ] Batch assignments cover all CUSTOM pages
-- [ ] `_batch-assignments.yaml` exists at `output_path` with `unit_ids` on every batch
-- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` at `output_path` with `unit_ids` on every batch
 - [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status` plus `content_files`/`component_map_path`/`tokens_path`/`wireframe_path`/`mockup_path`
 - [ ] Every page appears in exactly one batch

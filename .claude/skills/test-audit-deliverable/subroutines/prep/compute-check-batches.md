@@ -23,7 +23,7 @@ inputs:
 outputs:
   - key: batch_assignments
     type: path
-    description: "Batch assignments at context/testing/[project]/unit-specs/_batch-assignments.yaml"
+    description: "Batch assignments at context/testing/[project]/unit-specs/_batch-assignments.yaml, published after the fit check passes"
   - key: manifest
     type: path
     description: "Initial manifest with 3 categories at pending"
@@ -83,7 +83,7 @@ Pre-read and cache for distribution to batch agents:
 
 ### Step 4: Write Files
 
-1. Write `_batch-assignments.yaml` to `context/testing/[project]/unit-specs/_batch-assignments.yaml`
+1. Write the candidate `_batch-assignments.candidate.yaml` to `context/testing/[project]/unit-specs/_batch-assignments.candidate.yaml`
 2. Write initial manifest to `context/testing/[project]/unit-specs/manifest.yaml` with 3 categories at `pending`:
 
 ```yaml
@@ -110,11 +110,11 @@ units:
 
 ### Step 4.5: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [batch_assignments] test-check-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). Manifest and assignments both live at `context/testing/[project]/unit-specs/`.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [candidate_assignments] test-check-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). Manifest and assignments both live at `context/testing/[project]/unit-specs/`; the candidate is the `_batch-assignments.candidate.yaml` staged in Step 4.
 
-- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
-- `reason=context-over-limit batch=<id>`: split that batch's check-category units into more batches, rewrite `_batch-assignments.yaml`, re-run `fit`.
-- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_batch-assignments.candidate.yaml` to `_batch-assignments.yaml`; the published file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's check-category units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
 
 ### Step 5: Return Summary
 
@@ -130,7 +130,7 @@ Target skill: [target_skill]
 
 - [ ] All three check categories included
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
-- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml`
 - [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Target skill SKILL.md readable
 - [ ] Deliverable paths verified

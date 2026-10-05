@@ -44,7 +44,7 @@ outputs:
     description: "manifest.yaml — unit manifest for batch-lane.ts create, written to output_path"
   - key: batch_assignments
     type: path
-    description: "_batch-assignments.yaml — standard batch contract for design-variant-batch, written to output_path"
+    description: "_batch-assignments.yaml — standard batch contract for design-variant-batch, published to output_path after the fit check passes"
   - key: execution_log
     type: path
     description: "Prep summary with assignments path, written to outputs.log_path"
@@ -296,7 +296,7 @@ units:
 
 ### Step 13: Write Batch Assignments
 
-Write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `design-variant-batch` workers:
+Stage `_batch-assignments.candidate.yaml` at `output_path` in the standard batch contract format consumed by `design-variant-batch` workers:
 
 ```yaml
 total_units: 3
@@ -315,11 +315,11 @@ batches:
 
 ### Step 13.5: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.yaml design-variant-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). One-unit batches still run `fit` — a single variant's slot render can exceed the page bound on its own.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-variant-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). One-unit batches still run `fit` — a single variant's slot render can exceed the page bound on its own.
 
-- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): the assignments file is final.
-- `reason=context-over-limit batch=<id>`: split that batch's variant units into more batches, rewrite `_batch-assignments.yaml`, re-run `fit`.
-- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, or `reason=line-over-page`: not fixable by regrouping — write nothing final, report to the operator.
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming the candidate to `[output_path]/_batch-assignments.yaml`; the published file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's variant units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
 
 ### Step 14: Write Execution Log
 
@@ -337,7 +337,7 @@ Write prep execution log to `outputs.log_path` with:
 | `variant-NN-brief.md` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | One design brief per variant (3 total) |
 | `_variant-assignments.yaml` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | Brief assignments for all variants |
 | `manifest.yaml` | `output_path` | Unit manifest for `batch-lane.ts create` |
-| `_batch-assignments.yaml` | `output_path` | Standard batch contract for `design-variant-batch` |
+| `_batch-assignments.yaml` | `output_path` | Standard batch contract for `design-variant-batch`, published after the fit check passes |
 | `assets/` | `output_path/assets/` | Copied logo and client font files |
 | Execution log | `outputs.log_path` | Prep summary with assignments path |
 
@@ -391,8 +391,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] `landing` copied to `meta.landing`; when true, the `landing` block carries all five non-empty keys and one shared repo-relative `approved_copy_path`
 - [ ] `_variant-assignments.yaml` written to unit-specs path
 - [ ] `manifest.yaml` written with all 10 unit keys and `reference_path` per reskin rule
-- [ ] `_batch-assignments.yaml` written with `units_per_batch: 1` and 3 one-unit batches
-- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit` (exit 0)
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` with `units_per_batch: 1` and 3 one-unit batches
 - [ ] Execution log includes assignments path for orchestrator
 
 ## Return
