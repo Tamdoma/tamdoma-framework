@@ -133,7 +133,7 @@ Each page includes:
 
 | ID Pattern | Entity Type | Defined On |
 |------------|-------------|------------|
-| `[Home_URL]#organization` | Organization (full) | HOME page only |
+| `[Home_URL]#organization` | Organization | Every page (full on HOME, compact elsewhere) |
 | `[Home_URL]#website` | WebSite (with SearchAction) | HOME page only |
 | `[Current_URL]#webpage` | WebPage or subtype | All pages |
 | `[Current_URL]#breadcrumb` | BreadcrumbList | All pages |
@@ -146,17 +146,17 @@ Each page includes:
 | Page Type | Primary Schema | Secondary Schema | Notes |
 |-----------|---------------|-----------------|-------|
 | HOME | Organization, WebSite | WebPage | Full Organization with `sameAs`, `logo`, `contactPoint`. WebSite with `potentialAction` (SearchAction) if site search exists. |
-| SOLUTION | Product *or* SoftwareApplication | WebPage, BreadcrumbList | Use SoftwareApplication for SaaS B2B; Product for tangible offerings. Include `offers`, `description`, `brand`. |
-| INDUSTRY | WebPage | FAQPage, BreadcrumbList | Add FAQPage only if page contains an FAQ section. WebPage `specialty` or `about` can reference the industry. |
-| RESOURCE (pillar) | Article | WebPage, BreadcrumbList | Pillar content uses Article with `headline`, `author`, `datePublished`, `dateModified`. |
-| RESOURCE (spoke/blog) | Article *or* BlogPosting | WebPage, BreadcrumbList | BlogPosting for date-driven blog posts; Article for evergreen guides. Include `author`, `publisher`. |
-| CASE STUDY | Article | WebPage, BreadcrumbList | Article with `headline`, `author`, `datePublished`. Use `about` to reference the customer or product. |
-| PRICING | WebPage | FAQPage, BreadcrumbList | Add FAQPage if pricing FAQ exists. Do NOT use Product schema on pricing overview pages (no single product). |
-| SECONDARY (about) | AboutPage | BreadcrumbList | Subtype of WebPage. Include `about` referencing the Organization `@id`. |
-| SECONDARY (contact) | ContactPage | BreadcrumbList | Subtype of WebPage. Mirror `contactPoint` from Organization. |
-| SECONDARY (other) | WebPage | BreadcrumbList | Generic WebPage for legal, careers, etc. |
+| SOLUTION | Product *or* SoftwareApplication | WebPage, BreadcrumbList, Organization (compact) | Use SoftwareApplication for SaaS B2B; Product for tangible offerings. Include `offers`, `description`, `brand`. |
+| INDUSTRY | WebPage | FAQPage, BreadcrumbList, Organization (compact) | Add FAQPage only if page contains an FAQ section. WebPage `specialty` or `about` can reference the industry. |
+| RESOURCE (pillar) | Article | WebPage, BreadcrumbList, Organization (compact) | Pillar content uses Article with `headline`, `author`, `datePublished`, `dateModified`. |
+| RESOURCE (spoke/blog) | Article *or* BlogPosting | WebPage, BreadcrumbList, Organization (compact) | BlogPosting for date-driven blog posts; Article for evergreen guides. Include `author`, `publisher`. |
+| CASE STUDY | Article | WebPage, BreadcrumbList, Organization (compact) | Article with `headline`, `author`, `datePublished`. Use `about` to reference the customer or product. |
+| PRICING | WebPage | FAQPage, BreadcrumbList, Organization (compact) | Add FAQPage if pricing FAQ exists. Do NOT use Product schema on pricing overview pages (no single product). |
+| SECONDARY (about) | AboutPage | BreadcrumbList, Organization (compact) | Subtype of WebPage. Include `about` referencing the Organization `@id` defined on the same page. |
+| SECONDARY (contact) | ContactPage | BreadcrumbList, Organization (compact) | Subtype of WebPage. Mirror `contactPoint` from Organization. |
+| SECONDARY (other) | WebPage | BreadcrumbList, Organization (compact) | Generic WebPage for legal, careers, etc. |
 
-### 4. Organization Schema (Homepage Only)
+### 4. Full Organization Schema (Homepage)
 
 ```json
 {
@@ -226,7 +226,7 @@ Returns schema recommendations per page type with:
 
 - [ ] Every page type in `template_types` has at least one schema recommendation
 - [ ] BreadcrumbList is recommended for all pages
-- [ ] Organization schema is recommended on homepage only (not duplicated on inner pages)
+- [ ] Organization schema is recommended on every page (full on HOME, compact on inner pages)
 - [ ] B2B/B2C distinction applied correctly (SoftwareApplication vs Product)
 - [ ] FAQPage only recommended for pages with actual FAQ sections
 - [ ] No LocalBusiness schema used (national scope, not local)
