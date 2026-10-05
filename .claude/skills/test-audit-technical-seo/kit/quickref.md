@@ -41,4 +41,4 @@ Default-loaded context for `test-audit-technical-seo`. This quickref anchors the
 
 ## Bound Libraries
 
-The eight technical SEO libraries listed in `bindings:` above are loaded by `context_loading.targets` for every route and phase of this skill, including `phases/whole-skill-validation`. No library waits for an on-demand load; use them directly for the detailed checklists and edge cases.
+`context_loading.targets` loads the libraries mapped to the resolved route's subroutines. The whole-skill phases load all eight libraries listed in `bindings:` above; leaf routes load only their mapped subset. Use the injected libraries directly, and read any additional library needed for the selected procedure.
