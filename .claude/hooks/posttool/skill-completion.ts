@@ -50,6 +50,7 @@ import {
   buildForkEvidence,
   buildInlineEvidence
 } from '../infrastructure/effort-evidence';
+import { checkContextDelivery } from '../infrastructure/context-delivery';
 import type {
   EffortEvidenceRecord,
   EffortObservationInput,
@@ -73,6 +74,9 @@ export interface CompleteDispatchContext {
   effortEvidence?: EffortObservationInput;
   expectedPin?: { model: string; effort: string };
   evidenceSource?: EvidenceSource;
+  // Skill failure text supplied by posttool-failure-skill.ts; present only
+  // on that path and kept ahead of every computed failure class.
+  skillFailure?: string;
   // Admission time replayed by callers completing without a dispatch record
   // (deferred progression after effort verification). Live dispatches carry
   // their own opened_at; null leaves the checked completion unable to pass.
@@ -105,9 +109,29 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   if (isHandoffSkill) closeSkillDeclaredOutputWindow(dispatch ? dispatch.window_key : argsPath);
 
+  // A forked handoff run must have received its paged context whole: the
+  // check reads the child's first prompt from the transcript the completer
+  // carries (fork evidence is the only carrier of transcriptPath, so the
+  // sync path and agent-less calls never reach it). A failed verdict or a
+  // thrown check records deliveryEvidence and skips gates plus progression
+  // like the other failure classes; it never becomes a pass.
+  let deliveryEvidence: string | null = null;
+  if (dispatch !== null && isHandoffSkill && ctx.effortEvidence?.kind === 'fork') {
+    try {
+      const verdict = checkContextDelivery({
+        transcriptPath: ctx.effortEvidence.transcriptPath,
+        agentId: ctx.effortEvidence.agentId ?? dispatch.agent_id ?? null
+      });
+      if (verdict.status === 'fail') deliveryEvidence = verdict.evidence;
+    } catch (error) {
+      deliveryEvidence = `context-delivery check-error (${(error as Error).message})`;
+    }
+  }
+
   // One ordered outcome evaluator; each failure class records
   // failure_evidence via recordDispatchFailure and skips gates plus
   // progression:
+  //   0. failed context delivery (forked runs) or Skill failure text
   //   1. missing log (killed run)
   //   2. residue coverage, HALT:, or status: failed
   //   3. failed verification gate
@@ -117,7 +141,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     // Terminal return with no log on disk: the worker was killed. Clear any
     // stale pending entries for both candidate paths and skip gates and
     // progression — there is nothing to verify or advance.
-    recordDispatchSkillFailure(dispatch, `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : 'none'})`);
+    recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : 'none'})`);
     clearKilledSkillRun(resolvedLogPath, handoff);
     finalizeDispatchRecord(dispatch, null, skillName);
     return;
@@ -131,17 +155,17 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   // third failure class.
   const hasResidueCoverage = logPath !== null && logHasResidueCoverage(fs.readFileSync(resolveRepoPathField(logPath), 'utf8'));
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
-  const verificationGatesFailed = !hasResidueCoverage && haltOrFailedMatch === null && skill
+  const verificationGatesFailed = !hasResidueCoverage && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
     ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
     : false;
   const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
-  const failureEvidence = hasResidueCoverage
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (hasResidueCoverage
     ? 'residue coverage in log: ' + logPath
     : haltOrFailedMatch !== null
       ? haltOrFailedMatch[0]
       : failedGateId !== null
         ? 'verification gate failed: ' + failedGateId
-        : null;
+        : null);
   recordDispatchSkillFailure(dispatch, failureEvidence);
 
   if (effort && effort.guarded && effort.status === 'unverified' && logPath) {

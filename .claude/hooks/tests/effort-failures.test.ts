@@ -428,6 +428,7 @@ describe('completeDispatch effort evidence', () => {
       handoff_path: dispatch.handoff_path,
       opened_at: dispatch.opened_at,
     });
+    expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toMatch(/context-delivery transcript-unreadable/);
     expect(stepCommits()).toEqual([]);
   });
 
@@ -446,6 +447,7 @@ describe('completeDispatch effort evidence', () => {
     expect(readHookState(true).deferred_progressions).toBeUndefined();
     const stored = readHookState(true).skill_dispatches?.[dispatch.window_key];
     expect(stored?.completed_at).not.toBeUndefined();
+    expect(stored?.failure_evidence, 'delivery failure outranks the killed-run text').toMatch(/context-delivery transcript-unreadable/);
     expect(stepCommits()).toEqual([]);
   });
 
