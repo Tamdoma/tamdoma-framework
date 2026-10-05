@@ -1661,17 +1661,11 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-journey-strategy/r0/sweep-signals:run_path',
     'test-audit-journey-strategy/r0/synthesize-substrate:run_path',
     'test-audit-journey-strategy/report/build-report:run_path',
-    'test-verify/verify/content-writing-coverage:previous_phase_handoff_path',
-    'test-verify/verify/css-output-coverage:previous_phase_handoff_path',
-    'test-verify/verify/meta-content-coverage:previous_phase_handoff_path',
-    'test-verify/verify/nav-render-coverage:previous_phase_handoff_path',
-    'test-verify/verify/proper-noun-consistency:previous_phase_handoff_path',
     'test-verify/verify/redirect-continuity:approved_redirect_map_path',
     'test-verify/verify/redirect-continuity:dist_root',
     'test-verify/verify/redirect-continuity:existing_url_inventory_path',
     'test-verify/verify/redirect-continuity:public_redirects_path',
     'test-verify/verify/redirect-continuity:redirect_coverage_report_path',
-    'test-verify/verify/report-coverage:previous_phase_handoff_path',
   ]);
 
   // Pre-existing runner-script input reads undeclared by the owning skill

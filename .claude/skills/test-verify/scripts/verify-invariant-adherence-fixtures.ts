@@ -84,7 +84,7 @@ function runFixture(fixture: FixtureCase): FixtureResult {
       continue;
     }
 
-    return { verdict: 'FAIL', citations: [`HALT: INV_UNSUPPORTED_RECIPE_KIND: ${declaration.verify_recipe.kind}`] };
+    return { verdict: 'FAIL', citations: [`FAIL: INV_UNSUPPORTED_RECIPE_KIND: ${declaration.verify_recipe.kind}`] };
   }
 
   return { verdict: 'PASS', citations };

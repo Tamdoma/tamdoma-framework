@@ -40,7 +40,7 @@ Cross-reference:
 - For each referenced invariant declaration, dispatch by `verify_recipe.kind`.
 - `artifact-matrix`: every declared target must appear as a deliverable in the phase handoff's `outputs`.
 - `artifact-presence`: the declared path must exist on disk.
-- Any other `verify_recipe.kind` must hard-fail with `HALT: INV_UNSUPPORTED_RECIPE_KIND: <value>`.
+- Any other `verify_recipe.kind` must hard-fail with `FAIL: INV_UNSUPPORTED_RECIPE_KIND: <value>`.
 
 PASS threshold:
 - PASS only if every referenced invariant has a supported recipe and every recipe check passes with path-level citations.
