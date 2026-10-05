@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, test } from 'bun:test';
 import { PAGE_COUNT } from '../../skills/_shared/scripts/context-pages';
+import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const skillsRoot = path.join(repoRoot, '.claude/skills');
@@ -18,23 +19,26 @@ const stripFrontmatter = (source: string): string => {
 
 const INJECT_BANG = /^!`.*inject-context/;
 
-type SkillDir = { dir: string; injectLines: string[] };
+type SkillDir = { dir: string; handoff: boolean; injectLines: string[] };
 
 const skillDirs: SkillDir[] = fs
   .readdirSync(skillsRoot, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => {
     const file = path.join(skillsRoot, d.name, 'SKILL.md');
-    if (!fs.existsSync(file)) return { dir: d.name, injectLines: [] };
-    const body = stripFrontmatter(fs.readFileSync(file, 'utf8'));
-    return { dir: d.name, injectLines: body.split('\n').filter((l) => INJECT_BANG.test(l)) };
+    if (!fs.existsSync(file)) return { dir: d.name, handoff: false, injectLines: [] };
+    const source: string = fs.readFileSync(file, 'utf8');
+    const fm = d.name === '_template' ? null : extractFrontmatter(source);
+    if (isFrontmatterError(fm)) throw new Error(d.name + ': ' + fm._error);
+    const body: string = stripFrontmatter(source);
+    return { dir: d.name, handoff: d.name === '_template' || fm?.['argument-kind'] === 'handoff', injectLines: body.split('\n').filter((l) => INJECT_BANG.test(l)) };
   });
 
-const injected = skillDirs.filter((s) => s.injectLines.length > 0);
-const positional = skillDirs.filter((s) => s.injectLines.length === 0);
+const injected: SkillDir[] = skillDirs.filter((s) => s.handoff || s.injectLines.length > 0);
+const positional: SkillDir[] = skillDirs.filter((s) => !s.handoff && s.injectLines.length === 0);
 
 describe('SKILL.md paged inject lines', () => {
-  test('every skill carrying inject lines ships the strict ten-page shape', () => {
+  test('every skill declaring handoff arguments ships the strict ten-page shape', () => {
     expect(injected.length).toBeGreaterThan(0);
     const failures: string[] = [];
     for (const s of injected) {
@@ -63,7 +67,6 @@ describe('SKILL.md paged inject lines', () => {
   });
 
   test('positional skills exist and are skipped above', () => {
-    // Skills with no inject '!' line are positional; the walk must see at least one.
     expect(positional.length).toBeGreaterThan(0);
   });
 });
