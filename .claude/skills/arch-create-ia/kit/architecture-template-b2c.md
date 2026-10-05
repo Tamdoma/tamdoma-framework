@@ -45,7 +45,7 @@ project: [project-name]
 ├── 📂 Blog | /blog/ | CUSTOM | CUSTOM | "[blog keyword]"
 │   ├── 📚 [Article 1] | /blog/[slug]/ | RESOURCE | resource-page | "[topic keyword]"
 │   └── 📚 [Article 2] | /blog/[slug]/ | RESOURCE | resource-page | "[topic keyword]"
-├── 📄 About | /about/ | SECONDARY | SECONDARY | "about [company]"
+├── 📂 About | /about/ | CUSTOM | SECONDARY | "about [company]"
 ├── 📄 Help Center | /help/ | SECONDARY | SECONDARY | "[company] help"
 ├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact [company]"
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -

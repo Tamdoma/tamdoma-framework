@@ -55,7 +55,7 @@ project: [project-name]
 ├── ⚙️ Cart | /cart/ | FUNCTIONAL | commerce-functional | -
 ├── ⚙️ Checkout | /checkout/ | FUNCTIONAL | commerce-functional | -
 ├── ⚙️ Account | /account/ | FUNCTIONAL | commerce-functional | -
-├── 📄 About | /about/ | SECONDARY | SECONDARY | "about [brand]"
+├── 📂 About | /about/ | CUSTOM | SECONDARY | "about [brand]"
 ├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact [brand]"
 ├── 📄 Shipping | /shipping/ | SECONDARY | SECONDARY | "shipping policy"
 ├── 📄 Returns | /returns/ | SECONDARY | SECONDARY | "returns policy"

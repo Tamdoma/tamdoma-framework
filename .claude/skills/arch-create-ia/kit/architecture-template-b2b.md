@@ -48,7 +48,7 @@ project: [project-name]
 │   │   └── 📚 [Spoke Article] | /resources/[pillar]/[slug]/ | RESOURCE | resource-page | "[long-tail keyword]"
 │   └── 📚 [Case Study] | /case-studies/[slug]/ | RESOURCE | case-study-page | "[customer] case study"
 ├── 📂 Pricing | /pricing/ | CUSTOM | CUSTOM | "[pricing keyword]"
-├── 📄 About | /about/ | SECONDARY | SECONDARY | "about [company]"
+├── 📂 About | /about/ | CUSTOM | SECONDARY | "about [company]"
 ├── 📄 Careers | /careers/ | SECONDARY | SECONDARY | "careers at [company]"
 ├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact [company]"
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -

@@ -41,7 +41,7 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 | 📖 | BUYING-GUIDE | E-commerce — buying guides |
 | ⚖️ | COMPARISON | E-commerce — comparison pages |
 | ⚙️ | FUNCTIONAL | E-commerce — cart, checkout, account |
-| 📄 | SECONDARY | All — about, contact, privacy, terms |
+| 📄 | SECONDARY | All — contact, privacy, terms |
 
 ### Tree Structure Rules
 
