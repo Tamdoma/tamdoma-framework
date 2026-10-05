@@ -55,7 +55,7 @@ import {
   DELIVERY_REASONS,
 } from '../../hooks/infrastructure/context-delivery';
 import { defaultRoot } from './shared-utils';
-import { readJsonl, sumUsage, mergeTokens, phaseLogComplete, type ArchivedDispatch } from './run-context-acceptance';
+import { readJsonl, sumUsage, mergeTokens, phaseLogComplete, fontFileDecodes, type ArchivedDispatch } from './run-context-acceptance';
 
 const RECORDINGS_ROOT = path.join(
   defaultRoot(),
@@ -460,11 +460,28 @@ function checkNewSite(evidence: CaseEvidence, caseDir: string, evidenceDir: stri
   };
   const fontNote = artifact('font-delivery.json');
   if (typeof fontNote !== 'string') return fontNote;
+  const noteText: string = fs.readFileSync(fontNote, 'utf8');
+  let note: { fonts?: unknown; assets_root?: unknown };
   try {
-    const note = JSON.parse(fs.readFileSync(fontNote, 'utf8')) as { fonts?: unknown };
-    if (!Array.isArray(note.fonts) || note.fonts.length === 0) return { failure: 'site-artifact-empty', detail: 'font-delivery.json has no fonts' };
-  } catch {
+    note = JSON.parse(noteText) as { fonts?: unknown; assets_root?: unknown };
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     return { failure: 'site-artifact-invalid', detail: 'font-delivery.json is not JSON' };
+  }
+  if (!Array.isArray(note.fonts) || note.fonts.length === 0) return { failure: 'site-artifact-empty', detail: 'font-delivery.json has no fonts' };
+  if (typeof note.assets_root !== 'string') return { failure: 'site-artifact-invalid', detail: 'font note lacks assets_root' };
+  for (const font of note.fonts) {
+    if (!isRecord(font) || !Array.isArray(font.files) || font.files.length === 0) {
+      return { failure: 'site-artifact-invalid', detail: 'local font note lacks files' };
+    }
+    for (const file of font.files) {
+      if (!isRecord(file) || typeof file.path !== 'string' || file.path === '') {
+        return { failure: 'site-artifact-invalid', detail: 'font note lacks file path' };
+      }
+      const fontPath: string = path.join(path.dirname(fontNote), note.assets_root, file.path);
+      if (!fs.existsSync(fontPath)) return { failure: 'site-artifact-missing', detail: fontPath };
+      if (!fontFileDecodes(fontPath)) return { failure: 'site-artifact-invalid', detail: 'font cannot be decoded: ' + file.path };
+    }
   }
   for (const name of ['content-config.ts', 'assignments.yaml', 'phase-log.md'] as const) {
     const p = artifact(name);

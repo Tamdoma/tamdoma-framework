@@ -359,6 +359,13 @@ export function phaseLogComplete(text: string): boolean {
     && (frontmatter.status === 'complete' || frontmatter.status === 'completed' || frontmatter.status === 'success');
 }
 
+export function fontFileDecodes(fontPath: string): boolean {
+  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
+    'fc-scan', '--format', '%{family}', fontPath,
+  ], { stdout: 'pipe', stderr: 'pipe' });
+  return result.exitCode === 0 && String(result.stdout).trim().length > 0;
+}
+
 // ~/.claude/projects/<mangled-cwd>: every path char outside [A-Za-z0-9]
 // becomes '-' (proof transcripts dir naming).
 function projectTranscriptDir(): string {
@@ -689,17 +696,23 @@ export function prepareAcceptanceFont(fontDir: string): void {
   writeJson(path.join(fontDir, '_font-delivery.json'), {
     assets_root: 'fonts',
     fonts: [{
-      family: 'Acceptance Serif',
+      family: 'iA Writer Quattro S',
       faces: [{ weight_min: 400, weight_max: 400, style: 'normal' }],
       language_coverage: ['latin'],
       source: 'local',
       files: [{ path: 'acceptance-serif.woff2' }],
-      license_evidence: 'context-acceptance synthesized fixture',
+      license_evidence: 'installed system font /usr/share/fonts/ttf-ia-writer/iAWriterQuattroS-Regular.ttf',
       access: 'public',
       chosen_by: 'context-acceptance',
     }],
   });
-  fs.writeFileSync(path.join(fontDir, 'fonts', 'acceptance-serif.woff2'), Buffer.from('context-acceptance woff2 fixture bytes\n'));
+  const sourceCopy: string = path.join(fontDir, 'fonts', 'acceptance-serif.ttf');
+  fs.copyFileSync('/usr/share/fonts/ttf-ia-writer/iAWriterQuattroS-Regular.ttf', sourceCopy);
+  try {
+    execFileSync('woff2_compress', [sourceCopy], { stdio: 'pipe' });
+  } finally {
+    fs.unlinkSync(sourceCopy);
+  }
 }
 
 function prepareFreshSite(): Record<string, unknown> {
@@ -726,7 +739,7 @@ function prepareFreshSite(): Record<string, unknown> {
   // public/fonts/ and writes project font-delivery.json), and
   // content_collections:true so phases/content-collections writes
   // src/content/config.ts. D&R ships no _font-delivery.json, so the note and
-  // one woff2 fixture are synthesized here in the documented shape.
+  // the installed iA Writer font supplies real local font bytes.
   const fontDir = path.join(CONSUMER, '.temp', 'context-acceptance', 'dr', 'font-delivery');
   prepareAcceptanceFont(fontDir);
   // Same schema requirements as the prep route: component_map + workspace +
@@ -777,6 +790,7 @@ function prepareFreshSite(): Record<string, unknown> {
     log_path: logRel,
     copies: [
       [siteRel + '/font-delivery.json', 'site-artifacts/font-delivery.json'],
+      [siteRel + '/public/fonts/acceptance-serif.woff2', 'site-artifacts/public/fonts/acceptance-serif.woff2'],
       [siteRel + '/src/content.config.ts', 'site-artifacts/content-config.ts'],
       ['.spec/workspaces/website/context/development/' + FRESH_PROJ + '/_content-batch-assignments.yaml', 'site-artifacts/assignments.yaml'],
       [logRel, 'site-artifacts/phase-log.md'],
@@ -1297,7 +1311,9 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
         // The kit template for this Astro version emits src/content.config.ts;
         // the subroutine doc names src/content/config.ts — accept either.
         collections: fs.existsSync(path.join(siteAbs, 'src', 'content', 'config.ts')) || fs.existsSync(path.join(siteAbs, 'src', 'content.config.ts')),
-        fonts: fontFiles.length > 0 && fs.existsSync(path.join(siteAbs, 'font-delivery.json')),
+        fonts: fontFiles.length > 0
+          && fontFiles.every((file: string): boolean => fontFileDecodes(path.join(fontsDir, file)))
+          && fs.existsSync(path.join(siteAbs, 'font-delivery.json')),
         shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data', 'shared')),
         assignments: fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')),
         phase_log: fs.existsSync(logAbs) && phaseLogComplete(fs.readFileSync(logAbs, 'utf8')),

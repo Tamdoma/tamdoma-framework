@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { afterEach, expect, test } from 'bun:test';
 import type { CaseEvidence } from './check-context-acceptance';
 import { paginate, PAGE_USABLE } from '../../skills/_shared/scripts/context-pages';
+import { prepareAcceptanceFont } from './run-context-acceptance';
 
 const roots: string[] = [];
 const fixtures: string = path.resolve(import.meta.dir, '../../hooks/tests/fixtures');
@@ -129,7 +130,7 @@ function okTranscript(promptText: string): string {
   ].join('\n') + '\n';
 }
 
-function writeCase(dirName: string, evidence: CombinedEvidence, files: Record<string, string>): { root: string; code: number; output: string } {
+function writeCase(dirName: string, evidence: CombinedEvidence, files: Record<string, string | Uint8Array>): { root: string; code: number; output: string } {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'case-evidence-'));
   roots.push(root);
   const dir: string = path.join(root, 'cases', dirName);
@@ -156,8 +157,21 @@ const AFTER_YAML: string = 'batches:\n- batch_id: 1\n  batch_type: page\n  unit_
 const FRESH_ALL_TRUE: Record<string, boolean> = {
   scaffold: true, tailwind: true, collections: true, fonts: true, shared_data: true, assignments: true, phase_log: true,
 };
-const SITE_FILES: Record<string, string> = {
-  'site-artifacts/font-delivery.json': '{"assets_root":"public/fonts","fonts":[{"family":"Acceptance Serif"}]}',
+function siteFontFiles(): Record<string, string | Uint8Array> {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'site-font-evidence-'));
+  try {
+    prepareAcceptanceFont(root);
+    return {
+      'site-artifacts/font-delivery.json': fs.readFileSync(path.join(root, '_font-delivery.json'), 'utf8'),
+      'site-artifacts/fonts/acceptance-serif.woff2': fs.readFileSync(path.join(root, 'fonts/acceptance-serif.woff2')),
+    };
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const SITE_FILES: Record<string, string | Uint8Array> = {
+  ...siteFontFiles(),
   'site-artifacts/content-config.ts': 'export const collections = { blog: defineCollection({}) };',
   'site-artifacts/assignments.yaml': 'batches:\n- batch_id: 1\n  unit_ids: [page-1]\n',
   'site-artifacts/phase-log.md': fs.readFileSync(path.join(fixtures, 'context-acceptance/new-site-complete.md'), 'utf8'),
