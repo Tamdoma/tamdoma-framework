@@ -202,9 +202,9 @@ Write `_wireframe-notes.md` in the same output directory.
 ### Required Content
 
 1. **Research Evidence** — What intelligence informed section decisions
-2. **Section Selection Decisions** — Why certain sections were included/excluded
+2. **Pattern Decisions** — Which patterns from the library were used and why
 3. **Deviations** — Sections that deviate from research recommendations
-4. **Cross-Template Consistency** — How section naming was kept consistent
+4. **Custom Patterns** — Sections created without a library match
 5. **Omission Waivers** — Validated consensus omission waivers promoted from `_section-source-map/<wireframe_stem>.yaml`
 
 ### Format
@@ -223,9 +223,9 @@ Competitors analyzed: [N URLs across M template types]
 - Domain opportunities applied: [list]
 - Anti-patterns avoided: [list]
 
-## Section Selection Decisions
+## Pattern Decisions
 
-- [template-type] > [section-id]: [why included/excluded]
+- [template-type] > [section-id]: [library pattern used and why]
 - ...
 
 ## Deviations from Research
@@ -233,10 +233,10 @@ Competitors analyzed: [N URLs across M template types]
 - [template-type] > [section-id]: [deviation and rationale]
 - ...
 
-## Cross-Template Consistency
+## Custom Patterns
 
-- Shared section IDs: [list of IDs used across multiple templates]
-- Template-specific sections: [list of IDs unique to one template]
+- [template-type] > [section-id]: [custom pattern and why no library match]
+- ...
 
 ## Omission Waivers
 
