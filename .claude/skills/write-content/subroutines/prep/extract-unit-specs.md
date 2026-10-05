@@ -299,9 +299,7 @@ inputs:
   seo:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
-    keywords:
-      primary: "[primary keyword]"
-      secondary: ["[kw1]", "[kw2]"]
+    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
 
   # Business context (from business data)
   business:
@@ -392,9 +390,7 @@ inputs:
   seo:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
-    keywords:
-      primary: "[primary keyword]"
-      secondary: ["[kw1]", "[kw2]"]
+    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
 
   # Brand context (from business data — note: brand.*, not business.*)
   brand:
@@ -504,9 +500,7 @@ inputs:
   seo:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
-    keywords:
-      primary: "[primary keyword]"
-      secondary: ["[kw1]", "[kw2]"]
+    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
 
   # Brand context (from business data — note: brand.*, not business.*)
   brand:
