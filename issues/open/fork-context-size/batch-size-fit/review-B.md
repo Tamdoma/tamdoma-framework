@@ -297,3 +297,16 @@ The first merged --check attempt refused the suite-generated untracked Python __
 ### Competing push rebase
 
 Fast-forward push was rejected because analytics-early-install landed on main. Fetched and rebased without conflicts onto 4dec4274ef7a523ca61b07b1f97154d0b1592c6f. New head: 1f9c836d60674cf5fc16668bfbb30427bd1d27f6. Refreshed AKROGON_BASE to that target. Range-diff and fresh check evidence will be saved in implementation/merge-final-B-evidence/. All configured checks are rerunning for the changed integration.
+
+### Final integrated check result
+
+Head: 1f9c836d60674cf5fc16668bfbb30427bd1d27f6
+Base: 4dec4274ef7a523ca61b07b1f97154d0b1592c6f
+
+All six configured check commands completed with exit 0 on this head, including full framework:verify. Selftest: 2172 pass, 0 fail, 144 files. Logs, range-diff and terminal results are saved under implementation/merge-final-B-evidence/. Removed only the generated Python cache after the run. No code changed after green checks. All epic briefs are gathered.
+
+### Metadata-only competing push
+
+Second push rejected because b8b99e955f06708e04254ab968f0833eb0b90719 added only issues/ records and evidence. Rebased without conflicts onto that target; final head 63829b3293997a97649cc8df207fde97d30265df. AKROGON_BASE refreshed. All 19 patches are equal in range-diff (metadata-rebase-range-diff.log). `git diff 1f9c836d60674cf5fc16668bfbb30427bd1d27f6 HEAD -- . :!issues` is empty: neither code nor integration changed, so the completed successful check run is reused under the merge skill's unchanged-run rule.
+
+Pre-push Test-Change check: ok. Confirmed fast-forward push: origin/main b8b99e955 → 63829b3293997a97649cc8df207fde97d30265df, exit 0. Required checks green on identical code/integration. Completion phase follows.
