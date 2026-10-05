@@ -1,8 +1,8 @@
 {
-  "session_id": "0503349c-3eb2-44d5-9784-b009012ee946",
-  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/0503349c-3eb2-44d5-9784-b009012ee946.jsonl",
+  "session_id": "9620686e-1752-4c2c-ab17-182a8a881def",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/9620686e-1752-4c2c-ab17-182a8a881def.jsonl",
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "prompt_id": "9b276284-40e1-4170-bd99-e953eab051c8",
+  "prompt_id": "c23d8939-0de5-4161-b5b4-8e8902a9abb6",
   "permission_mode": "auto",
   "effort": {
     "level": "medium"
@@ -13,8 +13,8 @@
     "skill": "meta-batch-slot-1",
     "args": ".temp/context-acceptance/handoffs/page-failure.json"
   },
-  "tool_use_id": "toolu_01Rx5s3ttSxLFvmnbzuLmLPA",
+  "tool_use_id": "toolu_01KTB3fv5CGB7CQvTmX92zrE",
   "error": "Shell command failed for pattern \"!`bun \"/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.claude/skills/_shared/scripts/inject-context.ts\" --render meta-batch-slot-1 \".temp/context-acceptance/handoffs/page-failure.json\" --page 1`\": [stderr]\ninject-context: reason=context-over-limit skill=meta-batch-slot-1 batch=test-context-probe-batch size=303068 pages_needed=11 max_pages=10",
   "is_interrupt": false,
-  "duration_ms": 1233
+  "duration_ms": 1294
 }

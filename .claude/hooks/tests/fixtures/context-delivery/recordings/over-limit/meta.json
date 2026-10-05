@@ -15,7 +15,7 @@
     "Invoke the Skill tool with skill \"test-context-probe\" and args \".temp/context-acceptance/handoffs/over-limit.json\". Then stop."
   ],
   "claude_version": "2.1.289 (Claude Code)",
-  "captured_at": "2026-10-05T08:35:34.033Z",
-  "recorded_at_utc": "2026-10-05T08:35:34.033Z",
+  "captured_at": "2026-10-05T10:13:08.768Z",
+  "recorded_at_utc": "2026-10-05T10:13:08.768Z",
   "expected_verdict": "context-over-limit"
 }

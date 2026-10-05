@@ -15,7 +15,7 @@
     "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \".temp/context-acceptance/handoffs/page-failure.json\". Then stop."
   ],
   "claude_version": "2.1.289 (Claude Code)",
-  "captured_at": "2026-10-05T08:35:34.033Z",
-  "recorded_at_utc": "2026-10-05T08:35:34.033Z",
+  "captured_at": "2026-10-05T10:13:08.770Z",
+  "recorded_at_utc": "2026-10-05T10:13:08.770Z",
   "expected_verdict": "context-over-limit"
 }
