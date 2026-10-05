@@ -101,6 +101,19 @@ test('named template and exact When uncertain rows parse without error', () => {
 const realSkillPath = fileURLToPath(new URL('../../skills/arch-create-ia/SKILL.md', import.meta.url));
 const expectedSlugs = new Set(['home', 'about', 'pricing', '404', 'privacy', 'terms', 'contact']);
 
+const malformedSeparators: Array<[string, string]> = [
+  ['one column', '|-----------|'],
+  ['three columns', '|-----------|----------|----------|']
+];
+
+for (const [label, separator] of malformedSeparators) {
+  test(`real classification table with ${label} in separator throws malformed-table`, () => {
+    const source = fs.readFileSync(realSkillPath, 'utf8');
+    const { error } = tableError(source.replace('|-----------|----------|', separator).split('\n'));
+    expect(error.reason).toBe('malformed-table');
+  });
+}
+
 test('real arch-create-ia SKILL.md via explicit path returns pinned slugs', () => {
   expect(standardPageSlugs(realSkillPath)).toEqual(expectedSlugs);
 });
