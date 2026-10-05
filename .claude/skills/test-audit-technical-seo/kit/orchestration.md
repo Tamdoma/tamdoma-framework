@@ -19,7 +19,7 @@ Planning mode reads the IA deliverable, determines LOCAL/NATIONAL/ECOMMERCE scop
 
 ## Validation Flow
 
-Validation mode detects live-site versus codebase audit mode, reads the default-loaded technical SEO libraries, evaluates the applicable crawlability, indexation, architecture, schema, international SEO, security, mobile, and on-page dimensions, classifies findings by severity, and writes the audit report plus execution log.
+Validation mode detects live-site versus codebase audit mode, reads the target-bound technical SEO libraries, evaluates the applicable crawlability, indexation, architecture, schema, international SEO, security, mobile, and on-page dimensions, classifies findings by severity, and writes the audit report plus execution log.
 
 ## SEO Spider Flow
 

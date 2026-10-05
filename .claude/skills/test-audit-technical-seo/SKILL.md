@@ -404,7 +404,7 @@ execution_log_entry:
 | Validation coverage | Crawlability, indexation, architecture, structured data, international SEO, security, mobile, and on-page checks keep evidence and severity classification. | `phases/whole-skill-validation`, libraries |
 | SEO Spider proof | Setup runs doctor-first; crawl verifies latest, manifest, and raw export artifacts. | `phases/whole-skill-setup`, `phases/whole-skill-crawl` |
 | Log contract | Return only `DONE` and `Log: [handoff.outputs.log_path]`; details live in the execution log. | all phases |
-| Library authority | Default-loaded technical SEO libraries remain the source for audit procedures. | libraries |
+| Library authority | The technical SEO libraries loaded per resolved target remain the source for audit procedures. | libraries |
 
 ## Prohibited Operations
 
