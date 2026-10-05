@@ -1171,7 +1171,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - Writes real resource IDs to `outputs.json`
 
 **Prerequisites (checked in preflight):**
-- OAuth credentials configured (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`)
+- OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
 - Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
 - Website is live (for GSC site verification, optional but recommended)
 
@@ -1451,13 +1451,13 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 ### Phase 6a → Phase 6b (Analytics Apply Execute)
 **Context to pass:**
 - All inputs from Phase 6a (pass-through)
-- Preflight validation results (credentials confirmed, integrations file verified)
+- Preflight branch artifact and integrations validation results
 
 **Validation criteria (checked in preflight):**
-- OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
+- Preflight records `decision: declined` in `analytics-apply-branch.json`, or records `decision: apply-elected` with `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN` configured. A declined run does not require OAuth credentials
 - Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `analytics_apply.decision: declined` (preflight records the declined branch from that key)
 
-**Failure action:** block (credentials not configured = cannot execute; instruct user to configure OAuth credentials and re-run Phase 6a preflight)
+**Failure action:** block on failed preflight or a missing branch artifact; otherwise execute the recorded branch
 
 ### SEO Tail to URL Indexing
 **Context to pass:**
@@ -1641,4 +1641,4 @@ This blueprint covers the local business website workflow through deployment and
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d
 12. **Analytics config before development** — GTM/GA4/Clarity specs generated in Phase 4e (plan), implemented in Phase 5 via `analytics/apply-config` subroutine
 13. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, built-site Lens review, then go-live; serve-time review injection is removed and proved absent before cutover
-14. **Analytics apply is a 2-sub-phase group** — Preflight checks credentials/environment, then execute creates real GTM/GA4 resources via API. Requires OAuth credentials. The live URL is passed to the skill for GSC site verification
+14. **Analytics apply is a 2-sub-phase group** — Preflight checks credentials/environment, then execute creates real GTM/GA4 resources via API. Requires OAuth credentials only for `decision: apply-elected`; `decision: declined` generates the GTM import without OAuth. The live URL is passed to the skill for GSC site verification

@@ -1112,7 +1112,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - Writes real resource IDs to `outputs.json`
 
 **Prerequisites:**
-- OAuth credentials configured (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`)
+- OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
 - Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
 - Website is live (for GSC site verification, optional but recommended)
 
@@ -1383,11 +1383,11 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 **Validation criteria:**
 - User confirmed website is live at production URL
-- OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
+- `analytics_apply.decision: declined` permits preflight without OAuth. API apply requires `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN`
 - Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `analytics_apply.decision: declined` (preflight records the declined branch from that key)
 - `analytics-config.yaml` exists from Phase 4h
 
-**Failure action:** block (credentials not configured = cannot apply; instruct user to configure OAuth credentials and re-run Phase 6a)
+**Failure action:** block on missing integrations/config or elected API apply without credentials. Allow explicitly declined runs
 
 ## Phase Contracts
 
@@ -1543,4 +1543,4 @@ This blueprint covers the e-commerce website workflow through deployment and ana
 10. **Analytics tracks the full purchase funnel** - Browse -> add-to-cart -> checkout steps -> purchase; cart abandonment and AOV are primary KPIs
 11. **SEO validation includes e-commerce specifics** — Product schema validity, canonical variant handling, faceted navigation SEO, category pagination
 12. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, and optional go-live
-13. **Analytics apply is post-deployment** — Phase 6a creates real GTM/GA4 resources via API after the website is live. Requires OAuth credentials. The live URL is passed to the skill for GSC site verification. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
+13. **Analytics apply is post-deployment** — Phase 6a creates real GTM/GA4 resources via API after the website is live. Requires OAuth credentials only for `decision: apply-elected`; `decision: declined` generates the GTM import without OAuth. The live URL is passed to the skill for GSC site verification. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
