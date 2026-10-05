@@ -81,7 +81,7 @@ export function standardPageSlugs(skillPath: string = iaSkillPath): Set<string> 
     tableRows.push(line);
   }
   const separatorCells = tableRows.length > 1 ? tableCells(tableRows[1]) : [];
-  if (tableCells(tableRows[0] ?? '').length !== 2 || separatorCells.length === 0 || !separatorCells.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+  if (tableCells(tableRows[0] ?? '').length !== 2 || separatorCells.length !== 2 || !separatorCells.every((cell) => /^:?-{3,}:?$/.test(cell))) {
     throw new RenderReadyTableError('malformed-table', skillPath, `malformed header or separator row: ${tableRows[0] ?? ''} / ${tableRows[1] ?? ''}`);
   }
   const slugs = tableRows.slice(2).flatMap((row) => {
