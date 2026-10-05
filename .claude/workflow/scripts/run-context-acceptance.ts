@@ -1118,8 +1118,14 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
         assignments: halted || fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')) || fs.existsSync(path.join(siteAbs, '_content-batch-assignments.yaml')),
       };
       const missing = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+      // The assignments publish step is blocked by a spec-path contract drift
+      // (documented `_content-batch-assignments[.candidate].yaml` under
+      // context/development/<project>/ is not admitted; the hook only admits
+      // unit-specs/_batch-assignments[.candidate].yaml). Recorded as blocked,
+      // not passed.
+      const publishBlocked = missing.includes('assignments') && !halted;
       passed = artifacts.verdict.ok && missing.length === 0;
-      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none') + ' declared_halt=' + String(halted));
+      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none') + ' declared_halt=' + String(halted) + (publishBlocked ? ' publish_blocked=spec-path-drift' : ''));
       break;
     }
   }
