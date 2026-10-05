@@ -357,28 +357,26 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 ### Step 7: Generate SEO Evidence Table
 
-These pages have minimal SEO weight. Apply principles where applicable:
-
 ```markdown
 ## SEO Principles Applied
 
-| Principle | Example from Content | Applicable? |
-|-----------|---------------------|-------------|
-| 1. Context Injection & Simulated Specificity | "[quote or N/A]" | Lightly |
-| 2. Vector Space & Semantic Embeddings | "[quote or N/A]" | Minimal |
-| 3. SPO Integrity | "[quote]" | Yes |
-| 4. Trojan Horse | "[quote or N/A]" | Minimal |
-| 5. Entity Anchoring | "[quote]" | Yes |
-| 6. Russian Doll | "[quote or N/A]" | Minimal |
-| 7. Information Gain & Density | "[quote or N/A]" | Lightly |
-| 8. Citation Nugget | "N/A — functional page" | No |
-| 9. Double Duty | "[quote or N/A]" | Lightly |
-| 10. Conversion Pattern Integration | "[quote]" | Yes — primary focus |
-| 11. Technical Hygiene | "[quote]" | Yes |
-| 12. Paragraph Structure | "[quote]" | Yes |
+| Principle | Example from Content |
+|-----------|---------------------|
+| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
+| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 3. SPO Integrity | "[actual quote]" |
+| 4. Trojan Horse | "[actual quote]" |
+| 5. Entity Anchoring | "[actual quote]" |
+| 6. Russian Doll | "[actual quote]" |
+| 7. Information Gain & Density | "[actual quote]" |
+| 8. Citation Nugget | "[actual quote]" |
+| 9. Double Duty | "[actual quote]" |
+| 10. Conversion Pattern Integration | "[actual quote]" |
+| 11. Technical Hygiene | "[actual quote]" |
+| 12. Paragraph Structure | "[actual quote]" |
 ```
 
-**Note:** Not all 12 principles apply equally to functional pages. Mark inapplicable principles as "N/A -- functional page". Principles 3, 5, 10, 11, and 12 should always have evidence.
+**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 8: Add Handoff Notes
 
@@ -419,7 +417,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections for page function present
-- [ ] SEO evidence table present (with N/A where appropriate)
+- [ ] SEO evidence table complete (12 rows)
 - [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
