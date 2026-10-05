@@ -107,7 +107,7 @@ Classifier rules:
 
 ### Local-Business Coverage Contract
 
-When `handoff.inputs.business_scope` is `PLB` or `SAB`, `handoff.inputs.industry` is one of the picker-supported local-business industries, and the IA page metadata includes a homepage plus at least one service-detail or industry-detail page, the component library must include the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid.
+When `handoff.inputs.business_scope` is `PLB` or `SAB`, `handoff.inputs.industry` is one of the picker-supported local-business industries, and the IA page metadata includes at least one page with pageType `SERVICE`, the component library must include the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid.
 
 Classifier rules:
 
@@ -120,8 +120,8 @@ Classifier rules:
 <!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template -->
 | Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template |
 | --- | --- | --- | --- | --- | --- | --- |
-| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-client-gallery | data-display | `["client-gallery"]` | libraries/canonical-sections/client-gallery.md |
-| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-service-area-grid | data-display | `["service-area-grid"]` | libraries/canonical-sections/service-area-grid.md |
+| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | SERVICE | comp-section-client-gallery | data-display | `["client-gallery"]` | libraries/canonical-sections/client-gallery.md |
+| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | SERVICE | comp-section-service-area-grid | data-display | `["service-area-grid"]` | libraries/canonical-sections/service-area-grid.md |
 
 **HALT condition:** `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the local-business trigger preconditions are satisfied but the gap table omits one or more required component IDs.
 

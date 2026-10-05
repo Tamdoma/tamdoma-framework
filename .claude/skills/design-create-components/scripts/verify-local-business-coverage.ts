@@ -138,9 +138,8 @@ function rowIsSatisfied(row: ContractRow, handoff: Handoff): boolean {
     triggerContains(row.businessScopeTrigger, businessScope) &&
     localBusinessIndustries.has(industry) &&
     triggerContains(row.industryTrigger, industry) &&
-    row.pageTypeTrigger === "homepage AND (service-detail OR industry-detail)" &&
-    pageTypes.has("homepage") &&
-    (pageTypes.has("service-detail") || pageTypes.has("industry-detail"))
+    normalizePageType(row.pageTypeTrigger) === "service" &&
+    pageTypes.has("service")
   );
 }
 
@@ -244,7 +243,12 @@ results.push(
 let failures = 0;
 for (const entry of results) {
   if (entry.status === "fail") failures += 1;
-  console.log(entry.status === "fail" ? `FAIL ${entry.name} ${entry.reason}` : `PASS ${entry.name}`);
+  if (entry.status === "fail") {
+    console.log(`FAIL ${entry.name} ${entry.reason}`);
+  } else {
+    const ids = entry.result === undefined || entry.result.requiredComponentIds.length === 0 ? "" : ` ${entry.result.requiredComponentIds.join(", ")}`;
+    console.log(`PASS ${entry.name}${ids}`);
+  }
 }
 if (failures > 0) {
   process.exit(1);

@@ -7,13 +7,13 @@
       {
         "title": "Home",
         "url": "/",
-        "pageType": "homepage",
+        "pageType": "CUSTOM",
         "contentPath": "content/homepage.md"
       },
       {
         "title": "Office Cleaning",
         "url": "/services/office-cleaning/",
-        "pageType": "service-detail",
+        "pageType": "SERVICE",
         "contentPath": "content/office-cleaning.md"
       }
     ]
