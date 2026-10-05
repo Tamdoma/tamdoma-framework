@@ -978,9 +978,9 @@ function prepareBatchSlot(): Record<string, unknown> {
       after_yaml: 'regroup-after.yaml',
     },
     copies: [
-      ['batch-slot/assignments-before.yaml', 'regroup-before.yaml'],
-      ['batch-slot/assignments-after.yaml', 'regroup-after.yaml'],
-      ['batch-slot/regroup-log.txt', 'regroup-log.txt'],
+      ['.temp/context-acceptance/batch-slot/assignments-before.yaml', 'regroup-before.yaml'],
+      ['.temp/context-acceptance/batch-slot/assignments-after.yaml', 'regroup-after.yaml'],
+      ['.temp/context-acceptance/batch-slot/regroup-log.txt', 'regroup-log.txt'],
     ],
   };
 }
