@@ -330,11 +330,11 @@ inputs:
 
   # Page structure (from IA + content research)
   sections:
-    - "Hero Section"
-    - "Service Intro Section"
-    - "Process Section"
-    - "Benefits Section"
-    - "FAQ Section"
+    - "hero"
+    - "service-intro"
+    - "process-steps"
+    - "benefits"
+    - "faq"
 
   # Content research context (from _content-research.yaml, null if not provided)
   content_research:
@@ -413,9 +413,9 @@ inputs:
 
   # Page structure (from IA + content research)
   sections:
-    - "Hero Section"
-    - "Solution Overview Section"
-    - "Features Section"
+    - "hero"
+    - "solution-overview"
+    - "features"
 
   # Internal linking (from IA)
   internal_links:
@@ -511,9 +511,9 @@ inputs:
 
   # Page structure (from IA + content research)
   sections:
-    - "Product Title"
-    - "Product Description Section"
-    - "Specifications Table Section"
+    - "product-title"
+    - "product-description"
+    - "specifications"
 
   # Internal linking (from IA)
   internal_links:
