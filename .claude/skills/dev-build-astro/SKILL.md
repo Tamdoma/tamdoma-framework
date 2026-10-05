@@ -499,11 +499,3 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 ## Final Verification
 
 Before completing, run the verification gates in `subroutines/phases/verification-gates.md`, then run project build verification through `subroutines/phases/build-verify.md`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
-
-## Sources
-
-- `/.claude/workflow/skill-shape-contract.md#mode-independent-dispatch`
-- `/.claude/workflow/skill-shape-contract.md#omitted-target-local-planning`
-- `/.claude/workflow/skill-shape-contract.md#skill-md-allowed-content`
-- `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
-- `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
