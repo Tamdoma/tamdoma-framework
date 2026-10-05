@@ -868,13 +868,13 @@ function skippedPhaseNames(target: string): string[] {
 }
 
 // One batch carrying every unit must trip the real fit check's
-// context-over-limit: each unit's context_data adds ~14K to the slot render on
-// top of the ~70K shared overhead, so 24 units exceed PAGE_COUNT * PAGE_SIZE
-// while each single unit stays far under unit-over-limit. Splitting the
-// offending batch in half is the compute-content-batch-assignments Step 4.6
-// regroup: split, rewrite the candidate, re-fit until clean, then create.
+// context-over-limit without tripping handoff-over-limit first: 60 payload
+// lines per unit render ~10.5K each, so 24 units reach ~251K + overhead >10
+// pages while the raw handoff stays under 280K. Splitting the offending batch
+// in half is the compute-content-batch-assignments Step 4.6 regroup: split,
+// rewrite the candidate, re-fit until clean, then create.
 const BATCH_UNIT_COUNT = 24;
-const BATCH_PAYLOAD_LINES = 100;
+const BATCH_PAYLOAD_LINES = 60;
 
 function assignmentsYaml(batches: { batch_id: number; unit_ids: string[] }[]): string {
   return 'batches:\n' + batches
