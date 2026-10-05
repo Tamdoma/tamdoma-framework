@@ -674,7 +674,7 @@ function prepareBatchSlot(): Record<string, unknown> {
   }
   const manifestRel = '.temp/context-acceptance/batch-slot/manifest.yaml';
   writeText(path.join(CONSUMER, manifestRel),
-    'blueprint: local-business-website\nupdated: \'2026-10-05T00:00:00Z\'\nunits_per_batch: 6\noutput_dir: out\nunits:\n' + units.join('\n') + '\n');
+    'blueprint: website/local-business-website\nupdated: \'2026-10-05T00:00:00Z\'\nunits_per_batch: 6\noutput_dir: out\nunits:\n' + units.join('\n') + '\n');
   const assignmentsRel = '.temp/context-acceptance/batch-slot/assignments.yaml';
   writeText(path.join(CONSUMER, assignmentsRel),
     'batches:\n' + unitIds.map((u, i) => '- batch_id: ' + (i + 1) + '\n  batch_type: page\n  unit_ids: [' + u + ']').join('\n') + '\n');
