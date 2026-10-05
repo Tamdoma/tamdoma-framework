@@ -702,6 +702,13 @@ function enterBlueprintState(): void {
 // active workspace; the workspace-scoped execution state is written by
 // enter-blueprint after it.
 function activateWorkspace(): void {
+  // The first hook run re-seeds .spec from the template when config.md is
+  // absent; seed it ourselves first so the sentinel survives.
+  const template = path.join(CONSUMER, '.claude', 'workflow', '.spec-template');
+  const specRoot = path.join(CONSUMER, '.spec');
+  if (!fs.existsSync(path.join(specRoot, 'config.md')) && fs.existsSync(template)) {
+    fs.cpSync(template, specRoot, { recursive: true });
+  }
   const statePath = ROOT_STATE();
   const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '---\n---\n';
   if (/^workspace:\s*\S/m.test(text)) return;
@@ -712,6 +719,9 @@ function activateWorkspace(): void {
 function canonicalState(): void {
   activateWorkspace();
   enterBlueprintState();
+  // enter-blueprint resets the root sentinel; the active workspace must be
+  // re-asserted for workspace-artifact-root inputs.
+  activateWorkspace();
 }
 
 const CONSUMER_PHASE_ACTOR = '.claude/hooks/infrastructure/phase-actor.ts';
