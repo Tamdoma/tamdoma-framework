@@ -106,7 +106,7 @@ Generate title tags and meta descriptions for e-commerce page types — product-
 
 ## When to Use
 
-Invoke during Planning Mode (Steps P2-P4) of test-audit-technical-seo when scope is **ECOMMERCE**.
+Invoke during Planning Mode (Steps P2-P3) of test-audit-technical-seo when scope is **ECOMMERCE**.
 
 ## Input
 
