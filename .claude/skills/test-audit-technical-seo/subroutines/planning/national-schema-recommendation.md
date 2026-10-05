@@ -122,7 +122,7 @@ Invoke during Planning Mode (Step P4) of test-audit-technical-seo when scope is 
 
 ### 1. Schema Architecture for National Sites
 
-National sites use **Organization** (not LocalBusiness) as the root entity. The Organization schema appears in full on the homepage and is referenced by `@id` on inner pages.
+National sites use **Organization** (not LocalBusiness) as the root entity. Google processes structured data page-by-page and cannot resolve cross-page `@id` references, so the Organization schema appears on every page — in full on the homepage, compact on inner pages.
 
 Each page includes:
 - **WebPage** (or a more specific subtype) as the page context
