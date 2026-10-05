@@ -101,6 +101,17 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
 
+### Step 3.5: Size-Check Each Batch Type
+
+This file mixes `batch_type` subsets for two workers, so run `batch-lane.ts fit` once per type with its real worker:
+
+```
+bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [batch_assignments_path] test-meta-tag-batch --batch-type meta-tags
+bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [batch_assignments_path] test-schema-batch --batch-type schema
+```
+
+`--batch-type` scopes the check to that subset; partition validation still covers the whole file. On `reason=context-over-limit batch=<id>`: split that batch's units into more batches of the same `batch_type`, rewrite the file, re-run both fits. On `reason=unit-over-limit` or `reason=handoff-over-limit`: report to the operator — regrouping cannot fix it. The file is final only when both exits are 0. Dispatch then runs `batch-lane.ts create ... --batch-type <t>` once per worker.
+
 ### Step 4: Return Summary
 
 ```
@@ -119,3 +130,4 @@ Schema batches: [M2]
 - [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Output paths under `.spec/`
 - [ ] Batch sizes within limits
+- [ ] `_batch-assignments.yaml` passes `batch-lane.ts fit --batch-type` for both `meta-tags` and `schema`

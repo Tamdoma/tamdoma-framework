@@ -3,13 +3,15 @@
 // writer, one boundary YAML parser, one partition rule.
 //
 // Usage:
-//   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>
+//   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]
 //   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
-//   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>]
+//   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]
 //   batch-lane.ts sync <manifest>
-// create/repair print one line per handoff: <path> <unit-count>. fit checks
-// each emitted batch against the real slot render and prints
-// batch=<id> pages=<n> size=<n>. sync prints per-status counts.
+// --batch-type scopes create/fit to assignment rows carrying that batch_type
+// (mixed-type files dispatch one subset per worker); partition validation
+// still covers the whole file. create/repair print one line per handoff:
+// <path> <unit-count>. fit checks each emitted batch against the real slot
+// render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts.
 // Exit 0 success, 1 failure, 2 usage.
 import { execFileSync } from 'node:child_process';
 import {
@@ -45,7 +47,7 @@ import {
 
 const REPO: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
-type Batch = { batch_id: unknown; unit_ids: unknown[] };
+type Batch = { batch_id: unknown; unit_ids: unknown[]; batch_type?: unknown };
 
 const isRecord = (v: unknown): v is Unit => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -213,7 +215,7 @@ const blueprintOf = (envelope: Unit, who: string): string => {
 
 // create/fit shared loading: manifest + assignments, the partition check,
 // and the emitted per-batch items under create's identical item rule.
-const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string): {
+const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?: string): {
   blueprint: string;
   outdirRel: string;
   emitted: { batch_id: unknown; items: Unit[] }[];
@@ -229,24 +231,31 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string): {
   if (!Array.isArray(rawBatches)) fail('assignments file has no batches: array');
   const batches: Batch[] = (rawBatches as unknown[]).map((b: unknown) => {
     const rec = isRecord(b) ? b : {};
-    return { batch_id: rec.batch_id, unit_ids: Array.isArray(rec.unit_ids) ? rec.unit_ids : [] };
+    return { batch_id: rec.batch_id, unit_ids: Array.isArray(rec.unit_ids) ? rec.unit_ids : [], batch_type: rec.batch_type };
   });
   const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
 
   validatePartition(units, batches, cap, outdirRel);
 
   const emitted = batches
+    .filter((b) => batchType === undefined || b.batch_type === batchType)
     .map((b) => ({ batch_id: b.batch_id, items: createBatchItems(b, units, outdirAbs, outdirRel) }))
     .filter((b) => b.items.length > 0);
   return { blueprint, outdirRel, emitted };
 };
 
 const create = (args: string[]): void => {
-  if (args.length !== 9) {
-    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>\n');
+  if (args.length < 9 || args.length > 11) {
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
     process.exit(2);
   }
-  const [m, a, h, p, r, obj, l, phase, skill] = args;
+  const [m, a, h, p, r, obj, l, phase, skill] = args.slice(0, 9);
+  const rest = args.slice(9);
+  if (rest.length > 0 && (rest.length !== 2 || rest[0] !== '--batch-type')) {
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
+    process.exit(2);
+  }
+  const batchType = rest[1];
   const mAbs = absPath(m);
   const aAbs = absPath(a);
   const hAbs = absPath(h);
@@ -254,7 +263,7 @@ const create = (args: string[]): void => {
   mkdirSync(hAbs, { recursive: true });
 
   const objective = readFileSync(absPath(obj), 'utf8');
-  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'create');
+  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'create', batchType);
 
   emitHandoffs({
     batches: emitted,
@@ -278,7 +287,7 @@ const create = (args: string[]): void => {
 // prints one refusal line and exits 1.
 const fit = (args: string[]): void => {
   const usage = (): never => {
-    process.stderr.write('usage: batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>]\n');
+    process.stderr.write('usage: batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]\n');
     process.exit(2);
   };
   const positional: string[] = [];
@@ -296,7 +305,7 @@ const fit = (args: string[]): void => {
   const [m, a, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
-  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit');
+  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit', flags.get('--batch-type'));
   const fields: HandoffFields = {
     idPrefix: flags.get('--id-prefix') ?? 'fit',
     round: flags.get('--round') ?? '1',

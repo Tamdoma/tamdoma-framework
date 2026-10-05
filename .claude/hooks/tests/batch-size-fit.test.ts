@@ -416,6 +416,45 @@ test('batch briefs are runtime data: fit re-reads live unit briefs', () => {
     'growing a unit brief must change the page count: ' + before.stdout.trim() + ' -> ' + after.stdout.trim()).toBe(true);
 });
 
+// ---------------------------------------------------------------------------
+// --batch-type scopes fit/create to one batch_type subset of a mixed file
+// (compute-audit-batches shape); unfiltered, foreign unit types refuse.
+// ---------------------------------------------------------------------------
+test('--batch-type scopes fit and create to one worker subset of a mixed file', () => {
+  writeFixture('bt/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n' +
+    '- unit_id: p1\n  unit_type: meta-tags\n  path: meta/p1.md\n  status: pending\n' +
+    '- unit_id: s1\n  unit_type: schema\n  path: schema/s1.md\n  status: pending\n');
+  writeFixture('bt/assignments.yaml', 'batches:\n' +
+    '- batch_id: 1\n  batch_type: meta-tags\n  unit_ids: [p1]\n' +
+    '- batch_id: 2\n  batch_type: schema\n  unit_ids: [s1]\n');
+  const manifestRel = rel(path.join(fixtureRoot, 'bt/manifest.yaml'));
+  const assignmentsRel = rel(path.join(fixtureRoot, 'bt/assignments.yaml'));
+
+  const fitMt = run(['bun', batchLane, 'fit', manifestRel, assignmentsRel, 'test-meta-tag-batch',
+    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--log-dir', LOG_DIR, '--phase', PHASE,
+    '--batch-type', 'meta-tags']);
+  expect(fitMt.code === 0, 'meta-tags fit exited ' + fitMt.code + ': ' + fitMt.stderr).toBe(true);
+  expect(/^batch=1 pages=\d+ size=\d+$/m.test(fitMt.stdout) && !/^batch=2 /m.test(fitMt.stdout),
+    'meta-tags fit must cover only batch 1: ' + fitMt.stdout).toBe(true);
+  const fitSc = run(['bun', batchLane, 'fit', manifestRel, assignmentsRel, 'test-schema-batch',
+    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--log-dir', LOG_DIR, '--phase', PHASE,
+    '--batch-type', 'schema']);
+  expect(fitSc.code === 0 && /^batch=2 pages=/m.test(fitSc.stdout) && !/^batch=1 /m.test(fitSc.stdout),
+    'schema fit must cover only batch 2: ' + fitSc.code + ' ' + fitSc.stderr + ' ' + fitSc.stdout).toBe(true);
+
+  const unfiltered = runFit(manifestRel, assignmentsRel, 'test-schema-batch');
+  expect(unfiltered.code === 1 && unfiltered.stderr.includes('batch-unmapped-unit-type'),
+    'unfiltered fit must refuse foreign unit types: ' + unfiltered.stderr).toBe(true);
+
+  const dir = path.join(fixtureRoot, 'bt/handoffs');
+  const create = run(['bun', batchLane, 'create', manifestRel, assignmentsRel, rel(dir),
+    'bt', '1', rel(path.join(fixtureRoot, 'objective.txt')), LOG_DIR, PHASE, 'test-meta-tag-batch',
+    '--batch-type', 'meta-tags']);
+  expect(create.code === 0, 'create exited ' + create.code + ': ' + create.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 1 && files[0].includes('-b1'), 'create must emit only the meta-tags batch: ' + files.join(', ')).toBe(true);
+});
+
 afterAll(() => {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 });

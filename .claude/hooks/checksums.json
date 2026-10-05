@@ -88,7 +88,7 @@
     "tests/analytics-config-contracts.test.ts": "e7d8ef785ee0550b9170cbb2e1be355073ad9d66ba33fe9ba3d1ea60eb0415f4",
     "tests/audit-routes.test.ts": "90c3020b81ccb2db0ad2100473810fde1a78356a26576267d5011a3806e6665f",
     "tests/batch-lane-fixtures.test.ts": "5b098b2695bd5ae91d4dc037fca12b9781d2d2f319993c98ab45e7b5693438c5",
-    "tests/batch-scripts.test.ts": "3b226eb9d27a9a8df65ca77abaa45d479dc5be832581a65968fe514c2e7100ec",
+    "tests/batch-scripts.test.ts": "2679390b39a809699b15180e7ce886c154203a744962e6aa1e13a20c62fc32cc",
     "tests/blueprint-call-refs.test.ts": "6da3a786b9ab9ed7f36099bc54d6e0367ff32afdf7591976792ed6ba98f3e423",
     "tests/blueprint-checkpoint-cadence.test.ts": "ea93c798a5717248311f66dc95b4e3f75042311b86174e0cc9d1ad123afe94c2",
     "tests/blueprint-pack-refs.test.ts": "aba521eb789c4a375b8c2b2c9470fbf66ea2271374648217028d810053bed435",
@@ -204,7 +204,7 @@
     "tests/spec-sandbox-paths.test.ts": "4dd54f432c593f8752718fbcc1a66703a0e9cb604f455186c50ae74dff482cb4",
     "tests/state-fixtures.test.ts": "f9be3170216cf8a797706d901592d0e12507835416fa9499d56b20c2333df7d7",
     "tests/step-commit-disposition.test.ts": "44bcd10cd64c7a73f567bc310cbec2b1aa834007ba78e82766a328bbe208ae5b",
-    "tests/step-commit.test.ts": "cbd83a6afaa376ae1ba53a38e5346e5332489d8e4b317b2c384f17f75841e063",
+    "tests/step-commit.test.ts": "c97e6c33e658f59d8eafb20abedf64198f4e55e7f80ac58f607e2e4561f5f450",
     "tests/strategy-output-relocation.test.ts": "4db9e9edabf970e7aaffce5a84e132676b51930bedba2001802ea85940bee4a3",
     "tests/subroutine-registry.test.ts": "fbc50282a7bed9d11045f33e109ce6b4f681c17e08066f8bd8467a7c5c8fdb6e",
     "tests/team-data-relocation.test.ts": "757d8d1843320e992bcec18ffee52c59d7b793f983f0c3a15ddae58866cafcec",
@@ -267,6 +267,8 @@
     "validation/validate-state-transition.ts": "71e32a327c50c777e9e7e5b02233754525cc495366ca23d080eea0d781c20234",
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
-    "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3"
+    "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
+    "validation/validate-handoff-schema.ts": "40eec8cb1521e6bdfc075e6a5150769093afc596dd32b0adc8ad77687a9e7d9b",
+    "tests/batch-size-fit.test.ts": "7b8e30593b97cfa75b7e3df66d47b523599261aabff696e94fe7961645aae7dd"
   }
 }
