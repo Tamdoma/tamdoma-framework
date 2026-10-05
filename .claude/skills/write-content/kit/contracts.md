@@ -587,8 +587,9 @@ Renderable body prose, `inputs.seo.title`, and `inputs.seo.description` use cust
 
 These are content quality requirements — not section lists. The wireframe determines structure; these requirements ensure content quality within that structure.
 
+- Location in first 100 words of every page
+
 #### Local Scope
-- Location in first 100 words of relevant pages
 - Service-specific terminology
 - Neighborhood names and local landmarks on location pages
 - At least 2 internal links per page
