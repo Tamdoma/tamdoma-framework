@@ -539,6 +539,57 @@ function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, 
   }
 }
 
+// Runs batch-lane fit on the written assignments the same way create is
+// spawned below. A context-over-limit refusal names the batch to split: units
+// in one batch share a group, so bisecting it keeps that invariant; rewrite the
+// assignments file with renumbered ids and re-check. unit-over-limit,
+// handoff-over-limit, line-over-page and every other failure print stderr
+// verbatim and exit like a create refusal; 32 refusals without a clean fit is
+// the hard cap.
+const FIT_REGROUP_CAP = 32;
+
+function fitRegroup(opts: {
+  cmd: string[];
+  cwd: string;
+  batches: { batch_id: number; unit_ids: string[] }[];
+  assignmentsPath: string;
+}): { batch_id: number; unit_ids: string[] }[] {
+  let batches = opts.batches;
+  for (let refusal = 1; ; refusal++) {
+    const res = Bun.spawnSync({ cmd: opts.cmd, cwd: opts.cwd, stdout: 'pipe', stderr: 'pipe' });
+    if (res.exitCode === 0) return batches;
+    const err = res.stderr.toString();
+    const m = /reason=context-over-limit\s.*batch=(\S+)/.exec(err);
+    const batch = m === null ? undefined : batches.find((b) => String(b.batch_id) === m[1]);
+    if (m !== null && batch !== undefined && batch.unit_ids.length > 1 && refusal <= FIT_REGROUP_CAP) {
+      const mid = Math.ceil(batch.unit_ids.length / 2);
+      batches = batches.flatMap((b) =>
+        b === batch
+          ? [
+              { batch_id: b.batch_id, unit_ids: b.unit_ids.slice(0, mid) },
+              { batch_id: b.batch_id, unit_ids: b.unit_ids.slice(mid) },
+            ]
+          : [b]
+      );
+      batches.forEach((b, i) => {
+        b.batch_id = i + 1;
+      });
+      atomicWrite(opts.assignmentsPath, yaml.dump({ batches }));
+      continue;
+    }
+    process.stderr.write(err);
+    if (m !== null && refusal > FIT_REGROUP_CAP) {
+      process.stderr.write('batch-size-fit: fit still refuses after ' + String(FIT_REGROUP_CAP) + ' regroups\n');
+    } else if (m !== null) {
+      const why = batch === undefined
+        ? 'context-over-limit names unknown batch ' + m[1]
+        : 'batch ' + m[1] + ' cannot be split smaller';
+      process.stderr.write('batch-size-fit: ' + why + '\n');
+    }
+    process.exit(1);
+  }
+}
+
 // ---------- main ----------
 
 async function main(): Promise<void> {
@@ -648,7 +699,7 @@ async function main(): Promise<void> {
   const updatedLine = priorUpdated
     ?? "updated: '" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   atomicWrite(manifestPath, renderManifest(units, updatedLine, relBase, artifactRoot));
-  const batches = chunkBatches(units);
+  let batches = chunkBatches(units);
   atomicWrite(assignmentsPath, yaml.dump({ batches }));
 
   const pending = units.filter(
@@ -666,6 +717,24 @@ async function main(): Promise<void> {
   const objectivePath = join(roundDir, 'objective.md');
   writeFileSync(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
   const logDir = join(rootSpecDir(), 'writing', 'logs', SKILL);
+
+  batches = fitRegroup({
+    cmd: [
+      process.execPath,
+      join(SHARED_SCRIPTS, 'batch-lane.ts'), 'fit',
+      manifestPath,
+      assignmentsPath,
+      SKILL,
+      '--objective', objectivePath,
+      '--log-dir', logDir,
+      '--phase', PHASE,
+      '--id-prefix', 'content-' + networkId,
+      '--round', String(round),
+    ],
+    cwd: root,
+    batches,
+    assignmentsPath,
+  });
 
   const res = Bun.spawnSync({
     cmd: [
