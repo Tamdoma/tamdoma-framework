@@ -324,6 +324,18 @@ interface CaseEvidence {
   hook_log_path?: string;
   dispatches?: ArchivedDispatch[];
   parent_transcript_path?: string;
+  late_token?: string;
+  fresh_checks?: Record<string, boolean>;
+  regroup?: {
+    batches_before: number;
+    batches_after: number;
+    max_units_before: number;
+    max_units_after: number;
+    before_over_limit: boolean;
+    fit_log: string;
+    before_yaml: string;
+    after_yaml: string;
+  };
 }
 
 export interface ArchivedDispatch {
@@ -436,6 +448,24 @@ function toolResultTexts(entries: Record<string, unknown>[], toolName: string): 
     if (t !== undefined) texts.push(t);
   }
   return texts;
+}
+
+// First sidechain user prompt's text — the injected build the worker saw.
+// Own copy of the entry->text mapping (context-delivery's promptText is not
+// exported); reads the saved child transcript.
+function firstPromptText(entries: Record<string, unknown>[]): string | null {
+  const entry = entries.find((e) => e.type === 'user' && e.isSidechain === true);
+  if (entry === undefined) return null;
+  const content = (entry.message as { content?: unknown } | undefined)?.content;
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return null;
+  return content
+    .filter((b): b is { type: 'text'; text: string } =>
+      typeof b === 'object' && b !== null
+      && (b as { type?: unknown }).type === 'text'
+      && typeof (b as { text?: unknown }).text === 'string')
+    .map((b) => b.text)
+    .join('');
 }
 
 // Delivery verdict from the consumer's own live-check classifier (same code
@@ -666,6 +696,28 @@ function prepareFreshSite(): Record<string, unknown> {
   }
   const siteRel = FRESH_SITE_REL;
   fs.mkdirSync(path.join(CONSUMER, siteRel), { recursive: true });
+  // Required fresh-site inputs (review F1): a real font delivery note so
+  // phases/font-setup runs its local-source path (copies files into
+  // public/fonts/ and writes project font-delivery.json), and
+  // content_collections:true so phases/content-collections writes
+  // src/content/config.ts. D&R ships no _font-delivery.json, so the note and
+  // one woff2 fixture are synthesized here in the documented shape.
+  const fontDir = path.join(CONSUMER, '.temp', 'context-acceptance', 'dr', 'font-delivery');
+  fs.mkdirSync(path.join(fontDir, 'fonts'), { recursive: true });
+  writeJson(path.join(fontDir, '_font-delivery.json'), {
+    assets_root: 'fonts',
+    fonts: [{
+      family: 'Acceptance Serif',
+      faces: [{ weight_min: 400, weight_max: 400, style: 'normal' }],
+      language_coverage: ['latin'],
+      source: 'local',
+      files: [{ path: 'acceptance-serif.woff2' }],
+      license_evidence: 'context-acceptance synthesized fixture',
+      access: 'public',
+      chosen_by: 'context-acceptance',
+    }],
+  });
+  fs.writeFileSync(path.join(fontDir, 'fonts', 'acceptance-serif.woff2'), Buffer.from('context-acceptance woff2 fixture bytes\n'));
   // Same schema requirements as the prep route: component_map + workspace +
   // verified path inputs, plus the blueprint objective field.
   const inputs = {
@@ -673,6 +725,9 @@ function prepareFreshSite(): Record<string, unknown> {
     composition_maps_path: '.temp/context-acceptance/dr/composition-maps',
     writer_content_path: '.temp/context-acceptance/dr/writer-content',
     analytics_config_path: '.temp/context-acceptance/dr/analytics-config/analytics-config.yaml',
+    font_delivery_path: '.temp/context-acceptance/dr/font-delivery/_font-delivery.json',
+    content_collections: true,
+    project_path: siteRel,
     output_path: siteRel,
     project_name: FRESH_PROJ,
     site_url: 'https://example.com',
@@ -703,7 +758,19 @@ function prepareFreshSite(): Record<string, unknown> {
     user_confirmation: { proceed: true },
   };
   const rel = writeHandoffFile('new-site', handoff);
-  return { handoff: rel, copied_inputs: copied, output_path: siteRel };
+  const logRel = '.spec/development/logs/dev-build-astro/2026-10-05-context-acceptance-new-site.md';
+  return {
+    handoff: rel,
+    copied_inputs: copied,
+    output_path: siteRel,
+    log_path: logRel,
+    copies: [
+      [siteRel + '/font-delivery.json', 'site-artifacts/font-delivery.json'],
+      [siteRel + '/src/content/config.ts', 'site-artifacts/content-config.ts'],
+      ['.spec/workspaces/website/context/development/' + FRESH_PROJ + '/_content-batch-assignments.yaml', 'site-artifacts/assignments.yaml'],
+      [logRel, 'site-artifacts/phase-log.md'],
+    ],
+  };
 }
 
 function prepareHeaviestRoute(): Record<string, unknown> {
@@ -800,6 +867,28 @@ function skippedPhaseNames(target: string): string[] {
   return JSON.parse(out.stdout.toString().trim()) as string[];
 }
 
+// One batch carrying every unit must trip the real fit check's
+// context-over-limit: each unit's context_data adds ~14K to the slot render on
+// top of the ~70K shared overhead, so 24 units exceed PAGE_COUNT * PAGE_SIZE
+// while each single unit stays far under unit-over-limit. Splitting the
+// offending batch in half is the compute-content-batch-assignments Step 4.6
+// regroup: split, rewrite the candidate, re-fit until clean, then create.
+const BATCH_UNIT_COUNT = 24;
+const BATCH_PAYLOAD_LINES = 100;
+
+function assignmentsYaml(batches: { batch_id: number; unit_ids: string[] }[]): string {
+  return 'batches:\n' + batches
+    .map((b) => '- batch_id: ' + b.batch_id + '\n  batch_type: page\n  unit_ids: [' + b.unit_ids.join(', ') + ']')
+    .join('\n') + '\n';
+}
+
+function batchLaneFit(manifestRel: string, assignmentsRel: string, objectiveRel: string): SpawnResult {
+  return spawnBun(['.claude/skills/_shared/scripts/batch-lane.ts', 'fit',
+    manifestRel, assignmentsRel, 'dev-extract-batch',
+    '--objective', objectiveRel, '--log-dir', '/.spec/development/logs/dev-extract-batch',
+    '--phase', 'development-data-extraction', '--id-prefix', 'ctxacc', '--round', '1'], CONSUMER);
+}
+
 function prepareBatchSlot(): Record<string, unknown> {
   canonicalState();
   const work = path.join(CONSUMER, '.temp', 'context-acceptance', 'batch-slot');
@@ -809,22 +898,49 @@ function prepareBatchSlot(): Record<string, unknown> {
   const specRel = (n: number): string => '.temp/context-acceptance/batch-slot/specs/spec-' + n + '.md';
   const units: string[] = [];
   const unitIds: string[] = [];
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= BATCH_UNIT_COUNT; i++) {
     writeText(path.join(specsDir, 'spec-' + i + '.md'), '# spec ' + i + '\n\nBatch-slot acceptance unit ' + i + '.\n');
     unitIds.push('page-' + i);
-    units.push('  - unit_id: page-' + i + '\n    unit_type: page\n    spec_path: ' + specRel(i));
+    // JSON.stringify emits a YAML-safe double-quoted scalar whose \n escapes
+    // parse back to real newlines inside the rendered handoff item.
+    const data = Array.from({ length: BATCH_PAYLOAD_LINES }, (_, n) => 'unit ' + i + ' context row ' + n + ' ' + PAD_LINE).join('\n');
+    units.push('  - unit_id: page-' + i + '\n    unit_type: page\n    spec_path: ' + specRel(i) + '\n    context_data: ' + JSON.stringify(data));
   }
   const manifestRel = '.temp/context-acceptance/batch-slot/manifest.yaml';
   writeText(path.join(CONSUMER, manifestRel),
-    'blueprint: website/local-business-website\nupdated: \'2026-10-05T00:00:00Z\'\nunits_per_batch: 6\noutput_dir: out\nunits:\n' + units.join('\n') + '\n');
-  const assignmentsRel = '.temp/context-acceptance/batch-slot/assignments.yaml';
-  writeText(path.join(CONSUMER, assignmentsRel),
-    'batches:\n' + unitIds.map((u, i) => '- batch_id: ' + (i + 1) + '\n  batch_type: page\n  unit_ids: [' + u + ']').join('\n') + '\n');
+    'blueprint: website/local-business-website\nupdated: \'2026-10-05T00:00:00Z\'\nunits_per_batch: ' + BATCH_UNIT_COUNT + '\noutput_dir: out\nunits:\n' + units.join('\n') + '\n');
+  const objectiveRel = '.temp/context-acceptance/batch-slot/objective.md';
+  writeText(path.join(CONSUMER, objectiveRel), 'Extract acceptance units per the handoff work items.\n');
+
+  // Before partition: one batch with all units. fit must refuse it with
+  // context-over-limit or the scenario did not exercise regrouping.
+  const beforeRel = '.temp/context-acceptance/batch-slot/assignments-before.yaml';
+  writeText(path.join(CONSUMER, beforeRel), assignmentsYaml([{ batch_id: 1, unit_ids: unitIds }]));
+  const fitBefore = batchLaneFit(manifestRel, beforeRel, objectiveRel);
+  let regroupLog = '$ batch-lane fit (before)\n' + fitBefore.stdout + fitBefore.stderr;
+  if (fitBefore.code === 0 || !/context-over-limit/.test(fitBefore.stdout + fitBefore.stderr)) {
+    throw new Error('batch-lane fit did not refuse the 24-unit batch with context-over-limit:\n' + regroupLog.slice(0, 800));
+  }
+
+  // Split the over-limit batch in half and re-fit until clean, per
+  // compute-content-batch-assignments Step 4.6.
+  const afterRel = '.temp/context-acceptance/batch-slot/assignments-after.yaml';
+  writeText(path.join(CONSUMER, afterRel), assignmentsYaml([
+    { batch_id: 1, unit_ids: unitIds.slice(0, BATCH_UNIT_COUNT / 2) },
+    { batch_id: 2, unit_ids: unitIds.slice(BATCH_UNIT_COUNT / 2) },
+  ]));
+  const fitAfter = batchLaneFit(manifestRel, afterRel, objectiveRel);
+  regroupLog += '$ batch-lane fit (after)\n' + fitAfter.stdout + fitAfter.stderr;
+  if (fitAfter.code !== 0) {
+    throw new Error('batch-lane fit refused the regrouped partition:\n' + regroupLog.slice(-800));
+  }
+  const regroupLogRel = '.temp/context-acceptance/batch-slot/regroup-log.txt';
+  writeText(path.join(CONSUMER, regroupLogRel), regroupLog);
+
   const handoffsDirAbs = path.join(work, 'handoffs');
-  writeText(path.join(work, 'objective.md'), 'Extract acceptance units per the handoff work items.\n');
   const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
-    manifestRel, assignmentsRel, '.temp/context-acceptance/batch-slot/handoffs',
-    'ctxacc', '1', '.temp/context-acceptance/batch-slot/objective.md',
+    manifestRel, afterRel, '.temp/context-acceptance/batch-slot/handoffs',
+    'ctxacc', '1', objectiveRel,
     '/.spec/development/logs/dev-extract-batch', 'development-data-extraction', 'dev-extract-batch'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
   if (out.exitCode !== 0) {
     throw new Error('batch-lane create refused: ' + out.stderr.toString().slice(0, 800));
@@ -847,7 +963,26 @@ function prepareBatchSlot(): Record<string, unknown> {
   const slotJson = JSON.parse(fs.readFileSync(slotDest, 'utf8')) as Record<string, unknown>;
   slotJson.skipped_phases = skippedPhaseNames(String((slotJson as { phase?: string }).phase));
   writeJson(slotDest, slotJson);
-  return { handoff: '.temp/context-acceptance/handoffs/hand-slot.json', emitted: emitted.length, render_chars: best.chars };
+  return {
+    handoff: '.temp/context-acceptance/handoffs/hand-slot.json',
+    emitted: emitted.length,
+    render_chars: best.chars,
+    regroup: {
+      batches_before: 1,
+      batches_after: 2,
+      max_units_before: BATCH_UNIT_COUNT,
+      max_units_after: BATCH_UNIT_COUNT / 2,
+      before_over_limit: true,
+      fit_log: 'regroup-log.txt',
+      before_yaml: 'regroup-before.yaml',
+      after_yaml: 'regroup-after.yaml',
+    },
+    copies: [
+      ['batch-slot/assignments-before.yaml', 'regroup-before.yaml'],
+      ['batch-slot/assignments-after.yaml', 'regroup-after.yaml'],
+      ['batch-slot/regroup-log.txt', 'regroup-log.txt'],
+    ],
+  };
 }
 
 function prepareHandCase(name: CaseName): { skill: string | null; args: string; pin: { model: string; effort: string }; prompt: string | null; pre: Record<string, unknown> } {
@@ -1084,8 +1219,18 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
     }
     case 'oversize-handoff': {
       const token = String(pre.late_token ?? '');
-      passed = artifacts.verdict.ok && lastText.includes(token);
-      notes.push('token=' + token + ' reported=' + String(lastText.includes(token)) + ' handoff_chars=' + String(pre.handoff_chars));
+      // The answer token must live only after the injected prompt's page-1
+      // fingerprint (review F3): a worker that reports it read the late pages.
+      const prompt = artifacts.childTranscript !== null
+        ? firstPromptText(readJsonl(artifacts.childTranscript))
+        : null;
+      const fp1 = prompt !== null ? prompt.indexOf('<!-- tamdoma-context page 1 of') : -1;
+      const tokenAt = prompt !== null ? prompt.indexOf(token) : -1;
+      const promptOk = prompt !== null && fp1 >= 0 && tokenAt > fp1 && prompt.indexOf(token, fp1 + 1) === tokenAt;
+      passed = artifacts.verdict.ok && lastText.includes(token) && promptOk;
+      notes.push('token=' + token + ' reported=' + String(lastText.includes(token))
+        + ' prompt_offset=' + tokenAt + ' page1_end=' + fp1 + ' handoff_chars=' + String(pre.handoff_chars));
+      extra = { late_token: token };
       break;
     }
     case 'shell-disabled': {
@@ -1108,8 +1253,13 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
       break;
     }
     case 'batch-slot': {
-      passed = artifacts.verdict.ok;
-      notes.push('verdict=' + String(verdictWord) + ' render_chars=' + String(pre.render_chars));
+      const regroup = pre.regroup as Record<string, unknown> | undefined;
+      const regrouped = regroup?.before_over_limit === true
+        && Number(regroup.batches_after) > Number(regroup.batches_before);
+      passed = artifacts.verdict.ok && regrouped;
+      notes.push('verdict=' + String(verdictWord) + ' render_chars=' + String(pre.render_chars)
+        + ' regroup=' + String(regroup?.batches_before) + '->' + String(regroup?.batches_after));
+      extra = { regroup: regroup as CaseEvidence['regroup'] };
       break;
     }
     case 'combined': {
@@ -1125,25 +1275,24 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
     case 'new-site': {
       const siteAbs = path.join(CONSUMER, FRESH_SITE_REL);
       const contextDir = path.join(CONSUMER, '.spec', 'workspaces', 'website', 'context', 'development', FRESH_PROJ);
-      const halted = /HALT[:\s]/.test(lastText);
+      const logAbs = path.join(CONSUMER, String(pre.log_path));
+      const fontsDir = path.join(siteAbs, 'public', 'fonts');
+      const fontFiles = fs.existsSync(fontsDir) ? fs.readdirSync(fontsDir).filter((f) => f.endsWith('.woff2')) : [];
+      // Review F1: font setup and content collections are required outcomes,
+      // and a HALT is not a substitute for published assignments.
       const checks: Record<string, boolean> = {
         scaffold: fs.existsSync(path.join(siteAbs, 'package.json')) && fs.existsSync(path.join(siteAbs, 'astro.config.mjs')),
         tailwind: fs.existsSync(path.join(siteAbs, 'src', 'styles')) || fs.existsSync(path.join(siteAbs, 'src', 'app.css')),
-        collections: fs.existsSync(path.join(siteAbs, 'src', 'content')),
+        collections: fs.existsSync(path.join(siteAbs, 'src', 'content', 'config.ts')),
+        fonts: fontFiles.length > 0 && fs.existsSync(path.join(siteAbs, 'font-delivery.json')),
         shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data', 'shared')),
-        // A declared HALT before the assignments step is a valid outcome; the
-        // halt must appear in the worker transcript.
-        assignments: halted || fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')) || fs.existsSync(path.join(siteAbs, '_content-batch-assignments.yaml')),
+        assignments: fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')),
+        phase_log: fs.existsSync(logAbs) && fs.statSync(logAbs).size > 0,
       };
       const missing = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
-      // The assignments publish step is blocked by a spec-path contract drift
-      // (documented `_content-batch-assignments[.candidate].yaml` under
-      // context/development/<project>/ is not admitted; the hook only admits
-      // unit-specs/_batch-assignments[.candidate].yaml). Recorded as blocked,
-      // not passed.
-      const publishBlocked = missing.includes('assignments') && !halted;
       passed = artifacts.verdict.ok && missing.length === 0;
-      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none') + ' declared_halt=' + String(halted) + (publishBlocked ? ' publish_blocked=spec-path-drift' : ''));
+      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none'));
+      extra = { fresh_checks: checks };
       break;
     }
   }
@@ -1211,6 +1360,12 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
   const copiedCaptures = copyMatching(path.join(CONSUMER, CAPTURE_REL), path.join(caseDir, 'capture'), sessionId);
   copyMatching(path.join(CONSUMER, SKILL_RESPONSE_REL), path.join(caseDir, 'skill-response'), sessionId);
   if (fs.existsSync(HOOK_STATE_ABS)) fs.copyFileSync(HOOK_STATE_ABS, path.join(caseDir, 'hook-state.json'));
+  // pre.copies: [consumer-relative source, case-relative destination] pairs a
+  // case prepare declared for the checker's independent artifact checks.
+  for (const copy of (pre.copies ?? []) as [string, string][]) {
+    const srcAbs = path.join(CONSUMER, copy[0]);
+    if (fs.existsSync(srcAbs)) fs.copyFileSync(srcAbs, path.join(caseDir, copy[1]));
+  }
 
   let failurePath: string | null = null;
   if (salvage.tool_use_id !== null) {
@@ -1315,7 +1470,7 @@ function printPlan(): void {
     ['near-limit', 'probe build 270,000-279,900 chars; transcript verdict ok; worker reports last-page fact'],
     ['over-limit', 'build >280,000; skill-failure naming context-over-limit; no fork'],
     ['page-failure', 'slot render validated; scratch hook grows pad past 280,000 after authority-open; verdict pages-differ/incomplete or skill-failure; slot released'],
-    ['oversize-handoff', 'handoff >28,000 chars with build under limit; transcript verdict ok; worker reports tail token'],
+    ['oversize-handoff', 'handoff >28,000 chars with build under limit; tail token only past page 1; transcript verdict ok; worker reports token'],
     ['shell-disabled', 'disableSkillShellExecution in consumer settings.local.json; verdict shell-disabled or skill-failure'],
     ['persisted', 'bashOutputMaxChars 4000 for the run; verdict persisted'],
   ];
@@ -1332,9 +1487,9 @@ function printPlan(): void {
   console.log('| hand run | expected shape |');
   console.log('|---|---|');
   console.log('| heaviest-route | dev-build-astro/default (~194K) delivered; worker answers the last Phase Exit Criteria row |');
-  console.log('| batch-slot | regrouped dev-extract-batch handoff rendered via meta-batch-slot-1; verdict ok |');
+  console.log('| batch-slot | one 24-unit batch trips fit context-over-limit, regrouped to two; heaviest slot rendered via meta-batch-slot-1; verdict ok |');
   console.log('| combined | one session dispatches a handoff skill and a batch slot; both deliveries ok |');
-  console.log('| new-site | fresh local-business site through development-data-extraction-prep; scaffold + shared data + assignments |');
+  console.log('| new-site | fresh local-business site through development-data-extraction-prep; scaffold + fonts + collections + shared data + published assignments + phase log |');
   console.log('');
   console.log('versions: default = installed claude; ' + FLOOR_VERSION + ' runs only: ' + [...FLOOR_CASES].join(', '));
 }

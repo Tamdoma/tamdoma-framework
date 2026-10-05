@@ -115,6 +115,18 @@ export interface CaseEvidence {
   hook_log_path?: string;
   dispatches?: ArchivedDispatch[];
   parent_transcript_path?: string;
+  late_token?: string;
+  fresh_checks?: Record<string, boolean>;
+  regroup?: {
+    batches_before: number;
+    batches_after: number;
+    max_units_before: number;
+    max_units_after: number;
+    before_over_limit: boolean;
+    fit_log: string;
+    before_yaml: string;
+    after_yaml: string;
+  };
 }
 
 export interface CaseResult {
@@ -219,6 +231,33 @@ function schemaErrors(raw: Record<string, unknown>, caseName: string): string[] 
             }
           }
         }
+      }
+    }
+  }
+  if (caseName === 'oversize-handoff') {
+    if (typeof raw.late_token !== 'string' || raw.late_token === '') errors.push('oversize-handoff requires late_token');
+  }
+  if (caseName === 'new-site') {
+    const checks = raw.fresh_checks;
+    if (!isRecord(checks)) {
+      errors.push('new-site requires fresh_checks');
+    } else {
+      for (const key of ['scaffold', 'tailwind', 'collections', 'fonts', 'shared_data', 'assignments', 'phase_log']) {
+        if (typeof checks[key] !== 'boolean') errors.push('new-site fresh_checks missing boolean ' + key);
+      }
+    }
+  }
+  if (caseName === 'batch-slot') {
+    const regroup = raw.regroup;
+    if (!isRecord(regroup)) {
+      errors.push('batch-slot requires regroup');
+    } else {
+      for (const key of ['batches_before', 'batches_after', 'max_units_before', 'max_units_after']) {
+        if (typeof regroup[key] !== 'number') errors.push('batch-slot regroup missing number ' + key);
+      }
+      if (regroup.before_over_limit !== true) errors.push('batch-slot regroup requires before_over_limit:true');
+      for (const key of ['fit_log', 'before_yaml', 'after_yaml']) {
+        if (typeof regroup[key] !== 'string' || (regroup[key] as string) === '') errors.push('batch-slot regroup missing path ' + key);
       }
     }
   }
@@ -364,6 +403,122 @@ function checkNearLimit(evidence: CaseEvidence): { failure: string; detail: stri
   return null;
 }
 
+// First sidechain user prompt's text out of a transcript (the injected build
+// the worker saw). Own entry->text mapping; the production promptText in
+// context-delivery.ts is not exported.
+function transcriptFirstPrompt(transcriptPath: string): string | null {
+  for (const line of fs.readFileSync(transcriptPath, 'utf8').split('\n')) {
+    if (line.trim() === '') continue;
+    let entry: Record<string, unknown>;
+    try {
+      entry = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    if (entry.type !== 'user' || entry.isSidechain !== true) continue;
+    const content = (entry.message as { content?: unknown } | undefined)?.content;
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return null;
+    return content
+      .filter((b): b is { type: 'text'; text: string } =>
+        typeof b === 'object' && b !== null
+        && (b as { type?: unknown }).type === 'text'
+        && typeof (b as { text?: unknown }).text === 'string')
+      .map((b) => b.text)
+      .join('');
+  }
+  return null;
+}
+
+// F3: the reported token must occur exactly once in the injected prompt and
+// only after the page-1 fingerprint, or the worker could answer from page 1.
+function checkOversizeHandoff(evidence: CaseEvidence, caseDir: string, evidenceDir: string): { failure: string; detail: string } | null {
+  const token = evidence.late_token as string;
+  const transcriptPath = resolveArtifact(evidence.transcript_path as string, caseDir, evidenceDir);
+  if (!fs.existsSync(transcriptPath)) return { failure: 'artifact-missing', detail: transcriptPath };
+  const prompt = transcriptFirstPrompt(transcriptPath);
+  if (prompt === null) return { failure: 'token-position-unproven', detail: 'no sidechain prompt in transcript' };
+  const page1End = prompt.indexOf('<!-- tamdoma-context page 1 of');
+  if (page1End === -1) return { failure: 'token-position-unproven', detail: 'prompt lacks a page-1 fingerprint' };
+  const firstAt = prompt.indexOf(token);
+  const occurrences = prompt.split(token).length - 1;
+  if (occurrences !== 1 || firstAt === -1 || firstAt <= page1End) {
+    return { failure: 'token-position-unproven', detail: `token occurrences=${occurrences} first_at=${firstAt} page1_end=${page1End}` };
+  }
+  return null;
+}
+
+// F1: the fresh-site proof artifacts the driver copied under site-artifacts/
+// must exist with plausible content, and every declared check is true.
+function checkNewSite(evidence: CaseEvidence, caseDir: string, evidenceDir: string): { failure: string; detail: string } | null {
+  const checks = evidence.fresh_checks as Record<string, boolean>;
+  const failed = Object.entries(checks).filter(([, v]) => v !== true).map(([k]) => k);
+  if (failed.length > 0) return { failure: 'fresh-site-checks-false', detail: failed.join(',') };
+  const artifact = (name: string): string | { failure: string; detail: string } => {
+    const p = resolveArtifact('site-artifacts/' + name, caseDir, evidenceDir);
+    return fs.existsSync(p) && fs.statSync(p).size > 0 ? p : { failure: 'site-artifact-missing', detail: 'site-artifacts/' + name };
+  };
+  const fontNote = artifact('font-delivery.json');
+  if (typeof fontNote !== 'string') return fontNote;
+  try {
+    const note = JSON.parse(fs.readFileSync(fontNote, 'utf8')) as { fonts?: unknown };
+    if (!Array.isArray(note.fonts) || note.fonts.length === 0) return { failure: 'site-artifact-empty', detail: 'font-delivery.json has no fonts' };
+  } catch {
+    return { failure: 'site-artifact-invalid', detail: 'font-delivery.json is not JSON' };
+  }
+  for (const name of ['content-config.ts', 'assignments.yaml', 'phase-log.md'] as const) {
+    const p = artifact(name);
+    if (typeof p !== 'string') return p;
+    const text = fs.readFileSync(p, 'utf8');
+    if (name === 'content-config.ts' && !/collection/i.test(text)) return { failure: 'site-artifact-invalid', detail: 'content config lacks a collection' };
+    if (name === 'assignments.yaml' && !/batch_id/.test(text)) return { failure: 'site-artifact-invalid', detail: 'assignments lack batch_id' };
+    if (name === 'phase-log.md' && /^HALT:/m.test(text)) return { failure: 'site-artifact-invalid', detail: 'phase log records a HALT' };
+  }
+  return null;
+}
+
+// F2: the batch evidence must record a real regroup — the before partition
+// tripped context-over-limit and the after partition strictly refines it with
+// identical unit coverage.
+function checkBatchRegroup(evidence: CaseEvidence, caseDir: string, evidenceDir: string): { failure: string; detail: string } | null {
+  const regroup = evidence.regroup as NonNullable<CaseEvidence['regroup']>;
+  if (!(regroup.batches_after > regroup.batches_before)) {
+    return { failure: 'regroup-not-proven', detail: `batches ${regroup.batches_before} -> ${regroup.batches_after}` };
+  }
+  if (!(regroup.max_units_before > regroup.max_units_after)) {
+    return { failure: 'regroup-not-proven', detail: `max_units ${regroup.max_units_before} -> ${regroup.max_units_after}` };
+  }
+  const load = (rel: string): string | { failure: string; detail: string } => {
+    const p = resolveArtifact(rel, caseDir, evidenceDir);
+    return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : { failure: 'regroup-artifact-missing', detail: rel };
+  };
+  const before = load(regroup.before_yaml);
+  if (typeof before !== 'string') return before;
+  const after = load(regroup.after_yaml);
+  if (typeof after !== 'string') return after;
+  const fitLog = load(regroup.fit_log);
+  if (typeof fitLog !== 'string') return fitLog;
+  if (!fitLog.includes('context-over-limit')) {
+    return { failure: 'regroup-not-proven', detail: 'fit log lacks context-over-limit' };
+  }
+  const unitSet = (text: string): Set<string> =>
+    new Set([...text.matchAll(/unit_ids:\s*\[([^\]]*)\]/g)]
+      .flatMap((m) => m[1].split(',').map((s) => s.trim()).filter((s) => s !== '')));
+  const beforeUnits = unitSet(before);
+  const afterUnits = unitSet(after);
+  if (beforeUnits.size === 0 || beforeUnits.size !== afterUnits.size) {
+    return { failure: 'regroup-not-proven', detail: `unit coverage ${beforeUnits.size} -> ${afterUnits.size}` };
+  }
+  for (const unit of beforeUnits) {
+    if (!afterUnits.has(unit)) return { failure: 'regroup-not-proven', detail: `unit ${unit} dropped by regroup` };
+  }
+  const batchCount = (text: string): number => (text.match(/batch_id:/g) ?? []).length;
+  if (batchCount(before) !== regroup.batches_before || batchCount(after) !== regroup.batches_after) {
+    return { failure: 'regroup-not-proven', detail: 'yaml batch counts disagree with recorded regroup numbers' };
+  }
+  return null;
+}
+
 function checkCombined(evidence: CaseEvidence, caseDir: string, evidenceDir: string): { failure: string; detail: string } | null {
   const dispatches: ArchivedDispatch[] = evidence.dispatches as ArchivedDispatch[];
   const skills: string[] = dispatches.map((dispatch) => dispatch.skill).sort();
@@ -453,6 +608,18 @@ function checkCase(caseDir: string, evidenceDir: string): CaseOutcome {
   }
   if (evidence.case === 'page-failure') {
     const extra = checkPageFailure(evidence, caseDir, evidenceDir);
+    if (extra !== null) return done({ ...base, derived: verdict, failure: extra.failure, detail: extra.detail }, evidence);
+  }
+  if (evidence.case === 'oversize-handoff') {
+    const extra = checkOversizeHandoff(evidence, caseDir, evidenceDir);
+    if (extra !== null) return done({ ...base, derived: verdict, failure: extra.failure, detail: extra.detail }, evidence);
+  }
+  if (evidence.case === 'new-site') {
+    const extra = checkNewSite(evidence, caseDir, evidenceDir);
+    if (extra !== null) return done({ ...base, derived: verdict, failure: extra.failure, detail: extra.detail }, evidence);
+  }
+  if (evidence.case === 'batch-slot') {
+    const extra = checkBatchRegroup(evidence, caseDir, evidenceDir);
     if (extra !== null) return done({ ...base, derived: verdict, failure: extra.failure, detail: extra.detail }, evidence);
   }
   if (evidence.case === 'combined') {

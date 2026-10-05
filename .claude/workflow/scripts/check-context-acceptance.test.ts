@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, expect, test } from 'bun:test';
 import type { CaseEvidence } from './check-context-acceptance';
+import { paginate, PAGE_USABLE } from '../../skills/_shared/scripts/context-pages';
 
 const roots: string[] = [];
 const fixtures: string = path.resolve(import.meta.dir, '../../hooks/tests/fixtures');
@@ -53,9 +54,9 @@ function recordedCase(): { root: string; evidence: CombinedEvidence } {
 function check(root: string, evidence: CombinedEvidence): { code: number; output: string } {
   fs.writeFileSync(path.join(root, 'cases/combined/evidence.json'), JSON.stringify(evidence));
   const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
-    'bun', path.join(import.meta.dir, 'check-context-acceptance.ts'), '--evidence-dir', root,
+    process.execPath, path.join(import.meta.dir, 'check-context-acceptance.ts'), '--evidence-dir', root,
   ], { stdout: 'pipe', stderr: 'pipe' });
-  return { code: result.exitCode, output: result.stdout.toString() + result.stderr.toString() };
+  return { code: result.exitCode, output: String(result.stdout ?? '') + String(result.stderr ?? '') };
 }
 
 afterEach(() => {
@@ -92,4 +93,126 @@ test('combined receipt accepts both real children and their complete usage', () 
   const { root, evidence }: ReturnType<typeof recordedCase> = recordedCase();
   const result: ReturnType<typeof check> = check(root, evidence);
   expect(result.code, result.output).toBe(0);
+});
+
+// --- Repair pass F1-F3: case-level artifacts that stale evidence lacks ------
+
+const OLDEV: string = path.resolve(import.meta.dir, '../../../.temp/context-acceptance/38af4c4');
+
+function stubEvidence(caseName: string, overrides: Record<string, unknown>): CombinedEvidence {
+  return {
+    case: caseName, claude_version: '2.1.289 (Claude Code)',
+    argv: ['claude', '-p', '--output-format', 'json', '--allowedTools', 'Skill'],
+    cwd: '/x', started_at: '2026-10-05T00:00:00.000Z', finished_at: '2026-10-05T00:01:00.000Z',
+    wall_seconds: 1, session_id: '00000000-0000-0000-0000-000000000000',
+    tokens: fullUsage, transcript_path: 'transcript.jsonl', failure_path: null,
+    observed: { kind: 'transcript', verdict: 'ok', detail: 'stub' },
+    passed: true, notes: null, agent_id: 'a6a659dca005032ea',
+    parent_transcript_path: 'parent.jsonl',
+    ...overrides,
+  };
+}
+
+// Synthetic prompt: the real pager's pages joined as the injected prompt, so
+// classifyDelivery accepts it. Token placement is controlled by build text.
+function pagedPrompt(build: string): string {
+  const pages: ReturnType<typeof paginate> = paginate(build);
+  if (pages.status === 'fail') throw new Error('synthetic prompt failed paginate: ' + pages.reason);
+  return pages.pages.join('\n');
+}
+
+function okTranscript(promptText: string): string {
+  return [
+    JSON.stringify({ type: 'user', isSidechain: true, agentId: 'a6a659dca005032ea', isMeta: true, message: { content: promptText } }),
+    JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'done' }] } }),
+  ].join('\n') + '\n';
+}
+
+function writeCase(dirName: string, evidence: CombinedEvidence, files: Record<string, string>): { root: string; code: number; output: string } {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'case-evidence-'));
+  roots.push(root);
+  const dir: string = path.join(root, 'cases', dirName);
+  fs.mkdirSync(path.join(dir, 'site-artifacts'), { recursive: true });
+  for (const [rel, content] of Object.entries(files)) {
+    const abs: string = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+  }
+  fs.writeFileSync(path.join(dir, 'evidence.json'), JSON.stringify(evidence));
+  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
+    process.execPath, path.join(import.meta.dir, 'check-context-acceptance.ts'), '--evidence-dir', root,
+  ], { stdout: 'pipe', stderr: 'pipe' });
+  return { root, code: result.exitCode, output: String(result.stdout ?? '') + String(result.stderr ?? '') };
+}
+
+const REGROUP: Record<string, unknown> = {
+  batches_before: 1, batches_after: 2, max_units_before: 24, max_units_after: 12,
+  before_over_limit: true,
+  fit_log: 'regroup-log.txt', before_yaml: 'regroup-before.yaml', after_yaml: 'regroup-after.yaml',
+};
+const BEFORE_YAML: string = 'batches:\n- batch_id: 1\n  batch_type: page\n  unit_ids: [page-1, page-2]\n';
+const AFTER_YAML: string = 'batches:\n- batch_id: 1\n  batch_type: page\n  unit_ids: [page-1]\n- batch_id: 2\n  batch_type: page\n  unit_ids: [page-2]\n';
+const FRESH_ALL_TRUE: Record<string, boolean> = {
+  scaffold: true, tailwind: true, collections: true, fonts: true, shared_data: true, assignments: true, phase_log: true,
+};
+const SITE_FILES: Record<string, string> = {
+  'site-artifacts/font-delivery.json': '{"assets_root":"public/fonts","fonts":[{"family":"Acceptance Serif"}]}',
+  'site-artifacts/content-config.ts': 'export const collections = { blog: defineCollection({}) };',
+  'site-artifacts/assignments.yaml': 'batches:\n- batch_id: 1\n  unit_ids: [page-1]\n',
+  'site-artifacts/phase-log.md': '# run log\nall steps done\n',
+};
+
+test('stale 38af4c4 evidence is rejected on the three repaired cases', () => {
+  if (fs.existsSync(OLDEV)) {
+    const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
+      process.execPath, path.join(import.meta.dir, 'check-context-acceptance.ts'), '--evidence-dir', OLDEV,
+    ], { stdout: 'pipe', stderr: 'pipe' });
+    const output: string = String(result.stdout ?? '');
+    expect(result.exitCode).toBe(1);
+    expect(output).toContain('FAIL(schema-invalid)');
+  }
+});
+
+test('oversize-handoff rejects a token that lands on page 1', () => {
+  const build: string = 'TOKEN-X\n' + 'pad line\n'.repeat(Math.ceil(PAGE_USABLE / 9));
+  const { code, output }: ReturnType<typeof writeCase> = writeCase('oversize-handoff',
+    stubEvidence('oversize-handoff', { late_token: 'TOKEN-X' }),
+    { 'transcript.jsonl': okTranscript(pagedPrompt(build)) });
+  expect(code, output).toBe(1);
+  expect(output).toContain('token-position-unproven');
+});
+
+test('oversize-handoff accepts the token only on a later page', () => {
+  const build: string = 'pad line\n'.repeat(Math.ceil(PAGE_USABLE / 9)) + 'TOKEN-X\n';
+  const { code, output }: ReturnType<typeof writeCase> = writeCase('oversize-handoff',
+    stubEvidence('oversize-handoff', { late_token: 'TOKEN-X' }),
+    { 'transcript.jsonl': okTranscript(pagedPrompt(build)) });
+  expect(code, output).toBe(0);
+});
+
+test('batch-slot requires recorded regroup evidence with clean re-fit', () => {
+  const missing: ReturnType<typeof writeCase> = writeCase('batch-slot', stubEvidence('batch-slot', {}), { 'transcript.jsonl': okTranscript(pagedPrompt('p')) });
+  expect(missing.code, missing.output).toBe(1);
+  const { code, output }: ReturnType<typeof writeCase> = writeCase('batch-slot',
+    stubEvidence('batch-slot', { regroup: REGROUP }),
+    {
+      'transcript.jsonl': okTranscript(pagedPrompt('p')),
+      'regroup-before.yaml': BEFORE_YAML,
+      'regroup-after.yaml': AFTER_YAML,
+      'regroup-log.txt': '$ fit\nreason=context-over-limit batch=1 size=300000 pages_needed=11\n$ fit\nbatch=1 pages=9\nbatch=2 pages=9\n',
+    });
+  expect(code, output).toBe(0);
+});
+
+test('new-site requires fresh-site artifacts and all checks true', () => {
+  const missing: ReturnType<typeof writeCase> = writeCase('new-site', stubEvidence('new-site', {}), { 'transcript.jsonl': okTranscript(pagedPrompt('p')) });
+  expect(missing.code, missing.output).toBe(1);
+  const noFonts: ReturnType<typeof writeCase> = writeCase('new-site',
+    stubEvidence('new-site', { fresh_checks: FRESH_ALL_TRUE }),
+    { 'transcript.jsonl': okTranscript(pagedPrompt('p')), ...SITE_FILES, 'site-artifacts/font-delivery.json': '' });
+  expect(noFonts.code, noFonts.output).toBe(1);
+  const { code, output }: ReturnType<typeof writeCase> = writeCase('new-site',
+    stubEvidence('new-site', { fresh_checks: FRESH_ALL_TRUE }),
+    { 'transcript.jsonl': okTranscript(pagedPrompt('p')), ...SITE_FILES });
+  expect(code, output).toBe(0);
 });
