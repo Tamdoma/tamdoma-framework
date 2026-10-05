@@ -688,7 +688,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Meta descriptions for all pages (150-160 characters)
 - JSON-LD schema templates: Product, Offer, AggregateOffer, ItemList, BreadcrumbList, Organization, FAQPage
 - Product variant canonical strategy (self-referential vs parameterized)
-- Category page pagination strategy (rel=next/prev or load-more)
+- Category page pagination strategy (view-all canonical or load-more)
 - Implementation notes for developer
 
 ---
@@ -1030,7 +1030,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Title/description implementation matches plan
 - Schema markup presence and validity (Product, Offer, AggregateOffer, ItemList, BreadcrumbList)
 - Product variant canonical handling (color/size parameters)
-- Category page pagination (rel=next/prev or JavaScript load-more)
+- Category page pagination (view-all canonical or JavaScript load-more)
 - Faceted navigation SEO (noindex or canonical consolidation)
 - HTTPS and security headers
 - Mobile-first readiness
