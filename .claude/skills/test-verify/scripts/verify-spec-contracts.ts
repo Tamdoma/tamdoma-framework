@@ -119,6 +119,12 @@ const extractFailCodes = (spec: string): string[] =>
 const extractRepairsCodes = (spec: string): string[] =>
   [...spec.matchAll(/\| `(META_[A-Z0-9_]+)/g)].map((m) => m[1]);
 
+const EMITTER_PUSH_PATTERN = /\.push\(\s*([`'"])(META_[A-Z0-9_]+)(?=:|\1)/g;
+
+export function emittedMetaCodes(source: string): string[] {
+  return [...new Set([...source.matchAll(EMITTER_PUSH_PATTERN)].map((m) => m[2]))].sort();
+}
+
 export function checkMetaContentCoverageSpec(spec: string, emitterSource?: string): string[] {
   const failures: string[] = [];
   const failCodes = new Set(extractFailCodes(spec));
@@ -138,11 +144,12 @@ export function checkMetaContentCoverageSpec(spec: string, emitterSource?: strin
   specRequires(spec, failures, 'indexability filter', 'noindex');
   specRequires(spec, failures, 'census basis', 'coverage_basis: scope=census; surface=every built HTML route');
   specRequires(spec, failures, 'unmappable kind', 'kind: unmappable');
-  if (emitterSource !== undefined) {
-    const emitted = new Set([...emitterSource.matchAll(/`(META_[A-Z0-9_]+)`/g)].map((m) => m[1]));
-    for (const code of emitted) {
-      if (!failCodes.has(code)) failures.push(`emitter code ${code} is not a declared spec FAIL code`);
-    }
+  const emitted = emitterSource === undefined ? [] : emittedMetaCodes(emitterSource);
+  if (emitted.length === 0) {
+    failures.push('emitter source is unreadable or pushes no META_ codes');
+  }
+  for (const code of emitted) {
+    if (!failCodes.has(code)) failures.push(`emitter code ${code} is not a declared spec FAIL code`);
   }
   return failures;
 }
