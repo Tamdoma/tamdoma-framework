@@ -265,6 +265,17 @@ test('oversize unit pool refuses context-over-limit then passes or refuses unit-
   expect(ok || unitRefused, 'split-pool fit must pass or refuse unit-over-limit, got ' + r2.code + ': ' + r2.stderr).toBe(true);
 });
 
+test('fit prints no success output when a later batch refuses', () => {
+  const fix = writeWorkerFixture('design-variant-batch', 2, 1024);
+  writeFixture('pool/design-variant-batch/specs/u2.md', '# oversized variant\n' + lined('requirement', 310000));
+  writeFixture('pool/design-variant-batch/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1]\n- batch_id: 2\n  unit_ids: [u2]\n');
+  const result: RunResult = runFit(fix.manifestRel, fix.assignmentsRel, 'design-variant-batch');
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('reason=unit-over-limit');
+  expect(result.stderr).toContain('unit=u2');
+  expect(result.stdout).toBe('');
+});
+
 // ---------------------------------------------------------------------------
 // Criterion 3: emitHandoffs backstop. A candidate batch whose render exceeds
 // the page budget refuses create and leaves no files.
