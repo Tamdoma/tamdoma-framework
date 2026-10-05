@@ -68,24 +68,46 @@ function readRenderReadyProhibitions(): RenderReadyProhibitions {
 export function standardPageSlugs(skillPath: string = iaSkillPath): Set<string> {
   const lines = readFileSync(skillPath, 'utf8').split('\n');
   const markerIndex = lines.findIndex((line) => line.includes('**Classification rules:**'));
-  if (markerIndex === -1) return new Set();
+  if (markerIndex === -1) {
+    throw new RenderReadyTableError('missing-marker', skillPath, 'no **Classification rules:** marker found');
+  }
+  const tableStart = markerIndex + 1 + lines.slice(markerIndex + 1).findIndex((line) => line.trim() !== '');
+  if (tableStart === markerIndex || !lines[tableStart].startsWith('|')) {
+    throw new RenderReadyTableError('missing-table', skillPath, 'no table follows the **Classification rules:** marker');
+  }
   const tableRows: string[] = [];
-  for (const line of lines.slice(markerIndex + 1)) {
-    if (!line.startsWith('|')) {
-      if (tableRows.length > 0) break;
-      continue;
-    }
+  for (const line of lines.slice(tableStart)) {
+    if (!line.startsWith('|')) break;
     tableRows.push(line);
   }
-  tableRows.splice(0, 2);
-  return new Set(tableRows.flatMap((row) => {
-    const [condition, pageType] = row.split('|').slice(1, 3).map((cell) => cell.trim());
+  const separatorCells = tableRows.length > 1 ? tableCells(tableRows[1]) : [];
+  if (tableCells(tableRows[0] ?? '').length !== 2 || separatorCells.length === 0 || !separatorCells.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+    throw new RenderReadyTableError('malformed-table', skillPath, `malformed header or separator row: ${tableRows[0] ?? ''} / ${tableRows[1] ?? ''}`);
+  }
+  const slugs = tableRows.slice(2).flatMap((row) => {
+    const cells = tableCells(row);
+    if (cells.length !== 2) {
+      throw new RenderReadyTableError('unparseable-row', skillPath, `row has ${cells.length} cells, expected 2: ${row}`);
+    }
+    const [condition, pageType] = cells;
     if (pageType.includes('Named template')) return [];
+    if (condition === 'When uncertain') return [];
     const listMatch = /\(([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)+)\)/.exec(condition);
     if (listMatch) return listMatch[1].split(',').map((slug) => slug.trim());
     const stripped = condition.replace(/(?:\s+Homepage|\s*pages?)$/, '');
-    return stripped !== condition && stripped !== '' ? [slugify(stripped)] : [];
-  }));
+    if (stripped !== condition && stripped !== '') return [slugify(stripped)];
+    throw new RenderReadyTableError('unparseable-row', skillPath, `condition yields no slug: ${row}`);
+  });
+  if (slugs.length === 0) {
+    throw new RenderReadyTableError('no-slugs', skillPath, 'classification table produced no slugs');
+  }
+  return new Set(slugs);
+}
+
+function tableCells(row: string): string[] {
+  const cells = row.split('|').slice(1);
+  if (cells.length > 0 && cells[cells.length - 1].trim() === '') cells.pop();
+  return cells.map((cell) => cell.trim());
 }
 
 function slugify(text: string): string {
