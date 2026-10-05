@@ -167,7 +167,7 @@ If `business_scope` is not `PLB` or `SAB`, skip this validation.
 
 If `industry` is not `plumbing`, `hvac`, `electrical`, or `roofing`, skip this validation.
 
-If `pages` does not include `homepage` plus at least one of `service-detail` or `industry-detail`, skip this validation.
+If `pages` does not include at least one page with pageType `SERVICE`, skip this validation.
 
 When all three trigger groups match:
 
