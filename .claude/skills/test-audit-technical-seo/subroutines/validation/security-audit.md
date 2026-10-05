@@ -175,13 +175,13 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 - Proper 301 redirects (not 302 for permanent)
 - 404 pages return 404 status (not 200)
 - No 5xx server errors
-- Redirect chains (max 2 hops)
+- Redirect chains (flag chains of 2+ hops)
 
 ### Redirect Chain Analysis
 
 **Check for:**
 - Single redirect (HTTP → HTTPS, non-www → www)
-- No chains longer than 2 redirects
+- No chains longer than 1 redirect
 - No redirect loops
 - Consistent trailing slash handling
 
