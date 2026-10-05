@@ -17,6 +17,7 @@ import * as path from 'path';
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, test as runTest, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { forkPromptEntry } from './harness/paged-prompt';
 import { resetHookState } from './harness/index';
 
 const SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -358,6 +359,7 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
   // older deferred progression instead of leaving it for the CLI.
   const rerun = seedDispatch(label, { tool_use_id: 'tu-retired-b', agent_id: 'agent-reconcile-2' });
   const rerunTranscript = writeForkTranscript('retired-rerun', 'agent-reconcile-2', SESSION, [
+    forkPromptEntry('agent-reconcile-2', SESSION),
     forkAssistant('agent-reconcile-2', SESSION)
   ]);
   const handoff: ParsedHandoff = {

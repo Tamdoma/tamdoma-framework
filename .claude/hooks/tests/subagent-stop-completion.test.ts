@@ -542,7 +542,9 @@ test('2f: stop with no log is non-success and clears pending entries', () => {
   expect(pendingLogPaths().length, 'stale pending entry seeded').toBeGreaterThan(0);
   const commitsBefore = stepCommits();
 
-  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'worker killed' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-nolog.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'worker killed', agent_transcript_path: forkTranscript });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
 
   expect(windowOpen(handoff), 'killed run closes window').toBe(false);
@@ -565,7 +567,9 @@ test('2g: residue log plus HALT evidence vetoes progression', () => {
   writeResidueLog(log);
   const commitsBefore = stepCommits();
 
-  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed' });
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-veto.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  const stop = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed', agent_transcript_path: forkTranscript });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
 
   expect(windowOpen(handoff), 'vetoed run closes window').toBe(false);
@@ -641,7 +645,9 @@ test('3a: userprompt drain emits queued notice once per session', () => {
   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
   expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
   writeSuccessLog(log);
-  expect(runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE' }).status, 'stop').toBe(0);
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-drain.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  expect(runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript }).status, 'stop').toBe(0);
 
   const key = normalizeRepoRelative(handoff);
   const notice = getDispatches()[key]?.notice_line as string | undefined;
@@ -672,7 +678,9 @@ test('3b: task notification dedups against queued notice', () => {
   expect(runPretool(SKILL, firstPaths.handoff, { session_id: firstSession, tool_use_id: 'tu-dedup-a' }).status, 'pretool a').toBe(0);
   expect(runPosttoolReceipt(SKILL, firstPaths.handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: firstSession, tool_use_id: 'tu-dedup-a' }).status, 'receipt a').toBe(0);
   writeSuccessLog(firstPaths.log);
-  expect(runSubagentStop({ session_id: firstSession, agent_id: 'a1', last_assistant_message: 'DONE' }).status, 'stop a').toBe(0);
+  const firstForkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dedup-drain.jsonl');
+  writeVerifiedForkTranscript(firstForkTranscript, 'a1', firstSession);
+  expect(runSubagentStop({ session_id: firstSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: firstForkTranscript }).status, 'stop a').toBe(0);
   const firstKey = normalizeRepoRelative(firstPaths.handoff);
   const firstNotice = getDispatches()[firstKey]?.notice_line as string;
   expect(runUserprompt('PROCEED', firstSession).stdout.toString().includes(firstNotice), 'drain emits first').toBe(true);
@@ -688,7 +696,9 @@ test('3b: task notification dedups against queued notice', () => {
   expect(runPretool(SKILL, secondPaths.handoff, { session_id: secondSession, tool_use_id: 'tu-dedup-b' }).status, 'pretool b').toBe(0);
   expect(runPosttoolReceipt(SKILL, secondPaths.handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: secondSession, tool_use_id: 'tu-dedup-b' }).status, 'receipt b').toBe(0);
   writeSuccessLog(secondPaths.log);
-  expect(runSubagentStop({ session_id: secondSession, agent_id: 'a1', last_assistant_message: 'DONE' }).status, 'stop b').toBe(0);
+  const secondForkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dedup-notif.jsonl');
+  writeVerifiedForkTranscript(secondForkTranscript, 'a1', secondSession);
+  expect(runSubagentStop({ session_id: secondSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: secondForkTranscript }).status, 'stop b').toBe(0);
   const secondKey = normalizeRepoRelative(secondPaths.handoff);
   const secondNotice = getDispatches()[secondKey]?.notice_line as string;
   const notifFirst = runUserprompt('<task-notification>\ntask_id: batch-y\nLog: ' + secondPaths.log + '\n</task-notification>', 'sess-other');
