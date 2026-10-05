@@ -1,0 +1,21 @@
+{
+  "name": "unsupported recipe citation matches FAIL verdict",
+  "workspace": "fixture",
+  "declarations": [
+    {
+      "id": "INV-1",
+      "status": "active",
+      "verify_recipe": {
+        "kind": "custom-runner"
+      }
+    }
+  ],
+  "handoff": {
+    "operator_invariant_refs": [
+      "INV-1"
+    ]
+  },
+  "files": [],
+  "expect": "FAIL",
+  "expect_code": "FAIL: INV_UNSUPPORTED_RECIPE_KIND: custom-runner"
+}
