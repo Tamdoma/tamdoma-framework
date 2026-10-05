@@ -69,7 +69,7 @@ cat static/robots.txt
 |---------|----------|--------|
 | robots.txt blocks CSS/JS | High | Rendering issues |
 | Missing sitemap | High | Discovery delays |
-| Missing canonical | Medium | Duplicate content |
+| Missing canonical | High | Duplicate content |
 | Noindex on content pages | Critical | Pages won't rank |
 | Sitemap has 404 URLs | High | Crawl budget waste |
 
