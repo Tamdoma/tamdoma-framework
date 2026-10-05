@@ -1467,7 +1467,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
   expect(stepCommits(), 'mismatch does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
-test('effort-d: missing fork transcript records unverified and defers progression', () => {
+test('effort-d: missing fork transcript records unverified without deferred progression', () => {
   clearStateArtifacts();
   ensureEffortSkill(EFFORT_SLOT);
   ensureEffortSkill(EFFORT_WORKER);
@@ -1488,7 +1488,7 @@ test('effort-d: missing fork transcript records unverified and defers progressio
   expect(record.status).toBe('unverified');
   expect(record.reason).toBe('missing-transcript');
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
-  expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified defers progression').toBe(run.log);
+  expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
   expectSlotReleased(run);
   expect(stepCommits(), 'unverified does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
@@ -1650,7 +1650,7 @@ test('effort-i: TaskStop with a derived transcript records verified and releases
   expect(stepCommits(), 'verified TaskStop completion progresses').not.toEqual([]);
 }, { timeout: 120000 });
 
-test('effort-j: TaskStop without a derived transcript records unverified and defers', () => {
+test('effort-j: TaskStop without a derived transcript records unverified without deferring', () => {
   clearStateArtifacts();
   ensureEffortSkill(EFFORT_SLOT);
   ensureEffortSkill(EFFORT_WORKER);
@@ -1674,7 +1674,7 @@ test('effort-j: TaskStop without a derived transcript records unverified and def
   expect(record.reason).toBe('missing-transcript');
   expect(record.source).toBe('taskstop');
   expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
-  expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified TaskStop defers progression').toBe(run.log);
+  expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
   expectSlotReleased(run);
   expect(stepCommits(), 'unverified TaskStop does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
