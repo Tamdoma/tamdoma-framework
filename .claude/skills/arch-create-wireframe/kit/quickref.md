@@ -9,7 +9,7 @@ bindings:
 
 # Wireframe Quick Reference
 
-Default-loaded context. Load `libraries/*` files only when deeper reference is needed.
+Default-loaded context. The three libraries are injected automatically for the definition, patterns, wireframe-merge and targeted subroutines (and the `full` target); no manual loading needed.
 
 ## What This Skill Produces
 
