@@ -18,7 +18,7 @@ Every product page must include these elements for both user experience and SEO:
 | Guideline | Detail |
 |-----------|--------|
 | **Minimum length** | 150 words of unique description |
-| **Unique content** | Do NOT copy manufacturer descriptions (duplicate content penalty) |
+| **Unique content** | Do NOT copy manufacturer descriptions (Google canonicalizes duplicates — not a penalty) |
 | **Structure** | Opening paragraph (what it is + key benefit) → Features → Use cases |
 | **Voice** | Write for the customer, not the manufacturer |
 | **Keywords** | Include primary keyword naturally, plus 2-3 secondary variations |
