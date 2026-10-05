@@ -3,7 +3,7 @@
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
-import { load as loadYaml } from 'js-yaml';
+import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import {
   AuditHalt,
   CheckResultHalt,
@@ -42,7 +42,7 @@ import { type CaptureState, captureSite, readSitemap } from '../../_shared/libra
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { prepareRenderedReview } from '../scripts/prepare-rendered-review';
+import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
 import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
@@ -2886,6 +2886,126 @@ async function run(): Promise<CaseResult[]> {
         if (items.length !== 23) return 'fail' as const;
         if (!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)) return 'fail' as const;
         if (captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  // Criterion 3/F1: the script's fixed-key units (~1KB serialized each) cannot
+  // overflow a 10-page batch from real inputs, so the regroup loop is driven
+  // at the function boundary with the manifest/assignment shape the script
+  // itself writes plus a bulk payload field. Baseline prep publishes the
+  // canonical assignments first; fitRegroup then bisects the oversized
+  // candidate through the real fit CLI and rewrites only the candidate.
+  results.push({
+    name: 'rendered-review fit regroups an over-budget candidate batch and leaves the published assignments untouched',
+    status: await withCaptureStub(async () => {
+      try {
+        // Prep-only staging: stageReviewNetwork also writes site reviews,
+        // which would mark every unit emitted-skip and void the fit drive.
+        const { networkId, networkRoot, controlRoot } = reviewNet('fitregroup-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 10 }, (_, i) => ({
+          siteId: 'site-' + (i + 1),
+          pages: [{ url_path: '/', page_kind: 'home' }]
+        })));
+        await prepareRenderedReview(networkId);
+        const canonical = join(networkRoot, '08-review', '_batch-assignments.yaml');
+        const published = readFileSync(canonical, 'utf8');
+        if (!published.includes('unit_ids:')) return 'fail' as const;
+        if (reviewHandoffs(networkRoot).length !== 1) return 'fail' as const;
+
+        const probeDir = join(networkRoot, '08-review', 'fit-probe');
+        const manifestPath = join(probeDir, 'manifest.yaml');
+        const candidatePath = join(probeDir, '_batch-assignments.candidate.yaml');
+        const notes = Array.from({ length: 26 }, () => 'n'.repeat(1000));
+        const units = Array.from({ length: 10 }, (_, i) => ({
+          unit_id: 'site-' + (i + 1),
+          unit_type: 'site',
+          path: 'site-' + (i + 1) + '/08-review/site-review.json',
+          spec_path: 'seo/satellite-network/' + networkId + '/site-' + (i + 1) + '/08-review/capture/manifest.json',
+          notes
+        }));
+        writeText(manifestPath, dumpYaml({
+          blueprint: 'satellite-network-v2',
+          output_dir: '/seo/satellite-network/' + networkId,
+          units_per_batch: 10,
+          units
+        }, { lineWidth: 160, noRefs: true }));
+        writeText(candidatePath, dumpYaml({
+          batches: [{ batch_id: 1, unit_ids: units.map((unit) => unit.unit_id) }]
+        }, { lineWidth: 160, noRefs: true }));
+
+        const regrouped = fitRegroup(
+          [
+            resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'),
+            'fit',
+            canonicalFixturePath(manifestPath),
+            canonicalFixturePath(candidatePath),
+            'test-rendered-satellite-batch',
+            '--objective',
+            canonicalFixturePath(join(networkRoot, '08-review', 'review-objective.md')),
+            '--log-dir',
+            '.spec/testing/logs/test-rendered-satellite-batch',
+            '--phase',
+            'network-rendered-review',
+            '--id-prefix',
+            'rendered-review',
+            '--round',
+            '1'
+          ],
+          [{ batch_id: 1, unit_ids: units.map((unit) => unit.unit_id) }],
+          candidatePath
+        );
+        if (regrouped.length <= 1) return 'fail' as const;
+        const flat = regrouped.flatMap((batch) => batch.unit_ids);
+        if (JSON.stringify(flat) !== JSON.stringify(units.map((unit) => unit.unit_id))) return 'fail' as const;
+        if (regrouped.some((batch) => batch.unit_ids.length > 10)) return 'fail' as const;
+        if (regrouped.map((batch) => batch.batch_id).join(',') !== regrouped.map((_, i) => i + 1).join(',')) return 'fail' as const;
+        // The candidate the loop leaves behind is the accepted partition; the
+        // canonical file and its handoffs stay exactly as the earlier publish.
+        const candidate = loadYaml(readFileSync(candidatePath, 'utf8')) as { batches: Array<{ unit_ids: string[] }> };
+        if (JSON.stringify(candidate.batches.map((batch) => batch.unit_ids)) !== JSON.stringify(regrouped.map((batch) => batch.unit_ids))) return 'fail' as const;
+        if (readFileSync(canonical, 'utf8') !== published) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  // Criterion 4/F1: a duplicated config site produces duplicate manifest
+  // unit_ids, so the real prep run's fit refuses the candidate partition.
+  // PrepHalt propagates, the candidate is removed, the published assignments
+  // stay byte-identical and no new handoffs are emitted.
+  results.push({
+    name: 'rendered-review prep refusal removes the candidate and preserves the published assignments',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('fitrefuse-2026-q2');
+        await stageReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ], {}, { prepare: true });
+        const canonical = join(networkRoot, '08-review', '_batch-assignments.yaml');
+        const published = readFileSync(canonical, 'utf8');
+        const handoffsBefore = reviewHandoffs(networkRoot);
+
+        const configFile = join(controlRoot, 'satellite-network-config.json');
+        const config = readJsonFile<{ sites: Array<Record<string, unknown>> }>(configFile);
+        config.sites.push(config.sites[0]);
+        writeJson(configFile, config);
+        try {
+          await prepareRenderedReview(networkId);
+          return 'fail' as const;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (!message.includes('HALT: BATCH_FIT_REFUSED')) return 'fail' as const;
+        }
+        if (existsSync(join(networkRoot, '08-review', '_batch-assignments.candidate.yaml'))) return 'fail' as const;
+        if (readFileSync(canonical, 'utf8') !== published) return 'fail' as const;
+        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(handoffsBefore)) return 'fail' as const;
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
