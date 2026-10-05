@@ -12,7 +12,7 @@ const CAPTURE_REL = path.join('.temp', 'hook-capture');
 const SESSION_TIMEOUT_MS = 1_800_000;
 const STOP_WAIT_MS = 120_000;
 
-export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string }
+export interface SkillLaunch { consumer: string; prompt: string; model: string; effort: string; skipPermissions?: boolean }
 
 export interface SkillDispatchRecord {
   session_id: string; skill: string; handoff_path: string; tool_use_id: string; agent_id: string;
@@ -103,16 +103,29 @@ function parseSessionId(stdout: string, exitCode: number, stderr: string): strin
 
 export interface SkillLaunchHandle { done: Promise<SessionRecord> }
 
+// Permission mode: default skips all permission prompts; skipPermissions ===
+// false drops the skip flag and grants only the Skill tool, leaving every
+// other tool to the consumer's own permission settings.
+export function buildArgv(launch: SkillLaunch): string[] {
+  const argv = [
+    'claude', '-p', '--output-format', 'json',
+    '--model', launch.model, '--effort', launch.effort,
+    launch.prompt,
+  ];
+  if (launch.skipPermissions === false) {
+    argv.push('--allowedTools', 'Skill');
+  } else {
+    argv.push('--dangerously-skip-permissions');
+  }
+  return argv;
+}
+
 // Spawn-first split of launchSkillSession: the claude process starts inside
 // runSession before this resolves; done carries the unchanged run+collect
 // tail. Callers that need the lease freed mid-session (the chunked batch
 // lane) watch captures themselves while done keeps running.
 export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<SkillLaunchHandle> {
-  const argv = [
-    'claude', '-p', '--output-format', 'json',
-    '--model', launch.model, '--effort', launch.effort,
-    launch.prompt, '--dangerously-skip-permissions',
-  ];
+  const argv = buildArgv(launch);
   const running = runSession(argv, launch.consumer);
   const done = (async (): Promise<SessionRecord> => {
   const { stdout, stderr, exitCode, timedOut } = await running;
