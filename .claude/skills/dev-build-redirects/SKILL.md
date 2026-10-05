@@ -58,6 +58,12 @@ routes:
     - phases/propose-map
     - phases/review-and-freeze
     - phases/emit-map
+  proposal:
+    - phases/propose-map
+  review-and-freeze:
+    - phases/review-and-freeze
+  emission:
+    - phases/emit-map
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-redirects "$ARGUMENTS"`

@@ -12,6 +12,7 @@ export interface ExtensionSchemaFieldRules {
   max_length?: number;
   min_items?: number;
   required?: boolean;
+  reject?: boolean;
   item_fields?: Record<string, ExtensionSchemaFieldRules>;
   items?: ExtensionSchemaFieldRules;
 }
@@ -44,7 +45,6 @@ export interface ExtensionPhase {
 
 export interface ExtensionContribution {
   target_phase: string;
-  subroutines?: string[];
   inputs?: Record<string, unknown>;
 }
 
@@ -199,6 +199,14 @@ function validateArrayItems(
       }
       for (const [itemField, itemRules] of Object.entries(rules.item_fields)) {
         const itemValue = item[itemField];
+        if (itemRules.reject === true && itemValue !== undefined) {
+          const owner = typeof item.name === 'string'
+            ? ` on phase "${item.name}"`
+            : typeof item.target_phase === 'string'
+              ? ` on contribution target_phase "${item.target_phase}"`
+              : '';
+          findings.push(finding(root, extensionId, filePath, `${fieldPath}[${index}].${itemField}`, `key "${itemField}" is not allowed${owner}`));
+        }
         findings.push(...validateRule(root, extensionId, filePath, `${fieldPath}[${index}].${itemField}`, itemValue, itemRules, itemRules.required !== false));
       }
     }
@@ -304,7 +312,6 @@ function coercePhase(raw: Record<string, unknown>): ExtensionPhase {
 function coerceContribution(raw: Record<string, unknown>): ExtensionContribution {
   return {
     target_phase: String(raw.target_phase),
-    subroutines: stringArray(raw.subroutines),
     inputs: recordValue(raw.inputs)
   };
 }

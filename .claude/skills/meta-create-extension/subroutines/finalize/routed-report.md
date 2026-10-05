@@ -22,7 +22,7 @@ For every blocking gap, emit one row with these fields:
 
 | Field | Description |
 |---|---|
-| `gap_kind` | `missing_phase_skill`, `missing_phase_subroutine`, `missing_consumer_subroutine`, or `missing_contribution_target_phase`. |
+| `gap_kind` | `missing_phase_skill`, `missing_phase_route`, `missing_phase_subroutine`, or `missing_contribution_target_phase`. |
 | `extension_field` | Manifest field path such as `phases[0].skill`. |
 | `phase_or_target` | Inserted phase name or contribution target phase. |
 | `referenced_skill` | Skill named by the extension or resolved target phase. |
@@ -36,7 +36,7 @@ For every blocking gap, emit one row with these fields:
 
 For `missing_phase_skill`, route to `meta-create-skill` with the needed skill name and phase purpose. Never scaffold a placeholder skill.
 
-For `missing_phase_subroutine` or `missing_consumer_subroutine`, route to `meta-update-skill-subroutines` with an advisory spec skeleton shaped by `.claude/skills/meta-update-skill-subroutines/libraries/subroutine-spec-schema.md`.
+For `missing_phase_route`, route to `meta-update-skill-subroutines` with the canonical skill name, missing route name and inserted phase purpose. For `missing_phase_subroutine`, use an advisory spec skeleton shaped by `.claude/skills/meta-update-skill-subroutines/libraries/subroutine-spec-schema.md`.
 
 The spec skeleton is advisory input only. It must not pre-apply a consumer skill edit or bypass the target skill's Phase Contracts impact gate.
 
@@ -60,7 +60,7 @@ Returns a structured report and no filesystem writes under `.claude/extensions/`
 
 - [ ] Every gap row names exactly one owner skill.
 - [ ] Missing phase skills route to `meta-create-skill`.
-- [ ] Missing subroutines route to `meta-update-skill-subroutines`.
+- [ ] Missing routes and route subroutines route to `meta-update-skill-subroutines`.
 - [ ] Missing contribution target phases route to `meta-create-extension`.
 - [ ] No skill folder is created.
 - [ ] No consumer skill or blueprint is edited.

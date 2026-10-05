@@ -17,7 +17,7 @@ Run first in the whole-skill pipeline, before any sufficiency analysis.
 | `version` | string | No | Semantic version; default is `1.0.0`. |
 | `phases` | array | No | Candidate inserted phases. |
 | `contributions` | array | No | Candidate target-phase contributions. |
-| `candidate_target_blueprints` | array | Conditional | Required when contributions contain subroutines. |
+| `candidate_target_blueprints` | array | Conditional | Required when the candidate has any contribution. |
 
 ## Process
 
@@ -55,9 +55,9 @@ Omit `route` when the inserted phase resolves the `default` route or delegates l
 
 Convert requested target-phase additions into `contributions[]`.
 
-Each contribution must include `target_phase`. Include `subroutines` or `inputs` only when explicitly needed. Do not invent target phases.
+Each contribution must include `target_phase`. Include `inputs` only when explicitly needed. Do not invent target phases.
 
-If any contribution includes `subroutines`, require `candidate_target_blueprints`. If no candidate target blueprint is named, HALT:
+If the candidate has any contribution, require `candidate_target_blueprints`. If no candidate target blueprint is named, HALT:
 
 ```text
 HALT: NEEDS_CLARIFICATION: [candidate_target_blueprints]
@@ -89,5 +89,5 @@ Returns a normalized extension candidate for sufficiency analysis.
 - [ ] Description is one line and at most 200 characters.
 - [ ] Every inserted phase has `name`, `skill`, and `checkpoint`.
 - [ ] No empty selected-target arrays are emitted.
-- [ ] Contributions with subroutines name candidate target blueprints.
+- [ ] Contributions name candidate target blueprints.
 - [ ] Missing contribution target context halts with `NEEDS_CLARIFICATION`.

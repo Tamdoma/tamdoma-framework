@@ -13,5 +13,3 @@ phases:
     checkpoint: false
 contributions:
   - target_phase: build
-    subroutines:
-      - validation/missing-contribution-check

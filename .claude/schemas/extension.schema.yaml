@@ -1,5 +1,5 @@
 name: extension-schema
-version: "1.0.0"
+version: "1.0.1"
 description: Validates extension manifests. An extension is a named, declarative blueprint composition unit with ordinary phase entries and explicit target-phase contributions.
 
 required_fields:
@@ -91,6 +91,10 @@ fields:
         required: false
         pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
         description: "Optional package-qualified blueprint call target. Drive via workflow/orchestrator/blueprint-call.md."
+      subroutines:
+        reject: true
+        required: false
+        description: "Removed: inserted phases name route: instead."
 
   contributions:
     type: array
@@ -100,12 +104,9 @@ fields:
         type: string
         description: "Name of the composed blueprint phase receiving this contribution."
       subroutines:
-        type: array
+        reject: true
         required: false
-        description: "Ordered subroutine entries appended after the target phase's own subroutines."
-        items:
-          type: string
-          pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+        description: "Removed: contributions carry target_phase and inputs only."
       inputs:
         type: object
         required: false

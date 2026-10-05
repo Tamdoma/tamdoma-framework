@@ -11,8 +11,7 @@ phases:
     inputs:
       scope: crawl
       existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
-    subroutines:
-      - prep/redirect-inventory
+    route: redirect-inventory
   - name: redirect-map-proposal
     skill: dev-build-redirects
     checkpoint: false
@@ -23,8 +22,7 @@ phases:
       mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.json
       pages_root: website/src/pages
       proposed_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
-    subroutines:
-      - phases/propose-map
+    route: proposal
   - name: redirect-map-review
     skill: dev-build-redirects
     checkpoint: true
@@ -36,8 +34,7 @@ phases:
       pages_root: website/src/pages
       proposed_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
       approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
-    subroutines:
-      - phases/review-and-freeze
+    route: review-and-freeze
   - name: redirect-map-emission
     skill: dev-build-redirects
     checkpoint: false
@@ -45,8 +42,7 @@ phases:
     inputs:
       approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
       public_redirects_path: website/public/_redirects
-    subroutines:
-      - phases/emit-map
+    route: emission
   - name: redirect-rebuild
     skill: dev-build-astro
     checkpoint: false
@@ -55,8 +51,7 @@ phases:
       project_path: website
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
-    subroutines:
-      - phases/build-verify
+    route: build-verify
   - name: redirect-continuity-verify
     skill: test-verify
     checkpoint: false
@@ -68,6 +63,5 @@ phases:
       dist_root: website/dist
       redirect_coverage_report_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/coverage-report.json
       wrangler_config_path: website/wrangler.jsonc
-    subroutines:
-      - verify/redirect-continuity
+    route: redirect-continuity
 contributions: []

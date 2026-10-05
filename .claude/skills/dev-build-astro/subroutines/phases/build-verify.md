@@ -134,6 +134,11 @@ This pre-check is required because resume paths (`environment_check` → `optimi
 npm run build
 ```
 
+The `astro:build:done` sitemap finalizer is the only post-build sitemap mutator. It
+prunes rendered noindex routes and collapses a single remaining chunk before the
+build command returns. Do not run a second prune command or hand-edit
+`sitemap({ filter })` in `astro.config.mjs`.
+
 **Expected outcomes:**
 - 0 build errors
 - `dist/` folder populated

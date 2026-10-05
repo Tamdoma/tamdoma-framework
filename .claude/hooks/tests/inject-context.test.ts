@@ -157,6 +157,20 @@ test('inserted extension phase resolves its declared route', () => {
   expect(!r.stdout.includes('verify/image-coverage'), 'default-route subroutine leaked into the fixture-final route').toBeTruthy();
 });
 
+test('inserted extension checkpoint phase resolves its declared route', () => {
+  const root = mkSpecRoot('fixture');
+  writeBlueprintState(root, 'global/fixture-extension-proof', ['fixture-extension-proof']);
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'global/fixture-extension-proof',
+    phase: 'fixture-evidence-review',
+    skill: 'test-verify',
+  });
+  const r = run(['test-verify', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  expect(r.stdout.includes('## Subroutine: verify/invariant-adherence'), `missing inserted-phase subroutine: ${sectionTitles(r.stdout).join(', ')}`).toBeTruthy();
+  expect(!r.stdout.includes('verify/render-coverage'), 'fixture-final/default subroutine leaked into the invariant-adherence route').toBeTruthy();
+});
+
 test('blueprint phase resolves its declared route over effective phases', () => {
   const root = mkSpecRoot('seo');
   writeBlueprintState(root, 'website/local-business-website');
