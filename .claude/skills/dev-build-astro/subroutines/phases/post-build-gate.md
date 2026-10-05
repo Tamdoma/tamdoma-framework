@@ -1,213 +1,81 @@
 ---
-name: verification-gates
+name: phases/post-build-gate
 parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Post-execution verification gate. Runs architecture, data-granularity,
+  content-safety, composition-compliance, and completeness checks before
+  the skill reports completion; also carries hook-enforced gate docs and
+  the gate failure-recovery table.
 inputs:
-  required:
+  optional:
+  - key: project_path
+    type: path
+    description: "Astro project path."
+  - key: schema_recommendations_path
+    type: path
+    description: "Path to seo-planning schema-recommendations.md (authoritative source for structured-data recommendations when supplied)"
   - key: output_path
     type: path
     path_class: workspace-artifact-root
-    description: Where to build the Astro project under the active workspace artifact root
+    description: "Where the Astro project was built under the active workspace artifact root"
   - key: project_name
     type: string
-    description: Project identifier (from blueprint)
-  - key: project_path
-    type: path
-    description: Astro project path.
-  optional:
+    description: "Project identifier (from blueprint)"
   - key: mockup_path
     type: path
-    description: Path to HTML/Tailwind mockup file(s) to convert
+    description: "Path to HTML/Tailwind mockup file(s) to convert"
   - key: chosen_variant_path
     type: path
-    description: Path to the client-chosen mockup variant HTML file for page-assembly fidelity authority
-  - key: design_system_path
-    type: path
-    description: Path to design system with tokens
-  - key: writer_content_path
-    type: path
-    description: Path to per-page writer deliverables folder (contains manifest.yaml)
-  - key: component_map
-    type: object
-    description: Component map object (output of phases/mockup-analysis; used for subroutine execution)
-  - key: analytics_config_path
-    type: path
-    description: Path to analytics-config.yaml (from arch-create-analytics-config)
+    description: "Path to the client-chosen mockup variant HTML file for page-assembly fidelity authority"
   - key: component_library_path
     type: path
-    description: Path to design component library HTML (_component-library.html with comp-* IDs). Required when design chain includes design-create-components.
-  - key: ia_path
-    type: path
-    description: Path to IA deliverable. Used by content-extraction fallback when _navigation-spec.json is absent.
+    description: "Path to design component library HTML (_component-library.html with comp-* IDs)."
   - key: composition_maps_path
     type: path
-    description: Path to composition maps directory (custom/ and templates/ JSON files from design-create-compositions). Also contains _navigation-spec.json for navigation hierarchy.
-  - key: meta_mapping_path
-    type: path
-    description: Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)
-  - key: schema_recommendations_path
-    type: path
-    description: Path to seo-planning schema-recommendations.md from Phase 2c/2b (authoritative source for structured-data recommendations when supplied)
+    description: "Path to composition maps directory (custom/ and templates/ JSON files from design-create-compositions)."
   - key: media_manifest_path
     type: path
-    description: Path to media manifest JSON mapping photos to pages/sections
-  - key: media_manifest_mode
-    type: enum
-    values:
-    - auto
-    - require
-    - skip
-    description: Controls behavior when media_manifest_path is absent. 'auto' (default) generates manifest from photos via shared resolver; 'require' halts; 'skip' allows build without photos
-  - key: media_path
-    type: path
-    description: Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by auto-mode manifest generation in Phase 4D.
-  - key: image_slots_path
-    type: path
-    description: 'Satellite-network only: path to the project''s 06-images/ directory for image-manifest-v1 slot wiring.'
+    description: "Path to media manifest JSON mapping photos to pages/sections"
   - key: team_data_path
     type: path
-    description: Path to structured team JSON with provider-location assignments
-  - key: annotations_path
+    description: "Path to structured team JSON with provider-location assignments"
+  - key: analytics_config_path
     type: path
-    description: Durable Lens annotation snapshot for a built-site review fix round.
-  - key: site_url
-    type: string
-    description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE.
-  variants:
-  - when:
-      blueprint:
-      - local-business-website
-      - national-brand-website
-      - ecommerce-website
-    required:
-    - key: component_library_path
-      type: path
-      description: Path to component library from design-create-components
-    - key: composition_maps_path
-      type: path
-      description: Path to composition maps from design-create-compositions
-    - key: writer_content_path
-      type: path
-      description: Path to writer deliverables folder
-    - key: analytics_config_path
-      type: path
-      description: Path to analytics-config.yaml from arch-create-analytics-config
+    description: "Path to analytics-config.yaml (from arch-create-analytics-config)"
+outputs:
+  - key: verification_report
+    type: object
+    description: "Post-execution verification report"
 ---
 
-# Subroutine: phases/verification-gates
+# Subroutine: phases/post-build-gate
 
 ## Purpose
 
-Enforce architecture compliance through mandatory checkpoint gates. Includes mockup fidelity checks, pre-page assembly verification, and post-execution validation.
+Run the Gate 3 post-execution verification (BLOCKING) and record the verification report.
 
 ## When to Use
 
-Invoke at three critical points:
-1. After Phase 7 (components) - Mockup fidelity check
-2. Before Phase 10 (pages) - Pre-page assembly gate (BLOCKING)
-3. After Phase 15 (build) - Post-execution verification (BLOCKING)
+Invoke on the page-assembly-finalize route after phases/build-verify, before the skill reports completion.
 
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `project_path` | string | Yes | Path to Astro project |
-| `mockup_path` | string | No | Path to original mockup for fidelity comparison |
-| `gate_type` | string | Yes | One of: `fidelity`, `pre-page`, `post-build` |
+| `project_path` | string | No | Astro project path |
+| `schema_recommendations_path` | string | No | Path to authoritative structured-data recommendations |
+| `output_path` | string | No | Path to Astro project |
+| `project_name` | string | No | Project identifier |
+| `mockup_path` | string | No | Path to original mockup |
+| `chosen_variant_path` | string | No | Path to client-chosen mockup variant |
+| `component_library_path` | string | No | Path to design component library HTML |
+| `composition_maps_path` | string | No | Path to composition maps directory |
+| `media_manifest_path` | string | No | Path to media manifest JSON |
+| `team_data_path` | string | No | Path to structured team JSON |
+| `analytics_config_path` | string | No | Path to analytics-config.yaml |
 
 ## Process
-
-### Gate 1: Mockup Fidelity Check (Phase 7B)
-
-For each component derived from mockup:
-
-**Verification checklist:**
-- [ ] Same outer tag/`id`/exact `class` string as mockup
-- [ ] Same `data-section` value as mockup
-- [ ] No added/removed/reordered elements/attributes
-- [ ] JSON/content strings are verbatim (no paraphrase)
-
-**If mismatch:** fix the component to match the mockup, or HALT.
-
-**Automated check** (when `mockup_path` provided):
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-path <mockup-path> --strict
-```
-
-**Component library parity** (when `component_library_path` provided):
-- [ ] Each `.astro` component mapped to a `comp-*` ID matches the library's canonical markup
-- [ ] Authority: library definition takes precedence over `mockup_path` when they disagree
-- [ ] `_component-map.json` status values are accurate (no `needs-creation` items remaining)
-- [ ] `_component-map.json` source values are valid (`variant`, `content`, or `ia`) for all entries
-- [ ] No styling-mechanism drift: styling stays in the mechanism the component library uses. When the library defines styling via Tailwind utility classes, Tailwind-expressible properties (spacing, typography, colors, layout, sizing, borders, transitions) stay in HTML `class` attributes, not moved to scoped `<style>` blocks. When the library styles through carried CSS (`_variant-code/`), its selectors and markup stay unchanged and the carried stylesheets mount through `src/styles/variant.css`, not converted to Tailwind utilities or scoped `<style>` blocks.
-
-**Composition map parity** (when `composition_maps_path` provided — automated Check 16):
-- [ ] All CUSTOM pages have corresponding composition files in `custom/`
-- [ ] All named template types have corresponding composition files in `templates/`
-- [ ] All `comp-*` references in composition sections exist in the component library
-- [ ] Section render order matches composition JSON order (Check 16 — automated, FAIL on mismatch)
-- [ ] Every composition section has corresponding component import (Check 16 — automated, FAIL on missing)
-- [ ] Render count matches composition section count for both CUSTOM and template pages (Check 16 — automated)
-- [ ] No extra section-level components appear that aren't in the composition
-- [ ] Template dynamic routes render contentArea.sections in order (Check 16 — automated, FAIL in strict mode when route missing)
-
-**CUSTOM page file strategy** (when `composition_maps_path` provided — automated Check 18):
-- [ ] Every CUSTOM composition in `custom/` has a dedicated `.astro` page file (Check 18 — automated, BLOCKING)
-- [ ] No CUSTOM page is served by a dynamic route (`[slug].astro` or `[...slug].astro`) (Check 18 — automated, BLOCKING)
-
-**Overflow strategy alignment** (all pages):
-- [ ] Components with `contentArea.overflow` have corresponding overflow rendering in page assembly
-- [ ] Overflow content renders in the correct position relative to the parent section
-- [ ] When `contentArea.maxParagraphs` is set, page assembly applies overflow when content exceeds threshold
-- [ ] Overflow strategy matches resolution order: composition `overflowStrategy` > component `overflowStrategies[0]` > `"subsection"` default
-- [ ] `"accordion"` overflow uses `<details>`/`<summary>` elements with proper open/close behavior
-- [ ] `"readmore"` overflow has JS toggle and accessible show/hide state
-
-**Automated check** (when `component_library_path` provided and `mockup_path` available):
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-path <mockup-path> --component-library-path <library-path> --strict
-```
-
-**When `mockup_path` is not available** (composition_maps_path-primary flow): skip mockup fidelity script; rely on component library parity and page composition parity checks above. The `composition_maps_path` checklist items are manually verified during Gate 1.
-
-**Content Specimen structural check** (when `component_library_path` provided):
-- [ ] Content Specimen present with two-tier `<details>/<summary>` structure
-- [ ] All 10 required element types present (h3, h4, p, ul>li, ol>li, blockquote, table, hr, a, strong)
-
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_component-library.html>
-```
-
-### Gate 2: Pre-Page Assembly (CHECKPOINT - BLOCKING)
-
-Runs before page assembly.
-
-**Manual verification checklist:**
-
-| # | Check | Command | Expected |
-|---|-------|---------|----------|
-| 1 | No `pages.json` exists | `ls src/data/pages.json 2>/dev/null` | File not found |
-| 2 | No centralized bundles | `ls src/data/services.{ts,json} 2>/dev/null` | File not found |
-| 3 | Per-page data files exist | `ls src/data/pages/*.json \| wc -l` | >= page count |
-| 4 | Section components created | `find src/components -name "*.astro" \| wc -l` | >= mockup sections * 0.8 |
-| 5 | No inline HTML planned | Review Phase 7 output | All sections are components |
-| 6 | Page composition alignment (when `composition_maps_path` present) | Compare data files against composition spec | Section order matches template composition |
-| 7 | Astro scripts in package.json | Check package.json scripts block | dev, build, preview all present |
-| 8 | Composition consumption proof (when `composition_maps_path` provided) | For each page with a composition JSON: inspect data file for structured entries with `sectionId` + `parseStatus: "structured"` + `component` + `blocks[]`. CUSTOM pages must have a `sections` wrapper object. | **HALT** if any composition-driven page has zero structured sections. Report: "N structured per page." |
-
-**If ANY check fails:**
-1. STOP - Do not proceed to Phase 10
-2. IDENTIFY which phase was incomplete
-3. RETURN to incomplete phase
-4. RE-RUN this checkpoint
-
-**Automated check** (include `--mockup-path` only when `mockup_path` is available):
-```bash
-# With mockup path:
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path>
-
-# Without mockup path (composition_maps_path-primary flow):
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --component-library-path <library-path> --composition-maps-path <composition-path>
-```
 
 ### Gate 3: Post-Execution Verification (BLOCKING)
 
@@ -253,6 +121,23 @@ Runs before the skill reports completion.
    - Built pages' section order matches `composition_maps_path` spec for each template type
    - Background classes applied per composition spec
    - SVG symbols and global decorations rendered when specified
+- [ ] Section render order matches composition JSON order (Check 16 — automated, FAIL on mismatch)
+- [ ] Every composition section has corresponding component import (Check 16 — automated, FAIL on missing)
+- [ ] Render count matches composition section count for both CUSTOM and template pages (Check 16 — automated)
+- [ ] No extra section-level components appear that aren't in the composition
+- [ ] Template dynamic routes render contentArea.sections in order (Check 16 — automated, FAIL in strict mode when route missing)
+
+**CUSTOM page file strategy** (when `composition_maps_path` provided — automated Check 18):
+- [ ] Every CUSTOM composition in `custom/` has a dedicated `.astro` page file (Check 18 — automated, BLOCKING)
+- [ ] No CUSTOM page is served by a dynamic route (`[slug].astro` or `[...slug].astro`) (Check 18 — automated, BLOCKING)
+
+**Overflow strategy alignment** (all pages):
+- [ ] Components with `contentArea.overflow` have corresponding overflow rendering in page assembly
+- [ ] Overflow content renders in the correct position relative to the parent section
+- [ ] When `contentArea.maxParagraphs` is set, page assembly applies overflow when content exceeds threshold
+- [ ] Overflow strategy matches resolution order: composition `overflowStrategy` > component `overflowStrategies[0]` > `"subsection"` default
+- [ ] `"accordion"` overflow uses `<details>`/`<summary>` elements with proper open/close behavior
+- [ ] `"readmore"` overflow has JS toggle and accessible show/hide state
 
 5. **Content Completeness (Prohibition 6):**
    - No `substring(0,` in any `.astro` render file
@@ -451,183 +336,3 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | `FOUR_OH_FOUR_NOINDEX_MISSING` or `FOUR_OH_FOUR_TAGGED:<tag>` | Rebuild `src/pages/404.astro` so it emits a `noindex` robots meta and no canonical, `og:url`, or `twitter:url` head tags, then rerun the canonical Astro build closure |
 | Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |
 | Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
-
-## Prohibition Enforcement Commands
-
-This subroutine owns the executable prohibition-check commands.
-
-## PROHIBITED Operations (BLOCKING)
-
-Any of these fails the skill. Run verification before each phase completes.
-
-### Prohibition 0: Raw Image Tags
-
-Never use raw `<img>` tags without explicit width/height:
-
-```astro
-<!-- PROHIBITED -->
-<img src={image.src} alt="Photo" />
-<img src="/images/photo.jpg" alt="Photo" />
-
-<!-- ALLOWED: Astro Image with dimensions -->
-<Image src={photo} alt="Photo" width={800} height={600} />
-
-<!-- RECOMMENDED: OptimizedImage wrapper -->
-<OptimizedImage src={photo} alt="Photo" />
-```
-
-**Why:** Raw `<img>` without dimensions causes CLS (layout shift) when images load. Always use Astro's `<Image>` component with imported ImageMetadata, or the OptimizedImage wrapper.
-
-**Reference:** `kit/pattern-optimized-image-template.astro`
-
-### Prohibition 0B: External Decorative Assets
-
-Never load decorative assets (textures, patterns, gradients) from external origins:
-
-```css
-/* PROHIBITED */
-background-image: url('https://grainy-gradients.vercel.app/noise.svg');
-background-image: url('https://external-cdn.com/pattern.png');
-
-/* REQUIRED: Self-host in public/ or src/assets/ */
-background-image: url('/textures/noise.svg');
-```
-
-**Why:** External decorative assets create:
-- Dependency chain (delays page render)
-- Downtime risk (third-party outages)
-- Caching unpredictability
-- Privacy/tracking concerns
-
-Self-host all decorative assets. No exceptions for visual effects.
-
-**Reference:** `libraries/performance-checklist.md#third-party-origins-policy`
-
-### Inline Script Requirements
-
-Every `<script>` that touches the DOM must:
-
-1. **Initialize on `DOMContentLoaded`, re-run on `pageshow` when persisted**
-   ```javascript
-   function init() {
-     // DOM initialization here
-   }
-
-   document.addEventListener('DOMContentLoaded', init);
-   document.addEventListener('pageshow', (event) => {
-     if (event.persisted) {
-       init();
-     }
-   });
-   ```
-
-2. **Re-query DOM nodes inside the handler**
-   ```javascript
-   // GOOD: Fresh query
-   function init() {
-     const el = document.querySelector('.my-element');
-   }
-
-   // BAD: Stale global reference
-   const el = document.querySelector('.my-element');
-   ```
-
-3. **Prevent duplicate listeners** (event delegation recommended)
-
-4. **Tear down on `pagehide`**
-   ```javascript
-   document.addEventListener('pagehide', teardown);
-   ```
-
-Scripts that don't access DOM (pure logic, analytics config) are exempt.
-
-**Reference:** `libraries/view-transitions-guide.md#inline-script-compliance`
-
-### Prohibition 1: Scaffolding Commands
-**NEVER:** `npm create astro@latest`, `npx create-astro`, etc.
-**Evidence:** `README.md` contains scaffolding template text
-**Check:** `grep -l "npm create astro" README.md` should return nothing
-**Auto-enforcement:** Skill FAILS if detected
-
-### Prohibition 2: Module Type Change
-**NEVER:** Change root `package.json` from `commonjs` to `module`
-**Reason:** Breaks `.claude/hooks/*.ts` tooling
-**Check:** Root package.json `type` field must remain unchanged
-**Auto-enforcement:** Skill FAILS if root package.json type changed
-
-### Prohibition 3: Nested Project Without Flag
-**NEVER:** Create `site/`, `app/`, `web/` subfolders for single-project blueprints
-**Check:** `ls -d site/ app/ web/ 2>/dev/null` should return nothing unless `multi_project: true`
-**Auto-enforcement:** Skill FAILS if subfolder exists without flag
-
-### Prohibition 4: Centralized Multi-Page Bundles (CRITICAL)
-**NEVER create files that contain multiple pages' content:**
-- `src/data/pages.json` <- EXPLICITLY PROHIBITED
-- `src/data/services.ts` or `src/data/services.json`
-- `public/data/services.json` or `public/data/pages.json`
-- `src/data/<family>/index.ts` that re-exports every per-page module
-
-**Validation command:**
-```bash
-# This MUST return empty. Any output = VIOLATION
-ls src/data/pages.json src/data/services.{ts,json} public/data/services.json 2>/dev/null
-```
-
-**Auto-enforcement:** Run `verify-astro-architecture.js` before Phase 10 and after Phase 15
-
-### Prohibition 5: Inline HTML in Page Files (CRITICAL)
-**NEVER write `<section>` tags directly in `.astro` page files.**
-- Pages are COMPOSITION ONLY
-- Every section must be a component imported from `src/components/`
-- If writing `<section>` in a page, you SKIPPED Phase 7
-
-**Validation command:**
-```bash
-# This MUST return empty. Any output = VIOLATION
-grep -l "<section" src/pages/*.astro
-```
-
-**Evidence of violation:**
-- Page file contains `<section class=...>`
-- Page file contains raw HTML instead of `<ComponentName {...props} />`
-- Page file has >50 lines of HTML content
-
-### Prohibition 6: Content Truncation in Components (CRITICAL)
-
-**NEVER truncate or cherry-pick structured content in components:**
-- NEVER use `.substring()`, `.slice()`, or `.split('\n')[0]` on content fields to discard content. (Exception: partitioning content-unit arrays for overflow handling is allowed -- `.slice()` on a paragraph array that distributes ALL content across main + overflow partitions is not truncation. See Principle 6 Overflow Implementation Pattern.)
-- NEVER pass structured content to `SectionHeader body=` (which renders as a plain string `<p>`)
-- NEVER access only `blocks[0]` when a section has multiple blocks
-- NEVER use `.filter(b => b.type === ...)` to discard block types (e.g., filtering out lists/callouts)
-- NEVER use a `RichBlocks` intermediate rendering component
-- ALWAYS render content via `md()` + `set:html` on a `<div>` with the component's `contentArea.proseClasses` from the map (or `contentAreaClasses` fallback)
-- Use mode-appropriate persisted content sources: Mode A uses structured section-ID entries; Mode B uses `rawSections`. Do not require `rawSections` in Mode A outputs.
-
-**Validation commands:**
-```bash
-# All MUST return empty. Any output = VIOLATION
-grep -rn "substring\|\.slice\|\.split.*\[0\]" src/components/*PageContent*.astro | grep -v "allLocations"
-grep -rn "blocks\[0\]" src/components/*PageContent*.astro
-grep -rn "RichBlocks" src/components/
-grep -rn "\.filter(b =>" src/components/*PageContent*.astro
-```
-
-### Prohibition 7: Nested `<p>` Tags in Markdown Output (CRITICAL)
-
-**NEVER use `<p set:html={md(...)}>`.** `md()` (marked.parse) wraps text in `<p>` tags. Placing this inside another `<p>` produces `<p><p>...</p></p>` -- invalid HTML that browsers break by auto-closing the outer `<p>`, destroying paragraph spacing and layout.
-
-- ALWAYS use `<div set:html={md(...)}>` for block-level markdown output
-- Use `mdInline()` (marked.parseInline) for inline contexts: `<li>`, `<span>`, `<td>`, inside existing `<p>`
-
-**Validation command:**
-```bash
-# Must return empty. Any output = VIOLATION
-grep -rn "<p.*set:html={md" src/components/
-```
-
-### Prohibition Enforcement Script
-
-Run the strict `verify-astro-architecture.js` command from the Gate 3 Commands block above, before Phase 10 and after Phase 15.
-
-**Exit code 0 = PASS, Exit code 1 = BLOCK (do not proceed)**
-

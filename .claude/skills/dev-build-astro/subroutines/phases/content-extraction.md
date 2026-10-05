@@ -31,6 +31,7 @@ inputs:
       description: "Path to media manifest JSON (photo-to-page mapping)"
     - key: media_manifest_mode
       type: enum
+      values: [auto, require, skip]
       description: "auto (default), require, or skip. Passed through to media-asset-integration."
     - key: media_path
       type: path
@@ -63,7 +64,7 @@ Content extraction uses a pre-pass → batch → finalize model when processing 
 
 1. **Sequential pre-pass** (`prep/shared-data-prepass`): Navigation extraction, parity verification, derived canonical dataset generation, meta-mapping lookup generation, and site-chrome generation. Single-writer — produces `src/data/shared/navigation.json`, `src/data/shared/site-chrome.json`, canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets, and `src/data/shared/meta-lookup.json` when `meta_mapping_path` is present.
 2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `dev-extract-batch` workers for execution.
-3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses `finalize/content-extraction-finalize`.
+3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses the `data-extraction-finalize` route.
 
 For small page counts (< 3 pages), all steps may run sequentially in a single agent context; the pre-pass outputs are still produced by `prep/shared-data-prepass` first.
 

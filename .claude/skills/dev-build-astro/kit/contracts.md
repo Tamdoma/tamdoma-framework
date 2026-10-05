@@ -333,7 +333,7 @@ Satellite image manifests use `_schema_version: "1.0.0"` while this data contrac
 
 ## G. Per-Page-Type Required Hero Fields
 
-Hero presence and required hero fields keyed on the writer manifest `page_type`. Consumed by `subroutines/finalize/content-extraction-finalize.md` Step 4.1.
+Hero presence and required hero fields keyed on the writer manifest `page_type`. Consumed by `subroutines/finalize/coverage.md` Step 4.1.
 
 | page_type | hero presence | required hero fields |
 |-----------|---------------|----------------------|

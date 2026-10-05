@@ -117,11 +117,11 @@ Documentation only; execute the process below inline.
 
 1. Startup and handoff loading
 2. Environment check
-3. Setup
+3. Setup (setup.md)
 4. Mockup and component-library analysis
 5. Composition resolution
 6. Content extraction, media integration, image-prop wiring, and team data integration
-7. Tailwind, content collections, components, fidelity, layouts, islands, pages
+7. Tailwind (tailwind-setup.md), content collections (content-collections.md), components, content rendering helpers (content-rendering-helpers.md), fidelity, layouts (layouts.md), islands (islands.md), pages
 8. Middleware, SEO, optimization, testing, build, verification, documentation
 9. Post-execution architecture verification and handoff logging
 
@@ -231,37 +231,7 @@ When uncertain about Astro APIs, configuration, or patterns:
 
 ### Phase 2: Setup
 
-Create project structure manually (no interactive wizards):
-
-```
-[output_path]/
-|-- src/
-|   |-- components/     # Astro components
-|   |-- layouts/        # Page layouts
-|   |-- pages/          # Route files
-|   |-- data/           # JSON content files
-|   |-- content/        # Content Collections
-|   \-- styles/         # Global CSS
-|-- public/             # Static assets
-|-- astro.config.mjs    # Configuration
-|-- site-url.cjs        # Site URL resolver (byte-equal to kit pattern)
-|-- page-map-writer.cjs # Page map writer (byte-equal to kit pattern)
-|-- .env                # Build-provided SITE=<site_url> (gitignored)
-|-- .env.development    # Dev environment (SITE=http://localhost:4321)
-|-- .env.example        # Environment template for reference
-|-- tailwind.config.mjs # Tailwind config
-\-- package.json        # Dependencies
-```
-
-**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`. Copy `../../kit/pattern-page-map-writer.cjs` byte-unchanged to `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`; the config's `page-map` integration imports it, so `astro dev` breaks when the file is absent. Copy `../../kit/pattern-build-origin.cjs` byte-unchanged to `[output_path]/build-origin.cjs` beside `astro.config.mjs`; the config's `build-origin` integration imports it and it writes `dist/.build-origin.json`. Copy `../../kit/pattern-page-url.ts` byte-unchanged to `[output_path]/src/scripts/page-url.ts`.
-
-**Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
-
-**Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `.env` is gitignored by `pattern-gitignore` and the handoff stays the authority.
-
-**Gitignore:** Use `../../kit/pattern-gitignore` as the env section of the project's `.gitignore`.
-
-**Production override:** For Cloudflare Pages production, add `SITE=https://yourdomain.com` in the dashboard. On other platforms, set `SITE` in their env vars UI.
+**Load:** `setup.md`
 
 ### Phase 3: Mockup Analysis (CRITICAL)
 
@@ -748,36 +718,13 @@ This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage
 
 ### Phase 5: Tailwind Setup
 
-Configure Tailwind CSS v4:
+**Load:** `tailwind-setup.md`
 
-1. Install: `tailwindcss` and `@tailwindcss/vite` at the exact versions pinned in `../../kit/pattern-package.json` (already satisfied when package.json was written from that template)
-2. Create `src/styles/app.css` with:
-   - `@import "tailwindcss"`
-   - `@import "./motion.css" layer(components)` exactly once, copied from `kit/pattern-motion-styles.css`
-   - `@import "./variant.css" layer(components)` exactly once when the component library carries variant styles (`_variant-code/styles/` concatenated into `src/styles/variant.css` in manifest order -- see `../../libraries/motion-mount-guide.md` Variant Mount)
-   - `@layer base { html { scrollbar-gutter: stable; } }` to prevent layout shifts when scrollbars appear/disappear
-   - All global element selectors MUST be inside `@layer base { }` -- see `../../libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline
-3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
-4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
-5. Install and configure font loading from the font delivery note (`_font-delivery.json`)
-6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `DOMContentLoaded` init, `pageshow`-persisted re-run, and `pagehide` teardown.
-7. When the component library carries variant scripts, copy `_variant-code/scripts/` to `src/scripts/variant/` and mount them from `src/layouts/BaseLayout.astro` in manifest order with each script's `kind` kept, dependencies before the scripts that use them, `init` on load and `pageshow` restore, and `cleanup` on `pagehide` -- see `../../libraries/motion-mount-guide.md` Variant Mount. An empty manifest generates no variant files.
-
-   **Load:** `font-setup.md`
-
-   **NEVER use CSS `@import url()` for external font stylesheets** - see `../../libraries/tailwind-integration.md` section `External Font Stylesheet Prohibition (CRITICAL)`.
-
-**Reference:** `../../libraries/tailwind-integration.md`
+**Load:** `font-setup.md`
 
 ### Phase 6: Content Collections (Optional)
 
-If `content_collections: true`:
-
-1. Create `src/content/config.ts` with Zod schemas
-2. Set up collection folders (blog/, docs/)
-3. Configure type generation
-
-**Reference:** `../../libraries/content-collections-guide.md`
+**Load:** `content-collections.md`
 
 ### Phase 7: Components (CRITICAL - BEFORE PAGES)
 
@@ -858,226 +805,15 @@ Run this phase after component build and before the pre-page-assembly checkpoint
 
 #### Content Rendering Pattern: `md()` + `contentAreaClasses`
 
-Mode A (composition maps present) uses structured section-ID entries with `blocks[]` and typed props. Mode B (no composition maps) may store raw markdown in `rawSections`. In both modes, markdown-bearing values render via `md()` + `set:html` with `contentAreaClasses`; no intermediate rendering abstraction.
-
-**Required: Create `src/utils/inner-content-styles.ts`:**
-
-```typescript
-// src/utils/inner-content-styles.ts
-// Tailwind child selectors that counteract Preflight CSS reset on ALL elements md() can produce.
-// MUST be applied to every <div set:html={md(...)}> container.
-
-export const contentAreaClasses = [
-  // Paragraphs
-  '[&>p]:mb-4 [&>p:last-child]:mb-0',
-  // Headings
-  '[&>h3]:text-xl [&>h3]:font-semibold [&>h3]:mt-6 [&>h3]:mb-3 [&>h3]:text-role-heading',
-  '[&>h4]:text-lg [&>h4]:font-semibold [&>h4]:mt-4 [&>h4]:mb-2 [&>h4]:text-role-heading',
-  // Lists
-  '[&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-4',
-  '[&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-4',
-  '[&_li]:mb-2',
-  // Blockquote
-  '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-role-muted [&>blockquote]:mb-4',
-  // Table
-  '[&>table]:w-full [&>table]:mb-4 [&_th]:border [&_th]:px-3 [&_th]:py-2 [&_th]:bg-surface-card [&_th]:text-role-body [&_td]:border [&_td]:px-3 [&_td]:py-2',
-  // Horizontal rule
-  '[&>hr]:my-6 [&>hr]:border-border',
-  // Links
-  '[&_a]:underline [&_a]:text-role-link',
-  // Strong
-  '[&_strong]:font-semibold',
-].join(' ');
-
-// Compact variant for FAQ answers and other tight contexts
-export const contentAreaClassesTight = [
-  '[&>p]:mb-3 [&>p:last-child]:mb-0',
-  '[&>h3]:text-lg [&>h3]:font-semibold [&>h3]:mt-4 [&>h3]:mb-2',
-  '[&>h4]:text-base [&>h4]:font-semibold [&>h4]:mt-3 [&>h4]:mb-1',
-  '[&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-3',
-  '[&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-3',
-  '[&_li]:mb-1',
-  '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-3 [&>blockquote]:italic [&>blockquote]:text-role-muted [&>blockquote]:mb-3',
-  '[&>table]:w-full [&>table]:mb-3 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:px-2 [&_td]:py-1',
-  '[&>hr]:my-4 [&>hr]:border-border',
-  '[&_a]:underline [&_a]:text-role-link',
-  '[&_strong]:font-semibold',
-].join(' ');
-```
-
-**Required: Add `mdInline()` to `src/utils/markdown.ts`:**
-
-```typescript
-import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
-
-/** Block-level markdown -> sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
-export function md(input: string): string {
-  const raw = marked.parse(input, { async: false }) as string;
-  return sanitizeHtml(raw, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ['src', 'alt', 'width', 'height'],
-    },
-  });
-}
-
-/** Inline markdown -> sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
-export function mdInline(input: string): string {
-  const raw = marked.parseInline(input, { async: false }) as string;
-  return sanitizeHtml(raw, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ['src', 'alt', 'width', 'height'],
-    },
-  });
-}
-```
-
-**Hard rules:**
-1. Every `set:html` receiving a `Markdown`-typed value MUST wrap it in `md()`. No exceptions.
-2. Every `<div set:html={md(...)}>` MUST include either the component's `contentArea.proseClasses` from the map OR `contentAreaClasses` as fallback (Tailwind Preflight Antidote). When the component map entry has a `contentArea` field, use its `proseClasses` value. When absent, import and spread `contentAreaClasses`. Never hand-write child selectors inline.
-3. NEVER use `<p set:html={md(...)}>` -- `md()` produces `<p>` tags, creating invalid nested `<p><p>...</p></p>`. Always use `<div>`.
-4. Use `mdInline()` for inline contexts (`<li>`, `<span>`, `<td>`, inside existing `<p>`) where wrapping `<p>` tags are unwanted.
-
-**Usage -- rendering a section with map-specified prose classes:**
-```astro
----
-import { md } from '../utils/markdown';
-
-const { service } = Astro.props;
-// proseClasses from component map's contentArea.proseClasses
-const proseClasses = "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link";
----
-
-{service.rawSections['Service Intro'] && (
-  <section>
-    <h2>{service.serviceIntro.heading}</h2>
-    <div class={proseClasses}
-         set:html={md(service.rawSections['Service Intro'])} />
-  </section>
-)}
-```
-
-**Usage -- fallback when no `contentArea` in map:**
-```astro
----
-import { contentAreaClasses } from '../utils/inner-content-styles';
-import { md } from '../utils/markdown';
-
-const { service } = Astro.props;
----
-
-{service.rawSections['Service Intro'] && (
-  <section>
-    <h2>{service.serviceIntro.heading}</h2>
-    <div class={`max-w-3xl w-full ${contentAreaClasses}`}
-         set:html={md(service.rawSections['Service Intro'])} />
-  </section>
-)}
-```
-
-**Usage -- FAQ answers (compact spacing):**
-```astro
----
-import { contentAreaClassesTight } from '../utils/inner-content-styles';
-import { md } from '../utils/markdown';
----
-
-<div class={contentAreaClassesTight} set:html={md(faq.answer)} />
-```
-
-**Usage -- list items (inline markdown, no wrapping `<p>`):**
-```astro
-<ul class="list-disc pl-6">
-  {items.map(item => <li set:html={mdInline(item)} />)}
-</ul>
-```
+**Load:** `content-rendering-helpers.md`
 
 ### Phase 8: Layouts
 
-Create layout system using components:
-
-```astro
----
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import '../styles/app.css';
-
-interface Props {
-  title: string;
-  description?: string;
-}
-
-const { title, description } = Astro.props;
----
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{title}</title>
-  {description && <meta name="description" content={description} />}
-</head>
-<body>
-  <Header />
-  <main>
-    <slot />
-  </main>
-  <Footer />
-</body>
-</html>
-```
-
-**Load:** `../../kit/pattern-layout-template.astro`
-
-The generated BaseLayout imports `../scripts/page-url` and defaults `canonicalUrl` from `pageUrl(Astro.url.pathname, Astro.site, import.meta.env.BASE_URL, import.meta.env.PROD)`.
-
-When generating `Header.astro` for website blueprint flows with `src/data/shared/navigation.json`, instantiate `../../kit/typed-header-template.astro` inside the layout-owned `slot="nav"` surface. The generated header statically imports any matching `comp-dropdown-*` and `comp-mega-menu-*` Astro components, builds the `components` prop map, and passes both `nav` and `components` to the canonical template. Generate `MobileNav.astro` from `../../kit/typed-mobile-nav-template.astro` against the same navigation data; do not create a separate mobile data source. See `../../libraries/typed-nav-rendering.md`.
-
-When creating `BaseLayout.astro`, consume the per-source font preload data produced by the Phase 5 font-setup sub-step. Add the recorded `?url` imports to the layout frontmatter and the `<link rel="preload">` tags to `<head>`. For `provider-embed` entries and `google` entries on the `<link>` fallback path, add the recorded stylesheet `<link>` (plus preconnect tags for the Google origins) instead.
+**Load:** `layouts.md`
 
 ### Phase 9: Islands (Svelte Only)
 
-For interactive components requiring client-side JavaScript:
-
-1. Create `.svelte` component in `src/components/islands/`
-2. Use `client:visible` directive (default)
-3. Keep bundle minimal
-4. Copy `../../kit/pattern-asset-base.js` to `src/scripts/asset-base.js` when browser JavaScript emits local asset URLs. Route each URL through `assetUrl()` with a site-root-relative path that has no leading slash; never derive a mockup prefix inside a component.
-
-**Svelte Island Pattern:**
-```svelte
-<script lang="ts">
-  export let items: Array<{ title: string }>;
-  let activeIndex = 0;
-</script>
-
-<div class="...">
-  {#each items as item, i}
-    <button
-      class:active={i === activeIndex}
-      on:click={() => activeIndex = i}
-    >
-      {item.title}
-    </button>
-  {/each}
-</div>
-```
-
-**Usage in Astro:**
-```astro
----
-import Tabs from './islands/Tabs.svelte';
-const tabData = await import('../data/tabs.json');
----
-<Tabs client:visible items={tabData.items} />
-```
-
-**Reference:** `../../libraries/islands-patterns.md`
+**Load:** `islands.md`
 
 ### CHECKPOINT GATE: Pre-Page Assembly (BLOCKING)
 

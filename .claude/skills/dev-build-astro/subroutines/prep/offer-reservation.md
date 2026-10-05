@@ -12,6 +12,7 @@ inputs:
     - key: workspace
       type: string
       description: "Workspace name resolving [workspace] in the offers.yaml path"
+  optional:
     - key: slug
       type: string
       description: "Offer slug; namespaces src/offers/<slug>/, public/offers/<slug>/, and routes /<slug>*"
@@ -51,13 +52,15 @@ Invoke in `data-extraction-prep` when the handoff binds an `offer_slug` (join mo
 
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
-| `workspace` | string | Yes | Workspace name resolving `[workspace]` in the offers.yaml path |
-| `slug` | string | Yes | Offer slug, kebab-case (e.g. `offer-b`) |
-| `output_path` | path | Yes | Astro project root scanned for built-site collisions |
-| `form_intake_path` | path | Yes | Offer form intake artifact recorded as `forms_source_ref` |
-| `variants` | array | Yes | Variant ids; each adds `/<slug>/v/<variant>` to routes and `sitemap_urls` |
+| `workspace` | string | No | Workspace name resolving `[workspace]` in the offers.yaml path |
+| `slug` | string | No | Offer slug, kebab-case (e.g. `offer-b`) |
+| `output_path` | path | No | Astro project root scanned for built-site collisions |
+| `form_intake_path` | path | No | Offer form intake artifact recorded as `forms_source_ref` |
+| `variants` | array | No | Variant ids; each adds `/<slug>/v/<variant>` to routes and `sitemap_urls` |
 
 ## Process
+
+If the handoff carries no `slug` (no offer bound), end this entry and log it; reservation applies to offer-bound join runs only.
 
 Run `scripts/reserve-offer.ts` once with the inputs above. The script:
 

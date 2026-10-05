@@ -541,3 +541,83 @@ test('batch mode missing mapped file exits non-zero', () => {
     fs.renameSync(moved, violations);
   }
 });
+
+const runBlueprintRoute = (phase: string): string[] => {
+  const root = mkSpecRoot(`route-${phase}`);
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'website/local-business-website',
+    phase,
+    skill: 'dev-build-astro',
+  });
+  const r = run(['dev-build-astro', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  return sectionTitles(r.stdout)
+    .filter((t) => t.startsWith('## Subroutine: '))
+    .map((t) => t.slice('## Subroutine: '.length));
+};
+
+test('dev-build-astro data-extraction-prep route emits its locked subroutine list', () => {
+  const subs = runBlueprintRoute('development-data-extraction-prep');
+  const expected = [
+    'phases/environment-check',
+    'phases/setup',
+    'phases/tailwind-setup',
+    'phases/font-setup',
+    'phases/content-collections',
+    'prep/offer-reservation',
+    'prep/shared-data-prepass',
+    'prep/compute-content-batch-assignments',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `data-extraction-prep subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
+  expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into data-extraction-prep').toBeTruthy();
+});
+
+test('dev-build-astro component-build route emits its locked subroutine list', () => {
+  const subs = runBlueprintRoute('development-component-build');
+  const expected = [
+    'phases/component-library-analysis',
+    'phases/content-rendering-helpers',
+    'phases/component-build',
+    'phases/islands',
+    'phases/fidelity-gate',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `component-build subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
+  expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into component-build').toBeTruthy();
+});
+
+test('dev-build-astro data-extraction-finalize route emits its locked subroutine list', () => {
+  const subs = runBlueprintRoute('development-data-extraction-finalize');
+  const expected = [
+    'finalize/completion-check',
+    'phases/media-asset-integration',
+    'phases/image-prop-wiring',
+    'phases/team-data-integration',
+    'finalize/coverage',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `data-extraction-finalize subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
+  expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into data-extraction-finalize').toBeTruthy();
+});
+
+test('dev-build-astro page-assembly-prep route emits its locked subroutine list', () => {
+  const subs = runBlueprintRoute('development-page-assembly-prep');
+  const expected = [
+    'phases/plugin-dependency-setup',
+    'phases/layouts',
+    'phases/pre-page-gate',
+    'prep/compute-batch-assignments',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `page-assembly-prep subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
+  expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into page-assembly-prep').toBeTruthy();
+});
+
+test('dev-build-astro page-assembly-finalize route emits its locked subroutine list', () => {
+  const subs = runBlueprintRoute('development-page-assembly-finalize');
+  const expected = [
+    'finalize/page-assembly-finalize',
+    'phases/build-verify',
+    'phases/post-build-gate',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `page-assembly-finalize subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
+  expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into page-assembly-finalize').toBeTruthy();
+});
