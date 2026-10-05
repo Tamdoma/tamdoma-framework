@@ -10,9 +10,6 @@ inputs:
     - key: ia_path
       type: path
       description: "Path to IA deliverable"
-    - key: business_data_path
-      type: path
-      description: "Path to business info files"
     - key: spec_output_path
       type: path
       description: "Where to write unit specs (typically /.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/)"
@@ -26,6 +23,9 @@ inputs:
       type: path
       description: "Path to wireframe files for section definitions per template type"
   optional:
+    - key: business_data_path
+      type: path
+      description: "Path to business info files; mandatory for the in-scope content types (homepage, about, service-page, location-page, solution-page, industry-page, case-study-page, resource-page) and legal-page"
     - key: brand_voice_path
       type: path
       description: "Path to brand voice file (e.g., /.spec/shared/business/brand/voice.md)"
@@ -66,13 +66,13 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 
 **Required:**
 - `ia_path`: Path to IA deliverable
-- `business_data_path`: Path to business info files
 - `spec_output_path`: Where to write unit specs (typically `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`)
 - `output_path`: Where pages will be written
 - `meta_mapping_path`: Path to meta-mapping.md (SEO metadata for all pages)
 - `wireframes_path`: Path to wireframe files for section definitions per template type
 
 **Optional:**
+- `business_data_path`: Path to business info files; mandatory for the in-scope content types (homepage, about, service-page, location-page, solution-page, industry-page, case-study-page, resource-page) and legal-page
 - `brand_voice_path`: Path to brand voice file (e.g., `/.spec/shared/business/brand/voice.md`)
 - `content_research_path`: Path to `_content-research.yaml` (consensus topics, recommended structure per page type)
 - `word_count_targets`: Pre-computed targets from competitor analysis
