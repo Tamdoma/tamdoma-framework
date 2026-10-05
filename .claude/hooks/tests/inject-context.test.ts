@@ -565,7 +565,7 @@ test('batch mode missing mapped file exits non-zero', () => {
   }
 });
 
-const runBlueprintRoute = (phase: string, skill: string = 'dev-build-astro'): string[] => {
+const runBlueprintStdout = (phase: string, skill: string = 'dev-build-astro'): string => {
   const root = mkSpecRoot(`route-${phase}`);
   writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
@@ -575,9 +575,40 @@ const runBlueprintRoute = (phase: string, skill: string = 'dev-build-astro'): st
   });
   const r = run([skill, handoff], { specRoot: root });
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
-  return sectionTitles(r.stdout)
+  return r.stdout;
+};
+
+const runBlueprintRoute = (phase: string, skill: string = 'dev-build-astro'): string[] =>
+  sectionTitles(runBlueprintStdout(phase, skill))
     .filter((t) => t.startsWith('## Subroutine: '))
     .map((t) => t.slice('## Subroutine: '.length));
+
+// Maps each emitted '## Subroutine: <name>' to its full body text. Chunks whose
+// first line is not a '## ' title are frontmatter continuations and rejoin the
+// preceding section.
+const subroutineBodies = (stdout: string): Map<string, string> => {
+  const bodies = new Map<string, string>();
+  for (const chunk of stdout.split(/\n---\n+/)) {
+    const title = chunk.split('\n')[0].trim();
+    if (title.startsWith('## ')) {
+      if (title.startsWith('## Subroutine: ')) {
+        bodies.set(title.slice('## Subroutine: '.length), chunk);
+      }
+    } else {
+      const last = [...bodies.keys()].pop();
+      if (last !== undefined) bodies.set(last, `${bodies.get(last)!}\n---\n${chunk}`);
+    }
+  }
+  return bodies;
+};
+
+const runBlueprintRouteSections = (phase: string, skill: string = 'dev-build-astro'): Map<string, string> =>
+  subroutineBodies(runBlueprintStdout(phase, skill));
+
+const expectTokens = (body: string, name: string, tokens: string[]): void => {
+  for (const token of tokens) {
+    expect(body.includes(token), `${name} missing contract token '${token}'`).toBeTruthy();
+  }
 };
 
 test('dev-build-astro data-extraction-prep route emits its locked subroutine list', () => {
@@ -656,4 +687,42 @@ test('dev-build-astro page-assembly-finalize route emits its locked subroutine l
   ];
   expect(JSON.stringify(subs) === JSON.stringify(expected), `page-assembly-finalize subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
   expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into page-assembly-finalize').toBeTruthy();
+});
+
+test('dev-build-astro page-assembly-prep analytics sections carry their functional contract tokens', () => {
+  const sections = runBlueprintRouteSections('development-page-assembly-prep');
+  const offerGuard = ['offer_slug', 'not applicable'];
+  const required: Record<string, string[]> = {
+    'analytics/consent-lifecycle': [...offerGuard, 'analytics_config_path', 'privacy.consent'],
+    'analytics/gtm': [...offerGuard, 'container.type', 'is not `gtm`'],
+    'analytics/ga4-direct': [...offerGuard, 'container.type', 'is not `ga4-direct`'],
+    'analytics/apply-config': [
+      ...offerGuard,
+      'integrations.gtm.container_public_id',
+      'ga4.measurement_id',
+      'MISSING_ANALYTICS_ID',
+      '/.spec/shared/business/integrations/google-analytics.yaml',
+    ],
+  };
+  for (const [name, tokens] of Object.entries(required)) {
+    const body = sections.get(name);
+    expect(body !== undefined, `missing emitted section for ${name}`).toBeTruthy();
+    expectTokens(body!, name, tokens);
+  }
+  const applyConfig = sections.get('analytics/apply-config')!;
+  expect(!applyConfig.includes('Invoke: analytics/'), 'apply-config still dispatches to provider subroutines').toBeTruthy();
+});
+
+test('dev-build-astro component-build section carries the analytics markup rule', () => {
+  const sections = runBlueprintRouteSections('development-component-build');
+  const body = sections.get('phases/component-build');
+  expect(body !== undefined, 'missing emitted section for phases/component-build').toBeTruthy();
+  expectTokens(body!, 'phases/component-build', [
+    'analytics_config_path',
+    'tracking.custom_events',
+    'cta_click',
+    'data-track-cta',
+    'data-cta-location',
+    'emit no tracking markup',
+  ]);
 });
