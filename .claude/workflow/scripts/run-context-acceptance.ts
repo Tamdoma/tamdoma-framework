@@ -664,7 +664,7 @@ function prepareFreshSite(): Record<string, unknown> {
     verified_inputs: Object.keys(inputs),
     outputs: {
       log_path: '/.spec/development/logs/dev-build-astro/2026-10-05-context-acceptance-new-site.md',
-      deliverable_dir: '.temp/context-acceptance/deliverables/new-site',
+      deliverable_dir: '/.spec/workspaces/website/deliverables/development',
     },
     work: { items: [] },
     user_confirmation: { proceed: true },
