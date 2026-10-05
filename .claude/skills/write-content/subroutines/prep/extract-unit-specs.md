@@ -103,6 +103,8 @@ Read IA from `ia_path` and extract:
 - Section requirements per page
 - Internal linking map
 
+Writer artifact `page_type` values are service, location, core, legal, solution, industry, resource, product, category, buying-guide, and comparison (see `kit/contracts.md`). These are distinct from the IA `TYPE` used to identify pages.
+
 ### Step 2: Read Business Data
 
 From `business_data_path`, extract (scope-dependent):

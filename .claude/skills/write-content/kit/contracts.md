@@ -270,7 +270,7 @@ created: YYYY-MM-DD          # Required
 skill: write-content  # Required, exact value
 status: draft                # Required: draft | review | approved
 business: "[Business Name]"  # Required
-page_type: "[type]"          # Required: service | location | core | legal
+page_type: "[type]"          # Required: service | location | core | legal | solution | industry | resource | product | category | buying-guide | comparison
 slug: "[page-slug]"          # Required: path-safe identifier
 route: "/[path]/"            # Required: final route with trailing slash
 target_location: "[Location]" # Required for service/location pages
