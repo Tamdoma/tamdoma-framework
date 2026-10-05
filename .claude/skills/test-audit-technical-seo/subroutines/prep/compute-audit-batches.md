@@ -45,7 +45,7 @@ Reads the IA deliverable to enumerate all pages and template types, then partiti
 ### Step 1: Enumerate Pages and Template Types
 
 1. Read IA deliverable at `ia_path`
-2. Extract all pages with their template types (HOME, LOCATION, SERVICE, SERVICE-LOCATION, CUSTOM, SECONDARY)
+2. Extract all pages with their template types — local: HOME, CUSTOM, LOCATION, SERVICE-AREA, SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO, SECONDARY; national: HOME, CUSTOM, SOLUTION, INDUSTRY, RESOURCE, SECONDARY; ecommerce: HOME, CUSTOM, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL, SECONDARY
 3. Group pages by template type for schema recommendation batching
 4. If zero pages found: `HALT: NO_PAGES_FOR_BATCHING`
 
