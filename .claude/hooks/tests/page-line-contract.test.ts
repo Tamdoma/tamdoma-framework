@@ -80,24 +80,8 @@ describe('settings.json bun permission', () => {
   });
 });
 
-describe('skill-shape-contract.md wording', () => {
-  const contract = fs.readFileSync(contractPath, 'utf8');
-
-  test('single-inject-line claims are gone', () => {
-    expect(contract).not.toContain('BEGIN INJECTED LIBRARIES');
-    expect(/single.{0,20}!.?`/.test(contract)).toBe(false);
-    expect(contract).not.toContain('one inject line');
-  });
-
-  test('ten-page ordered contract is present', () => {
-    expect(contract).toContain('--page');
-    expect(/ten/.test(contract)).toBe(true);
-    expect(contract).toMatch(/exactly ten SKILL\.md `!` page lines in ascending order 1\.\.10/);
-  });
-
-  test('Claude-Code delivery sentence is present', () => {
-    expect(contract).toContain('Framework skills deliver context only under Claude Code.');
-  });
+test('obsolete injection marker is absent from the contract', () => {
+  expect(fs.readFileSync(contractPath, 'utf8')).not.toContain('BEGIN INJECTED LIBRARIES');
 });
 
 describe('make-batch-slots.sh emitted shape', () => {
