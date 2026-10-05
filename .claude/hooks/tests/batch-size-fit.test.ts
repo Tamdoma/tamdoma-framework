@@ -17,18 +17,23 @@
  *   (shared overhead alone), line-over-page passthrough
  * - batch briefs are runtime data: fit re-reads the live unit briefs, so
  *   growing a spec file between runs changes the reported size/pages
+ *
+ * The three write-batch-size-dependent cases (fit/render page equality,
+ * repair split, repair singleton) run on the fixed size-fit-batch fixture
+ * worker inside a copied .claude tree so a skill rewrite cannot move the
+ * size boundary they measure; every other case stays on the real tree.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { load } from 'js-yaml';
-import { FINGERPRINT_PATTERN, PAGE_COUNT, pageBody } from '../../skills/_shared/scripts/context-pages';
+import { FINGERPRINT_PATTERN, PAGE_COUNT, PAGE_USABLE, pageBodies, pageBody } from '../../skills/_shared/scripts/context-pages';
+import { makeSizeFitCopy, type SizeFitCopy } from './fixtures/size-fit/size-fit-copy';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
-const injectContext = path.join(scriptsDir, 'inject-context.ts');
 
 const fixtureRoot = path.join(repoRoot, '.temp/batch-size-fit-test');
 const OBJECTIVE = 'Produce every unit the handoff carries.\n';
@@ -155,6 +160,56 @@ function runCreate(manifestRel: string, assignmentsRel: string, handoffDirAbs: s
     LOG_DIR, PHASE, skill]);
 }
 
+// Copy-side helpers for the size-fit fixture cases: one copied .claude tree
+// per file (git-inited by makeSizeFitCopy so spawned CLIs resolve REPO to the
+// copy root), every moved-test path under <copy>/.temp/<case>/. runIn pins
+// CLAUDE_PROJECT_DIR to the copy so in-process repo lookups agree.
+let sizeFit: SizeFitCopy | null = null;
+const copyTemp = (copyRoot: string): string => path.join(copyRoot, '.temp');
+const copyScript = (copyRoot: string, name: string): string =>
+  path.join(copyRoot, '.claude/skills/_shared/scripts', name);
+
+// Lazily creates the copy and its shared objective file; case dirs isolate
+// each moved test's fixtures under .temp/<case>/.
+function copyRootForCase(): string {
+  if (sizeFit === null) {
+    sizeFit = makeSizeFitCopy();
+    writeCopyRef(sizeFit.copyRoot, 'objective.txt', OBJECTIVE);
+  }
+  return sizeFit.copyRoot;
+}
+
+function runIn(copyRoot: string, cmd: string[]): RunResult {
+  const proc = Bun.spawnSync(cmd, { cwd: copyRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: copyRoot } });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+// Same argument shape as rootRef for the copy: a '/'-prefixed path under the
+// copy root (/.temp/... resolves via the copy's repo-paths markers).
+const copyRel = (copyRoot: string, p: string): string => '/' + path.relative(copyRoot, p);
+
+// Writes relPath under <copy>/.temp/ and returns its copyRel form; fixture
+// paths are built from the returned ref, never from the real fixtureRoot.
+function writeCopyRef(copyRoot: string, relPath: string, content: string): string {
+  const file = path.join(copyTemp(copyRoot), relPath);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return copyRel(copyRoot, file);
+}
+
+const copyObjectiveArg = (copyRoot: string): string => copyRel(copyRoot, path.join(copyTemp(copyRoot), 'objective.txt'));
+
+function runCopyFit(copyRoot: string, manifestArg: string, assignmentsArg: string): RunResult {
+  return runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'fit', manifestArg, assignmentsArg, 'size-fit-batch',
+    '--objective', copyObjectiveArg(copyRoot), '--log-dir', LOG_DIR, '--phase', PHASE]);
+}
+
+function runCopyCreate(copyRoot: string, manifestArg: string, assignmentsArg: string, handoffDirAbs: string, prefix: string): RunResult {
+  return runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'create',
+    manifestArg, assignmentsArg, copyRel(copyRoot, handoffDirAbs),
+    prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, 'size-fit-batch']);
+}
+
 // fit prints one 'batch=<id> pages=<n> size=<n>' line per emitted batch.
 function fitPages(stdout: string): Map<string, number> {
   const pages = new Map<string, number>();
@@ -171,29 +226,30 @@ writeFixture('objective.txt', OBJECTIVE);
 
 // ---------------------------------------------------------------------------
 // Criterion 1: fit's pages= equals the paged slot render's real page count.
-// write-batch pool of 6 units over 2 batches, each render spanning >1 page.
+// size-fit-batch pool of 6 units over 2 batches on the fixture copy, each
+// render spanning >1 page (asserted, not assumed: pages >= 2 and < PAGE_COUNT).
 // ---------------------------------------------------------------------------
-test('fit pages equal the emitted handoff slot-render page count (write-batch)', () => {
+test('fit pages equal the emitted handoff slot-render page count (size-fit-batch)', () => {
+  const copyRoot = copyRootForCase();
   let units = '';
   for (let i = 1; i <= 6; i++) {
-    writeFixture('eq/specs/w' + i + '.md', '# spec w' + i + '\n' + lined('lorem', 9000));
-    units += '- unit_id: w' + i + '\n  unit_type: service-page\n  path: pages/w' + i + '.md\n  spec_path: ' + rootRef('eq/specs/w' + i + '.md') + '\n  status: pending\n';
+    const specArg = writeCopyRef(copyRoot, 'eq/specs/w' + i + '.md', '# spec w' + i + '\n' + lined('lorem', 9000));
+    units += '- unit_id: w' + i + '\n  unit_type: service-page\n  path: pages/w' + i + '.md\n  spec_path: ' + specArg + '\n  status: pending\n';
   }
-  writeFixture('eq/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 3\nunits:\n' + units);
-  writeFixture('eq/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [w1, w2, w3]\n- batch_id: 2\n  unit_ids: [w4, w5, w6]\n');
-  const manifestRel = rel(path.join(fixtureRoot, 'eq/manifest.yaml'));
-  const assignmentsRel = rel(path.join(fixtureRoot, 'eq/assignments.yaml'));
+  const manifestArg = writeCopyRef(copyRoot, 'eq/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 3\nunits:\n' + units);
+  const assignmentsArg = writeCopyRef(copyRoot, 'eq/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [w1, w2, w3]\n- batch_id: 2\n  unit_ids: [w4, w5, w6]\n');
 
-  const fit = runFit(manifestRel, assignmentsRel, 'write-batch');
+  const fit = runCopyFit(copyRoot, manifestArg, assignmentsArg);
   expect(fit.code === 0, 'fit exited ' + fit.code + ': ' + fit.stderr).toBe(true);
   const pages = fitPages(fit.stdout);
   expect(pages.size === 2, 'expected 2 emitted batches, got: ' + fit.stdout).toBe(true);
   for (const [bid, n] of pages) {
     expect(n >= 2, 'batch ' + bid + ' must span at least 2 pages, got ' + n).toBe(true);
+    expect(n < PAGE_COUNT, 'batch ' + bid + ' must stay under the page budget, got ' + n).toBe(true);
   }
 
-  const dir = path.join(fixtureRoot, 'eq/handoffs');
-  const create = runCreate(manifestRel, assignmentsRel, dir, 'eq', 'write-batch');
+  const dir = path.join(copyTemp(copyRoot), 'eq/handoffs');
+  const create = runCopyCreate(copyRoot, manifestArg, assignmentsArg, dir, 'eq');
   expect(create.code === 0, 'create exited ' + create.code + ': ' + create.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 2, 'expected 2 handoffs, got: ' + files.join(', ')).toBe(true);
@@ -201,11 +257,11 @@ test('fit pages equal the emitted handoff slot-render page count (write-batch)',
     const bid = /^eq-r1-b(.+)\.json$/.exec(f)![1];
     const expected = pages.get(bid);
     expect(expected !== undefined, 'no fit pages for ' + f + ': ' + fit.stdout).toBe(true);
-    const handoffArg = '/' + rel(path.join(dir, f));
+    const handoffArg = copyRel(copyRoot, path.join(dir, f));
     let nonEmpty = 0;
     const bodies: string[] = [];
     for (let n = 1; n <= PAGE_COUNT; n++) {
-      const r = run(['bun', injectContext, '--render', SLOT, handoffArg, '--page', String(n)]);
+      const r = runIn(copyRoot, ['bun', copyScript(copyRoot, 'inject-context.ts'), '--render', SLOT, handoffArg, '--page', String(n)]);
       expect(r.code === 0, '--page ' + n + ' for ' + f + ' exited ' + r.code + ': ' + r.stderr).toBe(true);
       const page = r.stdout;
       const lastNl = page.lastIndexOf('\n');
@@ -215,7 +271,7 @@ test('fit pages equal the emitted handoff slot-render page count (write-batch)',
       if (body.length > 0) nonEmpty++;
     }
     expect(nonEmpty === expected, 'handoff ' + f + ' renders ' + nonEmpty + ' non-empty pages, fit said ' + expected).toBe(true);
-    const full = run(['bun', injectContext, '--render', SLOT, handoffArg]);
+    const full = runIn(copyRoot, ['bun', copyScript(copyRoot, 'inject-context.ts'), '--render', SLOT, handoffArg]);
     expect(full.code === 0, 'full render for ' + f + ' exited ' + full.code + ': ' + full.stderr).toBe(true);
     expect(bodies.join('') === full.stdout, 'paged bodies for ' + f + ' must rejoin into the full render').toBe(true);
   }
@@ -293,65 +349,114 @@ test('create refuses a batch whose render exceeds the page budget and writes not
 // Criterion 4: repair size-chunking. Repair items carry the size (repair mode
 // does not inject spec files); units_per_batch is set high so size binds first.
 // ---------------------------------------------------------------------------
-function writeGate(): void {
-  writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
-  writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-fit-1', outputs: { log_path: '/.temp/batch-size-fit-test/gate-log.md' } }, null, 2) + '\n');
+// Gate pair under the copy case dir; the gate handoff's log_path is a
+// copyRel '/.temp/...' ref so the copy's repair resolves it under the copy.
+function writeCopyGate(copyRoot: string, dir: string): string {
+  const logArg = writeCopyRef(copyRoot, dir + '/gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+  return writeCopyRef(copyRoot, dir + '/gate-handoff.json',
+    JSON.stringify({ id: 'gate-fit-1', outputs: { log_path: logArg } }, null, 2) + '\n');
 }
 
-// One repair entry whose handoff payload is ~noteLen*5 chars spread over five
+// One repair entry whose handoff payload is ~noteLen*4 chars spread over four
 // items entries (single long YAML scalars are fine; the renderer only ever
-// prints them inside the handoff JSON's own item lines).
-function repairEntry(id: string, noteLen: number): string {
+// prints them inside the handoff JSON's own item lines). Four notes at 11K
+// packs two per page: a 3-item candidate lands on page 9, a 4-item on 11.
+function copyRepairEntry(copyRoot: string, dir: string, id: string, noteLen: number): string {
   const lines = [
     '- unit_id: ' + id,
     '  unit_type: service-page',
     '  path: ' + id + '.md',
-    '  spec_path: ' + rootRef('repair/out/' + id + '.md'),
+    '  spec_path: ' + copyRel(copyRoot, path.join(copyTemp(copyRoot), dir, 'out', id + '.md')),
     '  kind: violations',
     '  items:',
   ];
-  for (let i = 0; i < 5; i++) lines.push('  - note: ' + blob('repair', noteLen));
+  for (let i = 0; i < 4; i++) lines.push('  - note: ' + blob('repair', noteLen));
   return lines.join('\n');
 }
 
+// The emitted repair item shape for the same entry: unit/path/output_path
+// rebased under the envelope's out dir, repair kind and items preserved.
+function copyRepairItem(copyRoot: string, dir: string, id: string, noteLen: number): Record<string, unknown> {
+  const outRef = copyRel(copyRoot, path.join(copyTemp(copyRoot), dir, 'out'));
+  return {
+    unit_id: id,
+    unit_type: 'service-page',
+    path: outRef + '/' + id + '.md',
+    output_path: outRef + '/' + id + '.md',
+    spec_path: outRef + '/' + id + '.md',
+    repair: { kind: 'violations', items: Array.from({ length: 4 }, () => ({ note: blob('repair', noteLen) })) },
+  };
+}
+
+// Full slot render of a candidate batch handoff through the copy's
+// inject-context, returning checkFit's pages_needed count: real bodies on a
+// clean walk, the length lower bound when a long line stops the walk early.
+function copyRenderPages(copyRoot: string, dir: string, items: Record<string, unknown>[], name: string): number {
+  const handoff = { '$schema': 'handoff-v1', id: 'premise-' + name, mode: 'direct', skill: 'size-fit-batch', work: { items } };
+  const handoffArg = writeCopyRef(copyRoot, dir + '/premise-' + name + '.json', JSON.stringify(handoff, null, 2) + '\n');
+  const r = runIn(copyRoot, ['bun', copyScript(copyRoot, 'inject-context.ts'), '--render', SLOT, handoffArg]);
+  expect(r.code === 0, 'premise render ' + name + ' exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const cut = pageBodies(r.stdout);
+  return cut.status === 'ok' ? cut.bodies.length : Math.ceil(r.stdout.length / PAGE_USABLE);
+}
+
 test('repair cuts batches at the size boundary in stable unit order', () => {
-  writeGate();
+  const copyRoot = copyRootForCase();
+  const dir = 'rsz';
+  const gateArg = writeCopyGate(copyRoot, dir);
   const entries: string[] = [];
   for (let i = 1; i <= 5; i++) {
-    writeFixture('repair/out/r' + i + '.md', '# old r' + i + '\n');
-    entries.push(repairEntry('r' + i, 11 * 1024));
+    writeCopyRef(copyRoot, dir + '/out/r' + i + '.md', '# old r' + i + '\n');
+    entries.push(copyRepairEntry(copyRoot, dir, 'r' + i, 11 * 1024));
   }
-  writeFixture('repair/repairs-size.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' + entries.join('\n') + '\n');
-  const dir = path.join(fixtureRoot, 'repair/handoffs-size');
-  const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repair/repairs-size.yaml')),
-    rel(dir), 'rsz', '2', rel(path.join(fixtureRoot, 'objective.txt')),
-    LOG_DIR, PHASE, 'write-batch', rootRef('gate-handoff.json')]);
+  const repairsArg = writeCopyRef(copyRoot, dir + '/repairs-size.yaml',
+    'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' + entries.join('\n') + '\n');
+
+  // Split premise: the 3-item candidate renders inside the page budget while
+  // the 4-item candidate exceeds it, so the cut must land after r3.
+  const item = (id: string): Record<string, unknown> => copyRepairItem(copyRoot, dir, id, 11 * 1024);
+  const pages3 = copyRenderPages(copyRoot, dir, ['r1', 'r2', 'r3'].map(item), '3');
+  const pages4 = copyRenderPages(copyRoot, dir, ['r1', 'r2', 'r3', 'r4'].map(item), '4');
+  expect(pages3 <= PAGE_COUNT, '3-item candidate must fit the page budget, got ' + pages3).toBe(true);
+  expect(pages4 > PAGE_COUNT, '4-item candidate must exceed the page budget, got ' + pages4).toBe(true);
+
+  const handoffDir = path.join(copyTemp(copyRoot), dir, 'handoffs-size');
+  const r = runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'repair',
+    repairsArg,
+    copyRel(copyRoot, handoffDir), 'rsz', '2', copyObjectiveArg(copyRoot),
+    LOG_DIR, PHASE, 'size-fit-batch', gateArg]);
   expect(r.code === 0, 'repair exited ' + r.code + ': ' + r.stderr).toBe(true);
-  const files = emittedIn(dir);
+  const files = emittedIn(handoffDir);
   expect(files.length === 2, 'expected 2 handoffs (3 fit, then the rest), got: ' + files.join(', ')).toBe(true);
   const itemsOf = (f: string): string[] =>
-    (JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).work.items as Record<string, unknown>[]).map((u) => u.unit_id as string);
+    (JSON.parse(fs.readFileSync(path.join(handoffDir, f), 'utf8')).work.items as Record<string, unknown>[]).map((u) => u.unit_id as string);
   expect(itemsOf(files[0]).join(',') === 'r1,r2,r3', 'first batch must hold the 3-item fitting prefix: ' + JSON.stringify(itemsOf(files[0]))).toBe(true);
   expect(itemsOf(files[1]).join(',') === 'r4,r5', 'second batch must continue in file order: ' + JSON.stringify(itemsOf(files[1]))).toBe(true);
 });
 
 test('repair refuses a singleton oversize unit naming its unit_id', () => {
-  writeGate();
-  writeFixture('repair/out/big1.md', '# old big1\n');
-  writeFixture('repair/out/small.md', '# old small\n');
-  writeFixture('repair/repairs-oversize.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' +
-    repairEntry('big1', 44 * 1024) + '\n' + repairEntry('small', 400) + '\n');
-  const dir = path.join(fixtureRoot, 'repair/handoffs-oversize');
-  const sidecar = path.join(fixtureRoot, 'repair/repairs-oversize.yaml.batches.yaml');
-  fs.rmSync(sidecar, { force: true });
-  const r = run(['bun', batchLane, 'repair',
-    rel(path.join(fixtureRoot, 'repair/repairs-oversize.yaml')),
-    rel(dir), 'rov', '2', rel(path.join(fixtureRoot, 'objective.txt')),
-    LOG_DIR, PHASE, 'write-batch', rootRef('gate-handoff.json')]);
+  const copyRoot = copyRootForCase();
+  const dir = 'rov';
+  const gateArg = writeCopyGate(copyRoot, dir);
+  writeCopyRef(copyRoot, dir + '/out/big1.md', '# old big1\n');
+  writeCopyRef(copyRoot, dir + '/out/small.md', '# old small\n');
+  const repairsArg = writeCopyRef(copyRoot, dir + '/repairs-oversize.yaml',
+    'blueprint: test-blueprint\noutput_dir: out\nunits_per_batch: 8\ngate_handoff_id: gate-fit-1\nrepairs:\n' +
+    copyRepairEntry(copyRoot, dir, 'big1', 56 * 1024) + '\n' + copyRepairEntry(copyRoot, dir, 'small', 400) + '\n');
+
+  // Singleton premise: big1 alone renders over the page budget, so it must
+  // refuse as the first item of its candidate batch.
+  const big1Pages = copyRenderPages(copyRoot, dir, [copyRepairItem(copyRoot, dir, 'big1', 56 * 1024)], 'big1');
+  expect(big1Pages > PAGE_COUNT, 'big1 candidate must exceed the page budget, got ' + big1Pages).toBe(true);
+
+  const handoffDir = path.join(copyTemp(copyRoot), dir, 'handoffs-oversize');
+  const r = runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'repair',
+    repairsArg,
+    copyRel(copyRoot, handoffDir), 'rov', '2', copyObjectiveArg(copyRoot),
+    LOG_DIR, PHASE, 'size-fit-batch', gateArg]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('reason=unit-over-limit') && r.stderr.includes('unit=big1'), 'expected unit-over-limit naming big1: ' + r.stderr).toBe(true);
-  expect(emittedIn(dir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(dir).join(', ')).toBe(true);
+  expect(emittedIn(handoffDir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(handoffDir).join(', ')).toBe(true);
 });
 
 // ---------------------------------------------------------------------------
@@ -468,4 +573,5 @@ test('--batch-type scopes fit and create to one worker subset of a mixed file', 
 
 afterAll(() => {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  sizeFit?.cleanup();
 });
