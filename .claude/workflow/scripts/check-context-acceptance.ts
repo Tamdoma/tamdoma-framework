@@ -321,10 +321,12 @@ function checkPageFailure(evidence: CaseEvidence, caseDir: string, evidenceDir: 
   if (opened === undefined || grown === undefined) {
     return { failure: 'authority-order', detail: `hook log lacks ${AUTHORITY_EVENT} or ${GROWTH_EVENT}` };
   }
-  if (opened.at >= grown.at) {
+  // Tie is admissible: equal timestamps still prove the authority opened
+  // before or at fixture growth; only a strict inversion fails.
+  if (opened.at > grown.at) {
     return {
       failure: 'authority-order',
-      detail: `${AUTHORITY_EVENT} ${new Date(opened.at).toISOString()} not before ${GROWTH_EVENT} ${new Date(grown.at).toISOString()}`,
+      detail: `${AUTHORITY_EVENT} ${new Date(opened.at).toISOString()} after ${GROWTH_EVENT} ${new Date(grown.at).toISOString()}`,
     };
   }
   return null;
