@@ -224,7 +224,7 @@ Use **numbered pagination** with proper implementation:
 
 | Rule | Implementation |
 |------|---------------|
-| `rel="next"` and `rel="prev"` | Signal page sequence to search engines |
+| `rel="next"` and `rel="prev"` | Ignored by Google (retired signal); other search engines may still read it |
 | View-all option | If catalog is small enough, offer a view-all page with `rel="canonical"` |
 | First page is canonical | `?page=1` canonicals to the base URL (no parameter) |
 | Product count per page | 24-48 products per page (balance between load time and browse depth) |
@@ -234,6 +234,6 @@ Use **numbered pagination** with proper implementation:
 
 ```
 /shoes/running/              ← Page 1 (canonical)
-/shoes/running/?page=2       ← Page 2 (rel="prev" to page 1)
-/shoes/running/?page=3       ← Page 3 (rel="prev" to page 2)
+/shoes/running/?page=2       ← Page 2
+/shoes/running/?page=3       ← Page 3
 ```
