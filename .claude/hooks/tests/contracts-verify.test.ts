@@ -44,6 +44,10 @@ function blueprint(phases: string[], body: string): string {
     '    checkpoint: false'
   ].join('\n')).join('\n');
 
+  return blueprintFromPhaseYaml(phaseYaml, body);
+}
+
+function blueprintFromPhaseYaml(phaseYaml: string, body: string): string {
   return [
     '---',
     'name: fixture-blueprint',
@@ -61,6 +65,68 @@ function blueprint(phases: string[], body: string): string {
     '',
     body
   ].join('\n');
+}
+
+interface FixturePhase {
+  name: string;
+  skill: string;
+  route?: string;
+}
+
+function routedPhasesYaml(phases: FixturePhase[]): string {
+  return phases.map((phase) => [
+    `  - name: ${phase.name}`,
+    `    skill: ${phase.skill}`,
+    '    checkpoint: false',
+    ...(phase.route === undefined ? [] : [`    route: ${phase.route}`])
+  ].join('\n')).join('\n');
+}
+
+function routedSkillFile(name: string, routes: Record<string, string[]>, extraLines: string[] = []): string {
+  return [
+    '---',
+    `name: ${name}`,
+    'model: claude-opus-5-5',
+    'effort: medium',
+    'context: fork',
+    ...extraLines,
+    'routes:',
+    ...Object.entries(routes).map(([route, subs]) => `  ${route}: [${subs.join(', ')}]`),
+    '---',
+    '',
+    `# ${name}`
+  ].join('\n');
+}
+
+function extensionManifest(phases: FixturePhase[]): string {
+  const phaseYaml = phases.map((phase) => [
+    `  - name: ${phase.name}`,
+    `    skill: ${phase.skill}`,
+    '    checkpoint: false',
+    ...(phase.route === undefined ? [] : [`    route: ${phase.route}`])
+  ].join('\n')).join('\n');
+  return [
+    'id: fixture-extension',
+    'version: "1.0.0"',
+    'description: Fixture extension.',
+    'activation_mode: insert-or-skip',
+    'nesting: forbidden',
+    'phases:',
+    phaseYaml
+  ].join('\n');
+}
+
+function routedTree(phases: FixturePhase[], tree: FixtureTree = {}): FixtureTree {
+  const classified = contracts([], [], phases.map((phase) => `| ${phase.name} | Fixture phase. |`));
+  return {
+    ...baseTree(classified),
+    '.claude/workspaces/fixture/blueprints/site.md': blueprintFromPhaseYaml(routedPhasesYaml(phases), classified),
+    ...tree
+  };
+}
+
+function routeReport(phases: FixturePhase[], tree: FixtureTree = {}): ContractsReport {
+  return run(routedTree(phases, tree));
 }
 
 function contracts(blockingRows: string[] = [], advisoryRows: string[] = [], noBlockingRows: string[] = []): string {
@@ -659,6 +725,140 @@ test('T52 divergent slot pin inside a group fires slot-group-pin-divergent:<grou
     report.skillFrontmatter.some((finding) => finding.endsWith(': slot-worker-pin-mismatch')),
     'Expected no slot-worker-pin-mismatch, got ' + JSON.stringify(report.skillFrontmatter)
   ).toBe(false);
+});
+
+test('T54 blueprint phase on a routed skill missing route fires phase-route-missing', () => {
+  const report = routeReport(
+    [{ name: 'alpha', skill: 'routed-skill' }, { name: 'beta', skill: 'manual' }],
+    { '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] }) }
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-route-missing').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-missing'
+      && finding.path === '.claude/workspaces/fixture/blueprints/site.md'
+      && finding.message.includes('alpha')
+    )),
+    `Expected phase-route-missing naming file and phase alpha, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T55 extension.yaml phase missing route fires phase-route-missing', () => {
+  const report = routeReport(
+    [{ name: 'alpha', skill: 'manual' }, { name: 'beta', skill: 'manual' }],
+    {
+      '.claude/extensions/fixture-ext/extension.yaml': extensionManifest([
+        { name: 'ext-phase', skill: 'routed-skill' }
+      ]),
+      '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] })
+    }
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-route-missing').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-missing'
+      && finding.path === '.claude/extensions/fixture-ext/extension.yaml'
+      && finding.message.includes('ext-phase')
+    )),
+    `Expected phase-route-missing naming extension.yaml and ext-phase, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T56 blueprint phase with unknown route fires phase-route-unknown', () => {
+  const report = routeReport(
+    [{ name: 'alpha', skill: 'routed-skill', route: 'nope' }, { name: 'beta', skill: 'manual' }],
+    { '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] }) }
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-route-unknown').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-unknown'
+      && finding.path === '.claude/workspaces/fixture/blueprints/site.md'
+      && finding.message.includes('alpha')
+    )),
+    `Expected phase-route-unknown naming file and phase alpha, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T57 extension.yaml phase with unknown route fires phase-route-unknown', () => {
+  const report = routeReport(
+    [{ name: 'alpha', skill: 'manual' }, { name: 'beta', skill: 'manual' }],
+    {
+      '.claude/extensions/fixture-ext/extension.yaml': extensionManifest([
+        { name: 'ext-phase', skill: 'routed-skill', route: 'nope' }
+      ]),
+      '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] })
+    }
+  );
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-unknown'
+      && finding.path === '.claude/extensions/fixture-ext/extension.yaml'
+      && finding.message.includes('ext-phase')
+    )),
+    `Expected phase-route-unknown naming extension.yaml and ext-phase, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T58 exempt phases produce no route findings', () => {
+  const report = routeReport(
+    [
+      { name: 'manual-phase', skill: 'manual' },
+      { name: 'internal-phase', skill: 'internal' },
+      { name: 'absent-phase', skill: 'no-such-skill' },
+      { name: 'batch-phase', skill: 'batch-skill' },
+      { name: 'mapless-phase', skill: 'mapless-skill' }
+    ],
+    {
+      '.claude/skills/batch-skill/SKILL.md': routedSkillFile('batch-skill', { default: ['sub-a'] }, ['batch:', '  parent: batch-parent']),
+      '.claude/skills/mapless-skill/SKILL.md': [
+        '---',
+        'name: mapless-skill',
+        'context: fork',
+        '---',
+        '',
+        '# mapless-skill'
+      ].join('\n')
+    }
+  );
+  const routeFindings = report.coverageFindings.filter((finding) => finding.kind === 'phase-route-missing' || finding.kind === 'phase-route-unknown');
+  expect(routeFindings, `Expected no route findings, got ${JSON.stringify(routeFindings)}`).toEqual([]);
+});
+
+test('T59 blueprint-shaped _template.md phase missing route fires phase-route-missing', () => {
+  const classified = contracts([], [], [
+    '| tpl-phase | Fixture template phase. |'
+  ]);
+  const report = run({
+    ...baseTree(contracts([validBlocking])),
+    '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] }),
+    '.claude/workspaces/fixture/blueprints/_template.md': blueprintFromPhaseYaml(routedPhasesYaml([
+      { name: 'tpl-phase', skill: 'routed-skill' }
+    ]), classified)
+  });
+  expect(toExitCode(report) === 1, 'Expected exit 1 for template phase-route-missing').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-missing'
+      && finding.path === '.claude/workspaces/fixture/blueprints/_template.md'
+      && finding.message.includes('tpl-phase')
+    )),
+    `Expected phase-route-missing naming _template.md and tpl-phase, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T60 routed phases with declared routes exit 0', () => {
+  const report = routeReport(
+    [
+      { name: 'alpha', skill: 'routed-skill', route: 'default' },
+      { name: 'beta', skill: 'other-routed', route: 'deep' }
+    ],
+    {
+      '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] }),
+      '.claude/skills/other-routed/SKILL.md': routedSkillFile('other-routed', { deep: ['sub-b'], default: ['sub-c'] })
+    }
+  );
+  assertClean(report);
 });
 
 test('T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>', () => {
