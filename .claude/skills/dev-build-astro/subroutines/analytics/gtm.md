@@ -13,7 +13,13 @@ inputs:
   - key: project_path
     type: path
     description: Astro project path.
+  - key: analytics_config_path
+    type: path
+    description: Path to analytics-config.yaml (from arch-create-analytics-config)
   optional:
+  - key: offer_slug
+    type: string
+    description: Bound offer slug (join mode).
   - key: mockup_path
     type: path
     description: Path to HTML/Tailwind mockup file(s) to convert
@@ -29,9 +35,6 @@ inputs:
   - key: component_map
     type: object
     description: Component map object (output of phases/mockup-analysis; used for subroutine execution)
-  - key: analytics_config_path
-    type: path
-    description: Path to analytics-config.yaml (from arch-create-analytics-config)
   - key: component_library_path
     type: path
     description: Path to design component library HTML (_component-library.html with comp-* IDs). Required when design chain includes design-create-components.
@@ -88,9 +91,6 @@ inputs:
     - key: writer_content_path
       type: path
       description: Path to writer deliverables folder
-    - key: analytics_config_path
-      type: path
-      description: Path to analytics-config.yaml from arch-create-analytics-config
 ---
 
 # Subroutine: analytics/gtm
@@ -104,10 +104,11 @@ Implements Google Tag Manager container tracking in an Astro project with SPA-sa
 ## Inputs
 
 - `project_path`: Root path of the Astro project
-- `analytics_config`: Parsed analytics configuration object
-- `analytics/consent-lifecycle` output: Consent default and mode closure
+- `analytics_config_path`: Path to analytics-config.yaml; parsed for `container.type`, `privacy.consent.*`, and `tracking.*`
 
 ## Process
+
+When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable. Otherwise read `analytics-config.yaml` from `analytics_config_path`; when `container.type` is not `gtm`, this entry ends and logs itself as not applicable.
 
 ### 1. Create Analytics Component
 
@@ -394,6 +395,7 @@ Files created/modified:
 
 ## HALT Conditions
 
+- `HALT: MISSING_INPUT: analytics_config_path` - Config path not provided
 - `HALT: NO_LAYOUTS` - No layout files found
 - `HALT: LAYOUT_PARSE_ERROR` - Could not parse layout file
 

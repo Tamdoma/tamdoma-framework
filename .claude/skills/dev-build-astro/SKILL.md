@@ -89,12 +89,6 @@ inputs:
           type: object
           description: "Component map object (from phases/mockup-analysis)"
     - when:
-        subroutines: ["analytics/apply-config"]
-      required:
-        - key: analytics_config_path
-          type: path
-          description: "Path to analytics-config.yaml (from arch-create-analytics-config)"
-    - when:
         subroutines: ["targeted/apply-site-annotations"]
       required:
         - key: annotations_path
@@ -282,6 +276,10 @@ routes:
   page-assembly-prep:
     - phases/plugin-dependency-setup
     - phases/layouts
+    - analytics/consent-lifecycle
+    - analytics/gtm
+    - analytics/ga4-direct
+    - analytics/apply-config
     - phases/pre-page-gate
     - prep/compute-batch-assignments
   page-assembly-finalize:
@@ -298,8 +296,7 @@ routes:
     - targeted/failing-checks
   site-annotations:
     - targeted/apply-site-annotations
-  analytics:
-    - analytics/apply-config
+  analytics: [analytics/consent-lifecycle, analytics/gtm, analytics/ga4-direct, analytics/apply-config]
   build-verify: [phases/build-verify]
 ---
 
@@ -332,10 +329,10 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `analytics/apply-config` | Reads an analytics configuration YAML file (from `arch-create-analytics-config`) and coordinates the implementation of analytics tracking in an Astro project. This is the entry point subroutine that validates the config and dispatches to provider-specific subroutines. | Analytics implementation is requested; entry point that dispatches to the provider subroutine. | ordered-only | - | see subroutine outputs |
-| `analytics/consent-lifecycle` | Shared Consent Mode v2 lifecycle contract used by `analytics/gtm` and `analytics/ga4-direct`; owns consent defaults and reachable grant paths. | Invoked by `analytics/gtm` or `analytics/ga4-direct`; not chosen directly. | ordered-only | - | see subroutine outputs |
-| `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Use this when GTM is NOT used as the container. | `analytics-config.yaml` provider is GA4 without a GTM container. | ordered-only | - | see subroutine outputs |
-| `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. | `analytics-config.yaml` provider is GTM. | ordered-only | - | see subroutine outputs |
+| `analytics/apply-config` | Validates analytics-config.yaml, resolves the operator public analytics ID from the integrations file, writes `src/data/analytics.public.json`, and runs the verification checklist as the last analytics route entry. | The local plan needs the analytics/apply-config route entry. Runs last in the analytics group. | ordered-only | analytics_config_path | see subroutine outputs |
+| `analytics/consent-lifecycle` | Emits the shared Consent Mode v2 lifecycle contract consumed by the provider entries; owns consent defaults and reachable grant paths. Ends itself when `offer_slug` is bound. | The local plan needs the analytics/consent-lifecycle route entry. | ordered-only | analytics_config_path | see subroutine outputs |
+| `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Ends itself when `container.type` is not `ga4-direct` or when `offer_slug` is bound. | The local plan needs the analytics/ga4-direct route entry. | ordered-only | analytics_config_path | see subroutine outputs |
+| `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. Ends itself when `container.type` is not `gtm` or when `offer_slug` is bound. | The local plan needs the analytics/gtm route entry. | ordered-only | analytics_config_path | see subroutine outputs |
 | `finalize/completion-check` | Verify all content extraction batch units completed or failed before single-writer integrations run. | The local plan needs the finalize/completion-check phase. | yes | manifest_path, output_path | see subroutine outputs |
 | `finalize/coverage` | Verify content coverage across all extracted pages and apply the per-page-type hero field gate, then return. | The local plan needs the finalize/coverage phase. | yes | manifest_path, output_path, offer_slug, team_data_path | see subroutine outputs |
 | `finalize/forms-declaration` | Single-writer merge of collected form declarations into forms.yaml. | Form entries were collected by page-assembly-finalize. | yes | workspace, form_entries_log | see subroutine outputs |
