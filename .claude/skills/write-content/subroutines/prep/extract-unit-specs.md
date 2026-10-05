@@ -721,7 +721,7 @@ From parent SKILL.md `parallel_max` and `unit_execution.batching`:
 ```yaml
 parallel_max: 5                  # Max concurrent agents (default: 5)
 batching:
-  units_per_agent_per_round: 5  # Context window safety limit
+  units_per_agent_per_round: 8  # Context window safety limit
 ```
 
 #### 8.2 Compute Batch Distribution
@@ -729,7 +729,7 @@ batching:
 ```python
 # Conceptual algorithm
 total_units = len(unit_specs)
-units_per_agent_per_round = config.units_per_agent_per_round  # 5
+units_per_agent_per_round = config.units_per_agent_per_round  # 8
 
 # Batch count from units and batch size only (no pool-size cap)
 total_batches = ceil(total_units / units_per_agent_per_round)
