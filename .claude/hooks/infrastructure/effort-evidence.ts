@@ -135,6 +135,17 @@ function readTranscriptEntries(transcriptPath: string): TranscriptEntry[] | null
   return entries;
 }
 
+/** Latest `version` stamp in a transcript, scanning back to front; null when unreadable or unstamped. */
+export function latestVersionStamp(transcriptPath: string): string | null {
+  const entries = readTranscriptEntries(transcriptPath);
+  if (entries === null) return null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const version = entries[i].version;
+    if (typeof version === 'string' && version !== '') return version;
+  }
+  return null;
+}
+
 function messageContent(entry: TranscriptEntry): unknown[] | null {
   const message = entry.message;
   if (message === null || typeof message !== 'object') return null;

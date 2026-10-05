@@ -16,6 +16,9 @@ const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/fr
   extractFrontmatter: (content: string) => Record<string, unknown> | null;
   isFrontmatterError: (fm: Record<string, unknown> | null) => boolean;
 };
+const { evaluateHostVersion } = require('../infrastructure/effort-guard') as {
+  evaluateHostVersion: (stamp: string | null, source: string, floor?: string) => { allow: true } | { allow: false; reason: string; detail: string };
+};
 
 describe('pretool-skill-resume-gate', () => {
   const sourceRoot = path.resolve(__dirname, '..', '..', '..');
@@ -767,7 +770,7 @@ result: FAILED
     const sessionId = 'sess-guard-noentry';
     const toolUseId = 'tu-guard-noentry';
     const transcript = '.temp/transcripts/guard-noentry.jsonl';
-    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.276');
+    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.280');
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
       sessionId,
       toolUseId,
@@ -780,7 +783,7 @@ result: FAILED
     expect(decisions[0].reason).toBe(null);
   });
 
-  test('effort guard allows when the transcript file does not exist', () => {
+  test('host-version floor refuses a dispatch when the transcript file does not exist', () => {
     const sessionId = 'sess-guard-notranscript';
     const toolUseId = 'tu-guard-notranscript';
     const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
@@ -788,11 +791,8 @@ result: FAILED
       toolUseId,
       transcriptPath: path.join(tempRoot, '.temp', 'transcripts', 'missing.jsonl')
     });
-    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
-    const decisions = readGuardDecisions();
-    expect(decisions.length, 'one decision record for the allowed dispatch').toBe(1);
-    expect(decisions[0].decision).toBe('allow');
-    expect(decisions[0].reason).toBe(null);
+    expectGuardBlock(result, 'host-version-unreadable', sessionId, toolUseId);
+    expect(result.stderr).toContain('could not be read');
   });
 
   test('effort guard blocks a slot dispatch whose worker pin differs from the slot pin', () => {
@@ -864,6 +864,116 @@ result: FAILED
     });
     expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
     expect(readGuardDecisions(), 'no decision record for non-framework skill').toEqual([]);
+  });
+
+  const HOST_FLOOR_FIXTURE = path.join(sourceRoot, '.claude', 'hooks', 'tests', 'fixtures', 'host-version-floor', 'parent-transcript.jsonl');
+
+  // Writes a tempRoot copy of the checked-in real transcript; the fixture is
+  // never mutated. 'verbatim' copies bytes, a version string restamps every
+  // line that carries a version field, and null deletes every version field.
+  function writeHostFloorTranscript(name: string, stamp: string | 'verbatim' | null): string {
+    const content = fs.readFileSync(HOST_FLOOR_FIXTURE, 'utf8');
+    const relativePath = '.temp/transcripts/host-floor-' + name + '.jsonl';
+    if (stamp === 'verbatim') {
+      writeFile(relativePath, content + JSON.stringify({ type: 'queue-operation' }) + '\n');
+      return path.join(tempRoot, relativePath);
+    }
+    const lines = content.split('\n').filter((line) => line.trim() !== '').map((line) => {
+      const entry = JSON.parse(line) as Record<string, unknown>;
+      if ('version' in entry) {
+        if (stamp === null) {
+          delete entry.version;
+        } else {
+          entry.version = stamp;
+        }
+      }
+      return JSON.stringify(entry);
+    });
+    writeFile(relativePath, lines.join('\n') + '\n');
+    return path.join(tempRoot, relativePath);
+  }
+
+  test('host-version floor refuses a below-floor stamp and names both versions', () => {
+    const sessionId = 'sess-host-below';
+    const toolUseId = 'tu-host-below';
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: writeHostFloorTranscript('below', '2.1.279')
+    });
+    expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
+    expect(result.stderr).toContain('2.1.279');
+    expect(result.stderr).toContain('2.1.280');
+  });
+
+  for (const stamp of ['2.1.280', '2.1.281']) {
+    test('host-version floor admits a transcript stamped ' + stamp, () => {
+      const sessionId = 'sess-host-' + stamp;
+      const toolUseId = 'tu-host-' + stamp;
+      const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+        sessionId,
+        toolUseId,
+        transcriptPath: writeHostFloorTranscript('at-' + stamp, stamp)
+      });
+      expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    });
+  }
+
+  test('host-version floor skips unstamped lines and reads the latest stamp', () => {
+    const sessionId = 'sess-host-verbatim';
+    const toolUseId = 'tu-host-verbatim';
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: writeHostFloorTranscript('verbatim', 'verbatim')
+    });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+  });
+
+  test('host-version floor refuses a transcript with every version field deleted', () => {
+    const sessionId = 'sess-host-nostamp';
+    const toolUseId = 'tu-host-nostamp';
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: writeHostFloorTranscript('nostamp', null)
+    });
+    expectGuardBlock(result, 'host-version-unreadable', sessionId, toolUseId);
+    expect(result.stderr).toContain('could not be read');
+  });
+
+  const conflictingStamps: readonly { earlier: string; latest: string; allowed: boolean }[] = [
+    { earlier: '2.1.279', latest: '2.1.280', allowed: true },
+    { earlier: '2.1.280', latest: '2.1.279', allowed: false }
+  ];
+  for (const { earlier, latest, allowed } of conflictingStamps) {
+    test('host-version floor uses latest stamp ' + latest + ' over earlier stamp ' + earlier, () => {
+      const sessionId = 'sess-host-latest-' + latest;
+      const toolUseId = 'tu-host-latest-' + latest;
+      const transcriptPath: string = writeHostFloorTranscript('latest-' + latest, earlier);
+      const lines: string[] = fs.readFileSync(transcriptPath, 'utf8').trimEnd().split('\n');
+      const transcript: string = lines.map((line: string, index: number): string => index === lines.length - 1
+        ? JSON.stringify({ ...JSON.parse(line) as Record<string, unknown>, version: latest })
+        : line).join('\n');
+      fs.writeFileSync(transcriptPath, transcript + '\n' + JSON.stringify({ type: 'queue-operation' }) + '\n');
+      const result: SpawnSyncReturns<string> = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+        sessionId,
+        toolUseId,
+        transcriptPath
+      });
+      if (allowed) {
+        expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+      } else {
+        expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
+        expect(result.stderr).toContain('running version ' + latest);
+        expect(result.stderr).toContain('2.1.280');
+      }
+    });
+  }
+
+  test('evaluateHostVersion allows a stamp at a lowered floor (deliberate break)', () => {
+    const decision = evaluateHostVersion('2.1.279', 'fixture', '2.1.279');
+    expect(decision.allow).toBe(true);
   });
 
   test('allows an unrelated Skill spawn when the only effort failure mismatch is unpinned', () => {

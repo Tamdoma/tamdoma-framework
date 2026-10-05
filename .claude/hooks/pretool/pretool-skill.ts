@@ -29,12 +29,12 @@ import {
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
-import { evaluateDispatch } from '../infrastructure/effort-guard';
+import { evaluateDispatch, evaluateHostVersion } from '../infrastructure/effort-guard';
 import type { EffortPin, GuardReason } from '../infrastructure/effort-guard';
 import { readEffortSettings } from '../infrastructure/effort-settings';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseAdmission } from '../infrastructure/session-lease';
 import type { AdmissionOutcome, HeldLease } from '../infrastructure/session-lease';
-import { appendEvidence, buildInlineEvidence, findInlineInterval } from '../infrastructure/effort-evidence';
+import { appendEvidence, buildInlineEvidence, findInlineInterval, latestVersionStamp } from '../infrastructure/effort-evidence';
 import type { EvidenceMeta, InlineObservationInput } from '../infrastructure/effort-evidence';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
@@ -66,7 +66,9 @@ const GUARD_FIX_LINES: Record<GuardReason, string> = {
   'effort-cap-below-pin': 'raise the maxEffortLevel cap or lower the pinned effort',
   'model-not-available': 'add the pinned model to availableModels or repin the skill',
   'slot-worker-pin-mismatch': 'dispatch a worker pinned to the same model and effort as the slot',
-  'effort-pin-missing': 'add model and effort frontmatter to the skill'
+  'effort-pin-missing': 'add model and effort frontmatter to the skill',
+  'host-version-below-floor': 'upgrade Claude Code to 2.1.280 or newer',
+  'host-version-unreadable': 'start the session on Claude Code 2.1.280 or newer'
 };
 
 // Reconcile pending inline completions for this session. This call's own
@@ -232,6 +234,32 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         tool_use_id: guard.toolUseId,
         skill: skillName,
         worker: guard.workerName,
+        decision: 'block',
+        reason: decision.reason,
+        detail: decision.detail,
+        slot_claimed: false
+      });
+      return { decision: 'block', message: '[tamdoma][BLOCK][' + decision.reason + '] ' + decision.detail + ' \u2014 ' + GUARD_FIX_LINES[decision.reason] };
+    }
+  }
+
+  // Host-version floor: a framework skill call with a transcript is refused
+  // before the slot claim when the running version is unreadable or below
+  // the floor. Skipped when stdin carries no transcript_path (synthetic
+  // or test invocations).
+  const transcriptPath = input.skillKnown && typeof raw.transcript_path === 'string' && raw.transcript_path !== ''
+    ? raw.transcript_path
+    : null;
+  if (transcriptPath !== null) {
+    const decision = evaluateHostVersion(latestVersionStamp(transcriptPath), transcriptPath);
+    if (!decision.allow) {
+      appendGuardDecision({
+        schema: 'effort-guard-decision/v1',
+        recorded_at: new Date().toISOString(),
+        session_id: typeof raw.session_id === 'string' ? raw.session_id : null,
+        tool_use_id: typeof raw.tool_use_id === 'string' ? raw.tool_use_id : null,
+        skill: skillName,
+        worker: guard === null ? null : guard.workerName,
         decision: 'block',
         reason: decision.reason,
         detail: decision.detail,
