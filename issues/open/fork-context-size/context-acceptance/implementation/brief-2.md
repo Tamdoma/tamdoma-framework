@@ -133,3 +133,107 @@ AKROGON_BASE=63829b3293997a97649cc8df207fde97d30265df bun run hooks:parity && bu
 
 Commit with `feat(context-acceptance): scripted run driver and consumer builder`.
 Changed files and reasons / Tests run / Known limitations / Unverified criteria per the template lines.
+
+---
+
+## Worker report (U2)
+
+Commit: `2d757bd817b5a1dd9572aa64792fee911786041a`
+(`feat(context-acceptance): scripted run driver and consumer builder`, on the
+worktree's detached HEAD)
+
+### Changed files and reasons
+
+- `.claude/workflow/scripts/lib/context-acceptance-consumer.ts` (new) — exports
+  `CONSUMER_ROOT`, `checkConsumerTrust`, `createAcceptanceConsumer`,
+  `AcceptanceConsumer`, `ConsumerTrustError`, `DirtyWorktreeError`. Deletes
+  the whole consumer folder, reads `~/.claude.json` for
+  `projects[root].hasTrustDialogAccepted === true` (read-only; throws with
+  operator instructions when absent), archives `HEAD` into the folder,
+  materializes the scratch assets below, rewrites injectors to the consumer
+  path, `git init`, `bun install --frozen-lockfile`. Returned env strips
+  `ANTHROPIC_API_KEY`, `CLAUDE_PROJECT_DIR`, `TAMDOMA_TEST_SPEC_ROOT`,
+  `CLAUDE_CODE_EFFORT_LEVEL` (plus `BUN_OPTIONS` in the driver).
+- `.claude/workflow/scripts/run-context-acceptance.ts` (new) — driver:
+  `--print-plan`, `--case <name>`, `--all`, `--claude-version <v>`,
+  `--help`; exit 2 on bad args / dirty worktree / untrusted consumer;
+  exit 1 with the observed verdict per failed case (`--all` still runs every
+  case). Launches via `launchSkillSession` with `skipPermissions: false`
+  (cast to `SkillLaunch & { skipPermissions?: boolean }` until U1 lands),
+  `TAMDOMA_CAPTURE_HOOK_STDIN=1` inherited from session-trace plus
+  `TAMDOMA_CAPTURE_SKILL_RESPONSE=1`; releases the session lease after every
+  launch. Sizes `pad.md` by running `inject-context.ts` on the consumer
+  (near-limit 270,000–279,900 chars; over-limit ~282,000). Salvages
+  pretool/posttool-failure captures, skill-response captures, Skill
+  tool_result text and subagentstop records when launch fails. Runs the
+  consumer's own `checkContextDelivery` via `bun -e` for the observed
+  verdict. Writes `cases/<name>/{evidence.json,meta.json}`, copied
+  transcripts/captures/hook-state, and appends one `SUMMARY.md` line per run
+  under `.temp/context-acceptance/<HEAD-short>/`.
+- `.claude/hooks/tests/fixtures/context-acceptance/test-context-probe/SKILL.md`
+  + `subroutines/scratch/pad.md` (new) — probe: `context: fork`,
+  `argument-kind: handoff`, `routes: {probe: [scratch/pad]}`, ten
+  `!` page lines carrying a `probe` route positional; sonnet-5-5/low pin.
+- `.claude/hooks/tests/fixtures/context-acceptance/test-context-probe-batch/SKILL.md`
+  (new) — batch worker with `batch: {parent: test-context-probe, units:
+  {probe_unit: scratch/pad}}`; opus-5-5/medium pin matching
+  `meta-batch-slot-1` (slot-worker-pin-mismatch).
+- `.claude/hooks/tests/fixtures/context-acceptance/scratch-hook.ts` (new) —
+  standalone bun PreToolUse script; reads hook stdin, basenames
+  `tool_input.args`, polls `.spec/orchestrator/.hook-state.json`
+  `active_declared_output_windows` for a key ending in that basename, grows
+  `pad.md` to 300,000 chars, logs ordering events to
+  `.temp/context-acceptance/scratch-hook.log.jsonl`, always exits 0.
+
+### Tests run
+
+- `bun .claude/workflow/scripts/run-context-acceptance.ts --print-plan` → case
+  table, exit 0, no consumer built. `--help` prints usage. `--bogus-flag` →
+  usage + exit 2.
+- `bun run hooks:typecheck` → clean.
+- `AKROGON_BASE=63829b3293997a97649cc8df207fde97d30265df bun run hooks:parity`
+  → 17 pass, 0 fail. `bun run contracts:verify` → ok (pre-existing warnings
+  on unrelated skills only).
+- `bun run hooks:verify` (typecheck, state-fixtures typecheck, selftest,
+  parity, contracts, libraries, mojibake, image-prop-wiring) → no failures.
+- Consumer builder end-to-end (post-commit): folder deleted and rebuilt from
+  `git archive HEAD`, trust read passed, `bun install --frozen-lockfile`
+  passed, probe skill + scratch hook materialized, injectors rewritten to the
+  consumer path. Direct injector runs on the consumer verified both modes:
+  `test-context-probe <handoff> probe` (full build, route section emitted)
+  and `... --page 1` (paged build).
+- Fixtures are outside the page-line-contract test's scan root
+  (`.claude/skills`) — the probe's extra `probe` positional does not trip
+  the strict-shape test.
+
+### Known limitations
+
+- `SkillLaunch.skipPermissions` is not yet in this tree's session-trace
+  (U1 lands it concurrently); the driver passes it via an intersection cast.
+  If U1 renames the field, the cast fails typecheck loudly.
+- On `skill-failure` launches, `launchSkillSession` throws; session_id is
+  recovered from pretool captures or the error message. If a launch fails
+  before the first hook fires, only the launch error is recorded.
+- A failed launch can leave `runSession` waiting on its collect step
+  (session-trace's own timeout, up to ~120 s) before the throw propagates;
+  cases stay sequential so wall time grows but evidence still lands.
+- `oversize-handoff` grows `inputs.payload` (serialized inside `inputs`,
+  after `outputs` in key order) — the tail token lands late but not literally
+  last; the criterion is "late content", verified via the worker's report.
+- `page-failure` relies on `active_declared_output_windows` keys ending in
+  the handoff basename; if the authority key format changes the scratch hook
+  times out and the case records `authority-timeout` (fail-closed).
+- `settings.local.json` mechanisms (`disableSkillShellExecution`,
+  `bashOutputMaxChars`) were selected from host setting names and binary
+  strings; local settings override the user-level
+  `bashOutputMaxChars:128000`. Honored behavior unverified until a live run.
+
+### Unverified criteria
+
+- No live `claude -p` session was launched (wave-3's job). So: the six case
+  verdicts, token accounting on real sessions, `unrecognized_model` on
+  2.1.280, the `context-over-limit` Skill failure text, delivery-verdict
+  classifications (`shell-disabled`, `persisted`, `pages-differ`),
+  slot-release after page-failure, and the 2.1.280 npm install path are all
+  implemented but unverified end-to-end. Everything else (arg handling,
+  builder, materialization, injector modes on the consumer) was verified.
