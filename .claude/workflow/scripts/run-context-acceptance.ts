@@ -1364,7 +1364,11 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
   // case prepare declared for the checker's independent artifact checks.
   for (const copy of (pre.copies ?? []) as [string, string][]) {
     const srcAbs = path.join(CONSUMER, copy[0]);
-    if (fs.existsSync(srcAbs)) fs.copyFileSync(srcAbs, path.join(caseDir, copy[1]));
+    const destAbs = path.join(caseDir, copy[1]);
+    if (fs.existsSync(srcAbs)) {
+      fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+      fs.copyFileSync(srcAbs, destAbs);
+    }
   }
 
   let failurePath: string | null = null;
