@@ -152,6 +152,7 @@ phases:
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     checkpoint: false
@@ -167,6 +168,8 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: page-assembly-prep
+    inputs:
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     route: page-assembly-prep
   - name: development-page-assembly
     skill: dev-assemble-batch
@@ -223,6 +226,7 @@ phases:
     scope: execute
     inputs:
       mode: apply
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     route: execute
   - name: site-client-review
     skill: dev-lens-connector
@@ -1451,7 +1455,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Validation criteria (checked in preflight):**
 - OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
-- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.parent_account_id` and `ga4.parent_account_id`
+- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `analytics_apply.decision: declined` (preflight records the declined branch from that key)
 
 **Failure action:** block (credentials not configured = cannot execute; instruct user to configure OAuth credentials and re-run Phase 6a preflight)
 

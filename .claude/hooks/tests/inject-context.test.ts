@@ -565,15 +565,15 @@ test('batch mode missing mapped file exits non-zero', () => {
   }
 });
 
-const runBlueprintRoute = (phase: string): string[] => {
+const runBlueprintRoute = (phase: string, skill: string = 'dev-build-astro'): string[] => {
   const root = mkSpecRoot(`route-${phase}`);
   writeBlueprintState(root, 'website/local-business-website');
   const handoff = writeBlueprintHandoff(root, {
     blueprint: 'website/local-business-website',
     phase,
-    skill: 'dev-build-astro',
+    skill,
   });
-  const r = run(['dev-build-astro', handoff], { specRoot: root });
+  const r = run([skill, handoff], { specRoot: root });
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   return sectionTitles(r.stdout)
     .filter((t) => t.startsWith('## Subroutine: '))
@@ -627,11 +627,24 @@ test('dev-build-astro page-assembly-prep route emits its locked subroutine list'
   const expected = [
     'phases/plugin-dependency-setup',
     'phases/layouts',
+    'analytics/consent-lifecycle',
+    'analytics/gtm',
+    'analytics/ga4-direct',
+    'analytics/apply-config',
     'phases/pre-page-gate',
     'prep/compute-batch-assignments',
   ];
   expect(JSON.stringify(subs) === JSON.stringify(expected), `page-assembly-prep subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
   expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into page-assembly-prep').toBeTruthy();
+});
+
+test('arch-create-analytics-config execute route emits its locked subroutine list', () => {
+  const subs = runBlueprintRoute('analytics-apply-execute', 'arch-create-analytics-config');
+  const expected = [
+    'apply/execute-api-sequence',
+    'apply/declined-import',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `execute subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
 });
 
 test('dev-build-astro page-assembly-finalize route emits its locked subroutine list', () => {

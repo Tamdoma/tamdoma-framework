@@ -57,9 +57,17 @@ const FORBIDDEN_PREFLIGHT_TARGETS = [
   'api/resolve-target'
 ];
 
+// Execute stays bounded to the apply sequence plus the declined-import step:
+// target resolution, doc fetching, and deliverable writing happened earlier.
+const FORBIDDEN_EXECUTE_TARGETS = [
+  'api/resolve-target',
+  'api/fetch-docs',
+  'output/write-deliverables'
+];
+
 interface BlueprintPhase {
   name: string;
-  inputs?: { mode?: string };
+  inputs?: { mode?: string; analytics_config_path?: string };
   route?: string;
   checkpoint?: boolean;
 }
@@ -81,10 +89,32 @@ function assertApplyDefaultWiring(): void {
   for (const relPath of WEBSITE_ANALYTICS_BLUEPRINTS) {
     const phases = parseBlueprintPhases(relPath);
 
+    const componentBuild = findPhase(phases, 'development-component-build');
+    expect(Boolean(componentBuild), `${relPath} must define a development-component-build phase`).toBe(true);
+    expect(Boolean(componentBuild!.inputs) && Boolean(componentBuild!.inputs!.analytics_config_path), `${relPath} development-component-build must take analytics_config_path`).toBe(true);
+
+    const pageAssemblyPrep = findPhase(phases, 'development-page-assembly-prep');
+    expect(Boolean(pageAssemblyPrep), `${relPath} must define a development-page-assembly-prep phase`).toBe(true);
+    expect(Boolean(pageAssemblyPrep!.inputs) && Boolean(pageAssemblyPrep!.inputs!.analytics_config_path), `${relPath} development-page-assembly-prep must take analytics_config_path`).toBe(true);
+
     const execute = findPhase(phases, 'analytics-apply-execute');
     expect(Boolean(execute), `${relPath} must define an analytics-apply-execute phase`).toBe(true);
     expect(Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply', `${relPath} analytics-apply-execute must set inputs.mode: apply so programmatic apply is the reachable default`).toBe(true);
+    expect(Boolean(execute!.inputs) && Boolean(execute!.inputs!.analytics_config_path), `${relPath} analytics-apply-execute must take analytics_config_path`).toBe(true);
     expect(execute!.route, `${relPath} analytics-apply-execute must stay on the programmatic route`).toBe('execute');
+    const executeEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'execute' }).entries;
+    expect(executeEntries.includes('apply/declined-import'), `${relPath} execute route must include apply/declined-import`).toBe(true);
+    for (const target of FORBIDDEN_EXECUTE_TARGETS) {
+      expect(!executeEntries.includes(target), `${relPath} execute route must not resolve ${target} (declined-import owns the post-plan steps)`).toBe(true);
+    }
+
+    const blueprint = readText(relPath);
+    const integrationsLine = blueprint.split('\n').find((line) => line.includes('Integrations file exists')) ?? '';
+    expect(integrationsLine.length > 0, `${relPath} must keep the integrations-file validation line in the analytics handoff section`).toBe(true);
+    expect(!integrationsLine.includes('parent_account_id'), `${relPath} must drop the stale gtm.parent_account_id / ga4.parent_account_id wording`).toBe(true);
+    for (const key of ['gtm.container_public_id', 'ga4.measurement_id', 'analytics_apply.decision']) {
+      expect(integrationsLine.includes(key), `${relPath} integrations line must name the operator key ${key}`).toBe(true);
+    }
 
     const preflight = findPhase(phases, 'analytics-apply-preflight');
     expect(Boolean(preflight), `${relPath} must define an analytics-apply-preflight phase`).toBe(true);
@@ -104,6 +134,7 @@ function assertApplyDefaultWiring(): void {
     expect(!plan!.inputs || plan!.inputs.mode !== 'apply', `${relPath} analytics-config must remain plan-only (no inputs.mode: apply)`).toBe(true);
   }
 
+  assertDeclinedImportStep();
   assertLandingOfferImportWiring();
 
   // Negative case: the wiring predicate must reject an unwired execute phase.
@@ -118,6 +149,25 @@ function assertApplyDefaultWiring(): void {
     const preflight = findPhase(legacy, 'analytics-apply-preflight');
     expect(preflight!.route, 'legacy landing preflight route').toBe('offer-import-preflight');
   }, 'landing exception must reject analytics-apply-preflight still on route preflight');
+}
+
+function assertDeclinedImportStep(): void {
+  const stepPath = '.claude/skills/arch-create-analytics-config/subroutines/apply/declined-import.md';
+  expect(fs.existsSync(path.join(process.cwd(), stepPath)), `${stepPath} must exist`).toBe(true);
+  const step = readText(stepPath);
+  expect(step.includes('_shared/mapping/goal-to-gtm'), 'declined-import must rebuild desired state via _shared/mapping/goal-to-gtm').toBe(true);
+  expect(step.includes('analytics-apply-branch.json'), 'declined-import must read analytics-apply-branch.json').toBe(true);
+  for (const exclusion of [
+    'Re-runs decision subroutines',
+    'Runs `api/fetch-docs`',
+    'Writes `outputs.json`'
+  ]) {
+    expect(step.includes(exclusion), `declined-import must keep the exclusion: ${exclusion}`).toBe(true);
+  }
+
+  const verifier = readText('.claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js');
+  expect(verifier.includes('gtm-container-import.json'), 'verify-analytics-apply.js must require gtm-container-import.json on the declined GTM branch').toBe(true);
+  expect(verifier.includes('verify-gtm-import.js'), 'verify-analytics-apply.js must verify the import via verify-gtm-import.js').toBe(true);
 }
 
 function assertLandingOfferImportWiring(): void {
