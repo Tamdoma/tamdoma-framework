@@ -338,7 +338,6 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 - `libraries/seo-conversion-blueprint.md`
 - `../_shared/libraries/humanizer-contract/INDEX.md`
 - `libraries/humanizer-seo-reconciliation.md`
-- Press-release units also load `libraries/press-release/INDEX.md`
 
 ### 3. Dispatch Based on Subroutine
 
