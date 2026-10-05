@@ -113,7 +113,7 @@ Validate e-commerce-specific SEO requirements — covering product schema comple
 
 ## When to Use
 
-Invoke during Validation Mode (Step V2-V3) of test-audit-technical-seo when scope is **ecommerce**.
+Invoke during Validation Mode (Steps V3, V4, V8) of test-audit-technical-seo when scope is **ecommerce**.
 
 ## Input
 
