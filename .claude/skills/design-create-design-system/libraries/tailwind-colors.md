@@ -145,7 +145,7 @@ The accent color must pass contrast both ways:
 2. White text on `brand.accent` background ≥ 4.5:1
 
 **Safe choices from any brand palette:**
-- Use `-600` or darker shade (e.g., `blue-600`, `emerald-600`)
+- Use `-600` or darker only where it passes AA on white — `blue-600` and `red-600` pass at -600; `green`, `amber`, `cyan`, `teal`, and `emerald` need `-700` or darker
 - Test with [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)
 
 ### Example: Teal Brand
