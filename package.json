@@ -111,6 +111,8 @@
     "test:entity-identity": "bun test ./.claude/skills/arch-define-entity/test/",
     "test:satellite-content": "bun test ./.claude/skills/write-satellite-content/test/",
     "test:drip-cadence": "bun .claude/skills/write-satellite-publish-cadence/test/run-fixture.ts",
+    "test:cadence-canned": "bun .claude/skills/write-satellite-publish-cadence/scripts/verify-canned-prompts.ts",
+    "test:satellite-update-replay-fixtures": "bun test ./.claude/workflow/scripts/fixtures/satellite-update-replay/fixtures-verify.test.ts",
     "test:network-link-plan": "bun .claude/skills/write-network-link-plan/test/fixture.ts",
     "test:factory-update": "bun .claude/skills/admin-factory-update/test/run-fixtures.ts",
     "replay:factory-update": "bun .claude/skills/admin-factory-update/test/replay-consumer.ts",

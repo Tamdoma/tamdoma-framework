@@ -102,6 +102,7 @@ const runConcurrentWet = async (): Promise<void> => {
   }
 };
 
+run([".claude/skills/write-satellite-publish-cadence/scripts/verify-canned-prompts.ts"]);
 regenerate();
 run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts"]);
 assert(!existsSync(join(root, "drip-cadence.log.jsonl")), "fixture starts with no audit log");
