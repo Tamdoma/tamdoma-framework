@@ -3,6 +3,7 @@
   "id": "lens-client-review-fixture",
   "skill": "dev-lens-connector",
   "mode": "direct",
+  "route": "default",
   "objective": "Take the audited mockup variants to a client-ready Lens review link.",
   "inputs": {
     "project_name": "Fixture Client Site",

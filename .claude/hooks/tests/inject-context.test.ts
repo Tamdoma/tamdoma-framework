@@ -2,7 +2,7 @@
  * inject-context.ts Test
  *
  * Covers the skill-lane injector contract:
- * - direct-mode handoff resolves the `default` route and prints
+ * - direct-mode handoff carrying `route: default` prints
  *   Principles/Quick reference/Library/Subroutine sections in order
  * - blueprint handoff resolves the phase's declared subroutine list via the
  *   shared effective-phase lookup over a per-test spec root
@@ -85,7 +85,7 @@ const sectionTitles = (stdout: string): string[] =>
   stdout.split(/\n---\n+/).map((s) => s.split('\n')[0].trim()).filter((l) => l.startsWith('## '));
 
 test('direct-mode handoff resolves default route with ordered sections', () => {
-  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
+  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test', route: 'default' });
   const r = run(['dev-build-astro', handoff]);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const titles = sectionTitles(r.stdout);
@@ -95,7 +95,7 @@ test('direct-mode handoff resolves default route with ordered sections', () => {
 });
 
 test('default route prints always + route-mapped libraries, not targets.full', () => {
-  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
+  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test', route: 'default' });
   const r = run(['arch-create-ia', handoff]);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const libs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Library:'));
@@ -106,7 +106,7 @@ test('default route prints always + route-mapped libraries, not targets.full', (
 });
 
 test('dev-build-astro default route prints exactly always + route-mapped libraries', () => {
-  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
+  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test', route: 'default' });
   const r = run(['dev-build-astro', handoff]);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const libs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Library:')).sort();
@@ -128,19 +128,30 @@ test('dev-build-astro default route prints exactly always + route-mapped librari
   expect(JSON.stringify(libs) === JSON.stringify(expected), `library set mismatch:\n  got ${libs.join(', ')}`).toBeTruthy();
 });
 
-test('blueprint handoff resolves phase to its declared list via default', () => {
+test('blueprint handoff on a routeless phase refuses, even with handoff.route set', () => {
   const root = mkSpecRoot('ia');
   writeBlueprintState(root, 'website/local-business-website');
-  const handoff = writeBlueprintHandoff(root, {
-    blueprint: 'website/local-business-website',
-    phase: 'information-architecture',
-    skill: 'arch-create-ia',
-  });
-  const r = run(['arch-create-ia', handoff], { specRoot: root });
-  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
-  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
-  expect(subs.includes('## Subroutine: detection/business-type'), `missing local-business IA subroutine: ${subs.join(', ')}`).toBeTruthy();
-  expect(!subs.includes('## Subroutine: detection/ecommerce-model'), 'ecommerce subroutine leaked into local-business default').toBeTruthy();
+  for (const route of [undefined, 'default']) {
+    const handoff = writeBlueprintHandoff(root, {
+      blueprint: 'website/local-business-website',
+      phase: 'information-architecture',
+      skill: 'arch-create-ia',
+      route,
+    });
+    const r = run(['arch-create-ia', handoff], { specRoot: root });
+    expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+    expect(r.stderr.includes('information-architecture'), `stderr should name the phase: ${r.stderr}`).toBeTruthy();
+    expect(r.stderr.includes('no route'), `stderr should name the refusal: ${r.stderr}`).toBeTruthy();
+  }
+});
+
+test('direct handoff without route refuses, listing routes and subroutines', () => {
+  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
+  const r = run(['dev-build-astro', handoff]);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('no route'), `stderr should name the refusal: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('default (phases/whole-skill-default)'), `stderr should list route with subroutine names: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('targeted (targeted/apply-change'), `stderr should list every route: ${r.stderr}`).toBeTruthy();
 });
 
 test('inserted extension phase resolves its declared route', () => {

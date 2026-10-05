@@ -11,6 +11,7 @@ function baseHandoff(name: string): ParsedHandoff {
     id: 'par-rule-' + name,
     skill: 'test-audit-technical-seo',
     mode: 'direct',
+    route: 'default',
     inputs: { scope: 'setup', handoff: { note: 'fixture' }, business_data_path: '/.spec/shared/business/' },
     verified_inputs: [],
     outputs: { log_path: '/.spec/orchestrator/' + name + '.log', deliverable_dir: '/.spec/orchestrator' }

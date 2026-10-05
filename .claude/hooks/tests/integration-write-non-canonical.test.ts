@@ -16,7 +16,7 @@ function repoRelative(filePath: string): string {
   return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
 }
 
-function writeHandoff(name: string, inputs: Record<string, string>): string {
+function writeHandoff(name: string, inputs: Record<string, string>, route?: string): string {
   fs.mkdirSync(fixtureRoot, { recursive: true });
   const handoffPath = path.join(fixtureRoot, name);
   fs.writeFileSync(handoffPath, JSON.stringify({
@@ -24,6 +24,7 @@ function writeHandoff(name: string, inputs: Record<string, string>): string {
     id: `lens-write-fixture-${name.replace(/\.json$/, '')}`,
     skill: 'dev-lens-connector',
     mode: 'direct',
+    ...(route === undefined ? {} : { route }),
     inputs,
     outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
   }), 'utf8');
@@ -39,11 +40,11 @@ function blocks(command: string): string[] {
 const provisionHandoff = writeHandoff('provision.json', {
   project_name: 'Acme',
   mockup_host: 'mockups.example.com'
-});
+}, 'default');
 const publishHandoff = writeHandoff('publish.json', {
   variants_dir: '.spec/workspaces/website/deliverables/design/variants',
   deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
-});
+}, 'default');
 const missingEnvelopePath = path.join(fixtureRoot, 'missing-envelope.json');
 fs.writeFileSync(missingEnvelopePath, JSON.stringify({
   inputs: {
@@ -52,14 +53,15 @@ fs.writeFileSync(missingEnvelopePath, JSON.stringify({
   }
 }), 'utf8');
 const missingEnvelopeHandoff = repoRelative(missingEnvelopePath);
-// Direct-mode connector handoffs resolve the default route (doctor/provision/publish);
-// site-review and resolve owners stay blocked until a blueprint phase names their route.
+// Connector handoffs carry their route. publish/provision owners live on 'default';
+// resolve and site-review handoffs also declare 'default' here so their owners
+// (connectors/resolve, site-review route) stay outside the resolved route.
 const siteHandoff = writeHandoff('site-review.json', {
   deliverable_dir: '.spec/workspaces/website/deliverables/development/acme',
   site_host: 'acme.workers.dev',
   built_dist_path: '.spec/workspaces/website/deliverables/development/acme/dist',
   deployment_evidence_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json'
-});
+}, 'default');
 const appliedAnnotationsPath = '.spec/workspaces/website/deliverables/design/mockups/_applied-annotations.json';
 const deliverableDirPath = '.spec/workspaces/website/deliverables/design/mockups';
 const annotationsSnapshotPath = '.spec/workspaces/website/deliverables/design/mockups/_lens-review/round-002/annotations.json';
@@ -67,7 +69,7 @@ const resolveHandoff = writeHandoff('resolve.json', {
   deliverable_dir: deliverableDirPath,
   applied_annotations_path: appliedAnnotationsPath,
   annotations_path: annotationsSnapshotPath
-});
+}, 'default');
 const resolveProofFlags = ` --applied-annotations "${appliedAnnotationsPath}"`
   + ` --deliverable-dir "${deliverableDirPath}"`
   + ` --annotations-snapshot "${annotationsSnapshotPath}"`;
@@ -98,7 +100,7 @@ test('compliant owner handoffs pass for default-route Lens write commands', () =
   }
 });
 
-test('non-default-route owners stay blocked in direct mode', () => {
+test('commands block when the handoff route does not carry their owner', () => {
   for (const [command, handoff] of [
     ['resolve', resolveHandoff],
     ['ensure-site-domain', siteHandoff]
@@ -136,7 +138,7 @@ test('bare writes, unreadable JSON, schema failures, wrong owners, and unsafe pa
   const wrongOwner = writeHandoff('wrong-owner.json', {
     variants_dir: '.spec/workspaces/website/deliverables/design/variants',
     deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
-  });
+  }, 'default');
   const invalidSchemaPath = path.join(fixtureRoot, 'invalid-schema.json');
   fs.writeFileSync(invalidSchemaPath, JSON.stringify({
     $schema: 'wrong',

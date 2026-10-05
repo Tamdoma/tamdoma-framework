@@ -188,18 +188,26 @@ describe('wrapper behavior', () => {
     expect(resolveHandoffPhase({ mode: 'direct', phase: 'dup' })).toBeNull();
   });
 
-  test('resolveHandoffRouteEntries returns the skill default route for an unresolvable carrier', () => {
+  test('resolveHandoffRouteEntries returns a null route for an unresolvable carrier', () => {
     writeDupProofState();
     const resolved = resolveHandoffRouteEntries(
       carrier({ phase: 'dup', skill: 'test-verify' }),
       'test-verify'
     );
-    expect(resolved.route).toBe('default');
+    expect(resolved.route).toBeNull();
+    expect(resolved.entries).toEqual([]);
+  });
+
+  test('resolveHandoffRouteEntries honors an explicit route override', () => {
+    writeDupProofState();
+    const resolved = resolveHandoffRouteEntries(
+      carrier({ phase: 'dup', skill: 'test-verify', route: 'writing' }),
+      'test-verify'
+    );
+    expect(resolved.route).toBe('writing');
     expect(resolved.entries).toEqual([
-      'verify/render-coverage',
-      'verify/image-coverage',
-      'verify/meta-content-coverage',
-      'verify/nav-render-coverage'
+      'verify/content-writing-coverage',
+      'verify/proper-noun-consistency'
     ]);
   });
 });

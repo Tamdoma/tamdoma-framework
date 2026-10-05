@@ -40,6 +40,19 @@ routes:
   'phases/two': 'phases/two/SKILL.md'
 });
 
+// dev-ws-skill: declares a non-empty whole-skill route with subroutines -> whole-skill valid
+writeSkill('dev-ws-skill', `---
+name: dev-ws-skill
+argument-kind: handoff
+routes:
+  whole-skill:
+    - phases/one
+---
+# stub
+`, {
+  'phases/one': 'phases/one.md'
+});
+
 // dev-nosub-skill: no subroutines dir, no routes -> whole-skill valid
 writeSkill('dev-nosub-skill', `---
 name: dev-nosub-skill
@@ -133,9 +146,15 @@ afterAll(() => {
     expect(result.message ?? '', 'Block should name log-route-skill-unknown').toContain('log-route-skill-unknown');
   });
 
-  test('9. whole-skill blocked when skill has subroutines and non-empty routes', () => {
+  test('9. whole-skill resolves only the whole-skill route, never default', () => {
     const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: whole-skill'));
-    expect(result.allowed, 'whole-skill should block when routes resolve non-empty').toBe(false);
+    expect(result.allowed, 'whole-skill should resolve empty and be allowed when undeclared').toBe(true);
+  });
+
+  test('9b. whole-skill blocked when declared and resolving non-empty', () => {
+    const result = validateLogRoute(logPath('dev-ws-skill'), logContent('Route: whole-skill'));
+    expect(result.allowed, 'whole-skill should block when the declared route resolves non-empty').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
   });
 
   test('10. Workspace log path without Route blocks with log-route-missing', () => {

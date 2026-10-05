@@ -41,6 +41,7 @@ export interface SkillInfo {
   produces: ProducesEntry[] | null;
   routes: Record<string, string[]> | null;
   docs: DocsEntry[] | null;
+  batch: boolean;
   batchReads: BatchReads | null;
   unitExecution?: unknown;
   parallel_max?: number;
@@ -259,6 +260,7 @@ function skillInfoFromFrontmatter(
     produces: parseProduces(fm.produces),
     routes: parseRoutes(fm.routes),
     docs,
+    batch: fm.batch !== undefined,
     batchReads,
     unitExecution: parseUnitExecution(fm.unit_execution),
     parallel_max: parseParallelMax(fm.parallel_max),
@@ -287,6 +289,7 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
         produces: null,
         routes: null,
         docs: null,
+        batch: false,
         batchReads: null,
         agent: 'orchestrator',
         path: registryPath

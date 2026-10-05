@@ -9,6 +9,7 @@ const tempRoot = project.root;
 const SKILL = 'test-skill';
 const SUBROUTINES_DIR = path.join(tempRoot, '.claude', 'skills', SKILL, 'subroutines');
 fs.mkdirSync(SUBROUTINES_DIR, { recursive: true });
+fs.writeFileSync(path.join(tempRoot, '.claude', 'skills', SKILL, 'SKILL.md'), '---\nname: test-skill\nargument-kind: handoff\nroutes:\n  alpha:\n    - with-inputs\n  beta:\n    - with-outputs\n---\n# stub\n', 'utf8');
 
 function writeFixture(name: string, content: string): void {
   fs.writeFileSync(path.join(SUBROUTINES_DIR, name), content, 'utf8');
@@ -23,11 +24,17 @@ writeFixture('with-outputs.md', '---\noutputs_written:\n  - path: some/path\n   
 writeFixture('bad-outputs.md', '---\noutputs_written: notanarray\n---\nBody\n');
 fs.mkdirSync(path.join(SUBROUTINES_DIR, 'dir-as-file.md'), { recursive: true });
 
+const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+resetRepoRootCache();
+const skillRegistry = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+skillRegistry.invalidateCache();
 const reg = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const fmUtils = require('../infrastructure/frontmatter-utils') as typeof import('../infrastructure/frontmatter-utils');
 
 afterAll(() => {
   project.cleanup();
+  resetRepoRootCache();
+  skillRegistry.invalidateCache();
 });
 
 function withWarnCaptureString(fn: () => void): string[] {
@@ -223,5 +230,42 @@ describe('outputs wrapper', () => {
 
   test('non-present returns empty', () => {
     expect(reg.loadSubroutineOutputsWritten(SKILL, 'does-not-exist')).toEqual([]);
+  });
+});
+
+describe('resolveRouteEntries', () => {
+  const phase = (route?: string): Parameters<typeof reg.resolveRouteEntries>[1] => ({
+    name: 'p',
+    skill: SKILL,
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    ...(route === undefined ? {} : { route })
+  });
+
+  test('override beats phase route', () => {
+    const resolved = reg.resolveRouteEntries(SKILL, phase('alpha'), 'beta');
+    expect(resolved.route).toBe('beta');
+    expect(resolved.entries).toEqual(['with-outputs']);
+  });
+
+  test('phase route resolves when no override', () => {
+    const resolved = reg.resolveRouteEntries(SKILL, phase('alpha'));
+    expect(resolved.route).toBe('alpha');
+    expect(resolved.entries).toEqual(['with-inputs']);
+  });
+
+  test('routeless phase resolves null route with empty entries', () => {
+    const resolved = reg.resolveRouteEntries(SKILL, phase());
+    expect(resolved.route).toBeNull();
+    expect(resolved.entries).toEqual([]);
+  });
+
+  test('null phase without override resolves null route with empty entries', () => {
+    const resolved = reg.resolveRouteEntries(SKILL, null);
+    expect(resolved.route).toBeNull();
+    expect(resolved.entries).toEqual([]);
   });
 });
