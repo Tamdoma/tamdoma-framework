@@ -23,39 +23,39 @@ Quick reference for accessibility color contrast requirements.
 | Color | Hex | Ratio | Body Text | Large Text |
 |-------|-----|-------|-----------|------------|
 | Black | #000000 | 21:1 | ✅ AAA | ✅ AAA |
-| Gray 900 | #171717 | 18.1:1 | ✅ AAA | ✅ AAA |
-| Gray 800 | #262626 | 14.7:1 | ✅ AAA | ✅ AAA |
+| Gray 900 | #171717 | 17.9:1 | ✅ AAA | ✅ AAA |
+| Gray 800 | #262626 | 15.1:1 | ✅ AAA | ✅ AAA |
 | Gray 700 | #404040 | 10.4:1 | ✅ AAA | ✅ AAA |
-| Gray 600 | #525252 | 7.5:1 | ✅ AAA | ✅ AAA |
-| Gray 500 | #737373 | 4.6:1 | ✅ AA | ✅ AAA |
-| Gray 400 | #a3a3a3 | 2.7:1 | ❌ Fail | ⚠️ UI only |
-| Blue 600 | #2563eb | 4.5:1 | ✅ AA | ✅ AAA |
-| Blue 500 | #3b82f6 | 3.1:1 | ❌ Fail | ✅ AA |
-| Green 600 | #16a34a | 4.5:1 | ✅ AA | ✅ AAA |
-| Red 600 | #dc2626 | 4.5:1 | ✅ AA | ✅ AAA |
+| Gray 600 | #525252 | 7.8:1 | ✅ AAA | ✅ AAA |
+| Gray 500 | #737373 | 4.7:1 | ✅ AA | ✅ AAA |
+| Gray 400 | #a3a3a3 | 2.5:1 | ❌ Fail | ❌ Fail |
+| Blue 600 | #2563eb | 5.2:1 | ✅ AA | ✅ AAA |
+| Blue 500 | #3b82f6 | 3.7:1 | ❌ Fail | ✅ AA |
+| Green 600 | #16a34a | 3.3:1 | ❌ Fail | ✅ AA |
+| Red 600 | #dc2626 | 4.8:1 | ✅ AA | ✅ AAA |
 
 ### On Black (#000000)
 
 | Color | Hex | Ratio | Body Text | Large Text |
 |-------|-----|-------|-----------|------------|
 | White | #FFFFFF | 21:1 | ✅ AAA | ✅ AAA |
-| Gray 50 | #fafafa | 19.9:1 | ✅ AAA | ✅ AAA |
-| Gray 100 | #f5f5f5 | 18.1:1 | ✅ AAA | ✅ AAA |
-| Gray 200 | #e5e5e5 | 14.2:1 | ✅ AAA | ✅ AAA |
-| Gray 300 | #d4d4d4 | 11.0:1 | ✅ AAA | ✅ AAA |
-| Gray 400 | #a3a3a3 | 7.8:1 | ✅ AAA | ✅ AAA |
-| Gray 500 | #737373 | 4.6:1 | ✅ AA | ✅ AAA |
-| Gray 600 | #525252 | 2.8:1 | ❌ Fail | ⚠️ UI only |
+| Gray 50 | #fafafa | 20.1:1 | ✅ AAA | ✅ AAA |
+| Gray 100 | #f5f5f5 | 19.3:1 | ✅ AAA | ✅ AAA |
+| Gray 200 | #e5e5e5 | 16.7:1 | ✅ AAA | ✅ AAA |
+| Gray 300 | #d4d4d4 | 14.2:1 | ✅ AAA | ✅ AAA |
+| Gray 400 | #a3a3a3 | 8.3:1 | ✅ AAA | ✅ AAA |
+| Gray 500 | #737373 | 4.4:1 | ❌ Fail | ✅ AA |
+| Gray 600 | #525252 | 2.7:1 | ❌ Fail | ❌ Fail |
 
 ### On Dark Surfaces
 
 | Background | Text Color | Hex | Ratio | Status |
 |------------|------------|-----|-------|--------|
-| Zinc 900 (#18181b) | White | #FFFFFF | 18.4:1 | ✅ AAA |
-| Zinc 900 (#18181b) | Zinc 400 | #a1a1aa | 6.9:1 | ✅ AAA |
-| Zinc 900 (#18181b) | Zinc 500 | #71717a | 4.1:1 | ⚠️ Large only |
-| Zinc 950 (#09090b) | White | #FFFFFF | 20.4:1 | ✅ AAA |
-| Zinc 950 (#09090b) | Zinc 400 | #a1a1aa | 7.6:1 | ✅ AAA |
+| Zinc 900 (#18181b) | White | #FFFFFF | 17.7:1 | ✅ AAA |
+| Zinc 900 (#18181b) | Zinc 400 | #a1a1aa | 6.9:1 | ✅ AA |
+| Zinc 900 (#18181b) | Zinc 500 | #71717a | 3.7:1 | ⚠️ Large only |
+| Zinc 950 (#09090b) | White | #FFFFFF | 19.9:1 | ✅ AAA |
+| Zinc 950 (#09090b) | Zinc 400 | #a1a1aa | 7.8:1 | ✅ AAA |
 
 ## Brand Color Accessibility
 
@@ -63,8 +63,8 @@ When using brand colors for text:
 
 | Usage | Minimum Ratio | Notes |
 |-------|---------------|-------|
-| Body text | 4.5:1 | Prefer dark shades (600-900) |
-| Large headings | 3:1 | Can use medium shades (500-600) |
+| Body text | 4.5:1 | Verify the selected shade against its background |
+| Large headings | 3:1 | Verify the selected shade against its background |
 | Links | 4.5:1 | Must also have underline OR 3:1 vs surrounding text |
 | Buttons (text on color) | 4.5:1 | White text on dark color, dark text on light color |
 | Focus rings | 3:1 | Against adjacent colors |
@@ -104,7 +104,7 @@ Use **neutral-600 or darker** for body text to guarantee AA compliance.
 Use **neutral-400 or lighter** for body text to guarantee AA compliance.
 
 ### Brand Colors for Text
-- Light mode: Use **-600** or darker shade
+- Light mode: Verify the selected shade against its background for the text's required contrast ratio
 - Dark mode: Use **-400** or lighter shade
 
 ### Placeholder Text

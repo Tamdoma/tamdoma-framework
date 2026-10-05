@@ -187,16 +187,15 @@ For paginated category pages, verify proper handling:
 
 | Method | Implementation | Check |
 |--------|---------------|-------|
-| rel=next/prev | `<link rel="next">` and `<link rel="prev">` in `<head>` | Both present on intermediate pages |
 | View-all canonical | All paginated pages canonical to view-all page | View-all page exists and loads |
 | Infinite scroll | Content accessible without JS | Server-rendered page has product links |
 
 **Live Site Mode:**
 ```bash
-curl -s [category_url]?page=2 | grep -E 'rel="(next|prev|canonical)"'
+curl -s [category_url]?page=2 | grep -E 'rel="canonical"'
 ```
 
-**Flag:** Paginated pages with no pagination signals (next/prev, canonical, or noindex).
+**Flag:** Paginated pages with no pagination signals (canonical or noindex).
 
 ### 4. Faceted Navigation Audit
 
