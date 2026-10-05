@@ -204,7 +204,7 @@
     "tests/spec-sandbox-paths.test.ts": "4dd54f432c593f8752718fbcc1a66703a0e9cb604f455186c50ae74dff482cb4",
     "tests/state-fixtures.test.ts": "f9be3170216cf8a797706d901592d0e12507835416fa9499d56b20c2333df7d7",
     "tests/step-commit-disposition.test.ts": "44bcd10cd64c7a73f567bc310cbec2b1aa834007ba78e82766a328bbe208ae5b",
-    "tests/step-commit.test.ts": "c97e6c33e658f59d8eafb20abedf64198f4e55e7f80ac58f607e2e4561f5f450",
+    "tests/step-commit.test.ts": "b7e2ce080ad155df2493d7899f4565356c2d95a1c0c97367ee6b7bc50de530a3",
     "tests/strategy-output-relocation.test.ts": "4db9e9edabf970e7aaffce5a84e132676b51930bedba2001802ea85940bee4a3",
     "tests/subroutine-registry.test.ts": "fbc50282a7bed9d11045f33e109ce6b4f681c17e08066f8bd8467a7c5c8fdb6e",
     "tests/team-data-relocation.test.ts": "757d8d1843320e992bcec18ffee52c59d7b793f983f0c3a15ddae58866cafcec",

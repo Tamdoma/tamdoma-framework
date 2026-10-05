@@ -258,7 +258,7 @@ test('batch isolation: each handoff commits only its assigned files', () => {
   const checkoutSkillDir = path.join(checkoutRoot, '.claude', 'skills', 'u4-skill');
   fs.mkdirSync(checkoutSkillDir, { recursive: true });
   fs.writeFileSync(path.join(checkoutSkillDir, 'SKILL.md'), U4_SKILL_MD);
-  let proc;
+  let proc: ReturnType<typeof Bun.spawnSync>;
   try {
     proc = Bun.spawnSync(['bun', batchLane, 'create',
       'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
