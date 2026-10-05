@@ -631,6 +631,7 @@ function prepareFreshSite(): Record<string, unknown> {
     blueprint: 'website/local-business-website',
     phase: 'development-data-extraction-prep',
     workspace: 'website',
+    skipped_phases: skippedPhaseNames('development-data-extraction-prep'),
     inputs: {
       component_library_path: '.temp/context-acceptance/dr/component-library/_component-library.html',
       composition_maps_path: '.temp/context-acceptance/dr/composition-maps',
@@ -668,6 +669,22 @@ function enterBlueprintState(): void {
   if (out.exitCode !== 0) {
     throw new Error('enter-blueprint refused: ' + (out.stderr.toString() + out.stdout.toString()).slice(0, 500));
   }
+}
+
+const CONSUMER_PHASE_ACTOR = '.claude/hooks/infrastructure/phase-actor.ts';
+
+// Phase names before `target` in the consumer's local-business-website
+// blueprint; handoffs dispatching mid-blueprint must record them as
+// skipped_phases or the phase-sequence gate refuses.
+function skippedPhaseNames(target: string): string[] {
+  const script = 'import { parseAllSelectablePhases } from ' + JSON.stringify(path.join(CONSUMER, CONSUMER_PHASE_ACTOR)) + ';\n'
+    + 'const r = parseAllSelectablePhases("website/local-business-website");\n'
+    + 'if (r.status !== "resolved") { console.error(JSON.stringify(r)); process.exit(1); }\n'
+    + 'const names = r.phases.map((p: { name: string }) => p.name);\n'
+    + 'console.log(JSON.stringify(names.slice(0, names.indexOf(' + JSON.stringify(target) + '))));';
+  const out = Bun.spawnSync(['bun', '-e', script], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) throw new Error('phase list failed: ' + out.stderr.toString().slice(0, 300));
+  return JSON.parse(out.stdout.toString().trim()) as string[];
 }
 
 function prepareBatchSlot(): Record<string, unknown> {
@@ -709,7 +726,14 @@ function prepareBatchSlot(): Record<string, unknown> {
   }
   if (best === null) throw new Error('no batch handoff rendered');
   fs.mkdirSync(HANDOFFS_ABS, { recursive: true });
-  fs.copyFileSync(path.join(CONSUMER, best.file), path.join(HANDOFFS_ABS, 'hand-slot.json'));
+  const slotDest = path.join(HANDOFFS_ABS, 'hand-slot.json');
+  fs.copyFileSync(path.join(CONSUMER, best.file), slotDest);
+  // Mid-blueprint dispatch: record the uncovered earlier phases so the
+  // phase-sequence gate admits the forward jump, exactly as an orchestrator
+  // skipping done work would.
+  const slotJson = JSON.parse(fs.readFileSync(slotDest, 'utf8')) as Record<string, unknown>;
+  slotJson.skipped_phases = skippedPhaseNames(String((slotJson as { phase?: string }).phase));
+  writeJson(slotDest, slotJson);
   return { handoff: '.temp/context-acceptance/handoffs/hand-slot.json', emitted: emitted.length, render_chars: best.chars };
 }
 
