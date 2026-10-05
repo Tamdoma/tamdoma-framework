@@ -194,33 +194,39 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 
 ```markdown
 ---
+created: [YYYY-MM-DD]
+skill: write-content
+status: draft
+business: [Business Name]
 page_type: service
 slug: [service-slug]
 route: /services/[service-slug]/
+target_location: [Location]
 ---
 
+<!-- section: hero -->
 # [Service Name] in [Location]
-
-### Hero Section
 [Emotional hook + service intro + location context]
 
-### Service Intro Section
+<!-- section: service-intro -->
 ## What Is [Service]?
 [Citation Nugget - 40-60 words, factual]
 [SPO explanation paragraphs]
 
-### Process Section
+<!-- section: process-steps -->
 ## Our [Service] Process
 **1. [Step]** [Description]
 **2. [Step]** [Description]
 
-### Benefits Section
+<!-- section: benefits -->
 ## Benefits of [Service]
 [Entity-anchored benefit paragraphs]
 
-### FAQ Section
+<!-- section: faq -->
 ## Common Questions
 [Q&A format with vectorized answers]
+
+<!-- METADATA -->
 
 ## SEO Principles Applied
 [12-row evidence table]
@@ -233,24 +239,30 @@ route: /services/[service-slug]/
 
 ```markdown
 ---
+created: [YYYY-MM-DD]
+skill: write-content
+status: draft
+business: [Business Name]
 page_type: location
 slug: [location-slug]
 route: /locations/[location-slug]/
+target_location: [Location]
 ---
 
+<!-- section: hero -->
 # [Business] Serving [Location]
-
-### Hero Section
 [Location-first hook + service context]
 
-### Location Intro Section
+<!-- section: location-intro -->
 [Neighborhood details, local landmarks, service area]
 
-### Services Available Section
+<!-- section: services-available -->
 [Service list with location-specific notes]
 
-### Why [Location] Trusts Us Section
+<!-- section: local-trust -->
 [Local trust signals, community involvement]
+
+<!-- METADATA -->
 
 ## SEO Principles Applied
 [12-row evidence table]
