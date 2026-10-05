@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-04T23:55:57.261Z",
+  "_generated": "2026-10-05T00:22:18.839Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -29,7 +29,7 @@
     "infrastructure/enforcement/rules/user-phase-gate.ts": "23bffd0480fcd1298c76ca33f48e23528e9cac8213b5876db448853055471e47",
     "infrastructure/enforcement/rules/variant-builder-no-browser.ts": "7dbc9b215003cee682d1bd1c5af5dc430d1a41676298fa5f9541b153513d38b6",
     "infrastructure/enforcement/rules/verification-gate-failure.ts": "e2319dc50f8e782d3b25d24c737161852dfb78964a9e54642aff41d906f466c8",
-    "infrastructure/enforcement/rules/handoff-schema.ts": "93b0ea5e710bf38f4c98227f1e8ae6cd170e5aa3c22dc6c88f8784117e940a71",
+    "infrastructure/enforcement/rules/handoff-schema.ts": "b97cec24b5253ddfd5b918b3b86a71b8259e508e788a75a01dcfaa1a34cfe1a0",
     "infrastructure/ensure-spec-exists.ts": "9175be4f243c29ac201c86ebab7e73c9e27d90f04d3d0011f51ec4fe1c6760d4",
     "infrastructure/extension-registry.ts": "92a7edafd065ee63d49fefb9857a7e1b4260bcc8501c5ba420f347c1eb8b4c0c",
     "infrastructure/frontmatter-utils.ts": "5fdc091cf33812d3500cb29f21137e9b42fc9316dda8a11114595962357c3591",
@@ -230,9 +230,12 @@
     "tests/write-lane-reachability.test.ts": "34883f4f4b175c2ad769b364d2e3663eda429959aa346e36fb0c65a57a30599d",
     "tests/slot-render.test.ts": "46f2aeefec5c0365b4a94450de2600bd28c4d4f723399cabe70c980f7cae8f0b",
     "tests/context-pages.test.ts": "314d0238c3dc02a0ba0b501446f9a67071a9afa651f7cc2a35fe84feaef1fe19",
-    "tests/page-line-contract.test.ts": "6f7b372d6fced1334306114cdf9da06b8a722e238d1239b3e16f8663e797e884",
+    "tests/page-line-contract.test.ts": "47fdf1cb59d94635a02ea425fa3dda418b5eaa8e3fcd37e19d8fcc08733a30ae",
     "tests/context-paging-walk.test.ts": "22324ad8ea325fca9d340522c171fcdebf94abdd330264b516bfa3eb057b371e",
     "tests/handoff-fit.test.ts": "02ae010402d3944adfe0dc84ab5e2b90e4b7898966b6ce0034cf083eb6b30a9f",
+    "tests/slot-render-fit.test.ts": "ad3227fbb50f8fb1c37e17af0a65c53685d232705f6dcbc29ef7a33089fab0f2",
+    "tests/page-line-missing.test.ts": "c696803a1d7e8aafe7b96115c7e73082f85d0674ecab9f8e545d15fb388b2a03",
+    "tests/context-page-cli.test.ts": "3e67da291e68a2cc5312535250723022ca814cd42840f8b3ad32b0bd8031c093",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
@@ -261,6 +264,6 @@
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
-    "validation/validate-handoff-schema.ts": "60a293860b78a535a7d66b87978ae1d48b51d15cc6a533301a96d684405884ad"
+    "validation/validate-handoff-schema.ts": "40eec8cb1521e6bdfc075e6a5150769093afc596dd32b0adc8ad77687a9e7d9b"
   }
 }
