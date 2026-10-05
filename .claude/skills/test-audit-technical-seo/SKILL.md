@@ -22,6 +22,8 @@ produces:
     consumers:
       - skill: dev-extract-batch
         input: meta_mapping_path
+  - key: technical_seo_audit_pack
+    description: "Spider audit findings pack (findings.json + remediation-plan.md) written to the blueprint deliverable_dir, co-promoted to shared deliverables and consumed by the technical-seo-fix blueprint."
 inputs:
   required:
     - key: scope
