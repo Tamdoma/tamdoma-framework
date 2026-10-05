@@ -68,7 +68,9 @@ const SEED_PAD_TARGET = 26_000;
 const PAD_LINE = 'tamdoma-context-acceptance pad line - deterministic filler for scripted sizing of the probe build.';
 
 const CASE_ORDER = ['near-limit', 'over-limit', 'page-failure', 'oversize-handoff', 'shell-disabled', 'persisted'] as const;
-type CaseName = (typeof CASE_ORDER)[number];
+const HAND_CASE_ORDER = ['heaviest-route', 'batch-slot', 'combined', 'new-site'] as const;
+type CaseName = (typeof CASE_ORDER)[number] | (typeof HAND_CASE_ORDER)[number];
+const HAND_CASES = new Set<string>(HAND_CASE_ORDER);
 const FLOOR_VERSION = '2.1.280';
 const FLOOR_CASES = new Set<CaseName>(['near-limit', 'page-failure']);
 
@@ -82,6 +84,7 @@ const USAGE = [
   'scripted context-acceptance cases against it. Evidence lands under',
   '.temp/context-acceptance/<HEAD-short>/cases/<name>/.',
   'Cases: ' + CASE_ORDER.join(', '),
+  'Hand runs (--hand): ' + HAND_CASE_ORDER.join(', '),
 ].join('\n');
 
 // ---------------------------------------------------------------------------
@@ -542,6 +545,186 @@ function copyMatching(srcDir: string, destDir: string, sessionId: string | null)
 }
 
 // ---------------------------------------------------------------------------
+// Hand runs (D8): real skills, real handoffs, no scratch assets. Each hand
+// case prepares its own artifacts then shares the launch/evidence machinery.
+// ---------------------------------------------------------------------------
+
+const HANDOFFS_ABS = path.join(CONSUMER, '.temp', 'context-acceptance', 'handoffs');
+const DR_SOURCE = '/home/ivan/Work/personal/Net Reach Consulting/D & R Maintenance & Office Cleaning/.spec/workspaces/website/deliverables';
+const FRESH_SITE_REL = 'website/dr-fresh-site';
+const FRESH_PROJ = 'dr-fresh-site';
+
+function writeHandoffFile(name: string, handoff: Record<string, unknown>): string {
+  const rel = '.temp/context-acceptance/handoffs/' + name + '.json';
+  writeJson(path.join(CONSUMER, rel), handoff);
+  return rel;
+}
+
+function directHandoff(skill: string, route: string, task: string, id: string): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id,
+    skill,
+    mode: 'direct',
+    route,
+    inputs: { task },
+    outputs: { log_path: '.temp/context-acceptance/logs/' + id + '.log.md' },
+    user_confirmation: { proceed: true },
+  };
+}
+
+// D&R deliverable copies for the fresh-site run (design: read-only, no .env*,
+// credential-scanned before launch).
+const DR_INPUTS: { key: string; srcRel: string; destRel: string }[] = [
+  { key: 'component_library_path', srcRel: 'design/components/dr-maintenance/_component-library.html', destRel: 'dr/component-library/_component-library.html' },
+  { key: 'composition_maps_path', srcRel: 'design/compositions/dr-maintenance', destRel: 'dr/composition-maps' },
+  { key: 'writer_content_path', srcRel: 'writing/write-content/dr-maintenance', destRel: 'dr/writer-content' },
+  { key: 'analytics_config_path', srcRel: 'architecture/analytics-config/dr-maintenance/analytics-config.yaml', destRel: 'dr/analytics-config/analytics-config.yaml' },
+];
+
+const CREDENTIAL_RE = /(-----BEGIN|api[_-]?key\s*[:=]|secret\s*[:=]|password\s*[:=]|xox[baprs]-|sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{20,})/i;
+
+function copyDir(srcAbs: string, destAbs: string): number {
+  let files = 0;
+  for (const entry of fs.readdirSync(srcAbs, { withFileTypes: true })) {
+    const s = path.join(srcAbs, entry.name);
+    const d = path.join(destAbs, entry.name);
+    if (entry.isDirectory()) {
+      if (/^\.env/.test(entry.name) || entry.name === 'node_modules' || entry.name === '.git') continue;
+      files += copyDir(s, d);
+      continue;
+    }
+    if (/^\.env/.test(entry.name)) throw new Error('D&R copy hit an .env* file: ' + s);
+    const content = fs.readFileSync(s, 'utf8');
+    if (CREDENTIAL_RE.test(content)) throw new Error('D&R copy credential scan failed: ' + s);
+    fs.mkdirSync(destAbs, { recursive: true });
+    fs.writeFileSync(d, content);
+    files++;
+  }
+  return files;
+}
+
+function prepareFreshSite(): Record<string, unknown> {
+  const copied: Record<string, string> = {};
+  for (const { key, srcRel, destRel } of DR_INPUTS) {
+    const src = path.join(DR_SOURCE, srcRel);
+    const dest = path.join(CONSUMER, '.temp', 'context-acceptance', destRel);
+    const stat = fs.statSync(src, { throwIfNoEntry: false });
+    if (stat === undefined) throw new Error('D&R input missing: ' + src);
+    const count = stat.isDirectory() ? copyDir(src, dest) : (() => {
+      const content = fs.readFileSync(src, 'utf8');
+      if (CREDENTIAL_RE.test(content)) throw new Error('D&R copy credential scan failed: ' + src);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, content);
+      return 1;
+    })();
+    copied[key] = path.relative(CONSUMER, dest) + ' (' + count + ' files)';
+  }
+  const siteRel = FRESH_SITE_REL;
+  fs.mkdirSync(path.join(CONSUMER, siteRel), { recursive: true });
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'context-acceptance-new-site',
+    skill: 'dev-build-astro',
+    mode: 'blueprint',
+    blueprint: 'local-business-website',
+    phase: 'development-data-extraction-prep',
+    workspace: 'website',
+    inputs: {
+      component_library_path: '.temp/context-acceptance/dr/component-library/_component-library.html',
+      composition_maps_path: '.temp/context-acceptance/dr/composition-maps',
+      writer_content_path: '.temp/context-acceptance/dr/writer-content',
+      analytics_config_path: '.temp/context-acceptance/dr/analytics-config/analytics-config.yaml',
+      output_path: siteRel,
+      project_name: FRESH_PROJ,
+      site_url: 'https://example.com',
+    },
+    outputs: {
+      log_path: '.temp/context-acceptance/logs/new-site.log.md',
+      deliverable_dir: '.temp/context-acceptance/deliverables/new-site',
+    },
+    work: { items: [] },
+    user_confirmation: { proceed: true },
+  };
+  const rel = writeHandoffFile('new-site', handoff);
+  return { handoff: rel, copied_inputs: copied, output_path: siteRel };
+}
+
+function prepareHeaviestRoute(): Record<string, unknown> {
+  const rel = writeHandoffFile('hand-route', directHandoff(
+    'dev-build-astro', 'default',
+    'Answer from the injected context only: in the Phase Exit Criteria table, name the LAST row and its required output verbatim. Also write your run log at the handoff outputs.log_path.',
+    'hand-heaviest-route',
+  ));
+  return { handoff: rel, route: 'dev-build-astro/default', probe: 'last Phase Exit Criteria row' };
+}
+
+function prepareBatchSlot(): Record<string, unknown> {
+  const work = path.join(CONSUMER, '.temp', 'context-acceptance', 'batch-slot');
+  fs.mkdirSync(work, { recursive: true });
+  const specsDir = path.join(work, 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const specRel = (n: number): string => '.temp/context-acceptance/batch-slot/specs/spec-' + n + '.md';
+  const units: string[] = [];
+  const unitIds: string[] = [];
+  for (let i = 1; i <= 6; i++) {
+    writeText(path.join(specsDir, 'spec-' + i + '.md'), '# spec ' + i + '\n\nBatch-slot acceptance unit ' + i + '.\n');
+    unitIds.push('page-' + i);
+    units.push('  - unit_id: page-' + i + '\n    unit_type: page\n    spec_path: ' + specRel(i));
+  }
+  const manifestRel = '.temp/context-acceptance/batch-slot/manifest.yaml';
+  writeText(path.join(CONSUMER, manifestRel),
+    'blueprint: local-business-website\nupdated: \'2026-10-05T00:00:00Z\'\nunits_per_batch: 6\noutput_dir: out\nunits:\n' + units.join('\n') + '\n');
+  const assignmentsRel = '.temp/context-acceptance/batch-slot/assignments.yaml';
+  writeText(path.join(CONSUMER, assignmentsRel),
+    'batches:\n' + unitIds.map((u, i) => '- batch_id: ' + (i + 1) + '\n  batch_type: page\n  unit_ids: [' + u + ']').join('\n') + '\n');
+  const handoffsDirAbs = path.join(work, 'handoffs');
+  writeText(path.join(work, 'objective.md'), 'Extract acceptance units per the handoff work items.\n');
+  const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
+    manifestRel, assignmentsRel, '.temp/context-acceptance/batch-slot/handoffs',
+    'ctxacc', '1', '.temp/context-acceptance/batch-slot/objective.md',
+    '.temp/context-acceptance/logs', 'development-data-extraction', 'dev-extract-batch'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) {
+    throw new Error('batch-lane create refused: ' + out.stderr.toString().slice(0, 800));
+  }
+  const emitted = fs.readdirSync(handoffsDirAbs).filter((f) => f.endsWith('.json')).sort();
+  // Pick the heaviest emitted batch by real slot render size.
+  let best: { file: string; chars: number } | null = null;
+  for (const file of emitted) {
+    const rel = '.temp/context-acceptance/batch-slot/handoffs/' + file;
+    const render = injectorBuild('meta-batch-slot-1', [rel], true);
+    if (render.status === 'ok' && (best === null || render.text.length > best.chars)) best = { file: rel, chars: render.text.length };
+  }
+  if (best === null) throw new Error('no batch handoff rendered');
+  fs.copyFileSync(path.join(CONSUMER, best.file), path.join(HANDOFFS_ABS, 'hand-slot.json'));
+  return { handoff: '.temp/context-acceptance/handoffs/hand-slot.json', emitted: emitted.length, render_chars: best.chars };
+}
+
+function prepareHandCase(name: CaseName): { skill: string | null; args: string; pin: { model: string; effort: string }; prompt: string | null; pre: Record<string, unknown> } {
+  switch (name) {
+    case 'heaviest-route': {
+      const pre = prepareHeaviestRoute();
+      return { skill: 'dev-build-astro', args: String(pre.handoff), pin: { model: 'claude-sonnet-5-5', effort: 'medium' }, prompt: null, pre };
+    }
+    case 'batch-slot': {
+      const pre = prepareBatchSlot();
+      return { skill: 'meta-batch-slot-1', args: String(pre.handoff), pin: { model: 'claude-opus-5-5', effort: 'medium' }, prompt: null, pre };
+    }
+    case 'combined': {
+      const route = prepareHeaviestRoute();
+      const slot = prepareBatchSlot();
+      return { skill: null, args: '', pin: { model: 'claude-sonnet-5-5', effort: 'medium' }, prompt: combinedPrompt(), pre: { route, slot } };
+    }
+    case 'new-site': {
+      const pre = prepareFreshSite();
+      return { skill: 'dev-build-astro', args: String(pre.handoff), pin: { model: 'claude-sonnet-5-5', effort: 'medium' }, prompt: null, pre };
+    }
+    default:
+      throw new Error('prepareHandCase: not a hand case ' + name);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Case launch
 // ---------------------------------------------------------------------------
 
@@ -557,16 +740,26 @@ function skillPrompt(skill: string, args: string): string {
   return 'Invoke the Skill tool with skill "' + skill + '" and args "' + args + '". Then stop.';
 }
 
-async function launchCase(skill: string, args: string, pin: { model: string; effort: string }): Promise<LaunchOutcome> {
+function combinedPrompt(): string {
+  const h1 = '.temp/context-acceptance/handoffs/hand-route.json';
+  const h2 = '.temp/context-acceptance/handoffs/hand-slot.json';
+  return 'In this one session invoke the Skill tool twice, once per line:\n'
+    + '1) skill "dev-build-astro" args "' + h1 + '"\n'
+    + '2) skill "meta-batch-slot-1" args "' + h2 + '"\n'
+    + 'Run both under the shipped settings and report one line per Skill result.';
+}
+
+async function launchCase(skill: string | null, args: string, pin: { model: string; effort: string }, promptOverride: string | null = null): Promise<LaunchOutcome> {
+  const prompt = promptOverride ?? skillPrompt(skill as string, args);
   // argv shape pinned by plan D4: U1's session-trace launcher appends
   // '--allowedTools Skill' and omits the skip flag when skipPermissions is
   // false. The recorded argv is that documented shape.
   const argv = [
     'claude', '-p', '--output-format', 'json',
     '--model', pin.model, '--effort', pin.effort,
-    '--allowedTools', 'Skill', skillPrompt(skill, args),
+    '--allowedTools', 'Skill', prompt,
   ];
-  const launch = { consumer: CONSUMER, prompt: skillPrompt(skill, args), model: pin.model, effort: pin.effort, skipPermissions: false };
+  const launch = { consumer: CONSUMER, prompt, model: pin.model, effort: pin.effort, skipPermissions: false };
   try {
     const record = await launchSkillSession(launch);
     return {
@@ -667,6 +860,8 @@ function prepareCase(name: CaseName, fact: string | null): PreparedCase {
       writeLocalSettings({ bashOutputMaxChars: 4000 });
       return { skill: PROBE_SKILL, args: handoff, pin: PROBE_PIN, pre: { mechanism: 'bashOutputMaxChars:4000 in .claude/settings.local.json (user settings carry 128000; local overrides)', sizing: 'build 30,000-60,000 chars' } };
     }
+    default:
+      throw new Error('prepareCase: unhandled scripted case ' + name);
   }
 }
 
@@ -770,6 +965,43 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
       notes.push('verdict=' + String(verdictWord));
       break;
     }
+    case 'heaviest-route': {
+      const okPrompt = artifacts.verdict.ok;
+      const answered = /post_verification/.test(lastText) && /verify-astro-data-granularity/.test(lastText);
+      passed = okPrompt && answered;
+      notes.push('verdict=' + String(verdictWord) + ' late_content_answered=' + String(answered));
+      break;
+    }
+    case 'batch-slot': {
+      passed = artifacts.verdict.ok;
+      notes.push('verdict=' + String(verdictWord) + ' render_chars=' + String(pre.render_chars));
+      break;
+    }
+    case 'combined': {
+      const dispatches = outcome.record?.dispatches ?? [];
+      const okAll = dispatches.length >= 2 && dispatches.every((d) => {
+        const v = deliveryVerdict(d.child_transcript_path, d.agent_id);
+        return v.ok;
+      });
+      passed = dispatches.length >= 2 && okAll;
+      notes.push('dispatches=' + dispatches.length + ' all_ok=' + String(okAll));
+      break;
+    }
+    case 'new-site': {
+      const siteAbs = path.join(CONSUMER, FRESH_SITE_REL);
+      const contextDir = path.join(CONSUMER, '.spec', 'workspaces', 'website', 'context', 'development', FRESH_PROJ);
+      const checks: Record<string, boolean> = {
+        scaffold: fs.existsSync(path.join(siteAbs, 'package.json')) && fs.existsSync(path.join(siteAbs, 'astro.config.mjs')),
+        tailwind: fs.existsSync(path.join(siteAbs, 'src', 'styles')) || fs.existsSync(path.join(siteAbs, 'src', 'app.css')),
+        collections: fs.existsSync(path.join(siteAbs, 'src', 'content')),
+        shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data')),
+        assignments: fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')) || fs.existsSync(path.join(siteAbs, '_content-batch-assignments.yaml')),
+      };
+      const missing = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+      passed = artifacts.verdict.ok && missing.length === 0;
+      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none'));
+      break;
+    }
   }
   if (outcome.launchError !== null) notes.push('launch_error=' + outcome.launchError.slice(0, 400));
   return { passed, observed, notes, extra };
@@ -791,13 +1023,16 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
   let outcome: LaunchOutcome | null = null;
   let pinUsed = PROBE_PIN;
   try {
-    const prepared = prepareCase(name, fact);
+      const prepared = HAND_CASES.has(name) ? prepareHandCase(name) : (() => {
+      const scripted = prepareCase(name, fact);
+      return { skill: scripted.skill, args: scripted.args, pin: scripted.pin, prompt: null, pre: scripted.pre };
+    })();
     pre = prepared.pre;
     pinUsed = prepared.pin;
     if (claude.path !== 'claude') {
       process.env.PATH = path.dirname(claude.path) + path.delimiter + process.env.PATH;
     }
-    outcome = await launchCase(prepared.skill, prepared.args, prepared.pin);
+    outcome = await launchCase(prepared.skill, prepared.args, prepared.pin, prepared.prompt);
   } catch (error) {
     outcome = {
       record: null,
@@ -937,6 +1172,14 @@ function printPlan(): void {
   console.log('|---|---|');
   for (const [name, expected] of rows) console.log('| ' + name + ' | ' + expected + ' |');
   console.log('');
+  console.log('');
+  console.log('| hand run | expected shape |');
+  console.log('|---|---|');
+  console.log('| heaviest-route | dev-build-astro/default (~194K) delivered; worker answers the last Phase Exit Criteria row |');
+  console.log('| batch-slot | regrouped dev-extract-batch handoff rendered via meta-batch-slot-1; verdict ok |');
+  console.log('| combined | one session dispatches a handoff skill and a batch slot; both deliveries ok |');
+  console.log('| new-site | fresh local-business site through development-data-extraction-prep; scaffold + shared data + assignments |');
+  console.log('');
   console.log('versions: default = installed claude; ' + FLOOR_VERSION + ' runs only: ' + [...FLOOR_CASES].join(', '));
 }
 
@@ -952,10 +1195,11 @@ async function main(): Promise<void> {
   }
   const printPlanFlag = args.includes('--print-plan');
   const allFlag = args.includes('--all');
+  const handFlag = args.includes('--hand');
   const caseArg = argValue(args, '--case');
   const versionArg = argValue(args, '--claude-version');
   const unknown = args.filter((a, i) => {
-    if (a === '--print-plan' || a === '--all' || a === '--case' || a === '--claude-version') return false;
+    if (a === '--print-plan' || a === '--all' || a === '--hand' || a === '--case' || a === '--claude-version') return false;
     if (i > 0 && (args[i - 1] === '--case' || args[i - 1] === '--claude-version')) return false;
     return a.startsWith('-');
   });
@@ -967,8 +1211,9 @@ async function main(): Promise<void> {
     printPlan();
     return;
   }
-  if ((allFlag && caseArg !== null) || (!allFlag && caseArg === null)) {
-    console.error('[run-context-acceptance] pass exactly one of --case <name> or --all\n' + USAGE);
+  const selectorCount = (allFlag ? 1 : 0) + (handFlag ? 1 : 0) + (caseArg !== null ? 1 : 0);
+  if (selectorCount !== 1) {
+    console.error('[run-context-acceptance] pass exactly one of --case <name>, --all or --hand\n' + USAGE);
     process.exit(2);
   }
   if (versionArg !== null && !/^\d+\.\d+\.\d+$/.test(versionArg)) {
@@ -978,8 +1223,9 @@ async function main(): Promise<void> {
 
   let selected: CaseName[];
   if (caseArg !== null) {
-    if (!CASE_ORDER.includes(caseArg as CaseName)) {
-      console.error('[run-context-acceptance] unknown case ' + JSON.stringify(caseArg) + '; cases: ' + CASE_ORDER.join(', '));
+    const allCases: readonly string[] = [...CASE_ORDER, ...HAND_CASE_ORDER];
+    if (!allCases.includes(caseArg)) {
+      console.error('[run-context-acceptance] unknown case ' + JSON.stringify(caseArg) + '; cases: ' + allCases.join(', '));
       process.exit(2);
     }
     const name = caseArg as CaseName;
@@ -988,6 +1234,12 @@ async function main(): Promise<void> {
       process.exit(2);
     }
     selected = [name];
+  } else if (handFlag) {
+    if (versionArg === FLOOR_VERSION) {
+      console.error('[run-context-acceptance] hand runs use the installed version only');
+      process.exit(2);
+    }
+    selected = [...HAND_CASE_ORDER];
   } else {
     selected = versionArg === FLOOR_VERSION ? CASE_ORDER.filter((name) => FLOOR_CASES.has(name)) : [...CASE_ORDER];
   }
