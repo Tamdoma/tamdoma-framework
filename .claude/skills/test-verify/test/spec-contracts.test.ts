@@ -5,12 +5,15 @@
 // structured fields — never prose wording.
 
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   checkInvariantAdherenceSpec,
   checkMetaContentCoverageSpec,
   checkReportCoverageCorpus,
   checkReportCoverageSpec,
+  emittedMetaCodes,
   evaluateReportGate,
   runAll,
 } from '../scripts/verify-spec-contracts';
@@ -93,6 +96,44 @@ describe('meta-content-coverage spec contract', () => {
     const broken = readSpec('meta-content-coverage').replace(/meta-plan-summary\.js/g, 'meta-summary-v2.js');
     expect(checkMetaContentCoverageSpec(broken, emitterSource)).not.toEqual([]);
   });
+
+  test('an emitter-pushed undeclared code breaks the check and names it', () => {
+    const broken = 'findings.push(`META_H1_BOGUS:${record.route}`);';
+    const failures = checkMetaContentCoverageSpec(readSpec('meta-content-coverage'), broken);
+    expect(failures.some((f) => f.includes('META_H1_BOGUS'))).toBe(true);
+  });
+
+  test('emitter source with no pushed codes breaks the check', () => {
+    expect(checkMetaContentCoverageSpec(readSpec('meta-content-coverage'), 'const x = 1;')).not.toEqual([]);
+  });
+
+  test('unreadable emitter source breaks the check', () => {
+    expect(checkMetaContentCoverageSpec(readSpec('meta-content-coverage'), undefined)).not.toEqual([]);
+  });
+
+  test('a quoted but non-pushed META_ code is not seen', () => {
+    const emitter = "const note = 'META_H1_BOGUS:';";
+    const failures = checkMetaContentCoverageSpec(readSpec('meta-content-coverage'), emitter);
+    expect(failures.some((f) => f.includes('META_H1_BOGUS'))).toBe(false);
+  });
+
+  test('a pushed single-quoted undeclared code is seen', () => {
+    const broken = "findings.push('META_H1_ALSO_BOGUS');";
+    const failures = checkMetaContentCoverageSpec(readSpec('meta-content-coverage'), broken);
+    expect(failures.some((f) => f.includes('META_H1_ALSO_BOGUS'))).toBe(true);
+  });
+
+  test('removing an H1 FAIL line and its repairs row still names the emitted code', () => {
+    const broken = readSpec('meta-content-coverage')
+      .replace(/- FAIL with `META_H1_EMPTY:<route>`[^\n]*\n/, '')
+      .replace(/\| `META_H1_EMPTY:<route>` \| `failing_checks`[^\n]*\n/, '');
+    const failures = checkMetaContentCoverageSpec(broken, emitterSource);
+    expect(failures.some((f) => f.includes('META_H1_EMPTY'))).toBe(true);
+  });
+
+  test('emittedMetaCodes pins the real emitter inventory', () => {
+    expect(emittedMetaCodes(emitterSource)).toEqual(['META_H1_DUPLICATE', 'META_H1_EMPTY']);
+  });
 });
 
 describe('invariant-adherence spec contract', () => {
@@ -119,5 +160,18 @@ describe('invariant-adherence spec contract', () => {
 describe('runAll', () => {
   test('real specs all pass', () => {
     expect(runAll()).toEqual([]);
+  });
+
+  test('a missing emitter file reports an emitter failure', () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), 'spec-contracts-'));
+    try {
+      const hookDest = join(tempRoot, '.claude/hooks/infrastructure/operator-invariants.ts');
+      mkdirSync(join(tempRoot, '.claude/hooks/infrastructure'), { recursive: true });
+      writeFileSync(hookDest, readFileSync('.claude/hooks/infrastructure/operator-invariants.ts'));
+      const failures = runAll(tempRoot);
+      expect(failures.some((f) => f.includes('emitter'))).toBe(true);
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 });
