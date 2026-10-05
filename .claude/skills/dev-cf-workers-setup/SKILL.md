@@ -27,7 +27,16 @@ routes:
     - phases/doctor
 ---
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS"`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS" --page 10`
 
 
 # Cloudflare Workers Setup Wizard

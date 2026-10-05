@@ -141,7 +141,16 @@ libraries:
 #   extraction and assembly batch skills:  allowed-tools: [Read, Write, Bash]
 ---
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS"`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 10`
 
 <!-- positional skills: delete the ! line above and reference $ARGUMENTS in the body -->
 

@@ -72,10 +72,15 @@ function expectedFor(worker: string, handoffArg: string, directOut: string): str
   const src = fs.readFileSync(path.join(repoRoot, '.claude/skills', worker, 'SKILL.md'), 'utf8');
   const body = stripFrontmatter(src);
   const lines = body.split('\n');
-  const idx = lines.findIndex((l) => /^!`.*inject-context\.ts/.test(l));
-  if (idx < 0) throw new Error('fixture worker has no inject line: ' + worker);
-  lines[idx] = directOut;
-  return lines.join('\n').replaceAll('$ARGUMENTS', handoffArg);
+  const matches: number[] = [];
+  lines.forEach((l, i) => {
+    if (/^!`.*inject-context\.ts/.test(l)) matches.push(i);
+  });
+  if (matches.length === 0) throw new Error('fixture worker has no inject line: ' + worker);
+  const out = lines
+    .map((l, i) => (i === matches[0] ? directOut : l.replaceAll('$ARGUMENTS', handoffArg)))
+    .filter((_, i) => i === matches[0] || !matches.includes(i));
+  return out.join('\n');
 }
 
 for (const worker of WORKERS) {
@@ -108,19 +113,24 @@ test('render fails for slot name without batch', () => {
   expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
 });
 
-function writeTempSkill(name: string, injectCount: number): string {
+function writeTempSkill(name: string, pageNumbers: number[]): string {
   const dir = path.join(repoRoot, '.claude/skills', name);
   fs.mkdirSync(dir, { recursive: true });
-  const inject = '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + name + ' "$ARGUMENTS"`';
-  const parts: string[] = [];
-  for (let i = 0; i < injectCount; i++) parts.push(inject);
-  const injects = parts.join('\n\n');
+  const parts = pageNumbers.map(
+    (n) =>
+      '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' +
+      name +
+      ' "$ARGUMENTS" --page ' +
+      n +
+      '`'
+  );
+  const injects = parts.join('\n');
   let md = '---\nname: ' + name + '\ndescription: Temp render test skill.\ncontext: fork\n';
   md = md + 'agent: general-purpose\nbackground: true\nallowed-tools: [Read, Write]\n';
   md = md + 'argument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n';
   md = md + 'batch:\n  parent: write-content\n  libraries: []\n  units:\n    buying-guide: units/buying-guide\n';
   md = md + '---\n\n# Temp ' + name + '\n\nHandoff path: $ARGUMENTS\n\n';
-  if (injectCount > 0) md = md + injects + '\n';
+  if (parts.length > 0) md = md + injects + '\n';
   else md = md + 'No inject line here.\n';
   fs.writeFileSync(path.join(dir, 'SKILL.md'), md);
   return dir;
@@ -128,7 +138,7 @@ function writeTempSkill(name: string, injectCount: number): string {
 
 test('render fails when worker body has zero inject lines', () => {
   const skill = '_test-slot-zero';
-  const dir = writeTempSkill(skill, 0);
+  const dir = writeTempSkill(skill, []);
   try {
     const file = path.join(fixtureRoot, 'handoff-zero.json');
     fs.mkdirSync(fixtureRoot, { recursive: true });
@@ -143,9 +153,24 @@ test('render fails when worker body has zero inject lines', () => {
 
 test('render fails when worker body has two inject lines', () => {
   const skill = '_test-slot-two';
-  const dir = writeTempSkill(skill, 2);
+  const dir = writeTempSkill(skill, [1, 2]);
   try {
     const file = path.join(fixtureRoot, 'handoff-two.json');
+    fs.mkdirSync(fixtureRoot, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ $schema: 'handoff-v1', id: 't', skill: skill, mode: 'direct', inputs: {}, outputs: { log_path: '/.spec/x/log.md' }, work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide' }] } }));
+    const r = run(['--render', 'meta-batch-slot-1', file]);
+    expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+    expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('render fails when worker page lines are not 1..10 ascending', () => {
+  const skill = '_test-slot-unordered';
+  const dir = writeTempSkill(skill, [1, 2, 3, 4, 5, 6, 7, 8, 10, 9]);
+  try {
+    const file = path.join(fixtureRoot, 'handoff-unordered.json');
     fs.mkdirSync(fixtureRoot, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ $schema: 'handoff-v1', id: 't', skill: skill, mode: 'direct', inputs: {}, outputs: { log_path: '/.spec/x/log.md' }, work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide' }] } }));
     const r = run(['--render', 'meta-batch-slot-1', file]);

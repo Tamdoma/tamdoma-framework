@@ -9,7 +9,8 @@
       "WebFetch",
       "Bash(bun ~/.claude/skills/broadcast-issue/scripts/discord-send.js:*)",
       "Bash(bun C:/Users/ijura/.claude/skills/broadcast-issue/scripts/discord-send.js:*)",
-      "Bash(bun C:\\Users\\ijura\\.claude\\skills\\broadcast-issue\\scripts\\discord-send.js:*)"
+      "Bash(bun C:\\Users\\ijura\\.claude\\skills\\broadcast-issue\\scripts\\discord-send.js:*)",
+      "Bash(bun:*)"
     ],
     "deny": [
       "Read(**/.env)",

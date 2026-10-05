@@ -363,7 +363,16 @@ routes:
   build-verify: [phases/build-verify]
 ---
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS"`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 10`
 
 # Astro Development v2.0
 
@@ -486,15 +495,6 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 | Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `phases/verification-gates` |
 | Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
 | Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `phases/verification-gates` |
-
 ## Final Verification
 
 Before completing, run the verification gates in `subroutines/phases/verification-gates.md`, then run project build verification through `subroutines/phases/build-verify.md`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
-
-## Sources
-
-- `/.claude/workflow/skill-shape-contract.md#mode-independent-dispatch`
-- `/.claude/workflow/skill-shape-contract.md#omitted-target-local-planning`
-- `/.claude/workflow/skill-shape-contract.md#skill-md-allowed-content`
-- `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
-- `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
