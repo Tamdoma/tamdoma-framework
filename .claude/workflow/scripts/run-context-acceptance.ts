@@ -683,7 +683,7 @@ function prepareBatchSlot(): Record<string, unknown> {
   const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
     manifestRel, assignmentsRel, '.temp/context-acceptance/batch-slot/handoffs',
     'ctxacc', '1', '.temp/context-acceptance/batch-slot/objective.md',
-    '/.spec/orchestrator/logs', 'development-data-extraction', 'dev-extract-batch'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
+    '/.spec/context-acceptance/logs/dev-extract-batch', 'development-data-extraction', 'dev-extract-batch'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
   if (out.exitCode !== 0) {
     throw new Error('batch-lane create refused: ' + out.stderr.toString().slice(0, 800));
   }
