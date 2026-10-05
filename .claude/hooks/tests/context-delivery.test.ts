@@ -1,0 +1,219 @@
+/**
+ * context-delivery.ts Test
+ *
+ * Covers the live delivery check on hand-written transcript files read by the
+ * real reader (no mocked reader):
+ * - a prompt holding ten fingerprint lines in order 1..10 with one shared
+ *   (sha256, length) pair and a joined body that hash-matches returns 'ok',
+ *   including short builds whose trailing pages are fingerprint-only
+ * - failure reasons: persisted (<persisted-output>), shell-disabled (policy
+ *   replacement or literal unexpanded page line), pages-differ (fingerprints
+ *   disagree on sha256/length), incomplete (missing pages, wrong order,
+ *   joined-body mismatch, zero fingerprints), transcript-unreadable (missing,
+ *   unparseable or null path), prompt-ambiguous (no usable prompt, second
+ *   candidate before the first assistant entry, malformed line before the
+ *   prompt, null agentId, prompt that is not the first non-tool_result entry)
+ * - scanning is bounded: a second candidate after the first assistant entry
+ *   does not disqualify the prompt
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { test, expect } from 'bun:test';
+import { checkContextDelivery, classifyDelivery, DELIVERY_REASONS } from '../infrastructure/context-delivery';
+import { paginate } from '../../skills/_shared/scripts/context-pages';
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'context-delivery-'));
+const AGENT = 'agent-delivery-1';
+let counter = 0;
+
+function writeTranscript(entries: Array<Record<string, unknown>> | string): string {
+  const filePath = path.join(TMP, `transcript-${counter}.jsonl`);
+  counter += 1;
+  const text = typeof entries === 'string'
+    ? entries
+    : entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n';
+  fs.writeFileSync(filePath, text, 'utf8');
+  return filePath;
+}
+
+function promptEntry(content: unknown, agentId: string = AGENT): Record<string, unknown> {
+  return { type: 'user', isSidechain: true, agentId, message: { role: 'user', content } };
+}
+
+function toolResultEntry(agentId: string = AGENT): Record<string, unknown> {
+  return {
+    type: 'user', isSidechain: true, agentId,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-1', content: 'ok' }] },
+  };
+}
+
+function metaEntry(agentId: string = AGENT): Record<string, unknown> {
+  return { type: 'user', isSidechain: true, isMeta: true, agentId, message: { role: 'user', content: 'meta' } };
+}
+
+function assistantEntry(agentId: string = AGENT): Record<string, unknown> {
+  return {
+    type: 'assistant', isSidechain: true, agentId,
+    message: { role: 'assistant', content: [{ type: 'text', text: 'worker output' }] },
+  };
+}
+
+function mustPaginate(build: string): string[] {
+  const paged = paginate(build);
+  if (paged.status !== 'ok') throw new Error(`paginate failed: ${paged.reason} at line ${paged.lineIndex}`);
+  return paged.pages;
+}
+
+// Assembles a first-prompt the way the host would: surrounding skill text
+// around the ten fingerprint-terminated pages.
+function pagedPrompt(pages: string[]): string {
+  return '<!-- handoff header -->\n' + pages.join('\n') + '\n<!-- skill footer -->';
+}
+
+// ~276KB of unique numbered lines: paginate yields exactly ten real pages.
+function mkFullBuild(): string {
+  const lines: string[] = [];
+  for (let i = 0; i < 3000; i++) lines.push(`line-${i.toString().padStart(5, '0')}-${'x'.repeat(80)}`);
+  return lines.join('\n') + '\n';
+}
+
+const FULL_PAGES = mustPaginate(mkFullBuild());
+const SHORT_PAGES = mustPaginate('small build\nwith three lines\n');
+
+function run(prompt: unknown, opts: { agentId?: string | null; entries?: Array<Record<string, unknown>> } = {}) {
+  const transcriptPath = writeTranscript([promptEntry(prompt), ...(opts.entries ?? [])]);
+  return checkContextDelivery({ transcriptPath, agentId: opts.agentId === undefined ? AGENT : opts.agentId });
+}
+
+function expectFail(verdict: { status: string; evidence?: string }, reason: string, detail: string): void {
+  expect(verdict.status).toBe('fail');
+  expect(verdict.evidence ?? '').toContain(`context-delivery ${reason}`);
+  expect(verdict.evidence ?? '').toContain(detail);
+}
+
+test('reason words match the contract', () => {
+  expect([...DELIVERY_REASONS]).toEqual([
+    'shell-disabled', 'persisted', 'pages-differ', 'incomplete',
+    'transcript-unreadable', 'prompt-ambiguous', 'check-error',
+  ]);
+});
+
+test('good full-size build returns ok', () => {
+  expect(FULL_PAGES.length).toBe(10);
+  const verdict = run(pagedPrompt(FULL_PAGES));
+  expect(verdict).toEqual({ status: 'ok' });
+});
+
+test('good padded build returns ok (trailing pages fingerprint-only)', () => {
+  expect(SHORT_PAGES.length).toBe(10);
+  const verdict = run(pagedPrompt(SHORT_PAGES));
+  expect(verdict).toEqual({ status: 'ok' });
+});
+
+test('prompt carried as text blocks returns ok', () => {
+  const prompt = pagedPrompt(SHORT_PAGES);
+  const mid = Math.floor(prompt.length / 2);
+  const verdict = run([{ type: 'text', text: prompt.slice(0, mid) }, { type: 'text', text: prompt.slice(mid) }]);
+  expect(verdict).toEqual({ status: 'ok' });
+});
+
+test('persisted-output marker returns persisted naming bashOutputMaxChars', () => {
+  const prompt = '<persisted-output>\nOutput too large (39KB). Full output saved to: /tmp/x.txt\nPreview:\n## Handoff\n</persisted-output>';
+  expectFail(run(prompt), 'persisted', 'bashOutputMaxChars');
+});
+
+test('policy replacement returns shell-disabled naming disableSkillShellExecution', () => {
+  const prompt = pagedPrompt(SHORT_PAGES) + '\n[shell command execution disabled by policy]';
+  expectFail(run(prompt), 'shell-disabled', 'disableSkillShellExecution');
+});
+
+test('literal unexpanded page line returns shell-disabled', () => {
+  const prompt = 'Use the Skill tool.\n!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" my-skill "$ARGUMENTS" --page 3`\nDone.';
+  expectFail(run(prompt), 'shell-disabled', 'disableSkillShellExecution');
+});
+
+test('missing page returns incomplete with the count', () => {
+  const pages = [...FULL_PAGES];
+  pages.splice(6, 1);
+  expectFail(run(pagedPrompt(pages)), 'incomplete', 'expected 10, found 9');
+});
+
+test('swapped pages return incomplete naming the order', () => {
+  const pages = [...FULL_PAGES];
+  [pages[2], pages[3]] = [pages[3], pages[2]];
+  const verdict = run(pagedPrompt(pages));
+  expectFail(verdict, 'incomplete', 'order');
+  expect(verdict.status === 'fail' ? verdict.evidence : '').toContain('1,2,4,3');
+});
+
+test('fingerprints disagreeing on sha256 return pages-differ', () => {
+  const pages = [...FULL_PAGES];
+  pages[4] = pages[4].replace(/sha256=([0-9a-f])/, (_m, c: string) => `sha256=${c === 'a' ? 'b' : 'a'}`);
+  expectFail(run(pagedPrompt(pages)), 'pages-differ', '10 fingerprints, 2 distinct');
+});
+
+test('body corruption under equal fingerprints returns joined-body mismatch', () => {
+  const prompt = pagedPrompt(FULL_PAGES).replace('line-01500-', 'line-0150Z-');
+  expectFail(run(prompt), 'incomplete', 'joined-body');
+});
+
+test('prompt with zero fingerprint lines returns incomplete', () => {
+  expectFail(run('plain context with no fingerprint lines'), 'incomplete', 'expected 10, found 0');
+});
+
+test('missing transcript file returns transcript-unreadable', () => {
+  const verdict = checkContextDelivery({ transcriptPath: path.join(TMP, 'no-such-file.jsonl'), agentId: AGENT });
+  expectFail(verdict, 'transcript-unreadable', AGENT);
+});
+
+test('null transcript path returns transcript-unreadable', () => {
+  const verdict = checkContextDelivery({ transcriptPath: null, agentId: AGENT });
+  expectFail(verdict, 'transcript-unreadable', 'no-path');
+});
+
+test('unparseable transcript returns transcript-unreadable', () => {
+  const transcriptPath = writeTranscript('{ not json\nalso not json\n');
+  expectFail(checkContextDelivery({ transcriptPath, agentId: AGENT }), 'transcript-unreadable', AGENT);
+});
+
+test('malformed line before the prompt returns prompt-ambiguous', () => {
+  const transcriptPath = writeTranscript('{corrupt\n' + JSON.stringify(promptEntry(pagedPrompt(SHORT_PAGES))) + '\n');
+  expectFail(checkContextDelivery({ transcriptPath, agentId: AGENT }), 'prompt-ambiguous', 'malformed');
+});
+
+test('prompt without matching agentId returns prompt-ambiguous', () => {
+  const transcriptPath = writeTranscript([promptEntry(pagedPrompt(SHORT_PAGES), 'agent-other')]);
+  expectFail(checkContextDelivery({ transcriptPath, agentId: AGENT }), 'prompt-ambiguous', 'no usable');
+});
+
+test('null agentId returns prompt-ambiguous', () => {
+  const transcriptPath = writeTranscript([promptEntry(pagedPrompt(SHORT_PAGES))]);
+  expectFail(checkContextDelivery({ transcriptPath, agentId: null }), 'prompt-ambiguous', 'agentId');
+});
+
+test('two candidates before the first assistant entry return prompt-ambiguous', () => {
+  const verdict = run(pagedPrompt(SHORT_PAGES), { entries: [promptEntry('second candidate prompt')] });
+  expectFail(verdict, 'prompt-ambiguous', 'more than one candidate');
+});
+
+test('second candidate after the first assistant entry is ignored', () => {
+  const verdict = run(pagedPrompt(SHORT_PAGES), { entries: [assistantEntry(), promptEntry('late candidate')] });
+  expect(verdict).toEqual({ status: 'ok' });
+});
+
+test('tool_result user entry before the prompt does not disqualify it', () => {
+  const transcriptPath = writeTranscript([toolResultEntry(), promptEntry(pagedPrompt(SHORT_PAGES)), assistantEntry()]);
+  expect(checkContextDelivery({ transcriptPath, agentId: AGENT })).toEqual({ status: 'ok' });
+});
+
+test('prompt that is not the first non-tool_result user entry returns prompt-ambiguous', () => {
+  const transcriptPath = writeTranscript([metaEntry(), promptEntry(pagedPrompt(SHORT_PAGES)), assistantEntry()]);
+  expectFail(checkContextDelivery({ transcriptPath, agentId: AGENT }), 'prompt-ambiguous', 'first');
+});
+
+test('classifyDelivery is exported for direct prompt checks', () => {
+  const verdict = classifyDelivery('line\n<persisted-output>\nrest');
+  expectFail(verdict, 'persisted', 'bashOutputMaxChars');
+});
