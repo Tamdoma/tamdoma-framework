@@ -216,5 +216,5 @@ Directories created:
 
 - Run once before parallel unit execution
 - Manifest is source of truth for verification
-- Unit writers update manifest after completing each page
+- The orchestrator syncs unit statuses from disk after each round; batch workers never read or write the manifest
 - Never manually edit manifest during execution

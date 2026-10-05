@@ -33,7 +33,7 @@ These are FILE READS (tool calls). Libraries are injected separately and always 
 | Read | Purpose | Required |
 |------|---------|----------|
 | Unit spec YAML | All page-specific data (including voice) | Yes |
-| Run manifest | Status tracking | Yes |
+| Run manifest (direct dispatch only) | Status tracking | Yes |
 | Existing artifact | Rewrites only | If rewriting |
 
 ### Forbidden Reads (Unit Execution)
@@ -54,7 +54,7 @@ If unit spec is missing required data:
 
 1. **Do NOT** read shared files to find the data
 2. **Do NOT** ship partial output to stay under budget
-3. **DO** set `status: failed` + `reason: "Missing [field]"` in manifest
+3. **DO** set `status: failed` + `reason: "Missing [field]"` in manifest (direct dispatch only; batch workers never read or write the manifest)
 4. **DO** fail fast and let prep phase be corrected
 
 ### Required Unit Spec Fields
