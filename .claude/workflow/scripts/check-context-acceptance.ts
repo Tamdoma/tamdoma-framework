@@ -24,9 +24,9 @@
  * Extension fields required on cases named in evidence.case: near-limit needs
  * build_length (number in [270000,279900]) and fact_found (boolean true);
  * page-failure needs slot_released (boolean true) and hook_log_path. The hook
- * log is JSONL (or text) carrying the events authority-opened and
+ * log is JSONL (or text) carrying the events authority-open and
  * fixture-grown, each with an ISO timestamp; the check passes when
- * authority-opened precedes fixture-grown.
+ * authority-open precedes fixture-grown.
  *
  * Verdicts are exact strings: 'ok' or a bare reason word. checkContextDelivery
  * evidence strings "context-delivery <reason> (<detail>)" reduce to the
@@ -71,7 +71,7 @@ type ObservedKind = (typeof OBSERVED_KINDS)[number];
 
 const BUILD_LENGTH_MIN = 270000;
 const BUILD_LENGTH_MAX = 279900;
-const AUTHORITY_EVENT = 'authority-opened';
+const AUTHORITY_EVENT = 'authority-open';
 const GROWTH_EVENT = 'fixture-grown';
 
 const TOKEN_FIELDS = ['input', 'output', 'cache_read', 'cache_creation'] as const;
@@ -445,7 +445,7 @@ function writeRecordings(outcomes: CaseOutcome[], evidenceDir: string): void {
       claude_version: evidence.claude_version,
       captured_at: new Date().toISOString(),
       recorded_at_utc: new Date().toISOString(),
-      agent_id: evidence.agent_id ?? null,
+      ...(evidence.agent_id !== undefined ? { agent_id: evidence.agent_id } : {}),
       expected_verdict: evidence.observed.verdict,
     };
     fs.writeFileSync(path.join(destDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');

@@ -156,6 +156,9 @@ function expectedComparable(expected: string): { verbatim: string } | { reason: 
   if (expected === 'ok' || expected.startsWith('context-delivery ')) return { verbatim: expected };
   const skillFailure = /^skill-failure:(\S+)$/.exec(expected);
   if (skillFailure !== null) return { reason: skillFailure[1] };
+  // A bare reason word (the recorder's normal form) compares directly;
+  // anything else is raw failure text reduced through the same classifier.
+  if (/^[a-z][a-z-]+$/.test(expected)) return { reason: expected };
   return { reason: classifyFailureEvidence(expected) };
 }
 
@@ -192,7 +195,11 @@ for (const [position, entry] of entries.entries()) {
       expect(agentId, `recording ${name}: no agentId in meta.json.agent_id or the transcript`).not.toBeNull();
       const verdict = checkContextDelivery({ transcriptPath, agentId });
       const actual = verdict.status === 'ok' ? 'ok' : verdict.evidence;
-      expect(actual, `recording ${name} verdict`).toBe(meta.expected_verdict);
+      // The recorder stores the derived reason word; the classifier emits the
+      // full evidence string. Normalize to the reason word for comparison.
+      const toReason = (v: unknown): string | null =>
+        typeof v === 'string' ? (/^context-delivery ([a-z-]+)/.exec(v)?.[1] ?? v) : null;
+      expect(toReason(actual), `recording ${name} verdict`).toBe(toReason(meta.expected_verdict));
     } else if (fs.existsSync(failurePath)) {
       const text = failureText(failurePath);
       const actualReason = classifyFailureEvidence(text);
