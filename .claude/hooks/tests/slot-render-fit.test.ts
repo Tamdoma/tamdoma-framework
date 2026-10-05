@@ -1,23 +1,71 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, expect, test } from 'bun:test';
-import rule from '../infrastructure/enforcement/rules/handoff-schema';
-import { normalizeInvocation } from '../infrastructure/enforcement/normalize';
-import { claimSlotDispatch, releaseSlotDispatch, resolveDispatchIdentity } from '../infrastructure/hook-state';
-import { resetTestSpecRoot, setTestSpecRoot } from '../infrastructure/paths';
-import { buildContext, buildSlotRender } from '../../skills/_shared/scripts/context-build';
-import { PAGE_COUNT, pageBodies } from '../../skills/_shared/scripts/context-pages';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { makeSizeFitCopy, pinCopyEnv } from './fixtures/size-fit/size-fit-copy';
 
-const fixtureRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'slot-render-fit-'));
-setTestSpecRoot(fixtureRoot);
+const copyModule = async <M>(relPath: string): Promise<M> =>
+  import(path.join(copyRoot, '.claude', relPath)) as Promise<M>;
+
+let rule: typeof import('../infrastructure/enforcement/rules/handoff-schema')['default'];
+let normalizeInvocation: typeof import('../infrastructure/enforcement/normalize')['normalizeInvocation'];
+let claimSlotDispatch: typeof import('../infrastructure/hook-state')['claimSlotDispatch'];
+let releaseSlotDispatch: typeof import('../infrastructure/hook-state')['releaseSlotDispatch'];
+let resolveDispatchIdentity: typeof import('../infrastructure/hook-state')['resolveDispatchIdentity'];
+let setTestSpecRoot: typeof import('../infrastructure/paths')['setTestSpecRoot'];
+let resetTestSpecRoot: typeof import('../infrastructure/paths')['resetTestSpecRoot'];
+let buildContext: typeof import('../../skills/_shared/scripts/context-build')['buildContext'];
+let buildSlotRender: typeof import('../../skills/_shared/scripts/context-build')['buildSlotRender'];
+let PAGE_COUNT: typeof import('../../skills/_shared/scripts/context-pages')['PAGE_COUNT'];
+let pageBodies: typeof import('../../skills/_shared/scripts/context-pages')['pageBodies'];
+
+let copyRoot: string;
+let cleanup: () => void;
+let restoreEnv: () => void;
+let specRoot: string;
+
+beforeAll(async () => {
+  const copy = makeSizeFitCopy();
+  copyRoot = copy.copyRoot;
+  cleanup = copy.cleanup;
+  specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'slot-render-fit-'));
+  restoreEnv = pinCopyEnv(copyRoot, specRoot);
+  rule = (await copyModule<typeof import('../infrastructure/enforcement/rules/handoff-schema')>(
+    path.join('hooks', 'infrastructure', 'enforcement', 'rules', 'handoff-schema.ts'),
+  )).default;
+  normalizeInvocation = (await copyModule<typeof import('../infrastructure/enforcement/normalize')>(
+    path.join('hooks', 'infrastructure', 'enforcement', 'normalize.ts'),
+  )).normalizeInvocation;
+  const hookState = await copyModule<typeof import('../infrastructure/hook-state')>(
+    path.join('hooks', 'infrastructure', 'hook-state.ts'),
+  );
+  claimSlotDispatch = hookState.claimSlotDispatch;
+  releaseSlotDispatch = hookState.releaseSlotDispatch;
+  resolveDispatchIdentity = hookState.resolveDispatchIdentity;
+  const paths = await copyModule<typeof import('../infrastructure/paths')>(
+    path.join('hooks', 'infrastructure', 'paths.ts'),
+  );
+  setTestSpecRoot = paths.setTestSpecRoot;
+  resetTestSpecRoot = paths.resetTestSpecRoot;
+  const contextBuild = await copyModule<typeof import('../../skills/_shared/scripts/context-build')>(
+    path.join('skills', '_shared', 'scripts', 'context-build.ts'),
+  );
+  buildContext = contextBuild.buildContext;
+  buildSlotRender = contextBuild.buildSlotRender;
+  const contextPages = await copyModule<typeof import('../../skills/_shared/scripts/context-pages')>(
+    path.join('skills', '_shared', 'scripts', 'context-pages.ts'),
+  );
+  PAGE_COUNT = contextPages.PAGE_COUNT;
+  pageBodies = contextPages.pageBodies;
+  setTestSpecRoot(specRoot);
+});
 
 test('claimed slot refuses a render over ten pages even when worker context fits', () => {
   const slot: string = 'meta-batch-slot-1';
-  const worker: string = 'write-batch';
+  const worker: string = 'size-fit-batch';
   const session: string = 'slot-render-fit';
-  const spec: string = path.join(fixtureRoot, 'spec.md');
-  const handoffPath: string = path.join(fixtureRoot, 'handoff.json');
+  const spec: string = path.join(specRoot, 'spec.md');
+  const handoffPath: string = path.join(specRoot, 'handoff.json');
   fs.writeFileSync(spec, '# spec\n');
   const items: { unit_id: string; unit_type: string; spec_path: string }[] = [];
   const handoff = {
@@ -27,7 +75,7 @@ test('claimed slot refuses a render over ten pages even when worker context fits
     work: { items }, user_confirmation: { proceed: true },
   };
   for (let n: number = 1; n <= 2000; n++) {
-    items.push({ unit_id: 'u' + n, unit_type: 'buying-guide', spec_path: spec });
+    items.push({ unit_id: 'u' + n, unit_type: 'service-page', spec_path: spec });
     fs.writeFileSync(handoffPath, JSON.stringify(handoff, null, 2));
     const context = buildContext({ skillName: worker, handoffPath: '/.spec/handoff.json' });
     const render = buildSlotRender(slot, '/.spec/handoff.json');
@@ -37,7 +85,9 @@ test('claimed slot refuses a render over ten pages even when worker context fits
     const renderCut = pageBodies(render.text);
     if (contextCut.status === 'fail' || renderCut.status === 'fail') throw new Error('fixture line exceeds page budget');
     if (renderCut.bodies.length <= PAGE_COUNT) continue;
+    expect(renderCut.bodies.length).toBeGreaterThan(PAGE_COUNT);
     expect(contextCut.bodies.length).toBeLessThanOrEqual(PAGE_COUNT);
+    console.log('slot render crossed the page limit at item', n);
     claimSlotDispatch({ session_id: session, slot, worker, handoff_path: handoffPath });
     try {
       expect(resolveDispatchIdentity(session, slot)).toBe(worker);
@@ -49,10 +99,12 @@ test('claimed slot refuses a render over ten pages even when worker context fits
       releaseSlotDispatch(session, slot);
     }
   }
-  throw new Error('real write-batch fixture never crossed the slot render limit');
+  throw new Error('size-fit-batch fixture never crossed the slot render limit');
 });
 
 afterAll(() => {
+  restoreEnv();
   resetTestSpecRoot();
-  fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  cleanup();
+  fs.rmSync(specRoot, { recursive: true, force: true });
 });
