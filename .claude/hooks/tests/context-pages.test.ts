@@ -140,6 +140,7 @@ test('CLI refuses an over-limit handoff: exit 1, empty stdout, one stderr line',
       $schema: 'handoff-v1',
       mode: 'direct',
       skill: 'dev-build-astro',
+      route: 'default',
       objective: 'x'.repeat(PAGE_COUNT * PAGE_SIZE + 1),
     })
   );
