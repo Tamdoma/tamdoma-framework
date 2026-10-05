@@ -615,7 +615,7 @@ function copyDir(srcAbs: string, destAbs: string): number {
 }
 
 function prepareFreshSite(): Record<string, unknown> {
-  enterBlueprintState();
+  canonicalState();
   const copied: Record<string, string> = {};
   for (const { key, srcRel, destRel } of DR_INPUTS) {
     const src = path.join(DR_SOURCE, srcRel);
@@ -664,7 +664,7 @@ function prepareFreshSite(): Record<string, unknown> {
 
 function prepareHeaviestRoute(): Record<string, unknown> {
   // workspace-artifact-root inputs validate against the active workspace.
-  enterBlueprintState();
+  canonicalState();
   const rel = writeHandoffFile('hand-route', directHandoff(
     'dev-build-astro', 'default',
     'Answer from the injected context only: in the Phase Exit Criteria table, name the LAST row and its required output verbatim. Also write your run log at the handoff outputs.log_path.',
@@ -686,6 +686,20 @@ function enterBlueprintState(): void {
   }
 }
 
+// admin-activate-workspace step 3 equivalent: name the active workspace in
+// state.md so workspace-artifact-root and workspace-scoped paths resolve.
+function activateWorkspace(): void {
+  const statePath = path.join(CONSUMER, '.spec', 'orchestrator', 'state.md');
+  const text = fs.readFileSync(statePath, 'utf8');
+  if (/^workspace:\s*\S/m.test(text)) return;
+  fs.writeFileSync(statePath, text.replace(/^(blueprint:.*)$/m, '$1\nworkspace: website'));
+}
+
+function canonicalState(): void {
+  enterBlueprintState();
+  activateWorkspace();
+}
+
 const CONSUMER_PHASE_ACTOR = '.claude/hooks/infrastructure/phase-actor.ts';
 
 // Phase names before `target` in the consumer's local-business-website
@@ -703,7 +717,7 @@ function skippedPhaseNames(target: string): string[] {
 }
 
 function prepareBatchSlot(): Record<string, unknown> {
-  enterBlueprintState();
+  canonicalState();
   const work = path.join(CONSUMER, '.temp', 'context-acceptance', 'batch-slot');
   fs.mkdirSync(work, { recursive: true });
   const specsDir = path.join(work, 'specs');
