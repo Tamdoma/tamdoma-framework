@@ -663,6 +663,8 @@ function prepareFreshSite(): Record<string, unknown> {
 }
 
 function prepareHeaviestRoute(): Record<string, unknown> {
+  // workspace-artifact-root inputs validate against the active workspace.
+  enterBlueprintState();
   const rel = writeHandoffFile('hand-route', directHandoff(
     'dev-build-astro', 'default',
     'Answer from the injected context only: in the Phase Exit Criteria table, name the LAST row and its required output verbatim. Also write your run log at the handoff outputs.log_path.',
@@ -675,6 +677,9 @@ function prepareHeaviestRoute(): Record<string, unknown> {
 // blueprint-mode dispatches. Consumer-qualified name required: bare names do
 // not resolve without an active workspace.
 function enterBlueprintState(): void {
+  const statePath = path.join(CONSUMER, '.spec', 'orchestrator', 'state.md');
+  const existing = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '';
+  if (/^blueprint:\s*\S/m.test(existing)) return; // already in blueprint mode
   const out = Bun.spawnSync(['bun', '.claude/workflow/scripts/enter-blueprint.ts', 'website/local-business-website'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
   if (out.exitCode !== 0) {
     throw new Error('enter-blueprint refused: ' + (out.stderr.toString() + out.stdout.toString()).slice(0, 500));
