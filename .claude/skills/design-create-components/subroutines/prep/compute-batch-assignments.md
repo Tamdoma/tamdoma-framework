@@ -4,7 +4,7 @@ parent_skill: design-create-components
 version: "1.0.0"
 description: |
   Partitions pages into batches for bounded parallel content-shape-extraction.
-  Writes _batch-assignments.yaml and initial manifest.yaml before batch subroutines run.
+  Stages _batch-assignments.candidate.yaml, publishes _batch-assignments.yaml after fit, and writes initial manifest.yaml before batch subroutines run.
 inputs:
   required:
     - key: pages
@@ -19,7 +19,7 @@ inputs:
 outputs:
   - key: batch_assignments
     type: path
-    description: "_batch-assignments.yaml — immutable batch assignments at output_path"
+    description: "_batch-assignments.yaml — batch assignments at output_path, immutable once the fit check passes and the file is published"
   - key: manifest
     type: path
     description: "manifest.yaml — initial manifest with all page statuses set to pending"
@@ -150,11 +150,11 @@ for index, unit in enumerate(scoped_pages):
     })
 ```
 
-### Step 5: Write `_batch-assignments.yaml`
+### Step 5: Stage `_batch-assignments.candidate.yaml`
 
-Write to `[output_path]/_batch-assignments.yaml`:
+Write to `[output_path]/_batch-assignments.candidate.yaml`:
 
-**Note:** This file is IMMUTABLE after creation. Do NOT include status fields — status is tracked in manifest.
+**Note:** The published `_batch-assignments.yaml` is IMMUTABLE once it passes the Step 6.5 `fit` check and the candidate is published. Do NOT include status fields — status is tracked in manifest.
 
 ```yaml
 config:
@@ -217,6 +217,14 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `path` is the unit's per-page shape manifest relative to `output_path` (`shape-manifests/[unit_id].yaml`) — the batch worker writes it and `batch-lane.ts sync` derives status from it.
 
+### Step 6.5: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-shape-extraction-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming the candidate to `[output_path]/_batch-assignments.yaml`; the published file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's page units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
+
 ### Step 7: Return Summary
 
 ```
@@ -230,7 +238,7 @@ Manifest: [output_path]/manifest.yaml
 
 ## Output
 
-- `[output_path]/_batch-assignments.yaml` — immutable batch assignments
+- `[output_path]/_batch-assignments.yaml` — batch assignments, immutable once the fit check passes and the file is published
 - `[output_path]/manifest.yaml` — initial manifest with page statuses
 
 ## Validation
@@ -240,7 +248,7 @@ Manifest: [output_path]/manifest.yaml
 - [ ] Every selected page appears in exactly one batch's `unit_ids`
 - [ ] Page paths in `_batch-assignments.yaml` resolved from content manifest `path` field (not constructed from `pages` strings)
 - [ ] Field names match write-content manifest schema: `unit_id` (not `slug`), `unit_type` (not `page_type`), `path` (not `file_path`)
-- [ ] `_batch-assignments.yaml` written with all batches
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` with all batches
 - [ ] `manifest.yaml` written with top-level `blueprint:` and all units at `pending` status under `units:`
 - [ ] If no completed pages exist after scope resolution: HALT with actionable diagnostics (`NO_COMPLETED_PAGES_FOR_BATCHING`)
 - [ ] `total_batches <= parallel_max`

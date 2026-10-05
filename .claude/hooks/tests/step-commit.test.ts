@@ -37,8 +37,15 @@ fs.writeFileSync(path.join(constantsDir, 'batch-slot-pool.json'), JSON.stringify
 }, null, 2) + '\n');
 const u4SkillDir = path.join(tmpDir, '.claude', 'skills', 'u4-skill');
 fs.mkdirSync(u4SkillDir, { recursive: true });
-fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'),
-  '---\nname: u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# u4-skill\n');
+// The emitHandoffs backstop renders the candidate batch against the worker's
+// SKILL.md, so the fixture worker now declares batch: frontmatter with a unit
+// type that maps to a real write-content subroutine.
+const U4_SKILL_MD =
+  '---\nname: u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n' +
+  'batch:\n  parent: write-content\n  libraries: []\n  units:\n    page: units/service-page\n---\n\n# u4-skill\n\n' +
+  Array.from({ length: 10 }, (_, i) =>
+    '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" u4-skill "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n';
+fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'), U4_SKILL_MD);
 
 // Init git repo
 execFileSync('git', ['init', tmpDir], { stdio: 'pipe' });
@@ -246,11 +253,21 @@ test('batch isolation: each handoff commits only its assigned files', () => {
   ].join('\n'));
   fs.writeFileSync(path.join(fix, 'objective.txt'), 'Write the pages.\n');
 
-  const proc = Bun.spawnSync(['bun', batchLane, 'create',
-    'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
-    'u4t', '1', 'batchfix/objective.txt',
-    '.spec/testing/logs/u4-skill', 'u4-phase', 'u4-skill'],
-    { cwd: tmpDir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  // batch-lane's fit backstop renders against the builder's own .claude tree
+  // (the checkout), not tmpDir's, so u4-skill must exist there too.
+  const checkoutSkillDir = path.join(checkoutRoot, '.claude', 'skills', 'u4-skill');
+  fs.mkdirSync(checkoutSkillDir, { recursive: true });
+  fs.writeFileSync(path.join(checkoutSkillDir, 'SKILL.md'), U4_SKILL_MD);
+  let proc: ReturnType<typeof Bun.spawnSync>;
+  try {
+    proc = Bun.spawnSync(['bun', batchLane, 'create',
+      'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
+      'u4t', '1', 'batchfix/objective.txt',
+      '.spec/testing/logs/u4-skill', 'u4-phase', 'u4-skill'],
+      { cwd: tmpDir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  } finally {
+    fs.rmSync(checkoutSkillDir, { recursive: true, force: true });
+  }
   expect(proc.exitCode, 'batch-lane exited ' + proc.exitCode + ': ' + proc.stderr.toString()).toBe(0);
 
   const handoffDir = path.join(fix, 'handoffs');

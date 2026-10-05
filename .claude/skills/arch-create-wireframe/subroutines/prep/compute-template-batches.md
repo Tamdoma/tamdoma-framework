@@ -23,7 +23,7 @@ outputs_written:
 outputs:
   - key: batch_assignments
     type: path
-    description: "Batch assignments at context/architecture/[project]/unit-specs/_batch-assignments.yaml"
+    description: "Batch assignments at context/architecture/[project]/unit-specs/_batch-assignments.yaml, published after the fit check passes"
   - key: manifest
     type: path
     description: "Initial manifest with all template types at pending"
@@ -84,7 +84,7 @@ Since template types are typically 4-6, this often results in a single batch.
 
 ### Step 3: Write Files
 
-1. Write `_batch-assignments.yaml` to `context/architecture/[project]/unit-specs/_batch-assignments.yaml`
+1. Write the candidate `_batch-assignments.candidate.yaml` to `context/architecture/[project]/unit-specs/_batch-assignments.candidate.yaml`
 2. Write initial manifest to `context/architecture/[project]/unit-specs/manifest.yaml` with all template types at `pending`. Each manifest row carries `unit_id` (the template type name), `unit_type: template-type`, `path` (`wireframes/<wireframe_stem>.md` relative to `output_path`), `template_type` for IA/research lookup, `wireframe_stem` for public markdown plus sidecar paths, and `research_path` (repo-rooted `_section-research.yaml`). A template type the IA splits into several stems produces one `units[]` row per stem; split rows share `template_type` and use `unit_id` `<template_type>/<wireframe_stem>`, while single-stem rows keep the plain template type as `unit_id`.
 
 ```yaml
@@ -106,6 +106,14 @@ units:
 
 `research_path` is the repo-rooted path to `_section-research.yaml`. Consumed by the injected subroutine's research slice for the unit's `template_type`.
 
+### Step 3.5: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [candidate_assignments] arch-template-build-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). Manifest and assignments both live at `context/architecture/[project]/unit-specs/`; the candidate is the `_batch-assignments.candidate.yaml` staged in Step 3.
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_batch-assignments.candidate.yaml` to `_batch-assignments.yaml`; the published file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's template-type units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
+
 ### Step 4: Return Summary
 
 ```
@@ -122,4 +130,5 @@ Research status: complete
 - [ ] All template types accounted for
 - [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, mapped `wireframe_stem`, and `research_path` — one row per emitted stem, with split stems using `unit_id` `<template_type>/<wireframe_stem>`
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml`
 - [ ] Output paths under `.spec/`

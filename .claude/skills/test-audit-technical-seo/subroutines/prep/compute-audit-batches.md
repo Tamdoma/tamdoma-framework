@@ -4,7 +4,7 @@ parent_skill: test-audit-technical-seo
 version: "1.0.0"
 description: |
   Partitions pages and template types into batches for parallel SEO planning.
-  Writes immutable _batch-assignments.yaml for meta-tag and schema batch agents.
+  Stages _batch-assignments.candidate.yaml and publishes immutable _batch-assignments.yaml for meta-tag and schema batch agents once both fit checks pass.
 inputs:
   required:
     - key: ia_path
@@ -20,7 +20,7 @@ inputs:
 outputs:
   - key: batch_assignments
     type: path
-    description: "Batch assignments at context/testing/[project]/unit-specs/_batch-assignments.yaml"
+    description: "Batch assignments at context/testing/[project]/unit-specs/_batch-assignments.yaml, published after the fit check passes"
   - key: manifest
     type: path
     description: "Initial manifest with all units at pending"
@@ -79,7 +79,7 @@ batches:
 
 ### Step 3: Write Files
 
-1. Write `_batch-assignments.yaml` to `context/testing/[project]/unit-specs/_batch-assignments.yaml`
+1. Write the candidate `_batch-assignments.candidate.yaml` to `context/testing/[project]/unit-specs/_batch-assignments.candidate.yaml`
 2. Write initial manifest to `context/testing/[project]/unit-specs/manifest.yaml` with all units at `pending`:
 
 ```yaml
@@ -101,6 +101,17 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
 
+### Step 3.5: Size-Check Each Batch Type
+
+This file mixes `batch_type` subsets for two workers, so run `batch-lane.ts fit` once per type with its real worker:
+
+```
+bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [candidate_assignments_path] test-meta-tag-batch --batch-type meta-tags
+bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [candidate_assignments_path] test-schema-batch --batch-type schema
+```
+
+`--batch-type` scopes the check to that subset; partition validation still covers the whole file. On `reason=context-over-limit batch=<id>`: split that batch's units into more batches of the same `batch_type`, rewrite `_batch-assignments.candidate.yaml`, re-run both fits. On `reason=unit-over-limit`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator — regrouping cannot fix it. Only when both exits are 0, publish by renaming `_batch-assignments.candidate.yaml` to `_batch-assignments.yaml`. Dispatch then runs `batch-lane.ts create ... --batch-type <t>` once per worker.
+
 ### Step 4: Return Summary
 
 ```
@@ -119,3 +130,4 @@ Schema batches: [M2]
 - [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Output paths under `.spec/`
 - [ ] Batch sizes within limits
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit --batch-type` for both `meta-tags` and `schema` and was published as `_batch-assignments.yaml`

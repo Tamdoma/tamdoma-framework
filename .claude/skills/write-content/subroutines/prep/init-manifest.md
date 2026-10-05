@@ -18,7 +18,7 @@ inputs:
       description: "Project identifier"
     - key: batch_assignments_path
       type: path
-      description: "Path to _batch-assignments.yaml (from extract-unit-specs)"
+      description: "Path to _batch-assignments.candidate.yaml (staged by extract-unit-specs)"
 outputs:
   - key: manifest
     type: path
@@ -46,7 +46,7 @@ Creates the `manifest.yaml` file that tracks page completion status. Enables ver
 - `spec_path`: Path to unit spec files (from extract-unit-specs)
 - `output_path`: Where to write manifest and deliverables
 - `project`: Project identifier
-- `batch_assignments_path`: Path to `_batch-assignments.yaml` (from extract-unit-specs)
+- `batch_assignments_path`: Path to `_batch-assignments.candidate.yaml` (from extract-unit-specs)
 
 ## Process
 
@@ -54,13 +54,13 @@ Creates the `manifest.yaml` file that tracks page completion status. Enables ver
 
 Read all unit spec files from `spec_path`:
 
-1. Glob for `*.yaml` files (excluding `internal-links.yaml` and `_batch-assignments.yaml`)
+1. Glob for `*.yaml` files (excluding `internal-links.yaml`, `_batch-assignments.yaml`, and `_batch-assignments.candidate.yaml`)
 2. Parse each spec
 3. Extract: `unit_id`, `unit_type`, `output_relpath`, `route`, `title`
 
 ### Step 2: Build Manifest
 
-Read `_batch-assignments.yaml` (from extract-unit-specs) to populate batch fields.
+Read `_batch-assignments.candidate.yaml` (from extract-unit-specs) to populate batch fields.
 
 ```yaml
 blueprint: "[blueprint name from handoff.blueprint]"
@@ -71,7 +71,7 @@ skill: write-content
 status: in_progress
 total_units: [N]
 
-# Batching configuration (from _batch-assignments.yaml)
+# Batching configuration (from _batch-assignments.candidate.yaml)
 batching:
   parallel_max: 5              # From SKILL.md parallel_max
   total_batches: [M]           # min(total_units, parallel_max)
@@ -84,7 +84,7 @@ units:
     route: /
     title: "[Business] - [Service] in [Location]"
     status: pending
-    batch_id: 1                # From _batch-assignments.yaml
+    batch_id: 1                # From _batch-assignments.candidate.yaml
     batch_sequence: 0          # Sequence within batch (0-based)
   - unit_id: about
     unit_type: core-about
@@ -104,7 +104,7 @@ units:
     status: pending
     batch_id: 3
     batch_sequence: 0
-  # ... all units with batch_id and batch_sequence from _batch-assignments.yaml
+  # ... all units with batch_id and batch_sequence from _batch-assignments.candidate.yaml
 ```
 
 `spec_path` is the repo-rooted path to the unit's spec YAML under the `spec_path` input directory. Consumed by the `write-batch` turn-1 read and the `units/*.md` `unit_spec_path` input.
@@ -146,6 +146,14 @@ Also create ecommerce directories in addition to scope-specific ones:
 ### Step 4: Write Manifest
 
 Write to `[output_path]/manifest.yaml`
+
+### Step 4.5: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [batch_assignments_path] write-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `[batch_assignments_path]` names the staged candidate `_batch-assignments.candidate.yaml`, not the canonical file.
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish by renaming the candidate to `_batch-assignments.yaml`; the published file is final and becomes immutable.
+- `reason=context-over-limit batch=<id>`: split that batch's same-type units into more batches, rewrite `_batch-assignments.candidate.yaml` (this subroutine reads it and owns it until the check passes), refresh the manifest batch fields, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
 
 ### Step 5: Confirm Creation
 
@@ -199,8 +207,9 @@ Directories created:
 - [ ] All unit specs have manifest entries
 - [ ] No duplicate `unit_id` values
 - [ ] All units start with `pending` status
-- [ ] All units have `batch_id` and `batch_sequence` (from `_batch-assignments.yaml`)
+- [ ] All units have `batch_id` and `batch_sequence` (from `_batch-assignments.candidate.yaml`)
 - [ ] `batching` block has `parallel_max` and `total_batches`
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml`
 - [ ] Output directories exist
 
 ## Notes

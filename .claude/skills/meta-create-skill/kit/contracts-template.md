@@ -116,6 +116,8 @@ batches:
     unit_count: number
 ```
 
+Prep runs `bun .claude/skills/_shared/scripts/batch-lane.ts fit` on candidate batches before writing this file — regrouping `context-over-limit` batches into more batches and re-checking, reporting `unit-over-limit`/`handoff-over-limit` to the operator and writing nothing.
+
 ### Batch Execution Rules
 
 1. **INLINE execution:** Batch agent executes unit subroutines directly, not via Skill spawn

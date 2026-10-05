@@ -11,8 +11,8 @@
 // static server (captureSite writes deterministic stub captures). The real
 // BROWSER_UNAVAILABLE path is untouched by the stub.
 
-import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dump } from "js-yaml";
@@ -70,6 +70,57 @@ const repoRooted = (absolutePath: string): string => {
   );
 };
 
+const FIT_REGROUP_CAP = 32;
+
+// Runs batch-lane fit on the staged candidate assignments ahead of create,
+// spawned with the same argv shape so refusals stay inspectable. A
+// context-over-limit refusal names the batch to split: units in one batch
+// share a group, so bisecting it keeps that invariant; rewrite the candidate
+// file with renumbered ids and re-check. unit-over-limit, handoff-over-limit,
+// line-over-page and every other failure remove the candidate and halt with
+// stderr verbatim; 32 refusals without a clean fit is the hard cap.
+export function fitRegroup(
+  fitArgs: string[],
+  batches: { batch_id: number; unit_ids: string[] }[],
+  assignmentsPath: string,
+): { batch_id: number; unit_ids: string[] }[] {
+  let current = batches;
+  for (let refusal = 1; ; refusal++) {
+    const res = spawnSync(process.execPath, fitArgs, { encoding: "utf8" });
+    if (res.status === 0) return current;
+    const err = res.stderr ?? "";
+    const m = /reason=context-over-limit\s.*batch=(\S+)/.exec(err);
+    const batch = m === null ? undefined : current.find((b) => String(b.batch_id) === m[1]);
+    if (m !== null && batch !== undefined && batch.unit_ids.length > 1 && refusal <= FIT_REGROUP_CAP) {
+      const mid = Math.ceil(batch.unit_ids.length / 2);
+      current = current.flatMap((b) =>
+        b === batch
+          ? [
+              { batch_id: b.batch_id, unit_ids: b.unit_ids.slice(0, mid) },
+              { batch_id: b.batch_id, unit_ids: b.unit_ids.slice(mid) },
+            ]
+          : [b],
+      );
+      current.forEach((b, i) => {
+        b.batch_id = i + 1;
+      });
+      writeFileSync(assignmentsPath, dump({ batches: current }, { lineWidth: 160, noRefs: true }));
+      continue;
+    }
+    rmSync(assignmentsPath, { force: true });
+    process.stderr.write(err);
+    if (m !== null && refusal > FIT_REGROUP_CAP) {
+      throw new PrepHalt("BATCH_FIT_LOOP", "fit still refuses after " + String(FIT_REGROUP_CAP) + " regroups");
+    }
+    const why = m === null
+      ? "fit refused: " + err.trim()
+      : batch === undefined
+        ? "context-over-limit names unknown batch " + m[1]
+        : "batch " + m[1] + " cannot be split smaller";
+    throw new PrepHalt("BATCH_FIT_REFUSED", why);
+  }
+}
+
 export async function prepareRenderedReview(
   networkId: string,
 ): Promise<{ units: number; handoffs: string[] }> {
@@ -123,7 +174,12 @@ export async function prepareRenderedReview(
   );
 
   const assignmentsPath = path.join(reviewDir, "_batch-assignments.yaml");
-  const batches = Array.from(
+  // The canonical assignments publish only once: candidates stage at the
+  // sibling path, fit/regroup rewrites the candidate, and the file that passed
+  // fit is renamed over the canonical path. A refusal removes the candidate and
+  // leaves any previously published assignments untouched.
+  const candidatePath = path.join(reviewDir, "_batch-assignments.candidate.yaml");
+  let batches = Array.from(
     { length: Math.ceil(units.length / UNITS_PER_BATCH) },
     (_, index) => ({
       batch_id: index + 1,
@@ -133,12 +189,35 @@ export async function prepareRenderedReview(
     }),
   );
   await writeFile(
-    assignmentsPath,
+    candidatePath,
     dump({ batches }, { lineWidth: 160, noRefs: true }),
   );
 
   const objectivePath = path.join(reviewDir, "review-objective.md");
   await writeFile(objectivePath, objectiveText(networkId, siteIds));
+
+  batches = fitRegroup(
+    [
+      BATCH_LANE,
+      "fit",
+      repoRooted(manifestPath),
+      repoRooted(candidatePath),
+      "test-rendered-satellite-batch",
+      "--objective",
+      repoRooted(objectivePath),
+      "--log-dir",
+      LOG_DIR,
+      "--phase",
+      "network-rendered-review",
+      "--id-prefix",
+      "rendered-review",
+      "--round",
+      "1",
+    ],
+    batches,
+    candidatePath,
+  );
+  renameSync(candidatePath, assignmentsPath);
 
   const handoffDir = path.join(reviewDir, "handoffs");
   const out = execFileSync(

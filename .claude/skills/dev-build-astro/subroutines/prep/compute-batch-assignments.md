@@ -19,7 +19,7 @@ inputs:
 outputs:
   - key: batch_assignments_path
     type: path
-    description: "Path to the generated _batch-assignments.yaml file in the unit-specs lane: /.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml"
+    description: "Path to the published _batch-assignments.yaml file in the unit-specs lane: /.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml"
 ---
 
 # Compute Batch Assignments
@@ -110,15 +110,15 @@ batches:
 
 `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
 
-### Step 4: Write _batch-assignments.yaml
+### Step 4: Stage _batch-assignments.candidate.yaml
 
-Write to the `unit-specs` lane:
+Stage the candidate beside the canonical `unit-specs` lane path:
 
 ```
-/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml
+/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.candidate.yaml
 ```
 
-This matches the `unit-specs/_batch-assignments.yaml` pattern in `validate-spec-path.ts`. Set `batch_assignments_path` to this path.
+Set `batch_assignments_path` to the canonical `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml`, which matches the `unit-specs/_batch-assignments.yaml` pattern in `validate-spec-path.ts`; the candidate sits beside it until the Step 4.6 fit check publishes it.
 
 ### Step 4.5: Write Manifest
 
@@ -142,6 +142,14 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
+### Step 4.6: Check Batch Fit
+
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [candidate_assignments_path] dev-assemble-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+
+- Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_batch-assignments.candidate.yaml` to `[batch_assignments_path]`; the published file is final.
+- `reason=context-over-limit batch=<id>`: split that batch's page units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
+- `reason=unit-over-limit unit=<id>`, `reason=handoff-over-limit`, `reason=line-over-page`, or any other refusal: not fixable by regrouping — remove the candidate, leave an existing `_batch-assignments.yaml` untouched, report to the operator.
+
 ### Step 5: Return
 
 ```
@@ -154,8 +162,9 @@ Total batches: [N]
 ## Validation
 
 - [ ] All components exist (phase gate passed)
-- [ ] _batch-assignments.yaml written to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml` with `unit_ids` on every batch
+- [ ] `_batch-assignments.candidate.yaml` staged beside and published to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml`
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row
