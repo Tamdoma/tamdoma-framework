@@ -91,11 +91,11 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.seo.description`: Meta description
 - `inputs.business.name`: Business name
 - `inputs.sections`: Required sections list
-- `inputs.phone`: Phone number
-- `inputs.email`: Email address
+- `inputs.phone`: Phone number (optional)
+- `inputs.email`: Email address (optional)
 - `inputs.address`: Physical address (if applicable, optional)
-- `inputs.hours`: Business hours
-- `inputs.service_area`: Service area description
+- `inputs.hours`: Business hours (optional)
+- `inputs.service_area`: Service area description (optional)
 - `inputs.internal_links`: Links to location pages
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
 
