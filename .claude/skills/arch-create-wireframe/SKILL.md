@@ -126,7 +126,7 @@ parallel_dimension: templates
 parallel_max: 5
 parallel_notes: |
   Research (page-section-intelligence) runs sequentially for all template types - NOT parallelized.
-  Only definition (section-list) is batched per template type.
+  Definition and pattern-referencing are batched per template type (unit `template-type` → `patterns/section-referencing`).
   Finalize (wireframe-merge) runs sequentially after all batches complete.
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/"
