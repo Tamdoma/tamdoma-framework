@@ -1,5 +1,5 @@
 slug: analytics-early-install
-phase: merge
+phase: merged
 created: 2026-10-05
 repo: framework
 debate: "no"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   - "Tamdoma/tamdoma-framework#122"
 busy_since: 
-  B: 2026-10-05T05:08:44.131Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pJN
   B: wA:pJP
 prompted: 
-  B: 01a10a4c-9fb9-7083-a33d-233789f3d4b9
+  {}
 prompted_at: 
-  B: 2026-10-05T05:08:44.131Z
+  {}
 delivery_error: 
   {}

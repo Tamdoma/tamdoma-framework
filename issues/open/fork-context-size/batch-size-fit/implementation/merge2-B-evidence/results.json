@@ -23,5 +23,10 @@
     "name": "selftest",
     "command": "bun run hooks:selftest",
     "exit_code": 0
+  },
+  {
+    "name": "verify",
+    "command": "bun run framework:verify",
+    "exit_code": 0
   }
 ]

@@ -287,3 +287,13 @@ Fetched rebase target and refreshed AKROGON_BASE: 273afb497de7a7880c2d72a70d18fd
 Resolved head: 4f2e54ee25ce54da6ffa08406da7be1091ca10a5
 
 Resolved the checksums.json same-line conflict retaining upstream entries and the leaf additions. Upstream removed subagent-stop-completion.test.ts and added other hooks, whose entries were retained. Range-diff is saved in implementation/merge2-B-evidence/range-diff.log. All 19 patches retain their code changes, with checksum-only integration differences. No outstanding scoped changes or operator blocker. Required checks follow.
+
+### Resumed merge verification result
+
+All configured checks completed with exit 0: parity, contracts, test, test_changed, selftest, and framework:verify. Selftest: 2169 pass, 0 fail, 144 files. Full framework core completed in 1797.60 seconds, including 7/7 invariant-adherence cases. The formerly red lint gate passed. Evidence is under implementation/merge2-B-evidence/; verify-live-run.log preserves this run's complete log after another run replaced the original pathname. results.json records each terminal exit code.
+
+The first merged --check attempt refused the suite-generated untracked Python __pycache__ directory. Removed only that generated directory. No code changed after successful verification. Earlier held nits provide no new reusable evidence. All epic leaf briefs and ISSUE.md were gathered before completion. No Missing lines or scoped outstanding changes.
+
+### Competing push rebase
+
+Fast-forward push was rejected because analytics-early-install landed on main. Fetched and rebased without conflicts onto 4dec4274ef7a523ca61b07b1f97154d0b1592c6f. New head: 1f9c836d60674cf5fc16668bfbb30427bd1d27f6. Refreshed AKROGON_BASE to that target. Range-diff and fresh check evidence will be saved in implementation/merge-final-B-evidence/. All configured checks are rerunning for the changed integration.
