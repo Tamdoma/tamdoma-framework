@@ -147,3 +147,9 @@
 - 2026-10-03: Repeat determinism does not establish historical byte compatibility. Cite the historical snapshot’s consumer or compatibility contract. [History](history/2026-10-03-satellite-snapshot-contract.md).
 
 - Prose guard proof: token presence cannot establish guard polarity or missing-input behavior; use agent-executed outcome probes while checking literal interfaces mechanically. 2026-10-05. [History](history/2026-10-05-analytics-guard-proof.md).
+
+- 2026-10-05: reverse call recovery can accidentally impose table-cell boundaries on prose — mechanism: an unconditional pipe search truncates paragraph/list candidate coverage even though forward validation restricts that bound to tables; share form-specific bounds in both directions; see learnings/history/2026-10-05-lane-recovery-form-boundaries.md.
+
+- 2026-10-05: a size premise can hide a different refusal cause — mechanism: converting a long-line pagination failure to a length lower bound lets singleton refusal pass before total-context enforcement; require successful pagination when isolating total-context overflow; see learnings/history/2026-10-05-size-fit-singleton-line-budget.md.
+
+- 2026-10-05: a leaf worktree without `bun install` fails merge checks on real imports, not on test runners — mechanism: Bun executes test runners from its global cache, masking a missing `node_modules` until `tsc`, real imports, fixture symlinks or scratch-repo symlinks touch it (`markdown-it` import reds M1-M7); verify `node_modules` exists and run `bun install` before merge checks and before calling dependency-import reds base-defects; see learnings/history/2026-10-05-leaf-worktree-needs-bun-install.md.
