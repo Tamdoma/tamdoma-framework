@@ -1,0 +1,32 @@
+slug: size-fixture-boundary
+phase: merge
+created: 2026-10-05
+repo: framework
+debate: "yes"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  B: 2026-10-05T13:40:30.110Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9Z
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/size-fixture-boundary
+pane: 
+  A: wA:pK3
+  B: wA:pK4
+prompted: 
+  B: 01a10c09-7cef-7683-8547-eae1a2aeecb6
+prompted_at: 
+  B: 2026-10-05T13:40:30.110Z
+delivery_error: 
+  {}

@@ -1,0 +1,9 @@
+slug: rewrite-proof-harness
+phase: plan.positions
+created: '2026-10-05'
+repo: framework
+debate: 'yes'
+blocked-by:
+  - render-ready-loud
+  - lane-orphan-check
+sources: []

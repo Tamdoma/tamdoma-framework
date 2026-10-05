@@ -1,0 +1,6 @@
+test:render-satellite exit=0
+test:renderer-colour exit=0
+test:renderer-expectations exit=0
+test:audit-satellite-network exit=0
+test:satellite-content exit=0
+test:emdash-kit exit=0

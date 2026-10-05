@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-context-acceptance.test.ts:
+(pass) combined receipt requires the two archived child identities [13.73ms]
+(pass) combined receipt checks the second child against its actual identity [14.47ms]
+(pass) combined receipt rejects totals that omit the route child [16.94ms]
+(pass) combined receipt accepts both real children and their complete usage [19.76ms]
+(pass) stale 38af4c4 evidence is rejected on the three repaired cases [26.67ms]
+(pass) oversize-handoff rejects a token that lands on page 1 [15.93ms]
+(pass) oversize-handoff accepts the token only on a later page [13.36ms]
+(pass) batch-slot requires recorded regroup evidence with clean re-fit [26.04ms]
+(pass) new-site requires fresh-site artifacts and all checks true [50.51ms]
+(pass) new-site rejects the recorded worker log while its phase is in progress [23.39ms]
+(pass) new-site rejects the previous drivers ASCII font payload [18.55ms]
+
+.claude/workflow/scripts/context-acceptance-font.test.ts:
+(pass) the fresh-site driver supplies a decodable font [142.92ms]
+
+.claude/workflow/scripts/oversize-probe-handoff.test.ts:
+(pass) oversize handoff exposes its real-run answer only on a later page [0.42ms]
+
+.claude/workflow/scripts/session-trace-argv.test.ts:
+(pass) buildArgv > default launch keeps --dangerously-skip-permissions [0.03ms]
+(pass) buildArgv > skipPermissions true keeps --dangerously-skip-permissions [0.01ms]
+(pass) buildArgv > skipPermissions false drops skip flag and appends --allowedTools Skill [0.01ms]
+
+ 16 pass
+ 0 fail
+ 28 expect() calls
+Ran 16 tests across 4 files. [526.00ms]
+$ tsc --noEmit -p tsconfig.hooks.json

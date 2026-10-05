@@ -49,3 +49,22 @@ Agreed (B,C):
 - write-satellite-publish-cadence prompt templates are hash-pinned by its fixture. Treat them as protected text (C D9, carried to K3).
 - 3+3 catches a fault failing half the time 87.5% of the time and a 30% fault 66% of the time. It is a regression screen, not proof of no change (C S1, B F3).
 Open for the operator (round 2): what proves the five no-judge skills, acceptance when before-runs fail, audit loop until clean.
+
+## Answer, round 2 (2026-10-05)
+Operator: "1a | 2a | 3a |"
+- 1a: one new small output checker for arch-create-ia only, so the pilot gets 3+3 runs. write-satellite-publish-cadence, write-network-link-plan, write-draft-landing-copy and write-draft-pitch-copy are proven by the 4a audit only, recorded as a named "no run test" gap. Final shape below (IA checker final-shape check).
+- 2a: before-runs must pass 3/3. If not, fix the input once. If it still fails, record a gap. After-runs pass 3/3 with no new failure type.
+- 3a: audit loop. After fixes, the independent auditor re-reads only the changed hunks. A skill is accepted only when an audit pass finds zero losses.
+
+## IA checker final-shape check (2026-10-05)
+Sources: slots/scope-request.md Task 1, ia-check-B.md, ia-check-C.md, scope-merged.md sections 4-5, scope-rebuttal-B.md, scope-rebuttal-C.md. Agreed (B,C), A accepts:
+- Bun script in `arch-create-ia/scripts/` with a `package.json` entry inside `framework:verify`.
+- Exact rules only: five tree columns and branch characters, one HOME root at `/`, unique URLs, TYPE in the registry for the scope (ecommerce addon joins two registries, `SKILL.md:275-277`), slug lowercase with hyphens and no underscores, maximum depth per scope with the local SERVICE-LOCATION and SERVICE-AREA-COMBO exception (`kit/contracts.md:72-74`), local no-category-hub rule (`kit/process-local.md:35,146`), every navigation URL in the tree (`kit/process-local.md:138`).
+- Dropped as not exact: no self-child (unique URLs covers it), parent-prefix ancestry (the skill's examples break it, `site-tree-diagram.md:101,124`), spacing and alignment, "no trailing numbers unless meaningful", "no stop words unless necessary".
+- Inputs: scope from deliverable frontmatter `business-type:`, checked against the fixture's expected value (wrong detection fails). `has_ecommerce` and `category_hub_pages` from handoff inputs, default false when absent (`SKILL.md:40-50`). Navigation path as an argument.
+- The judge cannot move: both sides are judged with the rule tables from the before commit. A table parsing to zero rows fails the checker.
+- Test: one passing tree plus one mutation per rule asserting its finding code and failing exit. No extra model runs.
+- pageType: the HOME row's CUSTOM is scripted now. The rest waits for K4 (C10).
+- Named limits: a category hub written with TYPE SERVICE is not visible in the tree. `max_depth` override and national or catalog depth exceptions are not enforced. The fixture sets no override.
+- Run input: route `default`, one small business with a complete business file so no question is asked in print mode, `business_type` unset so detection runs. PLB (more changed text in the pilot diff and loss F41). Unreached groups named as gaps.
+- The leaf names its base commit. Main is `852bf22ef`, and `probe-repair.patch` still applies cleanly.

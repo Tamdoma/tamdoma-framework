@@ -1,0 +1,32 @@
+slug: render-ready-loud
+phase: merged
+created: 2026-10-05
+repo: framework
+debate: "yes"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9T
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/render-ready-loud
+pane: 
+  A: wA:pJS
+  B: wA:pJT
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

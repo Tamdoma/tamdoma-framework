@@ -1,0 +1,6 @@
+parity	0	1.0	bun run hooks:parity
+contracts	0	0.18	bun run contracts:verify
+test	0	1.18	bun run hooks:parity && bun run contracts:verify
+test_changed	0	1.18	: "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify
+selftest	0	114.22	bun run hooks:selftest
+verify	2	1408.49	bun run framework:verify

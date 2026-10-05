@@ -1,22 +1,25 @@
 # Chart: skill-model-rewrite
 
 ## Destination
-Every skill, library and injected document is rewritten for Opus 5.5 and Sonnet 5.5, skill by skill, and each rewritten skill passes all existing tests.
+Every skill, library and injected document (scope per forks/scope.md) is rewritten for Opus 5.5 and Sonnet 5.5, skill by skill, and each rewritten skill passes all existing tests.
 
 ## Forks taken
 - Target (operator 2026-10-04): 20-30% smaller with no information loss, modernised for Opus 5.5 and Sonnet 5.5, is acceptable. Evidence: slots/proto-arch-create-ia/report.md.
 - Contradictions (operator 2026-10-04): every contradiction found inside a skill is fixed, not kept. Each needs the correct side chosen.
+- No personal approvals (operator 2026-10-05): the operator gives standing approval. No step in this process waits for an operator answer.
+- [Conservation and proof](forks/conservation-proof.md) (operator 2026-10-05, rounds 1-2): every proposition stays, no-loss beats the percentage, independent diff audit loop until clean, 3+3 runs on the named set with scripted judges, a new IA checker for the pilot.
+- [Scope](forks/scope.md) (operator 2026-10-05, round 3): skills, `_shared`, `_principles` and the authoring surface are rewritten. Blueprints and workflow docs are reference only. Client-facing text and descriptions stay byte-stable. Stale facts are fixed in their own sourced commits from one operator-approved list.
+
+- [Contradictions](forks/contradictions.md) (operator 2026-10-05, rounds 4-6): scan before each rewrite, evidence first, then a scored judge agent, ties by count. One commit per row before the base commit. No personal operator approval anywhere. Tests change only in fix commits under scripted red-green proof. C10 settled.
+- [Protected text](forks/protected-text.md) (operator 2026-10-05, round 7): frontmatter blocks byte-stable, full per-skill register checked by count or hash, reader snapshot and findings compare. Two silent readers and the fake-passing and size-sensitive tests are fixed in code leaves first under a four-part proof. No protected text or skill file moves in rewrite commits. Subcommands (the `routes:` map, the `!` inject lines and the subroutine files routes name) are never touched (operator amendment).
+- [Leaf shape, pilot and order](forks/leaf-shape.md) (operator 2026-10-05, round 8): subcommand files frozen in content, about 35% of text, size reported on eligible text. Units grouped by eligible size up to about 200K, workers with parents. A prep leaf then a rewrite leaf per unit. Tooling handed off early from `issues/chart/skill-rewrite-tooling/`. Auditor must find 90% of the prototype's known losses before rollout past the pilot.
+- [Model style and rule set](forks/model-style.md) (operator 2026-10-05, round 9): modernise is a no-loss dense rewrite plus a ban on the patterns Anthropic's 5.5 pages name. Emphasis words byte-stable. Steps, pseudo-code, checklists, examples and negations keep their form. One body for both models, written so Sonnet follows it. G5, G7, G8 dropped. No reordering for compaction, rendered size gap carried to K11.
 
 ## Open forks
-1. [conservation and proof](forks/conservation-proof.md) (K1+K8): what counts as information, no-loss vs 20-30%, size measure, loss audit, model runs. Round 1 presented 2026-10-05.
-2. K2 scope: blueprints and workflow docs, authoring surface, client-facing template text, stale domain facts.
-3. K3 protected text: register, silent parser, pinned wrong sentences vs "passes all existing tests".
-4. K4 contradiction authority: who picks the side, separate commit, cross-skill contradictions.
-5. K9 sequencing with #122: which skills wait, list from branch diffs.
-6. K10 with K6: leaf shape, pilot (arch-create-ia), order, when the authoring path is updated.
-7. K5 model style and rule set: which observed behaviours "modernise" fixes, G1-G10 corrections, one body for both models.
-8. K7 shared text and dedupe reachability.
-9. K11 rollout to consumer projects.
+1. K9 sequencing: #122 leaves landed on main `852bf22ef`. fork-context-size `context-acceptance` is still at `check.fix` and touches no real skill markdown. The first rewrite leaf starts after it merges. Refresh per leaf.
+2. [K7 shared text and dedupe reach](forks/shared-text.md). Round 10 presented.
+3. K11 rollout to consumer projects. Carries C's first-of-kind wave (slots/leaf-rebuttal-C.md X13) and the compaction size gap (forks/model-style.md 6b).
+4. [Components verifier field](forks/components-verifier.md): which page field the design-create-components local verifier reads after its repair. Blocks only that code leaf.
 
 ## Contradictions found (fix all)
 Corrections from the map (B): C3 live templates use SECONDARY with 📄, not CUSTOM. C4 TYPE and pageType are separate columns. C6 and C7 may be two concepts (taxonomy vs URL depth, standard vs maximum). C9 may be intentional aliases, re-check after #122. More tensions: audit F14, F23, F29, F30, detection order (quickref vs business-scope). C1-C9 is not the full list.
@@ -31,14 +34,19 @@ arch-create-ia, from the prototype (report.md U1):
 - C7 E-commerce max depth "3, exception 4-5" vs "3, max 5".
 - C8 B2C nav last item differs between two files.
 - C9 arch-create-analytics-config `default` and `plan` routes list the same subroutines (SKILL.md:157,163). Found in fork-context-size direct-mode round (slots/direct-C.md M2).
+- C10 pageType has three forms: CUSTOM/SECONDARY/TYPE in `kit/contracts.md:135-137`, lowercase `*-page` in all five architecture templates (31 rows). Blocks the IA checker's pageType rule (slots/ia-check-B.md IC1, ia-check-C.md I1).
+- C11 Four of five tracked canned files in `write-satellite-publish-cadence` no longer match their prompt template hashes. `test/run-fixture.ts:105` regenerates before checking, so it never fails. The real pin is `workflow/scripts/fixtures/satellite-update-replay/fixtures-verify.test.ts:75-78` (slots/protected-C.md V6, protected-rebuttal-B.md D7).
+
+## Stale facts found (fix per forks/scope.md 5a)
+- S1 `rel="next"`/`rel="prev"` called a Google signal: `arch-create-ia/libraries/ecommerce-ia-guide.md:227,237-238`, audit check `test-audit-technical-seo/subroutines/validation/ecommerce-seo-validation.md:190`, blueprint `workspaces/website/blueprints/ecommerce-website.md:691,1033`. Source: Google Search Central pagination page, updated 2025-12-10.
+- S2 "duplicate content penalty" as a reason: `arch-create-ia/libraries/product-page-guide.md:21`. Source: Google SEO Starter Guide, updated 2025-12-10.
 
 ## Fog
-- Contradiction count across the surface: about 200 to a few hundred, model tier from one sample.
-- Real saving after the prototype's 30 losses are repaired: unknown until re-measured (probe offered in round 1).
 - Exact test command per skill, including suites outside `framework:verify` and orphan verifiers.
-- Full `framework:verify` baseline at HEAD `debdc6494`: not yet run.
+- Full `framework:verify` baseline at main `852bf22ef`: not yet run. Map sizes and line references are stale since main moved 102 commits (126 skill markdown files changed). Re-measure at the first leaf.
 
 ## Off route
+- Silent frontmatter readers return empty or drop data instead of failing: `hooks/infrastructure/skill-registry.ts:297-306`, `subroutine-registry.ts:150-152,169-175`, `skills/_shared/scripts/context-build.ts:69-72`, `check-batch-reads.ts:39-51` (forks/protected-text.md 2a). Separate seed, not this chart.
 
 ## Territory map
 2026-10-05, slots/map-merged.md (A,B,C blind maps, B ledger audit, rebuttals in section 6). Main facts:
@@ -46,5 +54,6 @@ arch-create-ia, from the prototype (report.md U1):
 - No test runs a model. 55 skills have no test folder. The prototype lost 30 facts and 14 checklists with every test green.
 - Code parses body text. One parser fails silently (`render-ready-core.ts:56-77`).
 - Batch workers do not get the parent SKILL.md body automatically.
-- #122 has four leaves in flight that edit the same files.
+- #122 leaves have landed on main `852bf22ef` (checked 2026-10-05).
+- Real saving on the pilot under the no-loss rule: about 15% (probe 6a), not 20-30%.
 - Anthropic says existing prompts "should perform well without changes" on 5.5. The 20-30% target is the operator's.

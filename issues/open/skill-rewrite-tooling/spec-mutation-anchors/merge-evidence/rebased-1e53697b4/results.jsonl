@@ -1,0 +1,4 @@
+{"check": "parity", "command": "bun run hooks:parity", "exit": 0}
+{"check": "contracts", "command": "bun run contracts:verify", "exit": 0}
+{"check": "test", "command": "bun run hooks:parity && bun run contracts:verify", "exit": 0}
+{"check": "test_changed", "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify", "exit": 0}

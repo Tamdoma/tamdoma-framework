@@ -1,0 +1,52 @@
+# Fork: protected text (K3)
+
+## Question
+Which text must the rewrite leave byte for byte, how is that list built for each skill and enforced on the rewrite diff, what happens with the silent parser, and how are tests that anchor on exact skill sentences kept from going vacuous?
+
+## Carries
+Locks: CHART.md Forks taken. Scope 3a (text copied into person-facing output or parsed downstream is byte-stable, listed per skill before the rewrite, checked by the auditor). Scope 4a (descriptions byte-stable, code text out). Contradictions: fixes may change protected text only in fix commits under scripted proof, rewrite commits never touch test, fixture or code files, no operator approvals. Conservation-proof: IA checker judges with before-commit tables and fails on zero rows. Known items: `skills/test-content-quality/scripts/render-ready-core.ts:56-77` returns an empty set when its marker vanishes. `skills/test-verify/test/spec-contracts.test.ts:40-46` anchors on an exact sentence. `write-satellite-publish-cadence` prompt templates are hash-pinned (`test/run-fixture.ts:66-67`). `workflow/skill-shape-contract.md:35-41` exact lane sentence enforced by `hooks/scripts/scan-skill-shape.ts`. Main-session docs are reference only. Map: slots/map-merged.md K3.
+
+## Findings (round 7)
+Sources: `slots/protected-merged.md`, `slots/protected-rebuttal-B.md`, `slots/protected-rebuttal-C.md`. Main `852bf22ef`.
+- About 210 code dependencies on skill markdown in 97 reader files, 13 patterns, at least 20 readers a grep misses (C). Frontmatter keys are the largest class.
+- Silent readers on body prose: `skills/test-content-quality/scripts/render-ready-core.ts:56-77` (empty or smaller slug set), `hooks/scripts/scan-skill-shape.ts:594-595` (a reworded verb skips the lane check). Frontmatter readers that go silent (`skill-registry.ts:297-306`, `subroutine-registry.ts:169-175`, `context-build.ts:69-72`, `check-batch-reads.ts:43-50`) are closed by freezing frontmatter, not fixed (B,C).
+- Vacuous tests: `skills/test-verify/test/spec-contracts.test.ts:40-46` and `:103-105` (B reproduced), `hooks/tests/orchestrator-wrapper.test.ts:194-205`. Broken today: `skills/test-verify/scripts/verify-spec-contracts.ts:142` matches nothing (B reproduced).
+- Size tests that a correct write-batch rewrite can turn red: `hooks/tests/slot-render-fit.test.ts:52`, `batch-size-fit.test.ts:192,332-336` (C, A read).
+- Report-only scanner findings exit 0 (`scan-skill-shape.ts:142-153`, `workflow/scripts/contracts-verify.ts:1073-1076`).
+- Frontmatter is 572K of 5.42M characters of skill markdown (10.6%, A measured), 24.7% of SKILL.md files. Top-level descriptions are 66K (already frozen by scope 4a). Nested `description:` prose is about 195K.
+- Already decided elsewhere: frontmatter keys unchanged and generated meta-batch-slot files out of scope (scope Carries).
+- Cadence `test/run-fixture.ts:105` regenerates before it checks. The real template pin is `workflow/scripts/fixtures/satellite-update-replay/fixtures-verify.test.ts:75-78`. Four stale tracked canned files go to the K4 list (B,C).
+- A changed position: full register (B,C), and fix only the two body-prose readers (C). Loud readers do not shrink the register: they still accept a different valid value (B), and model-output parsers run only in consumer projects (C).
+
+## Round 7
+1. Frontmatter: 1a whole block byte-stable in every markdown file (A,B,C). 1b keys frozen, nested description prose open, checked by parsed compare.
+2. Silent readers fixed first: 2a two body-prose readers (A,C). 2b every required-input reader traced per leaf (B).
+3. Check: 3a row count or hash at base and head, reader snapshot from the readers' own functions plus the lane invocation list, structured findings compare where any new finding fails, remove-and-run only to sort rows (A, merged from B,C). 3b row compare only.
+4. Test repairs: 4a four-part rule (B,C, A). 4b no test repairs, anchors frozen.
+5. Moves: 5a no protected span leaves its file and no skill file is merged, split or renamed in rewrite commits (A,C). 5b moves allowed with unchanged bytes and checked reader reach (B).
+
+## Answer (round 7)
+Operator 2026-10-05: "1a | 2a | 3a | 4a | 5a"
+- 1a: the whole frontmatter block of every markdown file in scope is byte-stable in rewrite commits, checked by one hash per file. If the pilot misses its size target, nested `description:` prose may be opened later in a fix commit. Reason: one check closes the four silent frontmatter readers and needs no per-field trace.
+- 2a: two code leaves, each with a failing test first, land before the skills they read are rewritten: `render-ready-core.ts:56-77` fails loudly on a missing marker, a malformed table or lost expected slugs, and the lane-verb skip at `scan-skill-shape.ts:594-595` fails loudly. Their consumed text stays protected after the fix. Existing silent failures in frontmatter readers (`skill-registry.ts`, `subroutine-registry.ts`, `context-build.ts`, `check-batch-reads.ts`) become separate seeds, outside this chart.
+- 3a: a full per-skill register built by script plus the K4 scan agent and checked by a second agent. Rows hold a locator (never a line number), expected count or hash at the base commit, reader file:line, reason. Enforcement on every rewrite: (1) each row's count or hash equal at base and head, (2) a reader snapshot that calls the readers' own functions at base and head, including the lane invocation list, and must match, (3) scanner and test findings compared as structured lists, where any new finding fails, report-only included. Remove-and-run is used only to sort rows at list time, with a named expected failure. The register is not edited during a rewrite. A row change needs a fix commit first.
+- 4a: test-effectiveness repairs use a four-part scripted proof: the old test passes falsely on a named counterexample, the new test rejects it, the new test passes on valid text, test and assertion counts do not shrink. Covers the vacuous mutation and slice tests, the dead cross-check at `verify-spec-contracts.ts:142`, and the two size tests (`slot-render-fit`, `batch-size-fit`), which move to a fixed-size fixture before write-batch is rewritten. An anchor stays protected until no test reads it.
+- 5a: in rewrite commits no protected span leaves its file and no skill file is merged, split or renamed. A move is a fix commit with its readers and tests. Shared-text moves go to K7.
+
+## K3 final-shape check (slots/k3-final-check-B.md, -C.md)
+Both peers agree on every point below. They make the answers buildable and do not change a choice.
+- Header hash (1a): use the readers' own delimiter `/^---\n([\s\S]*?)\n---/` (`.claude/skills/_shared/scripts/context-build.ts:70`) on git blob bytes. A file with no block at base has none at head (C).
+- 1a correction: opening nested `description:` prose is not a fix commit. Fix commits hold only evidenced K4 rows. Opening it would be a later explicit scope decision under 1b, and size is reported, not a gate (B,C).
+- Lane fix (2a): the scan records a blocking finding when a lane sentence (`scan-skill-shape.ts:155`) is not next to a recognised directive, so a reworded verb leaves an orphan sentence and fails (C). The register also holds each cross-skill call as a row (source, target, route), checked independently of the five-verb filter (B).
+- render-ready fix (2a): fails on a missing marker, a missing table, or a row it can neither parse nor skip by a named rule. The expected slug set is pinned in the leaf's test from today's corrected output, not computed by the same parser (B,C).
+- Register rows (3a) store locators, the reader function and the command that runs it. Counts and hashes are computed from git at check time for the base and head commits, so K4 fixes after the scan never leave a stale value (C).
+- Snapshot (3a) needs a code leaf first: narrow exports or root arguments for private readers (`render-ready-core.ts:24,56`, `hooks/infrastructure/pack-registry.ts:311`), a lane call list from the scanner, and a base checkout with working dependencies. It runs exactly the functions named by register rows (B,C).
+- Findings compare (3a): identity is skill, kind, file and affected contract, with multiplicity. Line numbers, timing, sizes and context-page hashes are excluded. Fingerprint correctness is checked separately (B,C).
+- Size tests (4a): the four-part proof does not fit, because they fail falsely instead of passing falsely. Their rule: the old test fails on valid shorter text, the new fixed-size test passes on current code and fails on a named break of the limit or split logic, counts including fixture cases do not shrink, and the real fit stays tested by `hooks/tests/context-paging-walk.test.ts:162-178` (B,C).
+- Order. Before the pilot base: K4 fixes, IA checker, the checker harness with reader exports, the arch-create-ia register, the render-ready fix. arch-create-ia has no cross-skill directive, so the lane fix lands before the first skill that has one. Each vacuous-test repair lands before the skill its anchor is in. The size fixture lands before the first rewrite of write-batch, write-content, `_shared/libraries/humanizer-contract/INDEX.md` or `_principles/principles-write.md` (B,C).
+
+## Amended (operator 2026-10-05): subcommands are never touched
+Operator: "now we have the subcommands in those skills, am I correct? You need to count that in. That shouldn't be touched at all. Look at the current chart that's merging."
+- A skill's subcommands are its routes. Two parts, both from fork-context-size: the `routes:` map in frontmatter (43 SKILL.md files, for example `.claude/skills/arch-create-ia/SKILL.md:157`) and the ten `!` inject lines that run `_shared/scripts/inject-context.ts <skill> "$ARGUMENTS" --page 1..10` (72 SKILL.md files, `arch-create-ia/SKILL.md:184-193`).
+- Lock: in rewrite commits the `routes:` map, every `!` command line, their order and count, and every subroutine file a route names stay byte for byte and in place. 1a already covers the map. This adds the inject lines and route targets as a whole-class register rule.
+- The merging chart: fork-context-size leaf `context-acceptance` is at `check.fix`. Its branch (f184f6b12) changes hooks tests, fixture skills, recordings and workflow scripts, and no real skill markdown. Its recordings are replayed transcripts, not hashes of skill text. No clash. The rewrite's first leaf starts after it merges (K9 refresh).

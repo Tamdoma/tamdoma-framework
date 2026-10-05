@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/render-ready-core.test.ts:
+(pass) missing classification marker throws missing-marker with path [0.30ms]
+(pass) prose between marker and table throws missing-table [0.07ms]
+(pass) table without separator row throws malformed-table [0.14ms]
+(pass) row with one cell throws unparseable-row [0.19ms]
+(pass) row with three cells throws unparseable-row [0.06ms]
+(pass) row with reworded uncertainty throws unparseable-row [0.09ms]
+(pass) marker with header and separator but zero data rows throws no-slugs [0.03ms]
+(pass) named template and exact When uncertain rows parse without error [0.12ms]
+(pass) real classification table with one column in separator throws malformed-table [0.25ms]
+(pass) real classification table with three columns in separator throws malformed-table [0.10ms]
+(pass) real arch-create-ia SKILL.md via explicit path returns pinned slugs [0.14ms]
+(pass) real arch-create-ia SKILL.md via default path returns pinned slugs [0.08ms]
+
+ 12 pass
+ 0 fail
+ 14 expect() calls
+Ran 12 tests across 1 file. [8.00ms]

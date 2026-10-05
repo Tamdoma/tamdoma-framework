@@ -1,0 +1,45 @@
+== targeted
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/render-ready-core.test.ts:
+(pass) missing classification marker throws missing-marker with path [0.28ms]
+(pass) prose between marker and table throws missing-table [0.04ms]
+(pass) table without separator row throws malformed-table [0.11ms]
+(pass) row with one cell throws unparseable-row [0.10ms]
+(pass) row with three cells throws unparseable-row [0.02ms]
+(pass) row with reworded uncertainty throws unparseable-row [0.07ms]
+(pass) marker with header and separator but zero data rows throws no-slugs [0.02ms]
+(pass) named template and exact When uncertain rows parse without error [0.10ms]
+(pass) real classification table with one column in separator throws malformed-table [0.17ms]
+(pass) real classification table with three columns in separator throws malformed-table [0.08ms]
+(pass) real arch-create-ia SKILL.md via explicit path returns pinned slugs [0.09ms]
+(pass) real arch-create-ia SKILL.md via default path returns pinned slugs [0.06ms]
+
+ 12 pass
+ 0 fail
+ 14 expect() calls
+Ran 12 tests across 1 file. [10.00ms]
+targeted exit=0
+== selftest
+(pass) real classification table with three columns in separator throws malformed-table [0.12ms]
+(pass) real arch-create-ia SKILL.md via explicit path returns pinned slugs [0.13ms]
+(pass) real arch-create-ia SKILL.md via default path returns pinned slugs [0.07ms]
+
+ 2184 pass
+ 0 fail
+ 17796 expect() calls
+Ran 2184 tests across 145 files. [168.65s]
+selftest exit=0
+== parity
+(pass) write-edit-baseline: read_tool_passthrough [23.98ms]
+
+ 17 pass
+ 0 fail
+ 17 expect() calls
+Ran 17 tests across 1 file. [1.91s]
+parity exit=0
+== contracts
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)
+contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)
+contracts: ok
+contracts exit=0

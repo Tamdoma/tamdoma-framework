@@ -1,0 +1,16 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/orchestrator-wrapper.test.ts:
+(pass) image bootstrap handoff inputs compose, dispatch, and deliver the exact five fields [231.58ms]
+(pass) ia handoff inputs compose, dispatch, and deliver the exact six fields [82.49ms]
+(pass) the network README names one satellite token home and rules out the scratch folder [0.11ms]
+(pass) the satellite finalize subroutine declares workspace ownership of the site token folder [0.02ms]
+(pass) the shared producer input keeps no workspace-artifact-root path class [0.06ms]
+(pass) the producer output_path boundary anchors reject moved, missing, or injected mutations [0.23ms]
+(pass) the producer documents the satellite token home beside the client-brand home [0.03ms]
+(pass) content weave handoff inputs resolve the two shipped ban lists [23.60ms]
+
+ 8 pass
+ 0 fail
+ 66 expect() calls
+Ran 8 tests across 1 file. [361.00ms]

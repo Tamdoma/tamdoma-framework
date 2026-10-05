@@ -1,0 +1,49 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-context-acceptance.test.ts:
+(pass) combined receipt requires the two archived child identities [12.41ms]
+(pass) combined receipt checks the second child against its actual identity [12.13ms]
+(pass) combined receipt rejects totals that omit the route child [12.79ms]
+90 | });
+91 | 
+92 | test('combined receipt accepts both real children and their complete usage', () => {
+93 |   const { root, evidence }: ReturnType<typeof recordedCase> = recordedCase();
+94 |   const result: ReturnType<typeof check> = check(root, evidence);
+95 |   expect(result.code, result.output).toBe(0);
+                                          ^
+error: check-context-acceptance evidence-dir=/tmp/akrogon-1000/context-acceptance-9790fd55f28c/combined-evidence-FNCUjb
+FAIL(verdict-mismatch)	combined	transcript	recorded=ok	derived=prompt-ambiguous	recorded="ok" derived="prompt-ambiguous"
+{"pass":false,"failure":"verdict-mismatch","case":"combined","detail":"recorded=\"ok\" derived=\"prompt-ambiguous\""}
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/context-acceptance/.claude/workflow/scripts/check-context-acceptance.test.ts:95:38)
+(fail) combined receipt accepts both real children and their complete usage [13.80ms]
+(pass) stale 38af4c4 evidence is rejected on the three repaired cases [25.60ms]
+(pass) oversize-handoff rejects a token that lands on page 1 [16.31ms]
+(pass) oversize-handoff accepts the token only on a later page [13.29ms]
+(pass) batch-slot requires recorded regroup evidence with clean re-fit [24.36ms]
+(pass) new-site requires fresh-site artifacts and all checks true [36.28ms]
+
+.claude/workflow/scripts/oversize-probe-handoff.test.ts:
+(pass) oversize handoff exposes its real-run answer only on a later page [0.36ms]
+
+.claude/hooks/tests/context-delivery-recordings.test.ts:
+(pass) recordings index exists and lists committed recordings [0.01ms]
+(pass) recording batch-slot replays its recorded verdict [1.63ms]
+(pass) recording combined replays its recorded verdict [3.51ms]
+(pass) recording heaviest-route replays its recorded verdict [0.79ms]
+(pass) recording near-limit replays its recorded verdict [1.00ms]
+(pass) recording new-site replays its recorded verdict [0.90ms]
+(pass) recording over-limit replays its recorded verdict [0.20ms]
+(pass) recording oversize-handoff replays its recorded verdict [0.31ms]
+(pass) recording page-failure replays its recorded verdict [0.05ms]
+(pass) recording persisted replays its recorded verdict [0.63ms]
+(pass) recording shell-disabled replays its recorded verdict [0.17ms]
+
+ 20 pass
+ 1 fail
+ 70 expect() calls
+Ran 21 tests across 3 files. [189.00ms]

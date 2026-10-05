@@ -1,0 +1,12 @@
+check-context-acceptance evidence-dir=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/context-acceptance/.temp/context-acceptance/43b9ad2-final
+PASS	batch-slot	transcript	recorded=ok	derived=ok
+PASS	combined	transcript	recorded=ok	derived=ok
+PASS	heaviest-route	transcript	recorded=ok	derived=ok
+PASS	near-limit	transcript	recorded=ok	derived=ok
+PASS	new-site	transcript	recorded=ok	derived=ok
+PASS	over-limit	skill-failure	recorded=context-over-limit	derived=context-over-limit
+PASS	oversize-handoff	transcript	recorded=ok	derived=ok
+PASS	page-failure	skill-failure	recorded=context-over-limit	derived=context-over-limit
+PASS	persisted	transcript	recorded=persisted	derived=persisted
+PASS	shell-disabled	transcript	recorded=shell-disabled	derived=shell-disabled
+{"pass":true,"failure":null}

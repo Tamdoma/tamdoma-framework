@@ -1,0 +1,1209 @@
+{
+  "thresholds": {
+    "fail": 500
+  },
+  "elapsed_ms": 88,
+  "skills": [
+    {
+      "skill": "admin-activate-partner",
+      "lines": 124,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-activate-workspace",
+      "lines": 112,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-apply-framework-update",
+      "lines": 14,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-create-resume-state",
+      "lines": 166,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-design-mini-blueprint",
+      "lines": 145,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-emdash-fleet",
+      "lines": 99,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-factory-update",
+      "lines": 35,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-project-init",
+      "lines": 84,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-project-status",
+      "lines": 32,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-approve",
+      "lines": 60,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-decommission",
+      "lines": 44,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-decommission-abort",
+      "lines": 43,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-decommission-stage2",
+      "lines": 40,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-discard",
+      "lines": 45,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-help",
+      "lines": 43,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-mark-handoff",
+      "lines": 44,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-network-decommission",
+      "lines": 106,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-publish-cadence",
+      "lines": 55,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-reject",
+      "lines": 49,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-republish",
+      "lines": 43,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-resume",
+      "lines": 43,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-satellite-status",
+      "lines": 45,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-schema-sync",
+      "lines": 14,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-select-blueprint",
+      "lines": 130,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "admin-select-extensions",
+      "lines": 131,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-create-analytics-config",
+      "lines": 427,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-create-ia",
+      "lines": 343,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-create-wireframe",
+      "lines": 285,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-define-entity",
+      "lines": 112,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-design-landing-wireframe",
+      "lines": 467,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-differentiate-satellite-anatomy",
+      "lines": 145,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-discover-page-schema",
+      "lines": 128,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-discover-providers",
+      "lines": 140,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-plan-satellite-network",
+      "lines": 102,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "arch-template-build-batch",
+      "lines": 100,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "cast-draft-changelog",
+      "lines": 119,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "cast-satellite-status-report",
+      "lines": 107,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-bootstrap-image-slots",
+      "lines": 201,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-compose-batch",
+      "lines": 100,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-create-components",
+      "lines": 239,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-create-compositions",
+      "lines": 418,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-create-design-system",
+      "lines": 394,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-create-mockup",
+      "lines": 238,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-shape-extraction-batch",
+      "lines": 84,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "design-variant-batch",
+      "lines": 77,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-assemble-batch",
+      "lines": 91,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-build-astro",
+      "lines": 449,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-build-emdash",
+      "lines": 190,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-build-redirects",
+      "lines": 112,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-cf-domain-purchase",
+      "lines": 156,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-cf-pages-deploy",
+      "lines": 224,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-cf-workers-deploy",
+      "lines": 315,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-cf-workers-setup",
+      "lines": 107,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-create-pitch",
+      "lines": 150,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-extract-batch",
+      "lines": 76,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-index-urls",
+      "lines": 110,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-lens-connector",
+      "lines": 218,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "dev-render-satellite",
+      "lines": 163,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-1",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-10",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-2",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-3",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-4",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-5",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-6",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-7",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-8",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-batch-slot-9",
+      "lines": 26,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-create-blueprint",
+      "lines": 494,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-create-extension",
+      "lines": 155,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-create-skill",
+      "lines": 170,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "meta-update-skill-subroutines",
+      "lines": 476,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-audit-backlink-portfolio",
+      "lines": 401,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-audit-deliverable",
+      "lines": 466,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-audit-design-impeccable",
+      "lines": 194,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-audit-journey-strategy",
+      "lines": 277,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-audit-satellite-network",
+      "lines": 145,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-audit-technical-seo",
+      "lines": 447,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-check-batch",
+      "lines": 77,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-content-quality",
+      "lines": 128,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-meta-tag-batch",
+      "lines": 70,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-rendered-satellite-batch",
+      "lines": 83,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-schema-batch",
+      "lines": 70,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "test-verify",
+      "lines": 297,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-batch",
+      "lines": 117,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-content",
+      "lines": 492,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-draft-landing-copy",
+      "lines": 461,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-draft-pitch-copy",
+      "lines": 85,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-network-link-plan",
+      "lines": 134,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-satellite-batch",
+      "lines": 139,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "skip",
+        "surjection": "skip",
+        "routes_field": "skip",
+        "singular_residue": "ok",
+        "leaf_static": "skip"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-satellite-content",
+      "lines": 155,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    },
+    {
+      "skill": "write-satellite-publish-cadence",
+      "lines": 81,
+      "size": "ok",
+      "shape_checks": {
+        "catalog": "ok",
+        "surjection": "ok",
+        "routes_field": "ok",
+        "singular_residue": "ok",
+        "leaf_static": "ok"
+      },
+      "exempt_via": null
+    }
+  ],
+  "violations": [],
+  "shape_findings": [],
+  "regressions": [],
+  "tracker_orphans": [],
+  "scanner_errors": []
+}

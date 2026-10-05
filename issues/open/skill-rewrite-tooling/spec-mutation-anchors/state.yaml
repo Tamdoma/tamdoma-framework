@@ -1,0 +1,32 @@
+slug: spec-mutation-anchors
+phase: merge
+created: 2026-10-05
+repo: framework
+debate: "yes"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  B: 2026-10-05T13:58:15.000Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9W
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/spec-mutation-anchors
+pane: 
+  A: wA:pJX
+  B: wA:pJY
+prompted: 
+  B: 01a10c09-10c9-7dd3-bea9-7b4ded94592b
+prompted_at: 
+  B: 2026-10-05T13:58:15.000Z
+delivery_error: 
+  {}

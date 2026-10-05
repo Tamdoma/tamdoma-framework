@@ -1,0 +1,4 @@
+check-context-acceptance evidence-dir=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/context-acceptance/.temp/context-acceptance/4a26624
+PASS	near-limit	transcript	recorded=ok	derived=ok
+PASS	page-failure	skill-failure	recorded=context-over-limit	derived=context-over-limit
+{"pass":true,"failure":null}

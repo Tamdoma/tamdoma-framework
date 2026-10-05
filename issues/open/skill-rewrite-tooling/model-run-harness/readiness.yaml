@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-05'
+      answer: skill-model-rewrite round 8 4a (hand off tooling now, run harness keeps its live proof) and the standing operator rule of 2026-10-05 (no personal approvals)
+    principal: leaf implementer agent running claude -p under the operator's login
+    account: operator's Claude Code subscription
+    credential:
+      name: Claude Code login
+      holder: /home/ivan/.claude
+    targets: [Claude Code host 2.1.289 or newer, trusted consumer /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer]
+    fixtures: []
+    operations: [rebuilding the trusted consumer from a named framework revision, claude -p print-mode skill runs without --dangerously-skip-permissions, running scripted judges inside the consumer]
+    effects: model usage billed to the operator's subscription; files written only under the trusted consumer and scratch folders
+    bounds: one live acceptance run of one small skill plus at most two reruns after fixes; stop and report when total spend passes about $5
+    stop_line: no --dangerously-skip-permissions; no edits to ~/.claude.json or user settings; no new workspace trust; no Google, Cloudflare, DNS or deploy calls; never run while a context-acceptance run uses the same consumer
+retained: []
+proofs:
+  - operation: claude -p launch without the skip flag, with budget cap, time cap and cost record
+    command: claude -p "<prompt>" --output-format json --model claude-sonnet-5-5 --effort low --max-budget-usd 0.50 --allowedTools Skill; budget 0.01 run; timeout -k 5 30 claude -p ... with a 90 s child
+    identity: operator's Claude Code login (run by slot A)
+    target: Claude Code host, scratch directory outside the repo
+    version: Claude Code 2.1.289
+    date: '2026-10-05'
+    result: P1 exit 0 cost 0.067; P2 prompt must precede --allowedTools; P3 error_max_budget_usd at cost 0.084 (one turn over); P4 exit 124, child killed, empty JSON so no cost
+    cleanup: scratch directory deleted
+    limits: no tool isolation under the operator's auto mode and Bash allow; no skill run; Opus not launched
+    record: issues/chart/skill-rewrite-tooling/forks/run-harness-proof.md
+  - operation: Claude Code skill run in the trusted consumer without the skip flag
+    command: claude -p "<probe skill invocation>" --allowedTools Skill --output-format json (trusted consumer .temp/proof-34b/consumer)
+    identity: operator's Claude Code login (run by slot C)
+    target: Claude Code host, trusted consumer workspace
+    version: Claude Code 2.1.289 and 2.1.280
+    date: '2026-10-05'
+    result: with "Bash(bun:*)" in the consumer permissions.allow, ten `!` pages run and the worker reports the page-10 fact
+    cleanup: scratch consumer kept for acceptance
+    limits: probe skill, not a real framework skill; print mode only
+    record: issues/chart/fork-context-size/forks/checks-acceptance.md

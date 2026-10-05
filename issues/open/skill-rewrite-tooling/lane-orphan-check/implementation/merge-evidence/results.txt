@@ -1,0 +1,6 @@
+parity exit 0 command bun run hooks:parity
+contracts exit 0 command bun run contracts:verify
+test exit 0 command bun run hooks:parity && bun run contracts:verify
+test_changed exit 0 command : "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify
+selftest exit 0 command bun run hooks:selftest
+merge-verify exit 2 command bun run framework:verify
