@@ -113,7 +113,6 @@ phases:
     route: component-build
     parallelizable: true
     parallel-with: development-data-extraction
-    route: default
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     checkpoint: false

@@ -146,7 +146,6 @@ phases:
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
-    route: default
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     checkpoint: false
