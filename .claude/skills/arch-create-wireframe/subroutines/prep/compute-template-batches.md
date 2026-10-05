@@ -41,7 +41,7 @@ Partitions template types into batches for parallel wireframe building. This run
 
 Verify:
 - [ ] `_section-research.yaml` exists in the wireframe output directory
-- [ ] Research status is `complete` or `degraded` (not absent)
+- [ ] Research status is `complete`, `degraded`, or `domain_only` (not absent)
 
 If `_section-research.yaml` does not exist: `HALT: PHASE_GATE_FAILED: research/page-section-intelligence must complete before template batching.`
 

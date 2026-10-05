@@ -105,15 +105,7 @@ Extract keywords for context in wireframe creation.
 
 ### Identify Wireframes Needed
 
-Map template types to wireframe files:
-
-| Template Type | Wireframe File | Count |
-|---------------|----------------|-------|
-| CUSTOM (about) | `about.md` | 1 |
-| CUSTOM (contact) | `contact.md` | 1 |
-| LOCATION | `location.md` | N |
-| SERVICE | `service.md` | N |
-| SERVICE-LOCATION | `service-location.md` | N |
+Map template types to wireframe files using the authoritative scope tables in `kit/contracts.md` (Template-to-Wireframe Mapping).
 
 ### Extract Navigation Structure
 

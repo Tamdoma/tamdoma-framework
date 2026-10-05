@@ -6,7 +6,7 @@ Reference standard section patterns from pattern library for consistency.
 
 ## When to Use
 
-Invoke during Step 6 of arch-create-wireframe.
+Invoke during Step 5 of arch-create-wireframe.
 
 ## Input
 

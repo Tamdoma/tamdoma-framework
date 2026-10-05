@@ -126,7 +126,7 @@ parallel_dimension: templates
 parallel_max: 5
 parallel_notes: |
   Research (page-section-intelligence) runs sequentially for all template types - NOT parallelized.
-  Only definition (section-list) is batched per template type.
+  Definition and pattern-referencing are batched per template type (unit `template-type` → `patterns/section-referencing`).
   Finalize (wireframe-merge) runs sequentially after all batches complete.
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/"
@@ -175,7 +175,7 @@ Section identifiers use the format defined in `/.claude/skills/_shared/constants
 
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss.
 
-Supported partitions: `extraction`, `research`, `definition`, `patterns`, `prep`, `batch`, `finalize`
+Supported partitions: `extraction`, `research`, `definition`, `patterns`, `prep`, `targeted`, `finalize`
 
 ### Return Format (CC2.x Uniform)
 
@@ -194,7 +194,7 @@ Do NOT include content samples, explanations, summaries, or next steps.
 | `extraction/ia-deliverable` | Read and extract template types and sections from IA deliverable. | Invoke during Step 2 of arch-create-wireframe. | yes | ia_path, navigation_path | Returns: - Template type list with counts |
 | `finalize/section-traceability` | Cross-reference gate verifying every emitted section traces to research or IA extraction; HALTs on unbacked or unaddressed sections. | Run after all batch templates are complete and before wireframe merge writes `_wireframe-notes.md`. | yes | manifest_path, output_path, section_research_path, ia_sections_path | PASS or HALT with `SOURCE_MAP_MISSING`, `UNBACKED_SECTION`, `INVALID_SOURCE_TIER`, or `UNADDRESSED_CONSENSUS_SECTION`. |
 | `finalize/wireframe-merge` | Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. |  | yes | manifest_path, output_path, section_research_path, wireframe_notes, log |  |
-| `patterns/section-referencing` | Reference standard section patterns from pattern library for consistency. | Invoke during Step 6 of arch-create-wireframe. | yes | sections | Returns: - Pattern assignments per section |
+| `patterns/section-referencing` | Reference standard section patterns from pattern library for consistency. | Invoke during Step 5 of arch-create-wireframe. | yes | sections | Returns: - Pattern assignments per section |
 | `prep/compute-template-batches` | Partitions template types into batches for parallel wireframe building. |  | yes | output_path, template_types, section_research_path, batch_assignments, manifest |  |
 | `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert IA methodologies to produce a research-enriched section inventory. | Invoke during Step 2.5 of arch-create-wireframe, after IA extraction (Step 2) and before section definition (Step 4). | yes | business_type, template_types, ia_sections, business_data_path, industry | Write `_section-research.yaml` to the wireframe output directory: research_status, coverage, degraded_reasons, methodology_applied, templates |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing wireframe artifact edits. | A bounded section-list change is requested without rerunning research, batching, or merge. | yes | wireframes_path | affected_files |
@@ -255,7 +255,7 @@ Verify ALL required inputs:
 
 If MISSING: search `/.spec/shared/business/**/*` and previous deliverables. If STILL MISSING: `HALT: MISSING_INPUT: [list]`.
 
-#### Step 2: Detect Scope and Load Libraries
+#### Detect Scope and Load Libraries
 
 Determine scope from `business_type` or `business_scope` input:
 
@@ -267,7 +267,7 @@ Determine scope from `business_type` or `business_scope` input:
 | NATIONAL | true | All three libraries |
 | ECOMMERCE | - | `libraries/section-patterns.md` + `libraries/ecommerce-section-patterns.md` |
 
-#### Step 3: Execute Wireframing Process
+#### Execute Wireframing Process
 
 Load and follow `kit/process-wireframing.md` - the wireframe creation process covering:
 - Reading IA deliverable and extracting template types
@@ -280,6 +280,6 @@ Load and follow `kit/process-wireframing.md` - the wireframe creation process co
 - Creating `_wireframe-notes.md` with decisions and research evidence
 - Validating against checklist
 
-#### Final Step: Write Execution Log
+#### Step 10: Write Execution Log
 
 Write log to `handoff.outputs.log_path`. Log must include: Summary, Deliverables Created, Decisions, Handoff Notes.
