@@ -237,6 +237,11 @@ Competitors analyzed: [N URLs across M template types]
 
 - Shared section IDs: [list of IDs used across multiple templates]
 - Template-specific sections: [list of IDs unique to one template]
+
+## Omission Waivers
+
+- [template_type] > [section_id]: [reason]
+- ...
 ```
 
 ---
