@@ -383,15 +383,15 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
 | 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.

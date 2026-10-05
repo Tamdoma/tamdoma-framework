@@ -28,15 +28,15 @@ Apply each of the 12 principles from `libraries/seo-conversion-blueprint.md`:
 | 1 | **Context Injection & Simulated Specificity** | Use real data or specific hypothetical scenarios, never abstract fluff |
 | 2 | **Vector Space & Semantic Clustering** | Use semantic neighbors plus 1 "Bursty" entity per 5 standard keywords |
 | 3 | **SPO Integrity** | Clear Subject-Verb-Object in technical claims |
-| 4 | **Trojan Horse** | Hide SPO logic inside emotional hooks; define Bursty terms immediately |
+| 4 | **Trojan Horse Strategy** | Hide SPO logic inside emotional hooks; define Bursty terms immediately |
 | 5 | **Entity Anchoring** | Re-anchor to brand every 3 sentences using Synonym Ladder |
-| 6 | **Russian Doll** | Chain reasoning where Object A becomes Subject B |
+| 6 | **Russian Doll Logic** | Chain reasoning where Object A becomes Subject B |
 | 7 | **Information Gain & Density** | Remove glue words; replace abstract nouns with specific entities |
 | 8 | **Citation Nugget** | ONE per page for primary term only (40-60 words, factual) |
-| 9 | **Double Duty** | Every sentence serves algorithm AND reader |
+| 9 | **Double Duty Rule** | Every sentence serves algorithm AND reader |
 | 10 | **Conversion Pattern Integration** | Vectorize "Finally...", "Even if...", "Without..." patterns with specific nouns |
 | 11 | **Technical Hygiene** | Functional alt text (max 5-8 words); entity-based headers; tables for comparisons |
-| 12 | **Paragraph Structure** | Max ~45 words/para; max 1 long sentence; max 3 sentences; break after hooks/completions |
+| 12 | **Paragraph Structure & Readability** | Max ~45 words/para; max 1 long sentence; max 3 sentences; break after hooks/completions |
 
 ### Local SEO Additions
 
