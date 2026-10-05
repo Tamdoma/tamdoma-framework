@@ -112,11 +112,11 @@ If required data is missing from unit spec:
 - `inputs.brand.name`: Brand name
 - `inputs.sections`: Required sections list (from IA + content research)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.resource_type`: "pillar" or "spoke"
-- `inputs.topic`: Primary topic
-- `inputs.pillar_ref`: Pillar page slug this spoke belongs to (spoke only, optional for pillar)
-- `inputs.spoke_refs`: Spoke page slugs this pillar links to (pillar only, optional for spoke)
-- `inputs.key_takeaways`: Main points the reader should learn
+- `inputs.resource_topic`: Primary topic (render-ready display label)
+- `inputs.resource_type`: "pillar" or "spoke" (optional)
+- `inputs.pillar_ref`: Pillar page slug this spoke belongs to (optional; spoke only)
+- `inputs.spoke_refs`: Spoke page slugs this pillar links to (optional; pillar only)
+- `inputs.key_takeaways`: Main points the reader should learn (optional)
 - `inputs.target_word_count`: Word count target (optional; pillar default 2000-4000, spoke default 800-1500)
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
 
@@ -132,7 +132,7 @@ If required data is missing from unit spec:
 Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Verify:
 1. `unit_type` is `resource-page`
 2. All required `inputs.*` fields are present
-3. `inputs.resource_type` is either "pillar" or "spoke"
+3. `inputs.resource_type`, if present, is either "pillar" or "spoke"
 
 **Required fields check:**
 ```yaml
@@ -143,9 +143,7 @@ required:
   - inputs.brand.name
   - inputs.sections
   - inputs.internal_links
-  - inputs.resource_type
-  - inputs.topic
-  - inputs.key_takeaways
+  - inputs.resource_topic
 ```
 
 **If any required field is missing or null:**
