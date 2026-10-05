@@ -101,15 +101,15 @@ target_word_count: [number|null]
 | 1. Context Injection & Simulated Specificity | "[quote]" |
 | 2. Vector Space & Semantic Embeddings | "[quote]" |
 | 3. SPO Integrity | "[quote]" |
-| 4. Trojan Horse | "[quote]" |
+| 4. Trojan Horse Strategy | "[quote]" |
 | 5. Entity Anchoring | "[quote]" |
-| 6. Russian Doll | "[quote]" |
+| 6. Russian Doll Logic | "[quote]" |
 | 7. Information Gain & Density | "[quote]" |
 | 8. Citation Nugget | "[quote]" |
-| 9. Double Duty | "[quote]" |
+| 9. Double Duty Rule | "[quote]" |
 | 10. Conversion Pattern Integration | "[quote]" |
 | 11. Technical Hygiene | "[quote]" |
-| 12. Paragraph Structure | "[quote]" |
+| 12. Paragraph Structure & Readability | "[quote]" |
 
 ## Handoff Notes
 
@@ -195,7 +195,7 @@ target_word_count: [number|null]
 | 1. Context Injection & Simulated Specificity | "[quote]" |
 | ... | ... |
 | 11. Technical Hygiene | "[quote]" |
-| 12. Paragraph Structure | "[quote]" |
+| 12. Paragraph Structure & Readability | "[quote]" |
 
 ## Handoff Notes
 

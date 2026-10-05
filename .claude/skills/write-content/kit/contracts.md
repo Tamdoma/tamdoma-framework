@@ -482,15 +482,15 @@ This is a separate restructuring pass — not a self-check within the Validate O
 | 1. Context Injection & Simulated Specificity | "[Quoted example]" |
 | 2. Vector Space & Semantic Embeddings | "[Quoted example]" |
 | 3. SPO Integrity | "[Quoted example]" |
-| 4. Trojan Horse | "[Quoted example]" |
+| 4. Trojan Horse Strategy | "[Quoted example]" |
 | 5. Entity Anchoring | "[Quoted example]" |
-| 6. Russian Doll | "[Quoted example]" |
+| 6. Russian Doll Logic | "[Quoted example]" |
 | 7. Information Gain & Density | "[Quoted example]" |
 | 8. Citation Nugget | "[Quoted example]" |
-| 9. Double Duty | "[Quoted example]" |
+| 9. Double Duty Rule | "[Quoted example]" |
 | 10. Conversion Pattern Integration | "[Quoted example]" |
 | 11. Technical Hygiene | "[Quoted example]" |
-| 12. Paragraph Structure | "[Quoted example]" |
+| 12. Paragraph Structure & Readability | "[Quoted example]" |
 ```
 
 ### Evidence Rules

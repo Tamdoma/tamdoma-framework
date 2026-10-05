@@ -113,7 +113,7 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 **Rule:** 40-60 word factual definition block for primary term after H2.
 **Evidence:** Pure factual definition without marketing language.
 
-### 9. Double Duty
+### 9. Double Duty Rule
 
 **Rule:** Every sentence serves algorithm AND reader emotion.
 **Evidence:** Technical accuracy + emotional resonance in same sentence.
