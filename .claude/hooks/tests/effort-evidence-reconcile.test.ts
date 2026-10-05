@@ -208,6 +208,46 @@ function runReconcile(): SpawnSyncReturns<string> {
   });
 }
 
+for (const delivery of ['persisted', 'complete'] as const) {
+  test(`lagging fork with ${delivery} delivery reconciles without losing its delivery verdict`, () => {
+    const label = 'delivery-' + delivery;
+    const dispatch = seedDispatch(label);
+    writeHandoff(label);
+    writeLog(label);
+    const prompt = delivery === 'complete'
+      ? forkPromptEntry(AGENT, SESSION)
+      : { type: 'user', isSidechain: true, agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: '<persisted-output>partial context</persisted-output>' } };
+    const transcript = writeForkTranscript(label, AGENT, SESSION, [
+      prompt,
+      forkAssistant(AGENT, SESSION, {
+        message: { role: 'assistant', model: EXPECTED.model, stop_reason: 'tool_use', content: [{ type: 'text', text: 'done' }] }
+      })
+    ]);
+    const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(TEMP_ROOT, handoffRel(label)), 'utf8'));
+    completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff,
+      toolOutput: 'Log: /' + logRel(label),
+      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, hookEffortLevel: null }
+    });
+    const stored: SkillDispatch = readHookState(true).skill_dispatches![dispatch.window_key];
+    if (delivery === 'persisted') expect(stored.failure_evidence).toMatch(/context-delivery persisted/);
+    else expect(stored.failure_evidence).toBeUndefined();
+    const commitsBefore: string[] = stepCommits();
+    fs.appendFileSync(transcript, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n');
+    const result: SpawnSyncReturns<string> = runReconcile();
+    expect(result.status, result.stderr).toBe(0);
+    if (delivery === 'persisted') {
+      expect(stepCommits()).toEqual(commitsBefore);
+      expect(reconcileSummary(result.stdout).reconciled).toBe(0);
+    } else {
+      expect(stepCommits().length).toBeGreaterThan(commitsBefore.length);
+      expect(reconcileSummary(result.stdout).reconciled).toBe(1);
+    }
+  });
+}
+
 test('cleared dispatch with latest unverified record stays untouched and gains no failure', () => {
   const dispatch = seedDispatch('cleared', { claimed_at: Date.now(), completed_at: Date.now() });
   writeHandoff('cleared');
