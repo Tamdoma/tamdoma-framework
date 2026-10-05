@@ -61,7 +61,7 @@ FOR each unit (index i):
 
 ### Step 4: Write `_batch-assignments.yaml`
 
-Before writing, size-check the candidate batches with `bun .claude/skills/_shared/scripts/batch-lane.ts fit <manifest> <batch-assignments> <skill>`: on `context-over-limit` regroup that batch's same-type units into more batches and re-check; on `unit-over-limit` or `handoff-over-limit` report to the operator and write nothing (`line-over-page` means one source line exceeds 27,871 chars). Write only when `fit` accepts every batch.
+Prepare candidate assignments and the Step 5 manifest in a temporary directory before running `bun .claude/skills/_shared/scripts/batch-lane.ts fit <candidate-manifest> <candidate-assignments> <skill>`. The candidate manifest carries `blueprint` from the handoff and an explicit repo-rooted `output_dir` pointing to the real output directory, so moving the manifest does not change unit path resolution. On `context-over-limit`, regroup that batch's same-type units in the candidate assignments and re-check. On `unit-over-limit`, `handoff-over-limit`, or `line-over-page`, report to the operator and remove the candidates without publishing assignments. Publish the assignments and manifest to the paths below only after every batch passes, then remove the temporary directory.
 
 Write to `[output_path]/_batch-assignments.yaml`:
 
@@ -88,11 +88,13 @@ rounds:
 
 **Path constraint:** `output_path` must resolve under `.spec/` to satisfy containment enforcement.
 
-### Step 5: Write Initial `manifest.yaml`
+### Step 5: Prepare Initial `manifest.yaml`
 
-Write to `[output_path]/manifest.yaml`:
+Prepare this manifest in the temporary directory from Step 4, then publish it to `[output_path]/manifest.yaml` after fit succeeds:
 
 ```yaml
+blueprint: [handoff.blueprint]
+output_dir: [repo-rooted output_path]
 skill: [parent-skill-name]
 phase: prep
 status: in_progress
