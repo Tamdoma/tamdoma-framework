@@ -65,7 +65,7 @@ Default-loaded context. Load `libraries/*` files only when deeper reference is n
 **Good IA:**
 - Primary value proposition pages are first in navigation
 - Clear hierarchy with consistent depth
-- Every page has a target keyword and assigned template type
+- Every content page has a target keyword; every page has an assigned template type (FUNCTIONAL/SECONDARY pages may carry "-" as their keyword)
 - Internal linking supports SEO (cross-links, breadcrumbs)
 - No orphaned pages (every page reachable from nav)
 
