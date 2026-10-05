@@ -23,13 +23,13 @@ Avoid extremes in taxonomy depth:
 
 **Target depth by catalog size:**
 
-| Catalog Size | Recommended Max Depth |
-|-------------|----------------------|
-| < 50 products | 1 level (flat listing) |
-| 50 – 200 | 2 levels (department → product) |
-| 200 – 500 | 2-3 levels (department → category → product) |
-| 500 – 2,000 | 3 levels (department → category → subcategory → product) |
-| 2,000+ | 3-4 levels (consider faceted navigation for further filtering) |
+| Catalog Size | Depth Strategy | Structure |
+|-------------|----------------|-----------|
+| < 50 | **Flat** — 1 level | Products listed directly, minimal categorization |
+| 50 – 500 | **Categories** | Departments → Categories → Products |
+| 500+ | **Subcategories** | Departments → Categories → Subcategories → Products |
+
+For very large catalogs (2,000+), consider faceted navigation for further filtering.
 
 ### User-Centric Naming
 
