@@ -85,7 +85,15 @@ Choose based on brand feel:
 400: #fbbf24    950: #451a03
 500: #f59e0b
 ```
-
+### Cyan/Sky
+```
+50:  #ecfeff    600: #0891b2
+100: #cffafe    700: #0e7490
+200: #a5f3fc    800: #155e75
+300: #67e8f9    900: #164e63
+400: #22d3ee    950: #083344
+500: #06b6d4
+```
 
 ## Usage Patterns
 
