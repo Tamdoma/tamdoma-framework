@@ -23,6 +23,18 @@ interface RenderReadyField {
 const constantsPath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '_shared', 'constants', 'render-ready-prohibitions.json');
 const iaSkillPath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'arch-create-ia', 'SKILL.md');
 
+export class RenderReadyTableError extends Error {
+  readonly reason: 'missing-marker' | 'missing-table' | 'malformed-table' | 'unparseable-row' | 'no-slugs';
+  readonly path: string;
+
+  constructor(reason: RenderReadyTableError['reason'], path: string, detail: string) {
+    super(`${path}: ${detail}`);
+    this.name = 'RenderReadyTableError';
+    this.reason = reason;
+    this.path = path;
+  }
+}
+
 export function validateRenderReadyFields(filePath: string, contentRoot: string): Violation[] {
   const source = readFileSync(filePath, 'utf8');
   const route = extractRoute(source);
@@ -53,8 +65,8 @@ function readRenderReadyProhibitions(): RenderReadyProhibitions {
   return JSON.parse(readFileSync(constantsPath, 'utf8')) as RenderReadyProhibitions;
 }
 
-function standardPageSlugs(): Set<string> {
-  const lines = readFileSync(iaSkillPath, 'utf8').split('\n');
+export function standardPageSlugs(skillPath: string = iaSkillPath): Set<string> {
+  const lines = readFileSync(skillPath, 'utf8').split('\n');
   const markerIndex = lines.findIndex((line) => line.includes('**Classification rules:**'));
   if (markerIndex === -1) return new Set();
   const tableRows: string[] = [];
