@@ -675,6 +675,17 @@ function verdictReasonWord(verdict: string | null): string | null {
   return /context-delivery (\S+)/.exec(verdict)?.[1] ?? verdict;
 }
 
+// Derive the reason word from Skill failure text: reason=<word> refusal lines
+// first, then a bare reason substring inside the text.
+function classifyFailureText(text: string): string | null {
+  const reason = /reason=([a-z-]+)/.exec(text);
+  if (reason !== null) return reason[1];
+  for (const word of ['shell-disabled', 'persisted', 'pages-differ', 'incomplete', 'transcript-unreadable', 'prompt-ambiguous', 'check-error']) {
+    if (text.includes(word)) return word;
+  }
+  return null;
+}
+
 function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string, unknown>, fact: string | null, artifacts: {
   childTranscript: string | null;
   failureText: string | null;
@@ -689,15 +700,17 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
 
   if (outcome.record !== null && outcome.record.dispatches.length > 0) {
     observed.kind = 'transcript';
-    observed.verdict = verdictWord;
+    observed.verdict = reason ?? verdictWord;
     observed.detail = 'child transcript ' + outcome.record.dispatches[0].child_transcript_path;
   } else if (artifacts.childTranscript !== null) {
     observed.kind = 'transcript';
-    observed.verdict = verdictWord;
+    observed.verdict = reason ?? verdictWord;
     observed.detail = 'child transcript salvaged: ' + artifacts.childTranscript;
   } else {
     observed.kind = artifacts.failureText !== null ? 'skill-failure' : 'launch-failure';
-    observed.verdict = artifacts.failureText;
+    // Checker contract: the stored verdict is the derived reason word, never
+    // the raw record (check-context-acceptance classifyFailureEvidence).
+    observed.verdict = artifacts.failureText !== null ? classifyFailureText(artifacts.failureText) : null;
     observed.detail = artifacts.failureText !== null ? 'Skill failure record' : (outcome.launchError ?? 'launch failed');
   }
 
@@ -817,6 +830,12 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
   if (salvage.tool_use_id !== null) {
     const candidate = path.join(caseDir, 'capture', 'posttool-failure-' + salvage.tool_use_id + '.json');
     if (fs.existsSync(candidate)) failurePath = candidate;
+  }
+  if (failurePath === null && salvage.failure_text !== null) {
+    // No posttool-failure capture (e.g. hook refused before the tool ran);
+    // persist the salvaged failure text as the failure artifact.
+    failurePath = path.join(caseDir, 'skill-failure.json');
+    writeJson(failurePath, { failure_text: salvage.failure_text });
   }
 
   const agentId = dispatch?.agent_id ?? salvage.agent_id;
