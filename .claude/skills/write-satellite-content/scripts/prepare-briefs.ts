@@ -539,13 +539,13 @@ function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, 
   }
 }
 
-// Runs batch-lane fit on the written assignments the same way create is
-// spawned below. A context-over-limit refusal names the batch to split: units
-// in one batch share a group, so bisecting it keeps that invariant; rewrite the
-// assignments file with renumbered ids and re-check. unit-over-limit,
-// handoff-over-limit, line-over-page and every other failure print stderr
-// verbatim and exit like a create refusal; 32 refusals without a clean fit is
-// the hard cap.
+// Runs batch-lane fit on the staged candidate assignments the same way
+// create is spawned below. A context-over-limit refusal names the batch to
+// split: units in one batch share a group, so bisecting it keeps that
+// invariant; rewrite the candidate file with renumbered ids and re-check.
+// unit-over-limit, handoff-over-limit, line-over-page and every other failure
+// remove the candidate, print stderr verbatim and exit like a create refusal;
+// 32 refusals without a clean fit is the hard cap.
 const FIT_REGROUP_CAP = 32;
 
 function fitRegroup(opts: {
@@ -577,6 +577,7 @@ function fitRegroup(opts: {
       atomicWrite(opts.assignmentsPath, yaml.dump({ batches }));
       continue;
     }
+    rmSync(opts.assignmentsPath, { force: true });
     process.stderr.write(err);
     if (m !== null && refusal > FIT_REGROUP_CAP) {
       process.stderr.write('batch-size-fit: fit still refuses after ' + String(FIT_REGROUP_CAP) + ' regroups\n');
@@ -700,12 +701,18 @@ async function main(): Promise<void> {
     ?? "updated: '" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   atomicWrite(manifestPath, renderManifest(units, updatedLine, relBase, artifactRoot));
   let batches = chunkBatches(units);
-  atomicWrite(assignmentsPath, yaml.dump({ batches }));
+  // The canonical assignments publish only once: candidates stage at the
+  // sibling path, fit/regroup rewrites the candidate, and the file that passed
+  // fit is renamed over the canonical path. A refusal removes the candidate and
+  // leaves any previously published assignments untouched.
+  const candidatePath = assignmentsPath.replace(/\.yaml$/, '.candidate.yaml');
+  atomicWrite(candidatePath, yaml.dump({ batches }));
 
   const pending = units.filter(
     (u) => u.review_only === true || !existsSync(join(artifactRoot, u.path))
   );
   if (pending.length === 0) {
+    renameSync(candidatePath, assignmentsPath);
     process.stdout.write('NO_UNITS\n');
     return;
   }
@@ -723,7 +730,7 @@ async function main(): Promise<void> {
       process.execPath,
       join(SHARED_SCRIPTS, 'batch-lane.ts'), 'fit',
       manifestPath,
-      assignmentsPath,
+      candidatePath,
       SKILL,
       '--objective', objectivePath,
       '--log-dir', logDir,
@@ -733,8 +740,9 @@ async function main(): Promise<void> {
     ],
     cwd: root,
     batches,
-    assignmentsPath,
+    assignmentsPath: candidatePath,
   });
+  renameSync(candidatePath, assignmentsPath);
 
   const res = Bun.spawnSync({
     cmd: [

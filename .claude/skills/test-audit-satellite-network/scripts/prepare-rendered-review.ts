@@ -12,7 +12,7 @@
 // BROWSER_UNAVAILABLE path is untouched by the stub.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dump } from "js-yaml";
@@ -72,14 +72,14 @@ const repoRooted = (absolutePath: string): string => {
 
 const FIT_REGROUP_CAP = 32;
 
-// Runs batch-lane fit on the written assignments ahead of create, spawned with
-// the same argv shape so refusals stay inspectable. A context-over-limit
-// refusal names the batch to split: units in one batch share a group, so
-// bisecting it keeps that invariant; rewrite the assignments file with
-// renumbered ids and re-check. unit-over-limit, handoff-over-limit,
-// line-over-page and every other failure halt with stderr verbatim; 32
-// refusals without a clean fit is the hard cap.
-function fitRegroup(
+// Runs batch-lane fit on the staged candidate assignments ahead of create,
+// spawned with the same argv shape so refusals stay inspectable. A
+// context-over-limit refusal names the batch to split: units in one batch
+// share a group, so bisecting it keeps that invariant; rewrite the candidate
+// file with renumbered ids and re-check. unit-over-limit, handoff-over-limit,
+// line-over-page and every other failure remove the candidate and halt with
+// stderr verbatim; 32 refusals without a clean fit is the hard cap.
+export function fitRegroup(
   fitArgs: string[],
   batches: { batch_id: number; unit_ids: string[] }[],
   assignmentsPath: string,
@@ -107,6 +107,7 @@ function fitRegroup(
       writeFileSync(assignmentsPath, dump({ batches: current }, { lineWidth: 160, noRefs: true }));
       continue;
     }
+    rmSync(assignmentsPath, { force: true });
     process.stderr.write(err);
     if (m !== null && refusal > FIT_REGROUP_CAP) {
       throw new PrepHalt("BATCH_FIT_LOOP", "fit still refuses after " + String(FIT_REGROUP_CAP) + " regroups");
@@ -173,6 +174,11 @@ export async function prepareRenderedReview(
   );
 
   const assignmentsPath = path.join(reviewDir, "_batch-assignments.yaml");
+  // The canonical assignments publish only once: candidates stage at the
+  // sibling path, fit/regroup rewrites the candidate, and the file that passed
+  // fit is renamed over the canonical path. A refusal removes the candidate and
+  // leaves any previously published assignments untouched.
+  const candidatePath = path.join(reviewDir, "_batch-assignments.candidate.yaml");
   let batches = Array.from(
     { length: Math.ceil(units.length / UNITS_PER_BATCH) },
     (_, index) => ({
@@ -183,7 +189,7 @@ export async function prepareRenderedReview(
     }),
   );
   await writeFile(
-    assignmentsPath,
+    candidatePath,
     dump({ batches }, { lineWidth: 160, noRefs: true }),
   );
 
@@ -195,7 +201,7 @@ export async function prepareRenderedReview(
       BATCH_LANE,
       "fit",
       repoRooted(manifestPath),
-      repoRooted(assignmentsPath),
+      repoRooted(candidatePath),
       "test-rendered-satellite-batch",
       "--objective",
       repoRooted(objectivePath),
@@ -209,8 +215,9 @@ export async function prepareRenderedReview(
       "1",
     ],
     batches,
-    assignmentsPath,
+    candidatePath,
   );
+  renameSync(candidatePath, assignmentsPath);
 
   const handoffDir = path.join(reviewDir, "handoffs");
   const out = execFileSync(
