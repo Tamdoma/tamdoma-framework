@@ -3,3 +3,4 @@
 {"check": "test", "command": "bun run hooks:parity && bun run contracts:verify", "exit": 0, "seconds": 4.88}
 {"check": "test_changed", "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify", "exit": 0, "seconds": 4.81}
 {"check": "selftest", "command": "bun run hooks:selftest", "exit": 0, "seconds": 150.23}
+{"check": "verify", "command": "bun run framework:verify", "exit": 1, "seconds": 1679.35}

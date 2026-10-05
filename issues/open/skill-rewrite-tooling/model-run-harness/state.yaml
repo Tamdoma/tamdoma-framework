@@ -1,5 +1,5 @@
 slug: model-run-harness
-phase: implement
+phase: check.repair
 created: 2026-10-05
 repo: framework
 debate: "yes"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  A: 2026-10-05T13:21:44.503Z
+  B: 2026-10-05T15:51:38.615Z
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pK5
   B: wA:pK6
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-model-run-harness--/2026-10-05T13-14-51-173Z_01a10c33-e9a5-74a1-b9f5-14e4741e1756.jsonl
+  B: 01a10c33-fb37-7fb3-819d-b9b843bc01b7
 prompted_at: 
-  A: 2026-10-05T13:21:44.503Z
+  B: 2026-10-05T15:51:38.615Z
 delivery_error: 
   {}

@@ -130,3 +130,26 @@ Merge retry verification completed at rebased head `1d5a81bc3bdaed65f086b384669c
 
 
 Push rejected non-fast-forward after another leaf merged. Fetched/rebased without conflicts onto `84c8c7be4928e11665545f9fa03e5a471e362ca1`; refreshed AKROGON_BASE is that SHA. New leaf head `ea53dcc0fc273615213ff3f96ba9dc62af6436c8`. Repeating every check and merge check; evidence in `implementation/merge-push-retry-evidence/`. No push success claimed.
+
+
+## Merge push retry result — 2026-10-05T15:47:33+00:00
+
+Rebase target/AKROGON_BASE: `84c8c7be4928e11665545f9fa03e5a471e362ca1`. Rebased head: `ea53dcc0fc273615213ff3f96ba9dc62af6436c8`. Every regular checks command exited 0. Required `bun run framework:verify` exited 1 after 1679.35 seconds, recorded by the detached supervisor in `implementation/merge-push-retry-evidence/results.jsonl`; `finished` contains 1. The supervisor has exited. This is a non-green merge check, so merge must return to check.fix.
+
+Evidence limitation: the saved verify.log and runner.log stop before the check's terminal diagnosis. The verify.log ends at integrations/tests/hyperframes.test.ts despite observed descendants progressing through deployment, renderer and visual-review stages. Its saved contents do not identify a failing assertion or explain the final exit 1. No failure cause, red-base claim, or successful verification is inferred. Slot A needs complete retained output to diagnose this check before the next merge attempt. Full command, exit status, duration and current log are preserved in `implementation/merge-push-retry-evidence/`.
+
+Saved log tail:
+
+```text
+framework:verify:core | test:integrations                              | integrations/_internal/ssh.test.ts:
+framework:verify:core | test:integrations                              | (pass) sshExec > retries retryable transport exits and returns the recovered remote exit [0.65ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > returns transport-error after persistent retryable failures [0.09ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > does not retry non-retryable auth failures [0.05ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > classifies timeout before retryable stderr signatures [1.14ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > bypasses retry and captured output for streaming calls [0.04ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > clears each attempt timer independently [10.16ms]
+framework:verify:core | test:integrations                              | 
+framework:verify:core | test:integrations                              | integrations/tests/hyperframes.test.ts:
+```
+
+Removed only generated untracked `.claude/skills/test-audit-backlink-portfolio/scripts/__pycache__/`. No code changes. The earlier successful check applied to the previous base and cannot authorize this push. The only push attempt was rejected non-fast-forward, with no successful push. No completion or broadcast.

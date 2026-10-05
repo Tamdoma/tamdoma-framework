@@ -2244,3 +2244,8 @@ Slot Dispatch Tests
 (pass) literal pathspecs: bracket filename commits exactly the declared file [8.28ms]
 
 .claude/hooks/tests/strategy-output-relocation.test.ts:
+(pass) 2x2 matrix resolves real producer plus five contributions to one concrete path [93.75ms]
+(pass) missing client slug placeholder is rejected [0.94ms]
+(pass) angle client slug placeholder is rejected [0.54ms]
+(pass) missing workspace placeholder is rejected [0.44ms]
+(pass) discovery guide exposes nine strategy rows with precedence and staleness [0.15ms]

@@ -5022,3 +5022,240 @@ framework:verify:core | test:gtm-import-gate                           | GTM_IMP
 framework:verify:core | test:gtm-import-gate                           | GTM_IMPORT_NAME_WARNING: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/arch-create-analytics-config/scripts/fixtures/gtm-import/real-export/gtm-container-import.json: variable[67] "Google Merchant Center Feed Language" should be "<Type> - <Subject>"
 framework:verify:core | test:gtm-import-gate                           | GTM_IMPORT_FILE_UNEXPECTED: /tmp/akrogon-1000/slice-boundary-ancho-7ba9cbe6e9ef/gtm-import-inapplicable-bPO5qm/apply-elected-gtm-pass/gtm-container-import.json: apply-elected branch must not retain a GTM import
 framework:verify:core | test:gtm-import-gate                           | GTM_IMPORT_FILE_UNEXPECTED: /tmp/akrogon-1000/slice-boundary-ancho-7ba9cbe6e9ef/gtm-import-inapplicable-bPO5qm/declined-ga4-direct-pass/gtm-container-import.json: ga4-direct branch must not retain a GTM import
+framework:verify:core | test:gtm-import-gate                           | [PASS] GTM import structural and fidelity fixtures verified
+framework:verify:core | test:gtm-import-gate                           | Done in 1.05s
+framework:verify:core | test:analytics-apply-gate                      | analytics-apply-output: ok
+framework:verify:core | test:analytics-apply-gate                      | ANALYTICS_APPLY_INCOMPLETE: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply/empty-fail/outputs.json: outputs.json has no published container version
+framework:verify:core | test:analytics-apply-gate                      | ANALYTICS_APPLY_INCOMPLETE: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply/empty-fail/outputs.json: outputs.json variables_created is empty
+framework:verify:core | test:analytics-apply-gate                      | ANALYTICS_APPLY_INCOMPLETE: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply/empty-fail/outputs.json: outputs.json triggers_created is empty
+framework:verify:core | test:analytics-apply-gate                      | ANALYTICS_APPLY_INCOMPLETE: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply/empty-fail/outputs.json: outputs.json tags_created is empty
+framework:verify:core | test:analytics-apply-gate                      | analytics-apply-output: ok (declined ga4-direct — operator elected to ship un-configured)
+framework:verify:core | test:analytics-apply-gate                      | analytics-apply-output: ok (declined ga4-direct — operator elected to ship un-configured)
+framework:verify:core | test:analytics-apply-gate                      | gtm-container-import: ok (structural contract version 2)
+framework:verify:core | test:analytics-apply-gate                      | GTM_IMPORT_FILE_MISSING: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply/declined-gtm-missing-import-fail/gtm-container-import.json: declined GTM branch requires the generated import
+framework:verify:core | test:analytics-apply-gate                      | analytics-apply-output: ok (offer-import — covered by offer-import-verify)
+framework:verify:core | test:analytics-apply-gate                      | analytics-apply-output: ok (declined ga4-direct — operator elected to ship un-configured)
+framework:verify:core | test:analytics-apply-gate                      | [PASS] analytics apply output fixtures verified
+framework:verify:core | test:analytics-apply-gate                      | Done in 50ms
+framework:verify:core | test:consent-jurisdiction                      | [PASS] supplied-absent-regions-eu-signals
+framework:verify:core | test:consent-jurisdiction                      | [PASS] supplied-absent-regions-us-only
+framework:verify:core | test:consent-jurisdiction                      | [PASS] supplied-empty-regions
+framework:verify:core | test:consent-jurisdiction                      | [PASS] supplied-us-clarity
+framework:verify:core | test:consent-jurisdiction                      | [PASS] supplied-absent-regions-attended-optin
+framework:verify:core | test:consent-jurisdiction                      | [PASS] supplied-absent-regions-us-only-required-true
+framework:verify:core | test:consent-jurisdiction                      | [PASS] derived-california-only
+framework:verify:core | test:consent-jurisdiction                      | [PASS] derived-no-answer
+framework:verify:core | test:consent-jurisdiction                      | [PASS] doc-markers (analyze-requirements.md jurisdiction check)
+framework:verify:core | test:consent-jurisdiction                      | [PASS] consent jurisdiction fixtures verified
+framework:verify:core | test:consent-jurisdiction                      | Done in 8ms
+framework:verify:core | test:schema-conformance                        | schema-conformance: ok
+framework:verify:core | test:schema-conformance                        | schema-conformance: ok
+framework:verify:core | test:schema-conformance                        | schema-conformance: ok
+framework:verify:core | test:schema-conformance                        | SCHEMA_MISSING_ENTITY:/products/widget/:Offer
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | SCHEMA_WRONG_SCOPE:/:Plumber
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | SCHEMA_DANGLING_ID:/:https://local.example/#organization
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | SCHEMA_RESIDUAL_TOKEN:/:[Business Name]
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | SCHEMA_DOUBLE_JSONLD:/:2
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | SCHEMA_MISSING_ID:/:https://national.example/#missing
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | SCHEMA_JSONLD_PARSE:/:Expected ',' or '}' after property value in JSON at position 66 (line 1 column 67)
+framework:verify:core | test:schema-conformance                        | schema-conformance: 1 findings
+framework:verify:core | test:schema-conformance                        | schema-conformance: ok (no schema recommendations binding)
+framework:verify:core | test:schema-conformance                        | SCHEMA_SPEC_UNCONSUMED:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unreadable-binding/missing-schema-recommendations.json:ENOENT: no such file or directory, open '/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/unreadable-binding/missing-schema-recommendations.json'
+framework:verify:core | test:schema-conformance                        | SCHEMA_SPEC_UNCONSUMED:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/schema-conformance/malformed-binding/schema-recommendations.json:Expected ',' or '}' after property value in JSON at position 58 (line 2 column 1)
+framework:verify:core | test:schema-conformance                        | [PASS] schema conformance fixtures verified
+framework:verify:core | test:schema-conformance                        | Done in 41ms
+framework:verify:core | test:sitemap-finalizer                         | test:sb-sitemap-finalizer | [PASS] sitemap finalizer architecture fixtures verified
+framework:verify:core | test:sitemap-finalizer                         | test:sb-sitemap-finalizer | Done in 72ms
+framework:verify:core | test:sitemap-finalizer                         | test:sb-sitemap-prune     | [PASS] sitemap finalizer fixtures verified
+framework:verify:core | test:sitemap-finalizer                         | test:sb-sitemap-prune     | Done in 29ms
+framework:verify:core | test:sitemap-finalizer                         | Done in 103ms
+framework:verify:core | test:site-url                                  | [PASS] site URL architecture fixtures verified
+framework:verify:core | test:site-url                                  | Done in 79ms
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: ok
+framework:verify:core | test:sitemap-shape                             | sitemap-finalize: MISSING_DIST:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/missing/dist
+framework:verify:core | test:sitemap-shape                             | sitemap-finalize: EMPTY_DIST:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/empty/dist
+framework:verify:core | test:sitemap-shape                             | SITEMAP_UNNECESSARILY_SPLIT:sitemap-0.xml
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 4 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | SITEMAP_MALFORMED:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/malformed/dist/sitemap.xml
+framework:verify:core | test:sitemap-shape                             | SITEMAP_MISSING_ROUTE:/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 5 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com
+framework:verify:core | test:sitemap-shape                             | SITEMAP_MISSING_ROUTE:/about
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:og:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 8 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:twitter:url
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DUPLICATE_LOC:https://example.com
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 5 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_RELATIVE_LOC:/
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:/
+framework:verify:core | test:sitemap-shape                             | SITEMAP_MISSING_ROUTE:/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 6 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://other.example/about
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 9 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_MIXED_HOST_LOC:example.com,other.example
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: ok
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com/noindex
+framework:verify:core | test:sitemap-shape                             | SITEMAP_NOINDEX_LISTED:/noindex
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 6 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com/thank-you
+framework:verify:core | test:sitemap-shape                             | SITEMAP_NOINDEX_LISTED:/thank-you
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/about:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 8 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/contact:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/contact:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/contact:twitter:url
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISSING:/:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 1 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_DUPLICATE:/:canonical:2
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 1 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/:actual=/
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 3 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/:actual=https://other.example/
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 3 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=https://other.example/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=https://other.example/
+framework:verify:core | test:sitemap-shape                             | SITEMAP_MISSING_ROUTE:/
+framework:verify:core | test:sitemap-shape                             | SITEMAP_EXTRA_ROUTE:/docs
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/docs/:actual=https://example.com/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/docs/:actual=https://example.com/
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/docs/:actual=https://example.com/
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 5 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:canonical:expected=https://example.com/:actual=https://example.com/?utm=x#top
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 3 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=https://example.com/?utm=x#top
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=https://example.com/?utm=x#top
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:canonical:expected=https://example.com/about:actual=https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 3 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:og:url:expected=https://example.com/about:actual=https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:twitter:url:expected=https://example.com/about:actual=https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:og:url:expected=https://example.com/:actual=https://example.com/other
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 2 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/:twitter:url:expected=https://example.com/:actual=https://example.com/other
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:canonical:expected=https://example.com/about:actual=https://example.com/
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 1 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_NOINDEX_TAGGED:/noindex:canonical
+framework:verify:core | test:sitemap-shape                             | HEAD_NOINDEX_TAGGED:/noindex:og:url
+framework:verify:core | test:sitemap-shape                             | HEAD_NOINDEX_TAGGED:/noindex:twitter:url
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 3 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_DIRTY_LOC:https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 4 findings
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:canonical:expected=https://example.com/about:actual=https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:og:url:expected=https://example.com/about:actual=https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | HEAD_TAG_MISMATCH:/about:twitter:url:expected=https://example.com/about:actual=https://example.com/about.html
+framework:verify:core | test:sitemap-shape                             | SITEMAP_ORIGIN_MISSING:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/sitemap/origin-missing/dist/.build-origin.json -- see kit/README.md "Existing-site canonical repair"
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 1 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_ORIGIN_MALFORMED:Expected property name or '}' in JSON at position 2 (line 1 column 3) -- see kit/README.md "Existing-site canonical repair"
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 1 findings
+framework:verify:core | test:sitemap-shape                             | SITEMAP_ORIGIN_MALFORMED:invalid site url -- see kit/README.md "Existing-site canonical repair"
+framework:verify:core | test:sitemap-shape                             | sitemap-shape: 1 findings
+framework:verify:core | test:sitemap-shape                             | [PASS] sitemap-shape fixtures verified
+framework:verify:core | test:sitemap-shape                             | Done in 54ms
+framework:verify:core | test:nav-closure                               | NAV_CLOSURE_ORPHAN_PAGE:/services
+framework:verify:core | test:nav-closure                               | nav-closure: 1 findings
+framework:verify:core | test:nav-closure                               | NAV_CLOSURE_DANGLING_TARGET:/missing
+framework:verify:core | test:nav-closure                               | nav-closure: 1 findings
+framework:verify:core | test:nav-closure                               | nav-closure: exclusion /hidden - Campaign page
+framework:verify:core | test:nav-closure                               | nav-closure: ok
+framework:verify:core | test:nav-closure                               | nav-closure: ok
+framework:verify:core | test:nav-closure                               | nav-closure: ok
+framework:verify:core | test:nav-closure                               | nav-closure: ok
+framework:verify:core | test:nav-closure                               | NAV_CLOSURE_INTENT_STALE:/old:nav-resident
+framework:verify:core | test:nav-closure                               | nav-closure: 1 findings
+framework:verify:core | test:nav-closure                               | NAV_CLOSURE_INTENT_MALFORMED:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/nav-closure/malformed-manifest/project/.navigation-closure-intent.json:Unexpected end of JSON input
+framework:verify:core | test:nav-closure                               | nav-closure: 1 findings
+framework:verify:core | test:nav-closure                               | NAV_CLOSURE_SPEC_INVALID:/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/nav-closure/malformed-spec/composition-maps/_navigation-spec.json:navigation spec must be an object
+framework:verify:core | test:nav-closure                               | nav-closure: 1 findings
+framework:verify:core | test:nav-closure                               | nav-closure: ok
+framework:verify:core | test:nav-closure                               | nav-closure: no _navigation-spec.json at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slice-boundary-anchors/.claude/skills/dev-build-astro/scripts/fixtures/nav-closure/spec-absent/composition-maps/_navigation-spec.json; closure not asserted
+framework:verify:core | test:nav-closure                               | [PASS] nav-closure fixtures verified
+framework:verify:core | test:nav-closure                               | Done in 42ms
+framework:verify:core | test:nonindexable-archetypes                   | [PASS] nonindexable-archetype fixtures verified
+framework:verify:core | test:nonindexable-archetypes                   | Done in 19ms
+framework:verify:core | test:section-traceability                      | PASS fixture-invalid-source-tier/invalid-source-tier
+framework:verify:core | test:section-traceability                      | PASS fixture-multi-stem/multi-stem-pass
+framework:verify:core | test:section-traceability                      | PASS fixture-multi-stem/unbacked-section
+framework:verify:core | test:section-traceability                      | PASS fixture-pass/pass
+framework:verify:core | test:section-traceability                      | PASS fixture-seed-failure-recreated/seed-failure-initial
+framework:verify:core | test:section-traceability                      | PASS fixture-seed-failure-recreated/seed-failure-repaired
+framework:verify:core | test:section-traceability                      | PASS fixture-source-map-missing/source-map-missing
+framework:verify:core | test:section-traceability                      | PASS fixture-template-type-file-stem-bridge/service-location-template-type-uses-service-location-stem
+framework:verify:core | test:section-traceability                      | PASS fixture-unaddressed-consensus/unaddressed-consensus
+framework:verify:core | test:section-traceability                      | PASS fixture-unaddressed-consensus-waived/unaddressed-consensus-waived
+framework:verify:core | test:section-traceability                      | PASS fixture-unbacked-section/unbacked-section
+framework:verify:core | test:section-traceability                      | [PASS] section traceability fixtures verified
+framework:verify:core | test:section-traceability                      | Done in 108ms
+framework:verify:core | test:extract-template-family                   | [PASS] fail-field-empty
+framework:verify:core | test:extract-template-family                   | [PASS] fail-hero-no-subheadline
+framework:verify:core | test:extract-template-family                   | [PASS] fail-shape-mismatch
+framework:verify:core | test:extract-template-family                   | [PASS] pass-three-families
+framework:verify:core | test:extract-template-family                   | [PASS] extract-template-family fixtures verified
+framework:verify:core | test:extract-template-family                   | Done in 93ms
+framework:verify:core | test:page-map                                  | page-map: ok
+framework:verify:core | test:page-map                                  | page-map: ok
+framework:verify:core | test:page-map                                  | PAGE_MAP_MISSING:/tmp/akrogon-1000/slice-boundary-ancho-7ba9cbe6e9ef/page-map-missing-GpZO8t/.page-map.json
+framework:verify:core | test:page-map                                  | PAGE_MAP_SHAPE_MISMATCH:/tmp/akrogon-1000/slice-boundary-ancho-7ba9cbe6e9ef/page-map-malformed-p6caCr/.page-map.json: Unexpected token 'o', "not json" is not valid JSON
+framework:verify:core | test:page-map                                  | PAGE_MAP_SHAPE_MISMATCH:entry[0].route: expected a non-empty string
+framework:verify:core | test:page-map                                  | page-map: 1 findings
+framework:verify:core | test:page-map                                  | PAGE_MAP_SHAPE_MISMATCH:entry[0].route: expected a non-empty string
+framework:verify:core | test:page-map                                  | page-map: 1 findings
+framework:verify:core | test:page-map                                  | PAGE_MAP_MISSING_ROUTE:/about
+framework:verify:core | test:page-map                                  | page-map: 1 findings
+framework:verify:core | test:page-map                                  | PAGE_MAP_EXTRA_ROUTE:/about
+framework:verify:core | test:page-map                                  | page-map: 1 findings
+framework:verify:core | test:page-map                                  | PAGE_MAP_DATA_ROUTE_MISMATCH:src/data/about.json
+framework:verify:core | test:page-map                                  | page-map: 1 findings
+framework:verify:core | test:page-map                                  | PAGE_MAP_SHAPE_MISMATCH:src/data/about.json: Unexpected token 'o', "not json" is not valid JSON
+framework:verify:core | test:page-map                                  | page-map: 1 findings
+framework:verify:core | test:page-map                                  | [PASS] page-map fixtures verified
+framework:verify:core | test:page-map                                  | Done in 16ms
+framework:verify:core | integrations:verify                            | integrations: ok
+framework:verify:core | integrations:verify                            | Done in 31ms
+framework:verify:core | test:integrations                              | bun test v1.4.2 (744846f84)
+framework:verify:core | test:integrations                              | 
+framework:verify:core | test:integrations                              | integrations/_internal/ssh.test.ts:
+framework:verify:core | test:integrations                              | (pass) sshExec > retries retryable transport exits and returns the recovered remote exit [0.65ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > returns transport-error after persistent retryable failures [0.09ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > does not retry non-retryable auth failures [0.05ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > classifies timeout before retryable stderr signatures [1.14ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > bypasses retry and captured output for streaming calls [0.04ms]
+framework:verify:core | test:integrations                              | (pass) sshExec > clears each attempt timer independently [10.16ms]
+framework:verify:core | test:integrations                              | 
+framework:verify:core | test:integrations                              | integrations/tests/hyperframes.test.ts:

@@ -14,7 +14,7 @@ def run(name, command, env):
   (evidence / "status.json").write_text(json.dumps({"failed": name, "exit": result.returncode}))
   raise SystemExit(result.returncode)
 with tempfile.TemporaryDirectory(prefix="sma-") as scratch:
- env = dict(os.environ, TMPDIR=scratch, AKROGON_BASE="84c8c7be4928e11665545f9fa03e5a471e362ca1")
+ env = dict(os.environ, TMPDIR=scratch, AKROGON_BASE="ff2a33bd4600c42f48c5ee1fe7308efd1d9abafe")
  for name, command in commands:
   run(name, command, env)
 cache = root / ".claude/skills/test-audit-backlink-portfolio/scripts/__pycache__/verify-canonical-pull-fixture.cpython-314.pyc"

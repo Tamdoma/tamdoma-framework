@@ -1664,3 +1664,4 @@ Browser Packs Phase Field Tests
 (pass) entry phases: --at a declared phase selects its index; undeclared is refused [67.04ms]
 (pass) entry phases: --at with no value is a usage error [18.83ms]
 (pass) bind trio: missing binding refuses; provided binding flows into the drafted handoff; re-entry overwrites [147.10ms]
+(pass) effort: forked pinned dispatch defers progression until evidence verifies, then closes [5223.03ms]

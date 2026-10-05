@@ -1,5 +1,5 @@
 slug: slice-boundary-anchors
-phase: merge
+phase: check.fix
 created: 2026-10-05
 repo: framework
 debate: "yes"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-10-05T14:30:38.918Z
+  A: 2026-10-05T15:47:40.012Z
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pK1
   B: wA:pK2
 prompted: 
-  B: 01a10c09-58cf-7fd0-865e-1ec6e7698efd
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-slice-boundary-anchors--/2026-10-05T12-28-17-583Z_01a10c09-492f-762e-a9eb-f456557f7b73.jsonl
 prompted_at: 
-  B: 2026-10-05T14:30:38.918Z
+  A: 2026-10-05T15:47:40.012Z
 delivery_error: 
   {}
