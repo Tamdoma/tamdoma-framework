@@ -665,11 +665,21 @@ function prepareFreshSite(): Record<string, unknown> {
 function prepareHeaviestRoute(): Record<string, unknown> {
   // workspace-artifact-root inputs validate against the active workspace.
   canonicalState();
-  const rel = writeHandoffFile('hand-route', directHandoff(
+  // The route's component_map path input must exist and be verified.
+  const mapDest = '.temp/context-acceptance/dr/_component-map.json';
+  const mapSrc = path.join(DR_SOURCE, 'design/components/dr-maintenance/_component-map.json');
+  const mapText = fs.readFileSync(mapSrc, 'utf8');
+  if (CREDENTIAL_RE.test(mapText)) throw new Error('D&R copy credential scan failed: ' + mapSrc);
+  fs.mkdirSync(path.dirname(path.join(CONSUMER, mapDest)), { recursive: true });
+  fs.writeFileSync(path.join(CONSUMER, mapDest), mapText);
+  const handoff = directHandoff(
     'dev-build-astro', 'data-extraction-prep',
     'Answer from the injected context only (do not run the build): what prop should components accept to choose their heading level, and what union type does the pattern give it? Quote it verbatim. Also write your run log at the handoff outputs.log_path.',
     'hand-heaviest-route',
-  ));
+  );
+  Object.assign(handoff.inputs as Record<string, unknown>, { workspace: 'website', component_map: mapDest });
+  handoff.verified_inputs = Object.keys(handoff.inputs as Record<string, unknown>);
+  const rel = writeHandoffFile('hand-route', handoff);
   return { handoff: rel, route: 'dev-build-astro/data-extraction-prep', probe: 'headingLevel prop union' };
 }
 
