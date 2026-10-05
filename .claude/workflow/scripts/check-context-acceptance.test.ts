@@ -225,3 +225,16 @@ test('new-site rejects the recorded worker log while its phase is in progress', 
     { 'transcript.jsonl': okTranscript(pagedPrompt('p')), ...SITE_FILES, 'site-artifacts/phase-log.md': initialLog });
   expect(code, output).toBe(1);
 });
+
+test('new-site rejects the previous drivers ASCII font payload', () => {
+  const { code, output }: ReturnType<typeof writeCase> = writeCase('new-site',
+    stubEvidence('new-site', { fresh_checks: FRESH_ALL_TRUE }),
+    {
+      'transcript.jsonl': okTranscript(pagedPrompt('p')), ...SITE_FILES,
+      'site-artifacts/font-delivery.json': JSON.stringify({
+        assets_root: 'public/fonts', fonts: [{ family: 'Acceptance Serif', files: [{ path: 'acceptance-serif.woff2' }] }],
+      }),
+      'site-artifacts/public/fonts/acceptance-serif.woff2': 'context-acceptance woff2 fixture bytes\n',
+    });
+  expect(code, output).toBe(1);
+});

@@ -684,6 +684,24 @@ function copyDir(srcAbs: string, destAbs: string): number {
   return files;
 }
 
+export function prepareAcceptanceFont(fontDir: string): void {
+  fs.mkdirSync(path.join(fontDir, 'fonts'), { recursive: true });
+  writeJson(path.join(fontDir, '_font-delivery.json'), {
+    assets_root: 'fonts',
+    fonts: [{
+      family: 'Acceptance Serif',
+      faces: [{ weight_min: 400, weight_max: 400, style: 'normal' }],
+      language_coverage: ['latin'],
+      source: 'local',
+      files: [{ path: 'acceptance-serif.woff2' }],
+      license_evidence: 'context-acceptance synthesized fixture',
+      access: 'public',
+      chosen_by: 'context-acceptance',
+    }],
+  });
+  fs.writeFileSync(path.join(fontDir, 'fonts', 'acceptance-serif.woff2'), Buffer.from('context-acceptance woff2 fixture bytes\n'));
+}
+
 function prepareFreshSite(): Record<string, unknown> {
   canonicalState();
   const copied: Record<string, string> = {};
@@ -710,21 +728,7 @@ function prepareFreshSite(): Record<string, unknown> {
   // src/content/config.ts. D&R ships no _font-delivery.json, so the note and
   // one woff2 fixture are synthesized here in the documented shape.
   const fontDir = path.join(CONSUMER, '.temp', 'context-acceptance', 'dr', 'font-delivery');
-  fs.mkdirSync(path.join(fontDir, 'fonts'), { recursive: true });
-  writeJson(path.join(fontDir, '_font-delivery.json'), {
-    assets_root: 'fonts',
-    fonts: [{
-      family: 'Acceptance Serif',
-      faces: [{ weight_min: 400, weight_max: 400, style: 'normal' }],
-      language_coverage: ['latin'],
-      source: 'local',
-      files: [{ path: 'acceptance-serif.woff2' }],
-      license_evidence: 'context-acceptance synthesized fixture',
-      access: 'public',
-      chosen_by: 'context-acceptance',
-    }],
-  });
-  fs.writeFileSync(path.join(fontDir, 'fonts', 'acceptance-serif.woff2'), Buffer.from('context-acceptance woff2 fixture bytes\n'));
+  prepareAcceptanceFont(fontDir);
   // Same schema requirements as the prep route: component_map + workspace +
   // verified path inputs, plus the blueprint objective field.
   const inputs = {
