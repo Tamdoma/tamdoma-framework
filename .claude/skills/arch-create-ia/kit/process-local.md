@@ -32,7 +32,7 @@ Create SERVICE-LOCATION pages for competitive markets (3-level URLs).
 
 ### PLB-4. Assign Template Types
 
-- **CUSTOM**: Home, Locations hub, Services hub, About, Contact (5-7 max; exception: if `category_hub_pages = true`, category hubs also count as CUSTOM and may exceed 7)
+- **CUSTOM**: Locations hub, Services hub, About, Contact (5-7 max; exception: if `category_hub_pages = true`, category hubs also count as CUSTOM and may exceed 7)
 - **LOCATION**: Individual location pages (physical storefronts)
 - **SERVICE**: Individual service pages
 - **SERVICE-LOCATION**: Service + city combo (3-level URL)
@@ -82,7 +82,7 @@ Create SERVICE-AREA-COMBO pages for competitive markets (3-level URLs).
 
 ### SAB-5. Assign Template Types
 
-- **CUSTOM**: Home, Service Areas hub, Services hub, About, Contact (5-7 max; exception: if `category_hub_pages = true`, category hubs also count as CUSTOM and may exceed 7)
+- **CUSTOM**: Service Areas hub, Services hub, About, Contact (5-7 max; exception: if `category_hub_pages = true`, category hubs also count as CUSTOM and may exceed 7)
 - **SERVICE-AREA**: County/region pages
 - **SERVICE**: Individual service pages
 - **SERVICE-AREA-COMBO**: Service + county combo (3-level URL)

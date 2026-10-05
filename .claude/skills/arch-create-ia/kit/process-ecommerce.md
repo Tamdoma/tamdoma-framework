@@ -85,7 +85,7 @@ Invoke `subroutines/mapping/buying-guides.md`.
 
 ### ECOM-5. Assign Template Types
 
-- **CUSTOM**: Home, Shop hub, Guides hub, About, Contact (5-8 pages)
+- **CUSTOM**: Shop hub, Guides hub, About, Contact (5-8 pages)
 - **PRODUCT** (🛒): Individual product pages
 - **CATEGORY** (📦): Department/category/subcategory pages
 - **COLLECTION** (🏷️): Curated collection and brand pages

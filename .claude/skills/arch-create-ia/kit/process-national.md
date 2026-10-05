@@ -57,7 +57,7 @@ Invoke `subroutines/mapping/content-hub.md`.
 
 ### NAT-B2B-4. Assign Template Types
 
-- **CUSTOM**: Home, Solutions hub, Industries hub, Resources hub, Pricing, About, Contact/Demo (7-10 pages)
+- **CUSTOM**: Solutions hub, Industries hub, Resources hub, Pricing, About, Contact/Demo (7-10 pages)
 - **SOLUTION**: Individual solution pages (💡)
 - **INDUSTRY**: Industry vertical pages (🏭)
 - **RESOURCE**: Blog posts, guides, whitepapers (📚)
@@ -100,7 +100,7 @@ Same as B2B but consumer-focused:
 
 ### NAT-B2C-3. Assign Template Types
 
-- **CUSTOM**: Home, Features/Products hub, Pricing, Blog hub, About, Contact/Sign Up
+- **CUSTOM**: Features/Products hub, Pricing, Blog hub, About, Contact/Sign Up
 - **SOLUTION**: Feature/product pages (💡)
 - **RESOURCE**: Blog posts, guides (📚)
 - **SECONDARY**: Privacy, Terms, Help Center, FAQ
