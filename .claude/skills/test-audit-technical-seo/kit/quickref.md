@@ -14,12 +14,14 @@ bindings:
 
 # Technical SEO Quick Reference
 
-Default-loaded context for `test-audit-technical-seo`. This quickref anchors the two modes, the kit templates, and when to load deep libraries.
+Default-loaded context for `test-audit-technical-seo`. This quickref anchors the advertised mode set (setup, crawl, planning, validation), the kit templates, and the bound libraries.
 
 ## Modes
 
-- **Planning mode:** Generate title tags, meta descriptions, and schema recommendations from IA deliverables.
-- **Validation mode:** Audit a live site or codebase for crawlability, indexation, canonicals, redirects, security, and mobile readiness.
+- **Setup mode** (`setup`): Run SEO Spider doctor-first preflight until the environment is ready or a real blocker remains.
+- **Crawl mode** (`crawl`): Run the remote crawl and verify latest, manifest, and raw export artifacts.
+- **Planning mode** (`planning`): Generate title tags, meta descriptions, and schema recommendations from IA deliverables.
+- **Validation mode** (`validation`, `full`, `crawl-only`, `architecture-only`, `security-only`): Audit a live site or codebase for crawlability, indexation, canonicals, redirects, security, and mobile readiness.
 
 ## Kit Templates
 
