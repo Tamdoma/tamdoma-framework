@@ -423,7 +423,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 |-- case-study-pages/[slug].md # National
 |-- product-pages/[slug].md    # E-commerce
 |-- category-pages/[slug].md   # E-commerce
-|-- guide-pages/[slug].md      # E-commerce
+|-- buying-guides/[slug].md    # E-commerce
 |-- comparison-pages/[slug].md # E-commerce
 |-- commerce-functional/[slug].md # E-commerce
 |-- core-pages/[slug].md       # All scopes
