@@ -53,7 +53,7 @@ Grouping strategies:
 Decide if solutions need feature-level sub-pages:
 - If a solution has 4+ distinct features worth targeting keywords for, create sub-pages
 - Sub-pages live under their parent solution
-- Keep depth to max 2 levels (solution > feature)
+- Keep depth to max 2 page levels (solution > feature); URLs stay within 3 segments (`/solutions/[solution]/[feature]/`)
 
 ```
 /solutions/campaign-analytics/
@@ -108,4 +108,4 @@ Returns:
 - [ ] Cross-links mapped between complementary solutions
 - [ ] URLs assigned following business model pattern
 - [ ] Keywords assigned per page
-- [ ] Max URL depth of 2 levels maintained
+- [ ] Max URL depth of 3 segments maintained (e.g. `/solutions/[solution]/[feature]/`)

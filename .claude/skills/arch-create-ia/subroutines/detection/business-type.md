@@ -6,7 +6,7 @@ Detect whether business is Physical Location (PLB) or Service Area (SAB) type.
 
 ## When to Use
 
-Invoke during Step 1 of arch-create-ia.
+Invoke after detection/business-scope returns `scope = LOCAL`.
 
 ## Input
 

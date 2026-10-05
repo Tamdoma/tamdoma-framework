@@ -40,22 +40,22 @@ project: [project-name]
 ```
 🏠 Home | / | HOME | CUSTOM | "[primary keyword]"
 ├── 📂 Shop | /shop/ | CUSTOM | CUSTOM | "shop [brand/category]"
-│   ├── 📦 [Department 1] | /shop/[dept-slug]/ | CATEGORY | category-page | "[department keyword]"
-│   │   ├── 📦 [Category 1] | /shop/[dept]/[cat]/ | CATEGORY | category-page | "[category keyword]"
-│   │   │   ├── 🛒 [Product] | /products/[slug]/ | PRODUCT | product-page | "[product name]"
-│   │   │   └── 🛒 [Product] | /products/[slug]/ | PRODUCT | product-page | "[product name]"
-│   │   └── 📦 [Category 2] | /shop/[dept]/[cat]/ | CATEGORY | category-page | "[category keyword]"
-│   └── 📦 [Department 2] | /shop/[dept-slug]/ | CATEGORY | category-page | "[department keyword]"
+│   ├── 📦 [Department 1] | /shop/[dept-slug]/ | CATEGORY | CATEGORY | "[department keyword]"
+│   │   ├── 📦 [Category 1] | /shop/[dept]/[cat]/ | CATEGORY | CATEGORY | "[category keyword]"
+│   │   │   ├── 🛒 [Product] | /products/[slug]/ | PRODUCT | PRODUCT | "[product name]"
+│   │   │   └── 🛒 [Product] | /products/[slug]/ | PRODUCT | PRODUCT | "[product name]"
+│   │   └── 📦 [Category 2] | /shop/[dept]/[cat]/ | CATEGORY | CATEGORY | "[category keyword]"
+│   └── 📦 [Department 2] | /shop/[dept-slug]/ | CATEGORY | CATEGORY | "[department keyword]"
 ├── 📂 Collections | /collections/ | CUSTOM | CUSTOM | "[collections keyword]"
-│   ├── 🏷️ [Collection 1] | /collections/[slug]/ | COLLECTION | category-page | "[collection keyword]"
-│   └── 🏷️ [Collection 2] | /collections/[slug]/ | COLLECTION | category-page | "[collection keyword]"
+│   ├── 🏷️ [Collection 1] | /collections/[slug]/ | COLLECTION | COLLECTION | "[collection keyword]"
+│   └── 🏷️ [Collection 2] | /collections/[slug]/ | COLLECTION | COLLECTION | "[collection keyword]"
 ├── 📂 Guides | /guides/ | CUSTOM | CUSTOM | "[buying guides keyword]"
-│   ├── 📖 [Buying Guide] | /guides/[slug]/ | BUYING-GUIDE | buying-guide | "best [category] for [use case]"
-│   └── ⚖️ [Comparison] | /compare/[slug]/ | COMPARISON | comparison-page | "[product A] vs [product B]"
-├── ⚙️ Cart | /cart/ | FUNCTIONAL | commerce-functional | -
-├── ⚙️ Checkout | /checkout/ | FUNCTIONAL | commerce-functional | -
-├── ⚙️ Account | /account/ | FUNCTIONAL | commerce-functional | -
-├── 📄 About | /about/ | SECONDARY | SECONDARY | "about [brand]"
+│   ├── 📖 [Buying Guide] | /guides/[slug]/ | BUYING-GUIDE | BUYING-GUIDE | "best [category] for [use case]"
+│   └── ⚖️ [Comparison] | /compare/[slug]/ | COMPARISON | COMPARISON | "[product A] vs [product B]"
+├── ⚙️ Cart | /cart/ | FUNCTIONAL | FUNCTIONAL | -
+├── ⚙️ Checkout | /checkout/ | FUNCTIONAL | FUNCTIONAL | -
+├── ⚙️ Account | /account/ | FUNCTIONAL | FUNCTIONAL | -
+├── 📂 About | /about/ | CUSTOM | SECONDARY | "about [brand]"
 ├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact [brand]"
 ├── 📄 Shipping | /shipping/ | SECONDARY | SECONDARY | "shipping policy"
 ├── 📄 Returns | /returns/ | SECONDARY | SECONDARY | "returns policy"

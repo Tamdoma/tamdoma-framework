@@ -13,7 +13,7 @@ inputs:
       description: "Path to composition maps directory"
     - key: pages
       type: array
-      description: "Batch of pages to assemble (slug, url, pageType)"
+      description: "Batch of pages to assemble (slug, url, pageType); the page at url / is the IA TYPE HOME root page"
     - key: component_map
       type: object
       description: "Parsed _component-map.json"
@@ -56,7 +56,7 @@ Invoke during sub-phase 5.3 of dev-build-astro. Runs after the barrier (both 5.1
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `composition_maps_path` | string | Yes | Path to composition maps directory |
-| `pages` | array | Yes | Batch of pages to assemble (slug, url, pageType) |
+| `pages` | array | Yes | Batch of pages to assemble (slug, url, pageType); the page at url `/` is the IA TYPE HOME root page |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
 | `data_files_path` | string | Yes | Path to `src/data/` (content extraction output) |
 | `design_system_path` | string | Yes | Path to design system tokens |
@@ -126,17 +126,17 @@ unchanged.
 
 > Complete this gate before creating any page files. The file strategy decision is irreversible once files are written.
 
-Before branching on pageType, classify every page and map it to its file path:
+Choose each page's file — root, dedicated, or dynamic — from its `url` and `pageType`:
 
-| IA pageType | File Strategy | File Path Pattern |
-|-------------|--------------|-------------------|
-| `HOME` | Dedicated file | `src/pages/index.astro` |
-| `CUSTOM` | Dedicated file per page | `src/pages/<url-path>.astro` |
-| Named template (`SERVICE`, `LOCATION`, etc.) | Dynamic route | `src/pages/<collection>/[...slug].astro` with `getStaticPaths` |
-| `SECONDARY` | Dedicated file per page | `src/pages/<url-path>.astro` |
+| Page | File Strategy | File Path Pattern |
+|------|---------------|-------------------|
+| `url` is `/` (IA TYPE `HOME`) | Dedicated file | `src/pages/index.astro` |
+| `pageType` is `CUSTOM` | Dedicated file per page | `src/pages/<url-path>.astro` |
+| `pageType` is a named template type (`SERVICE`, `LOCATION`, etc.) | Dynamic route | `src/pages/<collection>/[...slug].astro` with `getStaticPaths` |
+| `pageType` is `SECONDARY` | Dedicated file per page | `src/pages/<url-path>.astro` |
 
 **Pre-assembly checklist:**
-- [ ] List every page from the IA with its pageType
+- [ ] List every page with its url and pageType
 - [ ] Map each page to its target file path using the table above
 - [ ] Confirm: no CUSTOM page shares a dynamic route file with any other page
 
@@ -174,7 +174,7 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
 
 ### Branch on pageType
 
-Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy and preserves source markdown boundaries before rendering.
+Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy — `url` `/` selects the root file, `pageType` the assembly branch — and preserves source markdown boundaries before rendering.
 
 `src/utils/section-content.ts` is the mandated API for all section block access in generated pages and components: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads. `finalize/page-assembly-finalize` installs it from `kit/section-content.ts`; batch workers do not read kit files.
 

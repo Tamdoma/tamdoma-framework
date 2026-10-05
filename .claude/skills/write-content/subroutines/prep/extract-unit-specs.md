@@ -98,7 +98,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 
 Read IA from `ia_path` and extract:
 - Page inventory (all pages to write)
-- Page types (service, location, core, legal)
+- Page identification: each page's IA `TYPE` column value plus its URL or slug (Step 4 maps on both)
 - Route paths
 - Section requirements per page
 - Internal linking map
@@ -598,31 +598,30 @@ For `legal-page` units, add the Step 2.8 legal fields to `inputs` (all three sco
 
 ### Step 4: Determine Unit Types
 
-Map page types to unit subroutines:
+Identify each page by two columns of its IA row: the first column below is the IA `TYPE` value and the second is the page's URL or slug. URL-keyed rows bind before TYPE-keyed rows, so the `any` URL rows resolve to exactly one unit_type no matter which TYPE the template assigns them (for example, templates assign About `SECONDARY` or `CUSTOM` depending on scope, yet `/about/` always maps to `core-about`). A TYPE-keyed row (URL column `—`) applies to every page of that TYPE that no URL-keyed row claimed.
 
-| IA Page Type | unit_type | Subroutine | Scope |
-|--------------|-----------|------------|-------|
-| homepage | core-homepage | units/core-homepage | All |
-| about | core-about | units/core-about | All |
-| contact | core-contact | units/core-contact | All |
-| service-* | service-page | units/service-page | Local |
-| location-* | location-page | units/location-page | Local |
-| service-area-* | location-page | units/location-page | Local |
-| privacy, terms | legal-page | units/legal-page | All |
-| solution-* | solution-page | units/solution-page | National |
-| industry-* | industry-page | units/industry-page | National |
-| resource-*, blog-* | resource-page | units/resource-page | National |
-| case-study-* | case-study-page | units/case-study-page | National |
-| pricing | core-pricing | units/core-pricing | National |
-| product-* | product-page | units/product-page | Ecommerce |
-| category-* | category-page | units/category-page | Ecommerce |
-| buying-guide-*, guide-* | buying-guide | units/buying-guide | Ecommerce |
-| comparison-*, vs-* | comparison-page | units/comparison-page | Ecommerce |
-| cart, checkout, account, wishlist, order-* | commerce-functional | units/commerce-functional | Ecommerce |
+| IA TYPE | URL or slug | unit_type | Subroutine | Scope |
+|---------|-------------|-----------|------------|-------|
+| HOME | `/` | core-homepage | units/core-homepage | All |
+| any | `/about/` | core-about | units/core-about | All |
+| any | `/contact/` | core-contact | units/core-contact | All |
+| any | `/privacy/`, `/terms/` | legal-page | units/legal-page | All |
+| any | `/pricing/` | core-pricing | units/core-pricing | National |
+| SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO | — | service-page | units/service-page | Local |
+| LOCATION, SERVICE-AREA | — | location-page | units/location-page | Local |
+| SOLUTION | — | solution-page | units/solution-page | National |
+| INDUSTRY | — | industry-page | units/industry-page | National |
+| RESOURCE | `/case-studies/*` | case-study-page | units/case-study-page | National |
+| RESOURCE | other | resource-page | units/resource-page | National |
+| PRODUCT | — | product-page | units/product-page | Ecommerce |
+| CATEGORY, COLLECTION | — | category-page | units/category-page | Ecommerce |
+| BUYING-GUIDE | — | buying-guide | units/buying-guide | Ecommerce |
+| COMPARISON | — | comparison-page | units/comparison-page | Ecommerce |
+| FUNCTIONAL | — | commerce-functional | units/commerce-functional | Ecommerce |
 
-When writing `output_relpath`, use the canonical output directory for the selected `unit_type`: `core-pages/` for core homepage/about/contact, `legal-pages/` for legal pages, `service-pages/`, `location-pages/`, `solution-pages/`, `industry-pages/`, `resource-pages/` for both `resource-*` and `blog-*`, `case-study-pages/`, `pricing-pages/` for `core-pricing`, `product-pages/`, `category-pages/`, `buying-guides/`, `comparison-pages/`, and `commerce-functional/`.
+When writing `output_relpath`, use the canonical output directory for the selected `unit_type`: `core-pages/` for `core-homepage`, `core-about` and `core-contact`, `legal-pages/` for `legal-page`, `service-pages/` for `service-page`, `location-pages/` for `location-page`, `solution-pages/` for `solution-page`, `industry-pages/` for `industry-page`, `resource-pages/` for `resource-page`, `case-study-pages/` for `case-study-page`, `pricing-pages/` for `core-pricing`, `product-pages/` for `product-page`, `category-pages/` for `category-page`, `buying-guides/` for `buying-guide`, `comparison-pages/` for `comparison-page`, and `commerce-functional/` for `commerce-functional`.
 
-**Hybrid projects** (LOCAL/NATIONAL with `has_ecommerce=true`): Use the primary scope's mappings from the table above PLUS the Ecommerce mappings. For example, a LOCAL + ecommerce project maps `service-*` → `service-page` (Local) AND `product-*` → `product-page` (Ecommerce).
+**Hybrid projects** (LOCAL/NATIONAL with `has_ecommerce=true`): Use the primary scope's mappings from the table above PLUS the Ecommerce mappings. For example, a LOCAL + ecommerce project maps TYPE `SERVICE` pages → `service-page` (Local) AND TYPE `PRODUCT` pages → `product-page` (Ecommerce).
 
 ### Step 5: Write Spec Files
 

@@ -6,7 +6,7 @@ Design pillar-spoke content hub architecture for topical authority, mapping core
 
 ## When to Use
 
-Invoke for any national or ecommerce scope business that needs a content strategy for organic traffic. Content hubs build topical authority through systematic internal linking between pillar (broad) and spoke (specific) content.
+Invoke for any national scope business that needs a content strategy for organic traffic. Content hubs build topical authority through systematic internal linking between pillar (broad) and spoke (specific) content.
 
 ## Input
 

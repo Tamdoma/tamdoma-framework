@@ -41,7 +41,7 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 | 📖 | BUYING-GUIDE | E-commerce — buying guides |
 | ⚖️ | COMPARISON | E-commerce — comparison pages |
 | ⚙️ | FUNCTIONAL | E-commerce — cart, checkout, account |
-| 📄 | SECONDARY | All — about, contact, privacy, terms |
+| 📄 | SECONDARY | All — contact, privacy, terms |
 
 ### Tree Structure Rules
 
@@ -61,8 +61,8 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 ├── 📂 Services | /services/ | CUSTOM | CUSTOM | "plumbing services denver"
 │   ├── 🔧 Drain Cleaning | /services/drain-cleaning/ | SERVICE | SERVICE | "drain cleaning denver"
 │   └── 🔧 Water Heater Repair | /services/water-heater-repair/ | SERVICE | SERVICE | "water heater repair"
-├── 📄 About | /about/ | CUSTOM | CUSTOM | "about us"
-├── 📄 Contact | /contact/ | CUSTOM | CUSTOM | "contact plumber"
+├── 📂 About | /about/ | CUSTOM | CUSTOM | "about us"
+├── 📂 Contact | /contact/ | CUSTOM | CUSTOM | "contact plumber"
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | "privacy policy"
 └── 📄 Terms of Service | /terms/ | SECONDARY | SECONDARY | "terms of service"
 ```
@@ -77,8 +77,8 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 ├── 📂 Services | /services/ | CUSTOM | CUSTOM | "med spa services"
 │   ├── 🔧 Botox | /services/botox/ | SERVICE | SERVICE | "botox treatments"
 │   └── 🔧 Laser Hair Removal | /services/laser-hair-removal/ | SERVICE | SERVICE | "laser hair removal"
-├── 📄 About | /about/ | CUSTOM | CUSTOM | "about us"
-├── 📄 Contact | /contact/ | CUSTOM | CUSTOM | "contact us"
+├── 📂 About | /about/ | CUSTOM | CUSTOM | "about us"
+├── 📂 Contact | /contact/ | CUSTOM | CUSTOM | "contact us"
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | "privacy policy"
 └── 📄 Terms of Service | /terms/ | SECONDARY | SECONDARY | "terms of service"
 ```
@@ -100,7 +100,7 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 │   │   └── 📚 Meeting Best Practices | /resources/productivity/meetings/ | RESOURCE | RESOURCE | "effective meeting practices"
 │   └── 📚 Case Study: Acme Corp | /case-studies/acme-corp/ | RESOURCE | RESOURCE | "Acme Corp case study"
 ├── 📂 Pricing | /pricing/ | CUSTOM | CUSTOM | "pricing plans"
-├── 📄 About | /about/ | CUSTOM | CUSTOM | "about us"
+├── 📂 About | /about/ | CUSTOM | CUSTOM | "about us"
 ├── 📄 Contact | /contact/ | SECONDARY | SECONDARY | "contact sales"
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -
 └── 📄 Terms of Service | /terms/ | SECONDARY | SECONDARY | -
@@ -125,7 +125,7 @@ Invoke during Common Steps (Step 4) of any IA process scope.
 ├── ⚙️ Cart | /cart/ | FUNCTIONAL | FUNCTIONAL | -
 ├── ⚙️ Checkout | /checkout/ | FUNCTIONAL | FUNCTIONAL | -
 ├── ⚙️ Account | /account/ | FUNCTIONAL | FUNCTIONAL | -
-├── 📄 About | /about/ | CUSTOM | CUSTOM | "about us"
+├── 📂 About | /about/ | CUSTOM | CUSTOM | "about us"
 ├── 📄 Shipping | /shipping/ | SECONDARY | SECONDARY | "shipping policy"
 ├── 📄 Returns | /returns/ | SECONDARY | SECONDARY | "returns policy"
 ├── 📄 Privacy Policy | /privacy/ | SECONDARY | SECONDARY | -

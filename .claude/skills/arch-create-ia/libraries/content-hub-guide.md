@@ -33,7 +33,7 @@ Visitors who land on any spoke can navigate to the pillar for the full picture, 
 | Attribute | Guideline |
 |-----------|-----------|
 | **Topic scope** | Broad — covers the full topic at a high level |
-| **Word count** | 2,000 – 4,000 words |
+| **Word count** | 2,000 – 5,000 words |
 | **Target keyword** | High-volume, competitive head term |
 | **Content depth** | Overview of each subtopic (not exhaustive — spokes go deep) |
 | **Internal links** | Links to ALL spoke articles in the cluster |

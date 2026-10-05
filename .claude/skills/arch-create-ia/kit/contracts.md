@@ -19,7 +19,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | SERVICE | 🔧 | Individual service pages |
 | SERVICE-LOCATION | 🔧 | Service + city combo (PLB, 3-level URL) |
 | SERVICE-AREA-COMBO | 🔧 | Service + county combo (SAB, 3-level URL) |
-| SECONDARY | 📄 | Utility pages (privacy, terms, about, contact) |
+| SECONDARY | 📄 | Utility pages (privacy, terms, contact) |
 
 ### National Scope
 
@@ -30,7 +30,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | SOLUTION | 💡 | Solution/product offering pages |
 | INDUSTRY | 🏭 | Industry vertical pages |
 | RESOURCE | 📚 | Blog posts, guides, whitepapers |
-| SECONDARY | 📄 | Utility pages (about, contact, privacy, terms, careers) |
+| SECONDARY | 📄 | Utility pages (contact, privacy, terms, careers) |
 
 ### E-commerce Scope
 
@@ -44,7 +44,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 | BUYING-GUIDE | 📖 | "Best X for Y" / "How to choose" pages |
 | COMPARISON | ⚖️ | Side-by-side product comparison pages |
 | FUNCTIONAL | ⚙️ | Commerce functional pages (cart, checkout, account, wishlist, order tracking) |
-| SECONDARY | 📄 | Utility pages (about, contact, privacy, terms, returns, shipping) |
+| SECONDARY | 📄 | Utility pages (contact, privacy, terms, returns, shipping) |
 
 ## Unified Emoji Legend
 
@@ -85,7 +85,7 @@ purpose: Shared contracts for all scopes (local, national, ecommerce)
 1. Home → 2. **Solutions/Products** → 3. Industries → 4. Resources → 5. Pricing → 6. About → 7. Contact/Demo
 
 ### National — B2C
-1. Home → 2. **Products/Features** → 3. Pricing → 4. Resources/Blog → 5. About → 6. Contact/Sign Up
+1. Home → 2. **Products/Features** → 3. Pricing → 4. Resources/Blog → 5. About → 6. Sign Up/Get Started (CTA button)
 
 ### E-commerce
 1. Home → 2. **Shop/Categories** → 3. Collections/Brands → 4. Deals/Sale → 5. Blog/Guides → 6. About → 7. Cart/Account

@@ -61,9 +61,9 @@ Invoke `subroutines/mapping/commerce-pages.md`.
 Required functional pages:
 - `/cart/` — Shopping cart (FUNCTIONAL)
 - `/checkout/` — Checkout flow (FUNCTIONAL)
-- `/account/` — Customer account dashboard (FUNCTIONAL)
-- `/account/orders/` — Order history (FUNCTIONAL)
-- `/account/wishlist/` — Saved items (FUNCTIONAL)
+- `/account/` — Customer account dashboard (FUNCTIONAL, when `has_accounts = true`)
+- `/account/orders/` — Order history (FUNCTIONAL, when `has_accounts = true`)
+- `/account/wishlist/` — Saved items (FUNCTIONAL, when `has_wishlist = true`)
 - `/order-tracking/` — Order status lookup (FUNCTIONAL)
 
 Required policy pages:
@@ -85,7 +85,7 @@ Invoke `subroutines/mapping/buying-guides.md`.
 
 ### ECOM-5. Assign Template Types
 
-- **CUSTOM**: Home, Shop hub, Guides hub, About, Contact (5-8 pages)
+- **CUSTOM**: Shop hub, Guides hub, About, Contact (5-8 pages)
 - **PRODUCT** (🛒): Individual product pages
 - **CATEGORY** (📦): Department/category/subcategory pages
 - **COLLECTION** (🏷️): Curated collection and brand pages
