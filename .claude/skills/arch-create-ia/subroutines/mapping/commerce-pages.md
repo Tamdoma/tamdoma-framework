@@ -46,8 +46,8 @@ Policy pages are always created for e-commerce sites:
 
 | Page | URL | Type | Notes |
 |------|-----|------|-------|
-| Shipping Policy | `/shipping/` | FUNCTIONAL | Shipping rates, delivery times, methods |
-| Returns Policy | `/returns/` | FUNCTIONAL | Return window, process, refund policy |
+| Shipping Policy | `/shipping/` | SECONDARY | Shipping rates, delivery times, methods |
+| Returns Policy | `/returns/` | SECONDARY | Return window, process, refund policy |
 
 ### ECOM-3d: Apply SEO Directives
 
@@ -70,7 +70,7 @@ All functional commerce pages follow these SEO rules:
 
 ### Template Assignment
 
-All functional commerce pages use the FUNCTIONAL template type, marked with the FUNCTIONAL emoji.
+Cart, checkout, account, wishlist, and order-tracking pages use the FUNCTIONAL template type, marked with the FUNCTIONAL emoji. Policy pages (shipping, returns) use SECONDARY.
 
 ## Output
 
@@ -88,5 +88,5 @@ Returns:
 - [ ] Returns policy (`/returns/`) always present
 - [ ] Account pages present only when `has_accounts = true`
 - [ ] Wishlist page present only when `has_wishlist = true`
-- [ ] All pages assigned FUNCTIONAL type
+- [ ] All functional pages (cart, checkout, account, wishlist, order-tracking) assigned FUNCTIONAL type
 - [ ] `noindex` directives applied to session/authenticated pages
