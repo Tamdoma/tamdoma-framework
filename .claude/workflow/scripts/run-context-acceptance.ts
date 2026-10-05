@@ -633,6 +633,23 @@ function prepareFreshSite(): Record<string, unknown> {
   }
   const siteRel = FRESH_SITE_REL;
   fs.mkdirSync(path.join(CONSUMER, siteRel), { recursive: true });
+  // Same schema requirements as the prep route: component_map + workspace +
+  // verified path inputs, plus the blueprint objective field.
+  const inputs = {
+    component_library_path: '.temp/context-acceptance/dr/component-library/_component-library.html',
+    composition_maps_path: '.temp/context-acceptance/dr/composition-maps',
+    writer_content_path: '.temp/context-acceptance/dr/writer-content',
+    analytics_config_path: '.temp/context-acceptance/dr/analytics-config/analytics-config.yaml',
+    output_path: siteRel,
+    project_name: FRESH_PROJ,
+    site_url: 'https://example.com',
+    workspace: 'website',
+    component_map: '.temp/context-acceptance/dr/component-map/_component-map.json',
+  };
+  const mapSrc = path.join(DR_SOURCE, 'design/components/dr-maintenance/_component-map.json');
+  const mapDest = path.join(CONSUMER, '.temp', 'context-acceptance', 'dr', 'component-map', '_component-map.json');
+  fs.mkdirSync(path.dirname(mapDest), { recursive: true });
+  fs.copyFileSync(mapSrc, mapDest);
   const handoff = {
     $schema: 'handoff-v1',
     id: 'context-acceptance-new-site',
@@ -641,18 +658,12 @@ function prepareFreshSite(): Record<string, unknown> {
     blueprint: 'website/local-business-website',
     phase: 'development-data-extraction-prep',
     workspace: 'website',
+    objective: 'Fresh-site scaffold through development-data-extraction-prep for the context-acceptance run.',
     skipped_phases: skippedPhaseNames('development-data-extraction-prep'),
-    inputs: {
-      component_library_path: '.temp/context-acceptance/dr/component-library/_component-library.html',
-      composition_maps_path: '.temp/context-acceptance/dr/composition-maps',
-      writer_content_path: '.temp/context-acceptance/dr/writer-content',
-      analytics_config_path: '.temp/context-acceptance/dr/analytics-config/analytics-config.yaml',
-      output_path: siteRel,
-      project_name: FRESH_PROJ,
-      site_url: 'https://example.com',
-    },
+    inputs,
+    verified_inputs: Object.keys(inputs),
     outputs: {
-      log_path: '.temp/context-acceptance/logs/new-site.log.md',
+      log_path: '/.spec/development/logs/dev-build-astro/2026-10-05-context-acceptance-new-site.md',
       deliverable_dir: '.temp/context-acceptance/deliverables/new-site',
     },
     work: { items: [] },
