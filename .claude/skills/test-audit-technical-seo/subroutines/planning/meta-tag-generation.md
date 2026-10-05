@@ -126,6 +126,8 @@ Invoke during Planning Mode (Steps P2-P3) of test-audit-technical-seo.
 | LOCATION | `[Business Type] in [City] - [Business Name]` | `Med Spa in Summit NJ - Glow Aesthetics` |
 | SERVICE | `[Service Name] - [Location] - [Business Name]` | `Botox Treatments - Summit NJ - Glow Aesthetics` |
 | SERVICE-LOCATION | `[Service] in [City] - [Business Name]` | `Botox in Summit NJ - Glow Aesthetics` |
+| SERVICE-AREA | `[Service] [County] - [Business Name]` | `Plumbing Somerset County - Glow Aesthetics` |
+| SERVICE-AREA-COMBO | `[Service] [County] ([Base Location]) - [Business Name]` | `Drain Cleaning Somerset County (Summit NJ) - Glow Aesthetics` |
 | CUSTOM (hub) | `[Hub Title] - [Business Name]` | `Our Services - Glow Aesthetics` |
 | SECONDARY | `[Page Title] - [Business Name]` | `Contact Us - Glow Aesthetics` |
 
@@ -145,6 +147,8 @@ Invoke during Planning Mode (Steps P2-P3) of test-audit-technical-seo.
 | LOCATION | `Visit [Business] in [City]. [Top 2 services]. [CTA].` |
 | SERVICE | `[Service benefit]. [What it includes]. [CTA with location].` |
 | SERVICE-LOCATION | `[Service] in [City]. [Specific benefit]. [CTA].` |
+| SERVICE-AREA | `[Service] in [County]. [Coverage note]. [CTA].` |
+| SERVICE-AREA-COMBO | `[Service] in [County] and surrounding areas. [Specific benefit]. [CTA].` |
 | CUSTOM | `[Hub purpose]. [What visitors find]. [CTA].` |
 | SECONDARY | `[Page purpose]. [Key info]. [CTA if applicable].` |
 
