@@ -1,1 +1,0 @@
-Invoke the Skill tool with skill "write-batch" and args "/.spec/workspaces/trace/orchestrator/handoffs/mrh-r1-b1.json". Then stop.

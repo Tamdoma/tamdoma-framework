@@ -6,6 +6,7 @@ The code and test repairs the skill-model-rewrite pilot and rollout depend on ar
 ## Forks taken
 - [Tooling scope](forks/tooling-scope.md) (operator 2026-10-05, skill-model-rewrite round 8 answer 4a): split from skill-model-rewrite and handed off ahead of its K5, K7, K11. Binding decisions are those of skill-model-rewrite's protected-text, contradictions, conservation-proof and leaf-shape forks, copied into each leaf design.
 - [Run harness proof](forks/run-harness-proof.md): live launch proof recorded 2026-10-05.
+- Rewrite dropped (operator 2026-10-05, skill-model-rewrite "o1"): `rewrite-proof-harness` and `model-run-harness` are dropped with the rewrite and removed from issues/open. The other leaves stay because they fix real tests and readers.
 
 ## Open forks
 

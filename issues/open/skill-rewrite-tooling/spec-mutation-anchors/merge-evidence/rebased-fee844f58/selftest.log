@@ -3723,3 +3723,7 @@ Write Lane Reachability Tests
 (pass) spawned Bash hook blocks interpreter stdin forms with separators and compound owners [2862.52ms]
 (pass) schema heredoc pseudo-closers retain following content directly and through the hook [148.99ms]
 (pass) schema writes validate the final effective stdin redirection [2.83ms]
+(pass) spawned Bash hook validates the final effective stdin redirection [654.17ms]
+(pass) Bash classifier allows canonical resume, state, and handoff writes [4.12ms]
+(pass) Bash classifier blocks invalid, traversal, unresolved, and opaque mutations [5.26ms]
+(pass) Bash classifier blocks guarded skill-output writes [1.97ms]

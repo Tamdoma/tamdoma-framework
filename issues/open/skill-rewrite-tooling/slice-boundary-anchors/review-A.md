@@ -46,3 +46,7 @@ Diff touches one test file only; no `AREA.md` or doc page in the diff describes 
 ## Re-check — 2026-10-05 (post check.fix)
 
 Repair diff from prior reviewed head `fd55f19fa` to current head `fd55f19fa`: none. The check.fix repair was environmental (`bun install` in the worktree; missing root `node_modules` broke `typescript` resolution inside the emdash cold-install scratch). Evidence reviewed in `implementation/report.md` (check.fix section) and `implementation/check-fix-evidence/`: base `framework:verify` at `852bf22ef` exit 0 (1813 s), lane rerun exit 0 (1850 s). No code changed, so earlier findings hold: no Fixes, N1 stays a Nit. Verdict unchanged: **nits**.
+
+## Re-check 2 — 2026-10-05 (post second check.fix, rebased head)
+
+Current head `ea53dcc0fc273615213ff3f96ba9dc62af6436c8` on base `84c8c7be4928e11665545f9fa03e5a471e362ca1`. `git range-diff` shows the leaf commit identical (`=`) to previously reviewed `fd55f19fa`; the `Test-Change` trailer survived the rebase. B's second merge attempt's `framework:verify` exit 1 was a lost terminal result (truncated log, no failure recorded); A's check.fix supplied a completed green run at this head: `framework:verify` exit 0, `Done in 1850.23s`, log at `implementation/check-fix-evidence/framework-verify-leaf-rebased.raw`, plus `test:integrations` standalone 276 pass / 0 fail. No code changed, findings and verdict hold: **nits**, N1 unchanged.

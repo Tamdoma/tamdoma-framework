@@ -1,5 +1,5 @@
 slug: spec-mutation-anchors
-phase: merge
+phase: merged
 created: 2026-10-05
 repo: framework
 debate: "yes"
@@ -8,7 +8,7 @@ blocked-by:
 sources: 
   []
 busy_since: 
-  B: 2026-10-05T13:58:15.000Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -25,8 +25,8 @@ pane:
   A: wA:pJX
   B: wA:pJY
 prompted: 
-  B: 01a10c09-10c9-7dd3-bea9-7b4ded94592b
+  {}
 prompted_at: 
-  B: 2026-10-05T13:58:15.000Z
+  {}
 delivery_error: 
   {}

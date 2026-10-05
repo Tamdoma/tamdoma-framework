@@ -118,3 +118,16 @@ Range-diff:
 ```text
 1:  e094d7bd7 = 1:  42f3afebc scanner: block orphan lane sentences and export crossSkillCalls
 ```
+
+### Fourth verification completed
+
+All configured checks and framework:verify completed with exit 0 at `42f3afebcffddccbb9f0eefbb2a6552fca9121d5`, based on `ff2a33bd4600c42f48c5ee1fe7308efd1d9abafe`. Exact commands/exits and full logs are under `implementation/merge-evidence/rebased-4/`. Final log line: framework:verify:core | Done in 1838.50s. Removed test-created Python __pycache__ only. No leaf code changed. Repeating lifecycle preflight before the push retry.
+
+### Fourth competing push
+
+Push rejected non-fast-forward. Fetched and cleanly rebased onto `2897ade6af4ac29a6375d7dd1c08ff362fb75b11` (spec-mutation-anchors landed). Prior verified head: `42f3afebcffddccbb9f0eefbb2a6552fca9121d5`. New head: `3700fc48e100ea8bc40a816b670fb16ca5a4d58b`. AKROGON_BASE refreshed. Repeating all checks after changed verification inputs.
+
+Range-diff:
+```text
+1:  42f3afebc = 1:  3700fc48e scanner: block orphan lane sentences and export crossSkillCalls
+```

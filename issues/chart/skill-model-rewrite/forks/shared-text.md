@@ -17,4 +17,10 @@ Round 10, single slot (A), main `852bf22ef`, read 2026-10-05.
 - better-than-training, rewrite-proof-harness brief (`issues/open/skill-rewrite-tooling/rewrite-proof-harness/brief.md:15-20`): register rows are checked by count or hash at base and head. No route render step in the harness. The 4a render is the auditor's step.
 
 ## Round 10 (2026-10-05)
-Single slot. Questions 1-3 presented. Awaiting answer.
+Single slot. Questions 1-3 presented, then restated in plain language on operator request ("elid").
+
+## Answer (round 10)
+Operator 2026-10-05: "1b | 2a | 3a"
+- 1b: duplicates are removed only inside one file. A rule written in two different files keeps both copies. Reason: no fact can leave a route's or batch worker's context, and no reach check is needed. Cost: about 1% of savings (prototype U5, 1,461 characters per route on the pilot). The prototype's U5 kit-table removal is not repeated.
+- 2a: `_shared` and `_principles` files are ordinary units, rewritten in any order alongside skills, with no `blocked-by` between a shared file and its readers. Binding: every heading targeted by a `#anchor` link anywhere in scope is a register row (locator, expected count) in the register of the unit that owns the heading's file, found by the K4 scan agent with a corpus-wide link search. A rewrite commit cannot rename it.
+- 3a: no text moves between files in this chart, into shared files or anywhere else. Consolidation is a separate future issue if wanted.

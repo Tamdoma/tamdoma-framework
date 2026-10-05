@@ -1,7 +1,7 @@
 # Chart: skill-model-rewrite
 
 ## Destination
-Every skill, library and injected document (scope per forks/scope.md) is rewritten for Opus 5.5 and Sonnet 5.5, skill by skill, and each rewritten skill passes all existing tests.
+Contradictions, stale facts and wrong facts in the skills are fixed, each in its own evidenced commit, with all existing tests passing. The bulk rewrite for Opus 5.5 and Sonnet 5.5 is dropped (operator 2026-10-05, after round 11).
 
 ## Forks taken
 - Target (operator 2026-10-04): 20-30% smaller with no information loss, modernised for Opus 5.5 and Sonnet 5.5, is acceptable. Evidence: slots/proto-arch-create-ia/report.md.
@@ -14,12 +14,15 @@ Every skill, library and injected document (scope per forks/scope.md) is rewritt
 - [Protected text](forks/protected-text.md) (operator 2026-10-05, round 7): frontmatter blocks byte-stable, full per-skill register checked by count or hash, reader snapshot and findings compare. Two silent readers and the fake-passing and size-sensitive tests are fixed in code leaves first under a four-part proof. No protected text or skill file moves in rewrite commits. Subcommands (the `routes:` map, the `!` inject lines and the subroutine files routes name) are never touched (operator amendment).
 - [Leaf shape, pilot and order](forks/leaf-shape.md) (operator 2026-10-05, round 8): subcommand files frozen in content, about 35% of text, size reported on eligible text. Units grouped by eligible size up to about 200K, workers with parents. A prep leaf then a rewrite leaf per unit. Tooling handed off early from `issues/chart/skill-rewrite-tooling/`. Auditor must find 90% of the prototype's known losses before rollout past the pilot.
 - [Model style and rule set](forks/model-style.md) (operator 2026-10-05, round 9): modernise is a no-loss dense rewrite plus a ban on the patterns Anthropic's 5.5 pages name. Emphasis words byte-stable. Steps, pseudo-code, checklists, examples and negations keep their form. One body for both models, written so Sonnet follows it. G5, G7, G8 dropped. No reordering for compaction, rendered size gap carried to K11.
+- [Shared text](forks/shared-text.md) (operator 2026-10-05, round 10): duplicates removed only inside one file. Shared files rewritten in any order as ordinary units, linked headings locked as register rows. No text moves between files.
+- [Audit calibration](forks/audit-calibration.md) (operator 2026-10-05, round 11): the register's second checker is the prep leaf's check.review. Calibration passes at 90% of cases found and 80% of findings real. A third of the cases is held back for any rerun.
+
+- Rewrite dropped (operator 2026-10-05, "o1"): no bulk rewrite. Reason: Anthropic says existing prompts work on 5.5 unchanged, no 5.5-harmful pattern exists in the skills (forks/model-style.md), and under rounds 1-11 the rewrite only shortens wording (estimate 10-15%, unmeasured) at about 110 leaves and 10M-55M tokens with a real risk of silent loss. Kept: contradiction, stale-fact and wrong-fact fixes, the tooling leaves that repair real tests and silent readers, the components verifier code leaf. Dropped: rewrite and prep leaves, IA checker, auditor calibration, taught-style leaf, `rewrite-proof-harness` (removed from issues/open by the operator), `model-run-harness` (left failed, not resumed). Forks above that govern only the rewrite (conservation-proof, protected-text register enforcement, leaf-shape, model-style, shared-text, audit-calibration) stay as record and bind no leaf. Contradiction rules (forks/contradictions.md) still bind fix commits.
+- [Fix scope](forks/fix-scope.md) (operator 2026-10-05, round 12): written rows plus a re-scan of five sampled skills, about 70 rows, later finds become seeds. One issue, one leaf per skill or cross-skill row group, all parallel.
+- [Components verifier field](forks/components-verifier.md) (operator 2026-10-05, round 13): the local-business check fires on any `SERVICE` page, with no homepage or industry condition and no handoff format change. Blocked-by L2.
 
 ## Open forks
-1. K9 sequencing: #122 leaves landed on main `852bf22ef`. fork-context-size `context-acceptance` is still at `check.fix` and touches no real skill markdown. The first rewrite leaf starts after it merges. Refresh per leaf.
-2. [K7 shared text and dedupe reach](forks/shared-text.md). Round 10 presented.
-3. K11 rollout to consumer projects. Carries C's first-of-kind wave (slots/leaf-rebuttal-C.md X13) and the compaction size gap (forks/model-style.md 6b).
-4. [Components verifier field](forks/components-verifier.md): which page field the design-create-components local verifier reads after its repair. Blocks only that code leaf.
+None.
 
 ## Contradictions found (fix all)
 Corrections from the map (B): C3 live templates use SECONDARY with 📄, not CUSTOM. C4 TYPE and pageType are separate columns. C6 and C7 may be two concepts (taxonomy vs URL depth, standard vs maximum). C9 may be intentional aliases, re-check after #122. More tensions: audit F14, F23, F29, F30, detection order (quickref vs business-scope). C1-C9 is not the full list.
@@ -46,6 +49,7 @@ arch-create-ia, from the prototype (report.md U1):
 - Full `framework:verify` baseline at main `852bf22ef`: not yet run. Map sizes and line references are stale since main moved 102 commits (126 skill markdown files changed). Re-measure at the first leaf.
 
 ## Off route
+- Rendered size above the compaction keep limit (forks/model-style.md 6b) and unused-looking text records (forks/contradictions.md round 5, 2a) were carried to K11, which ended with the rewrite. Seed if wanted.
 - Silent frontmatter readers return empty or drop data instead of failing: `hooks/infrastructure/skill-registry.ts:297-306`, `subroutine-registry.ts:150-152,169-175`, `skills/_shared/scripts/context-build.ts:69-72`, `check-batch-reads.ts:39-51` (forks/protected-text.md 2a). Separate seed, not this chart.
 
 ## Territory map

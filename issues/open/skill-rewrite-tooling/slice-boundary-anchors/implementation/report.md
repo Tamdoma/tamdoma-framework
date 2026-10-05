@@ -72,6 +72,17 @@ Evidence: `check-fix-evidence/framework-verify-leaf.log` (lane rerun, exit 0) an
 
 All done-criteria proofs and `checks` remain as recorded above; the verify rerun re-proved `hooks:selftest` inside `framework:verify:fast`.
 
+## check.fix — 2026-10-05: merge push-retry verify result
+
+B's second merge attempt rebased onto `84c8c7be4928e11665545f9fa03e5a471e362ca1` (head `ea53dcc0fc273615213ff3f96ba9dc62af6436c8`) and `bun run framework:verify` exited 1 after 1679 s with output truncated mid-`test:integrations` (`hyperframes.test.ts:` last line, no failure text). B's saved log cannot identify the cause — the failure record was lost with the process.
+
+This seat diagnosed on the same rebased head:
+
+- `bun test ./integrations/` alone: 276 pass / 0 fail / 355 ms — `test:integrations` and `hyperframes.test.ts` are not the defect; the truncation point is unrelated to the exit cause.
+- Full rerun `script -qfec "bun run framework:verify"` (pty-captured for complete output): **exit 0, `Done in 1850.23s`**, all components pass including `test:integrations` (276 pass). Log: `check-fix-evidence/framework-verify-leaf-rebased.raw`.
+
+Conclusion: B's exit-1 was a lost terminal result (consistent with a runner/interrupt kill truncating buffered output — the same class as the first SIGTERM attempt), not a leaf or base defect. The same code now carries a completed green verification at rebased head `ea53dcc0`. No code change needed; no base-run comparison required since no red assertion was ever observed. Wall time ~31 min for the completed rerun.
+
 
 ## Repair verification — 2026-10-05T12:43:08+00:00
 

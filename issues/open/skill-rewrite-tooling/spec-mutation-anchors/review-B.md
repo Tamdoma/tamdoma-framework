@@ -109,3 +109,18 @@ Trailer gate passed after removing the check-created Python bytecode cache. Push
 All checks and the trailer gate on `db7cf0fd9` exited 0, including framework core in 1846.73 seconds; records and logs are in `merge-evidence/rebased-db7cf0fd9/`. Push again rejected non-fast-forward after render-ready-loud landed. Rebased without conflict onto `84c8c7be4928e11665545f9fa03e5a471e362ca1`; current head `1e53697b4b5a4f607eed57bd2df37c3af11aeae0`. AKROGON_BASE refreshed. Repeating all checks and immediate gated push. Evidence: `merge-evidence/rebased-1e53697b4/`.
 
 All checks and trailer gate on `1e53697b4` exited 0, including framework core in 1815.03 seconds; records and logs are in `merge-evidence/rebased-1e53697b4/`. Push rejected non-fast-forward after size-fixture-boundary landed. Rebased without conflict onto `ff2a33bd4600c42f48c5ee1fe7308efd1d9abafe`; current head `fee844f580f2b87b5fddb46e7ab565042dae2cee`. AKROGON_BASE refreshed. Repeating all checks and immediate gated push. Evidence: `merge-evidence/rebased-fee844f58/`.
+
+All configured checks and trailer gate on `fee844f58` exited 0; framework core completed in 1843.01 seconds. Final push was rejected because `866127cd7` adds only issue lifecycle records. Rebased without conflict to head `2897ade6af4ac29a6375d7dd1c08ff362fb75b11` on that target. Refreshed AKROGON_BASE is `866127cd73c595d53e6d96c12527095ea601cea7`. `git diff fee844f58..HEAD -- . ":(exclude)issues"` is empty, and range-diff marks the leaf commit unchanged. Neither code nor integration changed, so the merge skill permits reusing the completed checks. Exact final-run records:
+
+```json
+{"check": "parity", "command": "bun run hooks:parity", "exit": 0}
+{"check": "contracts", "command": "bun run contracts:verify", "exit": 0}
+{"check": "test", "command": "bun run hooks:parity && bun run contracts:verify", "exit": 0}
+{"check": "test_changed", "command": ": \"${AKROGON_BASE:?AKROGON_BASE is required}\" && bun run hooks:parity && bun run contracts:verify", "exit": 0}
+{"check": "selftest", "command": "bun run hooks:selftest", "exit": 0}
+{"check": "verify", "command": "bun run framework:verify", "exit": 0}
+{"check": "trailer-gate", "command": "akrogon phase spec-mutation-anchors merged --slot B --check", "exit": 0}
+{"check": "push", "command": "git push origin HEAD:main", "exit": 1}
+```
+
+Final trailer gate returned `ok`. `git push origin HEAD:main` succeeded fast-forward, advancing main from `866127cd7` to `2897ade6af4ac29a6375d7dd1c08ff362fb75b11`. All required checks are green, with unchanged-code reuse justified above. No code edits were needed during merge. Completion-owner briefs were gathered before closing the leaf. No reusable Nit was identified.
