@@ -191,16 +191,65 @@ test('the satellite finalize subroutine declares workspace ownership of the site
   expect(source.includes('[output_path]/05-design-system'), 'satellite-tokens must write the site token folder').toBe(true);
 });
 
-test('the shared producer input keeps no workspace-artifact-root path class', () => {
-  const producer = readRepoFile(SATELLITE_PRODUCER_SKILL);
+function checkProducerOutputPathEntry(producer: string): void {
   const frontmatter = producer.slice(0, producer.indexOf('\n---', 4));
-  const outputPathEntry = frontmatter.slice(
-    frontmatter.indexOf('- key: output_path'),
-    frontmatter.indexOf('- key: business_name')
-  );
+  const outputPathStart = frontmatter.indexOf('- key: output_path');
+  expect(outputPathStart >= 0, "producer frontmatter must contain '- key: output_path'").toBe(true);
+  const businessNameStart = frontmatter.indexOf('- key: business_name');
+  expect(businessNameStart >= 0, "producer frontmatter must contain '- key: business_name'").toBe(true);
+  expect(businessNameStart > outputPathStart, "'- key: business_name' must follow '- key: output_path'").toBe(true);
+  const outputPathEntry = frontmatter.slice(outputPathStart, businessNameStart);
+  expect(outputPathEntry.startsWith('- key: output_path'), 'the output_path entry slice must start at its key line').toBe(true);
   expect(
     !outputPathEntry.includes('path_class'),
     'path_class would refuse the client-brand deliverable location, which is not under the active workspace root'
+  ).toBe(true);
+}
+
+function cutInputEntry(text: string, keyLine: string): [string, string] {
+  const start = text.indexOf(keyLine);
+  const next = text.indexOf('\n    - key:', start + 1);
+  return [text.slice(start, next + 1), text.slice(0, start) + text.slice(next + 1)];
+}
+
+test('the shared producer input keeps no workspace-artifact-root path class', () => {
+  checkProducerOutputPathEntry(readRepoFile(SATELLITE_PRODUCER_SKILL));
+});
+
+test('the producer output_path boundary anchors reject moved, missing, or injected mutations', () => {
+  const live = readRepoFile(SATELLITE_PRODUCER_SKILL);
+  const injected = live.replace('- key: output_path', '- key: output_path\n      path_class: workspace-artifact-root');
+
+  const [businessNameEntry, dropped] = cutInputEntry(injected, '- key: business_name');
+  expect(!dropped.includes('- key: business_name'), 'dropped mutation must remove the business_name entry').toBe(true);
+  expect(
+    captureThrownMessage(() => checkProducerOutputPathEntry(dropped)).includes("must contain '- key: business_name'"),
+    'dropped business_name must fail the containment anchor'
+  ).toBe(true);
+
+  const moved = injected.slice(0, injected.indexOf('- key: output_path'))
+    + businessNameEntry
+    + injected.slice(injected.indexOf('- key: output_path'));
+  expect(
+    moved.indexOf('- key: business_name') >= 0 && moved.indexOf('- key: business_name') < moved.indexOf('- key: output_path'),
+    'moved mutation must place the business_name entry before output_path'
+  ).toBe(true);
+  expect(
+    captureThrownMessage(() => checkProducerOutputPathEntry(moved)).includes("must follow '- key: output_path'"),
+    'moved business_name must fail the order anchor'
+  ).toBe(true);
+
+  const [, missingStart] = cutInputEntry(injected, '- key: output_path');
+  expect(!missingStart.includes('- key: output_path'), 'missing-start mutation must remove the output_path entry').toBe(true);
+  expect(
+    captureThrownMessage(() => checkProducerOutputPathEntry(missingStart)).includes("must contain '- key: output_path'"),
+    'missing output_path must fail the start anchor'
+  ).toBe(true);
+
+  expect(injected.includes('path_class: workspace-artifact-root'), 'injected mutation must add path_class to the output_path entry').toBe(true);
+  expect(
+    captureThrownMessage(() => checkProducerOutputPathEntry(injected)).includes('path_class'),
+    'injected path_class must fail the path_class prohibition'
   ).toBe(true);
 });
 
