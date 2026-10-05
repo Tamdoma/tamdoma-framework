@@ -805,12 +805,12 @@ batches:
   # ... batches 3-7
 ```
 
-#### 8.6 Update Manifest with Batch Config
+#### 8.6 Batch Config Handoff to init-manifest
 
-Update the manifest at `[output_path]/manifest.yaml` to include batching metadata:
+No manifest update happens here — the manifest does not exist yet. `prep/init-manifest` creates `[output_path]/manifest.yaml` after this step and copies the batching metadata from `_batch-assignments.candidate.yaml` (Step 8.5) and each unit spec's `batch` block (Step 8.3):
 
 ```yaml
-# Add to manifest header
+# Manifest fields init-manifest populates
 batching:
   parallel_max: 5
   total_batches: 7
