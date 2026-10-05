@@ -55,7 +55,7 @@ import {
   DELIVERY_REASONS,
 } from '../../hooks/infrastructure/context-delivery';
 import { defaultRoot } from './shared-utils';
-import { readJsonl, sumUsage, mergeTokens, type ArchivedDispatch } from './run-context-acceptance';
+import { readJsonl, sumUsage, mergeTokens, phaseLogComplete, type ArchivedDispatch } from './run-context-acceptance';
 
 const RECORDINGS_ROOT = path.join(
   defaultRoot(),
@@ -473,6 +473,7 @@ function checkNewSite(evidence: CaseEvidence, caseDir: string, evidenceDir: stri
     if (name === 'content-config.ts' && !/collection/i.test(text)) return { failure: 'site-artifact-invalid', detail: 'content config lacks a collection' };
     if (name === 'assignments.yaml' && !/batch_id/.test(text)) return { failure: 'site-artifact-invalid', detail: 'assignments lack batch_id' };
     if (name === 'phase-log.md' && /^HALT:/m.test(text)) return { failure: 'site-artifact-invalid', detail: 'phase log records a HALT' };
+    if (name === 'phase-log.md' && !phaseLogComplete(text)) return { failure: 'site-artifact-incomplete', detail: 'phase log has no successful terminal status' };
   }
   return null;
 }

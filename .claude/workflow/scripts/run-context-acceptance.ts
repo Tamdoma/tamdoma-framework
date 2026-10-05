@@ -29,6 +29,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
 import { launchSkillSession, type SessionRecord, type SkillLaunch, type SkillDispatchRecord } from './lib/session-trace';
 import {
   CONSUMER_ROOT,
@@ -350,6 +351,12 @@ export function archiveDispatches(dispatches: SkillDispatchRecord[], caseDir: st
     fs.copyFileSync(dispatch.child_transcript_path, path.join(caseDir, transcriptPath));
     return { skill: dispatch.skill, agent_id: dispatch.agent_id, transcript_path: transcriptPath };
   });
+}
+
+export function phaseLogComplete(text: string): boolean {
+  const frontmatter: ReturnType<typeof extractFrontmatter> = extractFrontmatter(text);
+  return frontmatter !== null && !isFrontmatterError(frontmatter)
+    && (frontmatter.status === 'complete' || frontmatter.status === 'completed' || frontmatter.status === 'success');
 }
 
 // ~/.claude/projects/<mangled-cwd>: every path char outside [A-Za-z0-9]
@@ -1289,7 +1296,7 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
         fonts: fontFiles.length > 0 && fs.existsSync(path.join(siteAbs, 'font-delivery.json')),
         shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data', 'shared')),
         assignments: fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')),
-        phase_log: fs.existsSync(logAbs) && fs.statSync(logAbs).size > 0,
+        phase_log: fs.existsSync(logAbs) && phaseLogComplete(fs.readFileSync(logAbs, 'utf8')),
       };
       const missing = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
       passed = artifacts.verdict.ok && missing.length === 0;
