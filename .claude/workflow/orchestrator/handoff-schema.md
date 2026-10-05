@@ -466,12 +466,15 @@ PreToolUse validates the field only as handoff data. Invocation authority comes 
 
 ### Direct mode (Ad-Hoc)
 
+Without `blueprint`, a handoff to a non-batch skill with a non-empty `routes:` map must name `route`. This full-audit example selects the declared `default` route explicitly.
+
 ```json
 {
   "$schema": "handoff-v1",
   "id": "2026-01-22T20-00-00Z__task-seo-audit",
   "mode": "direct",
   "skill": "test-audit-technical-seo",
+  "route": "default",
   "blueprint": null,
   "phase": null,
   "inputs": {
@@ -681,7 +684,7 @@ After this sub-phase completes, hooks run deterministic deliverable verification
 
 ### Route Dispatch
 
-A blueprint phase selects subroutines through its `route:` key, resolved against the skill's `routes:` frontmatter map. The handoff carries only the phase identity; the route resolves at dispatch. A handoff may carry `route` to override the phase route for a targeted follow-up dispatch; the value must name a key in the skill's `routes:` map.
+A blueprint phase selects subroutines through its `route:` key, resolved against the skill's `routes:` frontmatter map. An ordinary blueprint handoff carries the phase identity; the route resolves at dispatch. A handoff may carry `route` to override the phase route for a targeted follow-up dispatch; the value must name a key in the skill's `routes:` map.
 
 ```json
 {
