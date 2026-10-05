@@ -807,11 +807,6 @@ batches:
     unit_count: 8
 
   # ... batches 3-7
-
-rounds:
-  - round_number: 1
-    batch_ids: [1, 2, 3, 4, 5, 6, 7]
-    units_in_round: 50
 ```
 
 #### 8.6 Update Manifest with Batch Config
