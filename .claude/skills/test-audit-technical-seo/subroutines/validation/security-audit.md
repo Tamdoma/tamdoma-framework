@@ -132,7 +132,7 @@ Invoke during Validation Mode (Step V6) of test-audit-technical-seo.
 |--------|---------|---------------------|
 | Strict-Transport-Security | Force HTTPS | Medium |
 | X-Content-Type-Options | Prevent MIME sniffing | Low |
-| X-Frame-Options | Prevent clickjacking | Medium |
+| X-Frame-Options | Prevent clickjacking | Low |
 | Content-Security-Policy | XSS protection | Medium |
 | Referrer-Policy | Control referrer info | Low |
 
