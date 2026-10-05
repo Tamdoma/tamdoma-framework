@@ -147,7 +147,7 @@ E-commerce sites use **Organization** as the root entity on the homepage, with *
 | COLLECTION | ItemList, CollectionPage | BreadcrumbList, Organization (compact) | Same as CATEGORY. Used for curated/seasonal groupings. |
 | BUYING-GUIDE | Article | WebPage, ItemList, BreadcrumbList, Organization (compact) | Article for the editorial content. Optional ItemList for product recommendations embedded in the guide. |
 | COMPARISON | Article | WebPage, BreadcrumbList, Organization (compact) | Article with `headline`, `author`, `datePublished`. Avoid Product schema here (page compares, does not sell). |
-| FUNCTIONAL | WebPage | None | Cart, checkout, account, search results. Apply `noindex` — no rich schema needed. |
+| FUNCTIONAL | WebPage | BreadcrumbList, Organization (compact) | Cart, checkout, account, search results. Apply `noindex` — no rich schema except BreadcrumbList, which remains on all pages. |
 
 ### 4. Required Product Schema Properties
 
@@ -248,5 +248,5 @@ Returns schema recommendations per page type with:
 - [ ] ItemList recommended on CATEGORY and COLLECTION pages
 - [ ] BreadcrumbList recommended on all pages
 - [ ] Organization schema on every page (full on HOME, compact on inner pages)
-- [ ] FUNCTIONAL pages marked as noindex with no rich schema
+- [ ] FUNCTIONAL pages marked as noindex with no rich schema except BreadcrumbList
 - [ ] E-commerce model nuances applied correctly (D2C vs marketplace vs hybrid)
