@@ -28,7 +28,7 @@ function recordedCase(): { root: string; evidence: CombinedEvidence } {
   roots.push(root);
   const dir: string = path.join(root, 'cases', 'combined');
   fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(path.join(fixtures, 'context-delivery/recordings/combined/transcript.jsonl'), path.join(dir, 'slot.jsonl'));
+  fs.copyFileSync(path.join(fixtures, 'context-delivery/recordings/combined/child-ab8db315a1812517c.jsonl'), path.join(dir, 'slot.jsonl'));
   fs.copyFileSync(path.join(fixtures, 'context-acceptance/combined-child.jsonl'), path.join(dir, 'route.jsonl'));
   fs.copyFileSync(path.join(fixtures, 'context-acceptance/combined-parent.jsonl'), path.join(dir, 'parent.jsonl'));
   return {
