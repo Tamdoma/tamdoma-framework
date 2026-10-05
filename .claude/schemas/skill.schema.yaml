@@ -195,7 +195,7 @@ fields:
       same partition/name token form as context_loading.targets.subroutines
       (one forward slash, no extension; nested skills use partition/name/SKILL).
       `default` is required when the skill has a subroutines/ folder; blueprint
-      phases name a route by name only, absent means `default`.
+      phases must name a route by name through the `route:` key.
     additional_properties:
       type: array
       items:

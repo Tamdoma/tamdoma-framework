@@ -46,7 +46,7 @@ Merge extension contributions only when drafting the target phase handoff throug
 
 For a target phase handoff:
 
-1. Start with the target phase's own `inputs` and the subroutine entries resolved from its `route` key (the skill's `routes:` map; `default` when the phase carries no `route`).
+1. Start with the target phase's own `inputs` and the subroutine entries resolved from its `route` key (the skill's `routes:` map; a routed skill's phase must name `route:`).
 2. Visit selected extensions in the same order used for insertion.
 3. Within each selected extension, visit `contributions[]` in manifest order.
 4. Apply only contributions whose `target_phase` equals the target phase name.

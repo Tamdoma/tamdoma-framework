@@ -231,7 +231,7 @@ Invoke: `detection/business-type`
 
 ### Subroutine Dispatcher Pattern
 
-The orchestrator can route a skill invocation to one or more exact subroutines via the `subroutines` field in the handoff JSON. The skill reads `handoff.subroutines` and dispatches to each `subroutines/[partition]/[name].md` target in array order. When `subroutines` is omitted or empty, `SKILL.md` plans locally from its advertised catalog or uses the whole-skill/default path. See `/.claude/workflow/skill-shape-contract.md`.
+The orchestrator routes a skill invocation to an exact subroutine list through the `route` field in the handoff JSON, naming a key in the skill's `routes:` map. The skill executes each `subroutines/[partition]/[name].md` entry in route order. A non-batch skill with a `routes:` map refuses a blueprint-less handoff that names no `route`; a resolved route with empty entries leaves target choice to `SKILL.md` local planning. See `/.claude/workflow/skill-shape-contract.md`.
 
 This enables one skill to handle multiple specialized workflows without creating separate skills. The input manifest supports `variants` that declare conditional required inputs based on the selected `subroutines` value:
 
