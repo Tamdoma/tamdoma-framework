@@ -63,8 +63,8 @@ When using brand colors for text:
 
 | Usage | Minimum Ratio | Notes |
 |-------|---------------|-------|
-| Body text | 4.5:1 | Prefer dark shades (600-900) |
-| Large headings | 3:1 | Can use medium shades (500-600) |
+| Body text | 4.5:1 | Verify the selected shade against its background |
+| Large headings | 3:1 | Verify the selected shade against its background |
 | Links | 4.5:1 | Must also have underline OR 3:1 vs surrounding text |
 | Buttons (text on color) | 4.5:1 | White text on dark color, dark text on light color |
 | Focus rings | 3:1 | Against adjacent colors |
@@ -104,7 +104,7 @@ Use **neutral-600 or darker** for body text to guarantee AA compliance.
 Use **neutral-400 or lighter** for body text to guarantee AA compliance.
 
 ### Brand Colors for Text
-- Light mode: Use **-600** or darker shade
+- Light mode: Verify the selected shade against its background for the text's required contrast ratio
 - Dark mode: Use **-400** or lighter shade
 
 ### Placeholder Text
