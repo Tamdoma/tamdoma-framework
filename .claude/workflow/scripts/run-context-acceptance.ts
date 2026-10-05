@@ -686,9 +686,11 @@ function prepareHeaviestRoute(): Record<string, unknown> {
 // Canonical blueprint state, the same entry the orchestrator performs before
 // blueprint-mode dispatches. Consumer-qualified name required: bare names do
 // not resolve without an active workspace.
+const ROOT_STATE = () => path.join(CONSUMER, '.spec', 'orchestrator', 'state.md');
+const WS_STATE = () => path.join(CONSUMER, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+
 function enterBlueprintState(): void {
-  const statePath = path.join(CONSUMER, '.spec', 'orchestrator', 'state.md');
-  const existing = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '';
+  const existing = fs.existsSync(WS_STATE()) ? fs.readFileSync(WS_STATE(), 'utf8') : '';
   if (/^blueprint:\s*\S/m.test(existing)) return; // already in blueprint mode
   const out = Bun.spawnSync(['bun', '.claude/workflow/scripts/enter-blueprint.ts', 'website/local-business-website'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
   if (out.exitCode !== 0) {
@@ -696,18 +698,20 @@ function enterBlueprintState(): void {
   }
 }
 
-// admin-activate-workspace step 3 equivalent: name the active workspace in
-// state.md so workspace-artifact-root and workspace-scoped paths resolve.
+// admin-activate-workspace step 3 equivalent: the root sentinel names the
+// active workspace; the workspace-scoped execution state is written by
+// enter-blueprint after it.
 function activateWorkspace(): void {
-  const statePath = path.join(CONSUMER, '.spec', 'orchestrator', 'state.md');
-  const text = fs.readFileSync(statePath, 'utf8');
+  const statePath = ROOT_STATE();
+  const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '---\n---\n';
   if (/^workspace:\s*\S/m.test(text)) return;
-  fs.writeFileSync(statePath, text.replace(/^(blueprint:.*)$/m, '$1\nworkspace: website'));
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, text.replace(/^---\s*\n/, '---\nworkspace: website\n'));
 }
 
 function canonicalState(): void {
-  enterBlueprintState();
   activateWorkspace();
+  enterBlueprintState();
 }
 
 const CONSUMER_PHASE_ACTOR = '.claude/hooks/infrastructure/phase-actor.ts';
