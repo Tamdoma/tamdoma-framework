@@ -87,6 +87,7 @@ test('combined receipt rejects totals that omit the route child', () => {
   const { root, evidence }: ReturnType<typeof recordedCase> = recordedCase();
   const result: ReturnType<typeof check> = check(root, { ...evidence, tokens: oldUsage });
   expect(result.code, result.output).toBe(1);
+  expect(result.output).toContain('token-mismatch');
 });
 
 test('combined receipt accepts both real children and their complete usage', () => {
