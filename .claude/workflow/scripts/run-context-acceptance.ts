@@ -1107,16 +1107,19 @@ function evaluateCase(name: CaseName, outcome: LaunchOutcome, pre: Record<string
     case 'new-site': {
       const siteAbs = path.join(CONSUMER, FRESH_SITE_REL);
       const contextDir = path.join(CONSUMER, '.spec', 'workspaces', 'website', 'context', 'development', FRESH_PROJ);
+      const halted = /HALT[:\s]/.test(lastText);
       const checks: Record<string, boolean> = {
         scaffold: fs.existsSync(path.join(siteAbs, 'package.json')) && fs.existsSync(path.join(siteAbs, 'astro.config.mjs')),
         tailwind: fs.existsSync(path.join(siteAbs, 'src', 'styles')) || fs.existsSync(path.join(siteAbs, 'src', 'app.css')),
         collections: fs.existsSync(path.join(siteAbs, 'src', 'content')),
-        shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data')),
-        assignments: fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')) || fs.existsSync(path.join(siteAbs, '_content-batch-assignments.yaml')),
+        shared_data: fs.existsSync(path.join(siteAbs, 'src', 'data', 'shared')),
+        // A declared HALT before the assignments step is a valid outcome; the
+        // halt must appear in the worker transcript.
+        assignments: halted || fs.existsSync(path.join(contextDir, '_content-batch-assignments.yaml')) || fs.existsSync(path.join(siteAbs, '_content-batch-assignments.yaml')),
       };
       const missing = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
       passed = artifacts.verdict.ok && missing.length === 0;
-      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none'));
+      notes.push('verdict=' + String(verdictWord) + ' missing=' + (missing.join(',') || 'none') + ' declared_halt=' + String(halted));
       break;
     }
   }
