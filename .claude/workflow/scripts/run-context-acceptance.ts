@@ -833,10 +833,10 @@ function skillPrompt(skill: string, args: string): string {
 function combinedPrompt(): string {
   const h1 = '.temp/context-acceptance/handoffs/hand-route.json';
   const h2 = '.temp/context-acceptance/handoffs/hand-slot.json';
-  return 'In this one session invoke the Skill tool twice, once per line:\n'
+  return 'In this one session invoke the Skill tool twice in order:\n'
     + '1) skill "dev-build-astro" args "' + h1 + '"\n'
     + '2) skill "meta-batch-slot-1" args "' + h2 + '"\n'
-    + 'Run both under the shipped settings and report one line per Skill result.';
+    + 'Run them sequentially under the shipped settings and report one line per Skill result.';
 }
 
 async function launchCase(skill: string | null, args: string, pin: { model: string; effort: string }, promptOverride: string | null = null): Promise<LaunchOutcome> {
