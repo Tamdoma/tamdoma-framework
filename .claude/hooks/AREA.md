@@ -13,6 +13,7 @@
 - `.claude/hooks/infrastructure/enforcement/engine.ts` is the priority-ordered PreToolUse rule engine.
 - `.claude/hooks/infrastructure/enforcement/rules/` holds one file per rule.
 - `.claude/hooks/infrastructure/hook-state-core.ts` persists hook state under `.spec/`.
+- `.claude/hooks/infrastructure/context-delivery.ts` checks a forked run's delivered context (ten fingerprint pages) from the child transcript inside `completeDispatch`.
 - `.claude/hooks/infrastructure/paths.ts` and `.claude/hooks/infrastructure/path-security.ts` define repository and workspace path rules.
 - `.claude/hooks/validation/` holds validators invoked by pretool and posttool adapters.
 - `.claude/hooks/tests/harness/spec-sandbox-preload.ts` sandboxes `.spec/` for every test.
