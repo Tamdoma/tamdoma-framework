@@ -130,7 +130,7 @@ Invoke during Validation Mode (Step V6) of test-audit-technical-seo.
 
 | Header | Purpose | Severity if Missing |
 |--------|---------|---------------------|
-| Strict-Transport-Security | Force HTTPS | High |
+| Strict-Transport-Security | Force HTTPS | Medium |
 | X-Content-Type-Options | Prevent MIME sniffing | Medium |
 | X-Frame-Options | Prevent clickjacking | Medium |
 | Content-Security-Policy | XSS protection | Medium |
