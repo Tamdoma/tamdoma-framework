@@ -109,8 +109,8 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description
 - `inputs.seo.keywords`: Target keywords (e.g. "[brand] pricing", "[solution] pricing", "[solution] cost")
-- `inputs.brand.name`: Brand name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.business.name`: Brand name
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.value_proposition`: Core pricing value proposition
 - `inputs.pricing_tiers`: Tier definitions (name, price, features, CTA per tier)
@@ -137,7 +137,8 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
-  - inputs.brand.name
+  - inputs.seo.keywords
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.value_proposition
@@ -325,17 +326,17 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.
@@ -363,7 +364,7 @@ Run validation shortcuts:
 
 ### Step 13: Write Output File
 
-Write to `[output_path]/core-pages/pricing.md`
+Write to `[output_path]/pricing-pages/pricing.md`
 
 ### Step 14: Update Manifest (Complete, direct dispatch only)
 
@@ -371,7 +372,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Output
 
-- Page file at `[output_path]/core-pages/pricing.md`
+- Page file at `[output_path]/pricing-pages/pricing.md`
 - Updated manifest entry (direct dispatch only)
 
 ## Validation

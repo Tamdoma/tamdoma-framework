@@ -110,9 +110,9 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[customer name] case study")
-- `inputs.brand.name`: Brand name
+- `inputs.business.name`: Brand name
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles when the case study names people
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.customer_name`: Customer/company name
 - `inputs.customer_industry`: Customer's industry
@@ -144,11 +144,13 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
-  - inputs.brand.name
+  - inputs.seo.keywords
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.customer_name
   - inputs.customer_industry
+  - inputs.customer_description
   - inputs.challenge
   - inputs.solution
   - inputs.results
@@ -350,17 +352,17 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.
@@ -379,7 +381,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 Run validation shortcuts:
 - [ ] Customer name in first 100 words
-- [ ] Brand re-anchored in each major section
+- [ ] Brand re-anchored every 3 sentences
 - [ ] Exactly 1 Citation Nugget
 - [ ] At least 2 measurable metrics with specific numbers
 - [ ] CTAs vectorized with solution + social proof

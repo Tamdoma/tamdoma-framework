@@ -94,8 +94,8 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.business.usps`: Unique selling points
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
 - `inputs.sections`: Required sections list
-- `inputs.company_history`: Founding story, years in business
-- `inputs.team_info`: Owner/team background
+- `inputs.company_history`: Founding story, years in business (optional)
+- `inputs.team_info`: Owner/team background (optional)
 - `inputs.certifications`: Licenses, certifications (optional)
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
 

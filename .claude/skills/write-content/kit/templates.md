@@ -64,7 +64,7 @@ target_word_count: [number|null]
 
 ---
 
-### Benefits Section
+<!-- section: benefits -->
 
 ## Benefits of [Service]
 
@@ -78,7 +78,7 @@ target_word_count: [number|null]
 
 ---
 
-### FAQ Section
+<!-- section: faq -->
 
 ## Common Questions About [Service]
 
@@ -99,17 +99,17 @@ target_word_count: [number|null]
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[quote]" |
-| 2. Vector Space & Semantic Embeddings | "[quote]" |
+| 2. Vector Space & Semantic Clustering | "[quote]" |
 | 3. SPO Integrity | "[quote]" |
-| 4. Trojan Horse | "[quote]" |
+| 4. Trojan Horse Strategy | "[quote]" |
 | 5. Entity Anchoring | "[quote]" |
-| 6. Russian Doll | "[quote]" |
+| 6. Russian Doll Logic | "[quote]" |
 | 7. Information Gain & Density | "[quote]" |
 | 8. Citation Nugget | "[quote]" |
-| 9. Double Duty | "[quote]" |
+| 9. Double Duty Rule | "[quote]" |
 | 10. Conversion Pattern Integration | "[quote]" |
 | 11. Technical Hygiene | "[quote]" |
-| 12. Paragraph Structure | "[quote]" |
+| 12. Paragraph Structure & Readability | "[quote]" |
 
 ## Handoff Notes
 
@@ -137,7 +137,7 @@ target_word_count: [number|null]
 
 # [Business Name] Serving [Location]
 
-### Hero Section
+<!-- section: hero -->
 
 [Location-first hook - mention city/neighborhood immediately]
 
@@ -147,7 +147,7 @@ target_word_count: [number|null]
 
 ---
 
-### Location Intro Section
+<!-- section: location-intro -->
 
 ## Serving [Location] and Surrounding Areas
 
@@ -159,7 +159,7 @@ target_word_count: [number|null]
 
 ---
 
-### Services Available Section
+<!-- section: services-available -->
 
 ## Our Services in [Location]
 
@@ -173,7 +173,7 @@ target_word_count: [number|null]
 
 ---
 
-### Why [Location] Trusts Us Section
+<!-- section: why-choose-us -->
 
 ## Why [Location] Homeowners Choose [Brand]
 
@@ -195,7 +195,7 @@ target_word_count: [number|null]
 | 1. Context Injection & Simulated Specificity | "[quote]" |
 | ... | ... |
 | 11. Technical Hygiene | "[quote]" |
-| 12. Paragraph Structure | "[quote]" |
+| 12. Paragraph Structure & Readability | "[quote]" |
 
 ## Handoff Notes
 
@@ -223,7 +223,7 @@ target_word_count: [number|null]
 
 # [Business Name] - [Primary Service] in [Location]
 
-### Hero Section
+<!-- section: hero -->
 
 [Brand-first hook with primary value proposition]
 
@@ -233,7 +233,7 @@ target_word_count: [number|null]
 
 ---
 
-### Services Overview Section
+<!-- section: services-overview -->
 
 ## Our [Service Category] Services
 
@@ -247,7 +247,7 @@ target_word_count: [number|null]
 
 ---
 
-### Why Choose Us Section
+<!-- section: why-choose-us -->
 
 ## Why [Location] Chooses [Brand]
 
@@ -257,7 +257,7 @@ target_word_count: [number|null]
 
 ---
 
-### Service Area Section
+<!-- section: service-area -->
 
 ## Serving [Region]
 
@@ -442,7 +442,7 @@ route: /solutions/[solution-slug]/
 
 # [Solution Name] — [Value Proposition]
 
-### Hero Section
+<!-- section: hero -->
 
 [Value proposition with target persona pain point]
 
@@ -450,7 +450,7 @@ route: /solutions/[solution-slug]/
 
 ---
 
-### Solution Overview Section
+<!-- section: solution-overview -->
 
 ## What Is [Solution]?
 
@@ -460,7 +460,7 @@ route: /solutions/[solution-slug]/
 
 ---
 
-### Features Section
+<!-- section: features-capabilities -->
 
 ## [Solution] Capabilities
 
@@ -472,7 +472,7 @@ route: /solutions/[solution-slug]/
 
 ---
 
-### Use Cases Section
+<!-- section: use-cases -->
 
 ## How Teams Use [Solution]
 
@@ -480,7 +480,7 @@ route: /solutions/[solution-slug]/
 
 ---
 
-### Social Proof Section
+<!-- section: social-proof -->
 
 ## Trusted by [Industry] Teams
 
@@ -490,7 +490,7 @@ route: /solutions/[solution-slug]/
 
 ---
 
-### FAQ Section
+<!-- section: faq -->
 
 ## Common Questions
 
@@ -499,7 +499,7 @@ route: /solutions/[solution-slug]/
 
 ---
 
-### CTA Section
+<!-- section: cta -->
 
 [CTA: "See [Solution] in action — request a demo"]
 
@@ -535,7 +535,7 @@ route: /industries/[industry-slug]/
 
 # [Solution] for [Industry]
 
-### Hero Section
+<!-- section: hero -->
 
 [Industry-specific pain point + solution fit]
 
@@ -543,7 +543,7 @@ route: /industries/[industry-slug]/
 
 ---
 
-### Industry Challenges Section
+<!-- section: industry-challenges -->
 
 ## Challenges Facing [Industry] Teams
 
@@ -551,7 +551,7 @@ route: /industries/[industry-slug]/
 
 ---
 
-### Solution Fit Section
+<!-- section: solution-fit -->
 
 ## How [Solution] Solves [Industry] Problems
 
@@ -559,7 +559,7 @@ route: /industries/[industry-slug]/
 
 ---
 
-### Case Study Highlight Section
+<!-- section: case-study-highlight -->
 
 ## [Customer Name] Results
 
@@ -567,7 +567,7 @@ route: /industries/[industry-slug]/
 
 ---
 
-### CTA Section
+<!-- section: cta -->
 
 [CTA: "Talk to a [Industry] specialist"]
 
@@ -603,13 +603,13 @@ route: /resources/[pillar]/[slug]/ or /blog/[slug]/
 
 # [Resource Title]
 
-### Hero Section
+<!-- section: hero -->
 
 [Topic introduction with search intent alignment]
 
 ---
 
-### Main Content Section
+<!-- section: main-content -->
 
 ## [H2 Topic]
 
@@ -617,7 +617,7 @@ route: /resources/[pillar]/[slug]/ or /blog/[slug]/
 
 ---
 
-### Key Takeaways Section
+<!-- section: key-takeaways -->
 
 ## Key Takeaways
 
@@ -625,7 +625,7 @@ route: /resources/[pillar]/[slug]/ or /blog/[slug]/
 
 ---
 
-### Related Resources Section
+<!-- section: related-resources -->
 
 ## Related Reading
 
@@ -633,7 +633,7 @@ route: /resources/[pillar]/[slug]/ or /blog/[slug]/
 
 ---
 
-### CTA Section
+<!-- section: cta -->
 
 [Soft CTA: newsletter signup, download, related content]
 
@@ -673,7 +673,7 @@ route: /products/[product-slug]/
 
 # [Product Name]
 
-### Product Description Section
+<!-- section: product-description -->
 
 [Compelling product description — unique, not manufacturer copy]
 
@@ -681,7 +681,7 @@ route: /products/[product-slug]/
 
 ---
 
-### Specifications Section
+<!-- section: specifications -->
 
 ## Specifications
 
@@ -692,7 +692,7 @@ route: /products/[product-slug]/
 
 ---
 
-### Features Benefits Section
+<!-- section: features-benefits -->
 
 ## Features & Benefits
 
@@ -701,7 +701,7 @@ route: /products/[product-slug]/
 
 ---
 
-### FAQ Section
+<!-- section: faq -->
 
 ## Common Questions
 
@@ -710,7 +710,7 @@ route: /products/[product-slug]/
 
 ---
 
-### Cross-Sell Section
+<!-- section: cross-sell -->
 
 ## You May Also Like
 
@@ -748,7 +748,7 @@ route: /shop/[dept]/[category-slug]/
 
 # [Category Name]
 
-### Category Description Section
+<!-- section: category-description -->
 
 ## Shop [Category Name]
 
@@ -788,13 +788,13 @@ route: /guides/[guide-slug]/
 
 # Best [Category] for [Use Case]
 
-### Hero Section
+<!-- section: hero -->
 
 [Introduction — what this guide covers and who it's for]
 
 ---
 
-### Comparison Criteria Section
+<!-- section: comparison-criteria -->
 
 ## What to Look For
 
@@ -802,7 +802,7 @@ route: /guides/[guide-slug]/
 
 ---
 
-### Top Picks Section
+<!-- section: top-picks -->
 
 ## Our Top Picks
 
@@ -814,7 +814,7 @@ route: /guides/[guide-slug]/
 
 ---
 
-### FAQ Section
+<!-- section: faq -->
 
 ## Common Questions
 
@@ -853,13 +853,13 @@ route: /compare/[comparison-slug]/
 
 # [Product A] vs [Product B]
 
-### Quick Verdict Section
+<!-- section: quick-verdict -->
 
 [1-2 sentence verdict — which is better for what]
 
 ---
 
-### Comparison Table Section
+<!-- section: comparison-table -->
 
 ## Feature Comparison
 
@@ -870,7 +870,7 @@ route: /compare/[comparison-slug]/
 
 ---
 
-### Detailed Analysis Section
+<!-- section: detailed-analysis -->
 
 ## [Product A] — In Detail
 
@@ -882,7 +882,7 @@ route: /compare/[comparison-slug]/
 
 ---
 
-### Final Verdict Section
+<!-- section: final-verdict -->
 
 ## Our Recommendation
 

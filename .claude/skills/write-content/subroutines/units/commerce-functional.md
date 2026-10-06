@@ -110,8 +110,8 @@ This surfaces the problem to prep phase where it belongs.
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.brand.name`: Brand/store name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.business.name`: Brand/store name
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.page_function`: The functional page type (cart | checkout | account | wishlist | order-tracking)
 - `inputs.trust_signals`: Trust elements to include (e.g. secure checkout badge, return policy, shipping guarantee)
@@ -139,7 +139,7 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
-  - inputs.brand.name
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.page_function
@@ -357,28 +357,26 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 ### Step 7: Generate SEO Evidence Table
 
-These pages have minimal SEO weight. Apply principles where applicable:
-
 ```markdown
 ## SEO Principles Applied
 
-| Principle | Example from Content | Applicable? |
-|-----------|---------------------|-------------|
-| 1. Context Injection & Simulated Specificity | "[quote or N/A]" | Lightly |
-| 2. Vector Space & Semantic Embeddings | "[quote or N/A]" | Minimal |
-| 3. SPO Integrity | "[quote]" | Yes |
-| 4. Trojan Horse | "[quote or N/A]" | Minimal |
-| 5. Entity Anchoring | "[quote]" | Yes |
-| 6. Russian Doll | "[quote or N/A]" | Minimal |
-| 7. Information Gain & Density | "[quote or N/A]" | Lightly |
-| 8. Citation Nugget | "N/A — functional page" | No |
-| 9. Double Duty | "[quote or N/A]" | Lightly |
-| 10. Conversion Pattern Integration | "[quote]" | Yes — primary focus |
-| 11. Technical Hygiene | "[quote]" | Yes |
-| 12. Paragraph Structure | "[quote]" | Yes |
+| Principle | Example from Content |
+|-----------|---------------------|
+| 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
+| 3. SPO Integrity | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
+| 5. Entity Anchoring | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
+| 7. Information Gain & Density | "[actual quote]" |
+| 8. Citation Nugget | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
+| 10. Conversion Pattern Integration | "[actual quote]" |
+| 11. Technical Hygiene | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
-**Note:** Not all 12 principles apply equally to functional pages. Mark inapplicable principles as "N/A -- functional page". Principles 3, 5, 10, 11, and 12 should always have evidence.
+**Critical:** ALL 12 principles must have quoted evidence from THIS page.
 
 ### Step 8: Add Handoff Notes
 
@@ -419,7 +417,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 ## Validation
 
 - [ ] All required sections for page function present
-- [ ] SEO evidence table present (with N/A where appropriate)
+- [ ] SEO evidence table complete (12 rows)
 - [ ] Paragraph structure rules followed
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)

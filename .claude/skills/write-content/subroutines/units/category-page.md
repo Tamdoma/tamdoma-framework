@@ -110,8 +110,8 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[category name]", "shop [category]")
-- `inputs.brand.name`: Brand/store name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.business.name`: Brand/store name
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.category_name`: Category display name
 - `inputs.category_hierarchy`: Breadcrumb path (e.g. Home > Department > Category)
@@ -142,7 +142,7 @@ required:
   - inputs.seo.title
   - inputs.seo.description
   - inputs.seo.keywords
-  - inputs.brand.name
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
   - inputs.category_name
@@ -331,17 +331,17 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.

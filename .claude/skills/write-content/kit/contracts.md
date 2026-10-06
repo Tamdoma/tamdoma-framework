@@ -33,7 +33,7 @@ These are FILE READS (tool calls). Libraries are injected separately and always 
 | Read | Purpose | Required |
 |------|---------|----------|
 | Unit spec YAML | All page-specific data (including voice) | Yes |
-| Run manifest | Status tracking | Yes |
+| Run manifest (direct dispatch only) | Status tracking | Yes |
 | Existing artifact | Rewrites only | If rewriting |
 
 ### Forbidden Reads (Unit Execution)
@@ -54,7 +54,7 @@ If unit spec is missing required data:
 
 1. **Do NOT** read shared files to find the data
 2. **Do NOT** ship partial output to stay under budget
-3. **DO** set `status: failed` + `reason: "Missing [field]"` in manifest
+3. **DO** set `status: failed` + `reason: "Missing [field]"` in manifest (direct dispatch only; batch workers never read or write the manifest)
 4. **DO** fail fast and let prep phase be corrected
 
 ### Required Unit Spec Fields
@@ -80,7 +80,7 @@ inputs:
     vocabulary:
       use: [string]          # Approved words (max 10)
       avoid: [string]        # Words to avoid (max 10)
-  sections: [string] | null   # Required: from IA + content research (null for core-homepage)
+  sections: [string] | null   # Required: from wireframes (null for core-homepage)
   internal_links:            # Required: from IA
     - to_route: string
       anchor_text: string
@@ -118,7 +118,7 @@ inputs:
 
 ```yaml
 inputs:
-  brand:                     # Required: from business data (note: brand.*, not business.*)
+  business:                  # Required: from business data
     name: string
     usps: [string]           # Unique selling points
   # Solution page fields
@@ -162,7 +162,7 @@ inputs:
 
 ```yaml
 inputs:
-  brand:                     # Required: from business data (note: brand.*, not business.*)
+  business:                  # Required: from business data
     name: string
   # Product page fields
   product_name: string       # Render-ready display label
@@ -270,7 +270,7 @@ created: YYYY-MM-DD          # Required
 skill: write-content  # Required, exact value
 status: draft                # Required: draft | review | approved
 business: "[Business Name]"  # Required
-page_type: "[type]"          # Required: service | location | core | legal
+page_type: "[type]"          # Required: service | location | core | legal | solution | industry | resource | product | category | buying-guide | comparison
 slug: "[page-slug]"          # Required: path-safe identifier
 route: "/[path]/"            # Required: final route with trailing slash
 target_location: "[Location]" # Required for service/location pages
@@ -363,7 +363,7 @@ updated: YYYY-MM-DD          # Required: last modification date
 # Batching configuration (derived from SKILL.md parallel_max)
 batching:
   parallel_max: 5            # Max concurrent forked workers (from SKILL.md parallel_max; bounded by the worker's slot-group capacity)
-  total_batches: number      # Computed: min(total_units, parallel_max)
+  total_batches: number      # Computed: ceil(total_units / units_per_agent_per_round)
 
 units:                       # Required: array of unit entries
   - unit_id: string          # Required: slug
@@ -414,7 +414,7 @@ config:
   parallel_max: 5            # From SKILL.md parallel_max
   units_per_agent_per_round: 8  # Context window safety limit
   total_units: number        # Total count of units
-  total_batches: number      # Computed: min(total_units, parallel_max)
+  total_batches: number      # Computed: ceil(total_units / units_per_agent_per_round)
 
 # Batch definitions (READ-ONLY during execution)
 batches:
@@ -430,7 +430,7 @@ batches:
 
 ### Batch Assignment Algorithm
 
-1. **Compute batch count:** `min(total_units, parallel_max)`
+1. **Compute batch count:** `ceil(total_units / units_per_agent_per_round)`
 2. **Contiguous assignment:** Distribute units across batches evenly
 3. **Write _batch-assignments.yaml** with all assignments computed
 
@@ -480,17 +480,17 @@ This is a separate restructuring pass — not a self-check within the Validate O
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[Quoted example]" |
-| 2. Vector Space & Semantic Embeddings | "[Quoted example]" |
+| 2. Vector Space & Semantic Clustering | "[Quoted example]" |
 | 3. SPO Integrity | "[Quoted example]" |
-| 4. Trojan Horse | "[Quoted example]" |
+| 4. Trojan Horse Strategy | "[Quoted example]" |
 | 5. Entity Anchoring | "[Quoted example]" |
-| 6. Russian Doll | "[Quoted example]" |
+| 6. Russian Doll Logic | "[Quoted example]" |
 | 7. Information Gain & Density | "[Quoted example]" |
 | 8. Citation Nugget | "[Quoted example]" |
-| 9. Double Duty | "[Quoted example]" |
+| 9. Double Duty Rule | "[Quoted example]" |
 | 10. Conversion Pattern Integration | "[Quoted example]" |
 | 11. Technical Hygiene | "[Quoted example]" |
-| 12. Paragraph Structure | "[Quoted example]" |
+| 12. Paragraph Structure & Readability | "[Quoted example]" |
 ```
 
 ### Evidence Rules
@@ -534,7 +534,7 @@ This is a separate restructuring pass — not a self-check within the Validate O
 ### CTA Requirements
 
 - MUST include service keyword (local) or solution/product keyword (national/ecommerce)
-- MUST include location keyword for local pages
+- MUST include location keyword
 - MUST include brand name for homepage CTAs
 - National: MUST include value proposition or social proof signal
 - E-commerce: SHOULD include trust signal (free shipping, return policy, etc.)
@@ -587,8 +587,9 @@ Renderable body prose, `inputs.seo.title`, and `inputs.seo.description` use cust
 
 These are content quality requirements — not section lists. The wireframe determines structure; these requirements ensure content quality within that structure.
 
+- Location in first 100 words of every page
+
 #### Local Scope
-- Location in first 100 words of relevant pages
 - Service-specific terminology
 - Neighborhood names and local landmarks on location pages
 - At least 2 internal links per page

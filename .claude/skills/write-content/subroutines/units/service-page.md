@@ -92,7 +92,7 @@ Writes a single service page based on a pre-generated unit spec. Produces one ma
 
 If required data is missing from unit spec:
 1. **Do NOT** read shared files to find it
-2. **DO** update manifest (direct dispatch only): `status: failed`, `reason: "Missing inputs.seo.title"`
+2. **DO** update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
 3. **DO** exit immediately (fail fast)
 
 This surfaces the problem to prep phase where it belongs.
@@ -116,7 +116,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.business.type`: PLB or SAB
 - `inputs.business.usps`: Unique selling points
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.primary_service`: Service being described
 - `inputs.primary_location`: Target location
@@ -141,7 +141,11 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 required:
   - inputs.seo.title
   - inputs.seo.description
+  - inputs.seo.keywords
   - inputs.business.name
+  - inputs.business.type
+  - inputs.business.usps
+  - inputs.team.people
   - inputs.sections
   - inputs.internal_links
   - inputs.primary_service
@@ -322,17 +326,17 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.

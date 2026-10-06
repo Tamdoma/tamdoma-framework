@@ -109,14 +109,14 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (informational intent)
-- `inputs.brand.name`: Brand name
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.business.name`: Brand name
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.resource_type`: "pillar" or "spoke"
-- `inputs.topic`: Primary topic
-- `inputs.pillar_ref`: Pillar page slug this spoke belongs to (spoke only, optional for pillar)
-- `inputs.spoke_refs`: Spoke page slugs this pillar links to (pillar only, optional for spoke)
-- `inputs.key_takeaways`: Main points the reader should learn
+- `inputs.resource_topic`: Primary topic (render-ready display label)
+- `inputs.resource_type`: "pillar" or "spoke" (optional)
+- `inputs.pillar_ref`: Pillar page slug this spoke belongs to (optional; spoke only)
+- `inputs.spoke_refs`: Spoke page slugs this pillar links to (optional; pillar only)
+- `inputs.key_takeaways`: Main points the reader should learn (optional)
 - `inputs.target_word_count`: Word count target (optional; pillar default 2000-4000, spoke default 800-1500)
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
 
@@ -132,7 +132,7 @@ If required data is missing from unit spec:
 Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Verify:
 1. `unit_type` is `resource-page`
 2. All required `inputs.*` fields are present
-3. `inputs.resource_type` is either "pillar" or "spoke"
+3. `inputs.resource_type`, if present, is either "pillar" or "spoke"
 
 **Required fields check:**
 ```yaml
@@ -140,12 +140,10 @@ required:
   - inputs.seo.title
   - inputs.seo.description
   - inputs.seo.keywords
-  - inputs.brand.name
+  - inputs.business.name
   - inputs.sections
   - inputs.internal_links
-  - inputs.resource_type
-  - inputs.topic
-  - inputs.key_takeaways
+  - inputs.resource_topic
 ```
 
 **If any required field is missing or null:**
@@ -342,17 +340,17 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.

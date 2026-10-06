@@ -10,9 +10,6 @@ inputs:
     - key: ia_path
       type: path
       description: "Path to IA deliverable"
-    - key: business_data_path
-      type: path
-      description: "Path to business info files"
     - key: spec_output_path
       type: path
       description: "Where to write unit specs (typically /.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/)"
@@ -26,6 +23,9 @@ inputs:
       type: path
       description: "Path to wireframe files for section definitions per template type"
   optional:
+    - key: business_data_path
+      type: path
+      description: "Path to business info files; mandatory for the in-scope content types (homepage, about, service-page, location-page, solution-page, industry-page, case-study-page, resource-page) and legal-page"
     - key: brand_voice_path
       type: path
       description: "Path to brand voice file (e.g., /.spec/shared/business/brand/voice.md)"
@@ -66,13 +66,13 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 
 **Required:**
 - `ia_path`: Path to IA deliverable
-- `business_data_path`: Path to business info files
 - `spec_output_path`: Where to write unit specs (typically `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`)
 - `output_path`: Where pages will be written
 - `meta_mapping_path`: Path to meta-mapping.md (SEO metadata for all pages)
 - `wireframes_path`: Path to wireframe files for section definitions per template type
 
 **Optional:**
+- `business_data_path`: Path to business info files; mandatory for the in-scope content types (homepage, about, service-page, location-page, solution-page, industry-page, case-study-page, resource-page) and legal-page
 - `brand_voice_path`: Path to brand voice file (e.g., `/.spec/shared/business/brand/voice.md`)
 - `content_research_path`: Path to `_content-research.yaml` (consensus topics, recommended structure per page type)
 - `word_count_targets`: Pre-computed targets from competitor analysis
@@ -102,6 +102,8 @@ Read IA from `ia_path` and extract:
 - Route paths
 - Section requirements per page
 - Internal linking map
+
+Writer artifact `page_type` values are service, location, core, legal, solution, industry, resource, product, category, buying-guide, and comparison (see `kit/contracts.md`). These are distinct from the IA `TYPE` used to identify pages.
 
 ### Step 2: Read Business Data
 
@@ -297,9 +299,7 @@ inputs:
   seo:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
-    keywords:
-      primary: "[primary keyword]"
-      secondary: ["[kw1]", "[kw2]"]
+    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
 
   # Business context (from business data)
   business:
@@ -328,13 +328,13 @@ inputs:
       use: ["sanctuary", "harmony", "..."]
       avoid: ["premier", "cheap", "..."]
 
-  # Page structure (from IA + content research)
+  # Page structure (from wireframes)
   sections:
-    - "Hero Section"
-    - "Service Intro Section"
-    - "Process Section"
-    - "Benefits Section"
-    - "FAQ Section"
+    - "hero"
+    - "service-intro"
+    - "process-steps"
+    - "benefits"
+    - "faq"
 
   # Content research context (from _content-research.yaml, null if not provided)
   content_research:
@@ -376,7 +376,7 @@ reason: null                     # Failure reason if status=failed
 
 #### National Scope Spec Template
 
-For national pages (solution, industry, resource, case-study, pricing), use `inputs.brand.*` (not `inputs.business.*`):
+For national pages (solution, industry, resource, case-study, pricing), use `inputs.business.*`:
 
 ```yaml
 unit_id: "[slug]"
@@ -390,12 +390,10 @@ inputs:
   seo:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
-    keywords:
-      primary: "[primary keyword]"
-      secondary: ["[kw1]", "[kw2]"]
+    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
 
-  # Brand context (from business data — note: brand.*, not business.*)
-  brand:
+  # Business context (from business data)
+  business:
     name: "[Brand Name]"
     # Customer-visible benefits restated from source USPs; never raw methodology labels.
     usps:
@@ -413,11 +411,11 @@ inputs:
   # Brand voice (from brand voice file, null if not provided)
   voice: null                    # Same structure as local spec if provided
 
-  # Page structure (from IA + content research)
+  # Page structure (from wireframes)
   sections:
-    - "Hero Section"
-    - "Solution Overview Section"
-    - "Features Section"
+    - "hero"
+    - "solution-overview"
+    - "features"
 
   # Internal linking (from IA)
   internal_links:
@@ -488,7 +486,7 @@ reason: null
 
 #### Ecommerce Scope Spec Template
 
-For ecommerce pages (product, category, buying-guide, comparison, commerce-functional), use `inputs.brand.*`:
+For ecommerce pages (product, category, buying-guide, comparison, commerce-functional), use `inputs.business.*`:
 
 ```yaml
 unit_id: "[slug]"
@@ -502,22 +500,20 @@ inputs:
   seo:
     title: "[SEO title from meta-mapping]"
     description: "[Meta description from meta-mapping]"
-    keywords:
-      primary: "[primary keyword]"
-      secondary: ["[kw1]", "[kw2]"]
+    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
 
-  # Brand context (from business data — note: brand.*, not business.*)
-  brand:
+  # Business context (from business data)
+  business:
     name: "[Store/Brand Name]"
 
   # Brand voice (from brand voice file, null if not provided)
   voice: null                    # Same structure as local spec if provided
 
-  # Page structure (from IA + content research)
+  # Page structure (from wireframes)
   sections:
-    - "Product Title"
-    - "Product Description Section"
-    - "Specifications Table Section"
+    - "product-title"
+    - "product-description"
+    - "specifications"
 
   # Internal linking (from IA)
   internal_links:
@@ -594,7 +590,7 @@ Every `inputs.*` field must be populated from source data. If data is missing:
 - Set field to `null` with a note
 - Unit will fail fast with clear reason rather than searching shared files
 
-For `legal-page` units, add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only.
+For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs.business_address`, `inputs.contact_email`, and `inputs.effective_date` (from `business_data_path`, all scopes), and add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only.
 
 ### Step 4: Determine Unit Types
 
@@ -666,7 +662,7 @@ Do not HALT on this scan. Append the results to the Step 7 `DATA GAPS` block so 
 Also append one `warning` entry for every source USP omitted under the Step 2 audience-language rule because the available evidence could not support a faithful customer-visible benefit:
 
 ```text
-- warning [unit_id] ([unit_type]) inputs.business.usps|inputs.brand.usps: source USP could not be translated into a faithful customer-visible benefit
+- warning [unit_id] ([unit_type]) inputs.business.usps: source USP could not be translated into a faithful customer-visible benefit
 ```
 
 This audience-language scan does not change the depth-field incident set or its `info`/`warning` classification, and it never adds a HALT.
@@ -725,7 +721,7 @@ From parent SKILL.md `parallel_max` and `unit_execution.batching`:
 ```yaml
 parallel_max: 5                  # Max concurrent agents (default: 5)
 batching:
-  units_per_agent_per_round: 5  # Context window safety limit
+  units_per_agent_per_round: 8  # Context window safety limit
 ```
 
 #### 8.2 Compute Batch Distribution
@@ -733,7 +729,7 @@ batching:
 ```python
 # Conceptual algorithm
 total_units = len(unit_specs)
-units_per_agent_per_round = config.units_per_agent_per_round  # 5
+units_per_agent_per_round = config.units_per_agent_per_round  # 8
 
 # Batch count from units and batch size only (no pool-size cap)
 total_batches = ceil(total_units / units_per_agent_per_round)
@@ -808,18 +804,24 @@ batches:
 
   # ... batches 3-7
 
+# Round schedule: retained documentation of how batches sequence under
+# parallel_max; NOT part of the declared schema (contracts.md) and not read by
+# batch-lane.ts, which takes the round number as a CLI argument.
 rounds:
   - round_number: 1
-    batch_ids: [1, 2, 3, 4, 5, 6, 7]
-    units_in_round: 50
+    batch_ids: [1, 2, 3, 4, 5]  # first parallel_max batches run in parallel
+    units_in_round: 40          # 5 batches × 8 units
+  - round_number: 2
+    batch_ids: [6, 7]           # remaining batches
+    units_in_round: 10
 ```
 
-#### 8.6 Update Manifest with Batch Config
+#### 8.6 Batch Config Handoff to init-manifest
 
-Update the manifest at `[output_path]/manifest.yaml` to include batching metadata:
+No manifest update happens here — the manifest does not exist yet. `prep/init-manifest` creates `[output_path]/manifest.yaml` after this step and copies the batching metadata from `_batch-assignments.candidate.yaml` (Step 8.5) and each unit spec's `batch` block (Step 8.3):
 
 ```yaml
-# Add to manifest header
+# Manifest fields init-manifest populates
 batching:
   parallel_max: 5
   total_batches: 7

@@ -52,7 +52,7 @@ Extract geographical and topical entity vectors from location and service data. 
 
 ## When to Use
 
-Invoke during Steps 5-6 of write-content, before writing content.
+Invoke during Step 3 (Dispatch) of write-content, after `research/competitor-analysis` and before writing content.
 
 ## Input
 

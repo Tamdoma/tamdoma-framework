@@ -246,35 +246,20 @@ AI defaults to abstract nouns (*"solutions," "approaches," "facilities"*). Googl
 
 ---
 
-## 8. Definition Nugget (For AI Overviews)
+## 8. Citation Nugget (For AI Overviews)
 
 ### The Goal
 
-Create a 40-60 word block that strictly defines the `Topic`, placed immediately after an H2 header — but ONLY for primary terms that users are likely to search directly.
+Create a 40-60 word block that strictly defines the `Topic`, placed immediately after the page's main H2 header — for the page's primary term.
 
-### When to Use
-
-| **Page Type** | **Use Definition Nugget?** | **Reason** |
-|---------------|---------------------------|------------|
-| Service pages | ✅ YES | Primary term is searchable |
-| Location pages | ✅ YES | Location + service combo is searchable |
-| Solution pages | ✅ YES | Solution/product term is searchable |
-| Industry pages | ✅ YES | Industry + solution combo is searchable |
-| Resource pages | ✅ YES | Topic term is searchable |
-| Product pages | ✅ YES | Product name/type is searchable |
-| Category pages | ✅ YES | Category term is searchable |
-| Buying guide pages | ✅ YES | Guide topic is searchable |
-| About pages | ❌ SKIP | No primary term to define |
-| Homepage hero | ❌ SKIP | Brand intro, not definition |
-| Testimonial blocks | ❌ SKIP | Social proof, not factual definition |
-| Functional pages | ❌ SKIP | Conversion-focused, not informational |
+Every page carries exactly one Citation Nugget, on all page types.
 
 ### The One-Per-Page Rule
 
-Most pages should have **ONE Definition Nugget** — for the primary topic.
+Every page has **exactly ONE Citation Nugget** — for the primary topic.
 **Context Rule:** The Nugget must be the **very first paragraph** after the H2.
 
-### Definition Nugget Format
+### Citation Nugget Format
 
 Structure:
 
@@ -304,7 +289,7 @@ For every **paragraph**, verify at least one sentence passes:
 2. **Vector:** Does this contain at least one industry-specific term?
 3. **SPO:** Can I identify `Subject` → `Verb` → `Object`?
 
-**Exceptions:** Data tables, ordered lists, and Definition Nuggets are exempt from the emotional requirement.
+**Exceptions:** Data tables, ordered lists, and Citation Nuggets are exempt from the emotional requirement.
 
 ---
 
@@ -400,7 +385,7 @@ Dense SEO content means nothing if readers bounce. Eye-tracking studies show use
 | **Long sentence (21+ words) present** | Max 1 long sentence | Long + long = cognitive overload |
 | **Never** | 2+ long sentences in one paragraph | Automatic fail |
 
-**Exception:** Definition Nuggets (§8) may be 40-60 words as a single-paragraph factual block.
+**Exception:** Citation Nuggets (§8) may be 40-60 words as a single-paragraph factual block.
 
 ### 12.2 Breaking Signals (When to Start New Paragraph)
 
@@ -546,8 +531,8 @@ Before finalizing ANY paragraph, verify:
 | **5** | **Entity Anchoring** | • The Synonym Ladder • 5.1 Anchor Recovery | Maintain vector context by rotating Brand/Synonym/Pronoun; strictly reset to a Hard Anchor (Brand Name) after every 3 emotional sentences. |
 | **6** | **Russian Doll Logic** | • 2-3 chains per page | Do 2-3 two-sentence chains per page: Sentence B starts with the key noun that Sentence A ended on. |
 | **7** | **Information Gain & Density** | • 7.1 Density in Fragments • 7.2 Specific Noun Threshold | Increase density by following emotional fragments with dense facts; replace abstract nouns (e.g., "Solution") with specific entities (e.g., "Retinol") in 90% of instances. |
-| **8** | **Definition Nugget (AI Overviews)** | • Page-type applicability • One-Per-Page Rule | Write one 40-60 word factual definition for the primary term after the main H2. Use on service/location pages; skip on about pages and hero sections. |
-| **9** | **The Double Duty Rule** | • Paragraph-level check | Every **paragraph** must contain at least one sentence with emotional hook + industry vector + SPO logic. Exceptions: tables, lists, Definition Nuggets. |
+| **8** | **Citation Nugget (AI Overviews)** | • One-Per-Page Rule | Write exactly one 40-60 word factual definition for the primary term after the main H2 on every page. |
+| **9** | **The Double Duty Rule** | • Paragraph-level check | Every **paragraph** must contain at least one sentence with emotional hook + industry vector + SPO logic. Exceptions: tables, lists, Citation Nuggets. |
 | **10** | **Conversion Pattern Integration** | • 10.1 "Finally" Pattern • 10.2 "Even if" Pattern • 10.3 "Without" Pattern | Populate hooks with specificity: "Finally" + Professional Noun; "Even if" + Specific Failed Treatment; "Without" + Industry Pain Point. |
 | **11** | **Technical Hygiene** | • 11.1 Alt Text Restriction • 11.2 LLM Ingestion Hierarchy | Optimize for ingestion: Keep Alt Text functional/boring; ensure Headers are named Entities; use Markdown Tables for all data comparisons. |
 | **12** | **Paragraph Structure (The Chunking Protocol)** | • 12.1 Hard Limits • 12.2 Breaking Signals • 12.3 Reconciliation Strategies | **PRIORITY 1.** Max ~45 words/paragraph. Max 1 long sentence (21+). Max 3 sentences. Split after hooks/completions. Distribute bursty vectors across paragraphs. |

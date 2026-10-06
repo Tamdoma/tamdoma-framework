@@ -58,14 +58,12 @@ cart/checkout/* → functional → units/commerce-functional
 privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
 ```
 
-### When to Load Full Library
+### Full Library
 
-Load `libraries/seo-conversion-blueprint.md` when:
-- [ ] Deep SEO principle explanation needed
-- [ ] Edge case not covered in quickref
+`libraries/seo-conversion-blueprint.md` is injected at spawn for every unit writer — no manual load. It covers:
+- [ ] Deep SEO principle explanation
+- [ ] Edge cases not covered in quickref
 - [ ] Training or onboarding new patterns
-
-Otherwise, use quickref principles below (no full load needed).
 
 ---
 
@@ -78,7 +76,7 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 **Rule:** Never write abstract fluff. Use real data or specific hypothetical scenarios.
 **Evidence:** Specific numbers, names, dates, or concrete scenarios in content.
 
-### 2. Vector Space & Semantic Embeddings
+### 2. Vector Space & Semantic Clustering
 
 **Rule:** Use semantic neighbors + 1 "Bursty" entity per 5 standard keywords.
 **Evidence:** Include uncommon industry-specific terms alongside standard vocabulary.
@@ -113,7 +111,7 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 **Rule:** 40-60 word factual definition block for primary term after H2.
 **Evidence:** Pure factual definition without marketing language.
 
-### 9. Double Duty
+### 9. Double Duty Rule
 
 **Rule:** Every sentence serves algorithm AND reader emotion.
 **Evidence:** Technical accuracy + emotional resonance in same sentence.
@@ -196,33 +194,39 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 
 ```markdown
 ---
+created: [YYYY-MM-DD]
+skill: write-content
+status: draft
+business: [Business Name]
 page_type: service
 slug: [service-slug]
 route: /services/[service-slug]/
+target_location: [Location]
 ---
 
+<!-- section: hero -->
 # [Service Name] in [Location]
-
-### Hero Section
 [Emotional hook + service intro + location context]
 
-### Service Intro Section
+<!-- section: service-intro -->
 ## What Is [Service]?
 [Citation Nugget - 40-60 words, factual]
 [SPO explanation paragraphs]
 
-### Process Section
+<!-- section: process-steps -->
 ## Our [Service] Process
 **1. [Step]** [Description]
 **2. [Step]** [Description]
 
-### Benefits Section
+<!-- section: benefits -->
 ## Benefits of [Service]
 [Entity-anchored benefit paragraphs]
 
-### FAQ Section
+<!-- section: faq -->
 ## Common Questions
 [Q&A format with vectorized answers]
+
+<!-- METADATA -->
 
 ## SEO Principles Applied
 [12-row evidence table]
@@ -235,24 +239,30 @@ route: /services/[service-slug]/
 
 ```markdown
 ---
+created: [YYYY-MM-DD]
+skill: write-content
+status: draft
+business: [Business Name]
 page_type: location
 slug: [location-slug]
 route: /locations/[location-slug]/
+target_location: [Location]
 ---
 
+<!-- section: hero -->
 # [Business] Serving [Location]
-
-### Hero Section
 [Location-first hook + service context]
 
-### Location Intro Section
+<!-- section: location-intro -->
 [Neighborhood details, local landmarks, service area]
 
-### Services Available Section
+<!-- section: services-available -->
 [Service list with location-specific notes]
 
-### Why [Location] Trusts Us Section
+<!-- section: local-trust -->
 [Local trust signals, community involvement]
+
+<!-- METADATA -->
 
 ## SEO Principles Applied
 [12-row evidence table]
@@ -263,12 +273,12 @@ route: /locations/[location-slug]/
 
 ---
 
-## When to Use Full Library
+## Full Library Coverage
 
-Escalate to `libraries/seo-conversion-blueprint.md` for:
+The injected `libraries/seo-conversion-blueprint.md` adds:
 - [ ] Detailed explanation of any principle
 - [ ] Uncommon page types not covered here
 - [ ] Training new execution patterns
 - [ ] QA deep-dive requiring full checklist
 
-**Default behavior:** Use quickref only. Full library is on-demand.
+**Default behavior:** No manual load — the blueprint is already in context via `context_loading` injection.

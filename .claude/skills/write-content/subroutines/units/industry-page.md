@@ -109,9 +109,9 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[solution] for [industry]")
-- `inputs.brand.name`: Brand name
-- `inputs.brand.usps`: Unique selling points
-- `inputs.sections`: Required sections list (from IA + content research)
+- `inputs.business.name`: Brand name
+- `inputs.business.usps`: Unique selling points
+- `inputs.sections`: Required sections list (from wireframes)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.industry_name`: Industry vertical name
 - `inputs.industry_challenges`: Key pain points for this industry
@@ -141,7 +141,8 @@ required:
   - inputs.seo.title
   - inputs.seo.description
   - inputs.seo.keywords
-  - inputs.brand.name
+  - inputs.business.name
+  - inputs.business.usps
   - inputs.sections
   - inputs.internal_links
   - inputs.industry_name
@@ -360,17 +361,17 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 | Principle | Example from Content |
 |-----------|---------------------|
 | 1. Context Injection & Simulated Specificity | "[actual quote from page]" |
-| 2. Vector Space & Semantic Embeddings | "[actual quote]" |
+| 2. Vector Space & Semantic Clustering | "[actual quote]" |
 | 3. SPO Integrity | "[actual quote]" |
-| 4. Trojan Horse | "[actual quote]" |
+| 4. Trojan Horse Strategy | "[actual quote]" |
 | 5. Entity Anchoring | "[actual quote]" |
-| 6. Russian Doll | "[actual quote]" |
+| 6. Russian Doll Logic | "[actual quote]" |
 | 7. Information Gain & Density | "[actual quote]" |
 | 8. Citation Nugget | "[actual quote]" |
-| 9. Double Duty | "[actual quote]" |
+| 9. Double Duty Rule | "[actual quote]" |
 | 10. Conversion Pattern Integration | "[actual quote]" |
 | 11. Technical Hygiene | "[actual quote]" |
-| 12. Paragraph Structure | "[actual quote]" |
+| 12. Paragraph Structure & Readability | "[actual quote]" |
 ```
 
 **Critical:** ALL 12 principles must have quoted evidence from THIS page.
@@ -389,7 +390,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 Run validation shortcuts:
 - [ ] Industry name in first 100 words
-- [ ] Brand re-anchored every 3 sections
+- [ ] Brand re-anchored every 3 sentences
 - [ ] Exactly 1 Citation Nugget
 - [ ] CTAs vectorized with industry + solution
 - [ ] No paragraph > 45 words

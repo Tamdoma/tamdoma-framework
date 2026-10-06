@@ -74,7 +74,7 @@ total_units: [N]
 # Batching configuration (from _batch-assignments.candidate.yaml)
 batching:
   parallel_max: 5              # From SKILL.md parallel_max
-  total_batches: [M]           # min(total_units, parallel_max)
+  total_batches: [M]           # ceil(total_units / units_per_agent_per_round)
 
 units:
   - unit_id: homepage
@@ -216,5 +216,5 @@ Directories created:
 
 - Run once before parallel unit execution
 - Manifest is source of truth for verification
-- Unit writers update manifest after completing each page
+- The orchestrator syncs unit statuses from disk after each round; batch workers never read or write the manifest
 - Never manually edit manifest during execution

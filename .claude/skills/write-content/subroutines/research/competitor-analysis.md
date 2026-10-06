@@ -6,7 +6,7 @@ Research target word counts by analyzing competitor content. Uses WebSearch to f
 
 ## When to Use
 
-Invoke during Step 4 of write-content, before writing content.
+Invoke during Step 3 (Dispatch) of write-content, after `prep/init-manifest` and before writing content.
 
 ## Input
 

@@ -163,7 +163,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 ### Step 4: Generate SEO Evidence
 
-Apply principles where applicable (entity anchoring, technical hygiene).
+All 12 principles with quoted evidence.
 
 ### Step 5: Write and Update Manifest (manifest update is direct dispatch only)
 
