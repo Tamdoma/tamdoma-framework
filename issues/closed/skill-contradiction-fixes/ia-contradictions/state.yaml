@@ -1,0 +1,32 @@
+slug: ia-contradictions
+phase: merged
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tA2
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/ia-contradictions
+pane: 
+  A: wA:pK9
+  B: wA:pKA
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

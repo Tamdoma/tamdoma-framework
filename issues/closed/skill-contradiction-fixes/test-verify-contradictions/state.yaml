@@ -1,0 +1,32 @@
+slug: test-verify-contradictions
+phase: merged
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tA9
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-verify-contradictions
+pane: 
+  A: wA:pKQ
+  B: wA:pKR
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

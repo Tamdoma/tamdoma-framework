@@ -1,0 +1,32 @@
+slug: write-content-contradictions
+phase: merged
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tA6
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/write-content-contradictions
+pane: 
+  A: wA:pKH
+  B: wA:pKJ
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

@@ -157,3 +157,5 @@
 - Same-field consumer evidence: trace the exact producer and consumer field before counting matching value tokens as proof. 2026-10-05. History: [IA TYPE/pageType evidence](history/2026-10-05-ia-type-pagetype-consumer-evidence.md).
 
 - Isolated green reruns establish non-recurrence, not a concurrency cause; keep required aggregate gates enforced (2026-10-05). History: [test-verify merge ECONNRESET](history/2026-10-05-test-verify-merge-econnreset.md).
+
+- Row commit references must come from the accepted branch after cherry-pick or rebase, because source objects may not be pushed. 2026-10-05. History: [row-commit-hashes-after-cherry-pick](history/2026-10-05-row-commit-hashes-after-cherry-pick.md).

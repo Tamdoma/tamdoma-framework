@@ -1,0 +1,32 @@
+slug: local-coverage-trigger
+phase: merged
+created: 2026-10-05
+repo: framework
+debate: "no"
+blocked-by: 
+  - pagetype-forms
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tAB
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/local-coverage-trigger
+pane: 
+  A: wA:pKV
+  B: wA:pKW
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
