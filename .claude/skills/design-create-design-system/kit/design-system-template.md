@@ -107,13 +107,13 @@ Emit `@import url('[EMBED_URL]');` only when a recorded client font has a non-nu
 
 ### 4.1 Color Contrast Matrix
 
-Generate this table from the complete reachable cross-product, not from four examples. For every emitted scheme and every declared background, record all five foreground roles (`body`, `heading`, `muted`, `link`, `inverse`) resolved through `semantic.colors.<scheme>.surface_foreground`.
+Record only background/text pairs the design uses in this contrast table, including the intended text size and weight. Every declared background still maps all five foreground roles (`body`, `heading`, `muted`, `link`, `inverse`) through `semantic.colors.<scheme>.surface_foreground`; completeness and reference resolution do not impose a universal token-time contrast threshold.
 
 | Scheme | Surface | Foreground role | Token reference | Ratio | WCAG Level |
 |--------|---------|-----------------|-----------------|-------|------------|
 | [light/dark] | [declared-name] | [body/heading/muted/link/inverse] | [TOKEN_PATH] | [RATIO]:1 | [AA/AAA] |
 
-Normal text must reach 4.5:1. Large text is only text at least 18px at normal weight or at least 14px at weight 700 or greater, and must reach 3:1. A section wrapper derives its foreground role from its single `bg-surface-<name>` class; descendants may select only roles allowed by that background's map.
+Normal text must reach 4.5:1. Large text is only text at least 18pt at normal weight or at least 14pt at weight 700 or greater, and must reach 3:1. A section wrapper derives its foreground role from its single `bg-surface-<name>` class; descendants may select only roles allowed by that background's map.
 
 Image, gradient, translucent, or otherwise non-deterministic surfaces require a scrim that produces one deterministic composite background. Prove contrast against the worst-case composite; do not certify an average image color.
 

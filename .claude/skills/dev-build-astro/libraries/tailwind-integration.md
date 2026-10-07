@@ -88,7 +88,7 @@ Generate explicit surface utilities, one per declared background. Each surface s
 }
 ```
 
-Substitute values from `tokens.yaml`; never copy illustrative values from documentation. The satellite audit validates every declared surface/role pair in every declared scheme at 4.5:1.
+Substitute values from `tokens.yaml`; never copy illustrative values from documentation. Website development-render-verify measures the rendered pairs at the text threshold. The satellite audit retains its separate carrier contract.
 
 ### Theme Mode
 

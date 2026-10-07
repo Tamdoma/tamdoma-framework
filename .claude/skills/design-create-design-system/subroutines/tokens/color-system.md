@@ -57,11 +57,11 @@ Invoke during Step 3 of design-create-design-system.
 
 All text colors must pass:
 - Body text: 4.5:1 contrast ratio (AA)
-- Large text (at least 18px normal or 14px at weight 700+): 3:1 contrast ratio
+- Large text (at least 18pt normal or 14pt at weight 700+): 3:1 contrast ratio
 - Link and button text: the text thresholds (4.5:1, or 3:1 only at 18pt+/14pt bold)
 - Non-text UI indicators (focus rings, icons): 3:1 contrast ratio
 
-Verify the complete reachable cross-product for each emitted scheme: every declared background paired with the five foreground roles `body`, `heading`, `muted`, `link`, and `inverse`. Write those references under `semantic.colors.<scheme>.surface_foreground` keyed by the declared background names; missing schemes, backgrounds, roles, or token references are invalid. Image and gradient surfaces require a deterministic scrim and worst-case-composite proof.
+Validate the complete role map for each emitted scheme: every declared background maps the five foreground roles `body`, `heading`, `muted`, `link`, and `inverse`. Write those references under `semantic.colors.<scheme>.surface_foreground` keyed by the declared background names; missing schemes, backgrounds, roles, or token references are invalid. Validate every color reference at token time. Measure only pairs the design renders, using their actual font sizes and weights, in development-render-verify; token pairs are not held to universal 4.5:1 before rendering. Image and gradient surfaces require numeric pixel evidence or a solid backing layer before they can pass.
 
 ## Output
 
