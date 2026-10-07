@@ -185,7 +185,7 @@ function writeHandoff(consumer: string): void {
       pages: fixtureHandoff.inputs.pages,
     },
     verified_inputs: ['output_path', 'chosen_variant_path', 'design_system_path', 'content_path', 'pages'],
-    outputs: { log_path: LOG_REL },
+    outputs: { log_path: LOG_REL, deliverable_dir: '/' + OUTPUT_REL },
   });
 }
 
@@ -196,6 +196,8 @@ function materializeFixture(consumer: string, nowIso: string): void {
     fs.writeFileSync(abs, content);
   }
   copyDir(path.join(FIXTURE_ROOT, 'content'), path.join(consumer, CONTENT_REL));
+  // output_path must exist on disk or handoff validation refuses it.
+  fs.mkdirSync(path.join(consumer, OUTPUT_REL), { recursive: true });
   writeHandoff(consumer);
 }
 
