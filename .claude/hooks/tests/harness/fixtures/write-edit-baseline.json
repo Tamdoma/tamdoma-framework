@@ -78,6 +78,112 @@
       "expected": {
         "exitCode": 0
       }
+    },
+    {
+        "name": "write_deliverable_quoting_coming_soon_allowed",
+        "description": "Deliverable quoting \"Coming Soon\" in client copy should be allowed",
+        "input": {
+            "tool_name": "Write",
+            "agent_id": "agent-fixture",
+            "tool_input": {
+                "file_path": ".spec/writing/deliverables/write-content/report.md",
+                "content": "# Quarterly Report\n\nThe client copy reads: \"Coming Soon\" for the launch page.\n"
+            }
+        },
+        "setup": {
+            "active_declared_output_windows": {
+                ".spec/orchestrator/handoffs/fixture-write-content.json": {
+                    "handoff_path": "/.spec/orchestrator/handoffs/fixture-write-content.json",
+                    "exact_paths": [],
+                    "directory_roots": [
+                        ".spec/writing/deliverables/write-content"
+                    ],
+                    "opened_at": 1752652800000,
+                    "expires_at": 4102444800000
+                }
+            }
+        },
+        "expected": {
+            "exitCode": 0
+        }
+    },
+    {
+        "name": "write_deliverable_coming_soon_allowed",
+        "description": "Published-text deliverable containing \"Coming Soon\" should be allowed",
+        "input": {
+            "tool_name": "Write",
+            "agent_id": "agent-fixture",
+            "tool_input": {
+                "file_path": ".spec/writing/deliverables/write-content/homepage.md",
+                "content": "# Homepage\n\nNew features Coming Soon.\n"
+            }
+        },
+        "setup": {
+            "active_declared_output_windows": {
+                ".spec/orchestrator/handoffs/fixture-write-content.json": {
+                    "handoff_path": "/.spec/orchestrator/handoffs/fixture-write-content.json",
+                    "exact_paths": [],
+                    "directory_roots": [
+                        ".spec/writing/deliverables/write-content"
+                    ],
+                    "opened_at": 1752652800000,
+                    "expires_at": 4102444800000
+                }
+            }
+        },
+        "expected": {
+            "exitCode": 0
+        }
+    },
+    {
+        "name": "write_deliverable_quoting_bracket_name_allowed",
+        "description": "Deliverable quoting \"[Name]\" should be allowed",
+        "input": {
+            "tool_name": "Write",
+            "agent_id": "agent-fixture",
+            "tool_input": {
+                "file_path": ".spec/writing/deliverables/write-content/report.md",
+                "content": "# Quarterly Report\n\nClient placeholder text: \"[Name]\".\n"
+            }
+        },
+        "setup": {
+            "active_declared_output_windows": {
+                ".spec/orchestrator/handoffs/fixture-write-content.json": {
+                    "handoff_path": "/.spec/orchestrator/handoffs/fixture-write-content.json",
+                    "exact_paths": [],
+                    "directory_roots": [
+                        ".spec/writing/deliverables/write-content"
+                    ],
+                    "opened_at": 1752652800000,
+                    "expires_at": 4102444800000
+                }
+            }
+        },
+        "expected": {
+            "exitCode": 0
+        }
+    },
+    {
+        "name": "write_workspace_state_quoting_client_placeholder_allowed",
+        "description": "Workspace state.md phase log quoting client placeholder text should be allowed (#131)",
+        "input": {
+            "tool_name": "Write",
+            "agent_id": "agent-fixture",
+            "tool_input": {
+                "file_path": ".spec/workspaces/website/orchestrator/state.md",
+                "content": "---\n_schema_version: \"1.1.1\"\nmode: blueprint\nworkflow_state: ready\nphase: phase-1\nactive_agent: null\nblocked: false\nlast_updated: \"2026-07-15T10:00:00.000Z\"\n---\n\n# State\n\n## Phase Log\n\nClient placeholder: \"[Name] provides [service]\"\n"
+            }
+        },
+        "setup": {
+            "repo_files": {
+                "/.spec/config.md": "---\n_schema_version: \"1.0.0\"\n_created_with: fixture-seed\nmode: direct\nstarted: null\n---\n\n# Project Configuration\n",
+                "/.spec/orchestrator/state.md": "---\n_schema_version: \"1.1.0\"\n_created_with: fixture-seed\nlast_updated: \"2026-07-15T10:00:00.000Z\"\nworkspace: website\n---\n\n# State\n",
+                "/.spec/workspaces/website/orchestrator/state.md": "---\n_schema_version: \"1.1.1\"\nmode: blueprint\nworkflow_state: ready\nphase: phase-1\nactive_agent: null\nblocked: false\nlast_updated: \"2026-07-15T10:00:00.000Z\"\n---\n\n# State\n"
+            }
+        },
+        "expected": {
+            "exitCode": 0
+        }
     }
   ]
 }

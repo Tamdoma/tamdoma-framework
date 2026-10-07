@@ -29,7 +29,6 @@ const CRITICAL_HOOKS: string[] = [
   'infrastructure/verify-deliverables.ts',
   'infrastructure/ensure-spec-exists.ts',
   'validation/validate-orchestrator-work.ts',
-  'validation/validate-placeholders.ts',
   'validation/validate-batch.ts',
   'validation/validate-yaml-frontmatter.ts',
   'validation/validate-spec-path.ts',
@@ -126,7 +125,6 @@ const EXPECTED_EXPORTS: Record<string, string[]> = {
   'index.ts': ['preWriteValidation', 'verifyDeliverables', 'generateExpectedPaths'],
   'infrastructure/hook-state.ts': ['updateToolCallCount', 'readHookState', 'writeHookState', 'setPendingLogRead', 'getPendingLogRead', 'invalidateCache', 'CACHE_TTL_MS'],
   'infrastructure/skill-registry.ts': ['getSkillRegistry', 'getSkillByName', 'findSkillFiles'],
-  'validation/validate-placeholders.ts': ['validatePlaceholders', 'findPlaceholders'],
   'validation/validate-batch.ts': ['validateBatch', 'checkSingleFileSize']
 };
 

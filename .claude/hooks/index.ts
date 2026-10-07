@@ -8,23 +8,21 @@
  * 0a. Orchestrator work detection and gating prerequisites
  * 0b. Orchestrator work detection
  * 0c. Progression tuple guard (orchestrator/state.md)
- * 1. Placeholder validation
- * 2. YAML frontmatter validation
- * 3. .spec/ path validation
- * 4. State transition validation
- * 5. Batch validation
- * 6. Size warning
- * 7. Tool budget validation
- * 7b. Skill naming convention (SKILL.md files, warn-first)
- * 8. Body block validation (content files only)
- * 9. Paragraph rhythm validation (content files only)
- * 10. Section Contract validation (wireframe files only)
+ * 1. YAML frontmatter validation
+ * 2. .spec/ path validation
+ * 3. State transition validation
+ * 4. Batch validation
+ * 5. Size warning
+ * 6. Tool budget validation
+ * 6b. Skill naming convention (SKILL.md files, warn-first)
+ * 7. Body block validation (content files only)
+ * 8. Paragraph rhythm validation (content files only)
+ * 9. Section Contract validation (wireframe files only)
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { ensureSpecExists } from './infrastructure/ensure-spec-exists';
-import { validatePlaceholders } from './validation/validate-placeholders';
 import { validateYamlFrontmatter } from './validation/validate-yaml-frontmatter';
 import { validateStateTransition } from './validation/validate-state-transition';
 import { validateSpecPath } from './validation/validate-spec-path';
@@ -71,7 +69,6 @@ function runProfiledCheck(hookId: string, run: (filePath: string, content: strin
 
 function validateProfiledFrontmatter(filePath: string, content: string): ValidationRun {
   const results: any[] = [];
-  if (!runProfiledCheck('placeholders', validatePlaceholders, filePath, content, results)) return { allowed: false, results };
   if (!runProfiledCheck('yaml-frontmatter', validateYamlFrontmatter, filePath, content, results)) return { allowed: false, results };
   return { allowed: true, results };
 }

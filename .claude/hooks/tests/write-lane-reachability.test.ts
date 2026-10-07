@@ -30,7 +30,6 @@ const { decideSkillOutputPath } = require('../validation/validate-orchestrator-w
 const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
 const { TEST_SPEC_ROOT_ENV } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontmatter') as typeof import('../validation/validate-yaml-frontmatter');
-const { validatePlaceholders } = require('../validation/validate-placeholders') as typeof import('../validation/validate-placeholders');
 const {
   checkSkillWriteLanes,
   evaluateLiveWriteLaneProbe,
@@ -477,14 +476,8 @@ test('enforcement entrypoints block framework resolution failures', () => {
   }
 });
 
-test('derived root schema is exempt from placeholder enforcement', () => {
+test('derived root schema passes pre-write validation', () => {
   const content = '# Schema\nUpdated [YYYY-MM-DD]\nlorem ipsum\n';
-  const rootSchema = path.join(tempRoot, '.spec', 'schema.md');
-  const nestedSchema = path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'x', 'schema.md');
-  const config = path.join(tempRoot, '.spec', 'config.md');
-  expect(validatePlaceholders(nestedSchema, content).allowed, 'Expected nested schema.md to block placeholders').toBe(false);
-  expect(validatePlaceholders(config, content).allowed, 'Expected config.md to block placeholders').toBe(false);
-  expect(validatePlaceholders(rootSchema, content).allowed, 'Expected root schema.md to allow placeholders').toBe(true);
   expect(preWriteValidation('.spec/schema.md', content).allowed, 'Expected preWriteValidation to allow root schema.md').toBe(true);
 });
 

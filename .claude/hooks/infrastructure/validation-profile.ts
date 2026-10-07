@@ -32,7 +32,6 @@ const SAFETY_BASE: Record<string, Severity> = {
   'skill-invocation': 'BLOCK',
   'phase-sequence': 'BLOCK',
   'parallel-execution': 'BLOCK',
-  'placeholders': 'BLOCK',
   'body-blocks': 'BLOCK',
   'paragraph-rhythm': 'BLOCK',
   'section-contract': 'BLOCK',
@@ -54,7 +53,7 @@ const PROFILES: Record<string, ProfileDef> = {
 
   fast: {
     description: 'Only safety blocks, quality disabled',
-    validators: { ...SAFETY_BASE, 'placeholders': 'WARN', 'body-blocks': 'OFF', 'paragraph-rhythm': 'OFF', 'section-contract': 'OFF', 'yaml-frontmatter': 'NOTICE', 'log-size': 'NOTICE' }
+    validators: { ...SAFETY_BASE, 'body-blocks': 'OFF', 'paragraph-rhythm': 'OFF', 'section-contract': 'OFF', 'yaml-frontmatter': 'NOTICE', 'log-size': 'NOTICE' }
   }
 };
 
@@ -65,7 +64,6 @@ const VALIDATOR_CATEGORIES: Record<string, ValidatorCategory> = {
   'skill-invocation': 'safety',
   'phase-sequence': 'safety',
   'parallel-execution': 'safety',
-  'placeholders': 'quality',
   'body-blocks': 'quality',
   'paragraph-rhythm': 'quality',
   'section-contract': 'quality',
