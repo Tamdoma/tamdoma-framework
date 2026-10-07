@@ -8,6 +8,7 @@ type Effort = 'high' | 'low' | 'medium';
 
 const SONNET_HIGH: ReadonlySet<string> = new Set([
   'dev-extract-batch',
+  'arch-create-analytics-config',
   'test-meta-tag-batch',
   'write-batch',
   'write-content',

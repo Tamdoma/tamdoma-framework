@@ -195,7 +195,7 @@
     "tests/session-lease-held.test.ts": "d6c0a22b208810928636a3a4528f9acd2546e4d12aaedd5af83f9ff824c1ee92",
     "tests/shared-promotion.test.ts": "98febc53c44aafaaf9c3fa33ec9a1ac20325fb369e01026f77f36888b37c892b",
     "tests/site-state.test.ts": "f0ebf69d2429235fef1bdfd660c213ca04fa757a0ffecd4d14a1b6dbcccca4b4",
-    "tests/skill-effort-pins.test.ts": "c258ea490d9d35c2d100cdde27fe65f368960ddef2489c1b559d3e65f1646d09",
+    "tests/skill-effort-pins.test.ts": "3c47c81fa7f517d99e86f43340a6401da35d24855e343c76df047ec9d6b3ddc9",
     "tests/skill-invocation-guard.test.ts": "7ae5bccc4d3e72183b4a983b2bedfd3873882338638884e116560893210cb33a",
     "tests/skill-registry.test.ts": "b0e9ceeb1969b32f97c542194d011e8f42501cfa393ca8e43a152ed33da26236",
     "tests/slot-dispatch.test.ts": "bd153f4bc03f561f3b6928568877cd8673a654936fb635a11390a7c47a9b712a",
