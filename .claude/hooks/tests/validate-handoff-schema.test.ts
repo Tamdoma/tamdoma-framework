@@ -5250,7 +5250,13 @@ const OFFER_RESERVATION_INPUTS: Record<string, unknown> = {
 
 test('offer-data-extraction-prep accepts all reservation inputs without route refusal', () => {
   writeWorkspaceState('website');
-  const handoff = makeAstroRouteHandoff('offer-data-extraction-prep', OFFER_RESERVATION_INPUTS, ['output_path', 'component_map', 'business_data_path', 'form_intake_path']);
+  const handoff = {
+    ...makeAstroRouteHandoff('offer-data-extraction-prep', {
+      ...OFFER_RESERVATION_INPUTS,
+      form_intake_path: createPlaceholder('offer-form-intake.txt')
+    }, ['output_path', 'component_map', 'business_data_path', 'form_intake_path']),
+    outputs: { log_path: '.spec/development/logs/dev-build-astro/test.md' }
+  };
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
   expect(result.errors).toEqual([]);
   expect(result.valid).toBe(true);
