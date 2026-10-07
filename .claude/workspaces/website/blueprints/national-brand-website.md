@@ -1025,7 +1025,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - robots.txt and sitemap.xml
 - GTM container script via `analytics/apply-config` subroutine
 - dataLayer events per implementation-guide.md
-- CSP headers from analytics-config.yaml security.csp_hints
+- CSP policy compiled from analytics-config.yaml security.csp_contributions plus forms/fonts/embeds, written pre-build to public/_headers
 
 ---
 

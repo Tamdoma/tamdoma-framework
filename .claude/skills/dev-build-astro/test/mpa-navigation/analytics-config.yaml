@@ -28,16 +28,61 @@ tracking:
         location_attr: data-cta-location
 
 security:
-  csp_hints:
-    script_src:
-      - self
-      - https://www.googletagmanager.com
-    connect_src:
-      - self
-      - https://www.google-analytics.com
-      - https://analytics.google.com
-      - https://region1.google-analytics.com
-    img_src:
-      - self
-      - https://www.google-analytics.com
-      - https://region1.google-analytics.com
+  csp_contributions:
+    - producer: analytics
+      origin: analytics-config
+      directive: script-src
+      source: self
+      request_kind: script
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: script-src
+      source: https://www.googletagmanager.com
+      request_kind: script
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: self
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: https://www.google-analytics.com
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: https://analytics.google.com
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: https://region1.google-analytics.com
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: self
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: https://www.google-analytics.com
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: https://region1.google-analytics.com
+      request_kind: image
+      applicability: production
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true

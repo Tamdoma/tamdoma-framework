@@ -149,9 +149,9 @@ test('C3 inputs are present and shaped', () => {
   expect(entry?.emdash?.email_sender_domain_env?.startsWith('TEST_')).toBe(true);
   expect(entry?.label).toBe(deploy.account_label);
   const analyticsRaw: string = readFileSync(path.join(FIX, 'inputs', 'analytics-config.yaml'), 'utf8');
-  const analytics = yaml.load(analyticsRaw) as {security?: {headers?: Record<string, string>}; privacy?: {consent?: {mode?: string; default?: string; regions?: string[]}}};
-  expect(typeof analytics.security?.headers).toBe('object');
-  expect(Object.values(analytics.security?.headers ?? {}).every((v) => typeof v === 'string')).toBe(true);
+  const analytics = yaml.load(analyticsRaw) as {security?: {csp_contributions?: Array<{directive?: string; source?: string}>}; privacy?: {consent?: {mode?: string; default?: string; regions?: string[]}}};
+  expect(Array.isArray(analytics.security?.csp_contributions)).toBe(true);
+  expect((analytics.security?.csp_contributions ?? []).every((c) => typeof c.directive === 'string' && typeof c.source === 'string')).toBe(true);
   expect(analytics.privacy?.consent?.mode).toBe('external_cmp');
   expect(analytics.privacy?.consent?.default).toBe('denied');
   expect(analytics.privacy?.consent?.regions).toEqual(['eu']);
