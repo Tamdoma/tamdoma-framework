@@ -697,12 +697,38 @@ test('dev-build-astro data-extraction-prep route emits its locked subroutine lis
     'phases/tailwind-setup',
     'phases/font-setup',
     'phases/content-collections',
-    'prep/offer-reservation',
     'prep/shared-data-prepass',
     'prep/compute-content-batch-assignments',
   ];
   expect(JSON.stringify(subs) === JSON.stringify(expected), `data-extraction-prep subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
   expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into data-extraction-prep').toBeTruthy();
+});
+
+test('dev-build-astro offer-data-extraction-prep route emits its locked subroutine list', () => {
+  const root = mkSpecRoot('route-offer-data-extraction-prep');
+  writeBlueprintState(root, 'website/local-business-website');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'website/local-business-website',
+    phase: 'development-data-extraction-prep',
+    skill: 'dev-build-astro',
+    route: 'offer-data-extraction-prep',
+  });
+  const r = run(['dev-build-astro', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const subs = sectionTitles(r.stdout)
+    .filter((t) => t.startsWith('## Subroutine: '))
+    .map((t) => t.slice('## Subroutine: '.length));
+  const expected = [
+    'phases/environment-check',
+    'phases/setup',
+    'phases/tailwind-setup',
+    'phases/font-setup',
+    'phases/content-collections',
+    'prep/offer-reservation',
+    'prep/shared-data-prepass',
+    'prep/compute-content-batch-assignments',
+  ];
+  expect(JSON.stringify(subs) === JSON.stringify(expected), `offer-data-extraction-prep subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
 });
 
 test('dev-build-astro component-build route emits its locked subroutine list', () => {
