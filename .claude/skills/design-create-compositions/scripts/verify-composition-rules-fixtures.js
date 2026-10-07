@@ -3,9 +3,21 @@
 const fs = require('fs');
 const path = require('path');
 
+const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
 const skillRoot = path.resolve(__dirname, '..');
 const fixtureRoot = path.join(skillRoot, 'kit', 'fixtures', 'composition-rules');
 const validatorPath = path.join(skillRoot, 'subroutines', 'finalize', 'composition-validator.md');
+const contentAuthorityPath = path.join(
+  repoRoot,
+  '.claude',
+  'skills',
+  'dev-build-astro',
+  'scripts',
+  'lib',
+  'composition',
+  'content-authority.js',
+);
+const { normalizeContentAuthority } = require(contentAuthorityPath);
 
 function assert(condition, message) {
   if (!condition) {
@@ -77,33 +89,70 @@ function validateGeoSurface(composition) {
   return null;
 }
 
+function validateAuthority(fixture) {
+  for (const composition of Object.values(fixture.compositions)) {
+    for (const section of sectionsOf(composition)) {
+      try {
+        normalizeContentAuthority(section);
+      } catch (error) {
+        const code = error && error.code ? error.code : 'CONTENT_AUTHORITY_ERROR';
+        return `${code}: ${pageLabel(composition)} (${error.message})`;
+      }
+    }
+  }
+  return null;
+}
+
+function writerSources(section) {
+  const normalized = normalizeContentAuthority(section);
+  return normalized.kind === 'writer' ? normalized.sources : [];
+}
+
 function validateOrphan(fixture) {
   for (const composition of Object.values(fixture.compositions)) {
-    if (composition.$schema === 'template-composition-v1') {
-      const mapped = new Set(
-        sectionsOf(composition)
-          .map((section) => section.content_mapping)
-          .filter(Boolean),
-      );
-      for (const slug of composition.pages || []) {
-        const written = (fixture.writtenSections && fixture.writtenSections[slug]) || [];
-        for (const id of written) {
-          if (!mapped.has(id)) {
-            return `ORPHAN_SECTION: ${slug}, ${id}`;
-          }
-        }
-      }
-    } else {
-      const sourced = new Set(
-        sectionsOf(composition)
-          .map((section) => section.content_source)
-          .filter(Boolean),
-      );
-      const slug = customSlug(composition);
+    const declared = new Set(
+      sectionsOf(composition).flatMap((section) => writerSources(section)),
+    );
+    const slugs =
+      composition.$schema === 'template-composition-v1'
+        ? composition.pages || []
+        : [customSlug(composition)];
+    for (const slug of slugs) {
       const written = (fixture.writtenSections && fixture.writtenSections[slug]) || [];
       for (const id of written) {
-        if (!sourced.has(id)) {
+        if (!declared.has(id)) {
           return `ORPHAN_SECTION: ${slug}, ${id}`;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function validateSourceMarkers(fixture) {
+  for (const composition of Object.values(fixture.compositions)) {
+    const slugs =
+      composition.$schema === 'template-composition-v1'
+        ? composition.pages || []
+        : [customSlug(composition)];
+    for (const slug of slugs) {
+      const written = fixture.writtenSections && fixture.writtenSections[slug];
+      if (!written) continue;
+      const markers = new Set(written);
+      for (const section of sectionsOf(composition)) {
+        const sources = writerSources(section);
+        if (section.conditional === true) {
+          const present = sources.filter((id) => markers.has(id));
+          if (present.length === 0) continue;
+          if (present.length < sources.length) {
+            const absent = sources.find((id) => !markers.has(id));
+            return `UNRESOLVED_CONTENT_SOURCE: ${slug}, ${absent}`;
+          }
+        }
+        for (const id of sources) {
+          if (!markers.has(id)) {
+            return `CONTENT_SOURCE_UNKNOWN: ${slug}, ${id}, order=${section.order}`;
+          }
         }
       }
     }
@@ -134,8 +183,14 @@ function validateCompositionRules(fixture) {
     if (halt) return halt;
   }
 
+  const authorityHalt = validateAuthority(fixture);
+  if (authorityHalt) return authorityHalt;
+
   const orphanHalt = validateOrphan(fixture);
   if (orphanHalt) return orphanHalt;
+
+  const sourceHalt = validateSourceMarkers(fixture);
+  if (sourceHalt) return sourceHalt;
 
   for (const composition of Object.values(fixture.compositions)) {
     const halt = validateBackgroundParity(composition);
@@ -160,12 +215,20 @@ function assertFixture(name) {
 
 let failures = 0;
 
+if (collectCase('module: content-authority.js exists', () =>
+  assert(
+    fs.existsSync(contentAuthorityPath),
+    `shared normalizer module must exist at ${contentAuthorityPath}`,
+  ))) failures += 1;
+
 const validatorMarkdown = fs.readFileSync(validatorPath, 'utf8');
 for (const code of [
   'CTA_TERMINAL_MISSING',
   'GEO_SURFACE_MULTIPLE',
   'ORPHAN_SECTION',
   'BACKGROUND_PARITY',
+  'CONTENT_AUTHORITY_AMBIGUOUS',
+  'CONTENT_SOURCE_UNKNOWN',
 ]) {
   if (collectCase(`docs: ${code} documented`, () =>
     assert(
@@ -181,6 +244,11 @@ for (const name of [
   'geo-surface-multiple-negative',
   'orphan-section-negative',
   'background-parity-negative',
+  'multi-source-positive',
+  'content-source-duplicate-negative',
+  'content-source-empty-list-negative',
+  'content-authority-ambiguous-negative',
+  'orphan-by-removed-assignment-negative',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }

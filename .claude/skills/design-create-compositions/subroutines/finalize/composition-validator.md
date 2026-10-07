@@ -99,8 +99,8 @@ For each composition file:
 2. Verify `sections` array is non-empty
 3. Verify `order` values are sequential (1, 2, 3, ... with no gaps)
 4. Verify every section has a `component` field
-5. Verify every section in CUSTOM compositions has exactly one of `content_source`, `content_mapping`, or `dataSource`
-6. Verify every section in template compositions has exactly one of `content_mapping` or `dataSource`
+5. Verify every section in CUSTOM compositions declares exactly one authority branch: `content_source` (single writer section ID, ordered non-empty list of writer section IDs, or the literal `"props"` marker) or `dataSource`. A section declaring two branches — including `content_source` alongside `dataSource`, or `"props"` inside a list — -> `HALT: CONTENT_AUTHORITY_AMBIGUOUS: [page, section_order]`; an empty list -> `HALT: CONTENT_SOURCE_EMPTY_LIST: [page, section_order]` and a repeated list entry -> `HALT: CONTENT_SOURCE_DUPLICATE: [page, source_id]`.
+6. Verify every section in template compositions declares exactly one authority branch: `content_mapping` (same ID, ID list, or `"props"` marker forms) or `dataSource`.
 7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
 8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
 9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
@@ -220,6 +220,7 @@ Run this gate for every section with `dataSource` before Gate 7 writes any canon
 4. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
 5. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
 6. **DataSource-owned props:** A section whose declared role is `related-links` must not supply `props.links` — `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection (see `.claude/skills/_shared/schemas/section-shape-contract.md`). Reject it here so the row never reaches manifest emission; the `dev-build-astro` composition-coverage verifier blocks the same rule at build time.
+7. **Props-only sections:** A section declared with the `"props"` marker (`content_source: "props"` or `content_mapping: "props"`) must still emit a normal component entry — its `consumer` key, the component, resolved props, and `blocks` (which may be empty). The resolved props must satisfy the component's required item fields and count (a stats band needs a non-empty `stats[]` with `value` and `label` per item). An empty stats payload HALTs `SECTION_FIELD_EMPTY` naming the missing item fields and count.
 
 Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
 
@@ -247,7 +248,8 @@ Run this gate for every non-SECONDARY page:
 
 1. Resolve the page's written file under `content_path`: template pages resolve their `pages[]` slug to the manifest `unit_id`; custom pages resolve their `page` route to the manifest `route`.
 2. Collect every `<!-- section: id -->` marker in the written file.
-3. Require each marker id to be referenced by a composition section — `content_mapping` on the family's template (conditional sections count as receiving) or `content_source` on the custom composition.
+3. Require each marker id to match a source declared on a composition section — a scalar `content_mapping`/`content_source` value or any entry in its list, with conditional sections counting as receiving. A `"props"` marker declares no sources and is implicitly satisfied.
+4. Require every declared writer source to resolve to a marker in the page's written file. A listed source with no matching marker -> `HALT: CONTENT_SOURCE_UNKNOWN: [page, source_id, section_order]`. Sources on conditional sections are exempt; conditional sections with no listed source present in the file are skipped only when all listed sources are absent — a partially present list -> `HALT: UNRESOLVED_CONTENT_SOURCE: [page, absent_source_id]`.
 
 An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page, section_id]`.
 

@@ -111,7 +111,8 @@ Map the common content sections to components (batch: from `work.items[].compone
 ```
 
 For each section:
-- `content_mapping` describes how written content maps to the component (generic, not page-specific)
+- `content_mapping` describes how written content maps to the component (generic, not page-specific). Accepted forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`.
+- Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
 - `variant` defaults based on whether the template type typically has images (in batch, media checks are skipped; image sections keep `suggestion` text only)
 - `rationale` explains why this component serves this template type
 
@@ -231,7 +232,7 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Content area sections reference valid components from `_component-map.json`
 - [ ] Section ordering is sequential
 - [ ] Variable sections marked as `conditional: true`
-- [ ] Content mappings are generic (template-level, not page-specific)
+- [ ] Content mappings are generic (template-level, not page-specific) and each section declares exactly one content authority (`content_mapping` ID or ordered ID list, `content_mapping: "props"`, or `dataSource`)
 - [ ] Content atoms reference valid components from `_component-map.json`
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest
 - [ ] Sections already mapped to specific components (hero, faq, cta) do not get redundant `content_atoms`
