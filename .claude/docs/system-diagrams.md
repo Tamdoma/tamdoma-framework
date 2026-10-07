@@ -11,7 +11,7 @@ execution log + outputs
   v
 deterministic deliverable verification
   |
-  +--> block if missing outputs / placeholders / failed shared promotion
+  +--> block if missing outputs / failed shared promotion
   |
   v
 [optional test-verify phase]

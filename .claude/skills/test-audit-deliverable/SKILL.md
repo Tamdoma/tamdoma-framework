@@ -232,7 +232,7 @@ Run these checks for ALL deliverables regardless of category:
    - Section order matches specification
 
 3. **Completeness Check**
-   - No placeholder text: `[TODO]`, `[TBD]`, `[PLACEHOLDER]`, `Lorem ipsum`
+   - Unfinished authored content is a finding (e.g., a published body section left as "[Client Name] provides [service]"). Quoted client copy such as "Coming Soon" or "[Name]" inside a quotation is not a finding. Framework runtime records (state, logs, receipts, captured evidence) are outside this content review.
    - No empty sections (heading with no content)
    - Handoff Notes section present (if skill requires it)
 
@@ -279,7 +279,7 @@ Produce QA report at: `/.spec/workspaces/[workspace]/deliverables/testing/qa-rep
 |---|---|---|---|---|---|
 | `checks/category-rules` | Load and apply category-specific validation rules from rule pack. | Invoke during Phase 4 of test-audit-deliverable. | yes | category, target_skill, deliverable_content | Returns category rule findings. |
 | `checks/quality-criteria` | Compare deliverable against skill's Quality Criteria section. | Invoke during Phase 3 of test-audit-deliverable. | yes | deliverable_content, quality_criteria | Returns quality criteria findings and score. |
-| `checks/universal` | Run universal checks that apply to all deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes | deliverable_paths, skill_output_spec, [TODO], [TBD], [PLACEHOLDER] | Returns universal check findings with severity. |
+| `checks/universal` | Run universal checks that apply to all deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes | deliverable_paths, skill_output_spec | Returns universal check findings with severity. |
 | `finalize/check-merge` | Aggregates findings from all three check category batch agents into a unified QA report. Handles cross-category severity escalation and produces the final structured output. |  | yes | manifest_path, output_path, target_skill, deliverable_paths, qa_report |  |
 | `prep/compute-check-batches` | Partitions the three independent check phases (universal, quality-criteria, category-rules) into batches for concurrent execution. |  | yes | target_skill, deliverable_paths, category, scope, batch_assignments |  |
 | `reporting/qa-report` | Generate structured QA report with findings, verdict, and handoff notes. | Invoke during Phase 6 of test-audit-deliverable. | yes | universal_findings, quality_findings, category_findings, principle_findings | Returns complete QA report as markdown. |
@@ -445,7 +445,7 @@ Before completing, verify:
 - [ ] Verdict matches finding severity rules
 - [ ] Specification sources documented
 - [ ] Handoff Notes section included
-- [ ] No placeholder text in report
+- [ ] No unfinished authored content in the report (quoted client copy and framework runtime records are not findings)
 
 ## Quality Criteria
 

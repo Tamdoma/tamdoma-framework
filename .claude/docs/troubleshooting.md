@@ -30,13 +30,12 @@ Common issues and frequently asked questions.
 
 ### "Validation is blocking my file"
 
-**Cause:** Your file has placeholder text or invalid YAML.
+**Cause:** Your file has invalid YAML frontmatter or an unmatched required field.
 
 **Fix:**
-1. Read the error message — it tells you what's wrong
-2. Search for `[TODO]`, `[TBD]`, or `[name]` in your file
-3. Replace all placeholders with actual content
-4. Try saving again
+1. Read the error message — it names the problem
+2. Fix the YAML frontmatter or set the named required field to a real value
+3. Try saving again
 
 ---
 

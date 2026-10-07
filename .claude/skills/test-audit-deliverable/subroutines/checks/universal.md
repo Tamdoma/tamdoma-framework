@@ -62,15 +62,12 @@ For each deliverable:
 
 ### 3. Completeness Check
 
-Scan for incomplete content:
+Judge whether authored content is finished:
 
-**Placeholder Patterns:**
-- `[TODO]`
-- `[TBD]`
-- `[PLACEHOLDER]`
-- `Lorem ipsum`
-- `[...]` with description
-- Empty values in frontmatter
+- Unfinished authored content is a finding (e.g., a published body section left as "[Client Name] provides [service]").
+- Quoted client copy (e.g., "Coming Soon" or "[Name]" inside a quotation) is not a finding.
+- Framework runtime records (state, logs, receipts, captured evidence) are outside this content review.
+- Empty values in frontmatter count as unfinished authored content.
 
 **Empty Sections:**
 - Heading with no content below
@@ -109,7 +106,7 @@ Returns universal check findings with severity.
 
 - [ ] All paths verified to exist
 - [ ] Structure matches specification
-- [ ] No placeholder text found
+- [ ] No unfinished authored content found (quoted client copy and framework runtime records excluded)
 - [ ] No empty sections
 - [ ] Handoff Notes complete (if required)
 - [ ] Log consistency verified (if provided)

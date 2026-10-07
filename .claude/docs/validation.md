@@ -7,7 +7,7 @@ The framework uses layered validation instead of one monolithic gate.
 1. Skill-level checklists
 2. YAML and frontmatter validation
 3. Handoff and input-manifest validation
-4. Placeholder detection
+4. Completion judgment
 5. State-machine and checkpoint enforcement
 6. Priority-based enforcement rules
 7. Gate management
@@ -78,8 +78,9 @@ After a skill completes, hooks perform deterministic verification before progres
 - execution log exists and is non-empty
 - declared outputs exist on disk
 - deliverables listed in the log resolve on disk
-- placeholder text is not present in canonical deliverables
 - shared outputs promote successfully before phase advancement
+
+Placeholder wording in deliverables is not a hook check; unfinished authored content is judged by `test-audit-deliverable`.
 
 Those checks are infrastructure, not a separate policy tier.
 
