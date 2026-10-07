@@ -636,9 +636,7 @@ export function advanceFromChecked(
       let rewritten = frontmatter
         .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
         .replace(/phase:\s*\S+/, `phase: ${nextPhase}`);
-      if (/active_skill:/.test(rewritten)) {
-        rewritten = rewritten.replace(/active_skill:\s*\S*/, 'active_skill:');
-      }
+      rewritten = upsertProgressionField(rewritten, 'active_skill', '');
       return upsertProgressionField(rewritten, 'phase_entered_at', String(enteredAt));
     })
   };

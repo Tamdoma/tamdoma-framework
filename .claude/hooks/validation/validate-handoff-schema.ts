@@ -317,7 +317,11 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
   }
 
   const uncovered = parityCandidates.filter(
-    (candidate) => !outputPathSatisfiesDeclaredPath(deliverableDir, 'directory', candidate.substitutedPath)
+    (candidate) => !outputPathSatisfiesDeclaredPath(
+      normalizeRepoRelativePath(deliverableDir),
+      'directory',
+      normalizeRepoRelativePath(candidate.normalizedPath)
+    )
   );
   if (uncovered.length === 0) {
     return;

@@ -7,6 +7,7 @@ const project: TempProjectRoot = createTempProjectRoot('batch-assignment-staging
 mkdirSync(join(project.root, '.spec/orchestrator'), { recursive: true });
 writeFileSync(join(project.root, '.spec/orchestrator/state.md'), '---\nworkspace: website\n---\n');
 const { validateSpecPath, decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+const { preWriteValidation } = require('../index') as typeof import('../index');
 
 afterAll(() => project.cleanup());
 
@@ -30,6 +31,11 @@ for (const category of ['development', 'writing', 'testing', 'architecture']) {
     expect(validateSpecPath(join(project.root, canonical)).allowed).toBe(true);
     expect(validateSpecPath(join(project.root, manifest)).allowed).toBe(true);
     expect(decideSpecPath(directory + '_content-batch-assignments.other.yaml', 'website').allowed).toBe(false);
+    for (const filePath of [candidate, canonical, manifest]) {
+      const result = preWriteValidation(filePath, 'units: []\n');
+      expect(result.allowed, 'Write hook should allow ' + filePath + ': ' + JSON.stringify(result.results)).toBe(true);
+    }
+    expect(preWriteValidation(directory + '_content-batch-assignments.other.yaml', 'units: []\n').allowed).toBe(false);
   });
 }
 

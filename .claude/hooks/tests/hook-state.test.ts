@@ -203,6 +203,36 @@ blocked: false`);
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').endsWith('\n## Notes\n\nKeep this body.\n'), 'state body should be preserved exactly').toBe(true);
   });
 
+  test('advancePhase with empty active_skill leaves the following frontmatter lines intact across two advances', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill:
+phase_entered_at: 1750000000000
+blueprint_bindings: {}
+blocked: false`);
+
+    const first = hookState.advancePhase();
+    expect(first, 'first advancePhase should return result').not.toBeNull();
+    expect(first.to, 'first to phase').toBe('content-writing-prep');
+
+    let fm = readFrontmatter();
+    expect(getStringField(fm, 'active_skill'), 'first advance: active_skill should stay empty').toBe('');
+    expect(getIntField(fm, 'phase_entered_at'), 'first advance: phase_entered_at should hold a number').toBeGreaterThan(0);
+    expect(getStringField(fm, 'blueprint_bindings'), 'first advance: blueprint_bindings should be intact').toBe('{}');
+
+    const second = hookState.advancePhase();
+    expect(second, 'second advancePhase should return result').not.toBeNull();
+    expect(second.to, 'second to phase').toBe('content-writing');
+
+    fm = readFrontmatter();
+    expect(getStringField(fm, 'active_skill'), 'second advance: active_skill should stay empty').toBe('');
+    expect(getIntField(fm, 'phase_entered_at'), 'second advance: phase_entered_at should hold a number').toBeGreaterThan(0);
+    expect(getStringField(fm, 'blueprint_bindings'), 'second advance: blueprint_bindings should be intact').toBe('{}');
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(6);
+  });
+
   test('advancePhase updates workspace-scoped execution state when root sentinel activates a workspace', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
