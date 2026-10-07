@@ -45,9 +45,13 @@ const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const DELIVERABLES_REL = WS_REL + '/deliverables/trace';
 const CONTENT_REL = DELIVERABLES_REL + '/content';
 const DESIGN_REL = DELIVERABLES_REL + '/design';
-const OUTPUT_REL = DELIVERABLES_REL + '/components';
+// [project] segment required: deliverables/[category]/[skill]/[project]/...
+const OUTPUT_REL = DELIVERABLES_REL + '/components/trace';
 const HANDOFFS_REL = WS_REL + '/orchestrator/handoffs';
-const LOG_REL = '/' + WS_REL + '/logs/design/trace-shape-inline.md';
+function logRel(date: string): string {
+  // logs/[category]/[skill]/[YYYY-MM-DD]-[task].md
+  return '/' + WS_REL + '/logs/design/' + SKILL_NAME + '/' + date + '-shape-inline.md';
+}
 const FIXTURE_ROOT = path.join(ROOT, '.claude', 'skills', 'design-create-components', 'kit', 'fixtures', 'stem-sampling');
 const SKILL_NAME = 'design-create-components';
 const HANDOFF_REL = '/' + HANDOFFS_REL + '/shape-inline-001.json';
@@ -177,7 +181,7 @@ function findByBasename(consumer: string, outputAbs: string, basename: string): 
 
 // The handoff is written verbatim except inputs.* paths, which are rooted at
 // the consumer workspace layout.
-function writeHandoff(consumer: string): void {
+function writeHandoff(consumer: string, nowIso: string): void {
   const fixtureHandoff = JSON.parse(
     fs.readFileSync(path.join(FIXTURE_ROOT, 'handoff.json'), 'utf8'),
   ) as FixtureHandoff;
@@ -198,7 +202,7 @@ function writeHandoff(consumer: string): void {
       pages: fixtureHandoff.inputs.pages,
     },
     verified_inputs: ['output_path', 'chosen_variant_path', 'design_system_path', 'content_path', 'pages'],
-    outputs: { log_path: LOG_REL, deliverable_dir: '/' + OUTPUT_REL },
+    outputs: { log_path: logRel(nowIso.slice(0, 10)), deliverable_dir: '/' + OUTPUT_REL },
   });
 }
 
@@ -211,7 +215,7 @@ function materializeFixture(consumer: string, nowIso: string): void {
   copyDir(path.join(FIXTURE_ROOT, 'content'), path.join(consumer, CONTENT_REL));
   // output_path must exist on disk or handoff validation refuses it.
   fs.mkdirSync(path.join(consumer, OUTPUT_REL), { recursive: true });
-  writeHandoff(consumer);
+  writeHandoff(consumer, nowIso);
 }
 
 function sha256File(absPath: string): string {
