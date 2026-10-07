@@ -90,7 +90,7 @@ The agent logs one entry per rejected candidate to the run's lookup diagnostics,
 
 ## Web-search step
 
-When the requested version is not established, or no candidate is acceptable, the agent runs a normal web search with WebSearch or WebFetch against the publisher's own docs. This replaces the deleted script-owned doc-URL machinery: no doc URL is fetched by this script. The fetched page is recorded as an evidence row in the contract above. When the web step also finds nothing acceptable, the agent returns DOCS_UNAVAILABLE with a cause.
+When the requested version is not established, or no candidate is acceptable, the agent runs WebSearch for the publisher's versioned docs, release notes, changelog, or API reference, then uses WebFetch to consult acceptable results. This replaces the deleted script-owned doc-URL machinery: no doc URL is fetched by this script. The fetched page is recorded as an evidence row in the contract above. When the web step also finds nothing acceptable, the agent returns DOCS_UNAVAILABLE with a cause.
 
 ## Retry
 

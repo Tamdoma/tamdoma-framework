@@ -346,8 +346,8 @@ Lookup 2 - tailwindcss, QUERY "${TAILWIND_QUERY}": ${PROJECT_REL}/package.json d
 tailwindcss "${TAILWIND_SPEC}" but it is NOT installed - a range spec is not an
 established exact version. Run the Bash MODE=search call, judge every candidate against
 tailwindcss identity, log each rejected candidate as a diagnostics row, then run the
-contract's web-search step (WebSearch and/or WebFetch against the publisher's own docs,
-tailwindcss.com) and record the fetched page as an evidence row with final_url and
+contract's web-search step (WebSearch for the publisher's versioned docs, then
+WebFetch of an acceptable result at tailwindcss.com) and record the fetched page as an evidence row with final_url and
 served_version. If nothing acceptable is found, record DOCS_UNAVAILABLE with a cause.
 
 Contract: .claude/skills/_shared/subroutines/connectors/context7.md - Bash calls to
@@ -399,7 +399,9 @@ export function evaluate(result: ProofResult, installedAstro: string): void {
     isTailwind(row.subject) || isTailwind(row.source_identity) || isTailwind(row.final_url)) ?? null;
   const tailwindDiagnostics = result.diagnostics.filter((row) => isTailwind(row.subject) || isTailwind(row.candidate));
   const tailwindUnavailable = result.unavailable.filter((row) => isTailwind(row.subject) || isTailwind(row.raw));
-  const tailwindWebOk = calls.some((c) => (c.kind === 'websearch' || c.kind === 'webfetch')
+  const tailwindSearchAttempted = calls.some((c) => c.kind === 'websearch'
+    && c.result !== 'missing' && isTailwind(c.input));
+  const tailwindWebOk = calls.some((c) => c.kind === 'webfetch'
     && c.result === 'content' && isTailwind(c.input));
 
   push('c9-session-dispatch', result.dispatch !== null && result.tier?.pass === true,
@@ -430,9 +432,11 @@ export function evaluate(result: ProofResult, installedAstro: string): void {
       + ' served=' + astroRow.served_version + ' proof=' + astroRow.proof
       + ' fetched_at=' + (astroRow.fetched_at ?? 'missing') + ' reason=' + (astroRow.reason ?? 'missing'));
 
-  const tailwindPathOk = (tailwindWebOk && tailwindRow !== null
+  push('c3-websearch-attempt', tailwindSearchAttempted,
+    'tailwind web search attempted=' + tailwindSearchAttempted);
+  const tailwindPathOk = tailwindSearchAttempted && ((tailwindWebOk && tailwindRow !== null
       && tailwindRow.final_url !== null && tailwindRow.served_version !== null)
-    || tailwindUnavailable.some((row) => row.cause !== '');
+    || tailwindUnavailable.some((row) => row.cause !== ''));
   push('c3c4-tailwind-resolution', tailwindPathOk,
     'web_call=' + tailwindWebOk
     + ' evidence_row=' + (tailwindRow === null ? 'none' : 'final_url=' + (tailwindRow.final_url ?? 'missing')
