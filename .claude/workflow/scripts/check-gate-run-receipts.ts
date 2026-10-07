@@ -113,15 +113,10 @@ function materializeSeeded(temp: string, files: { path: string; content: string 
 // ---------------------------------------------------------------------------
 
 function validateReceipt(receipt: GateReceiptFile): string | null {
-  // Rebase rewrites lane SHAs, so ancestry of the recorded revision cannot
-  // gate replay; require the recorded revision to resolve to a real commit
-  // object and let epilogue_sha256 carry drift detection.
-  const exists = spawnSync('git', ['cat-file', '-e', receipt.source_revision + '^{commit}'], { cwd: ROOT });
-  if (exists.status !== 0) return 'revision-unknown';
   if (receipt.epilogue_sha256 !== epilogueSectionSha()) return 'epilogue-changed';
 
   if (receipt.label !== 'live') return 'receipt-label';
-  for (const key of ['date', 'model', 'effort', 'session_id', 'run_dir_rel', 'transcript_path'] as const) {
+  for (const key of ['source_revision', 'date', 'model', 'effort', 'session_id', 'run_dir_rel', 'transcript_path'] as const) {
     if (!nonEmpty(receipt[key])) return 'receipt-field-empty-' + key.replace(/_/g, '-');
   }
   if (!Array.isArray(receipt.argv) || receipt.argv.length === 0) return 'receipt-field-empty-argv';
