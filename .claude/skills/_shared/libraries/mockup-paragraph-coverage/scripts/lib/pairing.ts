@@ -20,7 +20,7 @@ export function pairMockups(deliverableDir: string, writers: WriterFile[], mode:
       if (artifact.missing) {
         throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${name} is a declared active-set artifact with no output file`);
       }
-      if (!VARIANT_FILE.test(name)) {
+      if (artifact.provenance === 'planned' && !VARIANT_FILE.test(name)) {
         throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${name} has no writer counterpart for variant fan-out mode`);
       }
       return { mockup_file: file, writer_files: writers };
