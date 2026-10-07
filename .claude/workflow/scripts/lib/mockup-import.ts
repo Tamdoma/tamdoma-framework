@@ -20,7 +20,8 @@ import {
   statSync,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { MockupDependencyError, mockupDependencyFiles } from '../../../skills/_shared/scripts/mockup-dependencies';
 
 /** A refused import; .code carries the SELECT_MOCKUP_* refusal for the caller. */
 export class ImportRefusal extends Error {
@@ -33,49 +34,6 @@ export class ImportRefusal extends Error {
   }
 }
 
-// Never local: remote schemes, data:, mailto:, tel:, bare '#frag', protocol-//.
-// Matches the ref set in active-set.ts selectedArtifactDeps.
-const NON_LOCAL = /^(https?:|data:|mailto:|tel:|#|\/\/)/i;
-
-function htmlRefs(text: string): string[] {
-  const refs = new Set<string>();
-  for (const m of text.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
-  for (const m of text.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
-    for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
-  }
-  for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(m[1]);
-  return [...refs];
-}
-
-const CSS_EXTENSIONS = new Set(['.css']);
-const HTML_EXTENSIONS = new Set(['.html', '.htm']);
-const JS_EXTENSIONS = new Set(['.js', '.mjs']);
-
-function jsRefs(text: string): string[] {
-  const refs = new Set<string>();
-  for (const m of text.matchAll(/\bfrom\s*["']([^"']+)["']/g)) refs.add(m[1]);
-  for (const m of text.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) refs.add(m[1]);
-  for (const m of text.matchAll(/\bimport\s*["']([^"']+)["']/g)) refs.add(m[1]);
-  return [...refs];
-}
-
-// Refs for one copied file, by extension: HTML takes the attr/srcset/url()
-// set, CSS takes url() refs (which covers @import url(...)), JS takes static
-// imports. JS only counts .//-prefixed module specifiers as local; bare
-// specifiers are not filesystem paths.
-function refsFor(fileAbs: string): string[] {
-  const ext = extname(fileAbs).toLowerCase();
-  const text = readFileSync(fileAbs, 'utf8');
-  if (HTML_EXTENSIONS.has(ext)) return htmlRefs(text);
-  if (CSS_EXTENSIONS.has(ext)) {
-    const refs = new Set<string>();
-    for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(m[1]);
-    return [...refs];
-  }
-  if (JS_EXTENSIONS.has(ext)) return jsRefs(text).filter((ref) => ref.startsWith('.') || ref.startsWith('/'));
-  return [];
-}
-
 const isUnder = (target: string, dir: string): boolean =>
   target === dir || target.startsWith(dir + sep);
 
@@ -84,49 +42,14 @@ const isUnder = (target: string, dir: string): boolean =>
 // copy to the same sourceRoot-relative spot in the staging dir, and recurse
 // into copied css/js/html. Returns the sorted rel:sha256 manifest.
 function copyClosure(entryAbs: string, sourceRoot: string, stageDir: string): string[] {
-  const queue = [entryAbs];
-  const seen = new Set<string>();
-  const manifest: string[] = [];
-  while (queue.length > 0) {
-    const fileAbs = queue.shift() as string;
-    const realAbs = realpathSync(fileAbs);
-    if (!isUnder(realAbs, sourceRoot)) {
-      throw new ImportRefusal(
-        'SELECT_MOCKUP_IMPORT_ESCAPE',
-        fileAbs + ' resolves outside --source-root ' + sourceRoot,
-      );
-    }
-    if (seen.has(realAbs)) continue;
-    seen.add(realAbs);
-    const stageRel = relative(sourceRoot, realAbs);
-    const target = join(stageDir, stageRel);
+  const files: string[] = mockupDependencyFiles(entryAbs, sourceRoot);
+  return files.map((file: string): string => {
+    const stageRel: string = relative(sourceRoot, file);
+    const target: string = join(stageDir, stageRel);
     mkdirSync(dirname(target), { recursive: true });
-    const bytes = readFileSync(realAbs);
-    copyFileSync(realAbs, target);
-    manifest.push(stageRel + ':' + createHash('sha256').update(bytes).digest('hex'));
-    for (const ref of refsFor(realAbs)) {
-      if (NON_LOCAL.test(ref)) continue;
-      const clean = ref.split(/[?#]/)[0];
-      if (clean === '') continue;
-      const resolved = clean.startsWith('/')
-        ? resolve(sourceRoot, '.' + clean)
-        : resolve(dirname(fileAbs), clean);
-      if (!isUnder(resolved, sourceRoot)) {
-        throw new ImportRefusal(
-          'SELECT_MOCKUP_IMPORT_ESCAPE',
-          ref + ' in ' + fileAbs + ' resolves outside --source-root ' + sourceRoot,
-        );
-      }
-      if (!existsSync(resolved) || !statSync(resolved).isFile()) {
-        throw new ImportRefusal(
-          'SELECT_MOCKUP_IMPORT_UNRESOLVED',
-          ref + ' in ' + fileAbs + ' resolves to missing local file ' + resolved,
-        );
-      }
-      queue.push(resolved);
-    }
-  }
-  return manifest.sort();
+    copyFileSync(file, target);
+    return stageRel + ':' + createHash('sha256').update(readFileSync(file)).digest('hex');
+  }).sort();
 }
 
 export interface ImportResult {
@@ -167,6 +90,11 @@ export function stageImport(entryArg: string, sourceRootArg: string, variantsDir
     rmSync(snapshotDir, { recursive: true, force: true });
     renameSync(stageDir, snapshotDir);
     return { artifactAbs: join(snapshotDir, relative(sourceRoot, realpathSync(entryAbs))), snapshotDir };
+  } catch (error) {
+    if (error instanceof MockupDependencyError) {
+      throw new ImportRefusal('SELECT_MOCKUP_IMPORT_' + error.code, error.message);
+    }
+    throw error;
   } finally {
     rmSync(stageDir, { recursive: true, force: true });
   }

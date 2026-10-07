@@ -10,7 +10,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import { readActiveSet } from '../../_shared/scripts/active-set';
+import { selectedArtifactDeps, readActiveSet } from '../../_shared/scripts/active-set';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
@@ -111,11 +111,16 @@ if (import.meta.main) {
   const staged = new Set<string>(['index.html', ...htmlFiles]);
   const skipped: string[] = [];
   for (const file of ['index.html', ...htmlFiles]) {
-    const refs = localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), dirname(join(variantsDir, file)), variantsDir);
+    const refs = file === 'index.html'
+      ? localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), variantsDir, variantsDir)
+      : { staged: selectedArtifactDeps(variantsDir, file).map((dep) => dep.path), skipped: [] };
     // The gallery's HTML refs are variant links already covered by intent;
     // only its non-HTML assets (e.g. a presentation logo) are staged.
     const stagedRefs = file === 'index.html' ? refs.staged.filter((rel) => !rel.toLowerCase().endsWith('.html')) : refs.staged;
-    for (const rel of stagedRefs) staged.add(rel);
+    for (const rel of stagedRefs) {
+      if (isNeverStaged(rel)) skipped.push(rel);
+      else staged.add(rel);
+    }
     skipped.push(...refs.skipped);
   }
   mkdirSync(dirname(out), { recursive: true });

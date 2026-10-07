@@ -8,11 +8,12 @@
 // Prints the JSON active set. Exit 0.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { specPath } from '../../../hooks/infrastructure/paths';
 import { resolveRepoPathField } from '../libraries/repo-paths';
+import { mockupDependencyFiles } from './mockup-dependencies';
 
 export type ActiveProvenance = 'planned' | 'operator';
 export interface ActiveArtifact {
@@ -135,34 +136,12 @@ export function readActiveSet(args: { variantsDir: string; assignmentsPath?: str
   return { selection, artifacts: [toArtifact(path, provenance)] };
 }
 
-// Local dependency list for one artifact: HTML plus relative and
-// root-absolute-under-variantsDir references (src/href/poster/action, srcset
-// candidates, url()), query/fragment stripped for resolution. Only files that
-// exist under variantsDir are listed; paths are variantsDir-relative.
 export function selectedArtifactDeps(variantsDir: string, artifactPath: string): Array<{ path: string; sha256: string }> {
-  const root = resolve(resolveRepoPathField(variantsDir));
-  const htmlPath = resolveArtifactAbs(root, artifactPath);
-  const html = readFileSync(htmlPath, 'utf8');
-  const refs = new Set<string>();
-  for (const m of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
-  for (const m of html.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
-    for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
-  }
-  for (const m of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(m[1]);
-  const files: Array<{ path: string; sha256: string }> = [];
-  const seen = new Set<string>();
-  for (const ref of refs) {
-    if (!ref || /^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref)) continue;
-    const clean = ref.split(/[?#]/)[0];
-    if (!clean) continue;
-    const abs = clean.startsWith('/') ? resolve(root, '.' + clean) : resolve(dirname(htmlPath), clean);
-    if (!(abs === root || abs.startsWith(root + sep))) continue;
-    if (!existsSync(abs) || !statSync(abs).isFile() || seen.has(abs)) continue;
-    seen.add(abs);
-    files.push({ path: abs.slice(root.length + 1), sha256: sha256File(abs) });
-  }
-  files.sort((a, b) => a.path.localeCompare(b.path));
-  return files;
+  const root: string = resolve(resolveRepoPathField(variantsDir));
+  const htmlPath: string = resolveArtifactAbs(root, artifactPath);
+  return mockupDependencyFiles(htmlPath, root)
+    .filter((file: string): boolean => file !== htmlPath)
+    .map((file: string): { path: string; sha256: string } => ({ path: normalizeSlashes(relative(root, file)), sha256: sha256File(file) }));
 }
 
 const usage = 'usage: active-set.ts --variants-dir <dir> [--assignments <yaml>] [--state <state.md>]';
