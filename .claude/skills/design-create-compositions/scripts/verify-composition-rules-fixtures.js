@@ -249,6 +249,8 @@ for (const name of [
   'content-source-empty-list-negative',
   'content-authority-ambiguous-negative',
   'orphan-by-removed-assignment-negative',
+  'props-only-empty-negative',
+  'props-only-item-field-negative',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }
