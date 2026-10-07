@@ -21,6 +21,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
+import { getSystemErrorName } from 'util';
 
 // Fixed trusted path per design 36a. Trust was accepted by the operator once;
 // path-keyed, it holds across whole-folder rebuilds.
@@ -41,6 +43,30 @@ export class DirtyWorktreeError extends Error {
     super('dirty-worktree: refusing to build the acceptance consumer from an uncommitted tree:\n' + status);
     this.name = 'dirty-worktree';
   }
+}
+
+type ConsumerLockApi = Library<{
+  flock: { args: [FFIType.i32, FFIType.i32]; returns: FFIType.i32 };
+  __errno_location: { args: []; returns: FFIType.ptr };
+}>;
+
+function acquireConsumerMutex(consumerRoot: string): void {
+  const lock: string = consumerRoot + '.flock';
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  const descriptor: number = fs.openSync(lock, 'a', 0o600);
+  const native: ConsumerLockApi = dlopen('libc.so.6', {
+    flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+    __errno_location: { args: [], returns: FFIType.ptr },
+  });
+  const result: number = native.symbols.flock(descriptor, 2);
+  const errorCode: number = result === 0 ? 0 : read.i32(native.symbols.__errno_location() as Pointer);
+  native.close();
+  if (result !== 0) {
+    fs.closeSync(descriptor);
+    throw new Error('consumer-lock: flock failed for ' + lock + ': ' + getSystemErrorName(-errorCode));
+  }
+  // Keep the inode and descriptor for the full run; the kernel releases on exit, including SIGKILL.
+  process.once('exit', (): void => fs.closeSync(descriptor));
 }
 
 export class ConsumerTrustError extends Error {
@@ -151,8 +177,10 @@ export async function createAcceptanceConsumer(options: AcceptanceConsumerOption
   // the operator action, not a deleted consumer.
   checkConsumerTrust(consumerRoot, options.claudeJsonPath);
 
-  // Whole-folder delete. Never '.spec' alone: the consumer's own deny rules
-  // block it and trust is keyed by the folder path, so a full rebuild is safe.
+  // Whole-folder delete, serialized on the OS lock. Never '.spec' alone:
+  // the consumer's own deny rules block it and trust is keyed by the folder
+  // path, so a full rebuild is safe.
+  acquireConsumerMutex(consumerRoot);
   fs.rmSync(consumerRoot, { recursive: true, force: true });
   fs.mkdirSync(consumerRoot, { recursive: true });
 

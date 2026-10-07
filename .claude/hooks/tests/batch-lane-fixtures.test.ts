@@ -156,6 +156,10 @@ test('dev-extract-batch create handoffs cover create and review_only units and v
   writeFixture('dx/specs/p2.yaml', 'unit_id: dx2\n');
   writeFixture('dx/specs/p3.yaml', 'unit_id: dx3\n');
   writeFixture('dx/out/data/p3.json', '{ "unit": "dx3" }\n');
+  writeFixture('dx/custom/p1.json', '{ "composition": "p1" }\n');
+  writeFixture('dx/custom/p2.json', '{ "composition": "p2" }\n');
+  writeFixture('dx/templates/family-a.json', '{ "composition": "family-a" }\n');
+  writeFixture('dx/data/shared/meta-lookup.json', '{ "meta": {} }\n');
   writeFixture('dx/manifest.yaml', `blueprint: test-blueprint
 output_dir: out
 units:
@@ -163,16 +167,25 @@ units:
   unit_type: page
   path: data/p1.json
   spec_path: ${rootRef('dx/specs/p1.yaml')}
+  context_paths:
+  - ${rootRef('dx/custom/p1.json')}
+  - ${rootRef('dx/data/shared/meta-lookup.json')}
   status: pending
 - unit_id: dx2
   unit_type: page
   path: data/p2.json
   spec_path: ${rootRef('dx/specs/p2.yaml')}
+  context_paths:
+  - ${rootRef('dx/custom/p2.json')}
+  - ${rootRef('dx/data/shared/meta-lookup.json')}
   status: pending
 - unit_id: dx3
   unit_type: page
   path: data/p3.json
   spec_path: ${rootRef('dx/specs/p3.yaml')}
+  context_paths:
+  - ${rootRef('dx/templates/family-a.json')}
+  - ${rootRef('dx/data/shared/meta-lookup.json')}
   review_only: true
   status: pending
 `);
@@ -186,6 +199,16 @@ units:
   for (const stem of ['p1', 'p2', 'p3']) {
     const spec = path.join(fixtureRoot, 'dx/specs/' + stem + '.yaml');
     expect(fs.existsSync(spec), 'dev-extract spec missing on disk: ' + spec).toBe(true);
+  }
+  const items = firstItems(dir);
+  const ctx = new Map(items.map((u) => [u.unit_id as string, u.context_paths]));
+  const wantCtx = {
+    dx1: [rootRef('dx/custom/p1.json'), rootRef('dx/data/shared/meta-lookup.json')],
+    dx2: [rootRef('dx/custom/p2.json'), rootRef('dx/data/shared/meta-lookup.json')],
+    dx3: [rootRef('dx/templates/family-a.json'), rootRef('dx/data/shared/meta-lookup.json')],
+  };
+  for (const [id, want] of Object.entries(wantCtx)) {
+    expect(JSON.stringify(ctx.get(id)) === JSON.stringify(want), id + ' context_paths must reach work.items verbatim: ' + JSON.stringify(ctx.get(id))).toBe(true);
   }
   for (const f of emittedIn(dir)) expectValid('dev-extract-batch', path.join(dir, f));
 });
@@ -201,6 +224,9 @@ repairs:
   unit_type: page
   path: data/p1.json
   spec_path: ${rootRef('dx/specs/p1.yaml')}
+  context_paths:
+  - ${rootRef('dx/custom/p1.json')}
+  - ${rootRef('dx/data/shared/meta-lookup.json')}
   kind: missing_fields
   items:
   - field: title
@@ -213,6 +239,80 @@ repairs:
   const repair = u?.repair as Record<string, unknown> | undefined;
   expect(repair !== undefined && repair.kind === 'missing_fields', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
   for (const f of emittedIn(dir)) expectValid('dev-extract-batch', path.join(dir, f));
+});
+
+test('dev-extract-batch create refuses a unit missing the context_paths key', () => {
+  writeFixture('dxm/specs/m1.yaml', 'unit_id: dxm1\n');
+  writeFixture('dxm/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: dxm1
+  unit_type: page
+  path: data/m1.json
+  spec_path: ${rootRef('dxm/specs/m1.yaml')}
+  status: pending
+`);
+  writeFixture('dxm/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [dxm1]
+`);
+  const dir = path.join(fixtureRoot, 'dxm/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/dxm/manifest.yaml', dir, 'dxmc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  expect(r.code === 1, 'create with a unit missing context_paths must exit 1: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('missing required key context_paths'), 'stderr names the missing key: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('unit dxm1 mode create'), 'stderr names the unit id and mode: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('dev-extract-batch create refuses a review_only unit whose context_paths element is missing on disk', () => {
+  writeFixture('dxb/specs/r1.yaml', 'unit_id: dxbr1\n');
+  writeFixture('dxb/out/data/r1.json', '{ "unit": "dxbr1" }\n');
+  writeFixture('dxb/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: dxbr1
+  unit_type: page
+  path: data/r1.json
+  spec_path: ${rootRef('dxb/specs/r1.yaml')}
+  context_paths:
+  - ${rootRef('dxb/custom/absent.json')}
+  review_only: true
+  status: pending
+`);
+  writeFixture('dxb/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [dxbr1]
+`);
+  const dir = path.join(fixtureRoot, 'dxb/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/dxb/manifest.yaml', dir, 'dxbc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  expect(r.code === 1, 'create with a missing context_paths element must exit 1: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('key context_paths path not found'), 'stderr names the context_paths check: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes(rootRef('dxb/custom/absent.json')), 'stderr names the missing path: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('dev-extract-batch repair refuses an entry missing the context_paths key', () => {
+  writeFixture('dxp/out/data/pr1.json', '{ "unit": "dxpr1", "broken": true }\n');
+  writeFixture('dxp/specs/pr1.yaml', 'unit_id: dxpr1\n');
+  writeFixture('dxp/repairs.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: dxpr1
+  unit_type: page
+  path: data/pr1.json
+  spec_path: ${rootRef('dxp/specs/pr1.yaml')}
+  kind: missing_fields
+  items:
+  - field: title
+`);
+  const dir = path.join(fixtureRoot, 'dxp/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/dxp/repairs.yaml', dir, 'dxprp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  expect(r.code === 1, 'repair with an entry missing context_paths must exit 1: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('mode repair missing required key context_paths'), 'stderr names the mode and missing key: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('unit dxpr1'), 'stderr names the unit id: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
 test('write-satellite-batch repair dispatches a dilutor_choice unit whose path does not exist yet', () => {

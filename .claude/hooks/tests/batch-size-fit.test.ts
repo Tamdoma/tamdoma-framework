@@ -95,7 +95,7 @@ const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
   'design-shape-extraction-batch': { types: ['buying-guide', 'service-page'], keys: [] },
   'design-variant-batch': { types: ['variant'], keys: ['spec_path', 'tokens_path', 'content_files', 'ia_path'] },
   'dev-assemble-batch': { types: ['page'], keys: [] },
-  'dev-extract-batch': { types: ['page'], keys: ['spec_path'] },
+  'dev-extract-batch': { types: ['page'], keys: ['spec_path', 'context_paths'] },
   'test-check-batch': { types: ['universal', 'quality-criteria'], keys: [] },
   'test-meta-tag-batch': { types: ['meta-tags'], keys: [] },
   'test-schema-batch': { types: ['schema'], keys: [] },
@@ -104,7 +104,7 @@ const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
   'write-satellite-batch': { types: ['article'], keys: ['spec_path'] },
 };
 
-const LIST_KEYS = new Set(['content_files']);
+const LIST_KEYS = new Set(['content_files', 'context_paths']);
 
 // Writes one fixture dir per worker: per-unit spec/read files plus a manifest
 // and a single-batch assignments file covering every declared unit.

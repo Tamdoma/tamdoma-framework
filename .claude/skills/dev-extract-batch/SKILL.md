@@ -4,8 +4,8 @@ description: Forked batch writer for dev-build-astro. Extracts page-local conten
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
@@ -19,9 +19,9 @@ batch:
   repairs:
     missing_fields: targeted/missing-fields
   reads:
-    create: [spec_path]
-    review: [spec_path, path]
-    repair: [spec_path, path]
+    create: [spec_path, context_paths]
+    review: [spec_path, path, context_paths]
+    repair: [spec_path, path, context_paths]
 ---
 
 # Dev Extract Batch (forked)
@@ -50,7 +50,7 @@ Handoff path: $ARGUMENTS
 
 Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns:
 
-**Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
+**Turn 1.** Read every `work.items[].spec_path`, every `work.items[].path`, and every entry of `work.items[].context_paths` in one message (one Read call per path, all in parallel).
 
 **Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. For a `review_only` unit, the file at `path` was already produced by the family's extraction script: read it and the writer source at `spec_path`, verify the extraction is faithful (all marked sections present, required fields populated, props applied), rewrite `output_path` only when a correction is unambiguous, and log `reviewed <unit_id>: PASS | CORRECTED | FAIL <reason>`. Do not re-extract from scratch. No verification re-read.
 

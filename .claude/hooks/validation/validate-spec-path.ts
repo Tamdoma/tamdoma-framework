@@ -202,6 +202,10 @@ function buildWorkspaceContextPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments[.candidate].yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
+      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/(_content-batch-assignments(?:\.candidate)?|manifest)\.yaml/, description: 'workspace content batch assignments, candidate, or manifest file',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/{_content-batch-assignments[.candidate],manifest}.yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
       pattern: /context\/([a-z-]+)(\/[a-z0-9-]+)?(\/unit-specs)?\/\.gitkeep/, description: 'workspace context gitkeep placeholder',
       displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project?]/[unit-specs?]/.gitkeep', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
     })
@@ -312,6 +316,10 @@ function buildRootContextPatterns(prefix: string): SpecPatternDef[] {
     prefixedPattern(prefix, {
       pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/_batch-assignments(?:\.candidate)?\.yaml/, description: 'batch assignments or candidate file',
       displayPattern: '.spec/[category]/context/[project]/unit-specs/_batch-assignments[.candidate].yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/(_content-batch-assignments(?:\.candidate)?|manifest)\.yaml/, description: 'content batch assignments, candidate, or manifest file',
+      displayPattern: '.spec/[category]/context/[project]/{_content-batch-assignments[.candidate],manifest}.yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /([a-z-]+)\/context(\/[a-z0-9-]+)?(\/unit-specs)?\/\.gitkeep/, description: 'context gitkeep placeholder',

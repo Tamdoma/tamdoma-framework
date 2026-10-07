@@ -367,6 +367,7 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
   'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
   'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'dev-extract-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/dev-extract-batch.md' } },
   'admin-satellite-help': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'test-content-quality': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
