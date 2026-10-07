@@ -1,0 +1,32 @@
+page_slug: home
+page_type: CUSTOM
+sections:
+  - id: hero
+    blocks:
+      - type: hero
+        heading: "Interior and Exterior Painting Done Right"
+        content: "Northlight Painting Co serves Duluth homes and storefronts with careful prep and clean finishes."
+        word_count: 20
+        position: first
+  - id: stats
+    block_count: 3
+    blocks:
+      - type: stat-callouts
+        heading: "Numbers That Matter"
+        content: "- 14 years serving Duluth\n- 620 projects completed\n- 98% referral rate"
+        word_count: 13
+        position: first
+  - id: body
+    blocks:
+      - type: heading-plus-prose
+        heading: "How We Work"
+        content: "Color consult, written quote, protected surfaces, and a walkthrough before we call it done."
+        word_count: 17
+        position: first
+  - id: cta
+    blocks:
+      - type: cta-block
+        heading: "Get a Written Quote This Week"
+        content: "Call or send photos for a same-week estimate in Duluth. [Get a quote](/contact/)"
+        word_count: 16
+        position: first

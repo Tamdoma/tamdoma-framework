@@ -1,0 +1,7 @@
+samples:
+  - unit_id: home
+    stem: CUSTOM
+    path: .claude/hooks/tests/fixtures/declared-surfaces/family/content/writer/homepage.md
+    reason: custom
+stem_totals:
+  CUSTOM: 1

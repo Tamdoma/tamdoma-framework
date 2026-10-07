@@ -1,0 +1,27 @@
+{
+  "fixture": "declared-surfaces",
+  "note": "Criterion-8 recordings: one real claude -p run per changed model instruction of the declared-surfaces three-state background contract (plan D6). All three stages are asserted surfaces of .claude/hooks/tests/declared-surfaces.test.ts; no stand-ins.",
+  "stages": [
+    {
+      "n": 1,
+      "name": "design-system",
+      "skill": "design-create-design-system",
+      "mode": "recording",
+      "provenance": "recordings/design-system/ — one real run over family/brief.yaml producing four declared backgrounds in tokens.yaml + design-system.md; the recorded output refreshes family/design-system/ which the other two stages consume"
+    },
+    {
+      "n": 2,
+      "name": "composer",
+      "skill": "design-create-compositions",
+      "mode": "recording",
+      "provenance": "recordings/composer/ — one real run over family/ (component-library, content, ia, seeded design-system) producing a CUSTOM homepage composition exercising all three background states"
+    },
+    {
+      "n": 3,
+      "name": "components",
+      "skill": "design-create-components",
+      "mode": "recording",
+      "provenance": "recordings/components/ — one real run over family/ (variant.html, content, seeded design-system) producing a component library whose stats band records a component_owned background"
+    }
+  ]
+}

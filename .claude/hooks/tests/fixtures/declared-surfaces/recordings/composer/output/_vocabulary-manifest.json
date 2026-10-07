@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "sections": {
+    "hero": { "canonicalDataKey": "hero", "pages": ["home"], "source": "wireframe" },
+    "stats": { "canonicalDataKey": "stats", "pages": ["home"], "source": "wireframe" },
+    "body": { "canonicalDataKey": "body", "pages": ["home"], "source": "wireframe" },
+    "cta": { "canonicalDataKey": "cta", "pages": ["home"], "source": "wireframe" }
+  }
+}

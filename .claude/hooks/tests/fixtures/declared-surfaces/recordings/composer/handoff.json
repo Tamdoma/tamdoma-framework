@@ -1,0 +1,33 @@
+{
+  "$schema": "handoff-v1",
+  "id": "ds-composer",
+  "skill": "design-create-compositions",
+  "mode": "direct",
+  "route": "default",
+  "objective": "Produce the CUSTOM homepage composition for the declared-surfaces fixture family (write the composition JSON under .temp/proof-34b/declared-surfaces/out-composer). The homepage has writer sections hero, stats, body, cta; use a single composition covering all four. Section background declarations must exercise all three contract states: - the hero section inherits the page surface (omit background or use \"\") - the body section uses the declared background name \"paper\" - the stats section is component-owned: {\"component_owned\": {\"component\": \"comp-section-stats\", \"variant\": \"banded\"}} - the cta section may use any valid state; the highest-order section must remain a cta section. bodyBackground must name a background the design system declares (declared names in .claude/hooks/tests/fixtures/declared-surfaces/family/design-system/tokens.yaml: canvas, hero, ink, paper).",
+  "inputs": {
+    "output_path": ".temp/proof-34b/declared-surfaces/out-composer",
+    "component_library_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/component-library",
+    "component_map": ".claude/hooks/tests/fixtures/declared-surfaces/family/component-library/_component-map.json",
+    "content_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/content",
+    "ia_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/ia/architecture.md",
+    "ia_pages": ".claude/hooks/tests/fixtures/declared-surfaces/family/ia/architecture.md",
+    "design_system_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/design-system"
+  },
+  "verified_inputs": [
+    "output_path",
+    "component_library_path",
+    "component_map",
+    "content_path",
+    "ia_path",
+    "ia_pages",
+    "design_system_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/declared-surfaces/out-composer/",
+    "log_path": ".temp/proof-34b/declared-surfaces/logs/composer.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

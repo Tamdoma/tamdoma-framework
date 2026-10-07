@@ -1,0 +1,32 @@
+# Design system brief for the declared-surfaces fixture family.
+project:
+  name: "Northlight Painting Co Website"
+  system_name: "Harbor Light"
+  industry: "painting contractor"
+  description: "Residential and commercial painting company site; the brand system must support four distinct page surfaces."
+brand:
+  primary_color: "#1E5B8E"
+  secondary_color: "#3D7A5F"
+  accent_color: "#D97706"
+  neutral_scale: "slate"
+design_language:
+  emotional_goal: "Professional, warm, and dependable"
+  principles:
+    - "Clarity over cleverness"
+    - "Consistency builds trust"
+    - "Accessibility is non-negotiable"
+    - "Every surface earns its place"
+typography:
+  heading_font: ""   # client supplies no fonts
+  body_font: ""
+  mono_font: ""
+theme:
+  mode: "light"
+notes: |
+  The design declares exactly four named backgrounds, emitted as bg-surface-<name>:
+    canvas - default page surface, near-white
+    paper  - warm tinted card surface
+    ink    - deep dark surface for contrast sections (light foregrounds)
+    hero   - saturated brand surface for banner sections (light foregrounds)
+  Every declared background carries its own full text-color role map
+  (body, heading, muted, link, inverse); dark backgrounds pair light roles.

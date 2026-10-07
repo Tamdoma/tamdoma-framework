@@ -1,0 +1,17 @@
+{
+  "session_id": "bf1cbe20-ecde-49ed-9275-07abdab1bb39",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/bf1cbe20-ecde-49ed-9275-07abdab1bb39.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-declared-surfaces",
+  "prompt_id": "7a22289a-24ca-42c8-9eed-84b75e1c88a5",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-design-system",
+    "args": ".temp/proof-34b/declared-surfaces/handoffs/design-system.json"
+  },
+  "tool_use_id": "toolu_01U7ybwCiFG1iV9rTxLrNVir"
+}

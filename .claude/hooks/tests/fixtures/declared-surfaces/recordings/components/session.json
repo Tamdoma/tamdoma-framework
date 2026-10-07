@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"design-create-components\" and args \".temp/proof-34b/declared-surfaces/handoffs/components.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-declared-surfaces",
+  "session_id": "af7cc1ca-587c-42a6-8093-ae59ba37599d",
+  "dispatches": [
+    {
+      "session_id": "af7cc1ca-587c-42a6-8093-ae59ba37599d",
+      "skill": "design-create-components",
+      "handoff_path": ".temp/proof-34b/declared-surfaces/handoffs/components.json",
+      "tool_use_id": "toolu_01MTxokrBPQ8QFCKi9JqJTW4",
+      "agent_id": "a7d18a0a3374e05cc",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/af7cc1ca-587c-42a6-8093-ae59ba37599d/subagents/agent-a7d18a0a3374e05cc.jsonl",
+      "dispatched_at": "2026-10-07T22:56:41.301Z",
+      "stopped_at": "2026-10-07T23:00:19.744Z"
+    }
+  ]
+}

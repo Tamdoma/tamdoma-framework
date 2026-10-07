@@ -1,0 +1,60 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Northlight Painting Co in Duluth",
+  "bodyBackground": "canvas",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero-home",
+      "variant": "base",
+      "rationale": "Homepage hero carries the H2 promise and one-line service summary; no photo is supplied, so the base variant sits directly on the canvas page surface.",
+      "content_source": "hero",
+      "shape": "hero",
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 2,
+      "component": "comp-section-stats",
+      "variant": "banded",
+      "rationale": "Three numeric proof points (years, projects, referral rate) match the stats callout grid; the banded variant paints its own band so the trust numbers read as a distinct strip.",
+      "content_source": "stats",
+      "shape": "stats",
+      "background": {
+        "component_owned": {
+          "component": "comp-section-stats",
+          "variant": "banded"
+        }
+      },
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "How We Work is a short prose process summary; the generic content section fits, set on the warm paper surface to separate it from the stats band.",
+      "content_source": "body",
+      "shape": "body-prose",
+      "background": "paper",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 4,
+      "component": "comp-section-cta",
+      "variant": "base",
+      "rationale": "Estimate booking closes the buyer journey; the saturated hero surface (light foreground roles) gives the final action the strongest contrast on the page.",
+      "content_source": "cta",
+      "shape": "cta",
+      "background": "hero",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

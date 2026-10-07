@@ -1,0 +1,37 @@
+{
+  "$schema": "handoff-v1",
+  "id": "ds-components",
+  "skill": "design-create-components",
+  "mode": "direct",
+  "route": "default",
+  "objective": "Extract the component library for the declared-surfaces fixture family from the chosen variant at .claude/hooks/tests/fixtures/declared-surfaces/family/mockup/variant.html. The variant stats section paints its own gradient surface (no bg-surface-* class): record it as a component-owned background -- component_owned: {component: \"<comp-*>\", variant: \"<variant>\"} per the three-state contract -- and note in the component docs that the component paints its own surface. Other sections use declared background names from .claude/hooks/tests/fixtures/declared-surfaces/family/design-system/tokens.yaml or inherit.",
+  "inputs": {
+    "output_path": ".temp/proof-34b/declared-surfaces/out-components",
+    "chosen_variant_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/mockup/variant.html",
+    "design_system_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/design-system",
+    "content_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/content",
+    "ia_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/ia/architecture.md",
+    "pages": [
+      {
+        "contentPath": "writer/homepage.md",
+        "pageType": "CUSTOM",
+        "url": "/"
+      }
+    ]
+  },
+  "verified_inputs": [
+    "output_path",
+    "chosen_variant_path",
+    "design_system_path",
+    "content_path",
+    "ia_path",
+    "pages"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/declared-surfaces/out-components/",
+    "log_path": ".temp/proof-34b/declared-surfaces/logs/components.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

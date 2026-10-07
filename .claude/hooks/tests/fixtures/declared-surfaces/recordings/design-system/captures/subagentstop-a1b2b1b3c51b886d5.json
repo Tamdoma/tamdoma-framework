@@ -1,0 +1,18 @@
+{
+  "session_id": "bf1cbe20-ecde-49ed-9275-07abdab1bb39",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/bf1cbe20-ecde-49ed-9275-07abdab1bb39.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-declared-surfaces",
+  "prompt_id": "7a22289a-24ca-42c8-9eed-84b75e1c88a5",
+  "permission_mode": "auto",
+  "agent_id": "a1b2b1b3c51b886d5",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/bf1cbe20-ecde-49ed-9275-07abdab1bb39/subagents/agent-a1b2b1b3c51b886d5.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/proof-34b/declared-surfaces/logs/design-system.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}

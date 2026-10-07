@@ -1,0 +1,18 @@
+{
+  "session_id": "af7cc1ca-587c-42a6-8093-ae59ba37599d",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/af7cc1ca-587c-42a6-8093-ae59ba37599d.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-declared-surfaces",
+  "prompt_id": "e04b106a-1bd8-4e1d-b678-e701f176ca0a",
+  "permission_mode": "auto",
+  "agent_id": "a7d18a0a3374e05cc",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-declared-surfaces/af7cc1ca-587c-42a6-8093-ae59ba37599d/subagents/agent-a7d18a0a3374e05cc.jsonl",
+  "last_assistant_message": "I built the component library for the declared-surfaces fixture. It has 8 components, and the stats section is recorded as painting its own background. The map covers every component, uses only valid categories and contains no placeholder text. The library page rendered correctly in headless Chromium.\n\n**Stats section:** `comp-section-stats` keeps the variant's gradient and `text-white` exactly as written, with no `bg-surface-*` class. Its background is recorded as `{\"component_owned\": {\"component\": \"comp-section-stats\", \"variant\": \"banded\"}}`. The component map notes and `_component-notes.md` both say the component paints its own surface. White text on the lightest end of the gradient is 7.14:1, which passes AA.\n\n**Other sections:**\n- **Hero:** two versions. `comp-hero-home` uses a large headline with no image, and `comp-hero-home-image` uses a two-column photo layout.\n- **Body, CTA, header and footer:** `comp-section-content`, `comp-section-cta`, `comp-header`, `comp-footer`, plus `comp-block-stat` for each stat item.\n- **Backgrounds:** these sections have no background class. They inherit the page's `canvas` surface, and their text uses only `text-role-*` classes. So a page layout can still assign `paper`, `ink` or `hero`.\n\n**Things that may surprise you:**\n1. I used the component IDs from the existing homepage layout file (`out-composer/custom/home.json`) so it works without changes. As a result, the `data-section` values are `hero-home` and `content` instead of the variant's `hero` and `body`.\n2. The variant has no CSS, JS, fonts or animation. So `_variant-code/manifest.json` has empty lists, `_motion-record.json` has no sections, and there is no `_font-delivery.json`. Styling comes from Tailwind classes built from `tokens.yaml`.\n3. No photos were supplied, so `comp-hero-home-image` shows a placeholder photo.\n4. I used the writer's copy where it differs from the variant. The hero paragraph changed, and the CTA gained the subheading and the `/contact/` link.\n\nI did not run `bun run hooks:typecheck` or `framework:verify`. The skill lists them for framework repo changes, and this task only wrote output files.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-declared-surfaces/.temp/proof-34b/declared-surfaces/`:\n- `out-components/_component-library.html`\n- `out-components/_component-map.json`\n- `out-components/_component-notes.md`\n- `out-components/_variant-code/manifest.json`\n- `out-components/_motion-record.json`\n- `out-components/_sample-list.yaml`\n- `out-components/_section-inventory.yaml`\n- `out-components/shape-manifests/home.yaml`\n\nDONE\nLog: .temp/proof-34b/declared-surfaces/logs/components.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}
