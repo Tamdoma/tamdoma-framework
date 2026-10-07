@@ -282,7 +282,8 @@ status: success
     const result = runWrite(logPath, readFixture('contradictory.md'));
     expect(result.status, 'expected block').toBe(2);
     const out = hookOutput(result);
-    expect(out).toContain('coverage');
+    expect(out).toContain('result');
+    expect(out).toContain('status');
     expect(out).toContain('partial');
   });
 
