@@ -22,7 +22,6 @@ import * as path from 'path';
 import yaml from 'js-yaml';
 import { launchSkillSession, type SessionRecord } from './lib/session-trace';
 import { createAcceptanceConsumer, type AcceptanceConsumer } from './lib/context-acceptance-consumer';
-import { acceptConsumerTrust } from './lib/satellite-replay-consumer';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const DEFAULT_EVIDENCE_DIR = path.join(ROOT, '.temp', 'extract-worker-reads-proof');
@@ -381,14 +380,8 @@ async function main(): Promise<number> {
   const claudeProbe = Bun.spawnSync(['claude', '--version'], { stdout: 'pipe', stderr: 'pipe' });
   const claudeVersion = claudeProbe.exitCode === 0 ? claudeProbe.stdout.toString().trim().split('\n')[0] : 'unknown';
 
-  // Consumer keyed under the evidence dir, not the shared CONSUMER_ROOT: a
-  // concurrent run-context-acceptance rebuild wipes the shared root mid-run
-  // and strands this proof's seeded fixture. Trust is pre-accepted for the
-  // path so createAcceptanceConsumer's read-only trust gate passes.
-  const consumerPath = path.join(evidenceDir, 'consumer');
-  acceptConsumerTrust(consumerPath);
   const consumer: AcceptanceConsumer = await timed('createAcceptanceConsumer', () =>
-    createAcceptanceConsumer({ root: ROOT, consumerRoot: consumerPath }));
+    createAcceptanceConsumer({ root: ROOT }));
   CONSUMER = consumer.root;
 
   seedFixture();
