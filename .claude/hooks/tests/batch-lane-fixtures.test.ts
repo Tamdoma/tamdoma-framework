@@ -492,3 +492,33 @@ units:
   expect(/- unit_id: sz2[\s\S]*?^ {2}status: pending/m.test(after), 'sz2 file missing so status must stay pending: ' + after).toBe(true);
   expect(r.stdout === '1 complete\n1 pending\n', 'summary must count column-0 units: ' + JSON.stringify(r.stdout)).toBe(true);
 });
+
+for (const itemIndent of [0, 2]) {
+  test('sync uses the direct unit path with fidelity_source at item indent ' + itemIndent, () => {
+    const item: string = ' '.repeat(itemIndent);
+    const member: string = item + '  ';
+    const fixture: string = 'fidelity-sync-' + itemIndent;
+    const source: string = '/.spec/workspaces/website/deliverables/design/mockups/acme-site/variant-01-clean.html';
+    writeFixture(fixture + '/src/pages/index.astro', '<h1>Home</h1>\n');
+    writeFixture(fixture + '/manifest.yaml', `blueprint: local-business-website
+skill: dev-build-astro
+status: in_progress
+units:
+${item}- unit_id: homepage
+${member}unit_type: page
+${member}path: src/pages/index.astro
+${member}fidelity_source:
+${member}  path: ${source}
+${member}  authority: canonical
+${member}  surface: page
+${member}  page_id: homepage
+${member}status: pending
+`);
+    const result: RunResult = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/' + fixture + '/manifest.yaml']);
+    expect(result.code, result.stderr).toBe(0);
+    const after: string = fs.readFileSync(path.join(fixtureRoot, fixture, 'manifest.yaml'), 'utf8');
+    expect(after.includes('\n' + member + 'status: complete\n')).toBe(true);
+    expect(after.includes('\n' + member + '  path: ' + source + '\n')).toBe(true);
+    expect(result.stdout).toBe('1 complete\n');
+  });
+}
