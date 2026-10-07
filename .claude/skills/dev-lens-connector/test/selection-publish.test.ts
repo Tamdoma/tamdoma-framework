@@ -77,3 +77,30 @@ test('imported CSS and module dependencies are hashed and staged transitively', 
     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
   });
 });
+
+test('import maps root-absolute HTML, CSS and module references into the isolated snapshot', (): void => {
+  withFixture((root: string): void => {
+    const source: string = join(root, 'outside');
+    const variants: string = join(root, 'mockups');
+    mkdirSync(variants);
+    write(join(source, 'pages/index.html'), '<link href="/css/main.css?v=2#theme"><img srcset="/assets/logo.svg?size=1#x 1x, /assets/logo.svg?size=2 2x"><script type="module" src="/js/app.js"></script>');
+    write(join(source, 'css/main.css'), 'body{background:url(/assets/logo.svg?v=3#bg)}');
+    write(join(source, 'js/app.js'), 'import "/js/dep.js?v=4#module";');
+    write(join(source, 'js/dep.js'), 'export const x=1;');
+    write(join(source, 'assets/logo.svg'), '<svg/>');
+    const imported: ImportResult = stageImport(join(source, 'pages/index.html'), source, variants);
+    expect(readFileSync(imported.artifactAbs, 'utf8')).toContain('../css/main.css?v=2#theme');
+    expect(readFileSync(imported.artifactAbs, 'utf8')).toContain('../assets/logo.svg?size=1#x 1x, ../assets/logo.svg?size=2 2x');
+    expect(readFileSync(join(imported.snapshotDir, 'css/main.css'), 'utf8')).toContain('../assets/logo.svg?v=3#bg');
+    expect(readFileSync(join(imported.snapshotDir, 'js/app.js'), 'utf8')).toContain('./dep.js?v=4#module');
+    const artifact: string = relative(variants, imported.artifactAbs);
+    expect(selectedArtifactDeps(variants, artifact).length).toBe(4);
+    const state: string = join(root, 'state.md');
+    write(state, `---\nselected_artifact_path: ${artifact}\nselection_log: [{source: operator}]\n---\n`);
+    write(join(variants, 'index.html'), '<html>gallery</html>');
+    const published: string = join(root, 'published');
+    const staged: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts'), '--variants-dir', variants, '--round', '1', '--out', published, '--state', state], { encoding: 'utf8' });
+    expect(staged.status).toBe(0);
+    expect(readFileSync(join(published, relative(variants, join(imported.snapshotDir, 'assets/logo.svg'))), 'utf8')).toBe('<svg/>');
+  });
+});
