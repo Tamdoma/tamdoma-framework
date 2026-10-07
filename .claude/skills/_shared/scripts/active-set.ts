@@ -128,7 +128,7 @@ export function readActiveSet(args: { variantsDir: string; assignmentsPath?: str
   const lastSource = selection.selection_log.length === 0
     ? ''
     : selection.selection_log[selection.selection_log.length - 1].source;
-  const provenance: ActiveProvenance = matched !== undefined || lastSource !== 'operator' ? 'planned' : 'operator';
+  const provenance: ActiveProvenance = matched !== undefined || (lastSource !== 'operator' && lastSource !== 'imported') ? 'planned' : 'operator';
   const rel = relative(variantsDir, selectedAbs);
   const path = rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
     ? normalizeSlashes(rel)
