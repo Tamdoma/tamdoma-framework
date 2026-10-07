@@ -1,7 +1,7 @@
 ---
 name: prep/compute-batch-assignments
 parent_skill: dev-build-astro
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Generates _batch-assignments.yaml for the page assembly phase.
   Reads the page manifest, verifies all components exist (phase gate),
@@ -87,6 +87,30 @@ HALT conditions:
 - `HALT: PAGE_ASSEMBLY_FIDELITY_CUSTOM_UNREACHED` when a CUSTOM page has a definitive page-mockup artifact but no unambiguous canonical entry reaches its row.
 - `HALT: PAGE_ASSEMBLY_FIDELITY_DUPLICATE_CANONICAL` when more than one canonical entry maps to the same `page_id` and `surface`.
 
+### Step 2.2: Attach Route Schema Facts
+
+When the running handoff binds `schema_recommendations_path`, assemble `facts.json` and run the schema-facts injector to attach each unit's resolved route facts.
+
+Assemble `facts.json`:
+
+| `facts.json` key | Source |
+|---|---|
+| `tokens["site-url"]` | The canonical site URL: `site` in `[output_path]/astro.config.mjs`. |
+| `tokens["<business-name>", ...]` | Business fields from the canonical business/site data the shared-data prepass wrote under `[output_path]/src/data/` (the token-source table in `libraries/schema-graph-rendering.md` maps token names to these fields). |
+| `routes["<route>"]` | Per-route token values from page-data files already present under `[output_path]/src/data/`; an empty object when globals cover the route. Every route the plan binds needs a `routes` entry. |
+
+Run:
+
+```
+bun .claude/skills/_shared/scripts/inject-schema-facts.ts [schema_recommendations_path] [facts.json]
+```
+
+The injector prints `{ "<route>": schema_facts }` for every planned route. Attach each route's result as a `schema_facts` key on the matching unit row (per-unit key, passed through to `work.items`), where a unit's route is its manifest unit's URL route (the unit's page path projected to a route: `src/pages/index.astro` → `/`, `src/pages/[path].astro` → `/[path]/`).
+
+HALT conditions:
+- `HALT: SCHEMA_FACTS_MISSING:<route-or-unit>` when the plan binds a route that no page unit covers, or a bound unit's route gets no facts entry in the injector output.
+- The injector's stderr codes are HALT names verbatim: `SCHEMA_PLAN_*` failures mean the bound `schema-recommendations.md` carries no readable machine plan; `SCHEMA_FACTS_MISSING:<route>` means the plan binds a route with no `facts.json` routes entry.
+
 ### Step 3: Partition into Batches
 
 ```yaml
@@ -148,6 +172,7 @@ units:
     unit_type: page
     path: src/pages/about.astro
     status: pending
+    schema_facts: {...}  # per Step 2.2, only when schema_recommendations_path is bound
   # ... one unit per page
 ```
 
@@ -182,5 +207,6 @@ Total batches: [N]
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row
+- [ ] `schema_recommendations_path` bound → injector ran and every planned route's `schema_facts` is attached to its unit row (`SCHEMA_FACTS_MISSING` halts dispatch)
 - [ ] CUSTOM page-mockup artifacts map only to the matching `page_id` unit
 - [ ] Template and SECONDARY pages do not receive `fidelity_source`

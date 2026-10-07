@@ -409,6 +409,29 @@ const repair = (args: string[]): void => {
     return unit;
   });
 
+  // Schema-facts join: the repairs envelope knows nothing about schema_facts,
+  // so repair units get them from the dispatch manifest written under the
+  // output dir. The manifest is read only when it exists; a repair unit whose
+  // items carry a SCHEMA_ finding and whose manifest row lacks schema_facts is
+  // refused fail-closed.
+  const manifestAbs = outdirAbs + '/manifest.yaml';
+  const manifestById = new Map<string, Unit>();
+  if (fileExists(manifestAbs)) {
+    const manifestUnits = loadYaml(manifestAbs).units;
+    for (const mu of Array.isArray(manifestUnits) ? (manifestUnits as Unit[]) : []) {
+      manifestById.set(jqRender(mu.unit_id), mu);
+    }
+  }
+  for (const unit of units) {
+    const row = manifestById.get(jqRender(unit.unit_id));
+    if (row !== undefined && row.schema_facts !== undefined) unit.schema_facts = row.schema_facts;
+    const repairItems = (unit.repair as { items: unknown[] }).items;
+    const hasSchemaFinding = repairItems.some((it) => JSON.stringify(it).includes('SCHEMA_'));
+    if (hasSchemaFinding && unit.schema_facts === undefined) {
+      fail('SCHEMA_FACTS_MISSING:' + jqRender(unit.unit_id));
+    }
+  }
+
   // Chunk in file order within each group; groups ordered by first appearance.
   const byGroup = new Map<unknown, Unit[]>();
   for (const u of units) {
