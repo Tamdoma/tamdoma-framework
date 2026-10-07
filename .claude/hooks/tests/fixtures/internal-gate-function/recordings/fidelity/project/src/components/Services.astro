@@ -1,6 +1,4 @@
 ---
-import { mdInline } from '../utils/markdown';
-
 interface Props {
   heading: string;
   items: string[];
@@ -11,5 +9,5 @@ const { heading, items } = Astro.props;
 
 <section data-section="services" id="services-sec" class="grid gap-4 py-8">
   <h2 class="text-2xl font-semibold">{heading /* plain-text */}</h2>
-  <ul class="list-disc pl-6">{items.map((item: string) => <li set:html={mdInline(item)} />)}</ul>
+  <ul class="list-disc pl-6">{items.map((item: string) => <li>{item /* plain-text */}</li>)}</ul>
 </section>

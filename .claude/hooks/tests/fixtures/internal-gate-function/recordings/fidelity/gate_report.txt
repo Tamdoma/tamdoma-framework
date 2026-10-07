@@ -22,7 +22,7 @@ Component map: 3 entries
   Categories: content-blocks=2, heroes-banners=1
 
 [FINDING]
-- class order differs for "hero": mockup class="items-center flex py-8" vs component class="flex items-center py-8" (/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/website/internal-gate-function-proof/fidelity/src/components/Hero.astro)
+- class order differs for "services": mockup class="gap-4 py-8 grid" vs component class="grid gap-4 py-8" (/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/website/internal-gate-function-proof/fidelity/src/components/Services.astro)
 - Library comp-* "comp-rich-text" has no matching data-section component
 
 [PASS] Mockup fidelity checks passed
