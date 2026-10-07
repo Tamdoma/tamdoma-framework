@@ -149,6 +149,36 @@ function balancedEnv() {
 }
 
 const LOG_PATH = '.spec/administration/logs/admin-activate-workspace/2026-09-14-test.md';
+
+// The log-route gate now requires a dispatched context for the log path, so
+// an allowed write needs a declared-output window and a matching handoff.
+// A temp spec root keeps that state out of the live .spec directory.
+function envWithLogDispatch() {
+  const specRoot = trackTemp('profile-spec-');
+  const { setTestSpecRoot, resetTestSpecRoot } = require('../infrastructure/paths');
+  const tracking = require('../infrastructure/hook-state-tracking');
+  const handoffPath = path.join(specRoot, 'orchestrator', 'handoffs', 'profile-log.json');
+  fs.mkdirSync(path.dirname(handoffPath), { recursive: true });
+  fs.writeFileSync(handoffPath, JSON.stringify({
+    skill: 'admin-activate-workspace',
+    route: 'whole-skill',
+    outputs: { log_path: LOG_PATH },
+    work: { items: [] }
+  }));
+  setTestSpecRoot(specRoot);
+  try {
+    tracking.openDeclaredOutputWindow(
+      '.spec/orchestrator/handoffs/profile-log.json',
+      { handoff_path: '.spec/orchestrator/handoffs/profile-log.json', exact_paths: [LOG_PATH], directory_roots: [] },
+      Date.now(),
+      { session_id: 'profile-test', skill: 'admin-activate-workspace', log_path: LOG_PATH }
+    );
+  } finally {
+    resetTestSpecRoot();
+  }
+  return { ...balancedEnv(), TAMDOMA_TEST_SPEC_ROOT: specRoot };
+}
+
 test('warnings-first allowed', () => {
   const content = makeLogContent('Route: whole-skill');
   expect(content.length > 1500).toBe(true);
@@ -156,7 +186,7 @@ test('warnings-first allowed', () => {
     cwd: sourceRoot,
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: LOG_PATH, content } }),
     encoding: 'utf8',
-    env: balancedEnv()
+    env: envWithLogDispatch()
   });
   expect(result.status).toBe(0);
   expect(result.stderr || '').toContain('[tamdoma][WARN][log-size] Log is ');
