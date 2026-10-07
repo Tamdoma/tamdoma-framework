@@ -34,13 +34,13 @@ The subroutine executes inline and returns data to the calling skill.
 
 ## Documentation lookup
 
-`connectors/context7` is the single docs-lookup contract. Output is the evidence block `{source_id, source_url, requested_version, evidence_version, fetched_at, excerpt}` or `DOCS_UNAVAILABLE:<library>/<query>`. It warns and continues, never halts. Evidence lives in context for one run — no cache files, no workspace writes.
+`connectors/context7` is the single docs-lookup contract. The calling agent judges candidates by subject identity; the contract's `search` mode lists candidates and `fetch` mode emits the evidence block `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof, excerpt}` or `DOCS_UNAVAILABLE:<library>/<query>`. It warns and continues, never halts. Evidence lives in context for one run — no cache files, no workspace writes.
 
 On-demand lookups happen only at three decision boundaries: dependency selection or upgrade, version-sensitive API use, and unsupported or erroring pattern. A step that invokes `connectors/context7` names which boundary it is at.
 
 The skill's declared `docs:` list is preloaded once per run; its evidence is reused within the run, never refetched.
 
-Fetched excerpts never appear in `outputs.log_path` or any saved artifact — a lookup is logged as `{library, source_id, requested_version, evidence_version, fetched_at}` only.
+Fetched excerpts never appear in `outputs.log_path` or any saved artifact — a lookup is logged as the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` only, and rejected candidates go to lookup diagnostics as `{subject, candidate, reason_rejected}`.
 
 ## curl Over MCP
 
