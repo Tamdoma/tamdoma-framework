@@ -184,7 +184,6 @@ Components keep `data-animate` and `data-delay` and never inline a component-lev
 
 Verify the component library follows layout variety rules:
 - No same layout pattern twice in a row
-- Alternate backgrounds between adjacent sections
 - At least one dark section per page
 - 3+ distinct layout types per page
 

@@ -89,7 +89,7 @@ For each section found, create a section record:
 | `motion` | This section's `_motion-record.json` entry (`description` + `scenarios`); absent when the section has no motion |
 | `content_requirements` | What content this section needs (text, images, data, etc.) |
 | `inner_blocks` | Array of sub-block structures within this section (from repeating content unit elements in variant HTML). Each block has `heading`, `html_pattern`, and `content_type`. Sections with multiple content units produce multiple inner blocks. |
-| `background` | Background class for this section (from variant HTML parent/adjacent elements) |
+| `background` | Background class for this section (from variant HTML parent/adjacent elements), or `component_owned` when the component paints its own surface |
 | `decorations` | Array of decoration identifiers adjacent to this section (SVGs, overlays) |
 | `wrapper` | Wrapper pattern if section uses one (grid, carousel, etc.) |
 
@@ -110,7 +110,7 @@ For each page in the IA, identify sections that have NO equivalent in the varian
 | `functional_type` | Functional category (grid, spotlight, bio, split-layout, gallery, etc.) |
 | `content_requirements` | What content this section needs, as specified by the IA and content inventory |
 | `structural_hints` | Layout intent from the content shape: column count, hierarchy, content blocks, stacking behavior |
-| `background` | Assigned from variant's alternating background rhythm |
+| `background` | Assigned per the three-state contract: inherit (empty), a declared background name, or `component_owned` |
 | `decorations` | Decoration density/type from variant aesthetic vocabulary |
 | `wrapper` | Wrapper pattern from content structural hints |
 

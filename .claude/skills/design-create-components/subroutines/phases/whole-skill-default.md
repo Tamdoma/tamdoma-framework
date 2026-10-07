@@ -277,7 +277,7 @@ For each component identified in the gap analysis:
 4. **Apply Tailwind classes** using design system tokens
 5. **Add interaction states** (hover, focus, transitions)
 6. **Use real content** from `content` object (never lorem ipsum)
-7. **Subsection variant rule:** When creating OverflowContent or any subsection component, its `variant` (background) must differ from the parent section's background. Use a transitional color one step away on the palette (e.g., warm gold parent -> beige subsection, beige parent -> offwhite subsection). A subsection sharing the same background as its parent produces an undifferentiated blob -- this is a violation.
+7. **Subsection surface preference:** When creating OverflowContent or any subsection component, prefer a surface visually distinct from the parent section -- typically a neighboring declared background or a related transitional color from the palette. A subsection sharing its parent's surface can read as an undifferentiated blob; weigh the distinction when choosing.
 8. **Visual weight strategy (image-eligible base variants):** Before writing the base variant HTML for any image-eligible component, decide which visual weight strategy fills the space an image would occupy. Document the chosen strategy in `_component-notes.md` (e.g., "comp-hero base: enlarged headline typography + color-blocked CTA region"). This decision must happen BEFORE construction -- do not build the image variant first and then strip the image.
 9. **Content area specification (section-level components):** For components whose canonical HTML contains a prose content region -- body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown -- determine:
    - **proseClasses**: Tailwind prose classes for rendering markdown
@@ -305,7 +305,7 @@ Generate `_component-map.json` with:
       "contentArea": {
         "proseClasses": "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link",
         "overflow": {
-          "wrapperClasses": "bg-surface-card py-16",
+          "wrapperClasses": "bg-surface-linen py-16",
           "containerClasses": "max-w-6xl mx-auto px-6",
           "contentClasses": "prose prose-lg max-w-3xl text-role-body"
         }
@@ -342,15 +342,15 @@ Generate the `pageComposition` key as a sibling of `components` in `_component-m
 ```json
 "pageComposition": {
   "[template-type]": {
-    "bodyBackground": "bg-surface-base",
+    "bodyBackground": "base",
     "svgSymbols": ["leaf-1", "petal-cluster"],
     "globalDecorations": ["linen-texture-overlay"],
     "pages": ["homepage"],
     "sections": [
-      { "component": "comp-hero-home-image", "background": "bg-surface-base", "decorations": ["bg-blob-1"], "wrapper": null },
-      { "component": "comp-section-services", "background": "bg-surface-card", "decorations": [], "wrapper": null },
-      { "component": "comp-section-about-preview", "background": "bg-surface-base", "decorations": ["leaf-accent-right"], "wrapper": null },
-      { "component": "comp-cta-banner", "background": "bg-surface-elevated", "decorations": [], "wrapper": null }
+      { "component": "comp-hero-home-image", "background": "", "decorations": ["bg-blob-1"], "wrapper": null },
+      { "component": "comp-section-services", "background": "linen", "decorations": [], "wrapper": null },
+      { "component": "comp-section-about-preview", "background": { "component_owned": { "component": "comp-section-about-preview", "variant": "banded" } }, "decorations": ["leaf-accent-right"], "wrapper": null },
+      { "component": "comp-cta-banner", "background": "forest", "decorations": [], "wrapper": null }
     ]
   }
 }
@@ -358,7 +358,7 @@ Generate the `pageComposition` key as a sibling of `components` in `_component-m
 
 **Composition generation rules:**
 - **Homepage composition:** Extract directly from the variant HTML section order -- each `data-section` element becomes a `sections` entry, preserving the exact sequence from the variant. Background and decoration metadata come from the composition metadata captured in Step 4a.
-- **Non-homepage compositions:** Derive from content shape analysis combined with the variant's aesthetic rhythm. Use the alternating background pattern from the variant (e.g., white -> beige -> white) and decoration density from the variant vocabulary. Section order follows the content structure.
+- **Non-homepage compositions:** Derive from content shape analysis combined with the variant's aesthetic rhythm and decoration density from the variant vocabulary. Section order follows the content structure.
 - **One entry per IA template type:** Every template type defined in the IA gets exactly one `pageComposition` entry.
 - **`pages` array:** Lists all page slugs that use each template composition (e.g., `"service"` template may list `["plumbing", "electrical", "hvac"]`).
 
