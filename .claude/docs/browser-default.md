@@ -97,7 +97,9 @@ quietly become a second standard.
   and `pack.md` files, framework docs, `.claude/mcp-tools.json`, and root
   `.mcp.json` for new bypass patterns. Its instruction-only lane also rejects
   literal `WebFetch` declarations and prescriptions while ignoring prohibition
-  and historical-example context.
+  and historical-example context. On consumer checkouts the blocking
+  verdict covers only release-owned files and every other hit is reported as a
+  migration finding, not a failure.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
   flow and a shared development-check flow resolve to the `blepsis` CLI through
   the shared connector path. These are representative chain proofs, not the
