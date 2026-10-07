@@ -260,3 +260,10 @@ test('consumer scan without a readable installed-release marker throws ReleaseId
     });
   }
 });
+
+test('consumer scan with an unreadable marker throws ReleaseIdentityMissing', () => {
+  withConsumerRepo(rootDir => {
+    fs.mkdirSync(path.join(rootDir, '.claude', 'installed-release'), { recursive: true });
+    expect(() => scanDefaultBrowserPolicy(rootDir, { identity: 'consumer' })).toThrow(ReleaseIdentityMissing);
+  });
+});
