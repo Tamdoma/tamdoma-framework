@@ -41,7 +41,7 @@ import {
 const ROOT = path.resolve(__dirname, '../../..');
 const WS = 'website';
 const BLUEPRINT = 'local-business-website';
-const PHASE = 'development-page-assembly';
+const PHASE = 'meta-tag-writing';
 const PROJECT = 'proof-lookup';
 const PIN = { model: 'claude-sonnet-5-5', effort: 'high' };
 const WORKER = 'test-meta-tag-batch';
@@ -108,6 +108,27 @@ function seedHookState(consumer: string): void {
     path.join(consumer, WS_REL, 'orchestrator/.hook-state.json'),
   ]) {
     if (fs.existsSync(statePath)) fs.rmSync(statePath);
+  }
+}
+
+// The proof worker is a test-* fixture assigned to no production blueprint
+// phase. Declare a proof phase for it inside the consumer copy only; the
+// source blueprint is untouched.
+function declareProofPhase(consumer: string): void {
+  const bpAbs = path.join(consumer, '.claude/workspaces/website/blueprints/local-business-website.md');
+  const text = fs.readFileSync(bpAbs, 'utf8');
+  const anchor = 'extension_points:';
+  const insertion = [
+    '  - name: ' + PHASE,
+    '    skill: ' + WORKER,
+    '    checkpoint: false',
+    '    parallelizable: true',
+    '',
+  ].join('\n');
+  const idx = text.indexOf(anchor);
+  if (idx === -1) throw new Error('consumer blueprint missing extension_points anchor');
+  if (!text.includes('skill: ' + WORKER)) {
+    fs.writeFileSync(bpAbs, text.slice(0, idx) + insertion + text.slice(idx));
   }
 }
 
@@ -343,6 +364,7 @@ async function batchHalf(consumer: string, runDir: string): Promise<HalfResult> 
   const half = baseHalf('batch');
   half.notes.push('slot dispatch: ' + SLOT + ' carries worker ' + WORKER + ' (both pinned ' + PIN.model + '/' + PIN.effort + '); session pin is the same ' + PIN.model + '/' + PIN.effort);
   const { manifestRel, assignmentsRel, objectiveRel } = stageBatchInputs(consumer);
+  declareProofPhase(consumer);
   assertSeedsIntact(consumer);
   const createOut = runBun([
     BATCH_LANE, 'create', manifestRel, assignmentsRel, HANDOFF_DIR_REL,
