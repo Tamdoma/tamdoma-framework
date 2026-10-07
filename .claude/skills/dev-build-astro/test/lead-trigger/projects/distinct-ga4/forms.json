@@ -1,0 +1,4 @@
+[
+  { "name": "contact", "thank_you_path": "/merci/contact/" },
+  { "name": "devis", "thank_you_path": "/merci/devis/" }
+]

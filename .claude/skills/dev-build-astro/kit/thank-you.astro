@@ -42,9 +42,4 @@ const description = 'Your submission was received.';
     <p class="text-role-muted mt-6 text-lg">Your submission was received.</p>
     <a class="bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline" href="/">Return Home</a>
   </section>
-  <script is:inline>
-    const BAKED_FORM_KEY = '';
-    const key = new URLSearchParams(location.search).get('form') || BAKED_FORM_KEY;
-    if (key) document.getElementById('main-content').dataset.formKey = key;
-  </script>
 </BaseLayout>

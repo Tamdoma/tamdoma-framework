@@ -54,7 +54,6 @@ test.describe('form archetype pages', () => {
       page.locator('#formspark-form button[type="submit"]').click(),
     ]);
     expect(postCount).toBe(1);
-    await expect(page.locator('#main-content')).toHaveAttribute('data-form-key', 'fixture-contact');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   });
 });
