@@ -1247,9 +1247,9 @@ Font Loading Checks:
 - [ ] Visual spot-check: heading and body fonts render as specified, not as fallback: [PASS/FAIL]
 
 Composition Fidelity Checks (when composition_maps_path provided):
-- [ ] Composition consumption proof: [N] structured per page: [PASS/FAIL]
+- [ ] Composition consumption proof: [N] sections present per page, [M] marker findings: [PASS/FAIL]
 - [ ] CUSTOM pages have sections wrapper: [PASS/FAIL]
-- [ ] Zero composition-driven pages with 0 structured entries: [PASS/FAIL]
+- [ ] Zero composition-driven pages missing a declared section or its content: [PASS/FAIL]
 
 Final Status: [PASS/FAIL]
 ```
