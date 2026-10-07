@@ -1,34 +1,14 @@
----
-skill: design-create-compositions
-route: apply-change
-subroutine: targeted/apply-change
-status: DONE
----
-
-# Compositions Apply-Change Log
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["targeted/apply-change"]
-  rationale: "Objective names one prop in one composition file."
-```
-
 ## Summary
-
-Changed `variant` from `"base"` to `"alt"` on the order-2 section (`comp-section-service-area-grid`) in `custom/homepage.json`. No other fields or files changed.
+Changed `variant` from `base` to `alt` on the `comp-section-service-area-grid` section in `custom/homepage.json`. No other prop or file changed.
 
 ## Deliverables
-
-- `.temp/apply-change-proof/compositions/composition-maps/custom/homepage.json` (one prop edited)
+- .temp/apply-change-proof/compositions/composition-maps/custom/homepage.json
 
 ## Decisions
-
-- Applied the value exactly as requested. The composition contract lists `variant` as `base | image`, so `"alt"` is outside the documented set. No validator was run, because this route skips the validation phase.
+- Applied the requested value `alt` as given. The composition contract lists `base | image` as variant values, so `alt` may fail the variant validity rule if the component map has no such variant. Validation was not run, per the apply-change scope.
 
 ## Affected Files
-
 .temp/apply-change-proof/compositions/composition-maps/custom/homepage.json
 
 ## Handoff Notes
-
-- A later `finalize/composition-validator` run may reject `variant: "alt"` unless the component map declares it.
+Verify that `alt` exists for `comp-section-service-area-grid` in `_component-map.json` before downstream use.
