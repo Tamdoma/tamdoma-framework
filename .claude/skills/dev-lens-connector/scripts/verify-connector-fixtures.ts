@@ -992,7 +992,7 @@ function writeSelectedSummary(fixture: PublishFixture): void {
   }));
 }
 
-function writeSelectionState(fixture: PublishFixture, selectedFile: string): string {
+function writeHashedSelectionState(fixture: PublishFixture, selectedFile: string): string {
   const statePath = join(fixture.dir, 'state.md');
   const hash = sha256Hex(join(fixture.dir, selectedFile));
   writeFileSync(statePath, [
@@ -1013,7 +1013,7 @@ function recordSelectionFreshnessCases(record: RecordCase): void {
   const cleanSelected = createPublishFixture();
   try {
     writeSummary(cleanSelected, true);
-    const statePath = writeSelectionState(cleanSelected, 'variant-01-alpha.html');
+    const statePath = writeHashedSelectionState(cleanSelected, 'variant-01-alpha.html');
     const staged = stage(cleanSelected, 1);
     const checked = evidence(cleanSelected, 1, statePath);
     record('publish-evidence-selection-clean', [
@@ -1026,7 +1026,7 @@ function recordSelectionFreshnessCases(record: RecordCase): void {
 
   const tamperedArtifact = createPublishFixture();
   try {
-    const statePath = writeSelectionState(tamperedArtifact, 'variant-01-alpha.html');
+    const statePath = writeHashedSelectionState(tamperedArtifact, 'variant-01-alpha.html');
     stage(tamperedArtifact, 1);
     writeFileSync(join(tamperedArtifact.outDir, 'variant-01-alpha.html'), '<!doctype html><html><body>edited after selection</body></html>');
     // Re-reviewed summary hashes the tampered bytes, so only the recorded
@@ -1040,7 +1040,7 @@ function recordSelectionFreshnessCases(record: RecordCase): void {
   const tamperedAsset = createPublishFixture();
   try {
     writeSummary(tamperedAsset, true);
-    const statePath = writeSelectionState(tamperedAsset, 'variant-01-alpha.html');
+    const statePath = writeHashedSelectionState(tamperedAsset, 'variant-01-alpha.html');
     stage(tamperedAsset, 1);
     writeFileSync(join(tamperedAsset.outDir, 'assets', 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg">tampered</svg>');
     record('publish-evidence-selection-tampered-asset', expectHaltProcess(evidence(tamperedAsset, 1, statePath), 'REVIEW_EVIDENCE_STALE', ['assets/logo.svg']));
