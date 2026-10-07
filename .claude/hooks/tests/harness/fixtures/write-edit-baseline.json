@@ -164,6 +164,37 @@
         }
     },
     {
+        "name": "write_partner_identity_bracket_name_blocked",
+        "description": "Partner identity registry with unresolved bracket name should be blocked naming name",
+        "input": {
+            "tool_name": "Write",
+            "tool_input": {
+                "file_path": ".spec/shared/infrastructure/partner.yaml",
+                "content": "_schema_version: \"1.0.0\"\nname: \"[Client Name]\"\n"
+            }
+        },
+        "setup": {},
+        "expected": {
+            "exitCode": 2,
+            "stderr_contains": "name"
+        }
+    },
+    {
+        "name": "write_partner_identity_valid_slug_allowed",
+        "description": "Partner identity registry with a valid lowercase slug name should be allowed",
+        "input": {
+            "tool_name": "Write",
+            "tool_input": {
+                "file_path": ".spec/shared/infrastructure/partner.yaml",
+                "content": "_schema_version: \"1.0.0\"\nname: mdc\n"
+            }
+        },
+        "setup": {},
+        "expected": {
+            "exitCode": 0
+        }
+    },
+    {
         "name": "write_workspace_state_quoting_client_placeholder_allowed",
         "description": "Workspace state.md phase log quoting client placeholder text should be allowed (#131)",
         "input": {

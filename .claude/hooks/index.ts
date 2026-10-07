@@ -27,6 +27,7 @@ import { validateYamlFrontmatter } from './validation/validate-yaml-frontmatter'
 import { validateStateTransition } from './validation/validate-state-transition';
 import { validateSpecPath } from './validation/validate-spec-path';
 import { validateDeployAccounts } from './validation/validate-deploy-accounts';
+import { validatePartnerIdentity } from './validation/validate-partner-identity';
 import { validateBatch, checkSingleFileSize } from './validation/validate-batch';
 import { validateToolBudget } from './validation/validate-tool-budget';
 import { verifyDeliverables, generateExpectedPaths } from './infrastructure/verify-deliverables';
@@ -86,6 +87,10 @@ function validatePathStateAndBatch(
   const deployAccountsResult = validateDeployAccounts(filePath, content);
   results.push({ hook: 'deploy-accounts', ...deployAccountsResult });
   if (!deployAccountsResult.allowed) return { allowed: false, results };
+
+  const partnerIdentityResult = validatePartnerIdentity(filePath, content);
+  results.push({ hook: 'partner-identity', ...partnerIdentityResult });
+  if (!partnerIdentityResult.allowed) return { allowed: false, results };
 
   if (filePath.includes('state.md') && previousState) {
     const transitionResult = validateStateTransition(previousState, content, filePath);
