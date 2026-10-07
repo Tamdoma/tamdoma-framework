@@ -290,8 +290,8 @@ function validateFrontmatter(
       }
     }
 
-    if (rules.type === 'datetime' && value !== undefined && value !== null && !isValidDateTime(value)) {
-      errors.push(`${field}: must be a valid datetime`);
+    if ((rules.type === 'datetime' || rules.type === 'date') && value !== undefined && value !== null && !isValidDateTime(value)) {
+      errors.push(`${field}: must be a valid ${rules.type}`);
     }
 
     if (rules.min_length && typeof value === 'string' && value.length < rules.min_length) {

@@ -212,6 +212,35 @@ validation_profile: balanced
   expect(result.message, 'Error should name started').toContain('started');
 });
 
+test('config started holding an empty string is blocked naming started', () => {
+  const result = validateConfig(`---
+_schema_version: "1.0.0"
+mode: direct
+started: ""
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, false, 'Empty-string required date field should be blocked');
+  expect(result.message, 'Error should name started').toContain('started');
+});
+
+test('config started null pre-start template state is allowed', () => {
+  const result = validateConfig(`---
+_schema_version: "1.0.0"
+mode: direct
+started: null
+validation_profile: balanced
+---
+
+# Config
+`);
+
+  assertEqual(result.allowed, true, `Null started template state should validate: ${result.message}`);
+});
+
 test('config mode blueprint with real blueprint value is allowed', () => {
   const result = validateConfig(`---
 _schema_version: "1.0.0"

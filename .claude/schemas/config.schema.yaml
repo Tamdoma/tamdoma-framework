@@ -21,6 +21,8 @@ fields:
   started:
     type: date
     format: "YYYY-MM-DD"
+    nullable: true
+    description: "Project start date; null while the project template is unstarted"
 
   validation_profile:
     type: enum
