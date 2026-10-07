@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -6,6 +7,11 @@ import {
   type BrowserMcpRecord,
 } from './browser-policy';
 import { normalizePath, repoRoot } from './paths';
+import {
+  loadReleaseTrees,
+  ownedPaths,
+  type Tree,
+} from '../../skills/admin-factory-update/scripts/run-factory-update';
 
 export interface DefaultBrowserPolicyViolation {
   filePath: string;
@@ -15,11 +21,13 @@ export interface DefaultBrowserPolicyViolation {
 }
 
 export interface DefaultBrowserPolicyScanOptions {
+  identity: 'source' | 'consumer';
   forceScanPaths?: readonly string[];
 }
 
 export interface DefaultBrowserPolicyScanResult {
   violations: DefaultBrowserPolicyViolation[];
+  migrationFindings: DefaultBrowserPolicyViolation[];
   filesScanned: number;
   summary: string;
 }
@@ -379,9 +387,19 @@ function scanMcpTools(rootDir: string): DefaultBrowserPolicyViolation[] {
   ];
 }
 
+export function detectScanIdentity(rootDir: string): 'source' | 'consumer' {
+  if (fs.existsSync(path.join(rootDir, '.claude', 'installed-release'))) return 'consumer';
+  try {
+    execFileSync('git', ['remote', 'get-url', 'tamdomasource'], { cwd: rootDir, stdio: ['ignore', 'pipe', 'ignore'] });
+    return 'consumer';
+  } catch {
+    return 'source';
+  }
+}
+
 export function scanDefaultBrowserPolicy(
   rootDir: string = repoRoot(),
-  options: DefaultBrowserPolicyScanOptions = {}
+  options: DefaultBrowserPolicyScanOptions
 ): DefaultBrowserPolicyScanResult {
   const forceScanPaths = new Set((options.forceScanPaths || []).map(normalizePath));
   const listings: RootListings = {
@@ -410,9 +428,20 @@ export function scanDefaultBrowserPolicy(
     .filter(repoRelativePath => fs.existsSync(path.join(rootDir, repoRelativePath))).length;
   const filesScanned = scannedFiles.length + registryFilesScanned;
 
+  const owned = options.identity === 'consumer'
+    ? ownedPaths({ ...loadReleaseTrees(rootDir), incoming: new Map() as Tree })
+    : null;
+  const blockingViolations = owned === null
+    ? allViolations
+    : allViolations.filter(v => owned.has(v.filePath));
+  const migrationFindings = owned === null
+    ? []
+    : allViolations.filter(v => !owned.has(v.filePath));
+
   return {
-    violations: allViolations,
+    violations: blockingViolations,
+    migrationFindings,
     filesScanned,
-    summary: `default-browser-policy: ${allViolations.length} violations across ${filesScanned} files scanned`,
+    summary: `default-browser-policy: ${blockingViolations.length} violations across ${filesScanned} files scanned, ${migrationFindings.length} migration findings`,
   };
 }
