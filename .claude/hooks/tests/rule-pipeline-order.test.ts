@@ -168,8 +168,6 @@ test('engine keeps the existing rule order and inserts browser policy before han
       'pending-halt',
       'user-phase-gate',
       'verification-gate-failure',
-      'variant-builder-no-browser',
-      'integration-write-non-canonical',
       'browser-path-policy',
       'handoff-schema',
       'phase-sequence',
