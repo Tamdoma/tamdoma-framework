@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -132,5 +132,18 @@ test('dependency closure includes a copied module static src assignment', (): vo
     const deps: Array<{ path: string; sha256: string }> = selectedArtifactDeps(variants, relative(variants, imported.artifactAbs));
     expect(deps.map((file): string => file.path)).toEqual(['assets/logo.svg', 'js/app.js'].map((file): string => relative(variants, join(imported.snapshotDir, file))));
     expect(readFileSync(join(imported.snapshotDir, 'assets/logo.svg'), 'utf8')).toBe('<svg/>');
+  });
+});
+
+
+test('dependency snapshot preserves a supported entry symlink path', (): void => {
+  withFixture((root: string): void => {
+    const source: string = join(root, 'outside');
+    const variants: string = join(root, 'mockups');
+    mkdirSync(variants);
+    write(join(source, 'design.html'), '<html>operator design</html>');
+    symlinkSync('design.html', join(source, 'index.html'));
+    const imported: ImportResult = stageImport(join(source, 'index.html'), source, variants);
+    expect(readFileSync(imported.artifactAbs, 'utf8')).toBe('<html>operator design</html>');
   });
 });
