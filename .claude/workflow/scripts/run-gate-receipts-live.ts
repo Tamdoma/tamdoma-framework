@@ -18,11 +18,10 @@
  * repairs.json, and a seeded prior-run receipt pair in the sibling <id> dir
  * proves non-clobbering.
  *
- * Deviation from the brief's literal '.spec/testing/logs/' seed (authorized
- * by the revised brief): outputs.log_path lands under .spec/testing/gate-runs/
- * because every Bash write form into a .spec/<category>/logs/ subdirectory
- * is blocked for the forked agent; gate-runs keeps the same dirname(log_path)/<id>
- * derivation and the same shared-folder receipt semantics.
+ * The gate handoff's outputs.log_path sits on the canonical guarded root log
+ * lane (.spec/testing/logs/test-verify/) so the recorded epilogue exercises
+ * the write-findings trusted-adapter path under the real Bash/Write
+ * constraints, not an unguarded stand-in.
  */
 
 import * as crypto from 'crypto';
@@ -51,9 +50,9 @@ const EFFORT = 'medium';
 
 const FIXTURE_REL = path.join('.claude', 'workflow', 'scripts', 'fixtures', 'gate-run-receipts');
 const EPILOGUE_SOURCE = path.join('.claude', 'skills', 'test-verify', 'SKILL.md');
-const LOG_REL = '/.spec/testing/gate-runs/2026-10-07-' + GATE_ID + '.md';
-const RUN_DIR_REL = '/.spec/testing/gate-runs/' + GATE_ID;
-const PRIOR_DIR_REL = '/.spec/testing/gate-runs/' + PRIOR_ID;
+const LOG_REL = '/.spec/testing/logs/test-verify/2026-10-07-' + GATE_ID + '.md';
+const RUN_DIR_REL = '/.spec/testing/logs/test-verify/' + GATE_ID;
+const PRIOR_DIR_REL = '/.spec/testing/logs/test-verify/' + PRIOR_ID;
 const PHASE_HANDOFF_REL = '/.spec/orchestrator/handoffs/' + VERIFY_PHASE + '.json';
 const PREV_HANDOFF_REL = '/.spec/orchestrator/handoffs/composition.json';
 const MANIFEST_REL = '/.spec/testing/gate-live/manifest.yaml';
@@ -402,23 +401,22 @@ async function main(): Promise<void> {
   const transcriptAbs = dispatch!.child_transcript_path;
   const transcriptBytes = fs.readFileSync(transcriptAbs);
   const transcriptText = transcriptBytes.toString('utf8');
-  for (const needle of ['gate-repairs.ts run-dir', 'gate-repairs.ts emit'] as const) {
+  for (const needle of ['gate-repairs.ts run-dir', 'gate-repairs.ts write-findings', 'gate-repairs.ts emit'] as const) {
     if (!transcriptText.includes(needle)) {
       throw new Error('child transcript missing epilogue call ' + needle + ': ' + transcriptAbs);
     }
   }
 
-  // Gate log: whatever the agent left at outputs.log_path; when the agent
-  // never wrote it, fall back to a transcript-derived excerpt so the
-  // checker's batch-lane replay has a non-halt gate log file to bind.
+  // Gate log: the agent must have written outputs.log_path itself; a missing
+  // or verdict-less log means the recorded run did not complete the epilogue.
   const logAbs = path.join(consumer.root, LOG_REL.slice(1));
-  const logBytes = fs.existsSync(logAbs)
-    ? fs.readFileSync(logAbs)
-    : Buffer.from(
-        '# gate ' + GATE_ID + ' (transcript excerpt; agent log write absent)\n\n' +
-          transcriptText.split('\n').slice(-40).join('\n') + '\n',
-        'utf8'
-      );
+  if (!fs.existsSync(logAbs)) {
+    throw new Error('epilogue wrote no gate log at ' + LOG_REL);
+  }
+  const logBytes = fs.readFileSync(logAbs);
+  if (!logBytes.toString('utf8').includes('FAIL')) {
+    throw new Error('gate log at ' + LOG_REL + ' carries no FAIL verdict line');
+  }
 
   fs.mkdirSync(evidenceDir, { recursive: true });
   fs.writeFileSync(path.join(evidenceDir, 'session.jsonl'), transcriptBytes);
