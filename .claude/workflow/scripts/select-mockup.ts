@@ -31,6 +31,7 @@ import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { activeWorkspace, normalizeRepoRelative, specPath } from '../../hooks/infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError, rewriteFrontmatter, splitFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
 import { ImportRefusal, stageImport } from './lib/mockup-import';
+import { MockupDependencyError, mockupDependencyFiles } from '../../skills/_shared/scripts/mockup-dependencies';
 
 const USAGE =
   'usage: select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]\n' +
@@ -293,6 +294,7 @@ function runSelect(args: SelectArgs): SelectResult {
   if (!fs.existsSync(artifactAbs) || !fs.statSync(artifactAbs).isFile()) {
     refuse('SELECT_MOCKUP_ARTIFACT_MISSING', 'artifact not found: ' + artifactAbs);
   }
+  mockupDependencyFiles(artifactAbs, variantsDir);
   const source = args.source ?? (artifactNamesPlanEntry(artifactAbs, variantsDir) ? 'planned' : 'operator');
   return admitSelected(artifactAbs, args.words, source);
 }
@@ -322,6 +324,7 @@ function main(): void {
     try {
       result = runSelect(args);
     } catch (error) {
+      if (error instanceof MockupDependencyError) refuse('SELECT_MOCKUP_' + error.code, error.message);
       process.stderr.write('select-mockup: ' + (error instanceof Error ? error.message : String(error)) + '\n');
       process.exit(1);
     }
