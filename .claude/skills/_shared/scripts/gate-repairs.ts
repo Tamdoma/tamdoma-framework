@@ -9,6 +9,7 @@
 // Usage:
 //   gate-repairs.ts emit <findings.json> <repairs.json>
 //   gate-repairs.ts run-dir <gate-handoff.json>
+//   gate-repairs.ts write-findings <gate-handoff.json> < findings.json
 // Exit 0 prints WRITTEN <path> <unit-count>, HALT_NOOP with no write, or the
 // resolved run directory; exit 1 prints UNMAPPABLE_FINDING:<route>:<code>:<unit>
 // or a gate-repairs: error on stderr; exit 2 is usage.
@@ -266,21 +267,42 @@ const emit = (args: string[]): void => {
   process.stdout.write('WRITTEN ' + outPath + ' ' + envelope.repairs.length + '\n');
 };
 
+const readGateHandoff = (file: string): GateHandoffLike => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(resolveRepoPathField(file), 'utf8'));
+  } catch (err) {
+    fail('cannot parse gate handoff file: ' + file + ': ' + (err instanceof Error ? err.message : String(err)));
+  }
+  return isRecord(parsed)
+    ? (parsed as unknown as GateHandoffLike)
+    : fail('gate handoff file is not an object: ' + file);
+};
+
 const runDir = (args: string[]): void => {
   if (args.length !== 1) {
     process.stderr.write('usage: gate-repairs.ts run-dir <gate-handoff.json>\n');
     process.exit(2);
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(resolveRepoPathField(args[0]), 'utf8'));
-  } catch (err) {
-    fail('cannot parse gate handoff file: ' + args[0] + ': ' + (err instanceof Error ? err.message : String(err)));
+  process.stdout.write(gateRunDir(readGateHandoff(args[0])) + '\n');
+};
+
+const writeFindings = (args: string[]): void => {
+  if (args.length !== 1) {
+    process.stderr.write('usage: gate-repairs.ts write-findings <gate-handoff.json> < findings.json\n');
+    process.exit(2);
   }
-  const handoff: GateHandoffLike = isRecord(parsed)
-    ? (parsed as unknown as GateHandoffLike)
-    : fail('gate handoff file is not an object: ' + args[0]);
-  process.stdout.write(gateRunDir(handoff) + '\n');
+  const directory: string = gateRunDir(readGateHandoff(args[0]));
+  const parsed: unknown = JSON.parse(readFileSync(0, 'utf8'));
+  const document: Unit = isRecord(parsed) ? parsed : fail('findings input is not an object');
+  if (checkDoc(document) === 'halt') {
+    process.stdout.write('HALT_NOOP\n');
+    return;
+  }
+  const findingsPath: string = join(directory, 'findings.json');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(findingsPath, JSON.stringify(document, null, 2) + '\n');
+  process.stdout.write('WRITTEN ' + findingsPath + '\n');
 };
 
 const main = (): void => {
@@ -288,8 +310,9 @@ const main = (): void => {
   try {
     if (sub === 'emit') emit(rest);
     else if (sub === 'run-dir') runDir(rest);
+    else if (sub === 'write-findings') writeFindings(rest);
     else {
-      process.stderr.write('usage: gate-repairs.ts <emit|run-dir> ...\n');
+      process.stderr.write('usage: gate-repairs.ts <emit|run-dir|write-findings> ...\n');
       process.exit(2);
     }
   } catch (err) {

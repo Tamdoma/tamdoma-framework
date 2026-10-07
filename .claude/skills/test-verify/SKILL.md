@@ -225,9 +225,10 @@ bun .claude/skills/_shared/scripts/gate-repairs.ts run-dir "$ARGUMENTS"
 
 The command prints the run directory (`<run_dir>`). The findings record writes to `<run_dir>/findings.json` and the repairs envelope to `<run_dir>/repairs.json`.
 
-When the verdict is final, write `<run_dir>/findings.json`:
+When the verdict is final, write `<run_dir>/findings.json` through the trusted adapter. Pass the filled JSON on stdin, so the same command works under guarded `logs/` paths:
 
-```json
+```bash
+bun .claude/skills/_shared/scripts/gate-repairs.ts write-findings "$ARGUMENTS" <<'JSON'
 {
   "gate_handoff_id": "<handoff.id of this gate run>",
   "blueprint": "<handoff.blueprint>",
@@ -239,6 +240,7 @@ When the verdict is final, write `<run_dir>/findings.json`:
   "verdict": "pass | fail | halt",
   "findings": []
 }
+JSON
 ```
 
 Fill `gate_handoff_id` from the gate handoff's `id`, `blueprint` from `handoff.blueprint`, `route` from `handoff.phase`, `phase` from `handoff.phase`, `scope` from `handoff.scope` or `null`, `artifact_revision` from `handoff.delta.revision_id` or `null`, `output_dir` per the subroutine's unit derivation, and `verdict` with the final verdict lowercased. `units_per_batch` may be added to override the repair batch cap.
