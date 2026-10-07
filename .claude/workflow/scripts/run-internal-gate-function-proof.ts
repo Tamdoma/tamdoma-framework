@@ -287,6 +287,10 @@ const DESIGN_SYSTEM_JSON = JSON.stringify({
   tokens: { colors: { primary: '#1d4ed8' }, spacing: { section: 'py-8' } },
 }, null, 2) + '\n';
 
+// Minimal analytics config: satisfies the page-assembly-prep route's required
+// path input; the analytics phases apply whatever the config declares.
+const ANALYTICS_CONFIG = 'container:\n  type: ga4-direct\n';
+
 const COMPOSITION_JSON = JSON.stringify({
   $schema: 'composition-v1',
   page: '/',
@@ -378,6 +382,7 @@ function stageFidelityInputs(): void {
 function stagePrePageInputs(): void {
   const inputsDir = path.join(CONSUMER, STAGE_REL, 'inputs', 'pre-page');
   writeText(path.join(inputsDir, 'composition-maps', 'custom', 'homepage.json'), COMPOSITION_JSON);
+  writeText(path.join(inputsDir, 'analytics-config.yaml'), ANALYTICS_CONFIG);
   const site = path.join(CONSUMER, P_SITE_REL);
   writeText(path.join(site, 'astro.config.mjs'), ASTRO_CONFIG);
   writeText(path.join(site, 'package.json'), SITE_PACKAGE_JSON);
@@ -570,8 +575,9 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
     ? {
         mockup_path: STAGE_REL + '/inputs/fidelity/mockup.html',
         component_library_path: STAGE_REL + '/inputs/fidelity/_component-library.html',
-        component_map: COMPONENT_MAP.components,
+        component_map: STAGE_REL + '/inputs/fidelity/_component-map.json',
         design_system_path: STAGE_REL + '/inputs/fidelity/design-system.json',
+        batch: ['comp-section-hero', 'comp-section-services', 'comp-rich-text'],
         output_path: stage.projectRel,
         project_name: 'internal-gate-proof-' + stage.name,
       }
@@ -579,6 +585,7 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
         project_path: stage.projectRel,
         output_path: stage.projectRel,
         composition_maps_path: STAGE_REL + '/inputs/pre-page/composition-maps',
+        analytics_config_path: STAGE_REL + '/inputs/pre-page/analytics-config.yaml',
         project_name: 'internal-gate-proof-' + stage.name,
       };
   const handoffRel = writeHandoff(stage, inputs, today);
