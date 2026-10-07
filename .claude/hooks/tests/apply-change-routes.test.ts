@@ -164,6 +164,7 @@ const repairCases: RepairCase[] = [
       unit_id: 'r1',
       path: drainPage,
       spec_path: drainPage,
+      context_paths: [compositionMap],
       output_path: '/.temp/apply-change-routes/out/',
       repair: { kind: 'missing_fields', items: ['x'] },
     },
