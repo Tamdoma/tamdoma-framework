@@ -5252,6 +5252,8 @@ test('offer-data-extraction-prep accepts all reservation inputs without route re
   writeWorkspaceState('website');
   const handoff = makeAstroRouteHandoff('offer-data-extraction-prep', OFFER_RESERVATION_INPUTS, ['output_path', 'component_map', 'business_data_path', 'form_intake_path']);
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.errors).toEqual([]);
+  expect(result.valid).toBe(true);
   assertNotContains(result.errors, 'offer-route-required', 'Offer route must not be refused');
   for (const key of Object.keys(OFFER_RESERVATION_INPUTS)) {
     assertNotContains(result.errors, 'Missing required input: ' + key, 'Reservation input ' + key + ' must be satisfied');
