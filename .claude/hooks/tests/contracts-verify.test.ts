@@ -869,6 +869,82 @@ test('T60 routed phases with declared routes exit 0', () => {
   assertClean(report);
 });
 
+function gatesFile(gates: Record<string, unknown>[]): string {
+  return JSON.stringify({
+    $schema: 'verification-gates-v1',
+    skill: 'routed-skill',
+    gates
+  }, null, 2);
+}
+
+function gatesReport(gates: Record<string, unknown>[], tree: FixtureTree = {}): ContractsReport {
+  return run({
+    '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { build: ['sub-a'], fix: ['sub-b'] }),
+    '.claude/skills/routed-skill/verification-gates.json': gatesFile(gates),
+    ...tree
+  });
+}
+
+test('T61 gate routes bound to declared skill routes exit 0', () => {
+  const report = gatesReport([{ id: 'build-gate', routes: ['build', 'fix'] }]);
+  expect(toExitCode(report) === 0, 'Expected exit 0, got ' + JSON.stringify(report.skillFrontmatter)).toBe(true);
+});
+
+test('T62 gate naming an undeclared route fires', () => {
+  const report = gatesReport([{ id: 'renamed-gate', routes: ['renamed'] }]);
+  expect(toExitCode(report) === 1, 'Expected exit 1 for undeclared gate route').toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => (
+      finding.includes('.claude/skills/routed-skill/verification-gates.json')
+      && finding.includes('"renamed-gate"')
+      && finding.includes('"renamed"')
+      && finding.includes('routed-skill')
+    )),
+    'Expected finding naming skill, gate and route, got ' + JSON.stringify(report.skillFrontmatter)
+  ).toBe(true);
+});
+
+test('T63 gate carrying routes and phases fires', () => {
+  const report = gatesReport([
+    { id: 'dual-gate', routes: ['build'], phases: ['development'] },
+    { id: 'dual-single-gate', routes: ['build'], phase: 'development' }
+  ]);
+  expect(toExitCode(report) === 1, 'Expected exit 1 for dual bindings').toBe(true);
+  for (const id of ['dual-gate', 'dual-single-gate']) {
+    expect(
+      report.skillFrontmatter.some((finding) => (
+        finding.includes('.claude/skills/routed-skill/verification-gates.json')
+        && finding.includes('"' + id + '"')
+        && finding.includes('routes')
+        && finding.includes('phases')
+      )),
+      'Expected dual-binding finding for ' + id + ', got ' + JSON.stringify(report.skillFrontmatter)
+    ).toBe(true);
+  }
+});
+
+test('T64 gate routes empty or not a string array fires', () => {
+  for (const routes of [[], 'build', ['build', 7]]) {
+    const report = gatesReport([{ id: 'shape-gate', routes }]);
+    expect(toExitCode(report) === 1, 'Expected exit 1 for routes=' + JSON.stringify(routes)).toBe(true);
+    expect(
+      report.skillFrontmatter.some((finding) => (
+        finding.includes('"shape-gate"') && finding.includes('non-empty string array')
+      )),
+      'Expected shape finding for routes=' + JSON.stringify(routes) + ', got ' + JSON.stringify(report.skillFrontmatter)
+    ).toBe(true);
+  }
+});
+
+test('T65 legacy phases-bound gates produce no route findings', () => {
+  const report = gatesReport([
+    { id: 'legacy-list', phases: ['development'] },
+    { id: 'legacy-single', phase: 'development' },
+    { id: 'legacy-unbound' }
+  ]);
+  expect(toExitCode(report) === 0, 'Expected exit 0, got ' + JSON.stringify(report.skillFrontmatter)).toBe(true);
+});
+
 test('T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>', () => {
   const report = effortFixture(
     {
