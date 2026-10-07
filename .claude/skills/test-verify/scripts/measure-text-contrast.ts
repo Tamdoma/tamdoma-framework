@@ -111,7 +111,7 @@ function parseCliArgs(argv: string[]): CliArgs {
 // DOM walk, minus the childElementCount skip and the element cap): every element
 // that carries a direct non-whitespace text node is measured, including text that
 // sits next to child elements on a parent wrapper. Background evidence records
-// each ancestor layer (including the element itself, stopping below <html>) so
+// each ancestor layer (including the element itself and <html>) so
 // alpha compositing, gradient/image layers, low-opacity layers, and
 // pseudo-element backgrounds can classify pass versus unresolved.
 function collectPageEvidence(): ElementEvidence[] {
@@ -156,7 +156,7 @@ function collectPageEvidence(): ElementEvidence[] {
     const layers: LayerEvidence[] = [];
     const pseudoBackgrounds: string[] = [];
     let dataSection: string | null = null;
-    for (let node: Element | null = element; node && node !== document.documentElement; node = node.parentElement) {
+    for (let node: Element | null = element; node; node = node.parentElement) {
       const style = getComputedStyle(node);
       layers.push({
         selector: selectorFor(node),
