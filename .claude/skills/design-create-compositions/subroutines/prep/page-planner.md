@@ -100,9 +100,20 @@ plan:
       - type: SERVICE
         page_count: 8
         sample_page: plumbing-services
+        members:
+          - unit_id: plumbing-services
+            route: /services/plumbing/
+            source_ref: "[member's content file path from writer manifest units[].path]"
+          - unit_id: electrical-services
+            route: /services/electrical/
+            source_ref: "[member's content file path from writer manifest units[].path]"
       - type: LOCATION
         page_count: 3
         sample_page: summit-nj
+        members:
+          - unit_id: summit-nj
+            route: /locations/summit-nj/
+            source_ref: "[member's content file path from writer manifest units[].path]"
   secondary_pages:
     count: N
     pages: [privacy, terms]
@@ -147,6 +158,7 @@ units:
     path: custom/home.json
     content_files:
       - "[repo-rooted content file for this page]"
+    members: null
     component_map_path: "[repo-rooted path to _component-map.json]"
     tokens_path: "[repo-rooted path to design-system tokens.yaml]"
     wireframe_path: null  # or repo-rooted wireframe file when available
@@ -158,6 +170,14 @@ units:
     content_files:
       - "[repo-rooted sample page 1]"
       - "[repo-rooted sample page 2]"
+    members:
+      - unit_id: plumbing-services
+        route: /services/plumbing/
+        source_ref: "[repo-rooted content file for this member page]"
+      - unit_id: electrical-services
+        route: /services/electrical/
+        source_ref: "[repo-rooted content file for this member page]"
+      # ... every member of the family
     component_map_path: "[repo-rooted path to _component-map.json]"
     tokens_path: "[repo-rooted path to design-system tokens.yaml]"
     wireframe_path: "[repo-rooted wireframe file for this template type]"
@@ -168,11 +188,13 @@ units:
 
 `unit_type` values must equal `design-compose-batch`'s `batch.units` keys: `custom` for CUSTOM pages, `template` for template-type units. `path` is the unit's composition output relative to `output_path` (`custom/[slug].json`, `templates/[type].json`).
 
-`content_files` is a list: the page's content file for `custom` units, the 2-3 sample pages for `template` units. Consumed by `build/page-composition` Step 1 for custom and `build/template-composition` Steps 1 and 3.5 for template. `component_map_path` is the repo-rooted `_component-map.json`. Consumed by `build/page-composition` Step 2 and `build/template-composition` Steps 3 and 3.5. `tokens_path` is the repo-rooted design-system `tokens.yaml`. Consumed by `build/page-composition` Step 4 and `build/template-composition` Step 3. `wireframe_path` is the template type's wireframe file, required for `template` units; `null` allowed for `custom` when wireframes are absent. Consumed by `build/page-composition` Step 3 and `build/template-composition` Step 1. `mockup_path` is `null` or the approved mockup file (`custom` only; `null` for `template`). Consumed by `build/page-composition` Step 6b.
+`content_files` is a list: the page's content file for `custom` units, the 2-3 sample pages for `template` units. Consumed by `build/page-composition` Step 1 for custom and `build/template-composition` Steps 1 and 3.5 for template. `members` is required on `template` units: the complete family member list from `template_types.types[].members`, one `{ unit_id, route, source_ref }` entry per member — `unit_id` is the writer `units[].unit_id`, `route` is the writer unit's `route`, `source_ref` is the writer unit's `path` (its content file). The composer worker reads every `members[].source_ref` on create and writes `pages[]` from it, so `members` must list every family member, not a sample; `content_files` stays the 2-3 shape samples. `members` is `null` on `custom` units — the create read contract requires the key on every unit. `component_map_path` is the repo-rooted `_component-map.json`. Consumed by `build/page-composition` Step 2 and `build/template-composition` Steps 3 and 3.5. `tokens_path` is the repo-rooted design-system `tokens.yaml`. Consumed by `build/page-composition` Step 4 and `build/template-composition` Step 3. `wireframe_path` is the template type's wireframe file, required for `template` units; `null` allowed for `custom` when wireframes are absent. Consumed by `build/page-composition` Step 3 and `build/template-composition` Step 1. `mockup_path` is `null` or the approved mockup file (`custom` only; `null` for `template`). Consumed by `build/page-composition` Step 6b.
 
 ## Check Batch Fit
 
 After staging `_batch-assignments.candidate.yaml` and writing `manifest.yaml`, run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-compose-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+
+`members` entries serialize into `work.items`, so a large family enlarges its unit and can trip `fit`. An oversized family is refused or split by `fit` with its named reason — never trim `members` to samples to pass.
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming the candidate to `[output_path]/_batch-assignments.yaml`; the published file is final.
 - `reason=context-over-limit batch=<id>`: split that batch's same-type units (same `unit_type` group) into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
@@ -186,5 +208,5 @@ After staging `_batch-assignments.candidate.yaml` and writing `manifest.yaml`, r
 - [ ] Component inventory loaded from `_component-map.json`
 - [ ] Batch assignments cover all CUSTOM pages
 - [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` at `output_path` with `unit_ids` on every batch
-- [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status` plus `content_files`/`component_map_path`/`tokens_path`/`wireframe_path`/`mockup_path`
+- [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status` plus `content_files`/`members`/`component_map_path`/`tokens_path`/`wireframe_path`/`mockup_path` — every `template` unit's `members` lists every family member and every `custom` unit carries `members: null`
 - [ ] Every page appears in exactly one batch

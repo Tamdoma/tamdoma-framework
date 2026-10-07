@@ -344,6 +344,7 @@ Write `_navigation-spec.json` to `output_path` alongside composition files.
 ### Step 5: Validate Compositions (finalize/composition-validator)
 
 Run validation across all composition files:
+- The Family Assignment Check runs first: `bun .claude/skills/_shared/scripts/family-membership.ts check` verifies every writer unit resolves to exactly one of a `custom/` composition, a template's `pages[]`, or the explicit SECONDARY list. Any error HALTs routed to its producer (composer, planner, or writer). This check is rerun on the consumed writer-manifest revision before the dev skill's extraction dispatch — a later writer revision that moved or added pages must re-pass before extraction
 - Every component reference must exist in `_component-map.json`
 - Every CUSTOM page in the IA must have a composition file
 - Every named template type must have a template composition

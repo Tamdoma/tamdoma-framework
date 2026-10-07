@@ -44,12 +44,13 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `template_types` | array | Yes | Template types to compose (type, page_count, sample_page) (direct; batch uses `work.items`) |
+| `template_types` | array | Yes | Template types to compose (type, page_count, sample_page, members) (direct; batch uses `work.items`) |
 | `content_path` | string | Yes | Root content deliverable directory (direct; batch reads `work.items[].content_files` sample pages instead) |
 | `component_map` | object | Yes | Parsed `_component-map.json` (direct; batch reads `work.items[].component_map_path` file instead) |
 | `design_tokens` | object | Yes | Design system tokens (direct; batch reads `work.items[].tokens_path` file instead) |
 | `output_path` | string | Yes | Where to write template composition JSON files |
 | `content_files` | list | Yes (batch) | `work.items[].content_files` list; sample page content files |
+| `members` | list | Yes (batch) | `work.items[].members` list of `{ unit_id, route, source_ref }` — the complete family member list; `source_ref` is the member's writer content path. Source for `pages[]`; `null` on custom units |
 | `component_map_path` | string | Yes (batch) | `work.items[].component_map_path` file (`_component-map.json`) |
 | `tokens_path` | string | Yes (batch) | `work.items[].tokens_path` file (`tokens.yaml`) |
 | `wireframe_path` | string | Yes (batch) | `work.items[].wireframe_path` file; canonical section list and order |
@@ -61,7 +62,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 
 #### Step 1: Read Wireframe + Sample Pages
 
-**Wireframe is the section authority.** Read the `work.items[].wireframe_path` file (batch) or the wireframe for this template type (direct) to get the canonical section list and order. Then read 2-3 sample pages from `work.items[].content_files` (batch) or `content_path` (direct) to understand content depth and shape within those sections:
+**Wireframe is the section authority.** Read the `work.items[].wireframe_path` file (batch) or the wireframe for this template type (direct) to get the canonical section list and order. In batch mode the composer reads every member's `members[].source_ref` content file on create for census and completeness reference; shape sampling still reads only the 2-3 `content_files` sample pages. Then read 2-3 sample pages from `work.items[].content_files` (batch) or `content_path` (direct) to understand content depth and shape within those sections:
 - What content shapes are consistent within each wireframe-defined section?
 - Which wireframe sections have variable content across pages?
 - What content unit patterns recur?
@@ -190,7 +191,8 @@ Write to `output_path/templates/[type].json`:
 {
   "$schema": "template-composition-v1",
   "templateType": "SERVICE",
-  "pageCount": 8,
+  "pageCount": 3,
+  "pages": ["plumbing-services", "electrical-services", "hvac-services"],
   "chrome": {
     "header": "comp-header-main",
     "footer": "comp-footer-main",
@@ -221,6 +223,8 @@ Write to `output_path/templates/[type].json`:
 }
 ```
 
+`pages` is the authoritative family membership: every member's writer `units[].unit_id`, copied from the unit's `members` list (batch) or `template_types[].members` (direct). `content_files` remains the 2-3 shape samples only and never lists the family. `pageCount` equals `pages.length`.
+
 ## Output
 
 One template composition JSON file per template type at `output_path/templates/[type].json`.
@@ -228,6 +232,7 @@ One template composition JSON file per template type at `output_path/templates/[
 ## Validation
 
 - [ ] Every template type in the batch has a composition JSON written
+- [ ] `pages[]` lists every `unit_id` from the unit's `members` list, and `pageCount` equals `pages.length`
 - [ ] Chrome zones reference valid components
 - [ ] Content area sections reference valid components from `_component-map.json`
 - [ ] Section ordering is sequential
