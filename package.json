@@ -23,7 +23,7 @@
     "test:e2e:emdash-kit": "playwright test .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts --trace=on --output=.claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence",
     "test:e2e:emdash-conversion": "playwright test .claude/skills/dev-build-emdash/test/e2e.spec.ts --trace=on --output=.claude/skills/dev-build-emdash/test/.e2e-evidence",
     "test:audit-design-impeccable": "bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-design-impeccable/test/",
-    "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test",
+    "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
     "test:audit-satellite-network": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-satellite-network/test/",
     "test:consent-jurisdiction": "bun .claude/skills/arch-create-analytics-config/test/run-fixtures.ts",
     "test:content-quality": "bun .claude/skills/test-content-quality/test/run-fixtures.ts",

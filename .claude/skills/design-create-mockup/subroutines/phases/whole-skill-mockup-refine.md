@@ -107,6 +107,13 @@ If ANY required input is MISSING:
 Then validate input content:
 
 - `chosen_variant_path` must be either one of the produced variant HTML files (round 1) or a prior `final.html` (round N re-entry). Re-entry against `final.html` is valid **only when a prior `_applied-annotations.json` exists beside it**. If `chosen_variant_path` names a `final.html` with no `_applied-annotations.json` beside it: `HALT: CORRUPTED_REFINE_FOLDER -- final.html exists without _applied-annotations.json; the folder was manually produced or half-written. Restore the manifest or restart from the original chosen variant.`
+- Review-evidence freshness (round 1 only): the chosen artifact must still match its accepted variant review. Run:
+
+  ```bash
+  bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --variant "<chosen_variant_path>" --variants-dir "<variants_dir>"
+  ```
+
+  A non-zero exit means the artifact or one of its local assets changed after review, or the accepted summary is missing: `HALT: REVIEW_EVIDENCE_STALE` (or `REVIEW_EVIDENCE_MISSING`) — re-run the rendered-variant review before refining; do not refine changed bytes on stale evidence. `final.html` is exempt (refine-round review exemption): the checker reports `review: 'none (refine round)'`. This gate applies whether `chosen_variant_path` came from the recorded selection or was passed explicitly.
 - `annotations_path` must parse as a Lens pull snapshot (JSON object with an `annotations` array). If it does not parse or lacks the array: `HALT: INVALID_ANNOTATIONS_ARTIFACT`
 - `content_path/manifest.yaml` must parse and resolve the writer deliverable for the refined page. If it does not: `HALT: MISSING_INPUT: [content manifest]`
 - `tokens.yaml` must resolve under `design_system_path`.

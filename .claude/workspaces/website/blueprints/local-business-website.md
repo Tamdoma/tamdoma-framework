@@ -843,7 +843,7 @@ bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<v
 bun .claude/workflow/scripts/select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]
 ```
 
-Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no recorded selection means the full declared plan, a recorded selection means only the selected artifact. Blueprint re-entry clears all three selection fields.
+Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no recorded selection means the full declared plan, a recorded selection means only the selected artifact. Before `mockups-refine` applies annotations it re-verifies the chosen artifact and its local assets against the accepted review (`check-refine-freshness.ts`); changed bytes refuse with `REVIEW_EVIDENCE_STALE` and require a fresh review — `final.html` (round N canon) is exempt. Blueprint re-entry clears all three selection fields.
 
 **Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
 
