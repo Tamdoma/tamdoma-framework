@@ -1,0 +1,16 @@
+meta:
+  business_type: "plumbing"
+  theme_mode: "light"
+primitive:
+  colors: {}
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#ffffff"
+        card: "#f5f5f4"
+        elevated: "#e7e5e4"
+      surface_foreground:
+        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }

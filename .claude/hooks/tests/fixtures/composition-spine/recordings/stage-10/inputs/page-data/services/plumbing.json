@@ -1,0 +1,68 @@
+{
+  "service-body": {
+    "sectionId": "service-body",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "blocks": [
+      {
+        "heading": "Residential Plumbing",
+        "content": "Spine Plumbing Co handles repairs and installs for Harrison homes.",
+        "shape": "body-prose"
+      },
+      {
+        "heading": "Repairs",
+        "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers.",
+        "shape": "body-prose"
+      }
+    ]
+  },
+  "trust-stats": {
+    "sectionId": "trust-stats",
+    "parseStatus": "structured",
+    "component": "comp-section-stats",
+    "blocks": [],
+    "stats": [
+      {
+        "value": "Same-week",
+        "label": "Appointments in Harrison"
+      },
+      {
+        "value": "Licensed",
+        "label": "Plumbers on every job"
+      }
+    ]
+  },
+  "service-extras": {
+    "sectionId": "service-extras",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "blocks": [
+      {
+        "heading": "Add-On Coverage",
+        "content": "Water heater flushes, sump checks and seasonal shutoff walkthroughs.",
+        "shape": "body-prose"
+      },
+      {
+        "heading": "Our Service Promise",
+        "content": "Every visit ends with a pressure check and a written parts list.",
+        "shape": "body-prose"
+      }
+    ]
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "blocks": [
+      {
+        "heading": "Schedule Plumbing Service",
+        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+        "shape": "cards"
+      }
+    ],
+    "headline": "Schedule Plumbing Service",
+    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+    "ctaText": "Book a plumber",
+    "ctaHref": "/contact/"
+  }
+}

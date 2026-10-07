@@ -1,0 +1,43 @@
+{
+  "$schema": "handoff-v1",
+  "id": "spine-assembly-b1",
+  "mode": "direct",
+  "skill": "dev-assemble-batch",
+  "objective": "Assemble the SERVICE template route for the composition-spine fixture family. Page-data entries are keyed by consumer ID: place each entry in its declared composition section.",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/manifest.yaml",
+    "batch_assignments_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/_batch-assignments.yaml",
+    "output_path": ".temp/proof-34b/spine/site/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/proof-34b/spine/site/",
+    "log_path": ".temp/proof-34b/spine/logs/dev-assemble-batch-b1.log.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 1,
+    "items": [
+      {
+        "unit_id": "service-template",
+        "unit_type": "page",
+        "spec_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/service-template.spec.yaml",
+        "path": ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro",
+        "output_path": ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro",
+        "composition_path": ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/composition.json",
+        "data_files": [
+          ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/page-data/services/plumbing.json",
+          ".claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/inputs/page-data/services/drain-cleaning.json"
+        ]
+      }
+    ]
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

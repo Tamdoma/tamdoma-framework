@@ -1,0 +1,51 @@
+{
+  "service-body": {
+    "sectionId": "service-body",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "blocks": [
+      {
+        "heading": "Clearing Slow Drains",
+        "content": "Hydro-jetting and auger service for kitchens, baths and main lines.",
+        "shape": "body-prose"
+      },
+      {
+        "heading": "Clog Diagnosis",
+        "content": "Camera inspection finds the blockage before any cutting or jetting.",
+        "shape": "body-prose"
+      }
+    ]
+  },
+  "trust-stats": {
+    "sectionId": "trust-stats",
+    "parseStatus": "structured",
+    "component": "comp-section-stats",
+    "blocks": [],
+    "stats": [
+      {
+        "value": "Same-week",
+        "label": "Appointments in Harrison"
+      },
+      {
+        "value": "Licensed",
+        "label": "Plumbers on every job"
+      }
+    ]
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "blocks": [
+      {
+        "heading": "Schedule Drain Cleaning",
+        "content": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
+        "shape": "cards"
+      }
+    ],
+    "headline": "Schedule Drain Cleaning",
+    "body": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
+    "ctaText": "Clear my drain",
+    "ctaHref": "/contact/"
+  }
+}

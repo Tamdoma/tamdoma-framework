@@ -1,0 +1,8 @@
+blueprint: website/local-business-website
+skill: dev-build-astro
+status: in_progress
+units:
+  - unit_id: service-template
+    unit_type: page
+    path: src/pages/services/[...slug].astro
+    status: pending

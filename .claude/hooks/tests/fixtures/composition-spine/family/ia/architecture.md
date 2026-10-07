@@ -1,0 +1,11 @@
+# IA — Spine Plumbing Co
+
+## Site Tree
+
+🏠 Home | / | CORE | CUSTOM | "plumber harrison"
+├── 🔧 Plumbing | /services/plumbing/ | SERVICE | SERVICE | "plumbing services harrison"
+└── 🔧 Drain Cleaning | /services/drain-cleaning/ | SERVICE | SERVICE | "drain cleaning harrison"
+
+## Notes
+
+SERVICE pages share the service template composition.

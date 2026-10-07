@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"dev-assemble-batch\" and args \".temp/proof-34b/spine/handoffs/assemble.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-spine",
+  "session_id": "da89fa40-fa05-4b48-beba-43adcd792ea6",
+  "dispatches": [
+    {
+      "session_id": "da89fa40-fa05-4b48-beba-43adcd792ea6",
+      "skill": "dev-assemble-batch",
+      "handoff_path": ".temp/proof-34b/spine/handoffs/assemble.json",
+      "tool_use_id": "toolu_01JsizJaCi2iiTVvxWNWtTPT",
+      "agent_id": "a66118b5ab2984e9a",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-spine/da89fa40-fa05-4b48-beba-43adcd792ea6/subagents/agent-a66118b5ab2984e9a.jsonl",
+      "dispatched_at": "2026-10-07T13:41:32.060Z",
+      "stopped_at": "2026-10-07T13:41:57.314Z"
+    }
+  ]
+}

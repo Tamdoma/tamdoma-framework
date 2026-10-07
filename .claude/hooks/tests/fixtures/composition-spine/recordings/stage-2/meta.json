@@ -1,0 +1,13 @@
+{
+  "stage": 2,
+  "skill": "design-create-compositions",
+  "captured_at": "2026-10-07T12:51:28.656Z",
+  "claude_version": "2.1.292 (Claude Code)",
+  "revision_hint": "bbbea6f11e19e79de92ac35269eadf78cd5c64a4",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"design-create-compositions\" and args \".temp/proof-34b/spine/handoffs/composer.json\". Then stop."
+  }
+}

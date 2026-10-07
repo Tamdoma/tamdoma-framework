@@ -1,0 +1,78 @@
+{
+  "pipeline": "page-content-spine (12 stages)",
+  "note": "Stages 2, 3 and 10 are asserted surfaces of this test; the rest are labelled stand-ins per brief-4 criterion 5. Provenance names the artifact or run each stage maps to in this fixture.",
+  "stages": [
+    {
+      "n": 1,
+      "name": "workspace seeding + batch assignment",
+      "mode": "stand-in",
+      "provenance": "family/assembly/manifest.yaml + _batch-assignments.yaml (hand-written batch contract inputs, snapshots under recordings/stage-10/inputs/)"
+    },
+    {
+      "n": 2,
+      "name": "template composition (design-create-compositions)",
+      "mode": "recording",
+      "provenance": "recordings/stage-2/ — one real claude -p run (parent claude-sonnet-5-5, child pin from SKILL.md) over family/"
+    },
+    {
+      "n": 3,
+      "name": "content-authority normalization",
+      "mode": "real",
+      "provenance": "this test: dev-build-astro/scripts/lib/composition/content-authority.js over the recorded stage-2 sections"
+    },
+    {
+      "n": 4,
+      "name": "composition validation",
+      "mode": "stand-in",
+      "provenance": "recordings/stage-2/output/_composition-notes.md + _vocabulary-manifest.json (written by the same recorded run's finalize subroutine)"
+    },
+    {
+      "n": 5,
+      "name": "media/image-slot resolution",
+      "mode": "stand-in",
+      "provenance": "absent by design: the fixture family declares no image slots; no artifact needed"
+    },
+    {
+      "n": 6,
+      "name": "page-data extraction",
+      "mode": "script-backed stand-in",
+      "provenance": "extract-template-family.ts rerun in-test over family/content/writer + recorded stage-2 composition; output must equal recordings/stage-10/inputs/page-data/"
+    },
+    {
+      "n": 7,
+      "name": "data completeness gate",
+      "mode": "stand-in",
+      "provenance": "implied: the recorded stage-10 worker ran with the page-data inputs as complete; no gate artifact recorded"
+    },
+    {
+      "n": 8,
+      "name": "component build",
+      "mode": "stand-in",
+      "provenance": "family/component-library/_component-map.json carries matched stub components; no per-component build recorded"
+    },
+    {
+      "n": 9,
+      "name": "page-assembly prep",
+      "mode": "stand-in",
+      "provenance": "recordings/stage-10/handoff.json work.items carry assembly paths directly; no separate prep artifact"
+    },
+    {
+      "n": 10,
+      "name": "page assembly (dev-assemble-batch)",
+      "mode": "recording",
+      "provenance": "recordings/stage-10/ — one real claude -p run; worker joined page-data by consumer ID into output/site/src/pages/services/[...slug].astro"
+    },
+    {
+      "n": 11,
+      "name": "render verification",
+      "mode": "stand-in",
+      "provenance": "not exercised: the fixture asserts consumer-key joins on the recorded page source instead of a rendered DOM"
+    },
+    {
+      "n": 12,
+      "name": "deployment",
+      "mode": "stand-in",
+      "provenance": "out of scope for a spine fixture; no artifact"
+    }
+  ]
+}

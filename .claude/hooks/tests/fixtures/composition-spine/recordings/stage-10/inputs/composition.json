@@ -1,0 +1,77 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pageCount": 2,
+  "bodyBackground": "bg-surface-base",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "pages": ["plumbing", "drain-cleaning"],
+  "chrome": {
+    "header": "comp-header-main",
+    "footer": "comp-footer-main",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "variant": "base",
+        "content_mapping": ["intro", "detail"],
+        "consumer": "service-body",
+        "shape": "body-prose",
+        "rationale": "Both sample pages (plumbing, drain-cleaning) open with an intro heading plus a detail subsection of short prose; one content block renders them in order as the service body",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 2,
+        "component": "comp-section-stats",
+        "variant": "base",
+        "content_mapping": "props",
+        "consumer": "trust-stats",
+        "shape": "stats",
+        "rationale": "Trust band between the service body and the action steps; no writer section carries stats, so the band renders its resolved props alone from claims both sample pages state",
+        "props": {
+          "stats": [
+            { "value": "Same-week", "label": "Appointments in Harrison" },
+            { "value": "Licensed", "label": "Plumbers on every job" }
+          ]
+        },
+        "background": "bg-surface-card",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 3,
+        "component": "comp-section-content",
+        "variant": "base",
+        "content_mapping": ["extras", "promise"],
+        "consumer": "service-extras",
+        "shape": "body-prose",
+        "rationale": "Plumbing carries extras and promise prose subsections, drain-cleaning carries neither; one conditional content block renders them together when present",
+        "background": "bg-surface-base",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": true,
+        "condition": "present_in_content"
+      },
+      {
+        "order": 4,
+        "component": "comp-section-cta",
+        "variant": "base",
+        "content_mapping": "cta",
+        "shape": "cta",
+        "rationale": "Every sample page ends on a booking CTA with a contact link; the elevated CTA band closes the page",
+        "background": "bg-surface-elevated",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      }
+    ]
+  }
+}

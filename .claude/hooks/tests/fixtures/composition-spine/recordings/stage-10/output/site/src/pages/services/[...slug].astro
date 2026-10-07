@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import SectionContent from '../../components/SectionContent.astro';
+import SectionStats from '../../components/SectionStats.astro';
+import SectionCta from '../../components/SectionCta.astro';
+import { sectionParts } from '../../utils/section-content';
+
+interface SectionEntry {
+  sectionId: string;
+  parseStatus: string;
+  component: string;
+  blocks: { heading?: string; content?: string; shape?: string }[];
+}
+
+interface StatsEntry extends SectionEntry {
+  stats: { value: string; label: string }[];
+}
+
+interface CtaEntry extends SectionEntry {
+  headline: string;
+  body: string;
+  ctaText: string;
+  ctaHref: string;
+}
+
+interface ServicePageData {
+  'service-body': SectionEntry;
+  'trust-stats': StatsEntry;
+  'service-extras'?: SectionEntry;
+  cta: CtaEntry;
+}
+
+const modules = import.meta.glob<{ default: ServicePageData }>('../../data/services/*.json');
+
+export async function getStaticPaths() {
+  const entries = import.meta.glob<{ default: ServicePageData }>('../../data/services/*.json');
+  return Object.keys(entries)
+    .map((p) => p.replace('../../data/services/', '').replace(/\.json$/, ''))
+    .sort()
+    .map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const loader = modules[`../../data/services/${slug}.json`];
+if (!loader) throw new Error(`Unknown service slug: ${slug}`);
+const data: ServicePageData = (await loader()).default;
+
+const serviceBody = data['service-body'];
+const trustStats = data['trust-stats'];
+const serviceExtras = data['service-extras'];
+const cta = data.cta;
+---
+<BaseLayout bodyClass="bg-surface-base">
+  <Header slot="header" />
+
+  <SectionContent
+    variant="base"
+    blocks={sectionParts(serviceBody)}
+    className="bg-surface-base text-role-body"
+  />
+
+  <SectionStats
+    variant="base"
+    stats={trustStats.stats}
+    className="bg-surface-card text-role-body"
+  />
+
+  {serviceExtras && (
+    <SectionContent
+      variant="base"
+      blocks={sectionParts(serviceExtras)}
+      className="bg-surface-base text-role-body"
+    />
+  )}
+
+  <SectionCta
+    variant="base"
+    {...cta}
+    className="bg-surface-elevated text-role-body"
+  />
+
+  <Footer slot="footer" />
+</BaseLayout>
