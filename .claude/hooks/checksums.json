@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-07T16:35:37.863Z",
+  "_generated": "2026-10-07T16:35:42.458Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -240,9 +240,9 @@
     "tests/browser-policy.test.ts": "8207f53d933e798b5f0b2329f77a8f774643582ebbcc138025ef050e46d51581",
     "tests/business-write-process.test.ts": "3965ca23d00b39fa734b9262243f5a128588d1d46632116e49011dbf2cfd86bf",
     "tests/hook-syntax.test.ts": "7c2430b589591e639c9e1532da0eee7f14e90241eee4e2cf79e79e0b525cb7a5",
-    "tests/pretool-bash-lease.test.ts": "c82cd227b81ac9491e7cd76a59180fef97bb69db2902124598b38a5e96282ffa",
     "tests/rule-pipeline-order.test.ts": "a7a64e4287a744d3e53d8f9eaff49e492ccade2fa938e94815aed0abc5484982",
     "tests/write-lane-reachability.test.ts": "813898c575e0e14f4f20d1830d4e011e0ecfff36ab22645dc29a4e6c109bd975",
+    "tests/pretool-bash-lease.test.ts": "a9bffff664e5243af484fc70ac86e04c7bc60b6de7d3bc7bc5a799d4a3d8b7ed",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
