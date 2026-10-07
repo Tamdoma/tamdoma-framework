@@ -30,8 +30,8 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 | `decision` | From check-credentials | apply-elected, declined, or n/a |
 | `config` | From all decisions | Complete configuration |
 | `desired_state` | From generate-desired-state | GTM payloads |
-| `csp_hints` | From security-hints | CSP configuration |
-| `security.headers` | From security-hints | Rendered security headers map (Content-Security-Policy) |
+| `csp_contributions` | From security-hints | Typed CSP contributions list |
+| `csp_posture` | From security-hints | Inline-script/style posture for the CSP compiler |
 | `api_results` | From execute-api-sequence | API call results (apply mode) |
 | `fetched_docs` | From fetch-docs | Documentation content |
 
@@ -270,11 +270,9 @@ Files: {file_count}
 | `{consent_mode}` | From config |
 | `{consent_default}` | "denied" when consent is required or unknown; "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `{spa_mode}` | From config |
-| `{script_src_yaml}` | From CSP hints |
-| `{connect_src_yaml}` | From CSP hints |
-| `{img_src_yaml}` | From CSP hints |
-| `{style_src_yaml}` | From CSP hints |
-| `{csp_header_value}` | From security-hints `security.headers` | Rendered Content-Security-Policy value |
+| `{csp_contributions_yaml}` | From security-hints `security.csp_contributions` |
+| `{csp_posture_script_src_inline}` | From security-hints `csp_posture.script_src_inline` |
+| `{csp_posture_style_src_inline}` | From security-hints `csp_posture.style_src_inline` |
 
 ## Error Handling
 

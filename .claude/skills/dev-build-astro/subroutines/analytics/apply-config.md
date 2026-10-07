@@ -255,29 +255,27 @@ tracking:
       on: click
 
 security:
-  csp_hints:
-    script_src:
-      - self
-      - https://www.googletagmanager.com
-    connect_src:
-      - self
-      - https://www.google-analytics.com
-      - https://analytics.google.com
-      - https://region1.google-analytics.com
-      - https://www.googletagmanager.com
-    img_src:
-      - self
-      - https://www.google-analytics.com
-      - https://region1.google-analytics.com
-      - https://www.googletagmanager.com
-    style_src:
-      - self
-      - https://www.googletagmanager.com
-    frame_src:
-      - self
-      - https://www.googletagmanager.com
-  headers:
-    Content-Security-Policy: "script-src 'self' https://www.googletagmanager.com 'unsafe-inline'; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; img-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com; style-src 'self' https://www.googletagmanager.com 'unsafe-inline'; frame-src 'self' https://www.googletagmanager.com"
+  # Typed contributions consumed by the build-side CSP compiler (write-policy);
+  # the config does not carry a rendered header.
+  csp_contributions:
+    - {producer: analytics, origin: analytics-config, directive: script-src,  source: self, request_kind: script,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: self, request_kind: fetch,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: self, request_kind: image,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: style-src,   source: self, request_kind: stylesheet, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: frame-src,   source: self, request_kind: iframe,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: script-src,  source: https://www.googletagmanager.com, request_kind: script,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://www.googletagmanager.com, request_kind: fetch,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://www.googletagmanager.com, request_kind: image,      applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: style-src,   source: https://www.googletagmanager.com, request_kind: stylesheet, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: frame-src,   source: https://www.googletagmanager.com, request_kind: iframe,     applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://www.google-analytics.com,     request_kind: fetch, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://analytics.google.com,         request_kind: fetch, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://region1.google-analytics.com, request_kind: fetch, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://www.google-analytics.com,     request_kind: image, applicability: production}
+    - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://region1.google-analytics.com, request_kind: image, applicability: production}
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true
 ```
 
 ## Notes

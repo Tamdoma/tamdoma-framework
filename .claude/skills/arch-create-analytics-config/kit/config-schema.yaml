@@ -156,38 +156,53 @@ tracking:
           description: "Param name -> data attribute name mapping"
 
 # Security configuration
+# csp_contributions is a typed list consumed by the build-side CSP compiler;
+# analytics never emits a rendered header.
 security:
-  csp_hints:
-    script_src:
-      type: array
-      items:
-        type: string
-      default: [self]
-      description: "Domains to whitelist in script-src CSP directive"
-    connect_src:
-      type: array
-      items:
-        type: string
-      default: [self]
-      description: "Domains to whitelist in connect-src CSP directive"
-    img_src:
-      type: array
-      items:
-        type: string
-      default: [self]
-      description: "Domains to whitelist in img-src CSP directive"
-    style_src:
-      type: array
-      items:
-        type: string
-      default: [self]
-      description: "Domains to whitelist in style-src CSP directive"
-    frame_src:
-      type: array
-      items:
-        type: string
-      default: [self]
-      description: "Domains to whitelist in frame-src CSP directive"
+  csp_contributions:
+    type: array
+    items:
+      type: object
+      properties:
+        producer:
+          type: string
+          required: true
+          description: "Producing integration; 'analytics' for items from this config"
+        origin:
+          type: string
+          enum: [analytics-config, forms.yaml, font-delivery, embed]
+          required: true
+          description: "Where the contribution came from"
+        directive:
+          type: string
+          enum: [default-src, script-src, style-src, img-src, font-src, connect-src, frame-src, form-action, frame-ancestors, object-src, base-uri]
+          required: true
+          description: "CSP directive the source belongs to (kebab-case)"
+        source:
+          type: string
+          required: true
+          description: "Origin to allow; 'self' renders as 'self'"
+        request_kind:
+          type: string
+          enum: [script, stylesheet, image, font, fetch, iframe, form]
+          required: true
+          description: "Request kind the contribution authorizes"
+        applicability:
+          type: string
+          enum: [production, review]
+          required: true
+          description: "Analytics contributions are always 'production'"
+  csp_posture:
+    type: object
+    properties:
+      script_src_inline:
+        type: boolean
+        required: true
+        description: "Compiler applies 'unsafe-inline' to script-src when true"
+      style_src_inline:
+        type: boolean
+        required: true
+        description: "Compiler applies 'unsafe-inline' to style-src when true"
 
 # Example complete config
 example:
@@ -242,35 +257,25 @@ example:
           location_attr: data-cta-location
 
   security:
-    csp_hints:
-      script_src:
-        - self
-        - https://www.googletagmanager.com
-        # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
-        # Tamdoma first-party (always included):
-        - https://lens.tamdoma.ai
-      connect_src:
-        - self
-        - https://www.google-analytics.com
-        - https://analytics.google.com
-        - https://region1.google-analytics.com
-        - https://www.googletagmanager.com
-        # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
-        # Tamdoma first-party (always included):
-        - https://lens.tamdoma.ai
-        - "*.pages.dev"
-        - "*.workers.dev"
-      img_src:
-        - self
-        - https://www.google-analytics.com
-        - https://region1.google-analytics.com
-        - https://www.googletagmanager.com
-        # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
-        # Tamdoma first-party (always included):
-        - "*.workers.dev"
-      style_src:
-        - self
-        - https://www.googletagmanager.com
-      frame_src:
-        - self
-        - https://www.googletagmanager.com
+    # Typed contributions consumed by the build-side CSP compiler.
+    # When clarity.enabled is true, add https://www.clarity.ms, "https://*.clarity.ms",
+    # and https://c.bing.com items for script-src, connect-src, and img-src.
+    csp_contributions:
+      - {producer: analytics, origin: analytics-config, directive: script-src,  source: self, request_kind: script,     applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: connect-src, source: self, request_kind: fetch,      applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: img-src,     source: self, request_kind: image,      applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: style-src,   source: self, request_kind: stylesheet, applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: frame-src,   source: self, request_kind: iframe,     applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: script-src,  source: https://www.googletagmanager.com, request_kind: script,     applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://www.googletagmanager.com, request_kind: fetch,      applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://www.googletagmanager.com, request_kind: image,      applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: style-src,   source: https://www.googletagmanager.com, request_kind: stylesheet, applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: frame-src,   source: https://www.googletagmanager.com, request_kind: iframe,     applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://www.google-analytics.com,     request_kind: fetch,  applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://analytics.google.com,         request_kind: fetch,  applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: connect-src, source: https://region1.google-analytics.com, request_kind: fetch,  applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://www.google-analytics.com,     request_kind: image,  applicability: production}
+      - {producer: analytics, origin: analytics-config, directive: img-src,     source: https://region1.google-analytics.com, request_kind: image,  applicability: production}
+    csp_posture:
+      script_src_inline: true
+      style_src_inline: true

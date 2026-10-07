@@ -119,7 +119,7 @@ The Clarity tag in `gtm-desired-state.json`:
 |-------|----------|
 | Clarity not recording | Check GTM variable value |
 | Recording without consent | Verify consentSettings in tag |
-| Script blocked by CSP | Reconcile the emitted CSP from generated `security.csp_hints`; do not add one-off Clarity origins here |
+| Script blocked by CSP | Reconcile the emitted CSP from generated `security.csp_contributions`; do not add one-off Clarity origins here |
 ```
 
 ### Step 4: Return Configuration

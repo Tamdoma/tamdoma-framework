@@ -126,7 +126,7 @@ Create `src/components/Analytics.astro`:
  * Public ID source:
  * - src/data/analytics.public.json: ga4_measurement_id
  *
- * CSP Requirements (derived from analytics-config `security.csp_hints`; edit that oracle first):
+ * CSP Requirements (derived from the analytics phase's `security.csp_contributions`; edit that source, then reconcile this comment):
  * - script-src: 'self' https://www.googletagmanager.com
  * - connect-src: 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com
  * - img-src: 'self' https://www.google-analytics.com https://region1.google-analytics.com

@@ -42,16 +42,8 @@ tracking:
   custom_events: {custom_events_yaml}
 
 security:
-  csp_hints:
-    script_src:
-{script_src_yaml}
-    connect_src:
-{connect_src_yaml}
-    img_src:
-{img_src_yaml}
-    style_src:
-{style_src_yaml}
-    frame_src:
-{frame_src_yaml}
-  headers:
-    Content-Security-Policy: "{csp_header_value}"
+  csp_contributions:
+{csp_contributions_yaml}
+  csp_posture:
+    script_src_inline: {csp_posture_script_src_inline}
+    style_src_inline: {csp_posture_style_src_inline}

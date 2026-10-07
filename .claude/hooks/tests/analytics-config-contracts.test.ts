@@ -450,3 +450,21 @@ test('analytics plan accepts the declared privacy record path without parsed int
     fs.unlinkSync(recordPath);
   }
 });
+
+test('security-hints emits typed csp_contributions and no header preview or first-party origins', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md');
+  for (const gone of ['lens.tamdoma.ai', 'pages.dev', 'workers.dev', 'security.headers', 'csp_hints']) {
+    expect(!doc.includes(gone), `security-hints.md must not emit ${gone}`).toBe(true);
+  }
+  for (const required of ['csp_contributions', 'csp_posture', 'applicability', 'request_kind', "origin: analytics-config"]) {
+    expect(doc.includes(required), `security-hints.md must declare ${required}`).toBe(true);
+  }
+});
+
+test('analytics-config template renders csp_contributions and no header placeholder', () => {
+  const template = readText('.claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2');
+  expect(template.includes('csp_contributions'), 'analytics-config.yaml.j2 must render security.csp_contributions').toBe(true);
+  expect(template.includes('csp_posture'), 'analytics-config.yaml.j2 must render security.csp_posture').toBe(true);
+  expect(!template.includes('csp_header_value'), 'analytics-config.yaml.j2 must not render a csp_header_value placeholder').toBe(true);
+  expect(!template.includes('csp_hints'), 'analytics-config.yaml.j2 must not render csp_hints').toBe(true);
+});

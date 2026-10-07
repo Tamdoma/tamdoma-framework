@@ -124,7 +124,7 @@ Create `src/components/Analytics.astro`:
  * - src/data/analytics.public.json: gtm_container_id
  *
  * CSP Requirements:
- * - Derived from the analytics phase's `security.csp_hints`; edit that source, then reconcile this comment.
+ * - Derived from the analytics phase's `security.csp_contributions`; edit that source, then reconcile this comment.
  * - script-src: 'self' https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com
  * - connect-src: 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com
  * - img-src: https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com
