@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-08T08:28:02.161Z",
+  "_generated": "2026-10-08T08:28:07.974Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
@@ -120,6 +120,7 @@
     "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
     "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/inner-content-styles.ts": "c8c1e07f94357c89eedf636a7e6482f3efdeeadbf58bf6af2a3bc52844fcb08d",
     "tests/fixtures/internal-gate-function/recordings/fidelity/project/src/utils/markdown.ts": "60a503e109ed3dcf9757c024841d4f86b99f43339ef28058ff67b3e1d1974e4b",
+    "tests/fixtures/reader-consistency/project/src/data/service/_registry.ts": "2029913ec326f8dfe5d6f4124f3cbbe7bffae1e2aa3f82cd01e5098fca42462e",
     "tests/fork-scratch.test.ts": "710d2daa0f29b571fe358a8dd38f8c5b633bb49442bac1a68f6440cbf6e9af45",
     "tests/frontmatter-fence-closure.test.ts": "7d3b23d49fdce79a98bbb3a86b5dfa1d303de899c7592fc453994a269130bedc",
     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
@@ -270,7 +271,7 @@
     "tests/family-artifact.test.ts": "f4b63e8986b84e978dddb73b177d59cf8e81e5e929b5ab4a566edcc46b8a3f3f",
     "tests/family-secondary-conflicts.test.ts": "f9acba456066513a59b436fe3cd9399106b4b02e2c617dbeaf647cc1dfdbd68f",
     "tests/composition-spine.test.ts": "6ba30c2984ffcfa65a3cca9b1dff63661013388bdd9bd9f1e4a2d4ad015fcc8c",
-    "tests/reader-consistency.test.ts": "15983a31514a3056e90a017905d3aad5a8c0c9c98d1cd478ecc5fc2b4d90b2cb",
+    "tests/reader-consistency.test.ts": "5df041f44efe364d6113d333249dee787a7df53436fb42a7e96de12838b325f6",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
