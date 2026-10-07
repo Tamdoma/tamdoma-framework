@@ -114,8 +114,8 @@ test('invalid selection blocks phase validation, handoff validation, drafting, a
 
   const parallelResult = validateParallelExecution({
     taskContent: '',
-    fullSkillPath: './.claude/skills/design-create-components/SKILL.md',
-    skillName: 'design-create-components',
+    fullSkillPath: './.claude/skills/write-content/SKILL.md',
+    skillName: 'write-content',
     workItems: ['fixture'],
     handoffInputs: {},
     blueprint: 'global/fixture-extension-proof',

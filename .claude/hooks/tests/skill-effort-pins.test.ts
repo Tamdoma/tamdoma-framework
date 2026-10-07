@@ -144,12 +144,12 @@ test('assertion rejects a wrong model pin in a fixture tree', () => {
 
 test('live pins match the design table', () => {
   const pins = assertSkillPins(REPO_ROOT);
-  expect(pins.length).toBe(93);
+  expect(pins.length).toBe(92);
   const counts: Record<Effort, number> = { high: 0, low: 0, medium: 0 };
   for (const pin of pins) {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 21, low: 4, medium: 59 });
+  expect(counts).toEqual({ high: 21, low: 4, medium: 58 });
   const sonnet = pins
     .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
     .map((pin) => pin.name)
