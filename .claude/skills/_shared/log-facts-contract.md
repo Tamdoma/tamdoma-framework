@@ -1,0 +1,19 @@
+# Log facts contract
+
+Machine facts live in the log frontmatter. The log body is free prose: headings, Coverage lines, and Route lines in the body are ignored.
+
+## Frontmatter keys
+
+- `skill` (required): the dispatched skill name.
+- `result` (required): terminal outcome, one of `DONE|PARTIAL|FAILED`, case-insensitive and trimmed on read.
+- `coverage` (required): `complete`, or a mapping `{ residue: [<obligation>, ...] }` naming each obligation the run did not execute. The obligations list must be non-empty.
+- `units` (optional, default []): one entry per dispatched unit, `{ unit_id, result, outputs?, findings? }`. `result` is exactly one of `done|failed|not_run`. `outputs` and `findings` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: `done` means performed and reported (including a review with a negative judgment), `failed` means attempted and not finished, `not_run` means not performed.
+- `inventory` (optional, default []): string list of dynamic output paths the run produced.
+- `local_plans` (optional, default []): string list of subroutine ids actually used; each id must resolve to `.claude/skills/<skill>/subroutines/<id>.md` or `.claude/skills/<skill>/subroutines/<id>/SKILL.md`.
+
+## Contradiction rules
+
+- `coverage: complete` contradicts `result: PARTIAL|FAILED` and `status: partial|failed`.
+- `coverage: { residue: [...] }` requires `result: PARTIAL`.
+
+Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.

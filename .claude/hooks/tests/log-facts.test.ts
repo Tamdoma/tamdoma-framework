@@ -1,0 +1,392 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import * as fs from 'fs';
+import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
+
+const SOURCE_ROOT = process.cwd();
+const tempRoot = createTempProjectRoot('log-facts-');
+const TEMP_ROOT = tempRoot.root;
+
+const {
+  UnresolvedLogFacts,
+  contextFromHandoff,
+  logFactsContextForLogPath,
+  parseLogFacts,
+  readLogFacts,
+  renderLogFactsContract
+} = require('../infrastructure/log-facts') as typeof import('../infrastructure/log-facts');
+const {
+  closeDeclaredOutputWindow,
+  openDeclaredOutputWindow,
+  readHookState
+} = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const {
+  normalizeRepoRelative: normalizePath
+} = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+
+afterAll(() => {
+  tempRoot.cleanup();
+});
+
+const CONTEXT = {
+  skill: 'test-batch-worker',
+  route: 'whole-skill',
+  entries: [],
+  unit_ids: ['u1', 'u2']
+};
+
+const FACTS_LOG = `---
+skill: test-batch-worker
+result: DONE
+coverage: complete
+units:
+  - unit_id: u1
+    result: done
+    outputs:
+      - /.spec/testing/deliverables/run/u1.md
+    findings:
+      - u1 finding
+  - unit_id: u2
+    result: failed
+    outputs: []
+    findings:
+      - u2 broke
+inventory:
+  - /.spec/testing/deliverables/run/extra.md
+local_plans:
+  - part/alpha
+status: success
+---
+
+# Free prose body
+
+Route: ignored
+Coverage: ignored
+## Summary is not special anymore
+`;
+
+function factsLog(frontmatter: string, body = '# body\n'): string {
+  return `---\n${frontmatter}\n---\n${body}`;
+}
+
+function expectUnresolved(content: string, context: typeof CONTEXT | null, needles: string[]): void {
+  try {
+    parseLogFacts(content, context);
+    throw new Error('expected UnresolvedLogFacts, parse succeeded');
+  } catch (error) {
+    expect(error instanceof UnresolvedLogFacts, `expected UnresolvedLogFacts, got ${error}`).toBe(true);
+    const failure = error as InstanceType<typeof UnresolvedLogFacts>;
+    for (const needle of needles) {
+      expect(failure.message.includes(needle), `message names ${needle}: ${failure.message}`).toBe(true);
+    }
+  }
+}
+
+// local_plans ids used by tests must resolve to subroutine files of
+// test-batch-worker under the temp root.
+const SUBROUTINES_DIR = path.join(TEMP_ROOT, '.claude', 'skills', 'test-batch-worker', 'subroutines');
+fs.mkdirSync(path.join(SUBROUTINES_DIR, 'part'), { recursive: true });
+fs.writeFileSync(path.join(SUBROUTINES_DIR, 'part', 'alpha.md'), 'x', 'utf8');
+
+describe('criterion 1: facts frontmatter parses, body ignored', () => {
+  test('full facts log yields all fields', () => {
+    const facts = parseLogFacts(FACTS_LOG, CONTEXT);
+    expect(facts.skill).toBe('test-batch-worker');
+    expect(facts.outcome).toBe('DONE');
+    expect(facts.coverage).toEqual({ kind: 'complete' });
+    expect(facts.units).toEqual([
+      { unit_id: 'u1', result: 'done', outputs: ['/.spec/testing/deliverables/run/u1.md'], findings: ['u1 finding'] },
+      { unit_id: 'u2', result: 'failed', outputs: [], findings: ['u2 broke'] }
+    ]);
+    expect(facts.inventory).toEqual(['/.spec/testing/deliverables/run/extra.md']);
+    expect(facts.local_plans).toEqual(['part/alpha']);
+  });
+
+  test('optional keys default to empty arrays', () => {
+    const facts = parseLogFacts(
+      factsLog('skill: test-batch-worker\nresult: DONE\ncoverage: complete'),
+      null
+    );
+    expect(facts.units).toEqual([]);
+    expect(facts.inventory).toEqual([]);
+    expect(facts.local_plans).toEqual([]);
+  });
+});
+
+describe('criterion 2: missing or empty coverage is unresolved naming fact and repair', () => {
+  test('facts log missing coverage', () => {
+    expectUnresolved(
+      factsLog('skill: test-batch-worker\nresult: DONE\nunits: []'),
+      null,
+      ['coverage']
+    );
+  });
+
+  test('facts log with empty coverage value', () => {
+    expectUnresolved(
+      factsLog('skill: test-batch-worker\nresult: DONE\ncoverage:\nunits: []'),
+      null,
+      ['coverage']
+    );
+  });
+
+  test('residue without obligations', () => {
+    expectUnresolved(
+      factsLog('skill: test-batch-worker\nresult: PARTIAL\ncoverage:\n  residue: []'),
+      null,
+      ['residue']
+    );
+  });
+
+  test('residue form carries obligations', () => {
+    const facts = parseLogFacts(
+      factsLog('skill: test-batch-worker\nresult: PARTIAL\ncoverage:\n  residue:\n    - header checks\n    - footer checks'),
+      null
+    );
+    expect(facts.coverage).toEqual({ kind: 'residue', obligations: ['header checks', 'footer checks'] });
+  });
+});
+
+describe('criterion 3: contradictions and outcome vocabulary', () => {
+  test('coverage complete with result PARTIAL names both facts', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: PARTIAL\ncoverage: complete'),
+      null,
+      ['coverage', 'PARTIAL']
+    );
+  });
+
+  test('coverage complete with status failed names both facts', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: DONE\nstatus: failed\ncoverage: complete'),
+      null,
+      ['coverage', 'failed']
+    );
+  });
+
+  test('coverage residue without result PARTIAL names both facts', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: DONE\ncoverage:\n  residue: [ob]'),
+      null,
+      ['coverage', 'PARTIAL']
+    );
+  });
+
+  test('result read case-insensitively and trimmed', () => {
+    const facts = parseLogFacts(
+      factsLog('skill: s\nresult: " partial "\ncoverage:\n  residue: [ob]'),
+      null
+    );
+    expect(facts.outcome).toBe('PARTIAL');
+  });
+
+  test('result outside DONE|PARTIAL|FAILED is unresolved', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: MAYBE\ncoverage: complete'),
+      null,
+      ['result']
+    );
+  });
+});
+
+describe('criterion 4: context checks', () => {
+  test('skill mismatch throws naming skills', () => {
+    expectUnresolved(FACTS_LOG, { ...CONTEXT, skill: 'other-skill' }, ['other-skill', 'test-batch-worker']);
+  });
+
+  test('missing unit id throws naming it', () => {
+    expectUnresolved(
+      FACTS_LOG,
+      { ...CONTEXT, unit_ids: ['u1', 'u2', 'u3'] },
+      ['u3']
+    );
+  });
+
+  test('extra unit id throws naming it', () => {
+    const extra = factsLog(
+      'skill: test-batch-worker\nresult: DONE\ncoverage: complete\nunits:\n  - { unit_id: u1, result: done }\n  - { unit_id: u2, result: done }\n  - { unit_id: u9, result: done }'
+    );
+    expectUnresolved(extra, CONTEXT, ['u9']);
+  });
+
+  test('unit result outside done|failed|not_run throws', () => {
+    const bad = factsLog(
+      'skill: test-batch-worker\nresult: DONE\ncoverage: complete\nunits:\n  - { unit_id: u1, result: done }\n  - { unit_id: u2, result: partial }'
+    );
+    expectUnresolved(bad, CONTEXT, ['partial', 'u2']);
+  });
+
+  test('local_plans resolve flat then nested under the skill', () => {
+    const skillDir = path.join(TEMP_ROOT, '.claude', 'skills', 'test-batch-worker', 'subroutines');
+    fs.mkdirSync(path.join(skillDir, 'nested-plan'), { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'flat-plan.md'), 'x', 'utf8');
+    fs.writeFileSync(path.join(skillDir, 'nested-plan', 'SKILL.md'), 'x', 'utf8');
+    const log = factsLog(
+      'skill: test-batch-worker\nresult: DONE\ncoverage: complete\nunits:\n  - { unit_id: u1, result: done }\n  - { unit_id: u2, result: done }\nlocal_plans: [flat-plan, nested-plan]'
+    );
+    expect(parseLogFacts(log, CONTEXT).local_plans).toEqual(['flat-plan', 'nested-plan']);
+    expectUnresolved(
+      log.replace('flat-plan, nested-plan', 'flat-plan, ghost-plan'),
+      CONTEXT,
+      ['ghost-plan']
+    );
+  });
+});
+
+describe('criterion 5: null context skips context checks only', () => {
+  test('foreign skill and unit ids pass with null context', () => {
+    const facts = parseLogFacts(FACTS_LOG, null);
+    expect(facts.units.map((unit) => unit.unit_id)).toEqual(['u1', 'u2']);
+  });
+
+  test('schema checks still run with null context', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: BOGUS\ncoverage: complete'),
+      null,
+      ['result']
+    );
+  });
+});
+
+describe('criterion 7: logFactsContextForLogPath', () => {
+  const HANDOFF_PATH = '/.spec/orchestrator/handoffs/log-facts-window.json';
+  const LOG_PATH = '/.spec/testing/logs/test-batch-worker/window-run.md';
+  const handoff = {
+    skill: 'test-batch-worker',
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: LOG_PATH },
+    work: { items: [{ unit_id: 'u1' }, { unit_id: 'u2' }, { name: 'ignored' }] }
+  };
+
+  test('window exact_paths hit returns context from the handoff', () => {
+    const handoffDisk = path.join(TEMP_ROOT, '.spec', 'orchestrator', 'handoffs', 'log-facts-window.json');
+    fs.mkdirSync(path.dirname(handoffDisk), { recursive: true });
+    fs.writeFileSync(handoffDisk, JSON.stringify(handoff), 'utf8');
+    openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), {
+      handoff_path: HANDOFF_PATH,
+      exact_paths: [normalizePath(LOG_PATH)],
+      directory_roots: []
+    }, Date.now(), {
+      session_id: 'sess-1',
+      skill: 'test-batch-worker',
+      log_path: LOG_PATH
+    });
+
+    const context = logFactsContextForLogPath(LOG_PATH);
+    expect(context).not.toBeNull();
+    expect(context?.skill).toBe('test-batch-worker');
+    expect(context?.route).toBeNull();
+    expect(context?.entries).toEqual([]);
+    expect(context?.unit_ids.sort()).toEqual(['u1', 'u2']);
+  });
+
+  test('dispatch fallback matches by log_path after the window closes', () => {
+    closeDeclaredOutputWindow(normalizePath(HANDOFF_PATH));
+    const context = logFactsContextForLogPath(normalizePath(LOG_PATH));
+    expect(context?.skill).toBe('test-batch-worker');
+    expect(context?.unit_ids.sort()).toEqual(['u1', 'u2']);
+  });
+
+  test('no match returns null', () => {
+    expect(logFactsContextForLogPath('/.spec/testing/logs/none/missing.md')).toBeNull();
+  });
+});
+
+describe('criterion 6: readLogFacts resolves path fields and propagates', () => {
+  test('reads through repo-relative and absolute forms', () => {
+    const rel = '.spec/testing/logs/test-batch-worker/facts.md';
+    fs.mkdirSync(path.dirname(path.join(TEMP_ROOT, rel)), { recursive: true });
+    fs.writeFileSync(path.join(TEMP_ROOT, rel), FACTS_LOG, 'utf8');
+    expect(readLogFacts(rel, null).skill).toBe('test-batch-worker');
+    expect(readLogFacts('/' + rel, null).skill).toBe('test-batch-worker');
+    expect(readLogFacts(path.join(TEMP_ROOT, rel), null).skill).toBe('test-batch-worker');
+  });
+
+  test('UnresolvedLogFacts propagates unchanged', () => {
+    const rel = '.spec/testing/logs/test-batch-worker/bad-facts.md';
+    fs.writeFileSync(path.join(TEMP_ROOT, rel), factsLog('skill: s\nresult: DONE'), 'utf8');
+    try {
+      readLogFacts(rel, null);
+      throw new Error('expected throw');
+    } catch (error) {
+      expect(error instanceof UnresolvedLogFacts).toBe(true);
+    }
+  });
+});
+
+describe('criterion 8: old-format conversion boundary', () => {
+  for (const name of ['complete', 'partial', 'failed']) {
+    test(`batch-logs/${name}.md converts to facts`, () => {
+      const content = fs.readFileSync(
+        path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'batch-logs', `${name}.md`),
+        'utf8'
+      );
+      const facts = parseLogFacts(content, { ...CONTEXT, unit_ids: [] });
+      expect(facts.skill).toBe('test-batch-worker');
+      if (name === 'complete') {
+        expect(facts.outcome).toBe('DONE');
+        expect(facts.coverage).toEqual({ kind: 'complete' });
+      }
+      if (name === 'partial') {
+        expect(facts.outcome).toBe('PARTIAL');
+        expect(facts.coverage).toEqual({ kind: 'residue', obligations: ['header checks'] });
+      }
+      if (name === 'failed') {
+        expect(facts.outcome).toBe('FAILED');
+        expect(facts.coverage).toEqual({ kind: 'complete' });
+      }
+    });
+  }
+
+  test('units derive from Written units and Failed lines against context ids', () => {
+    const old = `---
+skill: test-batch-worker
+status: partial
+result: PARTIAL
+---
+# Log
+Route: local-plan: part/alpha
+## Summary
+Ran two of three units.
+Coverage: residue: u3 not attempted
+## Units
+- Written units: u1 -> /.spec/out/u1.md
+- Failed: u2: boom
+`;
+    const facts = parseLogFacts(old, { ...CONTEXT, unit_ids: ['u1', 'u2', 'u3'] });
+    expect(facts.local_plans).toEqual(['part/alpha']);
+    expect(facts.units).toEqual([
+      { unit_id: 'u1', result: 'done', outputs: ['/.spec/out/u1.md'], findings: [] },
+      { unit_id: 'u2', result: 'failed', outputs: [], findings: ['boom'] },
+      { unit_id: 'u3', result: 'not_run', outputs: [], findings: [] }
+    ]);
+  });
+
+  test('#136-style compact batch body is neither format', () => {
+    const compact = `# Batch 7 Execution Log
+Route: whole-skill
+Turns: 2
+- Units assigned: 3
+- Written: 2
+- Failed: 1 (u2: boom)
+- Written units: u1 -> /out/u1.md
+`;
+    expectUnresolved(compact, null, ['neither']);
+  });
+
+  test('neither-format string throws naming the format', () => {
+    expectUnresolved('# just prose\nnothing structured', null, ['neither']);
+  });
+});
+
+describe('criterion 9: contract doc matches the renderer', () => {
+  test('committed log-facts-contract.md is byte-identical to renderLogFactsContract()', () => {
+    const committed = fs.readFileSync(
+      path.join(SOURCE_ROOT, '.claude', 'skills', '_shared', 'log-facts-contract.md'),
+      'utf8'
+    );
+    expect(committed).toBe(renderLogFactsContract());
+    expect(renderLogFactsContract()).toBe(renderLogFactsContract());
+  });
+});
