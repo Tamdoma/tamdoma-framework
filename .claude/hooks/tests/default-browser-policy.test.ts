@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { scanDefaultBrowserPolicy } from '../infrastructure/default-browser-policy';
+import { detectScanIdentity, scanDefaultBrowserPolicy } from '../infrastructure/default-browser-policy';
+import { ReleaseIdentityMissing } from '../../skills/admin-factory-update/scripts/run-factory-update';
 import { test, expect, spyOn } from 'bun:test';
 
 console.log('\nDefault Browser Policy Tests');
@@ -21,18 +23,19 @@ function withScannerFixture(name: string, run: (rootDir: string) => void): void 
 }
 
 test('repo tree has zero default-browser-policy violations', () => {
-  const result = scanDefaultBrowserPolicy(process.cwd());
+  const result = scanDefaultBrowserPolicy(process.cwd(), { identity: detectScanIdentity(process.cwd()) });
   expect(result.violations.length === 0, `expected zero violations; got ${JSON.stringify(result.violations)}`).toBe(true);
   console.log(`    ${result.summary}`);
 });
 
 test('fixture path stays excluded during the normal scan', () => {
-  const result = scanDefaultBrowserPolicy(process.cwd());
+  const result = scanDefaultBrowserPolicy(process.cwd(), { identity: 'source' });
   expect(!result.violations.some(hit => hit.filePath === '.claude/hooks/tests/fixtures/bypass-case.md'), 'fixture should stay excluded by the default allowlist').toBe(true);
 });
 
 test('fixture is flagged when its allowlist entry is force-disabled for the selftest', () => {
   const result = scanDefaultBrowserPolicy(process.cwd(), {
+    identity: 'source',
     forceScanPaths: ['.claude/hooks/tests/fixtures/bypass-case.md'],
   });
   const hit = result.violations.find(violation => violation.filePath === '.claude/hooks/tests/fixtures/bypass-case.md');
@@ -42,7 +45,7 @@ test('fixture is flagged when its allowlist entry is force-disabled for the self
 
 test('synthetic root discovers every added scanner surface and both MCP schemas', () => {
   withScannerFixture('scanner-positive', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir);
+    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
     const violationPaths = new Set(result.violations.map(violation => violation.filePath));
     for (const expectedPath of [
       '.claude/workspaces/site/blueprints/red-team.md',
@@ -64,19 +67,19 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
 
 test('literal WebFetch declarations and prescriptions stay bounded to instruction surfaces', () => {
   withScannerFixture('scanner-positive', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir);
+    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
     const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
     expect(hits.length === 2, `expected declaration and prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
   });
   withScannerFixture('scanner-negative', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir);
+    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
     expect(!result.violations.some(violation => violation.filePath === '.claude/docs/webfetch-guidance.md'), 'prohibition and historical examples should stay clean').toBe(true);
   });
 });
 
 test('non-executable docs context and evidenced carve-outs remain clean', () => {
   withScannerFixture('scanner-negative', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir);
+    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
     expect(result.violations.length === 0, `expected clean negative fixture; got ${JSON.stringify(result.violations)}`).toBe(true);
   });
 });
@@ -85,7 +88,7 @@ test('MCP boundary failures name the source registry path', () => {
   withScannerFixture('scanner-malformed', rootDir => {
     let message = '';
     try {
-      scanDefaultBrowserPolicy(rootDir);
+      scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
     } catch (error) {
       message = (error as Error).message;
     }
@@ -100,7 +103,7 @@ test('each scan root is walked exactly once on the live repo and at most once on
   const liveSpy = spyOn(fs, 'readdirSync');
   let liveCalls: string[] = [];
   try {
-    scanDefaultBrowserPolicy(liveRoot);
+    scanDefaultBrowserPolicy(liveRoot, { identity: detectScanIdentity(liveRoot) });
     liveCalls = (liveSpy.mock.calls as unknown as [string][]).map(call => call[0]);
   } finally {
     liveSpy.mockRestore();
@@ -114,7 +117,7 @@ test('each scan root is walked exactly once on the live repo and at most once on
     const fixtureSpy = spyOn(fs, 'readdirSync');
     let fixtureCalls: string[] = [];
     try {
-      scanDefaultBrowserPolicy(rootDir);
+      scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
       fixtureCalls = (fixtureSpy.mock.calls as unknown as [string][]).map(call => call[0]);
     } finally {
       fixtureSpy.mockRestore();
@@ -140,7 +143,7 @@ test('fixture scans match the captured file set and violation signatures', () =>
       let scannedFiles: string[] = [];
       let scanResult: ReturnType<typeof scanDefaultBrowserPolicy> | undefined = undefined;
       try {
-        scanResult = scanDefaultBrowserPolicy(rootDir);
+        scanResult = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
         scannedFiles = (spy.mock.calls as unknown as [string][]).map(call => {
           const p = call[0];
           if (typeof p === 'string' && p.startsWith(rootDir + path.sep)) {
@@ -157,4 +160,110 @@ test('fixture scans match the captured file set and violation signatures', () =>
       expect(scanResult!.filesScanned).toBe(expected.filesScanned);
     });
   }
+});
+
+// --- Consumer fixtures: git scratch repos in os.tmpdir(), never in this repo.
+
+type GitTryResult = { ok: boolean; stdout: string; stderr: string; status: number | null };
+
+type ExecFailure = Error & { status?: number | null; stdout?: string | null; stderr?: string | null };
+
+const gitTry = (cwd: string, args: readonly string[]): GitTryResult => {
+  try {
+    const stdout = execFileSync('git', args as string[], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return { ok: true, stdout, stderr: '', status: 0 };
+  } catch (error) {
+    const failure = error as ExecFailure;
+    return {
+      ok: false,
+      stdout: failure.stdout === undefined || failure.stdout === null ? '' : String(failure.stdout),
+      stderr: failure.stderr === undefined || failure.stderr === null ? '' : String(failure.stderr),
+      status: failure.status === undefined ? null : failure.status,
+    };
+  }
+};
+
+const git = (cwd: string, args: readonly string[]): string => {
+  const result = gitTry(cwd, args);
+  if (!result.ok) {
+    throw new Error('git ' + args.join(' ') + ' failed (status ' + String(result.status) + '): ' + result.stderr.slice(0, 2000));
+  }
+  return result.stdout.trim();
+};
+
+const commitAll = (cwd: string, message: string): string => {
+  git(cwd, ['add', '-A']);
+  git(cwd, ['commit', '-m', message]);
+  return git(cwd, ['rev-parse', 'HEAD']);
+};
+
+const writeFixtureFile = (root: string, repoRelativePath: string, content: string): void => {
+  const target = path.join(root, repoRelativePath);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, content);
+};
+
+function withConsumerRepo(run: (rootDir: string) => void): void {
+  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'default-browser-policy-consumer-'));
+  try {
+    execFileSync('git', ['init', '-b', 'main'], { cwd: rootDir, stdio: ['ignore', 'pipe', 'pipe'] });
+    git(rootDir, ['config', 'user.email', 'fixtures@example.com']);
+    git(rootDir, ['config', 'user.name', 'Fixture Runner']);
+    git(rootDir, ['config', 'core.autocrlf', 'false']);
+    git(rootDir, ['config', 'commit.gpgsign', 'false']);
+    run(rootDir);
+  } finally {
+    fs.rmSync(rootDir, { recursive: true, force: true });
+  }
+}
+
+// The relay path is joined at runtime so this source file stays clean under
+// the policy scan it exercises.
+const RELAY_DOC_LINE = 'See ' + ['.claude', 'services', 'browser-automation', 'relay.md'].join('/') + ' for the old path.';
+
+test('consumer scan routes consumer-only relay docs to migration findings and keeps shipped-file hits blocking', () => {
+  withConsumerRepo(rootDir => {
+    writeFixtureFile(rootDir, '.claude/docs/shipped.md', '# Shipped doc\n\n' + RELAY_DOC_LINE + '\n');
+    writeFixtureFile(rootDir, '.claude/docs/clean.md', '# Clean doc\n\nNothing browser related here.\n');
+    const installedSha = commitAll(rootDir, 'v1 installed tree');
+    writeFixtureFile(rootDir, '.claude/docs/legacy-unchanged.md', '# Legacy doc\n\n' + RELAY_DOC_LINE + '\n');
+    writeFixtureFile(rootDir, '.claude/docs/legacy-changed.md', '# Changed doc\n\n' + RELAY_DOC_LINE + '\n');
+    commitAll(rootDir, 'v2 consumer-only docs');
+    writeFixtureFile(rootDir, '.claude/docs/legacy-changed.md', '# Changed doc\n\nConsumer edited prose.\n\n' + RELAY_DOC_LINE + '\n');
+    commitAll(rootDir, 'v3 consumer edits a consumer-only doc');
+    writeFixtureFile(rootDir, '.claude/installed-release', installedSha + '\n');
+    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'consumer' });
+    expect(result.violations.map(violation => violation.filePath)).toEqual(['.claude/docs/shipped.md']);
+    const findingPaths = result.migrationFindings.map(finding => finding.filePath).sort();
+    expect(findingPaths).toEqual(['.claude/docs/legacy-changed.md', '.claude/docs/legacy-unchanged.md']);
+    for (const finding of result.migrationFindings) {
+      expect(finding.expectedReplacement.includes('connectors/browser-automation'), 'expected connector replacement; got ' + JSON.stringify(finding)).toBe(true);
+    }
+  });
+});
+
+test('consumer scan without a readable installed-release marker throws ReleaseIdentityMissing', () => {
+  for (const [label, marker] of [['absent marker', null], ['garbage marker', 'not-a-sha']] as const) {
+    withConsumerRepo(rootDir => {
+      writeFixtureFile(rootDir, '.claude/docs/plain.md', '# Plain\n');
+      commitAll(rootDir, 'seed');
+      if (marker !== null) {
+        writeFixtureFile(rootDir, '.claude/installed-release', marker + '\n');
+      }
+      let thrown: unknown;
+      try {
+        scanDefaultBrowserPolicy(rootDir, { identity: 'consumer' });
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown instanceof ReleaseIdentityMissing, label + ' should raise ReleaseIdentityMissing; got ' + String(thrown)).toBe(true);
+    });
+  }
+});
+
+test('consumer scan with an unreadable marker throws ReleaseIdentityMissing', () => {
+  withConsumerRepo(rootDir => {
+    fs.mkdirSync(path.join(rootDir, '.claude', 'installed-release'), { recursive: true });
+    expect(() => scanDefaultBrowserPolicy(rootDir, { identity: 'consumer' })).toThrow(ReleaseIdentityMissing);
+  });
 });

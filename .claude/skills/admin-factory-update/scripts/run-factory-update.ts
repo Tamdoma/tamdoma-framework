@@ -58,10 +58,10 @@ const readBlobText = (blob: string): string => {
   }
   return res.stdout;
 };
-const gitTry = (args: readonly string[]): GitTryResult => {
+const gitTry = (args: readonly string[], cwd?: string): GitTryResult => {
   try {
     const stdout: string = execFileSync("git", [...args], {
-      cwd: process.cwd(),
+      cwd: cwd ?? process.cwd(),
       encoding: "utf8",
       maxBuffer: GIT_MAX_BUFFER,
       stdio: ["ignore", "pipe", "pipe"]
@@ -204,16 +204,12 @@ const readMarker = (cwd: string, incoming: string): MarkerRead => {
   }
   return { installed: trimmed, hasMarker: true };
 };
-// Release tree listing: recursive NUL records, one entry per file. A gitlink
+// Release tree records: recursive NUL rows, one per file. A gitlink
 // (160000) in a release tree refuses; only release refs pass allowSubmodule
 // false.
-const readTree = (ref: string, allowSubmodule: boolean): Tree => {
-  const res: GitTryResult = gitTry(["ls-tree", "-r", "-z", "--full-tree", ref]);
-  if (!res.ok) {
-    failBoth("Failed to list tree " + ref + ": " + res.stderr.slice(0, 2000), 1);
-  }
+const parseTreeRecords = (stdout: string, ref: string, allowSubmodule: boolean): Tree => {
   const map: Map<string, TreeEntry> = new Map<string, TreeEntry>();
-  for (const record of splitNul(res.stdout)) {
+  for (const record of splitNul(stdout)) {
     const tab: number = record.indexOf("\t");
     if (tab === -1) {
       continue;
@@ -224,11 +220,69 @@ const readTree = (ref: string, allowSubmodule: boolean): Tree => {
     }
     const p: string = record.slice(tab + 1);
     if (meta[0] === "160000" && !allowSubmodule) {
-      failBoth("Release tree " + ref + " contains submodule entry: " + p, 1);
+      throw new Error("Release tree " + ref + " contains submodule entry: " + p);
     }
     map.set(p, { path: p, mode: meta[0], blob: meta[2] });
   }
   return map;
+};
+const readTree = (ref: string, allowSubmodule: boolean): Tree => {
+  const res: GitTryResult = gitTry(["ls-tree", "-r", "-z", "--full-tree", ref]);
+  if (!res.ok) {
+    failBoth("Failed to list tree " + ref + ": " + res.stderr.slice(0, 2000), 1);
+  }
+  try {
+    return parseTreeRecords(res.stdout, ref, allowSubmodule);
+  } catch (error) {
+    failBoth(error instanceof Error ? error.message : String(error), 1);
+  }
+};
+// Release identity for importer processes (D6): same marker and ls-tree
+// reads as runUpdateWithGenesis but named errors instead of failBoth, so a
+// hook importing this loader can never exit.
+export class ReleaseIdentityMissing extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ReleaseIdentityMissing";
+  }
+}
+export const loadReleaseTrees = (root: string): { installed: Tree; head: Tree; excluded: ReadonlySet<string> } => {
+  const markerPath: string = path.join(root, MARKER_PATH);
+  if (!existsSync(markerPath)) {
+    throw new ReleaseIdentityMissing("Installed marker absent: " + markerPath);
+  }
+  let raw: string;
+  try {
+    raw = readFileSync(markerPath, "utf8");
+  } catch (error) {
+    const detail: string = error instanceof Error ? error.message : String(error);
+    throw new ReleaseIdentityMissing("Installed marker unreadable: " + markerPath + ": " + detail);
+  }
+  const sha: string = raw.trim();
+  if (!isHex40(sha)) {
+    throw new ReleaseIdentityMissing("Installed marker is not a 40-hex SHA: " + markerPath);
+  }
+  const installedRes: GitTryResult = gitTry(["ls-tree", "-r", "-z", "--full-tree", sha], root);
+  if (!installedRes.ok) {
+    throw new ReleaseIdentityMissing("Failed to list installed tree " + sha + ": " + installedRes.stderr.slice(0, 200));
+  }
+  let installed: Tree;
+  try {
+    installed = parseTreeRecords(installedRes.stdout, sha, false);
+  } catch (error) {
+    throw new ReleaseIdentityMissing(error instanceof Error ? error.message : String(error));
+  }
+  const headRes: GitTryResult = gitTry(["ls-tree", "-r", "-z", "--full-tree", "HEAD"], root);
+  if (!headRes.ok) {
+    throw new ReleaseIdentityMissing("Failed to list HEAD tree: " + headRes.stderr.slice(0, 200));
+  }
+  let head: Tree;
+  try {
+    head = parseTreeRecords(headRes.stdout, "HEAD", true);
+  } catch (error) {
+    throw new ReleaseIdentityMissing(error instanceof Error ? error.message : String(error));
+  }
+  return { installed: installed, head: head, excluded: new Set<string>(SHARED_ROOT_PATHS) };
 };
 const topSegment = (p: string): string => {
   const slash: number = p.indexOf("/");
@@ -264,8 +318,7 @@ const tupleOf = (e: TreeEntry): string => {
   return e.path + NUL + e.mode + NUL + e.blob;
 };
 // Owned set (D1): (installed ∪ incoming) ∩ (HEAD ∪ incoming) minus protected.
-// Per-path rows tested in order, consumer-path before any equality test.
-export const planUpdate = (input: PlanInput): UpdatePlan => {
+export const ownedPaths = (input: { installed: Tree | null; head: Tree; incoming: Tree; excluded: ReadonlySet<string> }): Set<string> => {
   const owned: Set<string> = new Set<string>();
   for (const p of input.incoming.keys()) {
     if (!isProtected(p, input.excluded)) {
@@ -282,6 +335,11 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       }
     }
   }
+  return owned;
+};
+// Per-path rows tested in order, consumer-path before any equality test.
+export const planUpdate = (input: PlanInput): UpdatePlan => {
+  const owned: Set<string> = ownedPaths({ installed: input.installed, head: input.head, incoming: input.incoming, excluded: input.excluded });
   const refusals: Refusal[] = [];
   const seenReserved: Set<string> = new Set<string>();
   const emitReserved = (tree: Tree): void => {
