@@ -352,7 +352,7 @@ test('create refuses a batch whose render exceeds the page budget and writes not
 // Gate pair under the copy case dir; the gate handoff's log_path is a
 // copyRel '/.temp/...' ref so the copy's repair resolves it under the copy.
 function writeCopyGate(copyRoot: string, dir: string): string {
-  const logArg = writeCopyRef(copyRoot, dir + '/gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+  const logArg = writeCopyRef(copyRoot, dir + '/gate-log.md', '---\nskill: gate-fit\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
   return writeCopyRef(copyRoot, dir + '/gate-handoff.json',
     JSON.stringify({ id: 'gate-fit-1', outputs: { log_path: logArg } }, null, 2) + '\n');
 }

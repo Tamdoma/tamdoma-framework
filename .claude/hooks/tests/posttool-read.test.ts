@@ -7,6 +7,7 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { extractFrontmatter, isFrontmatterError, splitFrontmatter } from '../infrastructure/frontmatter-utils';
 import { readCoversLogFrontmatter } from '../posttool/posttool-read';
+import { parseLogFacts } from '../infrastructure/log-facts';
 
 const SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
 const project = createTempProjectRoot('posttool-read-');
@@ -90,17 +91,6 @@ function readAcknowledgments(): Record<string, string> {
 
 function sha256Hex(content: string): string {
   return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
-}
-
-function summaryLastNonEmpty(content: string): string | null {
-  const lines = content.split('\n');
-  const summaryIdx = lines.findIndex((line) => line.trim() === '## Summary');
-  if (summaryIdx === -1) return null;
-  const after = lines.slice(summaryIdx + 1);
-  const nextHeading = after.findIndex((line) => line.startsWith('## '));
-  const region = nextHeading === -1 ? after : after.slice(0, nextHeading);
-  const nonEmpty = region.filter((line) => line.trim() !== '');
-  return nonEmpty.length > 0 ? nonEmpty[nonEmpty.length - 1].trim() : null;
 }
 
 test('full read clears the pending entry', () => {
@@ -223,15 +213,11 @@ test('batch-log fixtures carry the contract shape and covering reads', () => {
     }
     expect((frontmatter as Record<string, unknown>).status, `${fixture.name} status`).toBe(fixture.status);
     expect((frontmatter as Record<string, unknown>).result, `${fixture.name} result`).toBe(fixture.result);
-    const routeIdx = content.indexOf('Route: whole-skill');
-    const summaryIdx = content.indexOf('## Summary');
-    expect(routeIdx !== -1 && summaryIdx !== -1 && routeIdx < summaryIdx, `${fixture.name} Route before Summary`).toBe(true);
-    const last = summaryLastNonEmpty(content);
-    if ('coverage' in fixture) {
-      expect(last, `${fixture.name} Coverage last line`).toBe(fixture.coverage);
-    } else {
-      expect(last?.startsWith(fixture.coveragePrefix), `${fixture.name} Coverage residue`).toBe(true);
-      expect((last?.length ?? 0) > fixture.coveragePrefix.length, `${fixture.name} residue has unit`).toBe(true);
+    const facts = parseLogFacts(content, null);
+    expect(facts.outcome, `${fixture.name} facts outcome`).toBe(fixture.result);
+    expect(facts.coverage.kind, `${fixture.name} facts coverage`).toBe('coverage' in fixture ? 'complete' : 'residue');
+    if (facts.coverage.kind === 'residue') {
+      expect(facts.coverage.obligations.length, `${fixture.name} residue has obligations`).toBeGreaterThan(0);
     }
     const split = splitFrontmatter(content);
     expect(split !== null, `${fixture.name} splits frontmatter`).toBe(true);

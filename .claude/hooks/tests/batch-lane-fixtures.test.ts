@@ -81,7 +81,7 @@ function firstItems(handoffDirAbs: string): Record<string, unknown>[] {
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 fs.mkdirSync(fixtureRoot, { recursive: true });
 writeFixture('objective.txt', OBJECTIVE);
-writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+writeFixture('gate-log.md', '---\nskill: gate-fixture\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-fixture-1', outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' } }, null, 2) + '\n');
 
 test('write-batch create handoffs cover create and review_only units and validate', () => {

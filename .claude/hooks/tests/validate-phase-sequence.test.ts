@@ -314,14 +314,16 @@ function writeDoneHandoff(phase: string): void {
   fs.mkdirSync(HANDOFFS_DIR, { recursive: true });
   fs.writeFileSync(path.join(HANDOFFS_DIR, 'handoff-done.json'), JSON.stringify({
     blueprint: 'website/local-business-website',
+    skill: 'dev-build-astro',
     phase,
     outputs: { log_path: LOG_PATH_FIELD }
   }), 'utf8');
 }
 
-function writeLog(status: string, body: string = 'log body'): void {
+function writeLog(status: string, body: string = '## Summary\n\nDid the thing.\n\nCoverage: complete'): void {
   fs.mkdirSync(path.dirname(LOG_PATH), { recursive: true });
   fs.writeFileSync(LOG_PATH, `---
+skill: dev-build-astro
 status: ${status}
 ---
 

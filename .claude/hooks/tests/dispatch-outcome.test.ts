@@ -166,12 +166,12 @@ function handoffFor(logPath: string): ParsedHandoff {
   };
 }
 
-function writeLog(logPath: string, coverage: string): void {
+function writeLog(logPath: string, coverage: string, skill: string = SKILL): void {
   const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
   fs.writeFileSync(
     absolute,
-    '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: ' + coverage + '\n'
+    '---\nskill: ' + skill + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: ' + coverage + '\n'
   );
 }
 
@@ -238,7 +238,7 @@ describe('completeDispatch outcome evaluator', () => {
 
   test('failed verification gate records failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('gated', { skill: GATED_SKILL });
-    writeLog(dispatch.log_path, 'complete');
+    writeLog(dispatch.log_path, 'complete', GATED_SKILL);
 
     completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
 

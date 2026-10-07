@@ -61,7 +61,7 @@ import { evaluateVerificationDisposition, processProgression, analyzeToolOutput 
 import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionLeaseScope } from './posttool-core';
-import { logHasResidueCoverage } from '../infrastructure/log-coverage';
+import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
 import { commitStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import type { ParsedHandoff } from '../types';
 
@@ -149,21 +149,35 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   recordSkillLog(logPath, skillName);
 
-  // A residue log (Coverage: residue: ...) means the run did not finish its
-  // route; a HALT or status: failed signal means the same. Verification
-  // gates run only when neither veto fired, then a failed gate records the
-  // third failure class.
-  const hasResidueCoverage = logPath !== null && logHasResidueCoverage(fs.readFileSync(resolveRepoPathField(logPath), 'utf8'));
+  // A residue log (coverage: residue) means the run did not finish its
+  // route; an unresolved-facts read, a HALT, or a status: failed signal means
+  // the same. Verification gates run only when neither veto fired, then a
+  // failed gate records the third failure class.
+  let hasResidueCoverage = false;
+  let unresolvedFactsEvidence: string | null = null;
+  if (logPath !== null) {
+    try {
+      hasResidueCoverage = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null).coverage.kind === 'residue';
+    } catch (e) {
+      if (!(e instanceof UnresolvedLogFacts)) {
+        throw e;
+      }
+      hasResidueCoverage = true;
+      unresolvedFactsEvidence = 'log-facts unresolved: ' + e.repair;
+    }
+  }
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
   const verificationGatesFailed = !hasResidueCoverage && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
     ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
     : false;
   const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (hasResidueCoverage
-    ? 'residue coverage in log: ' + logPath
-    : haltOrFailedMatch !== null
-      ? haltOrFailedMatch[0]
-      : failedGateId !== null
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (unresolvedFactsEvidence !== null
+    ? unresolvedFactsEvidence
+    : hasResidueCoverage
+      ? 'residue coverage in log: ' + logPath
+      : haltOrFailedMatch !== null
+        ? haltOrFailedMatch[0]
+        : failedGateId !== null
         ? 'verification gate failed: ' + failedGateId
         : null);
   recordDispatchSkillFailure(dispatch, failureEvidence);

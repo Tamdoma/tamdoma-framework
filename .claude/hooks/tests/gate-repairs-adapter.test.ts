@@ -60,8 +60,8 @@ function emittedIn(dir: string): string[] {
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 fs.mkdirSync(fixtureRoot, { recursive: true });
 writeFixture('objective.txt', OBJECTIVE);
-writeFixture('logs/complete-old.md', '# gate run (old round)\n\n## Summary\nAll units checked.\n');
-writeFixture('logs/complete-new.md', '# gate run (new round)\n\n## Summary\nAll units checked.\n');
+writeFixture('logs/complete-old.md', '---\nskill: write-batch\nstatus: success\n---\n\n# gate run (old round)\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
+writeFixture('logs/complete-new.md', '---\nskill: write-batch\nstatus: success\n---\n\n# gate run (new round)\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('logs/halted.md', '# gate run\n\n## Summary\nHALT: worker aborted\n');
 writeFixture('specs/stale1.md', '# spec stale1\n');
 
