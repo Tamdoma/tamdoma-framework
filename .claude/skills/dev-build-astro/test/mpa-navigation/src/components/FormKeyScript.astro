@@ -1,9 +1,0 @@
----
-// FormKeyScript: kit/thank-you.astro data-form-key script, verbatim.
-// Lives in a component (not the page file) so pages stay composition-only.
----
-<script is:inline>
-  const BAKED_FORM_KEY = '';
-  const key = new URLSearchParams(location.search).get('form') || BAKED_FORM_KEY;
-  if (key) document.getElementById('main-content').dataset.formKey = key;
-</script>
