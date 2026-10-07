@@ -165,10 +165,14 @@ async function runCase(name: CaseName, revision: string, evidenceDir: string): P
   const handoffAbs = path.join(stagingAbs, 'handoff-' + name + '.json');
   writeJson(handoffAbs, handoff);
 
+  // Handoff args resolve through resolveRepoPath, which treats a leading '/'
+  // as repo-root-relative; pass the repo-relative form so the pretool hook
+  // finds the file inside the consumer.
+  const handoffArg = STAGING_REL + '/handoff-' + name + '.json';
   const before = snapshotTree(CONSUMER, TARGET_DIR[name]);
   const launch: SkillLaunch = {
     consumer: CONSUMER,
-    prompt: 'Invoke the Skill tool with skill "' + String(handoff.skill) + '" and args "' + handoffAbs + '". Then stop.',
+    prompt: 'Invoke the Skill tool with skill "' + String(handoff.skill) + '" and args "' + handoffArg + '". Then stop.',
     model: PROOF_PIN.model,
     effort: PROOF_PIN.effort,
     skipPermissions: false,
