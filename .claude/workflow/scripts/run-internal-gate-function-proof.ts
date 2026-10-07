@@ -540,7 +540,7 @@ function consumerStageValid(outDir: string, revision: string): AcceptanceConsume
 
 export function runStageValid(outDir: string, stage: RunStage): StageManifest | null {
   const manifest = readManifest(outDir, 'run-' + stage.name);
-  if (manifest === null || manifest.verdict === undefined) return null;
+  if (manifest === null || manifest.revision !== headRevision() || manifest.verdict !== 'non-blocking') return null;
   const evidenceDir = path.join(outDir, 'stages', 'run-' + stage.name, 'evidence');
   if (!fs.existsSync(path.join(evidenceDir, 'child-transcript.jsonl'))) return null;
   if (!fs.existsSync(path.join(evidenceDir, 'gate-report.txt'))) return null;
@@ -691,8 +691,9 @@ function writeRecordings(outDir: string, consumerRevision: string, argvArgs: str
 
   for (const stage of RUN_STAGES) {
     const manifest = readManifest(outDir, 'run-' + stage.name);
-    if (manifest === null || manifest.verdict !== 'non-blocking') {
-      throw new Error('record refused: run-' + stage.name + ' verdict is ' + (manifest?.verdict ?? 'missing') + ', expected non-blocking');
+    if (manifest === null || manifest.revision !== consumerRevision || manifest.verdict !== 'non-blocking') {
+      throw new Error('record refused: run-' + stage.name + ' revision=' + manifest?.revision
+        + ' verdict=' + manifest?.verdict + '; expected revision=' + consumerRevision + ' verdict=non-blocking');
     }
     const evidenceDir = path.join(outDir, 'stages', 'run-' + stage.name, 'evidence');
     const destDir = path.join(RECORDINGS_ROOT, stage.name);
@@ -709,8 +710,8 @@ function writeRecordings(outDir: string, consumerRevision: string, argvArgs: str
       captured_at: manifest.captured_at ?? capturedAt,
       model: PIN.model,
       effort: PIN.effort,
-      source_revision: consumerRevision,
-      gate_text_sha256: sha256(gitShowAtRevision(consumerRevision, stage.gateRel)),
+      source_revision: manifest.revision,
+      gate_text_sha256: sha256(gitShowAtRevision(manifest.revision, stage.gateRel)),
       gate_file: stage.gateRel,
       expected_verdict: 'non-blocking',
       replay: stage.name === 'fidelity'
