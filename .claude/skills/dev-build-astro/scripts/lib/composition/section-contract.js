@@ -142,6 +142,35 @@ function validateRequiredSectionFields({ scope, page, sectionId, section, entry,
   }
 }
 
+function propsOnlyFieldErrors(section, entry) {
+  const errors = [];
+  for (const role of declaredSectionRoles(section)) {
+    for (const field of SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || []) {
+      if (normalizeRequiredFieldValue(entry[field]).length === 0) {
+        errors.push({ role, field: field === 'stats' ? 'stats (count=0)' : field });
+      }
+    }
+    if (role !== 'stats') continue;
+    if (!Array.isArray(entry.stats)) {
+      if (normalizeRequiredFieldValue(entry.stats).length > 0) errors.push({ role, field: 'stats (expected array)' });
+      continue;
+    }
+    for (const [index, item] of entry.stats.entries()) {
+      for (const field of ['value', 'label']) {
+        const value = item !== null && typeof item === 'object' && !Array.isArray(item) ? item[field] : undefined;
+        if (normalizeRequiredFieldValue(value).length === 0) errors.push({ role, field: `stats[${index}].${field}` });
+      }
+    }
+  }
+  return errors;
+}
+
+function validatePropsOnlySectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+  for (const { role, field } of propsOnlyFieldErrors(section, entry)) {
+    recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
+  }
+}
+
 function narrativeValuesAtPath(entry, fieldPath) {
   let current = [entry];
   for (const segment of fieldPath.split('.')) {
@@ -240,6 +269,8 @@ module.exports = {
   recordMessage,
   declaredSectionRoles,
   validateRequiredSectionFields,
+  propsOnlyFieldErrors,
+  validatePropsOnlySectionFields,
   validateSectionContentPurity,
   DISCLAIMER_PHRASES,
   NARRATIVE_FIELD_PATHS_BY_ROLE

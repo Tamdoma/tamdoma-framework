@@ -53,6 +53,7 @@ const {
   recordMessage,
   declaredSectionRoles,
   validateRequiredSectionFields,
+  validatePropsOnlySectionFields,
   validateSectionContentPurity,
 } = require('./lib/composition/section-contract.js');
 const {
@@ -621,7 +622,7 @@ function main() {
                     if (strict) violations.push(msg);
                     else warnings.push(msg);
                   }
-                  validateRequiredSectionFields({
+                  (auth.normalized.kind === 'props-only' ? validatePropsOnlySectionFields : validateRequiredSectionFields)({
                     scope: `custom/${slug}: sections["${expectedKey}"]`,
                     page: slug,
                     sectionId: expectedKey,
@@ -912,7 +913,7 @@ function main() {
                   if (strict) violations.push(msg);
                   else warnings.push(msg);
                 }
-                validateRequiredSectionFields({
+                (templateAuthorityFor(expected.section).normalized.kind === 'props-only' ? validatePropsOnlySectionFields : validateRequiredSectionFields)({
                   scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
                   page: `${templateType}/${path.basename(fname, '.json')}`,
                   sectionId: expected.key,

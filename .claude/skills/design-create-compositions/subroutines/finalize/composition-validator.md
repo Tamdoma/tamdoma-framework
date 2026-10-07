@@ -159,7 +159,7 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 1. For each composition file (custom + template), iterate all sections
 2. For each section with `content_source` or `content_mapping`, count how many times that source appears per page. When the per-page count is 1, the canonical data key IS the metadata section identifier directly. When the per-page count is greater than 1 for a CUSTOM page, emit `consumerCountByPage` metadata for that source and do not emit a single `canonicalDataKey`; `dev-build-astro` derives one `<content_source>--<slug>` key per consumer from the live composition props.
 3. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
-4. Run Gate 8 for each `dataSource` section before writing canonical entries. Only sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`.
+4. Run Gate 8 for each canonical or props-only section before manifest emission. Only canonical sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`.
 5. Write `_vocabulary-manifest.json` with schema:
 
 ```json
@@ -212,7 +212,7 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 
 ### Gate 8: Canonical Source Coherence
 
-Run this gate for every section with `dataSource` before Gate 7 writes any canonical manifest entry:
+Normalize each section with `dev-build-astro/scripts/lib/composition/content-authority.js`. For props-only authority, run item 7. For canonical authority, run items 1–6 before Gate 7 writes any canonical manifest entry. Writer authority does not enter this gate:
 
 1. **Mutual exclusion:** HALT if a `composition-v1` section has both `dataSource` and `content_source`, or a `template-composition-v1` section has both `dataSource` and `content_mapping`.
 2. **Projection validation:** `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and `dataSource.projection` must be a production projection in `.claude/docs/canonical-data-sources.md`: `county-grouped-cities`, `service-family-routes`, `location-family-routes`, or `related-page-routes`. Documented extension points are not production behavior.
@@ -220,7 +220,7 @@ Run this gate for every section with `dataSource` before Gate 7 writes any canon
 4. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
 5. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
 6. **DataSource-owned props:** A section whose declared role is `related-links` must not supply `props.links` — `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection (see `.claude/skills/_shared/schemas/section-shape-contract.md`). Reject it here so the row never reaches manifest emission; the `dev-build-astro` composition-coverage verifier blocks the same rule at build time.
-7. **Props-only sections:** A section declared with the `"props"` marker (`content_source: "props"` or `content_mapping: "props"`) must still emit a normal component entry — its `consumer` key, the component, resolved props, and `blocks` (which may be empty). The resolved props must satisfy the component's required item fields and count (a stats band needs a non-empty `stats[]` with `value` and `label` per item). An empty stats payload HALTs `SECTION_FIELD_EMPTY` naming the missing item fields and count.
+7. **Props-only sections:** A section declared with the `"props"` marker (`content_source: "props"` or `content_mapping: "props"`) must still emit a normal component entry — its `consumer` key, the component, resolved props, and `blocks` (which may be empty). The resolved props must satisfy the component's required item fields and count (a stats band needs a non-empty `stats[]` with `value` and `label` per item). Use the shared `propsOnlyFieldErrors` helper in `dev-build-astro/scripts/lib/composition/section-contract.js` for required fields, stats count, and each stats item’s `value` and `label`. An empty stats payload or missing item field HALTs `SECTION_FIELD_EMPTY` naming the missing field or count.
 
 Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
 

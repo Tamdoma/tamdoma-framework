@@ -18,6 +18,7 @@ const contentAuthorityPath = path.join(
   'content-authority.js',
 );
 const { normalizeContentAuthority } = require(contentAuthorityPath);
+const { propsOnlyFieldErrors } = require(path.join(path.dirname(contentAuthorityPath), 'section-contract.js'));
 
 function assert(condition, message) {
   if (!condition) {
@@ -97,6 +98,19 @@ function validateAuthority(fixture) {
       } catch (error) {
         const code = error && error.code ? error.code : 'CONTENT_AUTHORITY_ERROR';
         return `${code}: ${pageLabel(composition)} (${error.message})`;
+      }
+    }
+  }
+  return null;
+}
+
+function validatePropsOnly(fixture) {
+  for (const composition of Object.values(fixture.compositions)) {
+    for (const section of sectionsOf(composition)) {
+      if (normalizeContentAuthority(section).kind !== 'props-only') continue;
+      const errors = propsOnlyFieldErrors(section, section.props || {});
+      if (errors.length > 0) {
+        return `SECTION_FIELD_EMPTY: ${pageLabel(composition)}/${section.consumer}:${errors.map(({ role, field }) => `${role}:${field}`).join(', ')}`;
       }
     }
   }
@@ -185,6 +199,9 @@ function validateCompositionRules(fixture) {
 
   const authorityHalt = validateAuthority(fixture);
   if (authorityHalt) return authorityHalt;
+
+  const propsHalt = validatePropsOnly(fixture);
+  if (propsHalt) return propsHalt;
 
   const orphanHalt = validateOrphan(fixture);
   if (orphanHalt) return orphanHalt;

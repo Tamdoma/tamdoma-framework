@@ -24,6 +24,7 @@ import {
 } from '../../_shared/schemas/section-shape-contract';
 import contentAuthority from './lib/composition/content-authority.js';
 import n1Source from './lib/composition/n1-source.js';
+import sectionContract from './lib/composition/section-contract.js';
 
 type ContentAuthority =
   | { kind: 'writer'; sources: string[] }
@@ -39,6 +40,10 @@ const { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading } = n1Sour
   normalizeN1MatchText: (value: string) => string;
   customN1MatchHeadings: (section: CompositionSection) => string[];
   slugifyN1Heading: (value: string) => string;
+};
+
+const { propsOnlyFieldErrors } = sectionContract as {
+  propsOnlyFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
 };
 
 interface ParsedGroup {
@@ -647,7 +652,8 @@ function extractPage(
         blocks: [],
       };
       applyCompositionExtras(section, entry, cid, page.slug);
-      checkRequiredFields(roles, entry, cid, page.slug);
+      const errors: Array<{ role: string; field: string }> = propsOnlyFieldErrors(section, entry);
+      if (errors.length > 0) halt('SECTION_FIELD_EMPTY', `${page.slug}/${cid}:${errors.map(({ role, field }) => `${role}:${field}`).join(', ')}`);
       entries[cid] = entry;
       structuredCount++;
       continue;
