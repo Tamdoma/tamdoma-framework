@@ -1,6 +1,6 @@
 ---
 name: arch-create-analytics-config
-version: "3.2.0"
+version: "3.3.0"
 _schema_version: "3.0.1"
 description: |
   Creates analytics configuration for websites with goal-based tracking.
@@ -104,13 +104,13 @@ inputs:
     - key: project_slug
       type: string
       description: "Project identifier (kebab-case)"
+    - key: privacy_context_path
+      type: path
+      description: "Path to the confirmed privacy-context record (privacy-context.yaml); authority for consent regions and Clarity. A supplied goals key halts RETIRED_INPUT: [goals] — goals always derive from conversion.md"
   optional:
     - key: analytics_requirements
       type: path
-      description: "Path to requirements file overriding derived requirements (skips derivation if provided)"
-    - key: goals
-      type: array
-      description: "Structured goals (if not provided, derived from conversion.md)"
+      description: "Requirements overlay applied over the privacy-context record base (typed shape in kit/contracts.md; record-owned keys consent.regions and providers.clarity cannot be overridden)"
     - key: client_name
       type: string
       description: "Display name for GTM/GA4"
@@ -146,9 +146,8 @@ produces:
     description: "JSON record of all created/updated analytics resources and API outputs"
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json"
   - key: inputs_derived_path
-    description: "Derived analytics requirements JSON (generated when not provided in handoff)"
+    description: "Derived analytics requirements JSON (always written; carries privacy_context_path and conflicts[])"
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json"
-    conditional: "Only when analytics_requirements derived (not provided in handoff)"
 docs:
   - library: gtm
     query: container and tag API representation
@@ -219,8 +218,8 @@ routes:
 | `output/write-deliverables` | Writes all output files to `deliverable_dir`. | After all processing is complete - After API execution (if apply mode) | yes | deliverable_dir, project_slug, mode, api_mode, config | -- |
 | `planning/generate-desired-state` | Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. | After goals are processed via `_shared/mapping/goal-to-gtm` - After Clarity decision is made | yes | goals, measurement_id, clarity_enabled, mode, project_slug | -- |
 | `planning/plan-summary` | Generates a human-readable summary of what would be created in apply mode. | When `mode=plan` - After desired state is generated | yes | desired_state, config, clarity_enabled, goals, summary | -- |
-| `prep/analyze-requirements` | Parses the `analytics_requirements` object and determines configuration decisions for the analytics setup. | After `prep/load-handoff` completes successfully - Before making API calls or generating artifacts | yes | analytics_requirements, goals, container, providers, consent | Returns normalized configuration object: --- |
-| `prep/load-handoff` | Parses the handoff JSON file, validates its schema, and extracts all inputs and output paths. | Always first step in skill execution - Dispatcher calls this before any other subroutine | yes | handoff_path, project_slug, client_name, website_url, timezone | Returns extracted handoff data for use by subsequent subroutines: --- |
+| `prep/analyze-requirements` | Builds the effective requirements from the privacy-context record plus any supplied overlay and determines configuration decisions for the analytics setup. | After `prep/load-handoff` completes successfully - Before making API calls or generating artifacts | yes | analytics_requirements, privacy_context, privacy_context_path | Returns normalized configuration object: --- |
+| `prep/load-handoff` | Parses the handoff JSON file, validates its schema, loads the privacy-context record, and extracts all inputs and output paths. | Always first step in skill execution - Dispatcher calls this before any other subroutine | yes | handoff_path, project_slug, privacy_context_path, client_name, website_url, timezone | Returns extracted handoff data for use by subsequent subroutines: --- |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing analytics artifact edits. | A bounded analytics config, desired-state, tracking guide, implementation guide, or outputs artifact change is requested. | yes | project_slug | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
@@ -256,16 +255,16 @@ Creates machine-readable analytics configuration with goal-based tracking. Build
 
 See `kit/contracts.md` for full schema. Required: `project_slug`.
 
-**Derivation behavior:** When `analytics_requirements` is not provided:
-1. Reads CTAs from `/.spec/shared/business/goals/conversion.md`
-2. Maps plain-English goals to structured `goal_type` enum
-3. Prompts user for consent region (banner required + regions)
-4. Builds `analytics_requirements` internally (GA4+GTM defaults, consent, SPA mode)
-5. Writes `inputs-derived.json` for audit trail
+**Derivation behavior:** Goals always derive from `/.spec/shared/business/goals/conversion.md` (the `goals` handoff input is retired and halts `RETIRED_INPUT: [goals]`). The privacy-context record at `privacy_context_path` is the authority for consent regions (`consent_scope.regions`) and Clarity (`clarity: on|off`).
+1. Loads the record (missing/unparseable/incomplete `HALT: MISSING_INPUT: [privacy_context_path]`)
+2. Reads CTAs from `/.spec/shared/business/goals/conversion.md`
+3. Maps plain-English goals to structured `goal_type` enum
+4. Builds the effective `analytics_requirements`: record-derived base plus a presence-based overlay of any supplied requirements on recognized keys (record-owned keys log `HANDOFF_CONFLICT` and win)
+5. Writes `inputs-derived.json` for audit trail (on both supplied and derived paths)
 
-**Clarity behavior:** If `providers.clarity` is `undefined`/missing, `decisions/clarity-decision.md` prompts the user after container type is known.
+**Clarity behavior:** `providers.clarity` is always defined from the record; `decisions/clarity-decision.md` consumes it (`clarity_source: record`) and never prompts.
 
-Explicit `analytics_requirements` in handoff skips derivation (override mode). The Step 2 jurisdiction check runs on both entry paths (supplied and derived requirements).
+A supplied `analytics_requirements` overlays the record base — consent regions and Clarity stay record-owned; `[]` stays fail-closed and `[us]` only ever comes from the record.
 
 ## Output
 
@@ -289,7 +288,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ```
 Execute: subroutines/prep/load-handoff.md
-  → project_slug, mode, goals, analytics_requirements
+  → project_slug, mode, privacy_context, analytics_requirements
 
 Execute: subroutines/prep/analyze-requirements.md
   → container config, consent config, SPA config
@@ -302,7 +301,7 @@ Execute: subroutines/decisions/container-type.md
   → container.type, public_id_sink config
 
 Execute: subroutines/decisions/clarity-decision.md
-  → clarity_enabled (may prompt user)
+  → clarity_enabled (from the privacy-context record)
 ```
 
 ### Phase 3: Check API Access
@@ -403,12 +402,13 @@ Log: [log_path]
 
 See `kit/contracts.md` for full checklist. Key items:
 - [ ] Handoff loaded and validated
-- [ ] If analytics_requirements missing: derived from conversion.md
-- [ ] If derived: inputs-derived.json written
+- [ ] Goals derived from conversion.md (no goals handoff input)
+- [ ] privacy-context record loaded and applied (consent regions + Clarity)
+- [ ] inputs-derived.json written
 - [ ] Mode handled correctly (plan=no API, apply=API calls)
 - [ ] Goals mapped via goal-event-mapping.md
 - [ ] Trigger references resolve correctly
-- [ ] Clarity prompted if not in handoff
+- [ ] Clarity resolved from the privacy-context record
 - [ ] CSP hints complete
 - [ ] No placeholder text in deliverables
 

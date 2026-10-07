@@ -26,7 +26,7 @@ Generates a human-readable summary of what would be created in apply mode. This 
 | `desired_state` | From generate-desired-state | Complete desired state |
 | `config` | From analyze-requirements | Configuration decisions |
 | `clarity_enabled` | From decisions | Clarity status |
-| `goals` | From load-handoff | Original goal definitions |
+| `goals` | From analyze-requirements | Goal definitions derived from conversion.md |
 
 ## Process
 

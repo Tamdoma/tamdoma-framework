@@ -23,7 +23,7 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 
 | Input | Source | Description |
 |-------|--------|-------------|
-| `goals` | From load-handoff | Goal definitions |
+| `goals` | From analyze-requirements | Goal definitions derived from conversion.md |
 | `measurement_id` | From apply-mode API output, committed sink, or declined-branch `integrations.ga4_measurement_id` | GA4 measurement ID |
 | `clarity_enabled` | From decisions | Clarity status |
 | `clarity_project_id` | From normalized `analytics_requirements.clarity.project_id` | Non-secret Clarity project ID for declined GTM imports |

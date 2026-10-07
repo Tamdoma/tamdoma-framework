@@ -228,7 +228,7 @@ ELSE:  # api_mode == "disabled"
   ELSE IF recorded == "apply":
     elected = "apply"
   ELSE:
-    # Ask the operator once (mirrors decisions/clarity-decision AskUserQuestion).
+    # Ask the operator once (the apply/decline election is the skill's only prompt).
     elected = AskUserQuestion(
       "Analytics credentials are not configured. Configure analytics now or ship un-configured?",
       options: [

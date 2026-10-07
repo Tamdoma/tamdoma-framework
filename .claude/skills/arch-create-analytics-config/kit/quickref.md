@@ -164,7 +164,7 @@ analytics:
 
 **Key points:**
 - Requires GTM container (not supported with `ga4-direct`)
-- Skill asks user if they want Clarity unless handoff has `providers.clarity: true`
+- Clarity on/off comes from the privacy-context record (`clarity`); a differing handoff `providers.clarity` is reported as `HANDOFF_CONFLICT` and the record wins
 - **Consent gating is required**: The GTM tag must be configured to require `analytics_storage` consent
 - Clarity does not auto-pause based on Consent Mode - the tag must be explicitly gated
 - Declined GTM import path: provide `ga4.measurement_id` in `/.spec/shared/business/integrations/google-analytics.yaml` and `analytics_requirements.clarity.project_id` before generation; the serializer emits a populated `{{const - Clarity Project ID}}` Constant and HALTs instead of emitting an empty value
@@ -179,7 +179,7 @@ Before completing config:
 - [ ] Container type is `gtm`
 - [ ] Public ID sink path/key is present and matches the container type
 - [ ] Consent default is `denied` for opt-in or unknown regions
-- [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics (`[us]` is the default no-opt-in value; absent `regions` resolves via the Step 2 jurisdiction check, explicit `regions: []` is fail-closed consent-required)
+- [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics (`[us]` is valid only as a record-confirmed US-only audience; `regions` come from the privacy-context record `consent_scope.regions`, explicit `regions: []` is fail-closed consent-required)
 - [ ] SPA mode matches project requirements
 - [ ] CSP hints cover all required directives for each analytics provider
 - [ ] Custom events use data-attribute selectors

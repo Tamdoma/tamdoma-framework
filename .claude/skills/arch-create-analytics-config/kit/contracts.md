@@ -16,6 +16,7 @@ $schema: handoff-v1
 | Field | Type | Description |
 |-------|------|-------------|
 | `inputs.project_slug` | string | Project identifier (kebab-case) |
+| `inputs.privacy_context_path` | path | Path to the confirmed privacy-context record (`privacy-context.yaml`); authority for consent regions and Clarity |
 | `outputs.log_path` | path | Where to write execution log |
 | `outputs.deliverable_dir` | path | Where to write deliverables |
 
@@ -23,13 +24,14 @@ $schema: handoff-v1
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `inputs.analytics_requirements` | object | null | Analytics requirements (if null, derived from goals) |
+| `inputs.analytics_requirements` | object | null | Requirements overlay over the privacy-context record base (see Analytics Requirements Contract) |
 | `inputs.client_name` | string | project_slug | Display name for GTM/GA4 |
 | `inputs.website_url` | string | - | Website URL for GA4 data stream |
 | `inputs.timezone` | string | America/Los_Angeles | GA4 property timezone |
-| `inputs.goals` | array | [] | Structured goals (see goals-schema.yaml) |
 | `inputs.mode` | enum | plan | `plan` or `apply` |
 | `inputs.ecommerce_platform` | enum | custom | Platform hints for implementation |
+
+`inputs.goals` is retired: goals always derive from `conversion.md`. A supplied `goals` key halts `RETIRED_INPUT`.
 
 ### Failure Modes
 
@@ -38,6 +40,9 @@ $schema: handoff-v1
 | `$ARGUMENTS` empty | `HALT: MISSING_INPUT: [handoff_path]` |
 | `$schema` not `handoff-v1` | `HALT: INVALID_HANDOFF` |
 | Missing required field | `HALT: MISSING_INPUT: [field_list]` |
+| `inputs.goals` key present | `HALT: RETIRED_INPUT: [goals] — goals always derive from conversion.md` |
+| Record missing, unparseable, or missing a required key | `HALT: MISSING_INPUT: [privacy_context_path]` naming the cause |
+| Supplied value differs from a record-owned key | `HANDOFF_CONFLICT: <key>: handoff=<value> record=<value> (record wins)` logged and collected before generation |
 
 ## Mode Handling Contract
 
@@ -95,13 +100,14 @@ gsc:
 
 ## Derivation Contract
 
-When `analytics_requirements` is null/missing:
+Goals always derive from `/.spec/shared/business/goals/conversion.md`. The privacy-context record at `inputs.privacy_context_path` is the authority for consent regions and Clarity; the skill never prompts for either.
 
 1. Skill must read goals from `/.spec/shared/business/goals/conversion.md`
 2. Skill must map plain-English goals to structured `goals[]` (see Goal Parsing Contract)
-3. Skill must prompt user for consent preferences
-4. Skill must write derived inputs to `inputs-derived.json` for audit
-5. Derived `analytics_requirements` has same schema as explicit input
+3. Skill must load the privacy-context record (missing/unparseable/incomplete `HALT: MISSING_INPUT: [privacy_context_path]`)
+4. The effective `analytics_requirements` is the record-derived base (`consent.regions` ← `consent_scope.regions`, `providers.clarity` ← `clarity`) overlaid by any supplied requirements on recognized keys only
+5. Skill must write `inputs-derived.json` for audit on every path (supplied and derived)
+6. A supplied value differing from a record-owned key is logged `HANDOFF_CONFLICT` and the record value wins
 
 ### Goal Parsing Contract
 
@@ -124,16 +130,15 @@ Parsing rules:
 
 ### Derived Output File
 
-When derivation occurs, write to `deliverable_dir/inputs-derived.json`:
+Write to `deliverable_dir/inputs-derived.json` on every path (supplied and derived):
 ```json
 {
   "source_file": "/.spec/shared/business/goals/conversion.md",
   "raw_content": "<extracted CTAs>",
   "derived_goals": [...],
   "derived_analytics_requirements": {...},
-  "prompt_answers": {
-    "consent": "<user choice>"
-  }
+  "privacy_context_path": "<path to the record>",
+  "conflicts": ["HANDOFF_CONFLICT: <key>: handoff=<value> record=<value> (record wins)", ...]
 }
 ```
 
@@ -145,22 +150,32 @@ When derivation occurs, write to `deliverable_dir/inputs-derived.json`:
 
 ## Analytics Requirements Contract
 
-### Required Structure
+### Typed Overlay Shape
+
+A supplied `analytics_requirements` is a presence-based overlay on the
+record-derived base. Recognized keys:
 
 ```yaml
 analytics_requirements:
   providers:
     ga4: true|false
     gtm: true|false
-    clarity: true|false|undefined  # See Clarity Decision section
+    clarity: true|false   # record-owned; a differing value is a HANDOFF_CONFLICT, record wins
   clarity:
     project_id: string  # Optional, non-secret public ID
   consent:
     required: true|false
-    regions: [eu, us_ca]  # Optional
-  spa_mode: true|false
+    regions: [eu, us_ca]  # record-owned; a differing value is a HANDOFF_CONFLICT, record wins
+    mode: none|external_cmp|simple_banner
+  container:
+    type: gtm|ga4-direct
+  events: [...]
   # events[] is deprecated - use goals[] instead
 ```
+
+Unrecognized keys are logged and dropped. Overlay applies by key presence, so
+explicit `false` and `[]` values are kept. The resolved
+`providers.clarity` is always defined — `undefined` no longer occurs.
 
 `analytics_requirements.clarity.project_id` is optional except on the
 `mode=apply`, `decision=declined`, GTM import branch when Clarity is enabled.
@@ -171,9 +186,11 @@ HALTs with `MISSING_IMPORT_INPUT` when it is absent or empty.
 
 | `providers.clarity` value | Action |
 |--------------------------|--------|
-| `true` | Enable Clarity without asking |
-| `false` | Disable Clarity without asking |
-| `undefined`/missing | Ask user via AskUserQuestion |
+| `true` | Enable Clarity |
+| `false` | Disable Clarity |
+
+`providers.clarity` is always resolved from the privacy-context record
+(`clarity_source: record`); the subroutine never asks the user.
 
 **GTM Requirement:**
 ```
@@ -384,12 +401,12 @@ When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1
 | `external_cmp` | External consent platform (OneTrust, Cookiebot) |
 | `simple_banner` | Built-in cookie consent banner |
 
-An absent `regions` key is resolved by the analyze-requirements Step 2
-jurisdiction check; `[us]` is the default no-opt-in value for a US-only
-audience. Explicit `regions: []` means apply to all and is treated as
-consent-required (fail-closed). A confirmed no-consent-required/opt-out-only
-answer must not use an empty region array as its only signal; use `[us]` with
-`default: granted`.
+Consent regions come only from the privacy-context record's
+`consent_scope.regions` — there is no signals check and no prompt; `[us]`
+is valid only as a record-confirmed US-only audience. Explicit `regions: []`
+means apply to all and is treated as consent-required (fail-closed). A
+confirmed no-consent-required/opt-out-only record must not use an empty region
+array as its only marker; record `[us]` resolves `default: granted`.
 
 ### Consent Gating Requirement
 
@@ -447,9 +464,9 @@ Do NOT include content samples, explanations, or next steps.
 - [ ] Conversions identified and marked (if mode=apply)
 
 ### Clarity Processing
-- [ ] If handoff has `providers.clarity: true`, Clarity enabled without asking
-- [ ] If handoff has `providers.clarity: false`, Clarity disabled without asking
-- [ ] If handoff has `providers.clarity: undefined/missing`, user was asked
+- [ ] `providers.clarity` resolved from the privacy-context record (always defined)
+- [ ] If record has `clarity: on`, Clarity enabled
+- [ ] If record has `clarity: off`, Clarity disabled
 - [ ] If Clarity enabled, GTM Custom HTML tag in gtm-desired-state.json
 - [ ] If Clarity enabled, tag fires on All Pages trigger
 - [ ] If Clarity enabled, tag has consent settings

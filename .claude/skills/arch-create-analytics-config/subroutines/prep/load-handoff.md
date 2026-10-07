@@ -1,9 +1,10 @@
 ---
 name: prep/load-handoff
 parent_skill: arch-create-analytics-config
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Loads and validates handoff JSON from $ARGUMENTS.
+  Loads and parses the privacy-context record at privacy_context_path.
   Extracts inputs and output paths for downstream processing.
   BLOCKING: Must execute before any other work.
 inputs:
@@ -27,15 +28,18 @@ outputs:
   - key: mode
     type: enum
     description: "Execution mode ('plan' or 'apply')"
-  - key: goals
-    type: array
-    description: "Goal definitions"
+  - key: privacy_context_path
+    type: path
+    description: "Path to the confirmed privacy-context record"
+  - key: privacy_context
+    type: object
+    description: "Parsed privacy-context record (territories, consent_scope, governing_law, clarity)"
   - key: ecommerce_platform
     type: enum
     description: "E-commerce platform for implementation hints"
   - key: analytics_requirements
     type: object
-    description: "Provider and consent requirements (or null to derive)"
+    description: "Provider and consent requirements overlay (or null to derive)"
   - key: log_path
     type: path
     description: "Where to write execution log"
@@ -48,7 +52,7 @@ outputs:
 
 ## Purpose
 
-Parses the handoff JSON file, validates its schema, and extracts all inputs and output paths. This is the BLOCKING first step - no other work proceeds until handoff is successfully loaded.
+Parses the handoff JSON file, validates its schema, loads and parses the privacy-context record, and extracts all inputs and output paths. This is the BLOCKING first step - no other work proceeds until handoff is successfully loaded.
 
 ## When to Use
 
@@ -89,34 +93,81 @@ IF handoff.$schema != "handoff-v1":
 ### Step 4: Extract Required Inputs
 
 ```yaml
+# Retired input (HALT if present)
+IF handoff.inputs.goals key is present:
+  HALT: RETIRED_INPUT: [goals] — goals always derive from conversion.md
+
 # Required inputs (HALT if missing)
 project_slug: handoff.inputs.project_slug
 
 IF project_slug is missing:
   HALT: MISSING_INPUT: [project_slug]
 
+privacy_context_path: handoff.inputs.privacy_context_path
+
+IF privacy_context_path is missing:
+  HALT: MISSING_INPUT: [privacy_context_path]
+
 # Optional input (derive if missing)
 analytics_requirements: handoff.inputs.analytics_requirements
 
 IF analytics_requirements is missing OR empty:
   SET analytics_requirements = null
-  Log: "analytics_requirements not provided; will derive from /.spec/shared/business/goals/conversion.md"
+  Log: "analytics_requirements not provided; record-derived base applies (goals derive from /.spec/shared/business/goals/conversion.md)"
 ```
 
-### Step 5: Extract Optional Inputs
+### Step 5: Load Privacy-Context Record
+
+```yaml
+privacy_context_raw = Read(privacy_context_path)
+
+IF file not found OR read error:
+  HALT: MISSING_INPUT: [privacy_context_path] — record file not found: {privacy_context_path}
+
+privacy_context = ParseYAML(privacy_context_raw)
+
+IF parse error:
+  HALT: MISSING_INPUT: [privacy_context_path] — record is not parseable YAML: {privacy_context_path}
+
+# Required record keys (HALT naming the missing key)
+FOR key in [territories.operating, territories.targeted, consent_scope.regions,
+            governing_law, clarity, source, confirmed_by, confirmed_at]:
+  IF privacy_context.{key} is missing:
+    HALT: MISSING_INPUT: [privacy_context_path] — record missing required key: {key}
+
+IF privacy_context.clarity not in ["on", "off"]:
+  HALT: MISSING_INPUT: [privacy_context_path] — record clarity must be "on" or "off", got "{privacy_context.clarity}"
+```
+
+The record shape (see `kit/contracts.md`):
+
+```yaml
+territories:
+  operating: [...]   # regions/countries the business operates in
+  targeted: [...]    # regions/countries the site targets
+legal_jurisdiction: "..."   # optional
+consent_scope:
+  regions: [us|us_ca|eu|uk|br, ...]  # confirmed consent regions; [] = global/unknown, deny-first
+governing_law: "..."
+clarity: on | off
+source: "..."
+confirmed_by: "..."
+confirmed_at: "YYYY-MM-DD"
+```
+
+### Step 6: Extract Optional Inputs
 
 ```yaml
 # Optional inputs (use defaults if missing)
 client_name: handoff.inputs.client_name OR project_slug
 website_url: handoff.inputs.website_url OR null
 timezone: handoff.inputs.timezone OR "America/Los_Angeles"
-goals: handoff.inputs.goals OR []
 mode: handoff.inputs.mode OR "plan"
 ecommerce_platform: handoff.inputs.ecommerce_platform OR "custom"
 subroutines: resolved route entries OR []
 ```
 
-### Step 6: Extract Output Paths
+### Step 7: Extract Output Paths
 
 ```yaml
 # Required output paths
@@ -130,21 +181,21 @@ IF deliverable_dir is missing:
   HALT: MISSING_OUTPUT_PATH: [deliverable_dir]
 ```
 
-### Step 7: Validate Mode
+### Step 8: Validate Mode
 
 ```
 IF mode not in ["plan", "apply"]:
   HALT: INVALID_MODE: mode must be "plan" or "apply", got "{mode}"
 ```
 
-### Step 8: Return Extracted Data
+### Step 9: Return Extracted Data
 
 ```
 HANDOFF_LOADED
 ==============
 Project: {project_slug}
 Mode: {mode}
-Goals: {goals.length}
+Privacy Context: {privacy_context_path}
 Output: {deliverable_dir}
 Log: {log_path}
 
@@ -155,20 +206,20 @@ website_url: {website_url}
 timezone: {timezone}
 mode: {mode}
 ecommerce_platform: {ecommerce_platform}
-goals_count: {goals.length}
+privacy_context_path: {privacy_context_path}
 subroutines: {subroutines}
 --- END INPUTS ---
 
+--- PRIVACY_CONTEXT ---
+{YAML.stringify(privacy_context)}
+--- END PRIVACY_CONTEXT ---
+
 --- ANALYTICS_REQUIREMENTS ---
 IF analytics_requirements is null:
-  "(not provided; will derive from /.spec/shared/business/goals/conversion.md)"
+  "(not provided; record-derived base applies; goals derive from /.spec/shared/business/goals/conversion.md)"
 ELSE:
   {JSON.stringify(analytics_requirements, null, 2)}
 --- END ANALYTICS_REQUIREMENTS ---
-
---- GOALS ---
-{JSON.stringify(goals, null, 2)}
---- END GOALS ---
 
 --- OUTPUT_PATHS ---
 log_path: {log_path}
@@ -187,9 +238,10 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `website_url` | string | Website URL for data stream |
 | `timezone` | string | GA4 property timezone |
 | `mode` | enum | "plan" or "apply" |
-| `goals` | array | Goal definitions |
+| `privacy_context_path` | path | Path to the confirmed privacy-context record |
+| `privacy_context` | object | Parsed privacy-context record |
 | `ecommerce_platform` | enum | Platform for implementation hints |
-| `analytics_requirements` | object | Provider and consent requirements |
+| `analytics_requirements` | object | Provider and consent requirements overlay |
 | `log_path` | path | Where to write execution log |
 | `deliverable_dir` | path | Where to write deliverables |
 
@@ -200,7 +252,9 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `MISSING_INPUT` | $ARGUMENTS empty | `HALT: MISSING_INPUT: [handoff_path]` |
 | `HANDOFF_NOT_FOUND` | File doesn't exist | `HALT: HANDOFF_NOT_FOUND: {path}` |
 | `INVALID_HANDOFF` | Wrong schema | `HALT: INVALID_HANDOFF: Expected $schema...` |
+| `RETIRED_INPUT` | `inputs.goals` key present | `HALT: RETIRED_INPUT: [goals] — goals always derive from conversion.md` |
 | `MISSING_INPUT` | Required field missing | `HALT: MISSING_INPUT: [field_list]` |
+| `MISSING_INPUT` | Record file missing, unparseable, or missing a required key | `HALT: MISSING_INPUT: [privacy_context_path] — <cause>` |
 | `MISSING_OUTPUT_PATH` | Output path missing | `HALT: MISSING_OUTPUT_PATH: [field]` |
 | `INVALID_MODE` | Mode not plan/apply | `HALT: INVALID_MODE: ...` |
 
@@ -209,7 +263,10 @@ Returns extracted handoff data for use by subsequent subroutines:
 - [ ] $ARGUMENTS provided and non-empty
 - [ ] Handoff file exists and readable
 - [ ] Schema is `handoff-v1`
+- [ ] No `inputs.goals` key (retired; goals derive from conversion.md)
 - [ ] `project_slug` present
+- [ ] `privacy_context_path` present; record file parses and carries all required keys
+- [ ] `privacy_context.clarity` is `on` or `off`
 - [ ] `analytics_requirements` present OR null (will derive)
 - [ ] `log_path` present
 - [ ] `deliverable_dir` present
