@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { readActiveSet } from '../../_shared/scripts/active-set';
+import { selectedArtifactDeps, readActiveSet } from '../../_shared/scripts/active-set';
 import { galleryVariantFiles } from '../scripts/generate-gallery';
 import { intendedHtmlFiles } from '../scripts/stage-publish-set';
+import { stageImport, type ImportResult } from '../../../workflow/scripts/lib/mockup-import';
+import { createHash } from 'node:crypto';
+import { relative } from 'node:path';
 
 const repo: string = process.cwd();
 
@@ -39,5 +42,38 @@ test('round-1 publication inputs equal the declared set, including missing outpu
     const html: string = readFileSync(join(variants, 'index.html'), 'utf8');
     expect(html).toContain('variant-02-b.html');
     expect(html).not.toContain('variant-99-stray.html');
+  });
+});
+
+
+test('imported CSS and module dependencies are hashed and staged transitively', (): void => {
+  withFixture((root: string): void => {
+    const source: string = join(root, 'outside');
+    const variants: string = join(root, 'mockups');
+    mkdirSync(variants);
+    write(join(source, 'index.html'), '<link href="css/main.css"><script type="module" src="js/app.js"></script>');
+    write(join(source, 'css/main.css'), 'body{background:url(../img/bg.svg?v=1#x)}');
+    write(join(source, 'img/bg.svg'), '<svg/>');
+    write(join(source, 'js/app.js'), 'import "./dep.js";');
+    write(join(source, 'js/dep.js'), 'export const x=1;');
+    const imported: ImportResult = stageImport(join(source, 'index.html'), source, variants);
+    const artifact: string = relative(variants, imported.artifactAbs);
+    const prefix: string = dirname(artifact);
+    const dependencies: Array<{ path: string; sha256: string }> = selectedArtifactDeps(variants, artifact);
+    expect(dependencies.map((file) => file.path)).toEqual(['css/main.css', 'img/bg.svg', 'js/app.js', 'js/dep.js'].map((file) => join(prefix, file)));
+    const hash: string = createHash('sha256').update(readFileSync(imported.artifactAbs)).digest('hex');
+    const state: string = join(root, 'state.md');
+    write(state, `---\nselected_artifact_path: ${artifact}\nselected_artifact_hash: ${hash}\nselection_log: [{source: operator, words: pick, date: now}]\n---\n`);
+    write(join(variants, 'index.html'), '<html>gallery</html>');
+    const published: string = join(root, 'published');
+    const staged: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts'), '--variants-dir', variants, '--round', '1', '--out', published, '--state', state], { encoding: 'utf8' });
+    expect(staged.status).toBe(0);
+    for (const file of dependencies) expect(readFileSync(join(published, file.path))).toEqual(readFileSync(join(variants, file.path)));
+    const summary: string = join(root, 'summary.json');
+    write(summary, JSON.stringify({ accepted: true, variants: [{ files: [{ path: artifact, sha256: hash }, ...dependencies] }] }));
+    const args: string[] = [join(repo, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), '--publish-dir', published, '--summary', summary, '--round', '1', '--state', state];
+    expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(0);
+    write(join(published, prefix, 'js/dep.js'), 'export const x=2;');
+    expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
   });
 });
