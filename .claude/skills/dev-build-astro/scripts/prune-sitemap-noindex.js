@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { finalizeSitemapOutput } = require('../kit/pattern-sitemap-finalizer.cjs');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 const finalizerTemplatePath = path.join(__dirname, '..', 'kit', 'pattern-sitemap-finalizer.cjs');
 
@@ -14,6 +15,8 @@ function fixtureProject(name) {
   const target = fs.mkdtempSync(path.join(os.tmpdir(), `sitemap-finalizer-${name}-`));
   fs.cpSync(source, target, { recursive: true });
   fs.copyFileSync(finalizerTemplatePath, path.join(target, 'sitemap-finalizer.cjs'));
+  const asserted = assertDistRoot(target, path.join(target, 'dist'));
+  assertFixture(!asserted.error, name + ': ' + (asserted.error ? asserted.error.code + ': ' + asserted.error.message : ''));
   return target;
 }
 
@@ -90,7 +93,17 @@ if (require.main === module) {
   if (args.includes('--self-test')) {
     process.exit(selfTest());
   }
-  const projectPath = path.resolve(args[0] || '.');
-  const result = finalizeSitemapOutput(path.join(projectPath, 'dist'));
+  const distRootArg = parseDistRoot(args);
+  if (distRootArg.error) {
+    console.error(distRootArg.error.code + ': ' + distRootArg.error.message);
+    process.exit(1);
+  }
+  const projectPath = path.resolve(args.find((a) => a !== distRootArg.distRoot && !a.startsWith('--')) || '.');
+  const asserted = assertDistRoot(projectPath, distRootArg.distRoot);
+  if (asserted.error) {
+    console.error(asserted.error.code + ': ' + asserted.error.message);
+    process.exit(1);
+  }
+  const result = finalizeSitemapOutput(asserted.distRoot);
   console.log(`prune-sitemap-noindex: ok (${result.removed} urls removed, ${result.shape} sitemap)`);
 }

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillDir = path.resolve(here, '..', '..');
 const scriptsDir = path.join(skillDir, 'scripts');
-const distDir = path.join(here, 'dist');
+const distDir = path.join(here, 'dist-mpa');
 const NO_STORE = new Set(['/about', '/about.html']);
 const MIME = {
   '.html': 'text/html; charset=utf-8',

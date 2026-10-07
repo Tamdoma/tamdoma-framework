@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const yaml = require('js-yaml');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 const REPORT_NAME = '.script-execution-report.json';
 const POLL_INTERVAL_MS = 500;
@@ -32,6 +33,7 @@ function parseArgs(args) {
     projectPath: null,
     analyticsConfigPath: null,
     baseUrl: null,
+    distRoot: null,
     selfTest: false
   };
 
@@ -44,6 +46,9 @@ function parseArgs(args) {
       index += 1;
     } else if (arg === '--base-url') {
       parsed.baseUrl = args[index + 1] || '';
+      index += 1;
+    } else if (arg === '--dist-root') {
+      parsed.distRoot = args[index + 1] || '';
       index += 1;
     } else if (!arg.startsWith('--') && parsed.projectPath === null) {
       parsed.projectPath = arg;
@@ -226,7 +231,7 @@ async function pollLoaderRequest(target, loaderMatch, deadline) {
   }
 }
 
-async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl = '') {
+async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl = '', distRoot = '') {
   const finish = (report, exitCode, stderrLine, stdoutLine) => {
     writeReport(projectPath, report);
     if (stderrLine) console.error(stderrLine);
@@ -281,7 +286,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     );
   }
 
-  const distPath = path.join(projectPath, 'dist');
+  let distPath = null;
   let baseOrigin = null;
   let htmlFiles;
   if (baseUrl) {
@@ -297,13 +302,15 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       );
     }
   } else {
-    if (!fs.existsSync(distPath)) {
+    const asserted = assertDistRoot(projectPath, distRoot);
+    if (asserted.error) {
       return finish(
-        baseReport({ provider: container.type, id, verdict: 'fail', reason: 'SCRIPT_EXECUTION_DIST_MISSING' }),
+        baseReport({ provider: container.type, id, verdict: 'fail', reason: asserted.error.code }),
         1,
-        `SCRIPT_EXECUTION_DIST_MISSING: ${distPath}`
+        `${asserted.error.code}: ${asserted.error.message}`
       );
     }
+    distPath = asserted.distRoot;
 
     htmlFiles = listHtmlFiles(distPath).sort();
     if (htmlFiles.length === 0) {
@@ -434,7 +441,7 @@ async function runFixture(name, options) {
   const configPath = options.configPath !== undefined
     ? options.configPath
     : path.join(fixtureRoot, 'analytics-config.yaml');
-  const exitCode = await verifyScriptExecution(fixtureRoot, configPath);
+  const exitCode = await verifyScriptExecution(fixtureRoot, configPath, '', path.join(fixtureRoot, 'dist'));
   if (exitCode !== options.exit) {
     console.error(`fixture ${name}: expected exit ${options.exit}, got ${exitCode}`);
     return 1;
@@ -499,6 +506,7 @@ async function selfTest() {
 }
 
 const parsed = parseArgs(process.argv.slice(2));
+const parsedDistRoot = parseDistRoot(process.argv.slice(2));
 if (parsed.selfTest) {
   selfTest()
     .then((code) => process.exit(code))
@@ -507,10 +515,16 @@ if (parsed.selfTest) {
       process.exit(1);
     });
 } else {
+  const distRootError = parsed.baseUrl ? null : parsedDistRoot.error;
+  if (distRootError) {
+    console.error(`${distRootError.code}: ${distRootError.message}`);
+    process.exit(1);
+  }
   verifyScriptExecution(
     path.resolve(parsed.projectPath || '.'),
     parsed.analyticsConfigPath || '',
-    parsed.baseUrl || ''
+    parsed.baseUrl || '',
+    parsedDistRoot.distRoot || ''
   )
     .then((code) => process.exit(code))
     .catch((error) => {

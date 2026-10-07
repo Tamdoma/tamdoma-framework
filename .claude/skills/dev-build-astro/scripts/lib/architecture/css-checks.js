@@ -182,7 +182,7 @@ function siblingOfferNotes(projectPath, offerSlug) {
     .sort();
 }
 
-function checkFontDeliveryEvidence(projectPath, options) {
+function checkFontDeliveryEvidence(projectPath, distRoot, options) {
   const offerSlug = options && options.offerSlug;
   // A bound run validates against the merged inventories: the project-root note,
   // the current offer's note, and every other present offer note. Fonts are
@@ -223,7 +223,7 @@ function checkFontDeliveryEvidence(projectPath, options) {
     fonts.push(...note.fonts);
   }
 
-  const distDir = path.join(projectPath, 'dist');
+  const distDir = distRoot;
 
   // Collect @font-face rules from every dist stylesheet
   const fontFaces = [];
