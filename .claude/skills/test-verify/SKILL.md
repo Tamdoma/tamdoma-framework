@@ -95,12 +95,15 @@ context_loading:
         libraries:
           - ../_shared/libraries/audience-concept-substrate/audience-concept-substrate.md
           - ../_shared/libraries/r0-intel-method/input-distillation.md
+      verify/text-contrast-measurement:
+        libraries: []
 routes:
   default:
     - verify/render-coverage
     - verify/image-coverage
     - verify/meta-content-coverage
     - verify/nav-render-coverage
+    - verify/text-contrast-measurement
   writing:
     - verify/content-writing-coverage
     - verify/proper-noun-consistency
@@ -119,9 +122,11 @@ routes:
     - verify/image-coverage
     - verify/meta-content-coverage
     - verify/nav-render-coverage
+    - verify/text-contrast-measurement
   render-minimal:
     - verify/render-coverage
     - verify/image-coverage
+    - verify/text-contrast-measurement
   fixture-final:
     - verify/render-coverage
   remediation:
@@ -300,6 +305,7 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
 | `verify/render-coverage` |  |  | yes | phase_handoff_path |  |
 | `verify/substrate-coverage` | Verifies the R0 audience-concept substrate against the five upstream parts, the source-choice gate, and the 16-slot method list. | An `r0-substrate-verify` phase must prove the substrate is complete and faithful to its R0 evidence. | yes | phase_handoff_path | verdict |
+| `verify/text-contrast-measurement` | Measures WCAG text contrast on every built route at 360px and 1440px in the emitted color schemes, resolving alpha-composited backgrounds and flagging image, opacity, and pseudo-element layers as unresolved. | Render verification must prove rendered text meets AA contrast on the published build. | yes | phase_handoff_path, dist_root, project_path, composition_maps_path | verdict |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
