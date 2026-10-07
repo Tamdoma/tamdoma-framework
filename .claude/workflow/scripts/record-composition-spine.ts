@@ -43,11 +43,14 @@ const LIVE_FIXTURE = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-s
 const RECORDINGS_ROOT = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spine/recordings');
 const WORK_ROOT = path.join(ROOT, '.temp/composition-spine-record');
 const CONSUMER = CONSUMER_ROOT;
+const MAX_FOREIGN_WIPE_RETRIES = 3;
 
 const WORKSPACE = 'spine';
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
-const SCRATCH_REL = '.temp/composition-spine';
-const OUTPUT_REL = SCRATCH_REL + '/compositions-out';
+// Mutable: --resume adopts the surviving consumer's scratch dir from the
+// previous run's state file instead of materializing a fresh pid path.
+let SCRATCH_REL = '.temp/composition-spine-' + process.pid;
+let OUTPUT_REL = SCRATCH_REL + '/compositions-out';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const LOG_DIR_REL = WS_REL + '/logs/design';
 const BATCH_SKILL = 'design-compose-batch';
@@ -200,6 +203,14 @@ function claudeVersion(): string {
   }
 }
 
+// A foreign rebuild wiped our materialized inputs mid-run: workspace tree
+// or scratch dir gone, or the child transcript reports MISSING_INPUT on a
+// wiped consumer. Detected via file presence, not transcript text.
+function foreignWipe(): boolean {
+  return !fs.existsSync(path.join(CONSUMER, WS_REL))
+    || !fs.existsSync(path.join(CONSUMER, SCRATCH_REL));
+}
+
 function findDispatch(record: SessionRecord, label: string): SkillDispatchRecord {
   if (record.dispatches.length === 0) {
     fail(label + ': session captured zero Skill dispatches');
@@ -233,6 +244,13 @@ function tierCheck(dispatch: SkillDispatchRecord): { pass: boolean; failure: str
 
 function copyTranscript(dispatch: SkillDispatchRecord, destDir: string): void {
   copyFile(dispatch.child_transcript_path, path.join(destDir, 'transcript.jsonl'));
+}
+
+class ForeignWipeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'foreign-wipe';
+  }
 }
 
 interface StageCapture {
@@ -291,6 +309,9 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
     effort: LAUNCH_PIN.effort,
     skipPermissions: false,
   });
+  if (foreignWipe()) {
+    throw new ForeignWipeError('planner: consumer was rebuilt while the session ran');
+  }
   const dispatch = findDispatch(session, 'planner');
   if (dispatch.skill !== 'design-create-compositions' || dispatch.handoff_path !== handoffRel) {
     fail('planner: unexpected dispatch ' + JSON.stringify(dispatch));
@@ -301,6 +322,9 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
   for (const name of ['manifest.yaml', '_batch-assignments.yaml']) {
     const src = path.join(outDir, name);
     if (!fs.existsSync(src)) {
+      if (foreignWipe()) {
+        throw new ForeignWipeError('planner: ' + name + ' missing after foreign consumer wipe');
+      }
       fail('planner run did not publish ' + name + ' at ' + repoRel(src));
     }
     copyFile(src, path.join(stageDir, 'artifacts', name));
@@ -347,7 +371,23 @@ function runCreate(stageDir: string): string[] {
     .filter((line) => /\.json \d+$/.test(line))
     .map((line) => line.split(' ')[0]);
   if (files.length === 0) fail('batch-lane create emitted no handoffs: ' + out);
+  for (const absPath of files) {
+    copyFile(absPath, path.join(stageDir, 'handoffs', path.basename(absPath)));
+  }
   return files;
+}
+
+// Restore stage-1 products into a wiped consumer so a stage-2 retry resumes
+// from the recorded planner output instead of re-running the model.
+function restoreStage1ToConsumer(stageDir: string): void {
+  const outDir = path.join(CONSUMER, OUTPUT_REL);
+  for (const name of ['manifest.yaml', '_batch-assignments.yaml']) {
+    copyFile(path.join(stageDir, 'artifacts', name), path.join(outDir, name));
+  }
+  const staged = path.join(stageDir, 'handoffs');
+  for (const file of fs.readdirSync(staged).filter((f) => f.endsWith('.json'))) {
+    copyFile(path.join(staged, file), path.join(CONSUMER, HANDOFF_DIR_REL.slice(1), file));
+  }
 }
 
 async function runComposer(stageDir: string, handoffFiles: string[]): Promise<{ captures: StageCapture[]; tierFailures: { pass: boolean; failure: string | null; model: string | null; effort: string | null }[] }> {
@@ -363,6 +403,9 @@ async function runComposer(stageDir: string, handoffFiles: string[]): Promise<{ 
       effort: LAUNCH_PIN.effort,
       skipPermissions: false,
     });
+    if (foreignWipe()) {
+      throw new ForeignWipeError('composer batch ' + (i + 1) + ': consumer was rebuilt while the session ran');
+    }
     const dispatch = findDispatch(session, 'composer batch ' + i);
     if (dispatch.skill !== BATCH_SKILL || dispatch.handoff_path !== handoffRel) {
       fail('composer: unexpected dispatch ' + JSON.stringify(dispatch));
@@ -464,36 +507,22 @@ function serviceUnit(stageDir: string): { members: { unit_id: unknown }[]; conte
   };
 }
 
-async function main(): Promise<void> {
-  for (const key of STRIPPED_ENV_VARS) delete process.env[key];
-  const rebuild = !process.argv.includes('--no-rebuild');
-
+async function ensureConsumer(rebuild: boolean, revision: string): Promise<void> {
   if (rebuild) {
     const status = runGit(['status', '--porcelain'], ROOT);
     if (status !== '') {
       fail('dirty worktree; commit before recording (recordings are written after the consumer build):\n' + status);
     }
-  }
-  const revision = runGit(['rev-parse', 'HEAD'], ROOT);
-  log('source revision ' + revision.slice(0, 12));
-
-  if (rebuild) {
     log('rebuilding trusted consumer at ' + CONSUMER);
     await createAcceptanceConsumer({ root: ROOT });
   } else if (!fs.existsSync(path.join(CONSUMER, '.claude'))) {
     fail('--no-rebuild given but no consumer at ' + CONSUMER);
   }
-
-  const runDir = path.join(WORK_ROOT, revision.slice(0, 12) + '-' + Date.now());
-  fs.mkdirSync(runDir, { recursive: true });
-  const stage1Dir = path.join(runDir, 'page-planner');
-  const stage2Dir = path.join(runDir, 'design-compose-batch');
-  log('working dir ' + runDir);
-
-  const nowIso = new Date().toISOString();
-  seedSpec(nowIso);
+  seedSpec(new Date().toISOString());
   materializeLiveFixture();
+}
 
+async function stage1(stage1Dir: string): Promise<string[]> {
   log('stage 1: launching page-planner session (slow)');
   const planner = await runPlanner(stage1Dir);
   log('stage 1: session ' + planner.session.session_id + ' dispatch ' + planner.dispatch.agent_id);
@@ -503,7 +532,10 @@ async function main(): Promise<void> {
 
   const handoffFiles = runCreate(stage1Dir);
   log('stage 1: batch-lane create emitted ' + handoffFiles.length + ' handoff(s)');
+  return handoffFiles;
+}
 
+async function stage2(stage2Dir: string, handoffFiles: string[]): Promise<{ tierFailures: { pass: boolean; failure: string | null; model: string | null; effort: string | null }[]; allTierPass: boolean }> {
   log('stage 2: launching ' + handoffFiles.length + ' composer session(s) (slow)');
   const composer = await runComposer(stage2Dir, handoffFiles);
   composerOutputs(stage2Dir);
@@ -511,9 +543,106 @@ async function main(): Promise<void> {
   if (!allTierPass) {
     log('stage 2: tier check failed; recording kept under ' + stage2Dir + ' (rerun per brief-5 AC5)');
   }
+  return { tierFailures: composer.tierFailures, allTierPass };
+}
 
-  // Everything below commits to the recordings root only after the runs are
-  // done; the clean-tree check already ran above.
+// Persist the consumer-relative scratch state so --resume can skip stage 1
+// without re-materializing (the surviving consumer still holds the paths).
+function writeStateFile(runDir: string, stage: string, handoffFiles: string[]): void {
+  writeJson(path.join(runDir, 'state.json'), {
+    scratch_rel: SCRATCH_REL,
+    output_rel: OUTPUT_REL,
+    stage_completed: stage,
+    handoff_files: handoffFiles,
+  });
+}
+
+async function main(): Promise<void> {
+  for (const key of STRIPPED_ENV_VARS) delete process.env[key];
+  const rebuild = !process.argv.includes('--no-rebuild');
+  const resumeStage = process.argv.includes('--resume')
+    ? process.argv[process.argv.indexOf('--resume') + 1]
+    : null;
+  const revision = runGit(['rev-parse', 'HEAD'], ROOT);
+  log('source revision ' + revision.slice(0, 12));
+
+  const runDir = path.join(WORK_ROOT, revision.slice(0, 12) + '-' + Date.now());
+  fs.mkdirSync(runDir, { recursive: true });
+  const stage1Dir = path.join(runDir, 'page-planner');
+  const stage2Dir = path.join(runDir, 'design-compose-batch');
+  log('working dir ' + runDir);
+
+  let handoffFiles: string[] = [];
+
+  if (resumeStage === 'stage2') {
+    // Resume: find the newest previous run dir with a completed stage 1.
+    const prev = fs.readdirSync(WORK_ROOT)
+      .filter((d) => d !== path.basename(runDir))
+      .map((d) => path.join(WORK_ROOT, d))
+      .filter((d) => fs.existsSync(path.join(d, 'state.json')))
+      .sort()
+      .pop();
+    if (prev === undefined) fail('--resume stage2: no previous run dir with state.json');
+    const state = readState(prev);
+    const prevStage1 = path.join(prev, 'page-planner');
+    copyDir(prevStage1, stage1Dir);
+    SCRATCH_REL = state.scratch_rel;
+    OUTPUT_REL = state.output_rel;
+    handoffFiles = state.handoff_files;
+    if (rebuild) await ensureConsumer(true, revision);
+    if (!fs.existsSync(path.join(CONSUMER, OUTPUT_REL, 'manifest.yaml'))) {
+      fail('--resume stage2: consumer lost ' + state.output_rel + '/manifest.yaml (foreign wipe); rerun without --resume');
+    }
+    log('resumed at stage 2 with ' + handoffFiles.length + ' handoff(s) from ' + prev);
+  } else {
+    await ensureConsumer(rebuild, revision);
+    for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+      try {
+        handoffFiles = await stage1(stage1Dir);
+        break;
+      } catch (error) {
+        if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+        log('stage 1 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+        copyDir(runDir, path.join(runDir, 'attempts', 'stage1-attempt-' + attempt));
+        await ensureConsumer(false, revision);
+      }
+    }
+    writeStateFile(runDir, 'stage1', handoffFiles);
+  }
+
+  for (let attempt = 1; attempt <= MAX_FOREIGN_WIPE_RETRIES; attempt++) {
+    try {
+      const result = await stage2(stage2Dir, handoffFiles);
+      finalize(runDir, stage1Dir, stage2Dir, revision, handoffFiles, result.tierFailures, result.allTierPass);
+      break;
+    } catch (error) {
+      if (!(error instanceof ForeignWipeError) || attempt === MAX_FOREIGN_WIPE_RETRIES) throw error;
+      log('stage 2 wiped by foreign consumer rebuild; re-materializing and retrying (' + attempt + '/' + MAX_FOREIGN_WIPE_RETRIES + ')');
+      copyDir(stage2Dir, path.join(runDir, 'attempts', 'stage2-attempt-' + attempt));
+      fs.rmSync(stage2Dir, { recursive: true, force: true });
+      fs.mkdirSync(stage2Dir, { recursive: true });
+      await ensureConsumer(false, revision);
+      restoreStage1ToConsumer(stage1Dir);
+    }
+  }
+}
+
+interface PrevState { scratch_rel: string; output_rel: string; stage_completed: string; handoff_files: string[] }
+function readState(runDir: string): PrevState {
+  return JSON.parse(fs.readFileSync(path.join(runDir, 'state.json'), 'utf8')) as PrevState;
+}
+
+function finalize(
+  runDir: string,
+  stage1Dir: string,
+  stage2Dir: string,
+  revision: string,
+  handoffFiles: string[],
+  tierFailures: { pass: boolean; failure: string | null; model: string | null; effort: string | null }[],
+  allTierPass: boolean,
+): void {
+  // Recordings land under the fixtures root only after both stages ran; the
+  // clean-tree check already ran inside ensureConsumer.
   const svc = serviceUnit(stage1Dir);
   const memberIds = svc.members.map((m) => String(m.unit_id)).sort();
   const serviceJsonPath = path.join(stage2Dir, 'artifacts', 'compositions', 'templates', 'service.json');
@@ -528,7 +657,7 @@ async function main(): Promise<void> {
   copyDir(stage1Dir, plannerRec);
   copyDir(stage2Dir, composerRec);
   writeJson(path.join(plannerRec, 'meta.json'), plannerMeta(revision, memberIds, handoffFiles.length));
-  writeJson(path.join(composerRec, 'meta.json'), composerMeta(revision, servicePages.map(String).sort(), composer.tierFailures));
+  writeJson(path.join(composerRec, 'meta.json'), composerMeta(revision, servicePages.map(String).sort(), tierFailures));
 
   const index = {
     recordings: [
