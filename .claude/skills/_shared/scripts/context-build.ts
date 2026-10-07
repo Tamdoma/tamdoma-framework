@@ -56,6 +56,15 @@ type HandoffItem = {
   [key: string]: unknown;
 };
 
+type SubjectIdentityEntry = {
+  name?: string;
+  resolution?: 'installed' | 'planned';
+  version?: string;
+  api_revision?: string;
+  links?: string[];
+  unavailable?: string[];
+};
+
 type HandoffData = {
   mode?: string;
   skill?: string;
@@ -64,6 +73,7 @@ type HandoffData = {
   scope?: string;
   route?: string;
   work?: { items?: HandoffItem[] };
+  subject_identity?: SubjectIdentityEntry[];
 };
 
 const parseFrontmatter = (source: string): Record<string, unknown> => {
@@ -246,6 +256,23 @@ export const buildContext = (args: {
       })
       .join('\n');
     sections.push(`## Docs declarations\n\n${yamlList}\n`);
+  }
+
+  // Non-array subject_identity renders nothing and adds no failure; upstream
+  // validation owns the field's shape (handoff-schema.md).
+  if (batch && Array.isArray(handoff.subject_identity) && handoff.subject_identity.length > 0) {
+    const yamlList = handoff.subject_identity
+      .map((s) => {
+        const lines = [`- name: ${s.name}`, `  resolution: ${s.resolution}`];
+        lines.push(
+          s.api_revision !== undefined ? `  api_revision: ${s.api_revision}` : `  version: ${s.version}`
+        );
+        lines.push(`  links: [${(s.links ?? []).join(', ')}]`);
+        lines.push(`  unavailable: [${(s.unavailable ?? []).join(', ')}]`);
+        return lines.join('\n');
+      })
+      .join('\n');
+    sections.push(`## Subject identity\n\n${yamlList}\n`);
   }
 
   if (batch?.inject?.create) {

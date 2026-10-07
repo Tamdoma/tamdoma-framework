@@ -52,13 +52,13 @@ Handoff path: $ARGUMENTS
 
 ## Work
 
-Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, `docs:` declarations, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. The worker performs no preload. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns, unless a boundary question arises:
+Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, `docs:` declarations, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. The worker performs no preload. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so the work is one fixed shape: one read stage, zero or more lookup rounds, one write stage.
 
-**Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
+**Read stage.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
 
-**Lookup turn (optional, at most one).** When a boundary question — dependency selection or upgrade (`dependency-selection`), version-sensitive API use (`version-sensitive-api`), unsupported or erroring pattern (`erroring-pattern`) — arises from turn-1 content and the worker cannot answer it from the injected context (declarations, libraries, subroutine docs), insert at most one lookup turn between turn 1 and the write turn: one `connectors/context7` invocation with the real question and resolved version. Otherwise exactly two turns.
+**Lookup rounds (zero or more).** When a boundary question — dependency selection or upgrade (`dependency-selection`), version-sensitive API use (`version-sensitive-api`), unsupported or erroring pattern (`erroring-pattern`) — arises from the read stage and the worker cannot answer it from the injected context (declarations, libraries, subroutine docs), run one lookup round per open question between the read and write stages, for exactly as many rounds as the question needs: invoke a declared lookup tool (WebSearch or WebFetch; `connectors/context7` remains available) with the real question and resolved version. Research ends at sufficient accepted evidence or a reported failure. Zero boundary questions means zero lookup rounds.
 
-**Turn 2 (write turn).** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read. When the lookup turn runs, this write is turn 3.
+**Write stage (one turn).** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
 
 When a unit carries `fidelity_source`, apply it as that page's `fidelity_sources` entry and follow `html-artifact-fidelity.md` for that page only. Units without `fidelity_source` execute the original no-fidelity path.
 
@@ -81,7 +81,7 @@ Turns: <n>
 - Unrendered keys: <key> -> <component prop needed>, one per line, or "none"
 ```
 
-`Turns:` is 2 without a lookup and 3 with the one lookup turn; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts.
+`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts.
 
 Reply with exactly:
 
