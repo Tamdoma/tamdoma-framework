@@ -154,6 +154,13 @@ interface CaseEvidence {
 
 async function runCase(name: CaseName, revision: string, evidenceDir: string): Promise<CaseEvidence> {
   const stagingAbs = path.join(CONSUMER, STAGING_REL);
+  // The consumer path is shared with other leaf proof drivers; a sibling
+  // createAcceptanceConsumer rebuild deletes the whole folder. Re-stage the
+  // fixtures when they vanished since main() copied them.
+  for (const fixture of ['compositions', 'writing']) {
+    const dest = path.join(stagingAbs, fixture);
+    if (!fs.existsSync(dest)) copyDir(path.join(FIXTURES_ABS, fixture), dest);
+  }
   const handoff = handoffFor(name);
   const handoffAbs = path.join(stagingAbs, 'handoff-' + name + '.json');
   writeJson(handoffAbs, handoff);
