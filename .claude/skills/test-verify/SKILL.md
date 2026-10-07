@@ -217,31 +217,40 @@ A verdict without `coverage_basis` is invalid.
 
 Applies only when `handoff.phase` names a repairs gate — a key in the adapter route table (`ROUTE_KINDS` in `.claude/skills/_shared/scripts/gate-repairs.ts`). Other phases write only the verification log.
 
-Let `<log_dir>` be the directory containing `outputs.log_path`. The findings record writes to `<log_dir>/findings.json` and the repairs envelope to `<log_dir>/repairs.json`; both derive from `outputs.log_path` only.
+Resolve this gate run's directory from the gate handoff itself (`$ARGUMENTS` is the handoff JSON path); the adapter applies its declared-outputs chain:
 
-When the verdict is final, write `<log_dir>/findings.json`:
+```bash
+bun .claude/skills/_shared/scripts/gate-repairs.ts run-dir "$ARGUMENTS"
+```
+
+The command prints the run directory (`<run_dir>`). The findings record writes to `<run_dir>/findings.json` and the repairs envelope to `<run_dir>/repairs.json`.
+
+When the verdict is final, write `<run_dir>/findings.json`:
 
 ```json
 {
   "gate_handoff_id": "<handoff.id of this gate run>",
   "blueprint": "<handoff.blueprint>",
   "route": "<handoff.phase>",
+  "phase": "<handoff.phase>",
+  "scope": "<handoff.scope or null>",
+  "artifact_revision": "<handoff.delta.revision_id or null>",
   "output_dir": "<the verified phase's declared output directory, resolved per the dispatched subroutine's unit derivation; repo-absolute with a leading '/'>",
   "verdict": "pass | fail | halt",
   "findings": []
 }
 ```
 
-Fill `gate_handoff_id` from the gate handoff's `id`, `blueprint` from `handoff.blueprint`, `route` from `handoff.phase`, `output_dir` per the subroutine's unit derivation, and `verdict` with the final verdict lowercased. `units_per_batch` may be added to override the repair batch cap.
+Fill `gate_handoff_id` from the gate handoff's `id`, `blueprint` from `handoff.blueprint`, `route` from `handoff.phase`, `phase` from `handoff.phase`, `scope` from `handoff.scope` or `null`, `artifact_revision` from `handoff.delta.revision_id` or `null`, `output_dir` per the subroutine's unit derivation, and `verdict` with the final verdict lowercased. `units_per_batch` may be added to override the repair batch cap.
 
-- Verdict `pass`: `findings` is `[]`; run emit, which writes `repairs.json` with `repairs: []`.
-- Verdict `fail`: `findings` lists every unsanctioned finding as `{unit_id, kind, items, path, spec_path}` mapped per the subroutine's finding-to-kind table, with `path` relative to `output_dir`; run emit, which writes `repairs.json` with exactly those units.
+- Verdict `pass`: `findings` is `[]`; run emit, which writes `<run_dir>/repairs.json` with `repairs: []`.
+- Verdict `fail`: `findings` lists every unsanctioned finding as `{unit_id, kind, items, path, spec_path}` mapped per the subroutine's finding-to-kind table, with `path` relative to `output_dir`; run emit, which writes `<run_dir>/repairs.json` with exactly those units.
 - Verdict `halt` (any `HALT:` outcome, including `SANCTIONS_REGISTER_INVALID`): write neither file and skip emit; a prior `repairs.json` stays untouched.
 
 Run emit after the verdict is final:
 
 ```bash
-bun .claude/skills/_shared/scripts/gate-repairs.ts emit <log_dir>/findings.json <log_dir>/repairs.json
+bun .claude/skills/_shared/scripts/gate-repairs.ts emit <run_dir>/findings.json <run_dir>/repairs.json
 ```
 
 Exit 0 prints `WRITTEN <path> <unit-count>`. Exit 1 prints `UNMAPPABLE_FINDING:<route>:<code>:<unit>` or a `gate-repairs:` schema error: the FAIL verdict stands, no `repairs.json` is written, and the emit error is recorded in the log. Exit 2 is usage.
