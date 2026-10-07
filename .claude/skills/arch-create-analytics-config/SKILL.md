@@ -109,7 +109,7 @@ inputs:
       description: "Path to the confirmed privacy-context record (privacy-context.yaml); authority for consent regions and Clarity. A supplied goals key halts RETIRED_INPUT: [goals] — goals always derive from conversion.md"
   optional:
     - key: analytics_requirements
-      type: path
+      type: object
       description: "Requirements overlay applied over the privacy-context record base (typed shape in kit/contracts.md; record-owned keys consent.regions and providers.clarity cannot be overridden)"
     - key: client_name
       type: string
