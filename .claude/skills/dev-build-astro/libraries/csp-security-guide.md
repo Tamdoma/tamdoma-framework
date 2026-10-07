@@ -50,7 +50,34 @@ export default defineConfig({
 });
 ```
 
+## Project CSP: the Contribution Model
+
+Sites built by this pipeline do not hand-author a CSP header. Each producer declares typed CSP contributions — `{ producer, origin, directive, source, request_kind, applicability }` — and one pure compiler turns them into the production header:
+
+- `analytics-config.yaml` carries `security.csp_contributions` (GTM, GA4, Clarity as declared)
+- `forms.yaml` contributes each form's `action` origin to `form-action` plus the Botpoison `unpkg.com` script/connect origins
+- `_font-delivery.json` contributes google `<link>` and provider-embed origins to `style-src`/`font-src`
+- provider-embed notes contribute iframe/script/fetch origins
+- `applicability: review` contributions never reach the output; review origins come only from the serve-time overlay
+
+Before `astro build`, the build owner runs:
+
+```bash
+bun .claude/skills/_shared/libraries/csp/scripts/write-policy.ts \
+  --project <project> \
+  --analytics <analytics-config.yaml> \
+  --forms <forms.yaml> \
+  --font-delivery <_font-delivery.json> \
+  --embed <embed-note.json> \
+  --out-headers <project>/public/_headers \
+  --out-policy <project>/csp-policy.json
+```
+
+`--out-headers` writes a `/*` block; `--out-policy` writes `csp-policy.json` = `{ contributions, contributions_sha256, header }`. `astro build` copies `public/_headers` into `dist/` verbatim; deploy ships the built `dist/_headers` and recompiles nothing. The completed-build record binds `csp.header` from the built file and `csp.contributions_sha256` from the policy file — a contribution change after the build makes a fresh write-policy run's fingerprint differ from the record's, which marks the build evidence stale and returns the site to the build owner. EmDash projects additionally write `--out-policy src/emdash/csp-policy.json`; the worker imports it and sets `Content-Security-Policy` on every response it generates (redirects, 410s, handler fallthrough).
+
 ## Manual CSP Headers
+
+Hand-rolled headers apply outside the pipeline; pipeline-built sites ship `public/_headers` per the section above.
 
 ### Middleware Approach
 
@@ -148,19 +175,16 @@ Content-Security-Policy:
   upgrade-insecure-requests;
 ```
 
-### Relaxed for Third-Party Services
+### With Third-Party Services
 
-Derived from the analytics phase's `security.csp_hints`; edit that source, then reconcile this example.
+Compiled by write-policy.ts from producer contributions; not edited by hand. The rendered header is an output, never a source. Illustrative contributions (producers declare these; the compiler renders the header):
 
-```
-Content-Security-Policy:
-  default-src 'self';
-  script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com https://lens.tamdoma.ai;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.googletagmanager.com; # fonts.googleapis.com only for a google <link> source
-  img-src 'self' data: https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com *.workers.dev;
-  font-src 'self' https://fonts.gstatic.com; # gstatic only for a google <link> source; provider-embed adds its own origins
-  connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com https://lens.tamdoma.ai *.pages.dev *.workers.dev;
-  frame-src 'self' https://www.googletagmanager.com;
+```yaml
+security:
+  csp_contributions:
+    - { producer: gtm, origin: analytics-config, directive: script-src, source: "https://www.googletagmanager.com", request_kind: script, applicability: production }
+    - { producer: gtm, origin: analytics-config, directive: frame-src, source: "https://www.googletagmanager.com", request_kind: iframe, applicability: production }
+    - { producer: ga4, origin: analytics-config, directive: connect-src, source: "https://www.google-analytics.com", request_kind: fetch, applicability: production }
 ```
 
 ## Environment Variables

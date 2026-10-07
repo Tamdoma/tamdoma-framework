@@ -5,6 +5,8 @@ const { fileURLToPath } = require('node:url');
 
 const RECORD_FILE = '.build-origin.json';
 const PUBLISHED_FILE = '.build-published.json';
+const HEADERS_FILE = '_headers';
+const POLICY_FILE = 'csp-policy.json';
 
 // Byte-format twin of _shared/libraries/tree-hash.ts treeHashSync: files sorted
 // by posix relative path, one "<relpath>\0<sha256-of-bytes>" line each, lines
@@ -31,6 +33,33 @@ const treeHash = (rootPath) =>
         .join('\n'))
     .digest('hex');
 
+// CSP identity of the completed build (csp-contribution-compiler plan D5):
+// the Content-Security-Policy line from the built _headers file plus the
+// contributions_sha256 the build owner wrote to csp-policy.json before the
+// build. Both are read, never compiled here; null when absent (a site with
+// no integrations legitimately ships neither).
+const readBuiltCspHeader = (builtRoot) => {
+  const headersPath = path.join(builtRoot, HEADERS_FILE);
+  if (!fs.existsSync(headersPath)) return null;
+  const match = /^[ \t]*Content-Security-Policy[ \t]*:[ \t]*(.+)$/im
+    .exec(fs.readFileSync(headersPath, 'utf8'));
+  return match === null ? null : match[1].trim();
+};
+
+const readContributionsSha = (projectRoot) => {
+  const policyPath = path.join(projectRoot, POLICY_FILE);
+  if (!fs.existsSync(policyPath)) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+  } catch (error) {
+    throw new Error(`${policyPath}: ${error.message}`);
+  }
+  return typeof parsed.contributions_sha256 === 'string'
+    ? parsed.contributions_sha256
+    : null;
+};
+
 const state = {
   site: '',
   base: '',
@@ -56,6 +85,10 @@ const integration = {
         build_id: buildId,
         built_at: new Date().toISOString(),
         routes: Array.isArray(pages) ? pages.map((p) => p.pathname).sort() : [],
+        csp: {
+          header: readBuiltCspHeader(builtRoot),
+          contributions_sha256: readContributionsSha(state.root),
+        },
       };
       const bytes = `${JSON.stringify(record)}\n`;
       fs.writeFileSync(path.join(builtRoot, RECORD_FILE), bytes, 'utf8');

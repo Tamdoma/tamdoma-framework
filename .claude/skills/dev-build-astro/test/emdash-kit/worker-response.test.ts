@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -14,7 +15,8 @@ const { Miniflare, convertV4MiniflareOptions } = requireFromSite("miniflare") as
 };
 
 // The real fixture worker.ts bundled with @emdash-cms/cloudflare/worker
-// stubbed: the real matcher and real fixture table stay live.
+// stubbed: the real matcher, real fixture table and real csp-policy.json
+// stay live.
 const bundle = await Bun.build({
   entrypoints: [path.join(SITE, "src", "worker.ts")],
   target: "browser",
@@ -53,14 +55,22 @@ afterAll(async () => {
   await mf.dispose();
 });
 
+// The compiled header the worker stamps on every response it serves; the
+// fixture policy is the write-policy.ts baseline (no integrations).
+const cspPolicy = JSON.parse(
+  readFileSync(path.join(SITE, "src", "emdash", "csp-policy.json"), "utf8"),
+) as { header: string };
+
 test("a table hit returns a 301 with an absolute Location", async () => {
   const res = await fetch(new URL("/old.html?utm=x", origin), { redirect: "manual" });
   expect(res.status).toBe(301);
   expect(res.headers.get("location")).toBe(`${origin.origin}/?utm=x`);
+  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
 });
 
 test("a miss falls through to the stubbed adapter", async () => {
   const res = await fetch(new URL("/not-in-table", origin));
   expect(res.status).toBe(200);
   expect(await res.text()).toBe("adapter-stub");
+  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
 });
