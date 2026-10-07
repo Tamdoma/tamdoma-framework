@@ -80,40 +80,55 @@ FOR each doc in docs_to_fetch:
       query: {doc.query}
 
     IF result is DOCS_UNAVAILABLE:
-      fetch_errors.push({
-        library: doc.library,
-        query: doc.query,
-        error: "DOCS_UNAVAILABLE: {cause}"
-      })
-      Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query} ({cause})"
-      CONTINUE
+      Log: "WARNING: Context7 search unavailable for {doc.library}/{doc.query} ({cause}); trying web search"
+      candidates = []
+    ELSE:
+      candidates = result
 
     # The agent judges the returned candidates against the doc's subject
     # identity. Rejected candidates are recorded to lookup diagnostics as
     # { subject, candidate, reason_rejected }, never into evidence.
-    FOR each candidate not matching the doc's subject or {doc.version}:
+    FOR each candidate in candidates not matching the doc's subject or {doc.version}:
       rejected_candidates.push({
         subject: doc.subject,
         candidate: candidate.id,
         reason_rejected: <why the candidate does not serve the subject/version>
       })
 
-    IF no acceptable candidate:
-      # When the requested version or API revision is unestablished or
-      # non-versioned, run the web-search step (WebSearch/WebFetch of the
-      # versioned docs, release notes, changelog, or API reference for the
-      # revision actually used). Web results pass the same identity judgment
-      # and record final_url + served_version; rejected hits go to
-      # rejected_candidates the same way.
-      IF the web-search step also yields nothing acceptable:
+    IF the requested version or API revision is unestablished OR no acceptable candidate:
+      Run WebSearch for the publisher's versioned docs, release notes,
+      changelog, or API reference for the revision actually used.
+      Judge web results against the doc's subject and topic, recording
+      rejected hits in rejected_candidates. Consult acceptable results
+      with WebFetch and keep their real served_version labels.
+
+      IF accepted, consulted web content is found:
+        fetched_docs.push({
+          library: doc.library,
+          query: doc.query,
+          evidence: {
+            subject: doc.subject,
+            source_identity: <identity of the accepted web source>,
+            final_url: <final fetched URL>,
+            requested_version: doc.version,
+            served_version: <served release label, or unversioned>,
+            fetched_at: <UTC fetch time>,
+            reason: <one-line identity and topic reason>,
+            proof: <yes only if served_version equals requested_version verbatim, else no>,
+            excerpt: <consulted content, kept in context only>
+          }
+        })
+        Log: "Fetched: {doc.library}/{doc.query} (web)"
+      ELSE:
         fetch_errors.push({
           library: doc.library,
           query: doc.query,
           error: "DOCS_UNAVAILABLE: no acceptable candidate"
         })
         Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query} (no acceptable candidate)"
-        CONTINUE
+      CONTINUE
 
+    # Only an accepted Context7 candidate reaches this fetch.
     Invoke subroutine: connectors/context7 in fetch mode
       library_id: {picked LIBRARY_ID}
       query: {doc.query}
