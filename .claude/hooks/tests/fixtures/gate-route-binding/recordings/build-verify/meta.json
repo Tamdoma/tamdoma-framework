@@ -1,0 +1,26 @@
+{
+  "model": "claude-sonnet-5-5",
+  "child_models": [
+    "claude-opus-5-5"
+  ],
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"dev-build-astro\" and args \".temp/gate-route-binding/handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "captured_at": "2026-10-07T23:44:12.197Z",
+  "session_id": "d15ab9a1-0412-4c09-8e04-33dead9cd38a",
+  "leaf_revision": "8edbc34859dd964d35219b07f69e87b6ea5d578c",
+  "consumer": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4",
+  "project_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4/.temp/gate-route-binding/project",
+  "handoff_args": ".temp/gate-route-binding/handoff.json",
+  "worker_log": "worker.log.md"
+}

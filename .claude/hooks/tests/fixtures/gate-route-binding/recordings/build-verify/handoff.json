@@ -1,0 +1,28 @@
+{
+  "$schema": "handoff-v1",
+  "id": "gate-route-binding-build-verify",
+  "mode": "direct",
+  "skill": "dev-build-astro",
+  "route": "build-verify",
+  "inputs": {
+    "output_path": "trace/gate-route-binding-mpa",
+    "project_name": "gate-route-binding-mpa",
+    "project_path": ".temp/gate-route-binding/project",
+    "composition_maps_path": ".temp/gate-route-binding/project/composition-maps",
+    "component_library_path": ".temp/gate-route-binding/project/component-library",
+    "analytics_config_path": ".temp/gate-route-binding/project/analytics-config.yaml"
+  },
+  "verified_inputs": [
+    "output_path",
+    "project_path",
+    "composition_maps_path",
+    "component_library_path",
+    "analytics_config_path"
+  ],
+  "outputs": {
+    "log_path": ".temp/gate-route-binding/project/.spec/testing/logs/dev-build-astro/2026-10-07-build-verify.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
