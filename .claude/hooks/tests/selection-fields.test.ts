@@ -296,3 +296,18 @@ test('writer: operator admission refuses a missing transitive asset without chan
   expect(result.stderr).toContain('missing-operator.svg');
   expect(fs.readFileSync(WS_STATE, 'utf8')).toBe(before);
 });
+
+test('coverage: a real admitted operator filename pairs with the real writer content', (): void => {
+  const artifact: string = path.join(MOCKUPS_DIR, 'operator.html');
+  const content: string = path.join(TEMP_ROOT, 'coverage-content');
+  const handoff: string = path.join(TEMP_ROOT, 'coverage-handoff.json');
+  fs.writeFileSync(artifact, '<html><body><p>This is approved client content.</p></body></html>');
+  fs.mkdirSync(content, { recursive: true });
+  fs.writeFileSync(path.join(content, 'manifest.yaml'), 'units:\n  - {path: home.md, page_type: homepage}\n');
+  fs.writeFileSync(path.join(content, 'home.md'), 'This is approved client content.');
+  fs.writeFileSync(handoff, JSON.stringify({ subroutines: ['prep/variant-planner'], inputs: { content_path: content, output_path: MOCKUPS_DIR, state_path: WS_STATE }, outputs: { deliverable_dir: MOCKUPS_DIR } }));
+  expect(runScript(SELECT_CLI, ['select', 'operator.html', '--words', 'this one', '--variants-dir', MOCKUPS_DIR]).status).toBe(0);
+  const result: ReturnType<typeof spawnSync> = runScript(path.join(SOURCE_ROOT, '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts'), ['--handoff', handoff]);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('COVERAGE pass matched=1 missing=0');
+});
