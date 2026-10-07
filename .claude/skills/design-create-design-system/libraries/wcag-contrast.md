@@ -109,7 +109,7 @@ Use **neutral-400 or lighter** for body text to guarantee AA compliance.
 
 ### Placeholder Text
 Placeholder text often fails contrast when it bypasses the surface map.
-- Use `placeholder:text-role-muted` within a `bg-surface-* text-role-body` carrier.
+- Use `placeholder:text-role-muted` within a declared `bg-surface-<name>` + `text-role-body` carrier.
 - Verify the mapped muted role against every declared scheme; placeholders remain supplementary, not primary information.
 
 ## Color Blindness Considerations

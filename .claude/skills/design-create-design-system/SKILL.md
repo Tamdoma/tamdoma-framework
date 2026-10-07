@@ -254,7 +254,7 @@ Load design brief (from `brief_path` or `discovery_answers`) and establish:
 
 ### Step 3: Define Color System
 
-Complete palette: brand colors (primary, secondary, accent with full 50-950 scales), neutral scale, semantic colors (success, warning, error, info), surface colors (base, card, elevated), typography colors (primary, secondary, muted, inverse), border colors. Verify WCAG AA contrast.
+Complete palette: brand colors (primary, secondary, accent with full 50-950 scales), neutral scale, semantic colors (success, warning, error, info), named backgrounds declared by the design, each with its own text colors, typography colors (primary, secondary, muted, inverse), border colors. Verify WCAG AA contrast.
 
 ### Step 4: Record Client Fonts
 
