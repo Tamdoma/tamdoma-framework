@@ -80,6 +80,19 @@ export function generateInlineTraceSeeds(nowIso: string): Record<string, string>
     '',
   ].join('\n');
 
+  // Root sentinel: paths.activeWorkspace() reads .spec/orchestrator/state.md
+  // frontmatter; without it every runtime-path write is refused.
+  files['.spec/orchestrator/state.md'] = [
+    '---',
+    '_schema_version: "1.0.0"',
+    'workspace: ' + WORKSPACE,
+    'last_updated: "' + nowIso + '"',
+    '---',
+    '',
+    '# Root Orchestrator State',
+    '',
+  ].join('\n');
+
   files[WS_REL + '/orchestrator/state.md'] = [
     '---',
     '_schema_version: "1.0.0"',
