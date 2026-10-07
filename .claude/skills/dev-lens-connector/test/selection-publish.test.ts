@@ -148,5 +148,9 @@ test('dependency snapshot preserves a supported entry symlink path', (): void =>
     symlinkSync('design.html', join(source, 'index.html'));
     const imported: ImportResult = stageImport(join(source, 'index.html'), source, variants);
     expect(readFileSync(imported.artifactAbs, 'utf8')).toBe('<html>operator design</html>');
+    const linkedRoot: string = join(root, 'linked-outside');
+    symlinkSync(source, linkedRoot);
+    const linked: ImportResult = stageImport(join(linkedRoot, 'index.html'), linkedRoot, variants);
+    expect(readFileSync(linked.artifactAbs, 'utf8')).toBe('<html>operator design</html>');
   });
 });
