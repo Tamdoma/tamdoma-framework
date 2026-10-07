@@ -144,6 +144,31 @@ describe('stage 2: design-create-compositions recording', () => {
     expect(composition.templateType).toBe('service');
     expect(composition.pages).toEqual(['plumbing', 'drain-cleaning']);
   });
+
+  test('recorded vocabulary manifest is keyed by consumer IDs', () => {
+    const manifest = readJson(path.join(STAGE2, 'output', '_vocabulary-manifest.json')) as {
+      sections: Record<string, { canonicalDataKey?: string; source?: string }>;
+    };
+    const sections = compositionSections();
+    const expected = sections.map((s) =>
+      consumerId(s, normalizeContentAuthority(s) as { kind: string; sources?: string[] }),
+    );
+    for (const id of expected) {
+      expect(manifest.sections[id]?.canonicalDataKey).toBe(id);
+    }
+    // No row may be keyed by a bare listed source of a multi-source or props-only section.
+    const bareSources = new Set(
+      sections.flatMap((s) => {
+        const n = normalizeContentAuthority(s);
+        return n.kind === 'writer' && (n.sources as string[]).length > 1
+          ? (n.sources as string[])
+          : [];
+      }),
+    );
+    for (const key of Object.keys(manifest.sections)) {
+      expect(bareSources.has(key)).toBe(false);
+    }
+  });
 });
 
 // Stage 3 (authority normalization): real normalizer over the recorded

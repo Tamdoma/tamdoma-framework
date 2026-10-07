@@ -44,6 +44,11 @@
 - All written sections referenced by a composition: YES
 - drain-cleaning has neither `extras` nor `promise`, so conditional section 3 is skipped for it.
 
+## Vocabulary Manifest
+- Rows keyed by consumer ID: service-body (sources intro, detail), trust-stats (source props), service-extras (sources extras, promise), cta.
+- No source has more than one consumer per page, so no shadow rows.
+- Authority and consumer IDs checked with `content-authority.js`. trust-stats props checked with `propsOnlyFieldErrors` (no errors).
+
 ## Consistency Warnings
 - No background parity violations, including drain-cleaning where section 3 drops out (card then elevated).
 - Stats values ("Same-week", "Licensed") come from claims in the written pages. They are not measured numbers.

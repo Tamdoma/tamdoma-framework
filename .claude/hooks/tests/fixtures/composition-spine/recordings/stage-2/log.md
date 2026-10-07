@@ -27,6 +27,7 @@ execution_log_entry:
 - D4: Backgrounds base, card, base, elevated. No adjacent parity with or without section 3.
 - D5: breadcrumbs null. The map has no breadcrumb component.
 - D6: templateType kept lowercase `service` as the objective states.
+- D7: Rerun kept service.json unchanged. It passes `normalizeContentAuthority`, `consumerId` and `propsOnlyFieldErrors`. `_vocabulary-manifest.json` was rewritten because the prior run keyed rows by source ID (intro, detail, extras, promise, cta). Gate 7 requires consumer ID keys, so the rows are now service-body, trust-stats, service-extras and cta.
 
 ## Handoff Notes
 - Home (CUSTOM) has no composition. It was outside the objective.

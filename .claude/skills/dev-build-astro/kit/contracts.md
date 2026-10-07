@@ -62,7 +62,7 @@ If no pattern matches, store as a structured `body-prose` block — never silent
 
 When `_vocabulary-manifest.json` exists in `composition_maps_path`, use its `canonicalDataKey` values as the authoritative key names for N=1 CUSTOM sources and TEMPLATE sources.
 
-For N>1 CUSTOM writer-source groups, the manifest is cardinality metadata only. It must not provide one overriding `canonicalDataKey` for that shared source because the verifier derives one render key per consumer from the live composition section props.
+For N>1 CUSTOM writer-source groups, the manifest's source-keyed shadow row is cardinality metadata only. It must not provide one overriding `canonicalDataKey` for that shared source because the verifier derives one render key per consumer from the live composition section props; each consumer still has its own consumer-keyed row.
 
 ### Section Key Derivation
 

@@ -154,13 +154,16 @@ Items 2–3 inconsistencies → WARN (not HALT) with list in validation report.
 
 Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the **single authoritative vocabulary artifact** — no other skill emits competing vocabulary data. Downstream skills (`dev-build-astro`) validate their data files against this manifest; they do not produce their own.
 
+Manifest rows are keyed by the **consumer ID** — the resolved `data[...]`/`data.sections[...]` key — never by raw source IDs. Normalize every section first: writer (`content_source`/`content_mapping` ID or ordered list), props-only (`"props"` marker), or canonical (`dataSource`); the consumer ID is the section's `consumer` field, else the bare source ID for a single writer source, else the `<source>--<slug>` derived slice key.
+
 **Process:**
 
 1. For each composition file (custom + template), iterate all sections
-2. For each section with `content_source` or `content_mapping`, count how many times that source appears per page. When the per-page count is 1, the canonical data key IS the metadata section identifier directly. When the per-page count is greater than 1 for a CUSTOM page, emit `consumerCountByPage` metadata for that source and do not emit a single `canonicalDataKey`; `dev-build-astro` derives one `<content_source>--<slug>` key per consumer from the live composition props.
-3. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
-4. Run Gate 8 for each canonical or props-only section before manifest emission. Only canonical sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`.
-5. Write `_vocabulary-manifest.json` with schema:
+2. For each section, emit one row keyed by its resolved consumer ID: a 1:1 writer source keeps the metadata section identifier as both key and `canonicalDataKey`; a multi-source or props-only section emits `canonicalDataKey` equal to its `consumer` field (required by Gate 4). Writer rows carry `source: "wireframe"`; props-only rows carry `source: "props"`.
+3. When one writer source has more than one consumer on a page (per-edge count across every listed source), emit one shadow row keyed by that source ID with `consumerCountByPage` and no `canonicalDataKey`, in addition to each consumer's own row; `dev-build-astro` derives one `<content_source>--<slug>` key per consumer from the live composition props.
+4. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
+5. Run Gate 8 for each canonical or props-only section before manifest emission. Only canonical sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`; only props-only sections that pass may emit `source: "props"` rows.
+6. Write `_vocabulary-manifest.json` with schema:
 
 ```json
 {
@@ -171,10 +174,16 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
       "pages": ["homepage", "about"],
       "source": "wireframe"
     },
-    "faq": {
-      "canonicalDataKey": "faq",
+    "service-body": {
+      "canonicalDataKey": "service-body",
       "pages": ["plumbing", "electrical"],
-      "source": "wireframe"
+      "source": "wireframe",
+      "sources": ["intro", "detail"]
+    },
+    "trust-stats": {
+      "canonicalDataKey": "trust-stats",
+      "pages": ["plumbing", "electrical"],
+      "source": "props"
     },
     "hub-content": {
       "pages": ["homepage"],
@@ -199,14 +208,14 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 ```
 
 **Rules:**
-- For N=1 sources, the manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
-- For CUSTOM N:1 sources, omit `canonicalDataKey` and record `consumerCountByPage`; the manifest is a visibility aid and cardinality cross-check, not the proof source for derived keys
-- `pages` lists every page slug that declares this section
-- `source` records where the section ID originated (typically `"wireframe"`)
+- For N=1 sources, the manifest key IS the canonical data key — both are the kebab-case consumer ID (the bare section identifier by default)
+- For CUSTOM N:1 sources, the source-keyed shadow row omits `canonicalDataKey` and records `consumerCountByPage`; the manifest is a visibility aid and cardinality cross-check, not the proof source for derived keys
+- Multi-source rows carry `sources` listing the ordered writer section IDs the consumer binds; props-only rows carry `source: "props"`
+- `pages` lists every page slug that declares this consumer
 - Canonical entries use `source: "canonical"` plus `projection` and `variant` fields. Absent `dataSource.variant` emits `"default"` — never for `related-page-routes`, whose rows always carry an explicit `--<page-route-slug>` variant because Gate 8 rejects an absent or `"default"` variant for that projection. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
-- When the same section ID appears across multiple compositions, merge `pages`
-- No heading-text heuristic derivation is needed — the section identifier is used directly
-- `dataSource` manifest rows are emitted only after Gate 8 succeeds, so invalid canonical rows cannot leak into downstream build steps.
+- When the same consumer ID appears across multiple compositions, merge `pages`
+- No heading-text heuristic derivation is needed — the consumer ID is used directly
+- `dataSource` and props-only manifest rows are emitted only after Gate 8 succeeds, so invalid rows cannot leak into downstream build steps.
 
 **Failure mode:** Manifest emission failures are WARN (not HALT) — the manifest is a validation aid, not a structural dependency.
 
