@@ -277,9 +277,9 @@ test('writer: refusals - missing words, outside path, missing artifact, import s
   const noArgs = runScript(SELECT_CLI, []);
   expect(noArgs.status).toBe(2);
 
-  const importSkeleton = runScript(SELECT_CLI, ['import', '/tmp/outside.html', '--source-root', '/tmp', '--words', 'x', '--variants-dir', MOCKUPS_DIR]);
-  expect(importSkeleton.status).toBe(1);
-  expect(importSkeleton.stderr).toContain('SELECT_MOCKUP_IMPORT_UNIMPLEMENTED');
+  const missingImportSource = runScript(SELECT_CLI, ['import', '/tmp/outside-select-mockup-nonexistent.html', '--source-root', '/tmp', '--words', 'x', '--variants-dir', MOCKUPS_DIR]);
+  expect(missingImportSource.status).toBe(1);
+  expect(missingImportSource.stderr).toContain('SELECT_MOCKUP_ARTIFACT_MISSING');
 
   // state.md untouched by the refusals
   expect(stateFrontmatter().selection_log.length).toBe(3);

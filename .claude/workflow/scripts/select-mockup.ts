@@ -12,8 +12,10 @@
  * single locked write; source defaults to planned when the artifact names a
  * _variant-assignments.yaml entry, operator otherwise.
  *
- * import is a skeleton: argument parsing is real but the dependency-closure
- * copy is owned by the sibling unit and exits 1 SELECT_MOCKUP_IMPORT_UNIMPLEMENTED.
+ * import stages the outside file's local dependency closure (mkdtemp + rename
+ * via lib/mockup-import.ts) into <mockups>/imported/<slug>-<hash8>/, then runs
+ * the same admit tail with source 'imported'. An unresolved local ref aborts
+ * before any state write.
  *
  * Exit 0 after the selection write; exit 1 with a SELECT_MOCKUP_* refusal;
  * exit 2 on usage.
@@ -28,12 +30,13 @@ import type { ProgressionOutcome } from '../../hooks/infrastructure/hook-state';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { activeWorkspace, normalizeRepoRelative, specPath } from '../../hooks/infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError, rewriteFrontmatter, splitFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
+import { ImportRefusal, stageImport } from './lib/mockup-import';
 
 const USAGE =
   'usage: select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]\n' +
   '       select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]';
 
-type SelectionSource = 'planned' | 'operator';
+type SelectionSource = 'planned' | 'operator' | 'imported';
 
 interface SelectArgs {
   artifact: string;
@@ -231,28 +234,23 @@ function upsertField(frontmatter: string, key: string, renderedValue: string): s
   return out.join('\n');
 }
 
-function runSelect(args: SelectArgs): SelectResult {
-  if (args.words === null || args.words === '') {
-    refuse('SELECT_MOCKUP_WORDS_REQUIRED', '--words "<verbatim>" is required');
-  }
-  const variantsDir = resolveVariantsDir(args.variantsDir);
-  const artifactAbs = path.isAbsolute(args.artifact)
-    ? path.resolve(args.artifact)
-    : path.resolve(variantsDir, args.artifact);
-  if (!isUnder(artifactAbs, variantsDir)) {
-    refuse('SELECT_MOCKUP_ARTIFACT_OUTSIDE', args.artifact + ' resolves outside the mockups dir ' + variantsDir);
-  }
-  if (!fs.existsSync(artifactAbs) || !fs.statSync(artifactAbs).isFile()) {
-    refuse('SELECT_MOCKUP_ARTIFACT_MISSING', 'artifact not found: ' + artifactAbs);
-  }
-  const source = args.source ?? (artifactNamesPlanEntry(artifactAbs, variantsDir) ? 'planned' : 'operator');
-  const hash = createHash('sha256').update(fs.readFileSync(artifactAbs)).digest('hex');
-  const artifactRepoRelative = normalizeRepoRelative(artifactAbs);
+function requireWorkspaceState(): string {
   const stateMdPath = specPath('orchestrator', 'state.md');
   if (activeWorkspace() === null || !fs.existsSync(stateMdPath)) {
     refuse('SELECT_MOCKUP_NO_WORKSPACE', 'no workspace runtime state at ' + stateMdPath);
   }
-  const row: Record<string, unknown> = { words: args.words, date: new Date().toISOString(), source };
+  return stateMdPath;
+}
+
+/**
+ * Shared admit tail: hash the artifact, append one selection_log row, and
+ * write the three selection fields inside the locked withProgression write.
+ */
+function admitSelected(artifactAbs: string, words: string, source: SelectionSource): SelectResult {
+  const hash = createHash('sha256').update(fs.readFileSync(artifactAbs)).digest('hex');
+  const artifactRepoRelative = normalizeRepoRelative(artifactAbs);
+  const stateMdPath = requireWorkspaceState();
+  const row: Record<string, unknown> = { words, date: new Date().toISOString(), source };
   return withLeaseLock(null, () => withProgression<SelectResult>((state, snapshot, content): ProgressionOutcome<SelectResult> => {
     if (splitFrontmatter(content) === null) {
       return {
@@ -279,6 +277,34 @@ function runSelect(args: SelectArgs): SelectResult {
       }
     };
   }));
+}
+
+function runSelect(args: SelectArgs): SelectResult {
+  if (args.words === null || args.words === '') {
+    refuse('SELECT_MOCKUP_WORDS_REQUIRED', '--words "<verbatim>" is required');
+  }
+  const variantsDir = resolveVariantsDir(args.variantsDir);
+  const artifactAbs = path.isAbsolute(args.artifact)
+    ? path.resolve(args.artifact)
+    : path.resolve(variantsDir, args.artifact);
+  if (!isUnder(artifactAbs, variantsDir)) {
+    refuse('SELECT_MOCKUP_ARTIFACT_OUTSIDE', args.artifact + ' resolves outside the mockups dir ' + variantsDir);
+  }
+  if (!fs.existsSync(artifactAbs) || !fs.statSync(artifactAbs).isFile()) {
+    refuse('SELECT_MOCKUP_ARTIFACT_MISSING', 'artifact not found: ' + artifactAbs);
+  }
+  const source = args.source ?? (artifactNamesPlanEntry(artifactAbs, variantsDir) ? 'planned' : 'operator');
+  return admitSelected(artifactAbs, args.words, source);
+}
+
+function runImport(args: ImportArgs): SelectResult {
+  if (args.words === null || args.words === '') {
+    refuse('SELECT_MOCKUP_WORDS_REQUIRED', '--words "<verbatim>" is required');
+  }
+  const variantsDir = resolveVariantsDir(args.variantsDir);
+  requireWorkspaceState();
+  const staged = stageImport(args.outsidePath, args.sourceRoot as string, variantsDir);
+  return admitSelected(staged.artifactAbs, args.words, 'imported');
 }
 
 function main(): void {
@@ -309,13 +335,31 @@ function main(): void {
     process.exit(1);
   }
   if (subcommand === 'import') {
+    let args: ImportArgs;
     try {
-      parseImportArgs(argv.slice(1));
+      args = parseImportArgs(argv.slice(1));
     } catch (error) {
       process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
       process.exit(2);
     }
-    refuse('SELECT_MOCKUP_IMPORT_UNIMPLEMENTED', 'import dependency closure lands with the sibling unit');
+    let result: SelectResult;
+    try {
+      result = runImport(args);
+    } catch (error) {
+      if (error instanceof ImportRefusal) {
+        refuse(error.code, error.message);
+      }
+      process.stderr.write('select-mockup: ' + (error instanceof Error ? error.message : String(error)) + '\n');
+      process.exit(1);
+    }
+    if (result.status === 'selected') {
+      process.stdout.write(
+        'select-mockup: selected ' + result.path + ' (sha256 ' + result.hash + ', source ' + result.source + ')\n'
+      );
+      process.exit(0);
+    }
+    process.stderr.write('select-mockup: refused: ' + result.message + '\n');
+    process.exit(1);
   }
   process.stderr.write(USAGE + '\n');
   process.exit(2);
