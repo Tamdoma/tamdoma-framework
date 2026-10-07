@@ -14,7 +14,7 @@ export interface BusinessRealPathResult {
 export type BusinessPhasePermission = { status: 'info-gathering'; phase: PhaseActorResult } | { status: 'project-init'; phase: PhaseActorResult } | { status: 'invalid-selection'; resolution: Extract<PhaseActorResolution, { status: 'invalid-selection' }> } | { status: 'denied'; phaseName: string | null; reason: string };
 export interface DecideBusinessWriteInput {
   filePath: string;
-  operation: 'Write' | 'Edit' | 'bash-cp' | 'bash-mkdir' | 'bash-write' | 'bash-delete';
+  operation: 'Write' | 'Edit';
   targetExists?: boolean;
   content?: string | null;
 }
@@ -285,27 +285,6 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
     const msg2: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow writes to from-client. ' + suffix() + ' path=' + filePath;
     return { allowed: false, type: 'user-phase-write', message: msg2, phase: phase };
   }
-  if (operation === 'bash-cp') {
-    if (phase.status === 'info-gathering') {
-      return { allowed: true, reason: 'info-gathering' };
-    }
-    const msgBashCp: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow business writes. ' + suffix() + ' path=' + filePath;
-    return { allowed: false, type: 'user-phase-write', message: msgBashCp, phase: phase };
-  }
-  if (operation === 'bash-mkdir') {
-    if (phase.status === 'info-gathering') {
-      return { allowed: true, reason: 'info-gathering' };
-    }
-    if (phase.status === 'project-init') {
-      return { allowed: true, reason: 'project-init' };
-    }
-    const msgBashMkdir: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow business writes. ' + suffix() + ' path=' + filePath;
-    return { allowed: false, type: 'user-phase-write', message: msgBashMkdir, phase: phase };
-  }
-  if (operation === 'bash-write' || operation === 'bash-delete') {
-    const msgBashDeny: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow business writes. ' + suffix() + ' path=' + filePath;
-    return { allowed: false, type: 'user-phase-write', message: msgBashDeny, phase: phase };
-  }
   if (phase.status === 'info-gathering') {
     return { allowed: true, reason: 'info-gathering' };
   }
@@ -331,18 +310,3 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
   const msg4: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow business writes. ' + suffix() + ' path=' + filePath;
   return { allowed: false, type: 'user-phase-write', message: msg4, phase: phase };
 }
-
-export function isBusinessAncestorOrSelf(filePath: string): boolean {
-  const raw: string = normalizeRepoRelative(filePath);
-  if (raw === '') {
-    return false;
-  }
-  const normalized: string = path.posix.normalize(raw);
-  const businessRoot: string = path.posix.normalize(normalizeRepoRelative(businessDir()));
-  return normalized === businessRoot || businessRoot.startsWith(normalized + '/');
-}
-
-export function hasBusinessSymlinkComponent(absolutePath: string): boolean {
-  return hasSymlink(absolutePath);
-}
-

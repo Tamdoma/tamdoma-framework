@@ -28,8 +28,6 @@ const RULE_PRIORITIES: Readonly<Record<string, number>> = {
   'pending-halt': 12,
   'user-phase-gate': 13,
   'verification-gate-failure': 14,
-  'variant-builder-no-browser': 15,
-  'integration-write-non-canonical': 17,
   'browser-path-policy': 18,
 
   // Schema/contract rules (20-29)
