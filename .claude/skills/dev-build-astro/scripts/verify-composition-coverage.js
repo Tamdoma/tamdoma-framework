@@ -218,6 +218,7 @@ function main() {
 
   // Per-page diagnostics for the render-coverage report (telemetry — not used for blocking decisions)
   const perPageDiagnostics = {};
+  const conditionalTemplateKeysByFile = new Map();
   const atomValidation = {
     templatesWithAtoms: new Set(),
     invalidAtomRefs: [],
@@ -972,6 +973,7 @@ function main() {
           // Key-resolution verification for TS modules is handled by the
           // TypeScript Composition Binding section below.
           for (const df of tsFiles) {
+            conditionalTemplateKeysByFile.set(df, new Set(expectedTemplateKeys.filter((entry) => entry.conditional).map((entry) => entry.key)));
             try {
               const content = fs.readFileSync(df, 'utf8');
               const fname = path.basename(df);
@@ -1134,6 +1136,7 @@ function main() {
           for (const expectedKey of expectedKeys) {
             const hasExact = actualKeys.includes(expectedKey);
             const hasCI = actualKeySet.has(expectedKey.toLowerCase());
+            if (!hasExact && !hasCI && conditionalTemplateKeysByFile.get(dataFile)?.has(expectedKey)) continue;
             if (!hasExact) {
               totalSections++;
               if (hasCI) {
