@@ -81,17 +81,18 @@ export function stageImport(entryArg: string, sourceRootArg: string, variantsDir
     throw new ImportRefusal('SELECT_MOCKUP_SOURCE_ROOT', '--source-root is not a directory: ' + sourceRootArg);
   }
   const sourceRoot = realpathSync(rootArg);
-  const entryAbs = resolve(entryArg);
-  if (!existsSync(entryAbs) || !statSync(entryAbs).isFile()) {
+  const entryPath: string = resolve(entryArg);
+  if (!existsSync(entryPath) || !statSync(entryPath).isFile()) {
     throw new ImportRefusal('SELECT_MOCKUP_ARTIFACT_MISSING', 'import source not found: ' + entryArg);
   }
+  const entryAbs: string = realpathSync(entryPath);
   if (isUnder(entryAbs, variantsDir)) {
     throw new ImportRefusal(
       'SELECT_MOCKUP_ALREADY_INSIDE',
       entryArg + ' is already under the mockups dir ' + variantsDir + '; use select',
     );
   }
-  const slug = basename(entryAbs).replace(/\.[^.]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'import';
+  const slug = basename(entryPath).replace(/\.[^.]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'import';
   const stageDir = mkdtempSync(join(variantsDir, '.stage-'));
   try {
     const manifest = copyClosure(entryAbs, sourceRoot, stageDir);
