@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { resolveRepoPathField } from '../../../repo-paths';
-import type { ApprovedImageSource, BuildAttempt, CoverageContext, KnownExternalAllowlistEntry, LocalProvenanceException } from './types';
+import { assertDistRoot } from '../../../../../dev-build-astro/scripts/lib/dist-dir.js';
+import type { ApprovedImageSource, CoverageContext, KnownExternalAllowlistEntry, LocalProvenanceException } from './types';
 import { ImageCoverageError } from './types';
 import { normalizeProvenanceSrc } from './src-resolution';
 
@@ -17,7 +17,7 @@ interface TestVerifyInputs {
   known_external_allowlist: KnownExternalAllowlistEntry[];
   approved_image_sources: ApprovedImageSource[];
   local_provenance_exceptions: LocalProvenanceException[];
-  dist_path: string;
+  dist_root: string;
   project_path: string;
   render_coverage_report_path: string;
   image_slots_path: string;
@@ -37,7 +37,7 @@ interface ProducerHandoff {
 interface ProducerInputs {
   output_path: string;
   project_path: string;
-  dist_path: string;
+  dist_root: string;
   component_library_path: string;
   composition_maps_path: string;
   image_slots_path: string;
@@ -46,8 +46,7 @@ interface ProducerInputs {
 
 interface ProducerOutputs {
   log_path: string;
-  deliverable_dir: string;
-  dist_path: string;
+  dist_root: string;
   project_path: string;
 }
 
@@ -55,7 +54,7 @@ const emptyProducerHandoff: ProducerHandoff = {
   inputs: {
     output_path: '',
     project_path: '',
-    dist_path: '',
+    dist_root: '',
     component_library_path: '',
     composition_maps_path: '',
     image_slots_path: '',
@@ -63,17 +62,9 @@ const emptyProducerHandoff: ProducerHandoff = {
   },
   outputs: {
     log_path: '',
-    deliverable_dir: '',
-    dist_path: '',
+    dist_root: '',
     project_path: '',
   },
-};
-
-const emptyBuildAttempt: BuildAttempt = {
-  attempted: false,
-  command: '',
-  status: 0,
-  output: '',
 };
 
 export function readCoverageContext(testVerifyHandoffPath: string): CoverageContext {
@@ -92,7 +83,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     ? emptyProducerHandoff
     : readProducerHandoff(previousProducerHandoffPath);
   const projectPath = resolveProjectPath(testVerifyHandoff, producerHandoff, previousProducerHandoff);
-  const buildResolution = resolveDistPath(testVerifyHandoff, producerHandoff, previousProducerHandoff, projectPath);
+  const distPath = resolveDistPath(testVerifyHandoff, producerHandoff, previousProducerHandoff, projectPath);
 
   return {
     test_verify_handoff_path: handoffPath,
@@ -100,7 +91,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     previous_phase_handoff_path: previousProducerHandoffPath,
     log_path: resolveRepoPathField(testVerifyHandoff.outputs.log_path),
     project_path: projectPath,
-    dist_path: buildResolution.distPath,
+    dist_path: distPath,
     component_map_paths: componentMapCandidates(testVerifyHandoff, producerHandoff, previousProducerHandoff, projectPath),
     composition_maps_path: firstPresentPath([
       testVerifyHandoff.inputs.composition_maps_path,
@@ -121,7 +112,6 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     known_external_allowlist: testVerifyHandoff.inputs.known_external_allowlist,
     approved_image_sources: testVerifyHandoff.inputs.approved_image_sources,
     local_provenance_exceptions: testVerifyHandoff.inputs.local_provenance_exceptions,
-    build_attempt: buildResolution.buildAttempt,
   };
 }
 
@@ -148,7 +138,7 @@ function readTestVerifyHandoff(path: string): TestVerifyHandoff {
       known_external_allowlist: allowlistField(inputs),
       approved_image_sources: provenanceSourceField(inputs, 'approved_image_sources'),
       local_provenance_exceptions: provenanceSourceField(inputs, 'local_provenance_exceptions'),
-      dist_path: stringField(inputs, 'dist_path') || stringField(inputs, 'dist_root'),
+      dist_root: stringField(inputs, 'dist_root'),
       project_path: stringField(inputs, 'project_path'),
       render_coverage_report_path: stringField(inputs, 'render_coverage_report_path'),
       image_slots_path: stringField(inputs, 'image_slots_path'),
@@ -172,7 +162,7 @@ function readProducerHandoff(path: string): ProducerHandoff {
     inputs: {
       output_path: stringField(inputs, 'output_path'),
       project_path: stringField(inputs, 'project_path'),
-      dist_path: stringField(inputs, 'dist_path'),
+      dist_root: stringField(inputs, 'dist_root'),
       component_library_path: stringField(inputs, 'component_library_path'),
       composition_maps_path: stringField(inputs, 'composition_maps_path'),
       image_slots_path: stringField(inputs, 'image_slots_path'),
@@ -180,8 +170,7 @@ function readProducerHandoff(path: string): ProducerHandoff {
     },
     outputs: {
       log_path: stringField(outputs, 'log_path'),
-      deliverable_dir: stringField(outputs, 'deliverable_dir'),
-      dist_path: stringField(outputs, 'dist_path'),
+      dist_root: stringField(outputs, 'dist_root'),
       project_path: stringField(outputs, 'project_path'),
     },
   };
@@ -204,55 +193,26 @@ function resolveProjectPath(testVerifyHandoff: TestVerifyHandoff, producerHandof
   return '';
 }
 
-function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, previousProducerHandoff: ProducerHandoff, projectPath: string): { distPath: string; buildAttempt: BuildAttempt } {
-  const explicitCandidates = [
-    testVerifyHandoff.inputs.dist_path,
-    producerHandoff.inputs.dist_path,
-    producerHandoff.outputs.dist_path,
-    producerHandoff.outputs.deliverable_dir,
-    previousProducerHandoff.inputs.dist_path,
-    previousProducerHandoff.outputs.dist_path,
-    previousProducerHandoff.outputs.deliverable_dir,
+function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, previousProducerHandoff: ProducerHandoff, projectPath: string): string {
+  const candidates = [
+    testVerifyHandoff.inputs.dist_root,
+    producerHandoff.inputs.dist_root,
+    producerHandoff.outputs.dist_root,
+    previousProducerHandoff.inputs.dist_root,
+    previousProducerHandoff.outputs.dist_root,
   ].filter((candidate) => candidate.length > 0);
 
-  for (const candidate of explicitCandidates) {
+  for (const candidate of candidates) {
     const absolute = resolveRepoPathField(candidate);
-    if (existsSync(absolute)) return { distPath: absolute, buildAttempt: emptyBuildAttempt };
+    if (!existsSync(absolute)) continue;
+    const result = assertDistRoot(projectPath, absolute) as { distRoot?: string; error?: { code: string; message: string } };
+    if (result.error !== undefined) {
+      throw new ImageCoverageError('MISSING_INPUT', `${result.error.code}: ${result.error.message}`);
+    }
+    return result.distRoot ?? absolute;
   }
 
-  if (projectPath.length > 0) {
-    const existingDist = join(projectPath, 'dist');
-    if (existsSync(existingDist)) return { distPath: existingDist, buildAttempt: emptyBuildAttempt };
-    const buildAttempt = runBuildFallback(projectPath);
-    if (existsSync(existingDist)) return { distPath: existingDist, buildAttempt };
-    return { distPath: '', buildAttempt };
-  }
-
-  return { distPath: '', buildAttempt: emptyBuildAttempt };
-}
-
-function runBuildFallback(projectPath: string): BuildAttempt {
-  const packageJsonPath = join(projectPath, 'package.json');
-  if (!existsSync(packageJsonPath)) return emptyBuildAttempt;
-  const value = readJson(packageJsonPath);
-  if (!isRecord(value)) return emptyBuildAttempt;
-  const scripts = optionalRecordField(value, 'scripts');
-  const buildScript = stringField(scripts, 'build');
-  if (buildScript.length === 0) return emptyBuildAttempt;
-  const command = 'npm run build';
-  const result = spawnSync('npm', ['run', 'build'], {
-    cwd: projectPath,
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  });
-  const stdout = typeof result.stdout === 'string' ? result.stdout : '';
-  const stderr = typeof result.stderr === 'string' ? result.stderr : '';
-  return {
-    attempted: true,
-    command,
-    status: result.status === null ? 1 : result.status,
-    output: `${stdout}${stderr}`,
-  };
+  throw new ImageCoverageError('MISSING_INPUT', 'no dist_root resolved from test-verify or producer handoff');
 }
 
 function componentMapCandidates(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, previousProducerHandoff: ProducerHandoff, projectPath: string): string[] {

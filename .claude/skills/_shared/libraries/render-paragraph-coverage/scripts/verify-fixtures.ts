@@ -76,10 +76,22 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
       return { name: path, status: 'fail', message: 'page-map-writer exited ' + String(writer.exitCode) + ': ' + writer.stderr.toString().trim() };
     }
   }
+  const buildRecord = {
+    site: 'https://example.com',
+    base: '/',
+    built_root: 'dist',
+    build_id: 'fixture-build',
+    built_at: '2026-01-01T00:00:00.000Z',
+    routes: ['/'],
+  };
+  writeFileSync(join(tmpProject, '.build-published.json'), `${JSON.stringify(buildRecord, null, 2)}\n`);
+  if (existsSync(join(tmpProject, 'dist'))) {
+    writeFileSync(join(tmpProject, 'dist', '.build-origin.json'), `${JSON.stringify(buildRecord, null, 2)}\n`);
+  }
   writeFileSync(producerHandoffPath, JSON.stringify({
     inputs: {
       project_path: tmpProject,
-      dist_path: join(tmpProject, 'dist'),
+      dist_root: join(tmpProject, 'dist'),
     },
     outputs: {},
   }, null, 2));

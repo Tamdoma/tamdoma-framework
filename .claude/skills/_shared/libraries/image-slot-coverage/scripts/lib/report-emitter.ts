@@ -14,10 +14,7 @@ export function buildReport(context: CoverageContext, pages: PageCoverage[]): Im
 }
 
 export function buildNoDistReport(context: CoverageContext): ImageCoverageReport {
-  const buildSuffix = context.build_attempt.attempted
-    ? ` Build fallback "${context.build_attempt.command}" exited ${context.build_attempt.status}.`
-    : ' No project build fallback was available.';
-  const message = `No dist_path was present in the verifier or producer handoff, and no built output could be resolved.${buildSuffix}`;
+  const message = 'No dist_root was present in the verifier or producer handoff, and no built output could be resolved.';
   return {
     verdict: 'FAIL',
     fail_code: 'IMAGE_COVERAGE_NO_DIST',

@@ -1,5 +1,4 @@
 {
-  "verdict": "FAIL",
-  "fail_code": "IMAGE_COVERAGE_NO_DIST",
-  "citation_includes": ["IMAGE_COVERAGE_NO_DIST"]
+  "error_code": "MISSING_INPUT",
+  "error_includes": ["dist_root"]
 }

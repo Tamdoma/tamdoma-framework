@@ -39,7 +39,7 @@ Read:
 - `/.claude/skills/_shared/constants/plugin-class-catalogue.json`
 
 Cross-reference:
-1. Resolve `dist_path`. When `phase_handoff_path` carries a fresh `dist_path` from a sibling `phases/build-verify` run, read it directly. Otherwise run the project build command declared by the phase contract.
+1. Resolve `dist_root` from `inputs.dist_root`.
 2. Build `template_classes`: scan source templates (`.astro`, `.svelte`) under `<project>/src/` for literal class attribute strings, literal `class:list` array string entries, and literal `class={"..."}` strings. Skip dynamic constructs: variable references, template literals with interpolation, and helper-function returns.
 3. Build `css_classes`: invoke `.claude/skills/test-verify/scripts/extract-css-classes.js` with the dist CSS glob; collect class selector tokens from stdout.
 4. Compute `dead_classes = template_classes - css_classes`.

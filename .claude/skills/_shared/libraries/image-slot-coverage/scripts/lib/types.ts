@@ -114,14 +114,6 @@ export interface CoverageContext {
   known_external_allowlist: KnownExternalAllowlistEntry[];
   approved_image_sources: ApprovedImageSource[];
   local_provenance_exceptions: LocalProvenanceException[];
-  build_attempt: BuildAttempt;
-}
-
-export interface BuildAttempt {
-  attempted: boolean;
-  command: string;
-  status: number;
-  output: string;
 }
 
 export class ImageCoverageError extends Error {

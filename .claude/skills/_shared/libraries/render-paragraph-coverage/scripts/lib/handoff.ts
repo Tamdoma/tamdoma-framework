@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { resolveRepoPathField } from '../../../repo-paths';
+import { assertDistRoot } from '../../../../../dev-build-astro/scripts/lib/dist-dir.js';
 import { RenderCoverageHalt, type CoverageContext } from './types';
 
 interface TestVerifyHandoff {
@@ -47,15 +47,18 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
 
 function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, projectPath: string): string {
   const explicit = firstExistingPath([
-    stringField(testVerifyHandoff.inputs, 'dist_path'),
-    stringField(producerHandoff.inputs, 'dist_path'),
-    stringField(producerHandoff.outputs, 'dist_path'),
-    stringField(producerHandoff.outputs, 'deliverable_dir'),
+    stringField(testVerifyHandoff.inputs, 'dist_root'),
+    stringField(producerHandoff.inputs, 'dist_root'),
+    stringField(producerHandoff.outputs, 'dist_root'),
   ]);
-  if (explicit.length > 0) return explicit;
-  const projectDist = join(projectPath, 'dist');
-  if (existsSync(projectDist)) return projectDist;
-  throw new RenderCoverageHalt('MISSING_DIST', `no built output found at ${projectDist}; render coverage verifies an existing build`);
+  if (explicit.length === 0) {
+    throw new RenderCoverageHalt('MISSING_DIST', 'no dist_root resolved from test-verify or producer handoff');
+  }
+  const result = assertDistRoot(projectPath, explicit) as { distRoot?: string; error?: { code: string; message: string } };
+  if (result.error !== undefined) {
+    throw new RenderCoverageHalt('MISSING_DIST', `${result.error.code}: ${result.error.message}`);
+  }
+  return result.distRoot ?? explicit;
 }
 
 function readHandoff(path: string): TestVerifyHandoff {
