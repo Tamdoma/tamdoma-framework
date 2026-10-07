@@ -24,7 +24,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { selectedArtifactDeps } from '../../_shared/scripts/active-set';
 import { MockupDependencyError, mockupDependencyFiles } from '../../_shared/scripts/mockup-dependencies';
 import { resolveRepoPathField, repoRoot } from '../../../hooks/infrastructure/paths';
@@ -43,21 +43,16 @@ function sha256File(path: string): string {
 interface SummaryFile { path: string; sha256: string }
 
 /** Repo-relative or absolute chosen path resolved against the variants dir. */
-function resolveVariantAbs(variantsDir: string | undefined, variant: string): { abs: string; rel: string } {
-  const normalized = variant.replace(/\\/g, '/').replace(/^\.?\//, '');
-  const rel = normalized.startsWith('.spec/')
-    ? normalized.replace(/^\.spec\/workspaces\/[^/]+\/deliverables\/design\/mockups\/[^/]+\//, '')
-    : normalized;
-  if (variantsDir !== undefined) {
-    const root = resolve(resolveRepoPathField(variantsDir));
-    const abs = isAbsolute(variant) ? variant : resolve(root, rel);
-    if (!(abs === root || abs.startsWith(root + '/'))) {
-      halt('MISSING_INPUT', 'chosen variant ' + variantArg + ' resolves outside --variants-dir ' + root);
-    }
-    return { abs, rel: abs.slice(root.length + 1) };
+function resolveVariantAbs(variantsDir: string | undefined, variant: string): string {
+  const normalized: string = variant.replace(/\\/g, '/').replace(/^\.\//, '');
+  const root: string = variantsDir === undefined ? repoRoot() : resolve(resolveRepoPathField(variantsDir));
+  const abs: string = normalized.replace(/^\//, '').startsWith('.spec/')
+    ? resolve(resolveRepoPathField(normalized))
+    : resolve(root, normalized);
+  if (variantsDir !== undefined && !(abs === root || abs.startsWith(root + '/'))) {
+    halt('MISSING_INPUT', 'chosen variant ' + variant + ' resolves outside --variants-dir ' + root);
   }
-  const abs = isAbsolute(variant) ? variant : resolve(repoRoot(), normalized);
-  return { abs, rel: normalized };
+  return abs;
 }
 
 /** Nearest ancestor directory carrying _variant-review/summary.json, bounded at the repo root. */
@@ -73,7 +68,7 @@ function locateVariantsDir(artifactAbs: string): string {
 }
 
 function checkFreshness(variantArg: string, variantsDirArg: string | undefined): void {
-  const { abs } = resolveVariantAbs(variantsDirArg, variantArg);
+  const abs: string = resolveVariantAbs(variantsDirArg, variantArg);
   if (basename(abs) === 'final.html') {
     console.log(JSON.stringify({ ok: true, review: 'none (refine round)', variant: variantArg }, null, 2));
     return;
