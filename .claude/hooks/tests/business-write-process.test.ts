@@ -1,17 +1,12 @@
 /**
  * Business Write Process Tests (U3, plan D11/C4)
  *
- * Proves both registered entries with temp project roots and real PreToolUse
+ * Proves the Write/Edit entry with temp project roots and real PreToolUse
  * stdin JSON:
  * - Write/Edit via .claude/hooks/index.ts
- * - cp / mkdir -p via .claude/hooks/pretool/pretool-bash-astro-init.ts
  *
  * Temp roots copy .claude/workspaces/website, landing-pages, extensions,
- * schemas like user-phase-gate.test.ts. One extra copy
- * (.claude/skills/dev-lens-connector) lets the Bash entry load its
- * enforcement rules: integration-write-non-canonical reads its handoff schema
- * via repoRoot() at import time, and without it every Bash spawn fails with
- * browser-enforcement-error instead of reaching the business gate.
+ * schemas like user-phase-gate.test.ts.
  *
  * Block diagnostics: hook-logger exitBlock() + emit() write to stderr with
  * exit 2. AC2 says stdout; we assert on combined stdout+stderr so the block
@@ -31,7 +26,6 @@ for (const subtree of [
   ['workspaces', 'landing-pages'],
   ['extensions'],
   ['schemas'],
-  ['skills', 'dev-lens-connector'],
 ]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
@@ -116,14 +110,6 @@ function runEdit(filePath: string, oldString: string, newString: string) {
   );
 }
 
-function runBash(command: string) {
-  return runCliHook(
-    'pretool/pretool-bash-astro-init.ts',
-    { tool_name: 'Bash', tool_input: { command }, cwd: tempRoot },
-    { cwd: tempRoot, env: hookEnv() }
-  );
-}
-
 function expectAllow(result: { exitCode: number | null; stdout: string; stderr: string }, label: string): void {
   expect(result.exitCode, label + ' exit 0 got ' + result.exitCode + ' stderr=' + result.stderr.slice(0, 400)).toBe(0);
 }
@@ -173,20 +159,6 @@ test('AC2 Edit allows during info-gathering, denies in information-architecture'
   );
 });
 
-test('AC3 cp from-client allows during info-gathering, denies in information-architecture', () => {
-  ensureBusinessFile('from-client/logo.png', 'fakepng-bytes');
-  ensureBusinessDir('media/photos');
-  const cmd = 'cp .spec/shared/business/from-client/logo.png .spec/shared/business/media/photos/logo.png';
-
-  setPhase('local-business-website', 1, 'info-gathering');
-  expect(getResolvedPhase(), 'resolved info-gathering').toBe('info-gathering');
-  expectAllow(runBash(cmd), 'cp info');
-
-  setPhase('local-business-website', 2, 'information-architecture');
-  expect(getResolvedPhase(), 'resolved information-architecture').toBe('information-architecture');
-  expectBusinessDeny(runBash(cmd), 'information-architecture', 'cp later phase');
-});
-
 test('AC4 project-init blank Write to missing allows', () => {
   setPhase('local-business-website', 0, 'project-init');
   expect(getResolvedPhase(), 'resolved project-init').toBe('project-init');
@@ -221,31 +193,6 @@ test('AC4 project-init populated, overwrite, Edit, and from-client deny', () => 
     runWrite('.spec/shared/business/from-client/new-init.txt', ''),
     'project-init',
     'from-client blank'
-  );
-});
-
-test('AC4 project-init mkdir -p allows outside from-client, cp denies', () => {
-  setPhase('local-business-website', 0, 'project-init');
-  expect(getResolvedPhase(), 'resolved project-init').toBe('project-init');
-  ensureBusinessFile('from-client/logo.png', 'fakepng-bytes');
-  ensureBusinessDir('media/photos');
-
-  expectAllow(runBash('mkdir -p .spec/shared/business/media/photos/newdir-init1'), 'mkdir init');
-  expectBusinessDeny(
-    runBash('cp .spec/shared/business/from-client/logo.png .spec/shared/business/media/photos/logo-init.png'),
-    'project-init',
-    'cp init'
-  );
-});
-
-test('FIX1 AC7 truncate from-client denies in information-architecture via Bash entry', () => {
-  setPhase('local-business-website', 2, 'information-architecture');
-  expect(getResolvedPhase(), 'resolved information-architecture').toBe('information-architecture');
-  ensureBusinessFile('from-client/truncate-original.txt', 'orig');
-  expectBusinessDeny(
-    runBash('truncate -s 0 .spec/shared/business/from-client/truncate-original.txt'),
-    'information-architecture',
-    'truncate later phase'
   );
 });
 

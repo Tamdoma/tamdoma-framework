@@ -7,7 +7,6 @@ const project: TempProjectRoot = createTempProjectRoot('batch-assignment-staging
 mkdirSync(join(project.root, '.spec/orchestrator'), { recursive: true });
 writeFileSync(join(project.root, '.spec/orchestrator/state.md'), '---\nworkspace: website\n---\n');
 const { validateSpecPath, decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
-const { classifySpecBashMutation } = require('../validation/classify-spec-bash-mutation') as typeof import('../validation/classify-spec-bash-mutation');
 
 afterAll(() => project.cleanup());
 
@@ -18,8 +17,6 @@ for (const category of ['development', 'writing', 'testing', 'architecture']) {
     const canonical: string = directory + '_batch-assignments.yaml';
     expect(validateSpecPath(join(project.root, candidate)).allowed).toBe(true);
     expect(validateSpecPath(join(project.root, canonical)).allowed).toBe(true);
-    expect(classifySpecBashMutation('mv ' + candidate + ' ' + canonical, 'website', null).allowed).toBe(true);
-    expect(classifySpecBashMutation('rm ' + candidate, 'website', null).allowed).toBe(true);
   });
 }
 
@@ -32,8 +29,6 @@ for (const category of ['development', 'writing', 'testing', 'architecture']) {
     expect(validateSpecPath(join(project.root, candidate)).allowed).toBe(true);
     expect(validateSpecPath(join(project.root, canonical)).allowed).toBe(true);
     expect(validateSpecPath(join(project.root, manifest)).allowed).toBe(true);
-    expect(classifySpecBashMutation('mv ' + candidate + ' ' + canonical, 'website', null).allowed).toBe(true);
-    expect(classifySpecBashMutation('rm ' + candidate, 'website', null).allowed).toBe(true);
     expect(decideSpecPath(directory + '_content-batch-assignments.other.yaml', 'website').allowed).toBe(false);
   });
 }

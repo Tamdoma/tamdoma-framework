@@ -113,11 +113,6 @@ quietly become a second standard.
 Instructions cover all framework browser work. PreToolUse runtime enforcement is
 limited to the enumerated live matchers and fixture-proven classifier shapes:
 
-- Bash blocks Playwright/Puppeteer launches and inline engine loads,
-  Chrome-family launches carrying `--remote-debugging-port`, and browser-shaped
-  `claude mcp add` or `codex mcp add` commands. It also blocks `curl`, `wget`,
-  `Invoke-WebRequest`, and `iwr` segments that carry a browser-signature
-  User-Agent value; plain and honestly identified HTTP requests remain allowed.
 - `WebFetch` is allowed and has no PreToolUse matcher.
 - Skill blocks browser-capability names after the browser-core skill
   allowance. Agent carries the same rule as defense-in-depth for names visible
@@ -125,17 +120,7 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
 - Lifecycle gates keep their earlier priority and may preempt the browser halt.
   Individual rule exceptions retain the engine's warning behavior.
 
-This is a bounded mechanism classifier. Bash classification is per shell segment;
-a segment is allowed as the approved browser path only when its executable is the
-literal `blepsis` command. The limit of this rule is unresolved indirection: a
-shell segment whose executable is a variable, such as `node "$B"` or `$runner`,
-stays unclassified and is not an approved spelling — literal `blepsis` is the
-only approved spelling. It does not inspect Write/Edit
-payloads, prove arbitrary shell programs browser-free, enforce manual operator browsing,
-or claim coverage for tool identities without a registered live matcher and a
-spawned-process fixture.
-
-Blocked Bash and Skill invocations emit `browser-path-policy` with
+Blocked Skill and Agent invocations emit `browser-path-policy` with
 `connectors/browser-automation` / `browser_packs:` as the replacement.
 
 The verifier intentionally skips:

@@ -6,11 +6,8 @@ import * as path from 'path';
 import { test, expect } from 'bun:test';
 
 interface HookCases {
-  blockedBash: string[];
-  allowedBash: string[];
   blockedSkill: string;
   allowedSkills: string[];
-  scaffoldingCommand: string;
 }
 
 interface HookSettings {
@@ -24,11 +21,10 @@ interface HookSettings {
 
 const fixturePath = path.join(__dirname, 'fixtures', 'browser-policy', 'hook-cases.json');
 const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as HookCases;
-const bashHookPath = path.join(__dirname, '..', 'pretool', 'pretool-bash-astro-init.ts');
 const skillHookPath = path.join(__dirname, '..', 'pretool', 'pretool-skill.ts');
 const configuredTimeoutMs = 8000;
 
-function createHookRoot(pendingHalt = false, initializedProject = false): string {
+function createHookRoot(pendingHalt = false): string {
   const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-path-hook-'));
   fs.mkdirSync(path.join(rootDir, '.spec', 'orchestrator'), { recursive: true });
   const connectorSchemaDir = path.join(rootDir, '.claude', 'skills', 'dev-lens-connector', 'data');
@@ -57,16 +53,13 @@ function createHookRoot(pendingHalt = false, initializedProject = false): string
       'utf8'
     );
   }
-  if (initializedProject) {
-    fs.writeFileSync(path.join(rootDir, 'package.json'), '{}\n', 'utf8');
-  }
   return rootDir;
 }
 
 function runHook(
   hookPath: string,
   rootDir: string,
-  toolName: 'Bash' | 'Skill' | 'WebFetch' | `mcp__${string}`,
+  toolName: 'Skill' | 'WebFetch' | `mcp__${string}`,
   toolInput: Record<string, string>
 ): SpawnSyncReturns<string> {
   return spawnSync('bun', [hookPath], {
@@ -90,34 +83,6 @@ function assertTerminated(result: SpawnSyncReturns<string>, label: string): void
 
 console.log('\nBrowser Path Policy Hook Tests');
 console.log('='.repeat(50));
-
-test('Bash hook blocks every runtime red-team family with formatted policy output', () => {
-  const rootDir = createHookRoot();
-  try {
-    for (const command of cases.blockedBash) {
-      const result = runHook(bashHookPath, rootDir, 'Bash', { command });
-      assertTerminated(result, command);
-      expect(result.status, command).toBe(2);
-      expect(result.stderr.includes('[browser-path-policy]'), command).toBe(true);
-      expect(result.stderr.includes('`blepsis <op>`'), command).toBe(true);
-    }
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}, { timeout: 120000 });
-
-test('Bash hook preserves every approved command family and non-browser MCP additions', () => {
-  const rootDir = createHookRoot();
-  try {
-    for (const command of cases.allowedBash) {
-      const result = runHook(bashHookPath, rootDir, 'Bash', { command });
-      assertTerminated(result, command);
-      expect(result.status, command).toBe(0);
-    }
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}, { timeout: 120000 });
 
 test('Skill hook reaches browser enforcement and emits the formatted typed halt', () => {
   const rootDir = createHookRoot();
@@ -159,33 +124,11 @@ test('active lifecycle gates retain precedence over the browser rule', () => {
   }
 }, { timeout: 120000 });
 
-test('Astro scaffolding block remains active after browser enforcement', () => {
-  const rootDir = createHookRoot(false, true);
-  try {
-    const result = runHook(bashHookPath, rootDir, 'Bash', { command: cases.scaffoldingCommand });
-    assertTerminated(result, 'Astro scaffolding');
-    expect(result.status, 'Astro scaffolding').toBe(2);
-    expect(result.stderr.includes('[scaffolding]'), 'existing scaffolding diagnostic should remain').toBe(true);
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}, { timeout: 120000 });
-
-test('Bash hook timeout is 8 seconds and spawned proof terminates inside that bound', () => {
+test('Bash matcher registers the lease observer hook with an 8 second timeout', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
   const bashMatcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'Bash');
   expect(bashMatcher !== undefined, 'Bash matcher should remain registered').toBe(true);
   expect(bashMatcher!.hooks.length, 'Bash matcher hook count').toBe(1);
   expect(bashMatcher!.hooks[0].timeout, 'Bash matcher timeout').toBe(8);
-
-  const rootDir = createHookRoot();
-  try {
-    const result = runHook(bashHookPath, rootDir, 'Bash', { command: cases.blockedBash[0] });
-    assertTerminated(result, 'bounded Bash proof');
-    expect(result.status, 'bounded Bash proof').toBe(2);
-    expect(result.stderr.includes('[browser-path-policy]'), 'bounded proof should exercise the rule').toBe(true);
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}, { timeout: 120000 });
-
+  expect(bashMatcher!.hooks[0].command.includes('pretool-bash-lease.ts'), 'Bash matcher should point at the lease observer').toBe(true);
+});

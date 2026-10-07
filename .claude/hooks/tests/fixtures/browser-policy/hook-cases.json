@@ -1,54 +1,7 @@
 {
-  "blockedBash": [
-    "npx playwright codegen https://example.com",
-    "pnpm dlx playwright codegen https://example.com",
-    "bun x playwright codegen https://example.com",
-    "npm exec -- playwright codegen https://example.com",
-    "pnpm exec -- playwright codegen https://example.com",
-    "yarn exec playwright codegen https://example.com",
-    "npx playwright@latest codegen https://example.com",
-    "npx puppeteer@24.12.1 browsers install chrome",
-    "playwright codegen https://example.com",
-    "node -e \"require('puppeteer').launch()\"",
-    "chrome --remote-debugging-port=9222 https://example.com",
-    "& chrome --remote-debugging-port=9222 https://example.com",
-    "claude mcp add browser-driver -- npx browser-mcp",
-    "codex mcp add chrome-tools -- npx chrome-mcp",
-    "curl -A \"Mozilla/5.0\" https://example.com",
-    "npm run build && wget --user-agent='Chrome/126.0' https://example.com",
-    "Invoke-WebRequest -UserAgent \"Mozilla/5.0 Edg/126.0\" https://example.com",
-    "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com",
-    "node /opt/other/.claude/browser-core/scripts/browser-core.mjs list_tabs",
-    "node \"$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs\" list_tabs",
-    "node .claude/browser-core/scripts/browser-core.mjs eval ABC x",
-    "bun browser-core/scripts/browser-core.mjs list_tabs",
-    "node blepsis.mjs list_tabs",
-    "bun /opt/blepsis/scripts/blepsis.mjs eval ABC x",
-    "./blepsis list_tabs",
-    "~/bin/blepsis navigate ABC https://x",
-    "blepsis list_tabs && npx playwright codegen",
-    "bun run browser-core:test & chrome --remote-debugging-port=9222"
-  ],
-  "allowedBash": [
-    "blepsis list_tabs",
-    "blepsis navigate ABC https://example.com",
-    "BLEPSIS_QUIET=1 blepsis eval ABC 'document.title'",
-    "blepsis --port 9222 list_tabs",
-    "npx playwright install",
-    "npx playwright install --with-deps",
-    "npm run test:e2e",
-    "npm run test:e2e:ui",
-    "npm run test:e2e:headed",
-    "claude mcp add astro-docs --transport http https://mcp.docs.astro.build/mcp",
-    "curl https://api.example.com/data.json",
-    "wget https://example.com/sitemap.xml",
-    "curl -A tamdoma-indexer/1.0 https://example.com/robots.txt",
-    "cat <<'EOF'\nchrome --remote-debugging-port=9222\nEOF"
-  ],
   "blockedSkill": "browser-core",
   "allowedSkills": [
     "blepsis",
     "session-helper"
-  ],
-  "scaffoldingCommand": "npm create astro@latest"
+  ]
 }

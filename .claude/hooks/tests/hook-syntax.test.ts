@@ -40,7 +40,7 @@ const CRITICAL_HOOKS: string[] = [
   'validation/validate-paragraph-rhythm.ts',
   'validation/validate-section-contract.ts',
   'pretool/pretool-read.ts',
-  'pretool/pretool-bash-astro-init.ts',
+  'pretool/pretool-bash-lease.ts',
   'pretool/pretool-skill.ts',     // CC2.x Skill tool enforcement
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',    // CC2.x Skill tool post-processing
@@ -166,7 +166,7 @@ function testExports(filePath: string): TestResult {
 // by spawning with a benign payload instead.
 const ENTRYPOINT_HOOKS: ReadonlySet<string> = new Set([
   'pretool/pretool-read.ts',
-  'pretool/pretool-bash-astro-init.ts',
+  'pretool/pretool-bash-lease.ts',
   'pretool/pretool-skill.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',

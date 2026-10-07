@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { annotationFingerprint } from '../../shared/annotation-fingerprint';
 import type { IntegrationContext } from '../_internal/types';
@@ -817,7 +816,7 @@ describe('Lens resolve closure boundary', () => {
     });
   });
 
-  test('passes one canonical resolve through the spawned hook and runner with PATCH proof', async () => {
+  test('passes one canonical resolve through the runner with PATCH proof', async () => {
     const fixtureDir = makeRepoTempDir();
     const appliedAnnotationsPath = writeManifest(manifestValue(), fixtureDir);
     const appliedAnnotationsArgument = repoRelative(appliedAnnotationsPath);
@@ -845,17 +844,6 @@ describe('Lens resolve closure boundary', () => {
       '--annotations-snapshot', snapshotArgument,
       '--agent-acknowledged-write', 'true', '--connector-handoff', handoffArgument
     ];
-    const canonicalCommand = `bun run integration ${runnerArgs.map((token) => JSON.stringify(token)).join(' ')}`;
-    const hookPath = path.join(process.cwd(), '.claude', 'hooks', 'pretool', 'pretool-bash-astro-init.ts');
-    const hook = spawnSync('bun', [hookPath], {
-      cwd: process.cwd(),
-      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: canonicalCommand } }),
-      encoding: 'utf8',
-      timeout: 8000,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
-    });
-    expect(hook.stderr).toBe('');
-    expect(hook.status).toBe(0);
     const requests = mockResolveRunnerFetch();
     const result = await runIntegrationCli(runnerArgs, {
       cwd: process.cwd(),

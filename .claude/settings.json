@@ -124,7 +124,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-bash-astro-init.ts\"",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-bash-lease.ts\"",
             "timeout": 8
           }
         ]
