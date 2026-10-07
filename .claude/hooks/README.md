@@ -30,7 +30,7 @@ hooks/
 │   ├── checksum-utils.ts    # File integrity tracking
 │   └── ...
 ├── validation/              # Validation modules
-│   ├── validate-placeholders.ts
+│   ├── validate-partner-identity.ts
 │   ├── validate-phase-sequence.ts
 │   ├── validate-orchestrator-work.ts
 │   └── ...
