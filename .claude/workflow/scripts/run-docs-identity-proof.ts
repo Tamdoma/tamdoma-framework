@@ -309,6 +309,11 @@ function findParentTranscript(sessionId: string): string | null {
 function writeHandoff(consumer: string, today: string): { handoffRel: string; logRel: string } {
   const handoffRel = '/' + WS_REL + '/orchestrator/handoffs/proof-docs-identity.json';
   const logRel = `/${WS_REL}/logs/development/${SKILL}/${today}-proof-docs-identity.md`;
+  // Route-schema requirement, not a proof input: compute-content-batch-
+  // assignments declares required component_map, so the handoff must name an
+  // existing file even though the objective bounds the child to Step 0 only.
+  const componentMapRel = WS_REL + '/deliverables/design/' + PROJECT + '/_component-map.json';
+  writeJson(path.join(consumer, componentMapRel), { components: {} });
   const objective = `Direct-mode proof dispatch for the docs-source-identity leaf. This is NOT a
 build run: perform ONLY the Documentation Lookup preload of phases/environment-check Step 0
 for the two declared docs: entries below per the connectors/context7 contract, then write
@@ -354,8 +359,8 @@ Then stop and reply with a one-line summary.`;
     route: 'data-extraction-prep',
     session_run: PIN,
     objective,
-    inputs: { output_path: PROJECT_REL, project_name: PROJECT, site_url: 'https://proof.example.com', workspace: WS },
-    verified_inputs: ['output_path', 'project_name', 'site_url', 'workspace'],
+    inputs: { output_path: PROJECT_REL, project_name: PROJECT, site_url: 'https://proof.example.com', workspace: WS, component_map: '/' + componentMapRel },
+    verified_inputs: ['output_path', 'project_name', 'site_url', 'workspace', 'component_map'],
     // deliverable_dir must cover every route outputs_written candidate
     // (offer-reservation declares offers.yaml under deliverables/development).
     outputs: { deliverable_dir: '/' + WS_REL + '/deliverables/development', log_path: logRel },
