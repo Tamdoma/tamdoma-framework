@@ -348,7 +348,10 @@ Then stop and reply with a one-line summary.`;
     id: 'proof-docs-identity',
     mode: 'direct',
     skill: SKILL,
-    route: 'default',
+    // data-extraction-prep runs phases/environment-check (the Step 0 preload
+    // this proof exercises); route default is blocked for parallel_mode:
+    // internal skills by PARALLEL_EXECUTION_MANDATE_VIOLATION.
+    route: 'data-extraction-prep',
     session_run: PIN,
     objective,
     inputs: { output_path: PROJECT_REL, project_name: PROJECT, site_url: 'https://proof.example.com' },
