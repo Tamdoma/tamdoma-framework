@@ -7,6 +7,7 @@ import { afterAll, expect, test } from 'bun:test';
 type Effort = 'high' | 'low' | 'medium';
 
 const SONNET_HIGH: ReadonlySet<string> = new Set([
+  'dev-extract-batch',
   'test-meta-tag-batch',
   'write-batch',
   'write-content',
@@ -143,7 +144,7 @@ test('live pins match the design table', () => {
   for (const pin of pins) {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 19, low: 4, medium: 61 });
+  expect(counts).toEqual({ high: 20, low: 4, medium: 60 });
   const sonnetHigh = pins
     .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
     .map((pin) => pin.name)

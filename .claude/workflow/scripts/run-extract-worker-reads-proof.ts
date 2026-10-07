@@ -142,10 +142,13 @@ function skippedPhaseNames(target: string): string[] {
 // Fixture seeding (self-contained: every input is generated inside the consumer)
 // ---------------------------------------------------------------------------
 
+// Family name is `services` everywhere so the manifest review-unit path
+// (`src/data/services/<slug>.json`) matches extract-template-family's
+// output dir (`src/data/<family>/`).
 const PAGES: { slug: string; dir: string; type: string; route: string; title: string }[] = [
   { slug: 'home', dir: 'core-pages', type: 'core', route: '/', title: 'Proofline Services | Facility Maintenance' },
-  { slug: 'plumbing', dir: 'service-pages', type: 'service', route: '/services/plumbing/', title: 'Plumbing | Proofline Services' },
-  { slug: 'drain', dir: 'service-pages', type: 'service', route: '/services/drain/', title: 'Drain Service | Proofline Services' },
+  { slug: 'plumbing', dir: 'service-pages', type: 'services', route: '/services/plumbing/', title: 'Plumbing | Proofline Services' },
+  { slug: 'drain', dir: 'service-pages', type: 'services', route: '/services/drain/', title: 'Drain Service | Proofline Services' },
   { slug: 'privacy', dir: 'legal-pages', type: 'legal', route: '/privacy/', title: 'Privacy Policy | Proofline Services' },
 ];
 
@@ -157,7 +160,7 @@ function writerPage(page: (typeof PAGES)[number]): string {
   // CUSTOM (composition-v1) keys entries by content_source; TEMPLATE pages key
   // by content_mapping. Home maps 'intro', the service template maps
   // 'service-intro' — the writer marker must match its page's composition key.
-  const introKey = page.type === 'service' ? 'service-intro' : 'intro';
+  const introKey = page.type === 'services' ? 'service-intro' : 'intro';
   const hero = [
     '# ' + page.title + ' in Riverton',
     '',
@@ -201,7 +204,7 @@ function writerPage(page: (typeof PAGES)[number]): string {
     '',
   ].join('\n');
   // Service pages carry the cta section the template composition maps.
-  const cta = page.type === 'service'
+  const cta = page.type === 'services'
     ? ['<!-- section: cta -->', '', '## Ready When You Are', '', '### Schedule Service', '', 'Call today for same-week appointments.', '', '[Book service](/contact/)', '', ''].join('\n')
     : '';
   return frontmatter + hero + intro + cta + tail;
@@ -221,9 +224,9 @@ function seedFixture(): void {
     ],
   }, null, 2) + '\n');
 
-  writeText(path.join(fix, 'composition-maps', 'templates', 'service.json'), JSON.stringify({
+  writeText(path.join(fix, 'composition-maps', 'templates', 'services.json'), JSON.stringify({
     '$schema': 'template-composition-v1',
-    templateType: 'service',
+    templateType: 'services',
     contentArea: {
       sections: [
         { order: 1, component: 'comp-hero-service', shape: 'hero', content_mapping: 'hero', props: { eyebrow: BUSINESS } },
@@ -406,7 +409,7 @@ async function main(): Promise<number> {
     blueprint: BLUEPRINT,
     phase: PREP_PHASE,
     workspace: WS,
-    objective: 'Fresh-site scaffold through ' + PREP_PHASE + ' for the extract-worker-reads proof. Run the data-extraction-prep route in full: environment check, setup, tailwind setup, offer reservation no-op, the shared-data prepass (write src/data/shared/meta-lookup.json from meta_mapping_path), and prep/compute-content-batch-assignments — stage the candidate, run batch-lane fit, and publish _content-batch-assignments.yaml before ending.',
+    objective: 'Fresh-site scaffold through ' + PREP_PHASE + ' for the extract-worker-reads proof. Run the shared-data prepass (write src/data/shared/meta-lookup.json from meta_mapping_path) and prep/compute-content-batch-assignments — stage the candidate, run batch-lane fit, and publish _content-batch-assignments.yaml before ending. Skip steps whose declared inputs are absent from this handoff (font_delivery_path, analytics_config_path, media manifests): those inputs are not provided and their steps are out of this proof's scope.',
     skipped_phases: skippedPhaseNames(PREP_PHASE),
     inputs,
     verified_inputs: Object.keys(inputs),
@@ -453,7 +456,7 @@ async function main(): Promise<number> {
     homeUnit !== undefined && contextPathsOf(homeUnit).some((p) => p.endsWith('composition-maps/custom/home.json')),
     homeUnit === undefined ? 'no home unit' : 'context_paths=' + JSON.stringify(homeUnit.context_paths));
   check('manifest-unit-service-family',
-    serviceRep !== undefined && contextPathsOf(serviceRep).some((p) => p.endsWith('composition-maps/templates/service.json')),
+    serviceRep !== undefined && contextPathsOf(serviceRep).some((p) => p.endsWith('composition-maps/templates/services.json')),
     serviceRep === undefined ? 'no review_only unit' : 'unit=' + String(serviceRep.unit_id) + ' context_paths=' + JSON.stringify(serviceRep.context_paths));
   check('manifest-unit-secondary',
     secondaryUnit !== undefined && 'context_paths' in secondaryUnit
@@ -472,6 +475,27 @@ async function main(): Promise<number> {
     metaLookup['/']?.title === PAGES[0].title && metaLookup['/']?.description === metaDescription('home'),
     'meta-lookup[/]=' + JSON.stringify(metaLookup['/']));
   check('assignments-published', fs.existsSync(path.join(CONSUMER, assignmentsRel)), assignmentsRel);
+
+  // --- script families (Step 3 order: before agent batches) ------------------
+  // The family representative's review-mode `path` is the script-written data
+  // file; batch-lane create's check-batch-reads validates it, so the family
+  // script must have run first (compute-content-batch-assignments Step 3).
+  const familyStart = Date.now();
+  const familyRun = spawnBun([
+    '.claude/skills/dev-build-astro/scripts/extract-template-family.ts',
+    '--family', 'services',
+    '--composition', FIXTURE_REL + '/composition-maps/templates/services.json',
+    '--writer', FIXTURE_REL + '/writer-content',
+    '--out', SITE_REL,
+    '--meta-lookup', metaLookupRel(),
+  ], CONSUMER);
+  liveCalls.push({ name: 'extract-template-family services', seconds: Math.round((Date.now() - familyStart) / 100) / 10 });
+  check('extract-template-family-services',
+    familyRun.code === 0 && fs.existsSync(path.join(CONSUMER, SITE_REL, 'src/data/services/plumbing.json')),
+    'exit=' + familyRun.code + ' stderr=' + (familyRun.stderr + familyRun.stdout).slice(0, 400));
+  if (familyRun.code !== 0) {
+    throw new Error('extract-template-family services failed: ' + (familyRun.stderr + familyRun.stdout).slice(0, 500));
+  }
 
   // --- batch-lane create ----------------------------------------------------
   const handoffDirRel = '/.spec/workspaces/' + WS + '/orchestrator/handoffs';
