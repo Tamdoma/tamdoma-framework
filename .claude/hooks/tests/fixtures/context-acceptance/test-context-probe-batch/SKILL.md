@@ -36,4 +36,4 @@ Handoff path: $ARGUMENTS
 Everything you need is injected above, including your handoff.
 
 - Do what the handoff asks. If it names a report token or a question, answer it from the injected content only.
-- Then write a run log at the handoff's outputs.log_path with frontmatter carrying status: success and result: done, and one sentence about what you did.
+- Then write a run log at the handoff's outputs.log_path per the injected `## Log facts` section, and one sentence about what you did.

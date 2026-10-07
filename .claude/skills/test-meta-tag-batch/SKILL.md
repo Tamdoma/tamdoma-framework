@@ -54,25 +54,9 @@ Use the handoff's `subject_identity` facts for lookups. Facts listed in `unavail
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Log format:
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
 
-```markdown
-# Batch [batch_id] Execution Log
-Route: whole-skill
-Turns: <n>
-- Units assigned: N
-- Written: N
-- Failed: N (unit_id: reason, one per line)
-- Written units: unit_id -> output_path, one per line
-
-## Summary
-
-<Wrote N of M units.>
-
-Coverage: complete | residue: <unit_id: reason>[; ...]
-```
-
-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts.
 
 Reply with exactly:
 
@@ -82,4 +66,4 @@ Log: [outputs.log_path]
 Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
 
-The reply `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
+The reply `Coverage:` line reports the log's frontmatter coverage and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.

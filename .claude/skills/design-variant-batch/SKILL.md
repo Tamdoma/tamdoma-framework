@@ -57,17 +57,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 On demand, the unit may also read its own `asset_paths` entries, its own `reference_path`, and `.claude/skills/design-create-mockup/libraries/motion-reference.md`. Never read another unit's `spec_path` or `path`. Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field or the on-demand reads above name them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Log format:
-
-```markdown
-# Batch [batch_id] Execution Log
-Route: whole-skill
-Turns: <n>
-- Units assigned: N
-- Written: N
-- Failed: N (unit_id: reason, one per line)
-- Written units: unit_id -> output_path, one per line
-```
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
 
 Reply with exactly:
 

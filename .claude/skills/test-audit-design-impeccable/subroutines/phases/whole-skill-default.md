@@ -87,7 +87,7 @@ interface AntiAiDesignSmellFailure {
 8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
 9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
 10. Emit `VALIDATION_OK: anti-ai-design-smell` when no unwaived blocking finding exists.
-11. Write the execution log at `handoff.outputs.log_path` with `Route: default` and a `Run directory: <path>` line.
+11. Write the execution log at `handoff.outputs.log_path` with frontmatter facts per `/.claude/skills/_shared/log-facts-contract.md` and a `Run directory: <path>` line in the body.
 12. Return only:
 
 ```text

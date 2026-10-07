@@ -10,6 +10,7 @@ import { load } from 'js-yaml';
 import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
 import { deriveUnitMode } from './check-batch-reads';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
+import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
 
 // The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
@@ -318,6 +319,10 @@ export const buildContext = (args: {
       }
     }
   }
+
+  // The facts contract is unconditional so writers always see it, including the
+  // build spliced into a --render slot page.
+  sections.push(`## Log facts\n\n${renderLogFactsContract().trim()}\n`);
 
   sections.unshift(`## Handoff\n\n${handoffText.trim()}\n`);
 

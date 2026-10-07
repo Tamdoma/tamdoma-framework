@@ -27,7 +27,7 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 
 The forked worker's context arrives through the handoff skill's ten ordered SKILL.md `!` page lines: `inject-context.ts` prints the handoff first, then the resolved route's subroutine documents and libraries into the fork, paged across those lines (see Step 0 Library Discovery). Positional skills carry no `!` lines.
 
-`SKILL.md` must record the chosen plan and rationale in the execution log. The log contract requires a `Route:` line naming the executed subroutines, or `local-plan: <list>` when the skill local-planned; the run-trace-and-advance leaf owns the log validator for this line.
+`SKILL.md` must record the chosen plan and rationale in the execution log. Local-planned subroutines are recorded through the `local_plans` fact in `/.claude/skills/_shared/log-facts-contract.md`; the run-trace-and-advance leaf owns the log validator.
 
 <a id="cross-skill-lane-annotation"></a>
 ### Cross-Skill Lane Annotation
@@ -166,23 +166,12 @@ Named routes describe the work and are authored per skill; they are not derived 
 <a id="execution-log-route-line"></a>
 ### Execution Log Route Line
 
-Every skill execution log carries exactly one `Route:` line in the body before `## Summary`, enforced at write time by `.claude/hooks/validation/validate-log-route.ts`. Accepted forms:
-
-- `Route: <route-name>` — a key in the skill's `routes:` frontmatter map; every subroutine id in that route must resolve to a file.
-- `Route: local-plan: <partition>/<name>[, <partition>/<name>...]` — every listed id must resolve to a file.
-- `Route: whole-skill` — literal, valid only when the skill has no `subroutines/` directory or the route resolves empty.
-
-Subroutine ids resolve skill-locally: flat `subroutines/<id>.md`, then nested `subroutines/<id>/SKILL.md`. The skill name comes from the `logs/<skill-name>/` path segment.
+Superseded by the log facts contract: a log's machine-readable facts live in frontmatter, and the body is free prose. See `/.claude/skills/_shared/log-facts-contract.md`.
 
 <a id="execution-log-coverage-line"></a>
 ### Execution Log Coverage Line
 
-Every log carrying a `Route:` line ends its `## Summary` section with exactly one `Coverage:` line as the last non-empty line, enforced at write time by `.claude/hooks/validation/validate-log-route.ts`. Accepted forms:
-
-- `Coverage: complete` — the route executed every objective obligation.
-- `Coverage: residue: <obligation>[; <obligation>]` — names each objective obligation the route did not execute.
-
-The returned summary ends with the same `Coverage:` line as its last line. A residue log carries `status: partial` and `result: PARTIAL`, is not DONE evidence, and does not advance the phase. Reconciliation stays with the dispatching layer.
+Superseded by the log facts contract: coverage is the `coverage` frontmatter fact. A residue log is not DONE evidence and does not advance the phase; reconciliation stays with the dispatching layer. See `/.claude/skills/_shared/log-facts-contract.md`.
 
 ## What This Contract Does Not Govern
 

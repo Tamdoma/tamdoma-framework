@@ -126,11 +126,11 @@ Invoke the skill with the `Skill` tool. For `argument-kind: handoff` the argumen
 
 `pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable rules, creates the declared output directories, and opens the handoff's path-scoped declared-output window so the forked skill's Write/Edit calls can reach only its declared outputs.
 
-The skill then runs in a fork. A handoff skill carries ten ordered SKILL.md `!` page lines running `inject-context.ts <skill> "$ARGUMENTS" --page N` (N = 1..10) on the bare argument, which print the handoff first and then the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context; a failed, missing, or misordered page line means a visibly broken fork, not silently absent context. A positional skill carries no `!` lines and reads `$ARGUMENTS` in the body.
+The skill then runs in a fork. A handoff skill carries ten ordered SKILL.md `!` page lines running `inject-context.ts <skill> "$ARGUMENTS" --page N` (N = 1..10) on the bare argument, which print the handoff first and then the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context; a failed, missing, or misordered page line means a visibly broken fork, not silently absent context. A positional skill carries no `!` lines and reads `$ARGUMENTS` in the body; its log carries frontmatter facts per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md).
 
 `posttool-skill` sets `pending_log_read` from `outputs.log_path` on completion and on an async launch receipt, runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true`, auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator closes the phase with `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <manifest-path>` once no pending units remain; `repairs_with` phases take `--gate-handoff <gate-handoff-path>` instead), and sets `pending_halt` on a HALT output. On a terminal return it closes the declared-output window; a run that returns without writing its log is treated as killed, clearing its pending entry and window and skipping gates and progression.
 
-A `lane: script` skill is run by the orchestrator itself as two Bash calls: run the script, read the log. No `Skill` call, no forked worker.
+A `lane: script` skill is run by the orchestrator itself as two Bash calls: run the script, read the log. No `Skill` call, no forked worker. The script writes its log per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md).
 
 Expected return format:
 
@@ -169,7 +169,7 @@ After the skill returns:
 - Verify deliverables on disk.
 - Run verification gates when required.
 
-Every log carrying a `Route:` line ends its `## Summary` section with exactly one `Coverage:` line as the last non-empty line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]` naming each objective obligation the route did not execute. The returned summary ends with the same line. A residue run returns `PARTIAL` and its log carries `status: partial` and `result: PARTIAL`; a residue log is not DONE evidence and does not advance the phase. Reconciliation stays with the dispatching layer.
+Every log carries machine-readable frontmatter facts per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md); the log body is free prose. A `coverage` residue run returns `PARTIAL`; a residue log is not DONE evidence and does not advance the phase. Reconciliation stays with the dispatching layer.
 
 #### Deliverable Versioning
 

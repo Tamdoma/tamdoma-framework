@@ -3,8 +3,12 @@ skill: "[prefix]-[skill-name]"
 task: "[brief task description]"
 started: "[ISO8601]"
 completed: "[ISO8601]"
-status: success | partial | failed  # residue Coverage => partial
-result: DONE | PARTIAL | FAILED  # residue Coverage => PARTIAL
+status: success | partial | failed
+result: DONE | PARTIAL | FAILED  # terminal outcome; coverage residue => PARTIAL
+coverage: complete  # or { residue: [obligation, ...] } naming each skipped obligation
+units: []  # one entry per dispatched unit: { unit_id, result, outputs?, findings? }
+inventory: []  # dynamic output paths this run produced
+local_plans: []  # subroutine ids actually used, if any
 written: <n>
 failed: <n>
 warnings: <n>
@@ -12,13 +16,9 @@ warnings: <n>
 
 # Execution Log: [Work Name]
 
-Route: [route-name | local-plan: <partition>/<name>[, ...] | whole-skill]
-
 ## Summary
 
 [1-3 sentences describing what was accomplished. Be specific about outcomes, not just activities.]
-
-Coverage: complete | residue: <obligation>[; <obligation>]
 
 ## Deliverables
 

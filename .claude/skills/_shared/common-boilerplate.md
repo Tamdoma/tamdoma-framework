@@ -179,16 +179,12 @@ completed: "[ISO8601]"
 - `phase`: Blueprint phase name (if spawned with `Phase: [name]`)
 - `scope`: Scope discriminator (if spawned with `Scope: [scope]` for duplicate-skill phases)
 - `status`: Execution outcome
-- `result`: Terminal result (`DONE`, `PARTIAL`, or `FAILED`); a residue Coverage line means `PARTIAL`; a DONE/PARTIAL log at a handoff's `log_path` blocks re-dispatch
+- `result`: Terminal result per `/.claude/skills/_shared/log-facts-contract.md`; a DONE/PARTIAL log at a handoff's `log_path` blocks re-dispatch
 - `written`: Count of deliverables written
 - `failed`: Count of items that failed
 - `warnings`: Count of warnings raised
 
-**Required Route Line (body, before `## Summary`):**
-- Exactly one `Route:` line: `Route: <route-name>` (a key in the skill's `routes:` map), `Route: local-plan: <partition>/<name>[, ...]`, or `Route: whole-skill` (only when no `subroutines/` dir or the route resolves empty). Enforced at write time; see `/.claude/workflow/skill-shape-contract.md#execution-log-route-line`.
-
-**Required Coverage Line (end of ## Summary):**
-- Exactly one `Coverage:` line as the last non-empty line of `## Summary`: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]` naming each objective obligation the route did not execute. A residue log carries `status: partial` and `result: PARTIAL`, is not DONE evidence, and does not advance the phase. Enforced at write time; see `/.claude/workflow/skill-shape-contract.md#execution-log-coverage-line`.
+**Facts:** the log also carries the machine-readable frontmatter facts (`coverage`, `units`, `inventory`, `local_plans`) per `/.claude/skills/_shared/log-facts-contract.md`. The body is free prose.
 
 **Required Markdown Sections:**
 - Summary (1-3 sentences)
@@ -220,8 +216,7 @@ Before completing:
 **Log:**
 - [ ] Log exists at correct path
 - [ ] YAML frontmatter includes `skill`, `phase` (if provided), `scope` (if duplicate-skill), `status`
-- [ ] Includes one `Route:` line before `## Summary`
-- [ ] `## Summary` ends with exactly one `Coverage:` line (`complete` or `residue: <obligation>[; ...]`)
+- [ ] Frontmatter carries the facts per `/.claude/skills/_shared/log-facts-contract.md`
 - [ ] Includes Summary, Deliverables, Decisions, Handoff sections
 - [ ] Agent output includes `Log: [path]`
 

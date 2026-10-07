@@ -29,6 +29,7 @@ import {
   type PhaseInfo
 } from '../../hooks/infrastructure/phase-contracts-coverage';
 import { collectSkillContracts, generateYaml, type ExistingDeps } from './generate-skill-deps';
+import { renderLogFactsContract } from '../../hooks/infrastructure/log-facts';
 import { defaultRoot } from './shared-utils';
 
 export type EnforcedBy =
@@ -54,6 +55,10 @@ export type BlueprintCoverageReport = PhaseContractsCoverageReport;
 export interface ContractsReport {
   skillDependencies: {
     skipped: boolean;
+    stale: boolean;
+    firstDiffLine: number | null;
+  };
+  logFactsContract: {
     stale: boolean;
     firstDiffLine: number | null;
   };
@@ -980,12 +985,25 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
   ));
 }
 
+// Byte-exact freshness of the committed log-facts contract mirror: the renderer in
+// hooks/infrastructure/log-facts.ts is the source, the doc under skills/_shared is
+// the committed copy writers read. Exported so tests can point the check at a
+// tampered copy without mutating the repo.
+export function checkLogFactsContractFreshness(docPath: string): { stale: boolean; firstDiffLine: number | null } {
+  const expected = renderLogFactsContract();
+  const committed = fs.existsSync(docPath) ? fs.readFileSync(docPath, 'utf8') : '';
+  const stale = committed !== expected;
+  return { stale, firstDiffLine: stale ? firstDiffLine(committed, expected) : null };
+}
+
 export function verifyContracts(
   repoRoot: string = defaultRoot(),
   overrides?: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }> }
 ): ContractsReport {
   const root = path.resolve(repoRoot);
   const depsPath = path.join(root, '.claude', 'workflow', 'skill-dependencies.yaml');
+  const logFactsDocPath = path.join(root, '.claude', 'skills', '_shared', 'log-facts-contract.md');
+  const logFactsContract = checkLogFactsContractFreshness(logFactsDocPath);
   const coverageFindings = runBlueprintCoverageChecks(root);
   const skillFrontmatter = [
     ...collectSkillFrontmatterFindings(root),
@@ -995,6 +1013,7 @@ export function verifyContracts(
   if (!fs.existsSync(depsPath)) {
     return {
       skillDependencies: { skipped: true, stale: false, firstDiffLine: null },
+      logFactsContract,
       subroutineWarnings: [],
       singularReferenceHits: [],
       skillFrontmatter,
@@ -1016,6 +1035,7 @@ export function verifyContracts(
       stale,
       firstDiffLine: stale ? firstDiffLine(normalizedCommitted, normalizedExpected) : null
     },
+    logFactsContract,
     subroutineWarnings: collectSubroutineConformanceWarnings(root),
     singularReferenceHits: collectLiveSingularSubroutineReferences(root),
     skillFrontmatter,
@@ -1025,6 +1045,7 @@ export function verifyContracts(
 
 export function toExitCode(report: ContractsReport): number {
   if (report.skillDependencies.stale) return 1;
+  if (report.logFactsContract.stale) return 1;
   if (report.singularReferenceHits.length > 0) return 1;
   if (report.skillFrontmatter.length > 0) return 1;
   if (report.coverageFindings.length > 0) return 1;
@@ -1050,6 +1071,14 @@ function runCli(): void {
       console.error(`First differing normalized line: ${report.skillDependencies.firstDiffLine}`);
     }
     console.error('Run: bun run generate:deps');
+  }
+
+  if (report.logFactsContract.stale) {
+    console.error('contracts: verify failed - skills/_shared/log-facts-contract.md is stale');
+    if (report.logFactsContract.firstDiffLine !== null) {
+      console.error(`First differing line: ${report.logFactsContract.firstDiffLine}`);
+    }
+    console.error('Regenerate: write renderLogFactsContract() from .claude/hooks/infrastructure/log-facts.ts to .claude/skills/_shared/log-facts-contract.md');
   }
 
   if (report.singularReferenceHits.length > 0) {

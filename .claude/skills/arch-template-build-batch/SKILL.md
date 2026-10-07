@@ -56,38 +56,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Log format:
-
-```markdown
----
-skill: arch-template-build-batch
-task: "batch [batch_id]"
-started: "[ISO8601]"
-completed: "[ISO8601]"
-status: success | partial | failed
-result: DONE | PARTIAL | FAILED
-written: <n>
-failed: <n>
-warnings: <n>
----
-
-# Batch [batch_id] Execution Log
-
-Route: whole-skill
-
-## Summary
-
-<Wrote N of M units.>
-
-Coverage: complete | residue: <unit_id: reason>[; ...]
-
-## Units
-
-- Written units: unit_id -> output_path, one per line
-- Failed: unit_id: reason, one per line
-```
-
-A residue `Coverage:` line means `status: partial`, `result: PARTIAL`. A fully failed batch is `status: failed`, `result: FAILED`, `Coverage: complete`.
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
 
 Reply with exactly:
 
@@ -97,4 +66,3 @@ Log: [outputs.log_path]
 Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
 
-The `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
