@@ -16,8 +16,9 @@
 // Prints {families, custom, secondary} as JSON on stdout and exits 0, or
 // prints the AssignmentError[] JSON array sorted by unit then error and
 // exits 1. A census unit with no written artifact (path missing relative to
-// the writer manifest's directory and status not complete) and no assignment
-// fails UNIT_NO_ARTIFACT_NO_ASSIGNMENT; with an artifact, UNASSIGNED_PAGE.
+// the writer manifest's directory) fails UNIT_NO_ARTIFACT when assigned,
+// or UNIT_NO_ARTIFACT_NO_ASSIGNMENT when unassigned. An existing artifact
+// without an assignment fails UNASSIGNED_PAGE.
 // Exit 2 on usage errors.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -121,6 +122,12 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
     if (u.generated !== undefined) continue;
     const fams = (familyOf.get(u.unit_id) ?? []).sort();
     const isCustom = customSlugs.has(u.unit_id);
+    const assigned: boolean = isCustom || fams.length > 0 || secondary.has(u.unit_id);
+    const artifact: boolean = u.path !== null && fileExists(join(input.writerManifest.dir, u.path));
+    if (assigned && !artifact) {
+      errors.push(err('UNIT_NO_ARTIFACT', u.unit_id, 'writer',
+        'assigned unit ' + u.unit_id + ' has no artifact at ' + (u.path ?? '<no path field>')));
+    }
     if (isCustom && fams.length > 0) {
       errors.push(err('CUSTOM_AND_FAMILY', u.unit_id, 'composer',
         fams.length === 1
@@ -134,8 +141,6 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
       continue;
     }
     if (isCustom || fams.length === 1 || secondary.has(u.unit_id)) continue;
-    const artifact = (u.path !== null && fileExists(join(input.writerManifest.dir, u.path))) ||
-      u.status === 'complete';
     if (artifact) {
       errors.push(err('UNASSIGNED_PAGE', u.unit_id, 'planner',
         'written page ' + u.unit_id + ' has no custom composition, family pages[] listing or secondary assignment'));

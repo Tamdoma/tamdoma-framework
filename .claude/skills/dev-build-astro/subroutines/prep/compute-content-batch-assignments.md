@@ -90,7 +90,7 @@ bun .claude/skills/_shared/scripts/family-membership.ts check \
 - `--writer-manifest`: the writer `manifest.yaml` under `writer_content_path`; its `units[]` array is the census every page resolves against.
 - `--secondary`: a file of unit IDs sourced from the page-planner plan YAML `secondary_pages.pages`.
 
-Exit 0: parse stdout `{families: {type: [unit_id...]}, custom: [...], secondary: [...]}` and classify each writer unit: member of a `families` entry → `family` (with the family name); in `custom` → `custom`; in `secondary` → `secondary`. Exit 1: HALT and report the named errors to their producers (`FAMILY_MEMBER_NO_WRITER_PAGE`, `UNASSIGNED_PAGE`, `UNIT_NO_ARTIFACT_NO_ASSIGNMENT`, `PAGE_IN_TWO_FAMILIES`, `CUSTOM_AND_FAMILY`, `DUPLICATE_UNIT_ID`, `DUPLICATE_ROUTE`, `EMPTY_FAMILY`) — the run does not proceed on a partial assignment.
+Exit 0: parse stdout `{families: {type: [unit_id...]}, custom: [...], secondary: [...]}` and classify each writer unit: member of a `families` entry → `family` (with the family name); in `custom` → `custom`; in `secondary` → `secondary`. Exit 1: HALT and report the named errors to their producers (`FAMILY_MEMBER_NO_WRITER_PAGE`, `UNASSIGNED_PAGE`, `UNIT_NO_ARTIFACT_NO_ASSIGNMENT`, `UNIT_NO_ARTIFACT`, `PAGE_IN_TWO_FAMILIES`, `CUSTOM_AND_FAMILY`, `DUPLICATE_UNIT_ID`, `DUPLICATE_ROUTE`, `EMPTY_FAMILY`) — the run does not proceed on a partial assignment.
 
 When `writer_content_path` is provided, read `manifest.yaml` and join each `units[]` entry to the resolved sets by `unit_id` (slug) to carry `route`, `path`, and `status` onto the classified item. This join supplies attributes only; the resolver output is the sole membership source.
 

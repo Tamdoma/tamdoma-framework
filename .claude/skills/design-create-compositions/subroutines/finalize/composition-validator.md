@@ -73,6 +73,7 @@ Exit 0 prints `{families, custom, secondary}` on stdout. Exit 1 prints a JSON er
 | `FAMILY_MEMBER_NO_WRITER_PAGE` | composer |
 | `UNASSIGNED_PAGE` | planner |
 | `UNIT_NO_ARTIFACT_NO_ASSIGNMENT` | writer |
+| `UNIT_NO_ARTIFACT` | writer |
 | `PAGE_IN_TWO_FAMILIES` | composer |
 | `CUSTOM_AND_FAMILY` | composer |
 | `DUPLICATE_UNIT_ID` | writer |
