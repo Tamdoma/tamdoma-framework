@@ -1,5 +1,4 @@
 [
-  {"match": "/api/v2/libs/search", "status": 429, "bodyFile": "rate.json", "headers": {"Retry-After": "0"}},
-  {"match": "/api/v2/libs/search", "status": 200, "bodyFile": "search.json", "headers": {}},
+  {"match": "/api/v2/context", "status": 429, "bodyFile": "rate.json", "headers": {"Retry-After": "0"}},
   {"match": "/api/v2/context", "status": 200, "bodyFile": "context.txt", "headers": {}}
 ]

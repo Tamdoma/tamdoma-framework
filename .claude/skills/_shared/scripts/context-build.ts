@@ -29,7 +29,7 @@ const fail = (reason: string): BuildResult => ({ status: 'fail', reason });
 type Frontmatter = {
   kit?: { quickref?: string; contracts?: string };
   libraries?: { required?: { path: string }[] };
-  docs?: { library: string; query: string; version_source: string; source_url?: string }[];
+  docs?: { library: string; query: string; version_source: string; source_url?: string; subject?: string }[];
   routes?: Record<string, string[]>;
   batch?: {
     parent: string;
@@ -252,6 +252,7 @@ export const buildContext = (args: {
       .map((d) => {
         const lines = [`- library: ${d.library}`, `  query: ${d.query}`, `  version_source: ${d.version_source}`];
         if (d.source_url) lines.push(`  source_url: ${d.source_url}`);
+        if (d.subject) lines.push(`  subject: ${d.subject}`);
         return lines.join('\n');
       })
       .join('\n');

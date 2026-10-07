@@ -145,7 +145,7 @@ For components with `contentArea` overflow configuration, wire the overflow rend
 3. `"readmore"` → truncated container with show/hide toggle within the component
 4. Overflow content renders when content exceeds the component's `maxParagraphs` threshold or composition forces `overflow: true`
 
-A version-sensitive API use or an unsupported/erroring pattern during conversion (Step 4) or overflow wiring (Step 6) triggers one `connectors/context7` call at the `version-sensitive-api` or `erroring-pattern` boundary respectively, with the real question and resolved version, when preloaded evidence does not answer it. The execution log records `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never the excerpt.
+A version-sensitive API use or an unsupported/erroring pattern during conversion (Step 4) or overflow wiring (Step 6) triggers one `connectors/context7` call at the `version-sensitive-api` or `erroring-pattern` boundary respectively, with the real question and resolved version, when preloaded evidence does not answer it. The execution log records the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup (`proof: yes` only when `served_version` equals `requested_version` verbatim; rejected candidates go to lookup diagnostics as `{subject, candidate, reason_rejected}`), never the excerpt.
 
 ### Step 7: Write Component Files
 

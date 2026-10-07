@@ -21,6 +21,7 @@ export interface DocsEntry {
   query: string;
   version_source: string;
   source_url?: string;
+  subject?: string;
 }
 
 export interface BatchReads {
@@ -212,6 +213,7 @@ function parseDocs(value: unknown): DocsEntry[] | null {
     if (typeof versionSource !== 'string' || !/^(installed|file|literal):.+$/.test(versionSource)) continue;
     const docsEntry: DocsEntry = { library, query, version_source: versionSource };
     if (typeof candidate.source_url === 'string') docsEntry.source_url = candidate.source_url;
+    if (typeof candidate.subject === 'string') docsEntry.subject = candidate.subject;
     docs.push(docsEntry);
   }
   return docs.length > 0 ? docs : null;

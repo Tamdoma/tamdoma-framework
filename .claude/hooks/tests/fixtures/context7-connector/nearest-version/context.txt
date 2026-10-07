@@ -1,1 +1,0 @@
-Astro 5.9.0 routing guide: file-based routing, server endpoints, fallback rewrites.

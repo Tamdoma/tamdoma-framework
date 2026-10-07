@@ -30,7 +30,7 @@ interface SkillRegistryProbeReport {
   positionalKind: string | null;
   missingKind: string | null;
   invalidKind: string | null;
-  validDocs: Array<{ library: string; query: string; version_source: string; source_url?: string }> | null;
+  validDocs: Array<{ library: string; query: string; version_source: string; source_url?: string; subject?: string }> | null;
   malformedDocs: Array<{ library: string; query: string; version_source: string; source_url?: string }> | null;
   badReadsObject: unknown;
   badReadsMode: unknown;
@@ -72,7 +72,7 @@ function createFixtureRoot(): string {
   writeSkill(fixtureRoot, 'test-kind-positional', ['name: test-kind-positional', 'description: Fixture positional kind.'], 'positional');
   writeSkill(fixtureRoot, 'test-kind-missing', ['name: test-kind-missing', 'description: Fixture missing kind.'], null);
   writeSkill(fixtureRoot, 'test-kind-invalid', ['name: test-kind-invalid', 'description: Fixture invalid kind.'], 'bogus');
-  writeSkill(fixtureRoot, 'test-docs-valid', ['name: test-docs-valid', 'description: Fixture valid docs.', 'docs:', '  - library: astro', '    query: upgrade', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: file:data/wrangler-version.txt', '    source_url: https://developers.cloudflare.com/workers/']);
+  writeSkill(fixtureRoot, 'test-docs-valid', ['name: test-docs-valid', 'description: Fixture valid docs.', 'docs:', '  - library: astro', '    query: upgrade', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: file:data/wrangler-version.txt', '    source_url: https://developers.cloudflare.com/workers/', '    subject: Cloudflare Wrangler CLI']);
   writeSkill(fixtureRoot, 'test-docs-malformed', ['name: test-docs-malformed', 'description: Fixture malformed docs.', 'docs:', '  - library: astro', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: bogus']);
   writeSkill(fixtureRoot, 'test-reads-bad-object', ['name: test-reads-bad-object', 'description: Fixture bad reads object.', 'batch:', '  parent: x', '  reads: 5']);
   writeSkill(fixtureRoot, 'test-reads-bad-mode', ['name: test-reads-bad-mode', 'description: Fixture bad reads mode.', 'batch:', '  parent: x', '  reads:', '    create: spec_path']);
@@ -169,7 +169,7 @@ test('docs parses valid entries and nulls malformed entries', function () {
   const report = skillRegistryProbe(fixtureRoot);
   expect(report.validDocs?.length, 'valid docs length').toBe(2);
   expect(report.validDocs?.[0], 'valid docs first entry').toEqual({ library: 'astro', query: 'upgrade', version_source: 'installed:astro' });
-  expect(report.validDocs?.[1], 'valid docs second entry').toEqual({ library: 'wrangler', query: 'deploy', version_source: 'file:data/wrangler-version.txt', source_url: 'https://developers.cloudflare.com/workers/' });
+  expect(report.validDocs?.[1], 'valid docs second entry').toEqual({ library: 'wrangler', query: 'deploy', version_source: 'file:data/wrangler-version.txt', source_url: 'https://developers.cloudflare.com/workers/', subject: 'Cloudflare Wrangler CLI' });
   expect(report.malformedDocs, 'malformed docs null').toBeNull();
 });
 test('batch.reads rejects non-object reads and non-list mode values', function () {

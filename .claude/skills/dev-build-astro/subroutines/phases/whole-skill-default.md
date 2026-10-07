@@ -225,7 +225,9 @@ When uncertain about Astro APIs, configuration, or patterns:
 - Invoke subroutine: connectors/context7
   - library: astro
   - query: <topic>
-  - version: <ASTRO_BASELINE.astro from ../../kit/astro-baseline.mjs>
+  - version: resolved installed astro — `<output_path>/node_modules/astro/package.json` `.version`, else the declared spec in `<output_path>/package.json`, else `ASTRO_BASELINE` in `../../kit/astro-baseline.mjs` only when astro is not installed
+- The resolved package name plus resolved version is the `subject` for the lookup
+- Record the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` in the execution log per lookup (`proof: yes` only when `served_version` equals `requested_version` verbatim); rejected candidates go to lookup diagnostics as `{subject, candidate, reason_rejected}`, never into the evidence row; never the excerpt
 - Use official docs to verify config syntax and API behavior
 - Do NOT guess or rely on potentially outdated training knowledge
 

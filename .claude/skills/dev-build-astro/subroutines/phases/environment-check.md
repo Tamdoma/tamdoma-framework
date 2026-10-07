@@ -47,7 +47,7 @@ Invoke at the start of dev-build-astro execution, before any file creation or mo
 
 ### Step 0: Documentation preload
 
-Invoke `connectors/context7` once per entry in the skill's declared `docs:` list. Resolve each `installed:<pkg>` version from `<output_path>/node_modules/<pkg>/package.json` `.version`, else the declared spec in `<output_path>/package.json`, else `ASTRO_BASELINE` in `kit/astro-baseline.mjs` (astro only). Keep the returned evidence blocks in context for the run.
+Invoke `connectors/context7` once per entry in the skill's declared `docs:` list (search mode, then fetch mode for the picked candidate). Resolve each `installed:<pkg>` version from `<output_path>/node_modules/<pkg>/package.json` `.version`, else the declared spec in `<output_path>/package.json`, else `ASTRO_BASELINE` in `kit/astro-baseline.mjs` (astro only). The resolved package name plus resolved version is the `subject` for the lookup. Keep the returned evidence blocks in context for the run.
 
 ### Step 1: output_path Resolution (BLOCKING)
 
@@ -122,7 +122,7 @@ On the existing-project branch, `phases/version-migration` runs before Step 2B/3
 
 **BLOCKING:** If project exists, NEVER run `npm create astro@latest`.
 
-Dependency-selection boundary: before choosing to skip setup via the Step 4 table, and whenever the installed astro version differs from `ASTRO_BASELINE.astro`, when the preloaded evidence does not answer the dependency question, invoke `connectors/context7` once at the `dependency-selection` boundary with the real question and resolved version. The execution log records `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never the excerpt.
+Dependency-selection boundary: before choosing to skip setup via the Step 4 table, and whenever the installed astro version differs from `ASTRO_BASELINE.astro`, when the preloaded evidence does not answer the dependency question, invoke `connectors/context7` once at the `dependency-selection` boundary with the real question and resolved version. The execution log records the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup (`proof: yes` only when `served_version` equals `requested_version` verbatim; rejected candidates go to lookup diagnostics as `{subject, candidate, reason_rejected}`), never the excerpt.
 
 ## Output
 

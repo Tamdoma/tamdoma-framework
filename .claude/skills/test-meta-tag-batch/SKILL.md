@@ -72,7 +72,7 @@ Turns: <n>
 Coverage: complete | residue: <unit_id: reason>[; ...]
 ```
 
-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
 
 Reply with exactly:
 

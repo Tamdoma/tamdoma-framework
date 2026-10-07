@@ -1,103 +1,138 @@
 ---
 name: connectors/context7
 type: shared
-version: "1.0.0"
+version: "2.0.0"
 description: |
-  Documentation lookup contract via context7 with primary-URL fallback.
-  Inputs library, query, version (latest allowed), optional source_url.
-  Outputs one JSON evidence block or DOCS_UNAVAILABLE; warns and continues on failure.
+  Two-call documentation contract for context7: search emits candidates,
+  fetch emits a pinned-library evidence block. The agent owns subject
+  identity and candidate judgment; the script performs raw HTTP only.
+  Outputs search candidate lines, a fetch evidence block, or
+  DOCS_UNAVAILABLE; warns and continues on failure.
 ---
 
 # Context7 Documentation Lookup Contract
 
 ## Purpose
 
-Single documentation lookup for the framework. Skills call this contract when they need current library docs. It queries context7, pins versions, falls back to a primary URL when the index has no versions, and always returns either evidence or an unavailable marker. It warns and continues, never stops the run.
+Single documentation lookup for the framework. The script performs raw HTTP only, in two modes selected by MODE. MODE=search runs GET https://context7.com/api/v2/libs/search and emits one compact JSON candidate per result. MODE=fetch runs GET https://context7.com/api/v2/context for a caller-chosen libraryId and emits one JSON evidence block. All identity judgment sits with the calling agent: the script never picks a result, never picks a version, and never guesses a doc URL. Failures emit DOCS_UNAVAILABLE plus a WARN cause on stderr and exit 0.
 
 ## Inputs
 
-| Input | Required | Description |
-|-------|----------|-------------|
-| library | Yes | Library name, for example astro |
-| query | Yes | Topic to search, for example routing |
-| version | Yes | Requested version, for example 6.3.1, or literal latest for no constraint |
-| source_url | No | Primary documentation page used only when the selected result has empty versions |
+Env names:
 
-Env names: LIBRARY, QUERY, VERSION, SOURCE_URL (optional), CONTEXT7_API_KEY (optional).
+| Input | Mode | Required | Description |
+|-------|------|----------|-------------|
+| MODE | both | Yes | Literal search or fetch |
+| LIBRARY | search | Yes | Library name for libs/search, for example astro |
+| QUERY | both | Yes | Topic string, for example routing |
+| LIBRARY_ID | fetch | Yes | Caller-chosen context7 libraryId: bare id (/withastro/docs) or id plus a versions entry (/withastro/astro/astro_6.3.1) |
+| REQUESTED_VERSION | fetch | Yes | The subject version the caller claims, echoed verbatim |
+| SUBJECT | fetch | No | One-line subject identity recorded in evidence |
+| REASON | fetch | No | One-line lookup reason recorded in evidence |
+
+No authentication: all context7 calls are anonymous and unconditional. There is no API key input.
 
 ## Output
 
-One of:
+MODE=search stdout, on 2xx with parseable .results: one compact JSON object per result:
 
-- JSON evidence block on stdout:
+```json
+{"id":"/withastro/astro","title":"Astro","description":"Astro web framework","versions":["astro_6.3.1","astro_5.9.0"],"trustScore":9.4,"state":"active"}
+```
+
+Fields: id, title, description, versions, trustScore, state, in that order. Fields missing upstream serialize as null. One line per result, in upstream order, with no selection applied.
+
+MODE=fetch stdout, on 2xx with a non-error-object nonempty body: one JSON evidence block:
 
 ```json
 {
-  "source_id": "/withastro/astro/astro_6.3.1",
-  "source_url": "https://context7.com/withastro/astro/astro_6.3.1",
-  "requested_version": "6.3.1",
-  "evidence_version": "astro_6.3.1",
+  "subject": "astro 6.3.1 routing",
+  "source_identity": "/withastro/astro/astro_6.3.1",
+  "final_url": "https://context7.com/withastro/astro/astro_6.3.1",
+  "requested_version": "astro_6.3.1",
+  "served_version": "astro_6.3.1",
   "fetched_at": "2026-09-18T00:00:00Z",
+  "reason": "routing reference",
+  "proof": "yes",
   "excerpt": "fetched text"
 }
 ```
 
-Fields: source_id is the context7 library id with version suffix when pinned, or primary for the URL path. source_url is https://context7.com plus the id, or the fetched URL. requested_version echoes input verbatim. evidence_version is the matched entry or unversioned, never the requested string on fallback paths. fetched_at is UTC ISO8601 from date -u. excerpt is fetched text.
+served_version is the entry suffix of LIBRARY_ID when the id carries a third segment (/org/name/entry), else the literal unversioned. The entry string is kept verbatim. proof is yes only when served_version equals REQUESTED_VERSION verbatim, else no. excerpt is the raw fetched text for in-context use only.
 
-- DOCS_UNAVAILABLE:library/query on stdout with a WARN: line on stderr naming the cause.
+DOCS_UNAVAILABLE:library-or-LIBRARY_ID/query on stdout plus WARN: cause on stderr for: missing inputs, transport failure, non-2xx after retry, unparseable search JSON, empty search results, error-object fetch body, or empty fetch body. Exit 0 always. Warnings go to stderr only. Evidence lives in context for one run. No cache files. No workspace writes.
 
-Exit 0 always. Warnings go to stderr. Evidence lives in context for one run. No cache files. No workspace writes.
+## Identity judgment (agent)
 
-## Version matching
+The agent performs all identity judgment; the script performs none.
 
-Search GET /api/v2/libs/search with libraryName and query. Pick the first result whose versions contains the requested version, else the first result.
+- Fix the subject identity before calling: package name plus the exact installed or planned version for libraries; publisher plus product plus API revision for vendor docs such as GTM, GA4, or Clarity.
+- Run MODE=search when the libraryId is not yet established. Judge candidates against the subject; one candidate is acceptable only when its identity matches the subject, not merely the topic.
+- Call MODE=fetch for the accepted candidate. When a version is established, pin by setting LIBRARY_ID to id plus the chosen versions entry, so the entry label stays verbatim in the evidence.
+- When no version entry applies, call fetch with the bare id; served_version then reports unversioned.
+- When nothing acceptable is found, return DOCS_UNAVAILABLE with a cause instead of fetching an approximate match.
 
-Against the selected result versions:
+## Evidence row
 
-- latest with non-empty versions: pin highest entry by numeric-tuple compare (sort -V semantics). Empty: unversioned or primary path.
-- Exact entry present: fetch libraryId=id/entry.
-- Non-empty without exact: fetch id/nearest where nearest is highest entry less than or equal to requested, else lowest entry.
-- Empty plus source_url: primary-URL path.
-- Empty without source_url: unversioned fetch with libraryId=id.
+The evidence row contract delivered to callers is:
 
-evidence_version is the matched entry or unversioned.
+{ subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof }
 
-## Primary-URL path
+MODE=fetch emits this shape plus excerpt. proof is yes only when served_version equals requested_version verbatim; proof no is honest evidence of a version mismatch and stays usable. Never relabel served_version to match the request. Evidence from the Web-search step is recorded in the same row shape; callers accept it.
 
-curl -fSL the source_url. HTML to text: break tags onto separate lines, drop script, style, nav, header, footer, form blocks, strip tags, decode &amp; &lt; &gt; &quot; &#39; &nbsp;, drop blank lines. Reject to unavailable on non-2xx after retry, on login or error markers (sign in, log in, password, 404, not found in title or first 20 lines, case-insensitive), or on empty extraction. Success uses source_id=primary, source_url=fetched URL, evidence_version=unversioned.
+## Lookup diagnostics
 
-## Retry and auth
+The lookup diagnostics contract records rejected candidates as entries of:
 
-One retry only on curl transport failure (exit non-zero, except 22 from -f) or HTTP 429. Retry emits WARN: retrying library/query to stderr and honors Retry-After capped at 5 seconds (default 1, non-numeric defaults to 1). Second failure, any other HTTP error, or error JSON where text is required goes to unavailable with a stderr warning. CONTEXT7_API_KEY is sent as Authorization: Bearer only when set. The value is never logged. All query params use curl -G --data-urlencode.
+{ subject, candidate, reason_rejected }
+
+The agent logs one entry per rejected candidate to the run's lookup diagnostics, and records a one-line subject identity plus topic reason for the accepted call via SUBJECT and REASON.
+
+## Web-search step
+
+When the requested version is not established, or no candidate is acceptable, the agent runs WebSearch for the publisher's versioned docs, release notes, changelog, or API reference, then uses WebFetch to consult acceptable results. This replaces the deleted script-owned doc-URL machinery: no doc URL is fetched by this script. The fetched page is recorded as an evidence row in the contract above. When the web step also finds nothing acceptable, the agent returns DOCS_UNAVAILABLE with a cause.
+
+## Retry
+
+One retry on curl transport failure or HTTP 429, honoring Retry-After capped at 5 seconds (default 1, non-numeric treated as 1), with a WARN: retrying line on stderr. Same behavior in both modes. Any other HTTP error, or a second failure, goes to DOCS_UNAVAILABLE. Exit 0 always.
 
 ## Procedure
 
 ```bash
 set -u
+MODE="${MODE:-}"
 LIBRARY="${LIBRARY:-}"
 QUERY="${QUERY:-}"
-VERSION="${VERSION:-}"
-SOURCE_URL="${SOURCE_URL:-}"
-API_KEY="${CONTEXT7_API_KEY:-}"
+LIBRARY_ID="${LIBRARY_ID:-}"
+REQUESTED_VERSION="${REQUESTED_VERSION:-}"
+SUBJECT="${SUBJECT:-}"
+REASON="${REASON:-}"
 unavailable() {
 reason="$1"
-lib="${LIBRARY:-unknown}"
+slug="${LIBRARY:-unknown}"
+if [ "$MODE" = "fetch" ]; then
+slug="${LIBRARY_ID:-unknown}"
+fi
 q="${QUERY:-unknown}"
-echo "WARN: $lib/$q: $reason" >&2
-echo "DOCS_UNAVAILABLE:$lib/$q"
+echo "WARN: $slug/$q: $reason" >&2
+echo "DOCS_UNAVAILABLE:$slug/$q"
 exit 0
 }
-if [ -z "$LIBRARY" ] || [ -z "$QUERY" ] || [ -z "$VERSION" ]; then
+if [ "$MODE" != "search" ] && [ "$MODE" != "fetch" ]; then
+unavailable "unknown or missing MODE"
+fi
+if [ "$MODE" = "search" ]; then
+if [ -z "$LIBRARY" ] || [ -z "$QUERY" ]; then
 unavailable "missing required inputs"
 fi
-TMP_SEARCH_BODY="$(mktemp)"
-TMP_SEARCH_HEADERS="$(mktemp)"
-TMP_CONTEXT_BODY="$(mktemp)"
-TMP_CONTEXT_HEADERS="$(mktemp)"
-TMP_PRIMARY_BODY="$(mktemp)"
-TMP_PRIMARY_HEADERS="$(mktemp)"
-TMP_PRIMARY_TEXT="$(mktemp)"
-trap 'rm -f "$TMP_SEARCH_BODY" "$TMP_SEARCH_HEADERS" "$TMP_CONTEXT_BODY" "$TMP_CONTEXT_HEADERS" "$TMP_PRIMARY_BODY" "$TMP_PRIMARY_HEADERS" "$TMP_PRIMARY_TEXT"' EXIT
+else
+if [ -z "$LIBRARY_ID" ] || [ -z "$QUERY" ] || [ -z "$REQUESTED_VERSION" ]; then
+unavailable "missing required inputs"
+fi
+fi
+TMP_BODY="$(mktemp)"
+TMP_HEADERS="$(mktemp)"
+trap 'rm -f "$TMP_BODY" "$TMP_HEADERS"' EXIT
 FETCH_HTTP_CODE=""
 FETCH_CURL_EXIT=0
 fetch_with_retry() {
@@ -111,91 +146,43 @@ while [ "$attempt" -lt 2 ]; do
 attempt=$((attempt + 1))
 http_code="$(curl -sS -o "$body_file" -D "$headers_file" -w '%{http_code}' "$@" 2>/dev/null)"
 curl_exit=$?
+if [ "$curl_exit" -ne 0 ] || [ "$http_code" = "429" ]; then
+if [ "$attempt" -lt 2 ]; then
+sleep_secs=1
+if [ "$curl_exit" -eq 0 ]; then
+retry_after="$(grep -i '^Retry-After:' "$headers_file" 2>/dev/null | sed -e 's/^[^:]*://' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed -n '1p')"
+case "$retry_after" in
+''|*[!0-9]*)
+sleep_secs=1
+;;
+*)
+if [ "$retry_after" -gt 5 ]; then
+sleep_secs=5
+else
+sleep_secs="$retry_after"
+fi
+;;
+esac
+fi
 if [ "$curl_exit" -ne 0 ]; then
-if [ "$curl_exit" -eq 22 ]; then
-if [ "$http_code" = "429" ] && [ "$attempt" -lt 2 ]; then
-retry_after="$(grep -i '^Retry-After:' "$headers_file" 2>/dev/null | sed -e 's/^[Rr][Ee][Tt][Rr][Yy]-[Aa][Ff][Tt][Ee][Rr]://' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed -n '1p')"
-sleep_secs=1
-case "$retry_after" in
-''|*[!0-9]*)
-sleep_secs=1
-;;
-*)
-if [ "$retry_after" -gt 5 ]; then
-sleep_secs=5
+echo "WARN: retrying after curl exit $curl_exit (attempt $attempt/2)" >&2
 else
-sleep_secs="$retry_after"
+echo "WARN: retrying after HTTP 429 (attempt $attempt/2)" >&2
 fi
-;;
-esac
-echo "WARN: retrying $LIBRARY/$QUERY after HTTP 429 (attempt $attempt/2)" >&2
 sleep "$sleep_secs"
 continue
 fi
-FETCH_HTTP_CODE="$http_code"
-FETCH_CURL_EXIT="$curl_exit"
-return 0
+break
 fi
-if [ "$attempt" -lt 2 ]; then
-echo "WARN: retrying $LIBRARY/$QUERY after curl exit $curl_exit (attempt $attempt/2)" >&2
-sleep 1
-continue
-fi
-FETCH_HTTP_CODE="$http_code"
-FETCH_CURL_EXIT="$curl_exit"
-return 0
-fi
-if [ "$http_code" = "429" ]; then
-if [ "$attempt" -lt 2 ]; then
-retry_after="$(grep -i '^Retry-After:' "$headers_file" 2>/dev/null | sed -e 's/^[Rr][Ee][Tt][Rr][Yy]-[Aa][Ff][Tt][Ee][Rr]://' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed -n '1p')"
-sleep_secs=1
-case "$retry_after" in
-''|*[!0-9]*)
-sleep_secs=1
-;;
-*)
-if [ "$retry_after" -gt 5 ]; then
-sleep_secs=5
-else
-sleep_secs="$retry_after"
-fi
-;;
-esac
-echo "WARN: retrying $LIBRARY/$QUERY after HTTP 429 (attempt $attempt/2)" >&2
-sleep "$sleep_secs"
-continue
-fi
-fi
-FETCH_HTTP_CODE="$http_code"
-FETCH_CURL_EXIT=0
-return 0
+break
 done
+FETCH_HTTP_CODE="$http_code"
+FETCH_CURL_EXIT="$curl_exit"
 }
-extract_ver() {
-printf '%s' "$1" | grep -oE '[0-9]+([.][0-9]+)*' 2>/dev/null | sed -n '$p'
-}
-version_lte() {
-a="$1"
-b="$2"
-if [ -z "$a" ]; then
-a="0"
-fi
-if [ -z "$b" ]; then
-b="0"
-fi
-first="$( { echo "$a"; echo "$b"; } | sort -V | sed -n '1p' )"
-[ "$first" = "$a" ]
-}
-if [ -n "$API_KEY" ]; then
-fetch_with_retry "$TMP_SEARCH_BODY" "$TMP_SEARCH_HEADERS" -G "https://context7.com/api/v2/libs/search" --data-urlencode "libraryName=$LIBRARY" --data-urlencode "query=$QUERY" -H "Authorization: Bearer $API_KEY"
-else
-fetch_with_retry "$TMP_SEARCH_BODY" "$TMP_SEARCH_HEADERS" -G "https://context7.com/api/v2/libs/search" --data-urlencode "libraryName=$LIBRARY" --data-urlencode "query=$QUERY"
-fi
+if [ "$MODE" = "search" ]; then
+fetch_with_retry "$TMP_BODY" "$TMP_HEADERS" -G "https://context7.com/api/v2/libs/search" --data-urlencode "libraryName=$LIBRARY" --data-urlencode "query=$QUERY"
 if [ "$FETCH_CURL_EXIT" -ne 0 ]; then
 unavailable "search transport failure"
-fi
-if [ "$FETCH_HTTP_CODE" = "429" ]; then
-unavailable "search rate limited"
 fi
 case "$FETCH_HTTP_CODE" in
 2*)
@@ -204,158 +191,18 @@ case "$FETCH_HTTP_CODE" in
 unavailable "search HTTP $FETCH_HTTP_CODE"
 ;;
 esac
-if ! jq -e '.results' "$TMP_SEARCH_BODY" >/dev/null 2>&1; then
+if ! jq -e '.results' "$TMP_BODY" >/dev/null 2>&1; then
 unavailable "search unparseable response"
 fi
-if [ "$VERSION" = "latest" ]; then
-SELECTED="$(jq -c '.results[0] // empty' "$TMP_SEARCH_BODY")"
-else
-SELECTED="$(jq -c --arg req "$VERSION" '.results as $rs | (($rs | map(select((.versions // []) | map(select(. == $req or endswith($req))) | length > 0)) | .[0]) // $rs[0]) // empty' "$TMP_SEARCH_BODY")"
-fi
-if [ -z "$SELECTED" ]; then
+if [ "$(jq -r '.results | length' "$TMP_BODY" 2>/dev/null)" = "0" ]; then
 unavailable "no library found"
 fi
-SELECTED_ID="$(printf '%s' "$SELECTED" | jq -r '.id // empty')"
-if [ -z "$SELECTED_ID" ] || [ "$SELECTED_ID" = "null" ]; then
-unavailable "no library found"
-fi
-VERSIONS_LEN="$(printf '%s' "$SELECTED" | jq -r '(.versions // []) | length')"
-LIBRARY_ID=""
-EVIDENCE_VERSION=""
-NEED_PRIMARY="no"
-if [ "$VERSION" = "latest" ]; then
-if [ "$VERSIONS_LEN" != "0" ]; then
-TMP_VMAP="$(mktemp)"
-printf '%s' "$SELECTED" | jq -r '(.versions // [])[]' | while IFS= read -r entry; do
-if [ -z "$entry" ]; then
-continue
-fi
-ver="$(extract_ver "$entry")"
-if [ -z "$ver" ]; then
-ver="0"
-fi
-echo "$ver|$entry" >> "$TMP_VMAP"
-done
-HIGHEST_LINE="$(sort -t '|' -k1,1V "$TMP_VMAP" 2>/dev/null | sed -n '$p')"
-rm -f "$TMP_VMAP"
-PINNED_ENTRY="$(echo "$HIGHEST_LINE" | sed -e 's/^[^|]*|//')"
-if [ -z "$PINNED_ENTRY" ]; then
-unavailable "version match failed"
-fi
-LIBRARY_ID="$SELECTED_ID/$PINNED_ENTRY"
-EVIDENCE_VERSION="$PINNED_ENTRY"
-else
-if [ -n "$SOURCE_URL" ]; then
-NEED_PRIMARY="yes"
-else
-LIBRARY_ID="$SELECTED_ID"
-EVIDENCE_VERSION="unversioned"
-fi
-fi
-else
-if [ "$VERSIONS_LEN" != "0" ]; then
-EXACT_ENTRY=""
-while IFS= read -r entry; do
-if [ -z "$entry" ]; then
-continue
-fi
-ever="$(extract_ver "$entry")"
-if [ "$ever" = "$VERSION" ]; then
-EXACT_ENTRY="$entry"
-break
-fi
-done <<EOF_VERSIONS
-$(printf '%s' "$SELECTED" | jq -r '(.versions // [])[]')
-EOF_VERSIONS
-if [ -n "$EXACT_ENTRY" ]; then
-LIBRARY_ID="$SELECTED_ID/$EXACT_ENTRY"
-EVIDENCE_VERSION="$EXACT_ENTRY"
-else
-TMP_VMAP2="$(mktemp)"
-TMP_SORTED="$(mktemp)"
-printf '%s' "$SELECTED" | jq -r '(.versions // [])[]' | while IFS= read -r entry; do
-if [ -z "$entry" ]; then
-continue
-fi
-ver="$(extract_ver "$entry")"
-if [ -z "$ver" ]; then
-ver="0"
-fi
-echo "$ver|$entry" >> "$TMP_VMAP2"
-done
-sort -t '|' -k1,1V "$TMP_VMAP2" > "$TMP_SORTED" 2>/dev/null
-rm -f "$TMP_VMAP2"
-LOWEST="$(sed -n '1p' "$TMP_SORTED" | sed -e 's/^[^|]*|//')"
-NEAREST=""
-while IFS='|' read -r cver centry; do
-if [ -z "$cver" ]; then
-continue
-fi
-if version_lte "$cver" "$VERSION"; then
-NEAREST="$centry"
-fi
-done < "$TMP_SORTED"
-rm -f "$TMP_SORTED"
-if [ -n "$NEAREST" ]; then
-PINNED_ENTRY="$NEAREST"
-else
-PINNED_ENTRY="$LOWEST"
-fi
-if [ -z "$PINNED_ENTRY" ]; then
-unavailable "version match failed"
-fi
-LIBRARY_ID="$SELECTED_ID/$PINNED_ENTRY"
-EVIDENCE_VERSION="$PINNED_ENTRY"
-fi
-else
-if [ -n "$SOURCE_URL" ]; then
-NEED_PRIMARY="yes"
-else
-LIBRARY_ID="$SELECTED_ID"
-EVIDENCE_VERSION="unversioned"
-fi
-fi
-fi
-if [ "$NEED_PRIMARY" = "yes" ]; then
-fetch_with_retry "$TMP_PRIMARY_BODY" "$TMP_PRIMARY_HEADERS" -fSL "$SOURCE_URL"
-if [ "$FETCH_CURL_EXIT" -ne 0 ] && [ "$FETCH_CURL_EXIT" -ne 22 ]; then
-unavailable "primary transport failure"
-fi
-if [ "$FETCH_HTTP_CODE" = "429" ]; then
-unavailable "primary rate limited"
-fi
-case "$FETCH_HTTP_CODE" in
-2*)
-;;
-*)
-unavailable "primary HTTP $FETCH_HTTP_CODE"
-;;
-esac
-sed -e 's/>/>\n/g' "$TMP_PRIMARY_BODY" | sed -e '/<script/I,/<\/script>/Id' -e '/<style/I,/<\/style>/Id' -e '/<nav/I,/<\/nav>/Id' -e '/<header/I,/<\/header>/Id' -e '/<footer/I,/<\/footer>/Id' -e '/<form/I,/<\/form>/Id' | sed -e 's/<[^>]*>//g' -e 's/&amp;/\&/g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&#39;/'/g" -e 's/&nbsp;/ /g' | sed -e '/^[[:space:]]*$/d' > "$TMP_PRIMARY_TEXT"
-if [ ! -s "$TMP_PRIMARY_TEXT" ]; then
-unavailable "primary empty extraction"
-fi
-TITLE_TEXT="$(grep -i -o '<title[^>]*>.*</title>' "$TMP_PRIMARY_BODY" 2>/dev/null | sed -e 's/<[^>]*>//g' || true)"
-if printf '%s' "$TITLE_TEXT" | grep -qiE 'sign in|log in|password|404|not found'; then
-unavailable "primary login or error page"
-fi
-if sed -n '1,20p' "$TMP_PRIMARY_TEXT" | grep -qiE 'sign in|log in|password|404|not found'; then
-unavailable "primary login or error page"
-fi
-FETCHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-jq -n --arg source_id "primary" --arg source_url "$SOURCE_URL" --arg requested_version "$VERSION" --arg evidence_version "unversioned" --arg fetched_at "$FETCHED_AT" --rawfile excerpt "$TMP_PRIMARY_TEXT" '{source_id: $source_id, source_url: $source_url, requested_version: $requested_version, evidence_version: $evidence_version, fetched_at: $fetched_at, excerpt: $excerpt}'
+jq -c '.results[] | {id: .id, title: .title, description: .description, versions: .versions, trustScore: .trustScore, state: .state}' "$TMP_BODY"
 exit 0
 fi
-if [ -n "$API_KEY" ]; then
-fetch_with_retry "$TMP_CONTEXT_BODY" "$TMP_CONTEXT_HEADERS" -G "https://context7.com/api/v2/context" --data-urlencode "libraryId=$LIBRARY_ID" --data-urlencode "query=$QUERY" --data-urlencode "type=txt" -H "Authorization: Bearer $API_KEY"
-else
-fetch_with_retry "$TMP_CONTEXT_BODY" "$TMP_CONTEXT_HEADERS" -G "https://context7.com/api/v2/context" --data-urlencode "libraryId=$LIBRARY_ID" --data-urlencode "query=$QUERY" --data-urlencode "type=txt"
-fi
+fetch_with_retry "$TMP_BODY" "$TMP_HEADERS" -G "https://context7.com/api/v2/context" --data-urlencode "libraryId=$LIBRARY_ID" --data-urlencode "query=$QUERY" --data-urlencode "type=txt"
 if [ "$FETCH_CURL_EXIT" -ne 0 ]; then
 unavailable "context transport failure"
-fi
-if [ "$FETCH_HTTP_CODE" = "429" ]; then
-unavailable "context rate limited"
 fi
 case "$FETCH_HTTP_CODE" in
 2*)
@@ -364,14 +211,27 @@ case "$FETCH_HTTP_CODE" in
 unavailable "context HTTP $FETCH_HTTP_CODE"
 ;;
 esac
-if jq -e 'type == "object" and has("error")' "$TMP_CONTEXT_BODY" >/dev/null 2>&1; then
+if jq -e 'type == "object" and has("error")' "$TMP_BODY" >/dev/null 2>&1; then
 unavailable "context error response"
 fi
-if ! grep -q '[^[:space:]]' "$TMP_CONTEXT_BODY" 2>/dev/null; then
+if ! grep -q '[^[:space:]]' "$TMP_BODY" 2>/dev/null; then
 unavailable "context empty response"
 fi
+SERVED_VERSION="unversioned"
+case "$LIBRARY_ID" in
+/*/*/*)
+SERVED_VERSION="${LIBRARY_ID##*/}"
+;;
+esac
+if [ -z "$SERVED_VERSION" ]; then
+SERVED_VERSION="unversioned"
+fi
+PROOF="no"
+if [ "$SERVED_VERSION" = "$REQUESTED_VERSION" ]; then
+PROOF="yes"
+fi
 FETCHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-CONTEXT_SOURCE_URL="https://context7.com$LIBRARY_ID"
-jq -n --arg source_id "$LIBRARY_ID" --arg source_url "$CONTEXT_SOURCE_URL" --arg requested_version "$VERSION" --arg evidence_version "$EVIDENCE_VERSION" --arg fetched_at "$FETCHED_AT" --rawfile excerpt "$TMP_CONTEXT_BODY" '{source_id: $source_id, source_url: $source_url, requested_version: $requested_version, evidence_version: $evidence_version, fetched_at: $fetched_at, excerpt: $excerpt}'
+FINAL_URL="https://context7.com$LIBRARY_ID"
+jq -n --arg subject "$SUBJECT" --arg source_identity "$LIBRARY_ID" --arg final_url "$FINAL_URL" --arg requested_version "$REQUESTED_VERSION" --arg served_version "$SERVED_VERSION" --arg fetched_at "$FETCHED_AT" --arg reason "$REASON" --arg proof "$PROOF" --rawfile excerpt "$TMP_BODY" '{subject: $subject, source_identity: $source_identity, final_url: $final_url, requested_version: $requested_version, served_version: $served_version, fetched_at: $fetched_at, reason: $reason, proof: $proof, excerpt: $excerpt}'
 exit 0
 ```
