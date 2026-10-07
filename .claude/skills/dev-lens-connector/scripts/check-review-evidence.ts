@@ -104,7 +104,10 @@ if (import.meta.main) {
   } catch (error) {
     halt('REVIEW_EVIDENCE_MISSING', 'summary ' + summaryPath + ' is unreadable: ' + (error instanceof Error ? error.message : String(error)));
   }
-  if (!staged.some((path) => /^variant-.*\.html$/i.test(path))) {
+  const { selection, artifacts } = readActiveSet({ variantsDir: publishDir, statePath });
+  const stagedHasReviewedHtml = staged.some((path) => /^variant-.*\.html$/i.test(path))
+    || (selection !== null && staged.some((path) => path === artifacts[0]?.path));
+  if (!stagedHasReviewedHtml) {
     halt('REVIEW_EVIDENCE_STALE', 'staged set contains no variant HTML');
   }
   if (summary.accepted !== true) {
@@ -139,7 +142,6 @@ if (import.meta.main) {
     halt('REVIEW_EVIDENCE_STALE', 'staged set differs from reviewed evidence: ' + problems.join('; '));
   }
 
-  const { selection, artifacts } = readActiveSet({ variantsDir: publishDir, statePath });
   if (selection !== null && artifacts.length === 1) {
     const artifact = artifacts[0];
     if (artifact.missing || artifact.hash === null) {

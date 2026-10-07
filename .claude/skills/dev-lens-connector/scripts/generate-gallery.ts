@@ -9,7 +9,7 @@
  * Identical inputs produce byte-identical output (no timestamps, no randomness).
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
 
 export function listVariantFiles(variantsDir: string): string[] {
@@ -169,7 +169,7 @@ function titleCase(value: string): string {
 }
 
 export function deriveVariantDisplay(file: string, sortIndex: number, overrides: Record<string, string> = {}): VariantDisplay {
-  const stem = file.replace(/\.html$/i, '');
+  const stem = file.split('/').pop()!.replace(/\.html$/i, '');
   const variantMatch = stem.match(/^variant-(\d+)-(.+)$/);
   return {
     chip: variantMatch?.[1] ?? String(sortIndex + 1).padStart(2, '0'),
@@ -318,12 +318,13 @@ function parseArgs(argv: string[]): Record<string, string> {
 
 /**
  * Round-1 variant list for the gallery: when the workspace selection record
- * carries a selection, the gallery links only that artifact's basename;
+ * carries a selection, the gallery links only that artifact's
+ * variantsDir-relative path (imported snapshots may be nested);
  * otherwise every variant HTML file in the directory.
  */
 export function galleryVariantFiles(variantsDir: string, statePath?: string): string[] {
   const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
-  return selection === null ? listVariantFiles(variantsDir) : artifacts.map((artifact) => basename(artifact.path));
+  return selection === null ? listVariantFiles(variantsDir) : artifacts.map((artifact) => artifact.path);
 }
 
 if (import.meta.main) {

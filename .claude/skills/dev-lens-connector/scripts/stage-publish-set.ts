@@ -9,7 +9,7 @@
  * never staged. The staged directory is the Step 3 <publish_dir>.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { listVariantFiles } from './generate-gallery';
 import { readActiveSet } from '../../_shared/scripts/active-set';
 
@@ -17,12 +17,13 @@ const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
 
 // Round 1 stages the recorded selection when the workspace carries one
-// (basename of the selected artifact, which need not match variant-*);
-// otherwise every variant-*.html. Loop rounds stage final.html.
+// (variantsDir-relative path of the selected artifact, which need not match
+// variant-* and may live in a nested snapshot dir); otherwise every
+// variant-*.html. Loop rounds stage final.html.
 export function intendedHtmlFiles(variantsDir: string, round: number, statePath?: string): string[] {
   if (round === 1) {
     const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
-    if (selection !== null) return artifacts.map((artifact) => basename(artifact.path));
+    if (selection !== null) return artifacts.map((artifact) => artifact.path);
     return listVariantFiles(variantsDir).filter((name) => name.startsWith('variant-'));
   }
   return existsSync(join(variantsDir, 'final.html')) ? ['final.html'] : [];
@@ -112,7 +113,7 @@ if (import.meta.main) {
   const staged = new Set<string>(['index.html', ...htmlFiles]);
   const skipped: string[] = [];
   for (const file of ['index.html', ...htmlFiles]) {
-    const refs = localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), variantsDir, variantsDir);
+    const refs = localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), dirname(join(variantsDir, file)), variantsDir);
     // The gallery's HTML refs are variant links already covered by intent;
     // only its non-HTML assets (e.g. a presentation logo) are staged.
     const stagedRefs = file === 'index.html' ? refs.staged.filter((rel) => !rel.toLowerCase().endsWith('.html')) : refs.staged;
