@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
+import { treeHashSync } from "../../_shared/libraries/tree-hash";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const HERE = import.meta.dir;
@@ -152,9 +153,15 @@ function assertCrawlOutput(projectDir: string, site: string): void {
   expect(byRoute.get("/old-about")?.location).toBe("/about");
   expect(byRoute.get("/partner")?.location).toBe("https://example.com/partner");
 
-  const buildOrigin = JSON.parse(readFileSync(path.join(outDir, ".build-origin.json"), "utf8")) as { site: string; base: string };
+  const buildOrigin = JSON.parse(readFileSync(path.join(outDir, ".build-origin.json"), "utf8")) as { site: string; base: string; built_root: string; build_id: string; built_at: string; routes: string[] };
   expect(buildOrigin.site).toBe(site);
   expect(buildOrigin.base).toBe("/");
+  expect(buildOrigin.built_root).toBe(outDir);
+  expect(buildOrigin.build_id).toBe(treeHashSync(outDir, [".build-origin.json"]));
+  expect(new Date(buildOrigin.built_at).toISOString()).toBe(buildOrigin.built_at);
+  expect(buildOrigin.routes).toEqual(["/", "/404", "/about", "/categories/widgets", "/locations/north-town", "/locations/south-ville", "/products/widget-a"]);
+  const published = JSON.parse(readFileSync(path.join(projectDir, ".build-published.json"), "utf8")) as { build_id: string };
+  expect(JSON.stringify(published)).toBe(JSON.stringify(buildOrigin));
 
   const report = JSON.parse(readFileSync(path.join(outDir, ".compare-report.json"), "utf8")) as { version: number; routes: Array<{ route: string; statusEmdash: number; statusApproved: number }>; issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
   expect(report.version).toBe(1);

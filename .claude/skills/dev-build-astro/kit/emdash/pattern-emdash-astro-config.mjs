@@ -75,7 +75,8 @@ export default defineConfig({
       },
     }),
 
-    // Build origin: writes resolved site/base into dist/.build-origin.json
+    // Build origin: writes site/base/built_root/build_id/built_at/routes into
+    // dist/.build-origin.json and the .build-published.json pointer at root
     buildOrigin,
   ],
 

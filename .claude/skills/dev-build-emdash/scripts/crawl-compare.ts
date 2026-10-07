@@ -14,7 +14,8 @@
  * mutating call, only GET fetches. Writes dist-emdash/ with route HTML in
  * dist-static file form (about.html, locations/north-town.html), sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
- * ([{route,status,location?}]), .build-origin.json ({site,base}) and
+ * ([{route,status,location?}]), .build-origin.json ({site,base,built_root,build_id,built_at,routes}), a
+ * matching <project>/.build-published.json pointer, and
  * .compare-report.json ({version,routes,issues}). Collection sitemaps
  * /sitemap-<slug>.xml for every seed/seed.json collection and every
  * approved redirect source from src/emdash/redirect-sources.json
@@ -29,10 +30,11 @@
  * COMPARE_MISMATCH when any mismatch exists, else 0.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
+import { treeHash } from "../../_shared/libraries/tree-hash";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
 import { recordStep } from "./lib/step-record";
@@ -309,8 +311,21 @@ async function main(): Promise<void> {
       routeReports.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
       issues.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : a.aspect < b.aspect ? -1 : a.aspect > b.aspect ? 1 : 0));
       await writeFile(path.join(outDir, ".crawl-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-      await writeFile(path.join(outDir, ".build-origin.json"), JSON.stringify({ site: origin, base: "/" }, null, 2) + "\n");
       await writeFile(path.join(outDir, ".compare-report.json"), JSON.stringify({ version: 1, routes: routeReports, issues }, null, 2) + "\n");
+      // Hash the crawled tree before the record file lands inside it; the
+      // record+pointer pair mirrors the build-origin integration contract.
+      const buildId = await treeHash(outDir, []);
+      const record = {
+        site: origin,
+        base: "/",
+        built_root: outDir,
+        build_id: buildId,
+        built_at: new Date().toISOString(),
+        routes: routeReports.map((report) => report.route).sort(),
+      };
+      const recordBytes = JSON.stringify(record) + "\n";
+      writeFileSync(path.join(outDir, ".build-origin.json"), recordBytes);
+      writeFileSync(path.join(projectPath, ".build-published.json"), recordBytes);
 
       const firstText = issues.find((item) => item.code === "TEXT_NOT_ON_STATIC");
       if (firstText !== undefined) {

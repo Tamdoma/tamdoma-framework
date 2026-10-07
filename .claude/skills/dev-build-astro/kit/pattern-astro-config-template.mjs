@@ -9,7 +9,8 @@
  * - CSP security headers (stable security.csp)
  * - Sitemap generation
  * - Page map emission (writePageMap on astro:build:done)
- * - Build origin record (site/base written to dist/.build-origin.json)
+ * - Build origin record (site/base/built_root/build_id/built_at/routes written to
+ *   dist/.build-origin.json plus a matching .build-published.json pointer)
  * - Trailing slash behavior (set to 'never' for clean URLs)
  * - Deployment adapters (commented)
  *
@@ -54,7 +55,8 @@ export default defineConfig({
     // Sitemap generation
     sitemap(),
 
-    // Build origin: writes resolved site/base into dist/.build-origin.json
+    // Build origin: writes site/base/built_root/build_id/built_at/routes into
+    // dist/.build-origin.json and the .build-published.json pointer at root
     buildOrigin,
 
     {
