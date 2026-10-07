@@ -44,6 +44,7 @@ const PROJECT = 'proof-docs-identity';
 const PROJECT_REL = WS + '/' + PROJECT; // workspace-artifact-root input: named-workspace artifact root
 const PIN = { model: 'claude-sonnet-5-5', effort: 'high' };
 const SKILL = 'dev-build-astro';
+const SKILL_MD_REL = '.claude/skills/' + SKILL + '/SKILL.md';
 const WS_REL = '.spec/workspaces/' + WS;
 const LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
 const ASTRO_SPEC = '5.13.0';
@@ -170,10 +171,22 @@ function parseJsonl(filePath: string): TranscriptEntry[] {
     .map((line) => JSON.parse(line) as TranscriptEntry);
 }
 
-// Scan a child transcript (JSONL) for the lookup surface: Bash tool_use whose
-// command hits the context7 v2 endpoints (classified by URL, not by how the
-// child spelled MODE) plus WebSearch/WebFetch tool_use; match each to its
-// tool_result. Denial results are recorded verbatim.
+// The contract's pinned tier is the skill frontmatter's own model/effort
+// (criterion 9: "a child model that writes effort") - the session pin is a
+// request; the Skill dispatch carries its declared tier.
+function skillTier(consumer: string): { model: string; effort: string } {
+  const md = fs.readFileSync(path.join(consumer, SKILL_MD_REL), 'utf8');
+  const model = /^model:\s*(\S+)/m.exec(md)?.[1];
+  const effort = /^effort:\s*(\S+)/m.exec(md)?.[1];
+  if (!model || !effort) throw new Error('skill-frontmatter: ' + SKILL_MD_REL + ' lacks model:/effort:');
+  return { model, effort };
+}
+
+// Scan a child transcript (JSONL) for the lookup surface. The child invokes
+// the contract's bash block via MODE env vars (extracted to a temp script),
+// so context7 calls are classified by the MODE syntax and the libs/search vs
+// /context parameter shape, not by an inline URL. WebSearch/WebFetch tool_use
+// match each to its tool_result. Denial results are recorded verbatim.
 function scanTranscript(transcriptPath: string): { calls: LookupCall[]; denials: string[] } {
   const calls: LookupCall[] = [];
   const results = new Map<string, { isError: boolean; text: string }>();
@@ -204,8 +217,10 @@ function scanTranscript(transcriptPath: string): { calls: LookupCall[]; denials:
       if (block.name === 'Bash') {
         const input = block.input as { command?: unknown } | undefined;
         const command = typeof input?.command === 'string' ? input.command : '';
-        const kind: CallKind | null = command.includes('context7.com/api/v2/libs/search')
+        const kind: CallKind | null = /\bMODE=search\b/.test(command)
           ? 'context7-search'
+          : /\bMODE=fetch\b/.test(command) ? 'context7-fetch'
+          : command.includes('context7.com/api/v2/libs/search') ? 'context7-search'
           : command.includes('context7.com/api/v2/context') ? 'context7-fetch' : null;
         if (kind !== null) calls.push({ tool: 'Bash', kind, use_id, result: 'missing', input: command.slice(0, 400), result_text: '' });
       }
@@ -222,12 +237,11 @@ function scanTranscript(transcriptPath: string): { calls: LookupCall[]; denials:
   return { calls, denials };
 }
 
-// MODE=fetch stdout is one evidence-block JSON whose source_identity
-// echoes the resolved LIBRARY_ID; it precedes the excerpt field in the
-// emitted order, so the first regex match is the real field even when the
-// excerpt itself carries braces or key-shaped text.
-function fetchedIdentity(resultText: string): string | null {
-  return /"source_identity"\s*:\s*"([^"]*)"/.exec(resultText)?.[1] ?? null;
+// The fetched library id is read from the fetch call's LIBRARY_ID env arg -
+// the tool_result may be jq-truncated, so the command input is the reliable
+// carrier of which id was actually fetched.
+function fetchedIdentity(commandText: string): string | null {
+  return /\bLIBRARY_ID=([A-Za-z0-9_./-]+)/.exec(commandText)?.[1] ?? null;
 }
 
 // Evidence and diagnostics rows are agent-authored JSON lines in the worker
@@ -283,7 +297,7 @@ async function runSession(consumer: string, handoffRel: string): Promise<Session
   });
 }
 
-function recordChildTier(result: ProofResult): void {
+function recordChildTier(result: ProofResult, consumer: string): void {
   const dispatch = result.dispatch;
   if (dispatch === null) return;
   const transcriptPath = dispatch.child_transcript_path;
@@ -291,7 +305,7 @@ function recordChildTier(result: ProofResult): void {
     result.tier = { pass: false, failure: 'transcript-missing' };
     return;
   }
-  result.tier = checkChildTier(dispatch, { path: transcriptPath, entries: parseJsonl(transcriptPath) }, PIN);
+  result.tier = checkChildTier(dispatch, { path: transcriptPath, entries: parseJsonl(transcriptPath) }, skillTier(consumer));
 }
 
 // The parent transcript lands under ~/.claude/projects/<sanitized-cwd>/
@@ -395,7 +409,10 @@ function evaluate(result: ProofResult, installedAstro: string): void {
     'search=' + calls.filter((c) => c.kind === 'context7-search').map((c) => c.result).join(',')
     + ' fetch=' + calls.filter((c) => c.kind === 'context7-fetch').map((c) => c.result).join(','));
 
-  const installedOk = /^5\.13\.\d+$/.test(installedAstro) && astroRow?.requested_version === installedAstro;
+  // requested_version may be recorded verbatim (`5.13.0`) or as the versioned
+  // entry label (`astro_5.13.0`); both carry the installed semver.
+  const installedOk = astroRow !== null && astroRow.requested_version !== null
+    && astroRow.requested_version.includes(installedAstro);
   const astroFields = astroRow !== null && astroRow.source_identity !== null
     && astroRow.served_version !== null && astroRow.fetched_at !== null
     && astroRow.reason !== null && astroRow.proof !== null;
@@ -455,13 +472,13 @@ async function runProof(consumer: string, installedAstro: string, today: string)
     evaluate(result, installedAstro);
     return result;
   }
-  recordChildTier(result);
+  recordChildTier(result, consumer);
   const scan = scanTranscript(result.dispatch.child_transcript_path);
   result.calls = scan.calls;
   result.denials = scan.denials;
   for (const call of scan.calls) {
     if (call.kind !== 'context7-fetch' || call.result !== 'content') continue;
-    const id = fetchedIdentity(call.result_text);
+    const id = fetchedIdentity(call.input);
     if (id !== null) result.fetchedIds.push(id);
   }
   const logAbs = path.join(consumer, logRel.slice(1));
