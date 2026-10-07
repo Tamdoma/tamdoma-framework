@@ -256,6 +256,12 @@ function seedGateHandoff(consumer: string): Record<string, unknown> {
       proper_noun_evidence_path: EVIDENCE_REL,
       business_data_path: '/.spec/shared/business/',
     },
+    verified_inputs: [
+      'phase_handoff_path',
+      'previous_phase_handoff_path',
+      'proper_noun_evidence_path',
+      'business_data_path',
+    ],
     outputs: { log_path: LOG_REL },
   };
   writeJson(path.join(consumer, '.spec', 'orchestrator', 'handoffs', GATE_ID + '.json'), handoff);
