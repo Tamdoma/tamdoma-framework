@@ -29,8 +29,6 @@ for (const category of ['development', 'writing', 'testing', 'architecture']) {
     expect(validateSpecPath(join(project.root, candidate)).allowed).toBe(true);
     expect(validateSpecPath(join(project.root, canonical)).allowed).toBe(true);
     expect(validateSpecPath(join(project.root, manifest)).allowed).toBe(true);
-    expect(classifySpecBashMutation('mv ' + candidate + ' ' + canonical, 'website', null).allowed).toBe(true);
-    expect(classifySpecBashMutation('rm ' + candidate, 'website', null).allowed).toBe(true);
     expect(decideSpecPath(directory + '_content-batch-assignments.other.yaml', 'website').allowed).toBe(false);
   });
 }

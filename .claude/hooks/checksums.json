@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-07T16:35:42.458Z",
+  "_generated": "2026-10-07T16:38:08.310Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -234,7 +234,7 @@
     "tests/inject-context.test.ts": "30c0d477b1f8ccca5d933324a8df685f790ede7b767cade6e9a9361951dd741d",
     "tests/skill-effort-pins.test.ts": "144de32c6da0a3af98d76372170721aa2fc38459bf7c5800dd5d9af3257fd60d",
     "tests/validate-handoff-schema.test.ts": "feb7d5e07da34d362849ffd00486c42db6955d63d73274f903f998d700d1f6b6",
-    "tests/batch-assignment-staging.test.ts": "b9182c9b2770103a824359d5897fb917be47c7c53ebfbaff163ec0dca722a464",
+    "tests/batch-assignment-staging.test.ts": "aed668a19cf460058d85c06ab8fd9ca13dfde4b25a5a7965b3b974bfa105d117",
     "tests/browser-path-policy.test.ts": "646f9fc61c7ea75ef8566789b44642980050303c3b8b45e36b374bef09468029",
     "tests/browser-policy-hooks.test.ts": "6500e0a8721fb180466b519db9eedc16f9d547e2538eb30c81ab18555196f2d7",
     "tests/browser-policy.test.ts": "8207f53d933e798b5f0b2329f77a8f774643582ebbcc138025ef050e46d51581",
