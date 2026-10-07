@@ -75,7 +75,10 @@ function handoffFor(name: CaseName): Record<string, unknown> {
       objective: 'Change the variant of the section whose component is comp-section-service-area-grid in custom/homepage.json from "base" to "alt". Change only that one prop in that one file.',
       inputs: { composition_maps_path: '.temp/apply-change-proof/compositions/composition-maps' },
       verified_inputs: ['composition_maps_path'],
-      outputs: { log_path: '.temp/apply-change-proof/logs/compositions.log.md' },
+      outputs: {
+        log_path: '.temp/apply-change-proof/logs/compositions.log.md',
+        deliverable_dir: '.temp/apply-change-proof/compositions/composition-maps'
+      },
     };
   }
   return {
@@ -85,7 +88,10 @@ function handoffFor(name: CaseName): Record<string, unknown> {
     objective: 'In drain-cleaning.md rewrite the first paragraph so the sentence about drain clearing speed reads "Our licensed plumbers clear drains same-day." Change only that passage.',
     inputs: { content_path: '.temp/apply-change-proof/writing/pages/drain-cleaning.md' },
     verified_inputs: ['content_path'],
-    outputs: { log_path: '.temp/apply-change-proof/logs/write-content.log.md' },
+    outputs: {
+      log_path: '.temp/apply-change-proof/logs/write-content.log.md',
+      deliverable_dir: '.temp/apply-change-proof/writing/pages'
+    },
   };
 }
 
@@ -152,7 +158,15 @@ interface CaseEvidence {
   launch_error?: string;
 }
 
+function releaseConsumerLease(): void {
+  // Serialized orchestration lease lives in the consumer's .spec; a prior
+  // case's session may still hold it. The release script is unauthenticated
+  // and idempotent (same as run-context-acceptance's per-case call).
+  Bun.spawnSync(['bun', '.claude/workflow/scripts/release-session-lease.ts'], { cwd: CONSUMER });
+}
+
 async function runCase(name: CaseName, revision: string, evidenceDir: string): Promise<CaseEvidence> {
+  releaseConsumerLease();
   const stagingAbs = path.join(CONSUMER, STAGING_REL);
   // The consumer path is shared with other leaf proof drivers; a sibling
   // createAcceptanceConsumer rebuild deletes the whole folder. Re-stage the
