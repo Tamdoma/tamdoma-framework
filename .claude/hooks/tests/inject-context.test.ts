@@ -164,7 +164,7 @@ test('direct handoff without route refuses, listing routes and subroutines', () 
   expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
   expect(r.stderr.includes('no route'), `stderr should name the refusal: ${r.stderr}`).toBeTruthy();
   expect(r.stderr.includes('default (phases/whole-skill-default)'), `stderr should list route with subroutine names: ${r.stderr}`).toBeTruthy();
-  expect(r.stderr.includes('targeted (targeted/apply-change'), `stderr should list every route: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('apply-change (targeted/apply-change'), `stderr should list every route: ${r.stderr}`).toBeTruthy();
 });
 
 test('inserted extension phase resolves its declared route', () => {
@@ -359,7 +359,7 @@ test('blueprint resolution uses the script root over cwd and CLAUDE_PROJECT_DIR'
 
 test('explicit route arg overrides blueprint resolution', () => {
   const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
-  const r = run(['dev-build-astro', handoff, 'targeted']);
+  const r = run(['dev-build-astro', handoff, 'apply-change']);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   expect(sectionTitles(r.stdout).includes('## Subroutine: targeted/apply-change'), 'missing targeted subroutine').toBeTruthy();
 });

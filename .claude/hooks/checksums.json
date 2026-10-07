@@ -231,7 +231,7 @@
     "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
     "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
     "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
-    "tests/inject-context.test.ts": "023132313011aa14253ab8b2b0a6ad908141fa2d3c9cf6f4a14aeb4c585e03aa",
+    "tests/inject-context.test.ts": "ba68dd55d413d8a4f6721361958eddb2929c7df2b0f1b7259b7a7b1918faa31e",
     "tests/skill-effort-pins.test.ts": "144de32c6da0a3af98d76372170721aa2fc38459bf7c5800dd5d9af3257fd60d",
     "tests/validate-handoff-schema.test.ts": "e473dee9fb022d85d27f8f75ce85b18771bf8fc339fd02f7c537f66588fc5a10",
     "tests/batch-assignment-staging.test.ts": "aed668a19cf460058d85c06ab8fd9ca13dfde4b25a5a7965b3b974bfa105d117",
@@ -270,6 +270,8 @@
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
     "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
-    "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6"
+    "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
+    "tests/apply-change-proof.test.ts": "f9f481a92445346f92cac13613c00087b23cc88ce8ec8d36aded8a27bd479824",
+    "tests/apply-change-routes.test.ts": "a4d1a9c53e52559adf1494d5e178cbb9d22aeeab6b611e964550f99309d0576e"
   }
 }

@@ -298,10 +298,6 @@ routes:
     - finalize/forms-declaration
   apply-change:
     - targeted/apply-change
-  targeted:
-    - targeted/apply-change
-    - targeted/missing-fields
-    - targeted/failing-checks
   site-annotations:
     - targeted/apply-site-annotations
   analytics: [analytics/consent-lifecycle, analytics/gtm, analytics/ga4-direct, analytics/apply-config]

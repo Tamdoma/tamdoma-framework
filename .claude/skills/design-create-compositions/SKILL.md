@@ -85,9 +85,8 @@ routes:
     - prep/page-planner
   finalize:
     - finalize/composition-validator
-  targeted:
+  apply-change:
     - targeted/apply-change
-    - targeted/missing-slots
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-compositions "$ARGUMENTS" --page 1`

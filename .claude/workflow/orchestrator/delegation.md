@@ -28,7 +28,7 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 - In Direct mode, first decide whether the work is orchestrator-only or specialist-domain work.
 - For specialist-domain work in Direct mode, use [domain-routing.md](./domain-routing.md) as the canonical owner lookup.
 - If no domain owner exists in `domain-routing.md`, proceed manually.
-- For focused Astro changes inside an existing project, invoke `dev-build-astro` with `route: targeted` on the handoff and describe the change in the top-level `objective` field; the `targeted` route covers focused existing-project edits.
+- For focused Astro changes inside an existing project, invoke `dev-build-astro` with `route: apply-change` on the handoff and describe the change in the top-level `objective` field; the `apply-change` route covers focused existing-project edits.
 - Skill descriptions are a reference aid, not a suggestion engine.
 
 ## Common Delegation Mistakes
@@ -37,7 +37,7 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 |-------|-------|
 | Orchestrator audits a deliverable directly | Invoke `test-audit-deliverable` |
 | Orchestrator creates a new skill directly | Invoke `meta-create-skill` |
-| Orchestrator performs Astro code changes directly | Invoke `dev-build-astro` with `route: targeted` (the `targeted` route covers focused existing-project edits) |
+| Orchestrator performs Astro code changes directly | Invoke `dev-build-astro` with `route: apply-change` (the `apply-change` route covers focused existing-project edits) |
 | Orchestrator ignores a blueprint phase skill | Follow the active blueprint phase |
 | Orchestrator inline-executes a skill instead of invoking it | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through the Skill lane |
 

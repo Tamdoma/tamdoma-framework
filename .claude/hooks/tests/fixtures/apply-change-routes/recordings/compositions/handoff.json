@@ -1,0 +1,18 @@
+{
+  "$schema": "handoff-v1",
+  "mode": "direct",
+  "route": "apply-change",
+  "id": "apply-change-compositions",
+  "skill": "design-create-compositions",
+  "objective": "Change the variant of the section whose component is comp-section-service-area-grid in custom/homepage.json from \"base\" to \"alt\". Change only that one prop in that one file.",
+  "inputs": {
+    "composition_maps_path": ".temp/apply-change-proof/compositions/composition-maps"
+  },
+  "verified_inputs": [
+    "composition_maps_path"
+  ],
+  "outputs": {
+    "log_path": ".temp/apply-change-proof/logs/compositions.log.md",
+    "deliverable_dir": ".temp/apply-change-proof/compositions/composition-maps"
+  }
+}

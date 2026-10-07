@@ -7,7 +7,7 @@ phases:
   - name: update-hero-copy
     skill: write-content
     objective: "Apply one approved hero-copy change to existing website copy."
-    route: targeted
+    route: apply-change
     inputs:
       content_path: "/.spec/workspaces/website/deliverables/writing/pages/example/core-pages/homepage.md"
     outputs:
@@ -38,7 +38,7 @@ phases:
   - name: update-service-pages
     skill: write-content
     objective: "Apply the approved disclaimer to selected service pages."
-    route: targeted
+    route: apply-change
     work:
       items:
         - drain-cleaning
