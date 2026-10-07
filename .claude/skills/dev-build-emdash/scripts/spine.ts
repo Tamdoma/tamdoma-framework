@@ -171,7 +171,7 @@ interface ConversionStep {
   argv: (projectDir: string) => string[];
 }
 
-const CONVERSION_STEPS: ConversionStep[] = [
+export const CONVERSION_STEPS: ConversionStep[] = [
   {
     name: "write-profile",
     argv: (p) => [
