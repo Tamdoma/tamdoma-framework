@@ -1,0 +1,419 @@
+/**
+ * finished-site-review test (brief-4 D10)
+ *
+ * Proof and replay for the rendered-site review:
+ * - the committed 'claude -p' recording pins one real test-verify dispatch
+ *   over the unacceptable fixture (argv, child tier, captured outputs)
+ * - the recorded findings.json replays through the real gate-repairs emit
+ *   and batch-lane repair CLIs: rendered_review units stage grouped per
+ *   producer under a throwaway git root in os.tmpdir()
+ * - assertSiteDistRoot/readBuildOriginRoutes over both committed fixtures:
+ *   route census plus every DIST_ROOT_* negative on the real library and CLI
+ * - run-site-capture.ts under SITE_REVIEW_CAPTURE_STUB writes the manifest
+ *   covering every published route at both widths
+ *
+ * Pure replay: no claude spawn, no browser, no network; writes only under
+ * os.tmpdir() (the batch-lane calls get a tmp git root so their repo-rooted
+ * path resolution never touches the worktree).
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { spawnSync, execFileSync } from 'child_process';
+import { test, expect, describe } from 'bun:test';
+import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import {
+  assertSiteDistRoot,
+  readBuildOriginRoutes,
+} from '../../skills/_shared/libraries/finished-site-review/site-capture';
+
+const ROOT = path.resolve(import.meta.dir, '..', '..');
+const REC = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'finished-site-review', 'recordings', 'review-unacceptable');
+const FIXTURES = path.join(ROOT, 'skills', 'test-verify', 'kit', 'fixtures', 'finished-site-review');
+const SCRIPTS = path.join(ROOT, 'skills', '_shared', 'scripts');
+const CAPTURE_CLI = path.join(ROOT, 'skills', 'test-verify', 'scripts', 'run-site-capture.ts');
+const ROUTES = ['/', '/404.html', '/services/drain-clearing', '/thank-you'];
+const BATCH_PRODUCERS = ['dev-assemble-batch', 'design-compose-batch', 'write-batch'] as const;
+const RECORDED_LANE_PREFIX = '/.temp/proof-34b/site-review/';
+
+interface RepairEntry {
+  unit_id: string;
+  kind: string;
+  items: string[];
+  path: string;
+  producer?: string;
+  [key: string]: unknown;
+}
+
+interface FindingsDoc {
+  gate_handoff_id: string;
+  blueprint: string;
+  route: string;
+  output_dir: string;
+  verdict: string;
+  findings: RepairEntry[];
+  [key: string]: unknown;
+}
+
+function readJson(abs: string): any {
+  return JSON.parse(fs.readFileSync(abs, 'utf8')) as any;
+}
+
+function transcriptEntries(recDir: string): TranscriptEntry[] {
+  return fs.readFileSync(path.join(recDir, 'transcript-child.jsonl'), 'utf8')
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as TranscriptEntry);
+}
+
+function skillPin(skill: string): { model: string; effort: string } {
+  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+}
+
+// ---------------------------------------------------------------------------
+// Recording assertions (criterion 5a + seeded judgments, criterion 4)
+// ---------------------------------------------------------------------------
+
+describe('review-unacceptable recording', () => {
+  const session = readJson(path.join(REC, 'session.json')) as {
+    argv: string[];
+    cwd: string;
+    session_id: string;
+    dispatches: { skill: string; handoff_path: string; child_transcript_path: string }[];
+  };
+  const meta = readJson(path.join(REC, 'meta.json')) as {
+    source?: { model?: string; effort?: string };
+    revision?: string;
+    captured_at?: string;
+    capture_command?: string;
+  };
+  const findings = readJson(path.join(REC, 'output', 'findings.json')) as FindingsDoc;
+  const siteReview = readJson(path.join(REC, 'output', 'site-review', 'site-review.json')) as {
+    routes: { route: string; result: string }[];
+    findings: { route: string; judgment: string; producer: string }[];
+    unproven: string[];
+    result: string;
+  };
+
+  test('meta.json pins source, revision, capture date and command', () => {
+    expect(meta.source?.model).toBe('claude-sonnet-5-5');
+    expect(meta.source?.effort).toBe('medium');
+    expect(typeof meta.revision).toBe('string');
+    expect((meta.revision ?? '').length).toBe(40);
+    expect(typeof meta.captured_at).toBe('string');
+    expect(meta.capture_command).toContain('finished-site-review/scripts/capture.ts');
+  });
+
+  test('session.json records exactly one test-verify dispatch', () => {
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe('test-verify');
+    expect(session.argv).toContain('claude-sonnet-5-5');
+    expect(session.argv).toContain('medium');
+    expect(session.argv).toContain('--allowedTools');
+    expect(session.argv).toContain('Skill');
+    expect(session.cwd.endsWith('consumer-site-review')).toBe(true);
+    expect(readJson(path.join(REC, 'handoff.json')).$schema).toBe('handoff-v1');
+  });
+
+  test('child transcript matches the test-verify model/effort pin', () => {
+    const tier = checkChildTier(
+      session.dispatches[0] as any,
+      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(REC) },
+      skillPin('test-verify'),
+    );
+    expect(tier.pass).toBe(true);
+  });
+
+  test('recorded findings carry the three seeded defects with route and producer', () => {
+    expect(findings.route).toBe('development-render-verify');
+    expect(findings.verdict).toBe('fail');
+    const list = findings.findings;
+    // The route rides inside items[] as 'route: <path>' per the subroutine
+    // finding shape; judgment and producer are passthrough fields.
+    const routeOf = (f: RepairEntry): string =>
+      (f.items ?? []).find((i) => i.startsWith('route: '))?.slice(7).trim() ?? '';
+    const seeded: { judgment: string; routes: string[] }[] = [
+      { judgment: 'colors', routes: ['/', '/services/drain-clearing'] },
+      { judgment: 'missing-action', routes: ['/services/drain-clearing'] },
+      { judgment: 'shape-fit', routes: ['/services/drain-clearing'] },
+    ];
+    for (const s of seeded) {
+      const hit = list.find((f) => f.judgment === s.judgment && s.routes.includes(routeOf(f)));
+      expect(hit, 'missing seeded judgment ' + s.judgment + ' on ' + s.routes.join(' ')
+        + ' in ' + JSON.stringify(list)).toBeTruthy();
+      expect(typeof hit!.producer).toBe('string');
+      expect(hit!.kind).toBe('rendered_review');
+    }
+  });
+
+  test('site-review.json covers every published route and fills unproven', () => {
+    expect(siteReview.routes.map((r) => r.route).sort()).toEqual([...ROUTES].sort());
+    expect(Array.isArray(siteReview.unproven)).toBe(true);
+    expect(siteReview.unproven.length).toBeGreaterThan(0);
+  });
+
+  test('recorded run wrote the gate log and browser captures', () => {
+    expect(fs.existsSync(path.join(REC, 'log.md'))).toBe(true);
+    const manifest = readJson(path.join(REC, 'output', 'site-review', 'capture', 'capture-manifest.json'));
+    expect(manifest.routes.length).toBe(ROUTES.length);
+    for (const r of manifest.routes) {
+      expect(r.captures.map((c: { width: number }) => c.width)).toEqual([360, 1440]);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Replay: recorded findings -> gate-repairs emit -> per-producer batch-lane
+// repair under a tmp git root (criterion 5b)
+// ---------------------------------------------------------------------------
+
+// ROOT is the worktree's .claude dir (same convention as
+// composition-spine.test.ts); the repo root is its parent.
+const REPO_ROOT = path.resolve(ROOT, '..');
+function makeTmpRepo(tmp: string): void {
+  execFileSync('git', ['init', '-q'], { cwd: tmp });
+  fs.symlinkSync(ROOT, path.join(tmp, '.claude'));
+  const nm = path.join(REPO_ROOT, 'node_modules');
+  if (fs.existsSync(nm)) fs.symlinkSync(nm, path.join(tmp, 'node_modules'));
+  fs.mkdirSync(path.join(tmp, '.spec', 'orchestrator'), { recursive: true });
+}
+
+// Recorded findings cite consumer-absolute '/.temp/proof-34b/site-review/...'
+// inputs. The committed inputs/ snapshot restores them verbatim; a structural
+// read key pointing under that prefix at a missing file fails the test.
+// Evidence strings carry '#anchor'/'(note)' suffixes, so only the key set the
+// batch reads maps consume is checked.
+const STRUCTURAL_KEYS = new Set(['path', 'spec_path', 'content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path']);
+function materializeRecordedPaths(tmp: string, entries: RepairEntry[]): void {
+  const inputsSnapshot = path.join(REC, 'inputs');
+  fs.cpSync(inputsSnapshot, path.join(tmp, '.temp', 'proof-34b', 'site-review'), { recursive: true });
+  const missing: string[] = [];
+  for (const entry of entries) {
+    for (const [key, value] of Object.entries(entry)) {
+      if (!STRUCTURAL_KEYS.has(key)) continue;
+      const candidates = Array.isArray(value) ? value : [value];
+      for (const v of candidates) {
+        if (typeof v !== 'string') continue;
+        if (!v.startsWith(RECORDED_LANE_PREFIX)) continue;
+        const abs = path.join(tmp, v);
+        if (!fs.existsSync(abs)) missing.push(v);
+      }
+    }
+  }
+  expect(missing, 'findings cite non-materialized paths: ' + missing.join(', ')).toEqual([]);
+}
+
+describe('replay: findings -> emit -> per-producer repair', () => {
+  const findings = readJson(path.join(REC, 'output', 'findings.json')) as FindingsDoc;
+
+  test('emit replays the recorded findings into a rendered_review envelope', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-emit-'));
+    try {
+      makeTmpRepo(tmp);
+      fs.mkdirSync(path.join(tmp, 'run'), { recursive: true });
+      fs.copyFileSync(path.join(REC, 'output', 'findings.json'), path.join(tmp, 'run', 'findings.json'));
+      const emit = spawnSync('bun', [path.join(SCRIPTS, 'gate-repairs.ts'), 'emit', 'run/findings.json', 'run/repairs.json'], {
+        cwd: tmp,
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: tmp },
+      });
+      expect(emit.status, emit.stderr).toBe(0);
+      expect(emit.stdout).toMatch(/^WRITTEN .*run\/repairs\.json \d+$/m);
+      const envelope = readJson(path.join(tmp, 'run', 'repairs.json'));
+      expect(envelope.gate_handoff_id).toBe(findings.gate_handoff_id);
+      expect(envelope.repairs.length).toBe(findings.findings.length);
+      for (const entry of envelope.repairs as RepairEntry[]) {
+        expect(entry.kind).toBe('rendered_review');
+        const source = findings.findings.find((f) => f.unit_id === entry.unit_id && f.path === entry.path);
+        expect(source, 'repair entry not in recorded findings: ' + JSON.stringify(entry)).toBeTruthy();
+        expect(entry.producer).toBe(source!.producer);
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('batch-lane repair stages rendered_review units per producer group', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-repair-'));
+    try {
+      makeTmpRepo(tmp);
+      fs.mkdirSync(path.join(tmp, 'run'), { recursive: true });
+      fs.copyFileSync(path.join(REC, 'output', 'findings.json'), path.join(tmp, 'run', 'findings.json'));
+      fs.writeFileSync(path.join(tmp, 'objective.txt'), 'Repair the rendered-review findings.\n');
+      // The gate handoff repair binds against: same id as the recorded gate
+      // run, log_path pointing at the committed gate log copy.
+      fs.mkdirSync(path.join(tmp, 'gate'), { recursive: true });
+      fs.copyFileSync(path.join(REC, 'log.md'), path.join(tmp, 'gate', 'gate.log.md'));
+      fs.writeFileSync(path.join(tmp, 'gate', 'gate-handoff.json'), JSON.stringify({
+        $schema: 'handoff-v1',
+        id: findings.gate_handoff_id,
+        outputs: { log_path: 'gate/gate.log.md' },
+      }) + '\n');
+      const emit = spawnSync('bun', [path.join(SCRIPTS, 'gate-repairs.ts'), 'emit', 'run/findings.json', 'run/repairs.json'], {
+        cwd: tmp,
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: tmp },
+      });
+      expect(emit.status, emit.stderr).toBe(0);
+      const envelope = readJson(path.join(tmp, 'run', 'repairs.json')) as { repairs: RepairEntry[] };
+
+      materializeRecordedPaths(tmp, envelope.repairs);
+
+      // The parallel.md producer-filtered recipe: one derived envelope per
+      // distinct batch-skill producer, operator entries never dispatched.
+      // Same-unit findings (a rendered review emits one per judgment) are
+      // merged into one repair unit by batch-lane.
+      const grouped = new Map<string, RepairEntry[]>();
+      const skipped: RepairEntry[] = [];
+      for (const entry of envelope.repairs) {
+        if ((BATCH_PRODUCERS as readonly string[]).includes(entry.producer ?? '')) {
+          const list = grouped.get(entry.producer!) ?? [];
+          list.push(entry);
+          grouped.set(entry.producer!, list);
+        } else {
+          skipped.push(entry);
+        }
+      }
+      const dispatched = [...grouped.keys()].sort();
+      expect(
+        dispatched.includes('design-compose-batch') || dispatched.includes('dev-assemble-batch'),
+        'recorded findings produced no design-compose-batch/dev-assemble-batch group: ' + JSON.stringify(envelope.repairs),
+      ).toBe(true);
+
+      for (const [producer, entries] of grouped) {
+        const filtered = { ...envelope, repairs: entries };
+        const file = 'run/repairs.' + producer + '.json';
+        fs.writeFileSync(path.join(tmp, file), JSON.stringify(filtered, null, 2) + '\n');
+        const handoffDir = path.join(tmp, 'handoffs-' + producer);
+        const repair = spawnSync('bun', [
+          path.join(SCRIPTS, 'batch-lane.ts'), 'repair',
+          file,
+          path.relative(tmp, handoffDir),
+          'fsr-rr', '1',
+          'objective.txt',
+          '.spec/testing/logs/' + producer,
+          'development-render-verify',
+          producer,
+          'gate/gate-handoff.json',
+        ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
+        expect(repair.status, producer + ' repair failed: ' + repair.stderr + repair.stdout).toBe(0);
+        const staged = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
+        expect(staged.length).toBeGreaterThan(0);
+        const stagedUnits = staged.flatMap((f) => {
+          const h = readJson(path.join(handoffDir, f));
+          expect(h.skill).toBe(producer);
+          return h.work.items as Record<string, unknown>[];
+        });
+        // Distinct unit_ids survive; same-unit findings merged into one entry.
+        const distinctUnits = new Set(entries.map((e) => e.unit_id));
+        expect(stagedUnits.length).toBe(distinctUnits.size);
+        for (const unit of stagedUnits) {
+          expect((unit.repair as { kind: string }).kind).toBe('rendered_review');
+          expect(unit.producer).toBe(producer);
+        }
+        const validate = spawnSync('bun', [
+          path.join(ROOT, 'hooks', 'scripts', 'validate-handoff.ts'), producer,
+          path.join(handoffDir, staged[0]),
+        ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
+        expect(validate.stdout.trim(), validate.stderr + validate.stdout).toBe('VALID');
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Capture-layer checks over both committed fixtures (criterion 5c/5d)
+// ---------------------------------------------------------------------------
+
+describe('capture layer over committed fixtures', () => {
+  const published = (variant: string): string =>
+    path.join(FIXTURES, variant, 'project');
+
+  test('readBuildOriginRoutes enumerates every published route on both fixtures', () => {
+    for (const variant of ['acceptable', 'unacceptable']) {
+      expect(readBuildOriginRoutes(path.join(FIXTURES, variant, 'dist'))).toEqual(ROUTES);
+    }
+  });
+
+  test('assertSiteDistRoot accepts both bound fixture roots', () => {
+    for (const variant of ['acceptable', 'unacceptable']) {
+      const check = assertSiteDistRoot(published(variant), path.join(FIXTURES, variant, 'dist'));
+      expect('error' in check, JSON.stringify(check)).toBe(false);
+    }
+  });
+
+  test('every DIST_ROOT_* negative returns its code', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-distroot-'));
+    try {
+      // Absent input is a CLI-level rejection.
+      const handoff = path.join(tmp, 'handoff.json');
+      fs.writeFileSync(handoff, JSON.stringify({ inputs: {}, outputs: {} }));
+      const missing = spawnSync('bun', [CAPTURE_CLI, '--handoff', handoff, '--out', path.join(tmp, 'out')], {
+        cwd: tmp,
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: tmp, SITE_REVIEW_CAPTURE_STUB: '1' },
+      });
+      expect(missing.status).not.toBe(0);
+      expect(missing.stderr).toContain('DIST_ROOT_MISSING');
+
+      const project = published('acceptable');
+      const notFound = assertSiteDistRoot(project, path.join(tmp, 'no-such-dist'));
+      expect('error' in notFound && notFound.error.code).toBe('DIST_ROOT_NOT_FOUND');
+
+      const filePath = path.join(tmp, 'dist-as-file');
+      fs.writeFileSync(filePath, 'not a dir');
+      const notDir = assertSiteDistRoot(project, filePath);
+      expect('error' in notDir && notDir.error.code).toBe('DIST_ROOT_NOT_DIRECTORY');
+
+      const emptyDir = path.join(tmp, 'empty-dist');
+      fs.mkdirSync(path.join(emptyDir, 'nested', 'empty'), { recursive: true });
+      const empty = assertSiteDistRoot(project, emptyDir);
+      expect('error' in empty && empty.error.code).toBe('DIST_ROOT_EMPTY');
+
+      // Foreign build: two populated builds whose .build-origin.json build_id
+      // differs from the project root's .build-published.json.
+      const foreignProject = path.join(tmp, 'foreign-project');
+      fs.mkdirSync(foreignProject, { recursive: true });
+      fs.writeFileSync(path.join(foreignProject, '.build-published.json'), JSON.stringify({ build_id: 'other-build' }));
+      const foreign = assertSiteDistRoot(foreignProject, path.join(FIXTURES, 'acceptable', 'dist'));
+      expect('error' in foreign && foreign.error.code).toBe('DIST_ROOT_FOREIGN_BUILD');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('stub capture writes 4 routes x 2 widths on acceptable', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-stub-'));
+    try {
+      const handoff = path.join(tmp, 'handoff.json');
+      fs.writeFileSync(handoff, JSON.stringify({
+        inputs: {
+          dist_root: path.join(FIXTURES, 'acceptable', 'dist'),
+          project_path: path.join(FIXTURES, 'acceptable', 'project'),
+        },
+        outputs: {},
+      }));
+      const out = path.join(tmp, 'capture');
+      const run = spawnSync('bun', [CAPTURE_CLI, '--handoff', handoff, '--out', out], {
+        cwd: tmp,
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: tmp, SITE_REVIEW_CAPTURE_STUB: '1' },
+      });
+      expect(run.status, run.stderr).toBe(0);
+      const manifest = readJson(path.join(out, 'capture-manifest.json'));
+      expect(manifest.routes.map((r: { url_path: string }) => r.url_path)).toEqual(ROUTES);
+      for (const r of manifest.routes) {
+        expect(r.captures.map((c: { width: number }) => c.width)).toEqual([360, 1440]);
+      }
+      expect(fs.readdirSync(out).filter((f) => f.endsWith('.png')).length).toBe(8);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

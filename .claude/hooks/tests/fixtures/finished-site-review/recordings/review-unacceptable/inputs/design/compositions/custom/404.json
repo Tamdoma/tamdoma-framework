@@ -1,0 +1,14 @@
+{
+  "$schema": "template-composition-v1",
+  "page": "/404.html",
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "content_mapping": "not-found",
+        "surface": "light"
+      }
+    ]
+  }
+}

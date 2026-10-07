@@ -1,0 +1,14 @@
+{
+  "$schema": "template-composition-v1",
+  "page": "/thank-you",
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "content_mapping": "confirmation",
+        "surface": "light"
+      }
+    ]
+  }
+}

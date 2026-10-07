@@ -1,0 +1,6 @@
+unit_id: 404.html
+unit_type: page
+route: /404.html
+title: 404.html page
+inputs:
+  path: src/pages/404.astro

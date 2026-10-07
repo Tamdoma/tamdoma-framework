@@ -1,0 +1,26 @@
+[
+  {
+    "route": "/",
+    "data_file": null,
+    "template": "src/pages/index.astro",
+    "sources": []
+  },
+  {
+    "route": "/services/drain-clearing",
+    "data_file": null,
+    "template": "src/pages/services-drain-clearing.astro",
+    "sources": []
+  },
+  {
+    "route": "/thank-you",
+    "data_file": null,
+    "template": "src/pages/thank-you.astro",
+    "sources": []
+  },
+  {
+    "route": "/404.html",
+    "data_file": null,
+    "template": "src/pages/404.astro",
+    "sources": []
+  }
+]

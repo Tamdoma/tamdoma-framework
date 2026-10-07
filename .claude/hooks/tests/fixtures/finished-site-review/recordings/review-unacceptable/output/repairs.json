@@ -1,0 +1,98 @@
+{
+  "blueprint": "local-business-website",
+  "output_dir": "/.temp/proof-34b/site-review/project",
+  "gate_handoff_id": "fsr-test-verify",
+  "repairs": [
+    {
+      "unit_id": "index",
+      "kind": "rendered_review",
+      "items": [
+        "judgment: colors",
+        "route: /",
+        "summary: Home hero brand surface renders red #d63c3c instead of the approved brand green #0b3d2e.",
+        "evidence: /.temp/proof-34b/site-review/run/site-review/capture/home-1440.png; home-360.png; home-1440.json#section_surfaces[id=hero].background_color=rgb(214, 60, 60); /.temp/proof-34b/site-review/design/tokens.yaml#semantic.colors.light.surface.brand=#0b3d2e; /.temp/proof-34b/site-review/design/design-system.md; /.temp/proof-34b/site-review/design/compositions/custom/index.json#sections[order=1].surface=brand"
+      ],
+      "path": "src/pages/index.astro",
+      "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/index.yaml",
+      "producer": "dev-assemble-batch",
+      "judgment": "colors",
+      "evidence": [
+        "/.temp/proof-34b/site-review/run/site-review/capture/home-1440.png",
+        "/.temp/proof-34b/site-review/run/site-review/capture/home-360.png",
+        "/.temp/proof-34b/site-review/run/site-review/capture/home-1440.json#section_surfaces[id=hero].background_color=rgb(214, 60, 60)",
+        "/.temp/proof-34b/site-review/run/site-review/capture/home-360.json#section_surfaces[id=hero].background_color=rgb(214, 60, 60)",
+        "/.temp/proof-34b/site-review/design/tokens.yaml#semantic.colors.light.surface.brand=#0b3d2e",
+        "/.temp/proof-34b/site-review/design/design-system.md (hero on home is a brand surface; no approved surface uses a red background)",
+        "/.temp/proof-34b/site-review/design/compositions/custom/index.json#contentArea.sections[order=1].surface=brand",
+        "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/index.html (.surface-brand { background: #d63c3c })"
+      ]
+    },
+    {
+      "unit_id": "services-drain-clearing",
+      "kind": "rendered_review",
+      "items": [
+        "judgment: colors",
+        "route: /services/drain-clearing",
+        "summary: Drain-clearing contact section brand surface renders red #d63c3c instead of the approved brand green #0b3d2e.",
+        "evidence: /.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png; services-drain-clearing-360.png; services-drain-clearing-1440.json#section_surfaces[id=contact].background_color=rgb(214, 60, 60); /.temp/proof-34b/site-review/design/tokens.yaml#semantic.colors.light.surface.brand=#0b3d2e; /.temp/proof-34b/site-review/design/design-system.md; /.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#sections[order=3].surface=brand"
+      ],
+      "path": "src/pages/services-drain-clearing.astro",
+      "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/services-drain-clearing.yaml",
+      "producer": "dev-assemble-batch",
+      "judgment": "colors",
+      "evidence": [
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.png",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#section_surfaces[id=contact].background_color=rgb(214, 60, 60)",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.json#section_surfaces[id=contact].background_color=rgb(214, 60, 60)",
+        "/.temp/proof-34b/site-review/design/tokens.yaml#semantic.colors.light.surface.brand=#0b3d2e",
+        "/.temp/proof-34b/site-review/design/design-system.md (contact section on /services/drain-clearing is a brand surface; no approved surface uses a red background)",
+        "/.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#contentArea.sections[order=3].surface=brand",
+        "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/drain-clearing/index.html (.surface-brand { background: #d63c3c })"
+      ]
+    },
+    {
+      "unit_id": "services-drain-clearing",
+      "kind": "rendered_review",
+      "items": [
+        "judgment: missing-action",
+        "route: /services/drain-clearing",
+        "summary: The composition-declared primary action 'Book a drain survey' -> /thank-you is absent from the rendered contact section.",
+        "evidence: /.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#action_inventory (Home, Drain clearing, Contact only); services-drain-clearing-360.json#action_inventory; /.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#sections[order=3].actions[0]={Book a drain survey, /thank-you}; /.temp/proof-34b/site-review/content/drain-clearing.md"
+      ],
+      "path": "src/pages/services-drain-clearing.astro",
+      "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/services-drain-clearing.yaml",
+      "producer": "dev-assemble-batch",
+      "judgment": "missing-action",
+      "evidence": [
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#action_inventory (Home, Drain clearing, Contact only)",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.json#action_inventory (Home, Drain clearing, Contact only)",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png",
+        "/.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#contentArea.sections[order=3].actions[0]={label: Book a drain survey, href: /thank-you}",
+        "/.temp/proof-34b/site-review/content/drain-clearing.md (Primary action: Book a drain survey (/thank-you))"
+      ]
+    },
+    {
+      "unit_id": "services-drain-clearing",
+      "kind": "rendered_review",
+      "items": [
+        "judgment: shape-fit",
+        "route: /services/drain-clearing",
+        "summary: The written price list renders as three loose paragraphs instead of the declared comp-section-prices list block with separated label and price.",
+        "evidence: /.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png; services-drain-clearing-360.png; services-drain-clearing-1440.json#structure_signature.sections[section=prices].layout_shape=block; /.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#sections[order=2]={comp-section-prices, shape: list}; /.temp/proof-34b/site-review/content/drain-clearing.md (## Prices list)"
+      ],
+      "path": "src/pages/services-drain-clearing.astro",
+      "spec_path": "/.temp/proof-34b/site-review/assembly/unit-specs/services-drain-clearing.yaml",
+      "producer": "dev-assemble-batch",
+      "judgment": "shape-fit",
+      "evidence": [
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.png",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-360.png",
+        "/.temp/proof-34b/site-review/run/site-review/capture/services-drain-clearing-1440.json#structure_signature.sections[section=prices].layout_shape=block",
+        "/.temp/proof-34b/site-review/design/compositions/custom/services-drain-clearing.json#contentArea.sections[order=2]={component: comp-section-prices, shape: list}",
+        "/.temp/proof-34b/site-review/content/drain-clearing.md (## Prices is a three-item list of service - price pairs)",
+        "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/drain-clearing/index.html (<p class=\"price\"> paragraphs, no list, no label/price split)"
+      ]
+    }
+  ]
+}

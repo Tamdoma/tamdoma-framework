@@ -1,0 +1,6 @@
+unit_id: index
+unit_type: page
+route: /
+title: index page
+inputs:
+  path: src/pages/index.astro

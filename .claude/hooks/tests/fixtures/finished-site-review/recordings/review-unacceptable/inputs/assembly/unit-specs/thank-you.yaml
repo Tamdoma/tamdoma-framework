@@ -1,0 +1,6 @@
+unit_id: thank-you
+unit_type: page
+route: /thank-you
+title: thank-you page
+inputs:
+  path: src/pages/thank-you.astro

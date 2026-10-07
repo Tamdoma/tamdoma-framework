@@ -1,0 +1,39 @@
+{
+  "$schema": "handoff-v1",
+  "id": "fsr-test-verify",
+  "mode": "direct",
+  "skill": "test-verify",
+  "route": "render-minimal",
+  "blueprint": null,
+  "phase": "development-render-verify",
+  "objective": "Run the render-minimal verification route over the published Acme Drains fixture build. The verified phase is development-render-verify of blueprint local-business-website. Judge every route in dist_root/.build-origin.json against the approved design inputs. This direct handoff carries no blueprint field; findings.json must still record blueprint \"local-business-website\" and route \"development-render-verify\" per the Step 4 repairs epilogue.",
+  "inputs": {
+    "phase_handoff_path": "/.temp/proof-34b/site-review/handoffs/assembly.json",
+    "previous_phase_handoff_path": "/.temp/proof-34b/site-review/handoffs/compose.json",
+    "dist_root": "/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist",
+    "project_path": "/.temp/proof-34b/site-review/project",
+    "component_library_path": "/.temp/proof-34b/site-review/design/component-map",
+    "component_map": "/.temp/proof-34b/site-review/design/component-map/_component-map.json",
+    "composition_maps_path": "/.temp/proof-34b/site-review/design/compositions",
+    "design_system_path": "/.temp/proof-34b/site-review/design",
+    "writer_content_path": "/.temp/proof-34b/site-review/content"
+  },
+  "verified_inputs": [
+    "phase_handoff_path",
+    "previous_phase_handoff_path",
+    "dist_root",
+    "project_path",
+    "component_library_path",
+    "component_map",
+    "composition_maps_path",
+    "design_system_path",
+    "writer_content_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.temp/proof-34b/site-review/run/",
+    "log_path": "/.temp/proof-34b/site-review/run/test-verify.log.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
