@@ -53,7 +53,6 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
       '.claude/scripts/red-team.ts',
       '.claude/browser-packs/red-team/pack.md',
       '.claude/docs/red-team.md',
-      '.claude/docs/webfetch-prescription.md',
       '.claude/mcp-tools.json',
       '.mcp.json',
     ]) {
@@ -65,11 +64,11 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
   });
 });
 
-test('literal WebFetch declarations and prescriptions stay bounded to instruction surfaces', () => {
+test('literal WebFetch declarations and prescriptions are allowed', () => {
   withScannerFixture('scanner-positive', rootDir => {
     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
     const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
-    expect(hits.length === 2, `expected declaration and prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
+    expect(hits.length === 0, `expected no WebFetch prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
   });
   withScannerFixture('scanner-negative', rootDir => {
     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });

@@ -17,11 +17,12 @@ capturing creatives, scraping rendered DOM output, and browser-backed visual or
 accessibility validation.
 
 Rendered pages and any workflow that depends on DOM state, scripts, cookies, or
-browser interaction use `connectors/browser-automation`. Plain HTTP clients may
-retrieve non-rendered resources such as APIs, sitemaps, robots.txt, and raw files
-when they use an honest client identity. If plain HTTP is blocked or the result
-depends on rendered page state, route through the connector rather than spoofing
-a browser User-Agent.
+browser interaction use `connectors/browser-automation`. For document fetches
+over non-rendered resources such as APIs, sitemaps, robots.txt, and raw files,
+the agent chooses among `WebFetch`, an honest plain HTTP client, and
+`connectors/browser-automation`. If the fetch is blocked or the result depends
+on rendered page state, route through the connector rather than spoofing a
+browser User-Agent.
 
 This policy does not apply to:
 
@@ -36,7 +37,10 @@ This policy does not apply to:
 1. Tier 1: Use `connectors/browser-automation` for routine browser work.
 2. Tier 2: Use `browser_packs:` when a registered pack already encodes the same
    browser recipe and the phase would otherwise duplicate it inline.
-3. Tier 3: Treat raw `blepsis` invocations outside the shared connector,
+3. Tier 3: For document fetches over non-rendered resources, choose among
+   `WebFetch`, an honest plain HTTP client, and
+   `connectors/browser-automation`.
+4. Tier 4: Treat raw `blepsis` invocations outside the shared connector,
    inline `puppeteer` or `playwright` browser-control code,
    `.claude/services/browser-automation`, and ad hoc browser
    MCP registrations as forbidden alternatives.
@@ -95,11 +99,12 @@ quietly become a second standard.
 - `default-browser-policy` scans skills, hooks, workflow files, skill scripts,
   workspace blueprints and scripts, `.claude/scripts/`, browser-pack `pack.yaml`
   and `pack.md` files, framework docs, `.claude/mcp-tools.json`, and root
-  `.mcp.json` for new bypass patterns. Its instruction-only lane also rejects
-  literal `WebFetch` declarations and prescriptions while ignoring prohibition
-  and historical-example context. On consumer checkouts the blocking
-  verdict covers only release-owned files and every other hit is reported as a
-  migration finding, not a failure.
+  `.mcp.json` for new bypass patterns and browser-shaped MCP registrations.
+  `WebFetch` declarations and prescriptions are allowed document-fetch
+  choices; prohibition and historical-example context stay unscanned for
+  mechanism patterns. On consumer checkouts the blocking verdict covers only
+  release-owned files and every other hit is reported as a migration finding,
+  not a failure.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
   flow and a shared development-check flow resolve to the `blepsis` CLI through
   the shared connector path. These are representative chain proofs, not the

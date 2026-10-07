@@ -24,18 +24,6 @@
         "expectedReplacement": "Route browser-engine work through `blepsis <op>` via connectors/browser-automation."
       },
       {
-        "filePath": ".claude/docs/webfetch-prescription.md",
-        "lineNumber": 2,
-        "lineContent": "tools: Read, WebFetch",
-        "expectedReplacement": "Use connectors/browser-automation for rendered pages or an honest plain HTTP client for APIs and raw resources."
-      },
-      {
-        "filePath": ".claude/docs/webfetch-prescription.md",
-        "lineNumber": 5,
-        "lineContent": "Use WebFetch to inspect the page.",
-        "expectedReplacement": "Use connectors/browser-automation for rendered pages or an honest plain HTTP client for APIs and raw resources."
-      },
-      {
         "filePath": ".claude/scripts/red-team.ts",
         "lineNumber": 2,
         "lineContent": "import { firefox } from 'playwright';",
