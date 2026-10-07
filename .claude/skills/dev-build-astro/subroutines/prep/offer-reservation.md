@@ -3,32 +3,31 @@ name: prep/offer-reservation
 parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
-  Single-writer reservation of one offer's slug, folders and routes before
-  any extraction or assembly. Appends the offer's entry to offers.yaml
-  (offers-v1) and refuses any slug, folder, or route already reserved by
+  Single-writer reservation of one offer's offer_slug, folders and routes
+  before any extraction or assembly. Appends the offer's entry to offers.yaml
+  (offers-v1) and refuses any offer_slug, folder, or route already reserved by
   another offer or already present in the built site.
 inputs:
   required:
     - key: workspace
       type: string
       description: "Workspace name resolving [workspace] in the offers.yaml path"
-  optional:
-    - key: slug
+    - key: offer_slug
       type: string
-      description: "Offer slug; namespaces src/offers/<slug>/, public/offers/<slug>/, and routes /<slug>*"
+      description: "Bound offer slug; namespaces src/offers/<offer_slug>/, public/offers/<offer_slug>/, and routes /<offer_slug>*"
     - key: output_path
       type: path
       path_class: workspace-artifact-root
       description: "Astro project root scanned for built-site collisions"
     - key: form_intake_path
       type: path
-      description: "Offer form intake artifact recorded as forms_source_ref, e.g. /.spec/shared/business/integrations/offers/<slug>/form-access-key.txt"
+      description: "Offer form intake artifact recorded as forms_source_ref, e.g. /.spec/shared/business/integrations/offers/<offer_slug>/form-access-key.txt"
     - key: variants
       type: array
-      description: "Variant ids; each adds /<slug>/v/<variant> to routes and sitemap_urls"
+      description: "Variant ids; each adds /<offer_slug>/v/<variant> to routes and sitemap_urls"
 outputs_written:
   - path: "/.spec/workspaces/[workspace]/deliverables/development/offers.yaml"
-    description: "Reservation registry (offers-v1) listing each offer's slug, folders, routes, optional_routes, sitemap_urls, form_entries, forms_key_env, forms_source_ref"
+    description: "Reservation registry (offers-v1) listing each offer's offer_slug, folders, routes, optional_routes, sitemap_urls, form_entries, forms_key_env, forms_source_ref"
 outputs:
   - key: offers_yaml_path
     type: path
@@ -42,37 +41,52 @@ outputs:
 
 ## Purpose
 
-Reserve one offer's slug, folders and routes before content extraction and page assembly, and record the reservation in `offers.yaml` (`offers-v1`). This subroutine is the single writer of `offers.yaml` reservations; `finalize/forms-declaration` later replaces only the offer's `form_entries`. The gate, `offer-analytics-join` and `emdash-offer-join` read the file as the declared additions for this offer.
+Reserve one offer's offer_slug, folders and routes before content extraction and page assembly, and record the reservation in `offers.yaml` (`offers-v1`). This subroutine is the single writer of `offers.yaml` reservations; `finalize/forms-declaration` later replaces only the offer's `form_entries`. The gate, `offer-analytics-join` and `emdash-offer-join` read the file as the declared additions for this offer.
 
 ## When to Use
 
-Invoke in `data-extraction-prep` when the handoff binds an `offer_slug` (join mode), after `phases/environment-check` and before `prep/shared-data-prepass`, so every later offer artifact lands inside the reserved folders.
+Invoke on the `offer-data-extraction-prep` route after `phases/environment-check` and before `prep/shared-data-prepass`, so every later offer artifact lands inside the reserved folders.
 
 ## Input
 
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
-| `workspace` | string | No | Workspace name resolving `[workspace]` in the offers.yaml path |
-| `slug` | string | No | Offer slug, kebab-case (e.g. `offer-b`) |
-| `output_path` | path | No | Astro project root scanned for built-site collisions |
-| `form_intake_path` | path | No | Offer form intake artifact recorded as `forms_source_ref` |
-| `variants` | array | No | Variant ids; each adds `/<slug>/v/<variant>` to routes and `sitemap_urls` |
+| `workspace` | string | Yes | Workspace name resolving `[workspace]` in the offers.yaml path |
+| `offer_slug` | string | Yes | Bound offer slug, kebab-case (e.g. `offer-b`) |
+| `output_path` | path | Yes | Astro project root scanned for built-site collisions |
+| `form_intake_path` | path | Yes | Offer form intake artifact recorded as `forms_source_ref` |
+| `variants` | array | Yes | Variant ids; each adds `/<offer_slug>/v/<variant>` to routes and `sitemap_urls` |
 
 ## Process
 
-If the handoff carries no `slug` (no offer bound), end this entry and log it; reservation applies to offer-bound join runs only.
+Run `scripts/reserve-offer.ts` once with all five required flags:
 
-Run `scripts/reserve-offer.ts` once with the inputs above. The script:
+```bash
+bun scripts/reserve-offer.ts \
+  --workspace-root /.spec/workspaces/<workspace> \
+  --slug <offer_slug> \
+  --variants <variants joined by ','> \
+  --intake <form_intake_path> \
+  --project-root <output_path>
+```
+
+- `--workspace-root`: the resolved repo-relative workspace directory `/.spec/workspaces/<workspace>` from `workspace`
+- `--slug`: the bound `offer_slug`
+- `--variants`: `variants` joined into a comma-separated list
+- `--intake`: resolved `form_intake_path`
+- `--project-root`: resolved `output_path`
+
+The script:
 
 1. Builds the offer entry:
-   - `folders`: `src/offers/<slug>/` and `public/offers/<slug>/`
-   - `routes`: `/<slug>`, `/<slug>/v/<variant>` per variant, `/<slug>/disclaimer`, `/<slug>/thank-you`
-   - `optional_routes`: `/<slug>/privacy` — always reserved so a later per-offer privacy page cannot collide. Join route checks require 200 on `routes`; on `optional_routes` they require 200 when the candidate emitted the page (prep records emitted optional routes) and tolerate 200 or 404 otherwise (5xx and transport errors still fail).
-   - `sitemap_urls`: all of the above except `/<slug>/thank-you`; keeping `/<slug>/privacy` here is a pure allowance with no existence assertion
-   - `form_entries`: `[<slug>-lead]` placeholder; `finalize/forms-declaration` replaces it with the form keys it writes
-   - `forms_key_env`: `formsKeyEnvFor(slug)` — `FORM_ACCESS_KEY_<SLUG>`, slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.
+   - `folders`: `src/offers/<offer_slug>/` and `public/offers/<offer_slug>/`
+   - `routes`: `/<offer_slug>`, `/<offer_slug>/v/<variant>` per variant, `/<offer_slug>/disclaimer`, `/<offer_slug>/thank-you`
+   - `optional_routes`: `/<offer_slug>/privacy` — always reserved so a later per-offer privacy page cannot collide. Join route checks require 200 on `routes`; on `optional_routes` they require 200 when the candidate emitted the page (prep records emitted optional routes) and tolerate 200 or 404 otherwise (5xx and transport errors still fail).
+   - `sitemap_urls`: all of the above except `/<offer_slug>/thank-you`; keeping `/<offer_slug>/privacy` here is a pure allowance with no existence assertion
+   - `form_entries`: `[<offer_slug>-lead]` placeholder; `finalize/forms-declaration` replaces it with the form keys it writes
+   - `forms_key_env`: `formsKeyEnvFor(offer_slug)` — `FORM_ACCESS_KEY_<OFFER_SLUG>`, offer_slug upper-cased with `-` to `_`. This exported function is the single env-name rule shared with forms-declaration.
    - `forms_source_ref`: `form_intake_path`
-2. Refuses when the slug, any folder, or any route in `routes` or `optional_routes` is already reserved by another offer's entry in `offers.yaml`.
+2. Refuses when the offer_slug, any folder, or any route in `routes` or `optional_routes` is already reserved by another offer's entry in `offers.yaml`.
 3. Refuses when any folder exists under the project root or any route resolves to an existing page under `src/pages/` (built-site collision). A route resolves when `<route>.<ext>` or `<route>/index.<ext>` exists for `astro`, `md`, `mdx`, `ts`, `js`, `mts`, `mjs`, or `cjs`, covering both page files and endpoint sources.
 4. On success, appends the entry to `offers.yaml` at `/.spec/workspaces/<workspace>/deliverables/development/offers.yaml`, creating the file and directory when absent.
 
@@ -80,8 +94,8 @@ Run `scripts/reserve-offer.ts` once with the inputs above. The script:
 
 Every refusal names the colliding value and its owner, and leaves `offers.yaml` untouched:
 
-- `HALT: OFFER_SLUG_COLLISION` — slug already reserved by another offer.
-- `HALT: OFFER_FOLDER_COLLISION` — a reserved folder is already claimed by another offer or already exists in the project (e.g. `src/offers/<slug>/`, `public/offers/<slug>/`).
+- `HALT: OFFER_SLUG_COLLISION` — `offer_slug` already reserved by another offer.
+- `HALT: OFFER_FOLDER_COLLISION` — a reserved folder is already claimed by another offer or already exists in the project (e.g. `src/offers/<offer_slug>/`, `public/offers/<offer_slug>/`).
 - `HALT: OFFER_ROUTE_COLLISION` — a reserved route is already claimed by another offer or already resolves to a page or endpoint source under `src/pages/`.
 
 ## Output
@@ -105,7 +119,7 @@ offers:
 ## Validation Checklist
 
 - [ ] `offers.yaml` carries `$schema: offers-v1` and the offer's full entry
-- [ ] `forms_key_env` came from `formsKeyEnvFor(slug)`, not a hand-edited name
-- [ ] No slug, folder, or route overlaps another offer's reservation or the built site
+- [ ] `forms_key_env` came from `formsKeyEnvFor(offer_slug)`, not a hand-edited name
+- [ ] No offer_slug, folder, or route overlaps another offer's reservation or the built site
 - [ ] A collision halted with the colliding value and owner named, and wrote nothing
 - [ ] This run is the single writer; no batch worker writes `offers.yaml`

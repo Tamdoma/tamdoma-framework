@@ -1,6 +1,6 @@
 # Subroutine ownership record — component-build split
 
-Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Routes: `data-extraction-prep`, `component-build`, `data-extraction-finalize`, `page-assembly-prep`, `page-assembly-finalize`, `finalize/forms-declaration`, `default`. `same` means identical to the fresh owner. D&R logs live under `.spec/workspaces/website/logs/development/dev-build-astro/`.
+Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Routes: `data-extraction-prep`, `offer-data-extraction-prep`, `component-build`, `data-extraction-finalize`, `page-assembly-prep`, `page-assembly-finalize`, `finalize/forms-declaration`, `default`. `same` means identical to the fresh owner. D&R logs live under `.spec/workspaces/website/logs/development/dev-build-astro/`.
 
 | id | fresh owner | resumed owner | offer-scoped owner | evidence |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Rou
 | `phases/post-build-gate` | development-page-assembly-finalize | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-finalize.md (dist verification) |
 | `phases/version-migration` | default/direct | same | same | skill text |
 | `phases/whole-skill-default` | default route / direct mode | same | same | skill text |
-| `prep/offer-reservation` | development-data-extraction-prep | same | guarded self-end on non-offer runs (skill text) | skill text |
+| `prep/offer-reservation` | development-data-extraction-prep (offer route) | same | bound-only contract; requires offer_slug (skill text) | skill text |
 | `prep/shared-data-prepass` | development-data-extraction-prep | same | same | D&R log 2026-09-09-dr-maintenance-data-extraction-prep.md (Steps 2.5-2.7 shared data) |
 | `prep/compute-content-batch-assignments` | development-data-extraction-prep | same | same | D&R log 2026-09-09-dr-maintenance-data-extraction-prep.md (Step 3) |
 | `prep/compute-batch-assignments` | development-page-assembly-prep | same | same | D&R log 2026-09-10-dr-maintenance-page-assembly-prep.md (Step 4) |

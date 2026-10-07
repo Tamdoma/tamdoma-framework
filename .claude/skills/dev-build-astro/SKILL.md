@@ -258,6 +258,14 @@ routes:
     - phases/tailwind-setup
     - phases/font-setup
     - phases/content-collections
+    - prep/shared-data-prepass
+    - prep/compute-content-batch-assignments
+  offer-data-extraction-prep:
+    - phases/environment-check
+    - phases/setup
+    - phases/tailwind-setup
+    - phases/font-setup
+    - phases/content-collections
     - prep/offer-reservation
     - prep/shared-data-prepass
     - prep/compute-content-batch-assignments
@@ -363,7 +371,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, site_url, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
-| `prep/offer-reservation` | Single-writer reservation of one offer's slug, folders and routes into offers.yaml (offers-v1) before any offer artifact is written. Refuses collisions with other offers or the built site. | Join-mode handoff binds offer_slug before content extraction. | ordered-only | workspace, slug, output_path, form_intake_path, variants | see subroutine outputs |
+| `prep/offer-reservation` | Single-writer reservation of one offer's slug, folders and routes into offers.yaml (offers-v1) before any offer artifact is written. Refuses collisions with other offers or the built site. | Join-mode handoff binds offer_slug before content extraction. | ordered-only | workspace, offer_slug, output_path, form_intake_path, variants | see subroutine outputs |
 | `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets, meta-lookup) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, ia_path, meta_mapping_path, design_system_path | see subroutine outputs |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing Astro project edits. | Focused existing-project change without the full build DAG. | no | output_path, project_name | affected_files, matched_template_classes |
 | `targeted/apply-site-annotations` | Apply one built-site Lens snapshot to bounded Astro sources and append proof only after build/regression gates pass. | A site-client-review fix round has a durable annotation snapshot. | no | output_path, project_name, annotations_path | applied_annotations_path, affected_files |
