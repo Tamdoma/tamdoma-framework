@@ -13,7 +13,8 @@ Machine facts live in the log frontmatter. The log body is free prose: headings,
 
 ## Contradiction rules
 
-- `coverage: complete` contradicts `result: PARTIAL|FAILED` and `status: partial|failed`.
+- `coverage: complete` contradicts `result: PARTIAL` (a completed route cannot report a partial outcome); `result: FAILED` with complete coverage is a ran-everything-but-failed outcome, not residue.
 - `coverage: { residue: [...] }` requires `result: PARTIAL`.
+- `status` (when present) mirrors `result`: success=DONE, partial=PARTIAL, failed=FAILED.
 
 Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.

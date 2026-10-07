@@ -80,6 +80,7 @@ import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 
 const ROUTE = 'content-verify';
+const SKILL_NAME = 'write-satellite-content';
 const BLUEPRINT = 'satellite-network-v2';
 const UNITS_PER_BATCH = 8;
 const KIND_ORDER = ['paragraphs', 'review', 'links', 'chrome'] as const;
@@ -1254,7 +1255,16 @@ async function main(): Promise<void> {
   if (logPath !== null) {
     const logAbs = resolveRepoPathField(logPath);
     mkdirSync(dirname(logAbs), { recursive: true });
+    // Facts frontmatter per the log-facts contract: the gate ran its whole
+    // check set, so coverage is complete; verdict pass is DONE, fail and
+    // halt are FAILED.
     writeFileSync(logAbs, [
+      '---',
+      'skill: ' + SKILL_NAME,
+      'result: ' + (verdict === 'pass' ? 'DONE' : 'FAILED'),
+      'coverage: complete',
+      '---',
+      '',
       '# content-verify ' + networkId,
       '',
       '## Summary',

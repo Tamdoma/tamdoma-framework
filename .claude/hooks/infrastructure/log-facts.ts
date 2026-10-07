@@ -27,7 +27,11 @@ export const FACT_KEY_SKILL = 'skill';
 const FACT_TRIGGER_KEYS: readonly string[] = [FACT_KEY_COVERAGE, FACT_KEY_UNITS, FACT_KEY_LOCAL_PLANS];
 const OUTCOME_VALUES = ['DONE', 'PARTIAL', 'FAILED'] as const;
 const UNIT_RESULT_VALUES = ['done', 'failed', 'not_run'] as const;
-const STATUS_BLOCKING_COMPLETE: ReadonlySet<string> = new Set(['partial', 'failed']);
+const STATUS_TO_OUTCOME: Readonly<Record<string, string>> = {
+  success: 'DONE',
+  partial: 'PARTIAL',
+  failed: 'FAILED'
+};
 
 type Outcome = (typeof OUTCOME_VALUES)[number];
 type UnitResult = (typeof UNIT_RESULT_VALUES)[number];
@@ -142,14 +146,14 @@ function parseUnitsFact(value: unknown): LogFactsUnit[] {
 }
 
 function checkContradictions(fm: Frontmatter, facts: LogFacts): void {
+  // status (legacy) mirrors result when both are present.
   const status = typeof fm.status === 'string' ? fm.status.trim().toLowerCase() : null;
-  if (facts.coverage.kind === 'complete') {
-    if (facts.outcome !== 'DONE') {
-      unresolved('coverage', 'is complete but result is ' + facts.outcome + '; complete coverage requires result: DONE');
-    }
-    if (status !== null && STATUS_BLOCKING_COMPLETE.has(status)) {
-      unresolved('coverage', 'is complete but status is ' + status + '; complete coverage requires status: success');
-    }
+  const statusOutcome = status === null ? null : (STATUS_TO_OUTCOME[status] ?? null);
+  if (statusOutcome !== null && statusOutcome !== facts.outcome) {
+    unresolved('result', 'is ' + facts.outcome + ' but status is ' + status + '; status and result must agree (success=DONE, partial=PARTIAL, failed=FAILED)');
+  }
+  if (facts.coverage.kind === 'complete' && facts.outcome === 'PARTIAL') {
+    unresolved('coverage', 'is complete but result is PARTIAL; a completed route cannot report a partial outcome');
   }
   if (facts.coverage.kind === 'residue' && facts.outcome !== 'PARTIAL') {
     unresolved('coverage', 'is residue but result is ' + facts.outcome + '; residue requires result: PARTIAL');
@@ -303,6 +307,52 @@ function convertOldFormatLog(body: string, fm: Frontmatter, context: LogFactsCon
   };
 }
 
+const JSON_DONE_STATUSES: ReadonlySet<string> = new Set(['completed', 'success', 'post-audit-ok', 'pass']);
+const JSON_FAILED_STATUSES: ReadonlySet<string> = new Set(['failed', 'fail', 'halt', 'halted', 'error']);
+
+/**
+ * Convert a script-lane JSON status log ({ "status": "completed" | ... }) into
+ * facts. Script logs predate the facts contract and carry no frontmatter; the
+ * whole check ran, so coverage is complete and only the outcome is recorded.
+ * Returns null when the content is not a JSON object with a usable status or
+ * verdict field. A JSON log carries no skill name, so any non-null context
+ * check will reject it on the skill mismatch.
+ */
+function convertJsonLog(content: string, context: LogFactsContext | null): LogFacts | null {
+  void context;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return null;
+  }
+  const record = parsed as Record<string, unknown>;
+  const statusValue = typeof record.status === 'string' ? record.status.trim().toLowerCase() : null;
+  const verdictValue = typeof record.verdict === 'string' ? record.verdict.trim().toLowerCase() : null;
+  const signal = statusValue ?? verdictValue;
+  if (signal === null) {
+    return null;
+  }
+  let outcome: Outcome;
+  let coverage: LogCoverage;
+  if (JSON_DONE_STATUSES.has(signal)) {
+    outcome = 'DONE';
+    coverage = { kind: 'complete' };
+  } else if (JSON_FAILED_STATUSES.has(signal)) {
+    outcome = 'FAILED';
+    coverage = { kind: 'complete' };
+  } else if (signal === 'partial') {
+    outcome = 'PARTIAL';
+    coverage = { kind: 'residue', obligations: ['status partial (converted from JSON log)'] };
+  } else {
+    return null;
+  }
+  return { skill: '', outcome, coverage, units: [], inventory: [], local_plans: [] };
+}
+
 export function parseLogFacts(content: string, context: LogFactsContext | null): LogFacts {
   const fm = extractFrontmatter(content);
   const fmError = isFrontmatterError(fm);
@@ -334,6 +384,14 @@ export function parseLogFacts(content: string, context: LogFactsContext | null):
       checkContext(converted, context);
     }
     return converted;
+  }
+
+  const jsonConverted = fm === null ? convertJsonLog(content, context) : null;
+  if (jsonConverted !== null) {
+    if (context !== null) {
+      checkContext(jsonConverted, context);
+    }
+    return jsonConverted;
   }
 
   const detail = fmError ? ' Frontmatter parse error: ' + fm._error : '';
@@ -396,8 +454,9 @@ export function renderLogFactsContract(): string {
     '',
     '## Contradiction rules',
     '',
-    '- \`coverage: complete\` contradicts \`result: PARTIAL|FAILED\` and \`status: partial|failed\`.',
+    '- \`coverage: complete\` contradicts \`result: PARTIAL\` (a completed route cannot report a partial outcome); \`result: FAILED\` with complete coverage is a ran-everything-but-failed outcome, not residue.',
     '- \`coverage: { residue: [...] }\` requires \`result: PARTIAL\`.',
+    '- \`status\` (when present) mirrors \`result\`: success=DONE, partial=PARTIAL, failed=FAILED.',
     '',
     'Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.',
     ''

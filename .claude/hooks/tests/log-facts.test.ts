@@ -156,12 +156,21 @@ describe('criterion 3: contradictions and outcome vocabulary', () => {
     );
   });
 
-  test('coverage complete with status failed names both facts', () => {
+  test('status disagreeing with result names both facts', () => {
     expectUnresolved(
       factsLog('skill: s\nresult: DONE\nstatus: failed\ncoverage: complete'),
       null,
-      ['coverage', 'failed']
+      ['result', 'failed']
     );
+  });
+
+  test('result FAILED with complete coverage parses (ran everything, failed)', () => {
+    const facts = parseLogFacts(
+      factsLog('skill: s\nresult: FAILED\nstatus: failed\ncoverage: complete'),
+      null
+    );
+    expect(facts.outcome).toBe('FAILED');
+    expect(facts.coverage).toEqual({ kind: 'complete' });
   });
 
   test('coverage residue without result PARTIAL names both facts', () => {
@@ -373,6 +382,22 @@ Turns: 2
 - Written units: u1 -> /out/u1.md
 `;
     expectUnresolved(compact, null, ['neither']);
+  });
+
+  test('script-lane JSON status logs convert at the boundary', () => {
+    const done = parseLogFacts(JSON.stringify({ status: 'completed', gate: 'x' }), null);
+    expect(done.outcome).toBe('DONE');
+    expect(done.coverage).toEqual({ kind: 'complete' });
+    const failed = parseLogFacts(JSON.stringify({ status: 'failed', halt_code: 'X' }), null);
+    expect(failed.outcome).toBe('FAILED');
+    expect(failed.coverage).toEqual({ kind: 'complete' });
+    const partial = parseLogFacts(JSON.stringify({ status: 'partial' }), null);
+    expect(partial.outcome).toBe('PARTIAL');
+    expect(partial.coverage.kind).toBe('residue');
+    // A JSON log carries no skill name, so a non-null context rejects it.
+    expect(() => parseLogFacts(JSON.stringify({ status: 'completed' }), CONTEXT)).toThrow(UnresolvedLogFacts);
+    // JSON without a status/verdict signal stays unresolved.
+    expectUnresolved(JSON.stringify({ note: 'no signal' }), null, ['neither']);
   });
 
   test('neither-format string throws naming the format', () => {
