@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-05T04:06:18.164Z",
+  "_generated": "2026-10-07T12:15:00.000Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
@@ -8,7 +8,7 @@
     "infrastructure/browser-policy.ts": "6ba3add3a3e2897b7ea97e605453d07277fd179394b70627d12e83447e232768",
     "infrastructure/check-skill-deps-sync.ts": "036fd9bd2eab9aa5088a6434861b9907e27eda4b9f57ebee87427918a2ab6c8a",
     "infrastructure/checksum-utils.ts": "f0c1a0ddf9ce7d99590978b023e5ea7dfb4296ad2276d2d8a978f6f245832017",
-    "infrastructure/default-browser-policy.ts": "dc25f587b3f3a925cea1862742b4b8c21a09d42b16a03a00f16be5a696b94a66",
+    "infrastructure/default-browser-policy.ts": "79ac2a362acb877d346d1c90bcb52240d0aa7708f740bfc3858c7104471a653d",
     "infrastructure/deliverable-verification.ts": "b4d868b03d9eb229bc9f18069947e2f937f63d3b9900a852041c525fdb16da03",
     "infrastructure/effort-evidence.ts": "7c4063c4deb69f2b8ad284275a14f2e4d9d384807c3e653c35338633e573a7e6",
     "infrastructure/effort-guard.ts": "e7372ad468f09cbd64361839155e7c180cc28eedeb4350fd55900eeb46662a02",
@@ -88,7 +88,7 @@
     "tests/analytics-config-contracts.test.ts": "e7d8ef785ee0550b9170cbb2e1be355073ad9d66ba33fe9ba3d1ea60eb0415f4",
     "tests/audit-routes.test.ts": "90c3020b81ccb2db0ad2100473810fde1a78356a26576267d5011a3806e6665f",
     "tests/batch-lane-fixtures.test.ts": "5b098b2695bd5ae91d4dc037fca12b9781d2d2f319993c98ab45e7b5693438c5",
-    "tests/batch-scripts.test.ts": "2679390b39a809699b15180e7ce886c154203a744962e6aa1e13a20c62fc32cc",
+    "tests/batch-scripts.test.ts": "735b2cf65b1e6ec63127b7a0b295af022f2baa0d32065553218a6f3b1cc7c5a4",
     "tests/blueprint-call-refs.test.ts": "6da3a786b9ab9ed7f36099bc54d6e0367ff32afdf7591976792ed6ba98f3e423",
     "tests/blueprint-checkpoint-cadence.test.ts": "ea93c798a5717248311f66dc95b4e3f75042311b86174e0cc9d1ad123afe94c2",
     "tests/blueprint-pack-refs.test.ts": "aba521eb789c4a375b8c2b2c9470fbf66ea2271374648217028d810053bed435",
@@ -113,7 +113,7 @@
     "tests/context7-connector.test.ts": "8b0da6e1001513921a9020d80a1f8b3ddb219d955215eed2166383ea7b210fde",
     "tests/contracts-verify.test.ts": "32fad6b26abb7bfd44bfa902494ab16b391599d9402b1e39639eb52122d0bcfa",
     "tests/declared-output-window.test.ts": "5390b5acbc264a631165d1f4086b9bcd8f59d4444d44d3060ed526d938d8def9",
-    "tests/default-browser-policy.test.ts": "34bc2a538930bb294477c1c16e0b29af279c51fbe58b7801605b480c132ea722",
+    "tests/default-browser-policy.test.ts": "13652958f4afbfd9015894e6308284067f2cf6c280083eb69e521bdc637300df",
     "tests/deliverable-verification.test.ts": "2f9d0b70ff2019a184d5811d9133bbe16c0801ae75a67f53bc44e66b3bae635e",
     "tests/direct-variant-route.test.ts": "44f888bdc7243e224e01fbaf8594d346538ca023e56ae54bd0e1e39b230f431f",
     "tests/effort-evidence.test.ts": "12a8bf65e17f05c403f9a4078c5b8c40dcb4124a24a220dddb2c1bb70f683d50",
@@ -149,7 +149,7 @@
     "tests/hook-syntax.test.ts": "63fecb9835b930beef010cb6df992e7edc6058d5b376c3bb5153ed42bb916a9d",
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
     "tests/hooks-verify-chain.test.ts": "1dcc8d2a3a7f30380546263e693899691ee4c355dd956dc2f9c06e96f446dce3",
-    "tests/inject-context.test.ts": "8707a4dd8accacbe4f64067e333f9c83db4338ae46c4c32e4ae5b56ecdc90910",
+    "tests/inject-context.test.ts": "a87d78f98c026be79900e7cec45a5e88f3c035bcd2c0a7cc9f6946c44d69f78d",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/manual-gate-entry.test.ts": "06b5268728ade1e962bb3804622792538c8b0e05d13a0d977a8c5c02dc1c07d9",
@@ -268,7 +268,6 @@
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
     "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
-    "validation/validate-handoff-schema.ts": "40eec8cb1521e6bdfc075e6a5150769093afc596dd32b0adc8ad77687a9e7d9b",
     "tests/batch-size-fit.test.ts": "a5141c52f7043b1711ede2dd3a9ab856b7ef8d46f2671f5d98fb56ea8b8c1a7a",
     "tests/batch-assignment-staging.test.ts": "989e2ba1a33239c6d8d5c0a95772475db370e7ab40a325ccb6cd12b0f0ac6271"
   }

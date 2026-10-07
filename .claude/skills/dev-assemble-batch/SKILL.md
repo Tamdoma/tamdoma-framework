@@ -79,13 +79,22 @@ Turns: <n>
 - Failed: N (unit_id: reason, one per line)
 - Written units: unit_id -> output_path, one per line
 - Unrendered keys: <key> -> <component prop needed>, one per line, or "none"
+
+## Summary
+
+<Wrote N of M units.>
+
+Coverage: complete | residue: <unit_id: reason>[; ...]
 ```
 
-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts.
+`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
 
 Reply with exactly:
 
 ```
-DONE
+DONE | PARTIAL | FAILED
 Log: [outputs.log_path]
+Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
+
+The reply `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
