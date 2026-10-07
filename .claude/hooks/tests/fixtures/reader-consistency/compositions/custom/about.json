@@ -1,0 +1,7 @@
+{
+  "$schema": "composition-v1",
+  "slug": "about",
+  "page": "/about/",
+  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "sections": []
+}

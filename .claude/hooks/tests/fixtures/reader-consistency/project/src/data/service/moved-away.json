@@ -1,0 +1,24 @@
+{
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero-main",
+    "blocks": [],
+    "heading": "Moved Away",
+    "subheadline": "This page moved to another family and its data file was left behind.",
+    "body": "",
+    "eyebrow": "Service"
+  },
+  "body": {
+    "sectionId": "body",
+    "parseStatus": "structured",
+    "component": "comp-body-prose",
+    "blocks": [
+      {
+        "heading": "What we fix",
+        "content": "Stale leftover: the unit is no longer in SERVICE pages[] so this file must not count as coverage.",
+        "shape": "body-prose"
+      }
+    ]
+  }
+}

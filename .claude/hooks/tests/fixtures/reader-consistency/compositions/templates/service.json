@@ -1,0 +1,30 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pageCount": 5,
+  "pages": [
+    "drain-cleaning",
+    "leak-detection",
+    "plumbing-repair",
+    "sewer-repair",
+    "water-heaters"
+  ],
+  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-main",
+        "shape": "hero",
+        "content_mapping": "hero",
+        "props": { "eyebrow": "Service" }
+      },
+      {
+        "order": 2,
+        "component": "comp-body-prose",
+        "shape": "body-prose",
+        "content_mapping": "body"
+      }
+    ]
+  }
+}

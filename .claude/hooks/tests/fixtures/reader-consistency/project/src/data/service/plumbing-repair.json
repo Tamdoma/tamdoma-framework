@@ -1,0 +1,24 @@
+{
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero-main",
+    "blocks": [],
+    "heading": "Plumbing Repair",
+    "subheadline": "Plumbing Repair handled fast and clean by licensed local plumbers.",
+    "body": "",
+    "eyebrow": "Service"
+  },
+  "body": {
+    "sectionId": "body",
+    "parseStatus": "structured",
+    "component": "comp-body-prose",
+    "blocks": [
+      {
+        "heading": "What we fix",
+        "content": "Plumbing Repair covers inspection, diagnosis and same-visit repair.",
+        "shape": "body-prose"
+      }
+    ]
+  }
+}
