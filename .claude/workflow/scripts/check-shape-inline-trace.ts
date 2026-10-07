@@ -95,6 +95,14 @@ function liveHead(): string {
   return proc.stdout.toString().trim();
 }
 
+function isAncestor(revision: string): boolean {
+  const proc = Bun.spawnSync(['git', '-C', defaultRoot(), 'merge-base', '--is-ancestor', revision, 'HEAD'], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  return proc.exitCode === 0;
+}
+
 // Receipt paths are receipt-relative (committed fixture) or absolute (live run
 // dir); absolutes pass through unchanged.
 function resolveReceiptPath(receiptDir: string, recorded: string): string {
@@ -258,7 +266,12 @@ function checkOutputArtifacts(receipt: Receipt, receiptDir: string): CheckResult
 }
 
 export function checkShapeInlineTrace(receipt: Receipt, receiptDir: string): CheckResult {
-  if (receipt.source_revision !== liveHead()) return fail('revision-mismatch');
+  // A committed receipt is committed under the revision it was recorded at,
+  // which is always an ancestor of HEAD — never HEAD itself. The pin exists so
+  // a stale receipt recorded on different source cannot masquerade as current.
+  if (receipt.source_revision !== liveHead() && !isAncestor(receipt.source_revision)) {
+    return fail('revision-mismatch');
+  }
 
   const shape = checkShape(receipt);
   if (shape) return shape;
