@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { tmpdir } from 'os';
 
 const repoRoot = path.resolve(import.meta.dir, '..', '..', '..');
 const receiptPath = path.join(
@@ -28,4 +29,32 @@ test('gate-run-receipts live replay: committed receipt replays clean', () => {
   expect(run.status, 'checker stdout: ' + run.stdout + ' stderr: ' + run.stderr).toBe(0);
   const result = JSON.parse(run.stdout.trim()) as { pass: boolean; failure?: string };
   expect(result.pass).toBe(true);
+});
+
+test('recorded provenance replays without its original Git object and still rejects epilogue drift', () => {
+  const temporary: string = fs.mkdtempSync(path.join(tmpdir(), 'gate-receipt-provenance-'));
+  const initialized: ReturnType<typeof spawnSync> = spawnSync('git', ['init', '-q', temporary], { encoding: 'utf8' });
+  expect(initialized.status, initialized.stderr.toString()).toBe(0);
+  const environment: NodeJS.ProcessEnv = { ...process.env, GIT_DIR: path.join(temporary, '.git') };
+  const receipt: { source_revision: string; epilogue_sha256: string } = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+  try {
+    const original: ReturnType<typeof spawnSync> = spawnSync('git', ['cat-file', '-e', receipt.source_revision + '^{commit}'], {
+      env: environment, encoding: 'utf8',
+    });
+    expect(original.status).not.toBe(0);
+    const replay: ReturnType<typeof spawnSync> = spawnSync('bun', [checker, '--receipt', receiptPath], {
+      cwd: repoRoot, env: environment, encoding: 'utf8', timeout: 60000,
+    });
+    expect(replay.status, replay.stdout.toString() + replay.stderr.toString()).toBe(0);
+
+    const altered: string = path.join(temporary, 'receipt.json');
+    fs.writeFileSync(altered, JSON.stringify({ ...receipt, epilogue_sha256: 'changed' }));
+    const drift: ReturnType<typeof spawnSync> = spawnSync('bun', [checker, '--receipt', altered], {
+      cwd: repoRoot, env: environment, encoding: 'utf8', timeout: 60000,
+    });
+    expect(drift.status).toBe(1);
+    expect(JSON.parse(drift.stdout.toString())).toEqual({ pass: false, failure: 'epilogue-changed' });
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
 });
