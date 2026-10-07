@@ -128,6 +128,10 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
       errors.push(err('UNIT_NO_ARTIFACT', u.unit_id, 'writer',
         'assigned unit ' + u.unit_id + ' has no artifact at ' + (u.path ?? '<no path field>')));
     }
+    if (secondary.has(u.unit_id) && (isCustom || fams.length > 0)) {
+      errors.push(err('SECONDARY_AND_COMPOSITION', u.unit_id, 'planner',
+        'explicit secondary assignment and composition both claim ' + u.unit_id));
+    }
     if (isCustom && fams.length > 0) {
       errors.push(err('CUSTOM_AND_FAMILY', u.unit_id, 'composer',
         fams.length === 1

@@ -76,6 +76,7 @@ Exit 0 prints `{families, custom, secondary}` on stdout. Exit 1 prints a JSON er
 | `UNIT_NO_ARTIFACT` | writer |
 | `PAGE_IN_TWO_FAMILIES` | composer |
 | `CUSTOM_AND_FAMILY` | composer |
+| `SECONDARY_AND_COMPOSITION` | planner |
 | `DUPLICATE_UNIT_ID` | writer |
 | `DUPLICATE_ROUTE` | writer |
 | `EMPTY_FAMILY` | composer |
