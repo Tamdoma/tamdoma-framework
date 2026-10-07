@@ -434,3 +434,61 @@ repairs:
   expect(repair !== undefined && repair.kind === 'functional', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
   for (const f of emittedIn(dir)) expectValid('design-variant-batch', path.join(dir, f));
 });
+
+test('sync binds units indented under a top-level key and rewrites their status lines', () => {
+  writeFixture('sy/out/pages/a.json', '{ "unit": "sy1" }\n');
+  writeFixture('sy/specs/a.yaml', 'unit_id: sy1\n');
+  writeFixture('sy/specs/b.yaml', 'unit_id: sy2\n');
+  writeFixture('sy/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+status: in_progress
+updated: '2020-01-01T00:00:00Z'
+units:
+  - unit_id: sy1
+    unit_type: page
+    path: pages/a.json
+    spec_path: ${rootRef('sy/specs/a.yaml')}
+    context_paths:
+      - ${rootRef('sy/specs/a.yaml')}
+    status: pending
+  - unit_id: sy2
+    unit_type: page
+    path: pages/b.json
+    spec_path: ${rootRef('sy/specs/b.yaml')}
+    context_paths:
+      - ${rootRef('sy/specs/b.yaml')}
+    status: pending
+`);
+  const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/sy/manifest.yaml']);
+  expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const after = fs.readFileSync(path.join(fixtureRoot, 'sy/manifest.yaml'), 'utf8');
+  expect(/- unit_id: sy1[\s\S]*?^ {4}status: complete/m.test(after), 'sy1 file exists so status must be complete: ' + after).toBe(true);
+  expect(/- unit_id: sy2[\s\S]*?^ {4}status: pending/m.test(after), 'sy2 file missing so status must stay pending: ' + after).toBe(true);
+  expect(/^status: in_progress$/m.test(after), 'top-level status must pass through untouched: ' + after).toBe(true);
+  expect(after.split('\n').filter((l) => /^updated:/.test(l)).length === 1, 'updated: rewritten once at top level: ' + after).toBe(true);
+  expect(after.includes("updated: '2020-01-01T00:00:00Z'"), 'updated: must carry a fresh timestamp: ' + after).toBe(false);
+  expect(r.stdout === '1 complete\n1 pending\n', 'summary must count indented units: ' + JSON.stringify(r.stdout)).toBe(true);
+});
+
+test('sync keeps binding column-0 manifest units', () => {
+  writeFixture('sz/out/pages/a.json', '{ "unit": "sz1" }\n');
+  writeFixture('sz/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+updated: '2020-01-01T00:00:00Z'
+units:
+- unit_id: sz1
+  unit_type: page
+  path: pages/a.json
+  status: pending
+- unit_id: sz2
+  unit_type: page
+  path: pages/b.json
+  status: pending
+`);
+  const r = run(['bun', batchLane, 'sync', '.temp/batch-lane-fixtures-test/sz/manifest.yaml']);
+  expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const after = fs.readFileSync(path.join(fixtureRoot, 'sz/manifest.yaml'), 'utf8');
+  expect(/- unit_id: sz1[\s\S]*?^ {2}status: complete/m.test(after), 'sz1 file exists so status must be complete: ' + after).toBe(true);
+  expect(/- unit_id: sz2[\s\S]*?^ {2}status: pending/m.test(after), 'sz2 file missing so status must stay pending: ' + after).toBe(true);
+  expect(r.stdout === '1 complete\n1 pending\n', 'summary must count column-0 units: ' + JSON.stringify(r.stdout)).toBe(true);
+});

@@ -497,16 +497,27 @@ const sync = (args: string[]): void => {
 
   const updated = 'updated: ' + "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   const lines = readFileSync(mAbs, 'utf8').split('\n');
-  // Item-local binding like the awk: path:/status: belong to the enclosing
-  // column-0 '- unit_id:' item; status: outside one passes through untouched.
+  // Item-local binding like the awk at any list indent: '- unit_id:' opens a
+  // record at its own indent, deeper-nested path:/status: members bind to it,
+  // and a non-member line at or shallower than the item indent closes it.
+  // status: outside a record passes through untouched.
   let unitpath: string | null = null;
+  let itemIndent = 0;
   const out = lines.map((line) => {
+    const item = /^(\s*)- unit_id:/.exec(line);
     if (/^[a-zA-Z_]/.test(line)) unitpath = null;
-    if (/^- unit_id:/.test(line)) unitpath = '';
-    if (unitpath !== null && /^  path:/.test(line)) unitpath = line.slice('  path:'.length).trim().split(/\s+/)[0];
-    if (unitpath !== null && /^  status:/.test(line)) {
-      const status = unitpath !== '' && fileExists(outdirAbs + '/' + unitpath) ? 'complete' : 'pending';
-      return '  status: ' + status;
+    if (item) {
+      itemIndent = item[1].length;
+      unitpath = '';
+    } else if (unitpath !== null) {
+      const indent = line.length - line.trimStart().length;
+      const member = indent > itemIndent;
+      if (!member && line.trim() !== '' && !line.trimStart().startsWith('#')) unitpath = null;
+      if (member && /^\s*path:/.test(line)) unitpath = line.replace(/^\s*path:\s*/, '').split(/\s+/)[0];
+      if (member && /^\s*status:/.test(line)) {
+        const status = unitpath !== '' && fileExists(outdirAbs + '/' + unitpath) ? 'complete' : 'pending';
+        return line.slice(0, indent) + 'status: ' + status;
+      }
     }
     if (/^updated:/.test(line)) return updated;
     return line;
@@ -514,7 +525,7 @@ const sync = (args: string[]): void => {
   writeFileSync(mAbs, out.join('\n'));
   const counts = new Map<string, number>();
   for (const line of out) {
-    const m = /^  status:\s*(\S+)/.exec(line);
+    const m = /^\s+status:\s*(\S+)/.exec(line);
     if (m) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
   }
   for (const [status, count] of [...counts.entries()].sort()) {
