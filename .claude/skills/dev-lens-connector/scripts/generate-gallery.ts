@@ -323,8 +323,8 @@ function parseArgs(argv: string[]): Record<string, string> {
  * otherwise every variant HTML file in the directory.
  */
 export function galleryVariantFiles(variantsDir: string, statePath?: string): string[] {
-  const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
-  return selection === null ? listVariantFiles(variantsDir) : artifacts.map((artifact) => artifact.path);
+  const { artifacts } = readActiveSet({ variantsDir, statePath });
+  return artifacts.map((artifact) => artifact.path);
 }
 
 if (import.meta.main) {

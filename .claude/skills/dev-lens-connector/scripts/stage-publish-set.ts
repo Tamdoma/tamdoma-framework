@@ -10,7 +10,6 @@
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import { listVariantFiles } from './generate-gallery';
 import { readActiveSet } from '../../_shared/scripts/active-set';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
@@ -18,13 +17,12 @@ const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
 
 // Round 1 stages the recorded selection when the workspace carries one
 // (variantsDir-relative path of the selected artifact, which need not match
-// variant-* and may live in a nested snapshot dir); otherwise every
-// variant-*.html. Loop rounds stage final.html.
+// variant-* and may live in a nested snapshot dir); otherwise every declared
+// planned artifact, including missing outputs. Loop rounds stage final.html.
 export function intendedHtmlFiles(variantsDir: string, round: number, statePath?: string): string[] {
   if (round === 1) {
-    const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
-    if (selection !== null) return artifacts.map((artifact) => artifact.path);
-    return listVariantFiles(variantsDir).filter((name) => name.startsWith('variant-'));
+    const { artifacts } = readActiveSet({ variantsDir, statePath });
+    return artifacts.map((artifact) => artifact.path);
   }
   return existsSync(join(variantsDir, 'final.html')) ? ['final.html'] : [];
 }

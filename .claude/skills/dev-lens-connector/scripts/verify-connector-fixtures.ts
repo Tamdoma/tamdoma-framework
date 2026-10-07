@@ -706,7 +706,7 @@ function createPublishFixture(): PublishFixture {
   }
   writeFileSync(join(dir, 'index.html'), generateGalleryHtml(variantFiles, 'Fixture Gallery', 1));
   writeFileSync(join(dir, 'variant-01-brief.md'), '# brief');
-  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants: []');
+  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n')); 
   writeFileSync(join(dir, '_variant-review', 'variant-01.json'), '{}');
   return {
     dir,
@@ -814,7 +814,7 @@ function recordSelectionPublishCases(record: RecordCase): void {
     const indexHtml = readFileSync(join(nullSelection.dir, 'index.html'), 'utf8');
     const staged = stage(nullSelection, 1, nullSelection.selectionStatePath);
     const stagedNames = existsSync(nullSelection.outDir) ? readdirSync(nullSelection.outDir, { recursive: true }).map(String) : [];
-    record('selection-null-state-keeps-glob-behavior', [
+    record('selection-null-state-keeps-declared-plan', [
       ...failureIf(generated.status !== 0, 'gallery CLI exited ' + String(generated.status) + ': ' + generated.stderr),
       ...failureIf(!indexHtml.includes('href="./variant-01-alpha.html"'), 'null-selection gallery does not link variant-01-alpha.html'),
       ...failureIf(!indexHtml.includes('href="./variant-02-beta.html"'), 'null-selection gallery does not link variant-02-beta.html'),
