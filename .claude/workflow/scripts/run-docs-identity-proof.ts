@@ -187,7 +187,7 @@ function skillTier(consumer: string): { model: string; effort: string } {
 // so context7 calls are classified by the MODE syntax and the libs/search vs
 // /context parameter shape, not by an inline URL. WebSearch/WebFetch tool_use
 // match each to its tool_result. Denial results are recorded verbatim.
-function scanTranscript(transcriptPath: string): { calls: LookupCall[]; denials: string[] } {
+export function scanTranscript(transcriptPath: string): { calls: LookupCall[]; denials: string[] } {
   const calls: LookupCall[] = [];
   const results = new Map<string, { isError: boolean; text: string }>();
   if (!fs.existsSync(transcriptPath)) return { calls, denials: [] };
@@ -248,7 +248,7 @@ function fetchedIdentity(commandText: string): string | null {
 // log (the handoff objective pins the format). Lines are parsed directly;
 // brace-embedded objects are also scanned so rows nested in prose or fences
 // still count.
-function parseLogRows(logText: string): { evidence: EvidenceRow[]; diagnostics: DiagnosticsRow[]; unavailable: UnavailableRow[] } {
+export function parseLogRows(logText: string): { evidence: EvidenceRow[]; diagnostics: DiagnosticsRow[]; unavailable: UnavailableRow[] } {
   const rows = { evidence: [] as EvidenceRow[], diagnostics: [] as DiagnosticsRow[], unavailable: [] as UnavailableRow[] };
   const objects = new Set<string>();
   for (const line of logText.split('\n')) {
@@ -383,7 +383,7 @@ Then stop and reply with a one-line summary.`;
   return { handoffRel, logRel };
 }
 
-function evaluate(result: ProofResult, installedAstro: string): void {
+export function evaluate(result: ProofResult, installedAstro: string): void {
   const checks: CheckLine[] = [];
   const push = (id: string, pass: boolean, detail: string): void => { checks.push({ id, pass, detail }); };
   const calls = result.calls;
@@ -603,7 +603,7 @@ async function main(): Promise<void> {
   process.exit(result.pass ? 0 : 1);
 }
 
-main().catch((error: unknown) => {
+if (import.meta.main) main().catch((error: unknown) => {
   console.error('[run-docs-identity-proof] fatal: ' + (error as Error).message);
   process.exit(1);
 });
