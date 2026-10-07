@@ -3,7 +3,7 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { runStageValid } from '../../workflow/scripts/run-internal-gate-function-proof';
+import { runStageValid, runVerdict, sessionLogStatus } from '../../workflow/scripts/run-internal-gate-function-proof';
 
 const root: string = path.resolve(import.meta.dir, '../../..');
 const revision: string = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
@@ -40,4 +40,21 @@ test('re-recording at a new revision rejects the earlier live run', () => {
 
 test('an interrupted proof can reuse a completed run at its current revision', () => {
   expect(runStageValid(cachedRun('current-revision', revision), stage)?.revision).toBe(revision);
+});
+
+// The recorded halted pre-page run's verdict was structured status, not prose:
+// session-log frontmatter `status: halted` + `result: "HALT: INVALID_CONFIG"`
+// while the transcript only embedded the word HALT inside sentences.
+test('a halted session log can never read as a non-blocking run', () => {
+  expect(runVerdict({ haltEvidence: [], sessionStatus: 'halted', reverifyOk: true })).toBe('halted');
+  expect(runVerdict({ haltEvidence: [], sessionStatus: 'success', reverifyOk: true })).toBe('non-blocking');
+  expect(runVerdict({ haltEvidence: [], sessionStatus: null, reverifyOk: true })).toBe('failed');
+  expect(runVerdict({ haltEvidence: ['HALT: INVALID_CONFIG'], sessionStatus: 'success', reverifyOk: true })).toBe('halted');
+});
+
+test('sessionLogStatus reads the structured status frontmatter', () => {
+  const log: string = path.join(temporary, 'halted-log.md');
+  fs.writeFileSync(log, '---\nskill: "dev-build-astro"\nstatus: halted\nresult: "HALT: INVALID_CONFIG"\n---\n\n# log\n');
+  expect(sessionLogStatus(log)).toBe('halted');
+  expect(sessionLogStatus(path.join(temporary, 'missing.md'))).toBeNull();
 });

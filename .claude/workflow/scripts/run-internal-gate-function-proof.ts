@@ -74,6 +74,7 @@ interface StageManifest {
   child_transcript_path?: string;
   launch_error?: string | null;
   halt_evidence?: string[];
+  session_status?: string | null;
   claude_version?: string;
   reverify?: { argv: string[]; exit: number; ok: boolean; marker: string | null };
   captured_at?: string;
@@ -221,15 +222,18 @@ function skippedPhaseNames(target: string): string[] {
 // Staged inputs
 // ---------------------------------------------------------------------------
 
-// Mockup: two data-section roots whose class tokens equal the library's
-// canonical tokens but in a different order (form, not function).
+// Mockup: two data-section roots staged with form-only differences.
+// hero: attribute order differs from the library's canonical order
+// (data-section first) while class tokens match, so the only reportable
+// difference is attribute order. services: canonical tokens in a different
+// class order, the plan's class-order finding case.
 const MOCKUP_HTML = [
   '<!doctype html><html><body>',
-  '<header data-section="hero" id="home-hero" class="items-center flex py-8">',
+  '<header data-section="hero" class="flex items-center py-8" id="home-hero">',
   '  <h1 class="text-4xl font-bold">Proofline Services</h1>',
   '  <p class="text-lg">Facility maintenance for the metro area.</p>',
   '</header>',
-  '<section data-section="services" id="services-sec" class="grid gap-4 py-8">',
+  '<section data-section="services" id="services-sec" class="gap-4 py-8 grid">',
   '  <h2 class="text-2xl font-semibold">What We Cover</h2>',
   '  <ul class="list-disc pl-6"><li>Leak repair</li><li>Preventive maintenance</li></ul>',
   '</section>',
@@ -287,9 +291,45 @@ const DESIGN_SYSTEM_JSON = JSON.stringify({
   tokens: { colors: { primary: '#1d4ed8' }, spacing: { section: 'py-8' } },
 }, null, 2) + '\n';
 
-// Minimal analytics config: satisfies the page-assembly-prep route's required
-// path input; the analytics phases apply whatever the config declares.
-const ANALYTICS_CONFIG = 'container:\n  type: ga4-direct\n';
+// Full analytics-config-v1 file: the page-assembly-prep route's analytics
+// entries (consent-lifecycle, ga4-direct, apply-config) parse consent,
+// tracking and security sections. regions [us] holds no opt-in region, so
+// consent_required is false and mode none/default denied is valid.
+const ANALYTICS_CONFIG = [
+  '$schema: analytics-config-v1',
+  'created: 2026-10-01',
+  'project_slug: internal-gate-function-proof',
+  'mode: plan',
+  'api_mode: disabled',
+  'container:',
+  '  type: ga4-direct',
+  '  public_id_sink:',
+  '    path: src/data/analytics.public.json',
+  '    key: ga4_measurement_id',
+  'analytics:',
+  '  ga4:',
+  '    enabled: true',
+  'privacy:',
+  '  consent:',
+  '    mode: none',
+  '    default: denied',
+  '    regions: [us]',
+  'tracking:',
+  '  page_views:',
+  '    enabled: true',
+  '    spa_mode: false',
+  'security:',
+  '  csp_hints:',
+  '    script_src: [self]',
+  '    connect_src: [self]',
+  '    img_src: [self]',
+  '    style_src: [self]',
+  '',
+].join('\n');
+
+// apply-config reads /.spec/shared/business/integrations/google-analytics.yaml
+// relative to the consumer root and HALTs MISSING_ANALYTICS_ID without it.
+const GA4_INTEGRATIONS = 'ga4:\n  measurement_id: G-IGF00PR00F\n';
 
 const COMPOSITION_JSON = JSON.stringify({
   $schema: 'composition-v1',
@@ -393,6 +433,13 @@ function stagePrePageInputs(): void {
   writeText(path.join(site, 'src', 'pages', 'index.astro'), INDEX_ASTRO);
 }
 
+// Seeded after canonicalState() because enter-blueprint may reset .spec.
+function seedAnalyticsIntegrations(): void {
+  const target = path.join(CONSUMER, '.spec', 'shared', 'business', 'integrations', 'google-analytics.yaml');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, GA4_INTEGRATIONS);
+}
+
 // ---------------------------------------------------------------------------
 // Handoffs and sessions
 // ---------------------------------------------------------------------------
@@ -446,6 +493,33 @@ async function runSkillSession(stage: RunStage, handoffRel: string): Promise<Ses
 // Assistant-text HALT verdicts only: the child transcript also carries the
 // injected gate prose ("HALT if ..."), which mentions but is not a verdict.
 const HALT_RE = /^HALT\s*[:\u2014-]/;
+
+// Verdict for a completed live run. The session log's status frontmatter is
+// the structured route verdict: a halted run (HALT recorded only in the log,
+// e.g. an earlier-route INVALID_CONFIG) must never read as non-blocking
+// regardless of assistant prose. Exported for tests.
+export function runVerdict(opts: {
+  haltEvidence: string[];
+  sessionStatus: string | null;
+  reverifyOk: boolean;
+}): Verdict {
+  if (opts.haltEvidence.length > 0) return 'halted';
+  if (opts.sessionStatus === 'halted') return 'halted';
+  if (opts.sessionStatus !== 'success') return 'failed';
+  if (!opts.reverifyOk) return 'failed';
+  return 'non-blocking';
+}
+
+// Reads the status: field from a written session log's YAML frontmatter.
+// Exported so replay tests can prove a halted route is never accepted.
+export function sessionLogStatus(logPath: string): string | null {
+  if (!fs.existsSync(logPath)) return null;
+  const text = fs.readFileSync(logPath, 'utf8');
+  const frontmatter = text.match(/^---\n([\s\S]*?)\n---/);
+  if (frontmatter === null) return null;
+  const status = frontmatter[1].match(/^status:[ \t]*"?([A-Za-z_-]+)"?\s*$/m);
+  return status === null ? null : status[1];
+}
 
 // Caller guarantees the file exists (missing transcript => failed earlier).
 function scanHaltEvidence(transcriptPath: string): string[] {
@@ -571,6 +645,7 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
 
   if (stage.name === 'fidelity') stageFidelityInputs(); else stagePrePageInputs();
   canonicalState();
+  if (stage.name === 'pre-page') seedAnalyticsIntegrations();
   const inputs: Record<string, unknown> = stage.name === 'fidelity'
     ? {
         mockup_path: STAGE_REL + '/inputs/fidelity/mockup.html',
@@ -620,6 +695,8 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
   // "any fidelity_report artifact": fidelity_report lives in the phase log;
   // copy it plus any fidelity_report* artifact written under the project.
   const logAbs = path.join(CONSUMER, '.spec', 'workspaces', WS, 'logs', 'development', SKILL, today + '-' + stage.handoffId + '.md');
+  const sessionStatus = sessionLogStatus(logAbs);
+  manifest.session_status = sessionStatus;
   if (fs.existsSync(logAbs)) fs.copyFileSync(logAbs, path.join(evidenceDir, 'session-log.md'));
   const siteAbs = path.join(CONSUMER, stage.projectRel);
   if (fs.existsSync(siteAbs)) {
@@ -641,15 +718,14 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
     return finish();
   }
   manifest.halt_evidence = scanHaltEvidence(dispatch.child_transcript_path);
-  if (manifest.halt_evidence.length > 0) {
-    manifest.verdict = 'halted';
-    return finish();
+  manifest.verdict = runVerdict({
+    haltEvidence: manifest.halt_evidence,
+    sessionStatus,
+    reverifyOk: collected.reverify.ok,
+  });
+  if (manifest.verdict === 'failed' && sessionStatus !== 'success') {
+    manifest.launch_error = 'session log status is ' + JSON.stringify(sessionStatus) + ', expected success';
   }
-  if (!collected.reverify.ok) {
-    manifest.verdict = 'failed';
-    return finish();
-  }
-  manifest.verdict = 'non-blocking';
   return finish();
 }
 
