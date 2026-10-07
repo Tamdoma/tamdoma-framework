@@ -135,7 +135,8 @@ Insert:
 - Business name
 - Contact information
 - Effective date
-- State/jurisdiction: `inputs.privacy_context.governing_law` and `inputs.privacy_context.legal_jurisdiction` when present; otherwise derive from `inputs.business_address` (address state)
+- Governing law for terms: use `inputs.privacy_context.governing_law` when the privacy context is present, even when `legal_jurisdiction` is absent.
+- State/jurisdiction: use `inputs.privacy_context.legal_jurisdiction` when present; otherwise derive from `inputs.business_address` (address state)
 
 ### Step 3a: Paragraph Validation Pass
 

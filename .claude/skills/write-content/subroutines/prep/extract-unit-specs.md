@@ -279,8 +279,8 @@ For each IA page mapped to `legal-page` (Step 4), read `<business_data_path>/leg
 For each `legal-page` unit, also read `<business_data_path>/legal/privacy-context.yaml` (one record shared by all legal pages in the batch, distinct from the per-unit legal text above):
 
 - File absent → omit `inputs.privacy_context`; same zero-hit convention as `legal_source`, not a Step 6.5 data gap.
-- File whitespace-only, unparseable as YAML, or missing any of `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`, or `territories.targeted` → log a warning naming the missing keys and omit `inputs.privacy_context`. An invalid record is never emitted; the unit falls back to business address/state for jurisdiction.
-- File valid → emit `inputs.privacy_context` as a nested block carrying the record fields verbatim:
+- File whitespace-only, unparseable as YAML, or missing any of `governing_law`, `consent_scope.regions`, `territories.operating`, or `territories.targeted` → log a warning naming the missing keys and omit `inputs.privacy_context`. An invalid record is never emitted; the unit falls back to business address/state for jurisdiction.
+- File valid → emit `inputs.privacy_context` as a nested block carrying the record fields verbatim. `legal_jurisdiction` is optional: include it when present and omit only that key when absent:
 
   ```yaml
   inputs:
