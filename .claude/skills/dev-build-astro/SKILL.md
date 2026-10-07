@@ -304,7 +304,7 @@ routes:
   site-annotations:
     - targeted/apply-site-annotations
   analytics: [analytics/consent-lifecycle, analytics/gtm, analytics/ga4-direct, analytics/apply-config]
-  build-verify: [phases/build-verify]
+  build-verify: [phases/build-verify, phases/post-build-gate]
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 1`
@@ -453,4 +453,4 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 
 ## Final Verification
 
-Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, page-assembly-finalize carries phases/post-build-gate, and both build routes end with phases/build-verify. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, and both page-assembly-finalize and build-verify carry phases/post-build-gate after phases/build-verify. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.

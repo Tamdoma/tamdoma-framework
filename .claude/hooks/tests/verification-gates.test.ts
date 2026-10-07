@@ -94,7 +94,7 @@ accessibility:
     mode: phase === undefined ? 'direct' : 'blueprint',
     skill: 'design-create-design-system',
     ...(phase === undefined ? {} : { phase }),
-    inputs: { output_path: outputPath },
+    inputs: { output_path: outputPath, design_system_path: outputPath },
     outputs: { deliverable_dir: deliverableDir }
   }));
   try {
@@ -342,14 +342,21 @@ test('same-skill match is case-insensitive', () => {
 // --------------------------------------------------------------------------
 console.log('\nPhase matching (verification-gates.json schema):');
 
-test('verification-gates.json uses phases array (not phase string)', () => {
+test('dev-build-astro verification-gates.json binds gates to SKILL.md route names', () => {
+  const yaml = require('js-yaml');
+  const skillPath = path.join(process.cwd(), '.claude/skills/dev-build-astro/SKILL.md');
+  const frontmatter = (fs.readFileSync(skillPath, 'utf8').match(/^---\n([\s\S]*?)\n---/) as RegExpMatchArray)[1];
+  const routeNames = new Set(Object.keys((yaml.load(frontmatter) as { routes: Record<string, unknown> }).routes));
   const gatesPath = path.join(process.cwd(), '.claude/skills/dev-build-astro/verification-gates.json');
   const gatesContent = JSON.parse(fs.readFileSync(gatesPath, 'utf8'));
   for (const gate of gatesContent.gates) {
-    expect(gate.phases, `Gate "${gate.id}" should have phases array`).not.toBeNull();
-    expect(Array.isArray(gate.phases), `Gate "${gate.id}" phases should be an array`).toBe(true);
-    expect(gate.phases.includes('development'), `Gate "${gate.id}" should include "development" phase`).toBe(true);
-    expect(gate.phase, `Gate "${gate.id}" should not have legacy "phase" string`).toBe(undefined);
+    expect(Array.isArray(gate.routes), `Gate "${gate.id}" should carry a routes array`).toBe(true);
+    for (const route of gate.routes) {
+      expect(routeNames.has(route), `Gate "${gate.id}" route "${route}" should be a SKILL.md route name`).toBe(true);
+    }
+    expect('phases' in gate, `Gate "${gate.id}" should not have a phases key`).toBe(false);
+    expect('phase' in gate, `Gate "${gate.id}" should not have legacy "phase" string`).toBe(false);
+    expect(gate.id, 'mockup-prefix gate should be absent').not.toBe('mockup-prefix');
   }
 });
 

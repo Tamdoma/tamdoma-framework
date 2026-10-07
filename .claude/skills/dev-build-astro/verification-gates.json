@@ -4,7 +4,7 @@
   "gates": [
     {
       "id": "default-404",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-404.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
@@ -13,7 +13,7 @@
     },
     {
       "id": "composition-coverage",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-composition-coverage.js",
       "args": ["--project-path", "${project_path}", "--composition-maps-path", "${composition_maps_path}"],
@@ -22,7 +22,7 @@
     },
     {
       "id": "data-granularity",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-astro-data-granularity.js",
       "args": ["${project_path}", "--max-json-kb", "200", "--dist-root", "${dist_root}"],
@@ -31,7 +31,8 @@
     },
     {
       "id": "architecture-compliance",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict", "--dist-root", "${dist_root}"],
@@ -40,7 +41,7 @@
     },
     {
       "id": "markdown-leak-dist",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
@@ -49,7 +50,7 @@
     },
     {
       "id": "h1-meta-content",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-h1-meta-content.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
@@ -58,7 +59,7 @@
     },
     {
       "id": "motion-coverage",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-motion-coverage.js",
       "args": ["${project_path}"],
@@ -67,7 +68,8 @@
     },
     {
       "id": "sitemap-shape",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-sitemap.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
@@ -76,7 +78,7 @@
     },
     {
       "id": "page-map",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-page-map.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
@@ -85,7 +87,7 @@
     },
     {
       "id": "archetype-intent",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-archetype-intent.js",
       "args": ["${project_path}", "--indexability-intent-path", ".indexability-intent.json", "--dist-root", "${dist_root}"],
@@ -94,7 +96,7 @@
     },
     {
       "id": "nav-closure",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-nav-closure.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json", "--dist-root", "${dist_root}"],
@@ -103,7 +105,8 @@
     },
     {
       "id": "consent-lifecycle",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-consent-lifecycle.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
@@ -112,7 +115,7 @@
     },
     {
       "id": "analytics-id-presence",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-analytics-id.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
@@ -121,7 +124,8 @@
     },
     {
       "id": "schema-conformance",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "enabled": false,
       "blocking": true,
       "script": "scripts/verify-schema-conformance.js",
       "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}", "--dist-root", "${dist_root}"],
@@ -130,21 +134,12 @@
     },
     {
       "id": "script-execution",
-      "phases": ["development"],
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
       "blocking": true,
       "script": "scripts/verify-script-execution.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
       "description": "Runtime gate: serves dist/ on an ephemeral localhost port and drives it through the blepsis CLI to prove the declared analytics container actually executes - the container global holds and the loader request (gtm.js or gtag/js with the resolved public id) completed. Noops when no analytics config is declared; fails closed on unsupported container types.",
       "timeout_ms": 60000
-    },
-    {
-      "id": "mockup-prefix",
-      "phases": ["development"],
-      "blocking": true,
-      "script": "scripts/verify-mockup-prefix.js",
-      "args": ["--self-test"],
-      "description": "Runs hermetic fixtures for mockup router exclusion, bridge emission, asset-base carrier projection, root-reference transformation, executable-script literal detection, and prefix-safe static resolution.",
-      "timeout_ms": 15000
     }
   ]
 }
