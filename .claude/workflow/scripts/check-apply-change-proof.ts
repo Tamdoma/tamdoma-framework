@@ -266,6 +266,13 @@ export function main(): void {
     process.exit(1);
   }
 
+  const present: Set<string> = new Set(caseDirs.map((dir: string): string => path.basename(dir)));
+  const missing: ApplyChangeCase[] = [...CASE_NAMES].filter((name: ApplyChangeCase): boolean => !present.has(name));
+  if (missing.length > 0) {
+    console.log(JSON.stringify({ pass: false, failure: 'required-cases-missing', cases: missing }));
+    process.exit(1);
+  }
+
   const outcomes = caseDirs.map((dir) => checkCase(dir));
 
   process.stdout.write('check-apply-change-proof evidence-dir=' + evidenceDir + '\n');

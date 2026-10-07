@@ -261,9 +261,7 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  if (cases.length === 0) {
-    throw new Error(`recordings empty: ${recordingsRoot} — proof recordings are a required artifact`);
-  }
+  expect(cases).toEqual(['compositions', 'write-content']);
   const { assertDiffTouchesOnlyTarget } = await import('../../workflow/scripts/lib/apply-change-diff') as {
     assertDiffTouchesOnlyTarget: (
       caseName: 'compositions' | 'write-content',
