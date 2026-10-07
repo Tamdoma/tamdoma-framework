@@ -1,0 +1,85 @@
+inputs:
+  - kind: env
+    name: LENS_PARTNER_API_KEY_PROD
+    holder: framework
+    purpose: Lens partner key for ensure-domain and for review-link create, list and delete on the retained Lens Upload Verification project (A,B)
+    consumers: [lens-review-hub-publish]
+    steps: none; the operator replaced the key in the framework root .env on 2026-10-07 and it passed the Lens write proofs that day
+    source: framework root .env (operator decision 2026-10-07)
+    done: akrogon status shows no Missing line for LENS_PARTNER_API_KEY_PROD, and a partner token exchange with the review-links.read scope succeeds against production Lens
+  - kind: env
+    name: LENS_PROJECT_API_KEY_PROD
+    holder: framework
+    purpose: Lens project key of the retained Lens Upload Verification project (slug lens-upload-verification, id 012e1556-e25e-45c8-8630-233b30214988) for doctor, uploads, lists and exact-path deletes (operator decision 2026-10-07) (A,B)
+    consumers: [lens-review-hub-publish, mockup-type-authority, mockup-video-delivery, mockup-limits-and-types]
+    steps: none; the key is present in the framework root .env and passed bun run integration lens doctor and the Lens write proofs on 2026-10-07
+    source: framework root .env (operator decision 2026-10-07)
+    done: akrogon status shows no Missing line for LENS_PROJECT_API_KEY_PROD, bun run integration lens doctor passes its session step, and GET /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups with this key answers 200
+  - kind: env
+    name: LENS_PROJECT_ID_PROD
+    holder: framework
+    purpose: Lens project id the integration targets, which is the retained Lens Upload Verification project 012e1556-e25e-45c8-8630-233b30214988 (operator decision 2026-10-07) (A,B)
+    consumers: [lens-review-hub-publish, mockup-type-authority, mockup-video-delivery, mockup-limits-and-types]
+    steps: none; the id is present in the framework root .env
+    source: framework root .env (operator decision 2026-10-07)
+    done: akrogon status shows no Missing line for LENS_PROJECT_ID_PROD, and its value equals 012e1556-e25e-45c8-8630-233b30214988
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-07'
+      answer: '"1a" at the 2026-10-07 handoff review: the hub leaf may create and delete its own domain and review link on Lens Upload Verification, extending "ok G1-G4" (2026-10-06, uploads and deletes only)'
+    principal: leaf implementer agent (slot A or B) running bun run integration lens commands on the operator machine
+    account: Tamdoma Lens production partner account that owns the Lens Upload Verification project
+    credential:
+      name: LENS_PROJECT_API_KEY_PROD for uploads, lists and path deletes, LENS_PARTNER_API_KEY_PROD for ensure-domain and review links
+      holder: framework
+    targets: [Lens production API https://tamdoma-lens-api-production.withered-silence-050f.workers.dev, retained Lens project Lens Upload Verification (id 012e1556-e25e-45c8-8630-233b30214988), its mockup paths, review links and domains]
+    fixtures:
+      - account: Lens project Lens Upload Verification (id 012e1556-e25e-45c8-8630-233b30214988)
+        purpose: mockup files a live run uploads to prove publish, prune or transport
+        marker: the run's recorded list of written exact paths; the run starts only after the project lists 0 files, so every listed path belongs to the run (A,B)
+        naming: <relative file path inside the uploaded set>
+        count: 1
+        cleanup:
+          - step: DELETE /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups?path=<path> for every recorded written path, including paths written before an interrupted upload, on success and on failure (A,B)
+            identity: LENS_PROJECT_API_KEY_PROD
+        absence_check: GET /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups lists 0 files, and each recorded path's served URL under https://mockups.tamdoma.ai/lens-upload-verification/ answers 404
+      - account: review links and domains of Lens project Lens Upload Verification (A,B)
+        purpose: the serving domain ensure-review-link needs (it refuses START_URL_NOT_ALLOWED without one) and the hub review link the run creates
+        marker: the domain id from ensure-domain when it reports created true, and the review link id from ensure-review-link when it reports created true, both recorded by the run
+        naming: domain host mockups.tamdoma.ai in exact mode; review link label proof-<leaf-slug>-<YYYYMMDD>
+        count: 2
+        cleanup:
+          - step: DELETE /v1/projects/012e1556-e25e-45c8-8630-233b30214988/review-links/<recorded id> for every link the run created, on success and on failure
+            identity: LENS_PARTNER_API_KEY_PROD
+          - step: DELETE /v1/projects/012e1556-e25e-45c8-8630-233b30214988/domains/<recorded id>, only for a domain this run created
+            identity: LENS_PARTNER_API_KEY_PROD
+        absence_check: GET /v1/projects/012e1556-e25e-45c8-8630-233b30214988/review-links lists no recorded link id, and GET .../domains lists no recorded domain id
+    operations: [GET mockup list as an empty-project preflight, upload with mirror and prune to Lens Upload Verification, ensure-domain, ensure-review-link, GET served files, DELETE recorded mockup paths, DELETE recorded review links, DELETE a domain the run created, GET review links and domains]
+    effects: proof files are publicly served under https://mockups.tamdoma.ai/lens-upload-verification/ while a run holds them; a review link and a domain record exist only during the run; no billing, DNS or account change; no other project touched
+    bounds: one live run at a time because upload mirrors the whole project root; the run starts only when the project lists 0 files; the project holds no mockup paths, no run-created link and no run-created domain after each run; a leftover is a blocker recorded with its ids or paths, error and next step
+    stop_line: never upload, prune or delete in any project except Lens Upload Verification; never delete a link or domain the run did not create; never create, rename or delete projects; never mint, rotate or revoke keys
+    expires: leaf delivery
+retained:
+  - resources: [Lens production project Lens Upload Verification (slug lens-upload-verification, id 012e1556-e25e-45c8-8630-233b30214988)]
+    purpose: shared target for Lens publish, prune, review-link and transport proofs and for leaf live runs
+    owner: operator
+    remove_by: '2027-01-31'
+    cost: none
+    exposure: private Lens project; proof files are served publicly only while a run holds them
+    cleanup:
+      identity: operator
+      route: operator removes the project through Lens admin
+    reason: Lens has no project DELETE in its API (workers/api/src/v1Routes.ts), so the proof identity cannot remove the project (operator answer O2a, 2026-10-06; project chosen by operator decision 2026-10-07)
+proofs:
+  - operation: Lens mirror twice with prune, ensure-domain, ensure-review-link reuse and served read-back on Lens Upload Verification (A,B)
+    command: list preflight; bun run integration lens upload --dir set1 --agent-acknowledged-write true --connector-handoff <file>; the same with set2; GET served index.html and a.html; bun run integration lens ensure-domain --agent-acknowledged-write true --connector-handoff <file>; bun run integration lens ensure-review-link --start-url <served index.html> --label proof-20261007, run twice; DELETE the review link, the domain and index.html; list and served read-back
+    identity: LENS_PROJECT_API_KEY_PROD and LENS_PARTNER_API_KEY_PROD from the framework .env, names only; review-link URLs redacted
+    target: production Lens API https://tamdoma-lens-api-production.withered-silence-050f.workers.dev, project Lens Upload Verification (id 012e1556-e25e-45c8-8630-233b30214988)
+    version: Lens 84f6433 production API and mockups workers
+    date: '2026-10-07'
+    result: passed 2026-10-07. Preflight listed 0 files. set1 wrote a.html and index.html; set2 wrote index.html, deleted a.html and left remoteAfter [index.html]. Served index.html answered 200 text/html and matched the local file after removing the one injected widget script tag; a.html answered 404. ensure-domain created domain 0b4cddf8-0403-40a2-b66e-aedc7275c799 (mockups.tamdoma.ai, exact). ensure-review-link returned created true, then created false with the same link id
+    cleanup: DELETE of the review link, the domain and index.html each answered 200; the list then showed 0 files, review links and domains were empty, and served index.html answered 404
+    limits: immediate link reuse with one start URL only, not expiry, rotation, concurrent creation or revocation; no cache propagation check; served HTML never equals uploaded bytes because Lens injects a widget tag, so byte checks strip it first; proves Lens transport, prune and link reuse, not framework active-set staging
+    record: issues/chart/mockup-delivery/forks/lens-review-set.md

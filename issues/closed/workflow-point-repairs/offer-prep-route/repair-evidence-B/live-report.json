@@ -1,0 +1,110 @@
+{
+  "proof": "offer-reservation",
+  "consumer_revision": "70b68eeb1e39e3a09825ac5d42fe5d024957c96c",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "run_at_utc": "2026-10-07T15:22:37.947Z",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-offer-reservation-run\" and args \".temp/offer-reservation-proof/handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "session_id": "c3577072-5dca-4811-a7c2-224768cf2d86",
+  "launch_error": null,
+  "dispatches": [
+    {
+      "session_id": "c3577072-5dca-4811-a7c2-224768cf2d86",
+      "skill": "test-offer-reservation-run",
+      "handoff_path": ".temp/offer-reservation-proof/handoff.json",
+      "tool_use_id": "toolu_01VaggmXV9ivsQgVkM5itnPq",
+      "agent_id": "a45f4809ae068f30e",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/c3577072-5dca-4811-a7c2-224768cf2d86/subagents/agent-a45f4809ae068f30e.jsonl",
+      "dispatched_at": "2026-10-07T15:22:21.345Z",
+      "stopped_at": "2026-10-07T15:22:33.503Z"
+    }
+  ],
+  "handoff": {
+    "$schema": "handoff-v1",
+    "id": "offer-reservation-proof",
+    "skill": "test-offer-reservation-run",
+    "mode": "direct",
+    "route": "offer-reservation-run",
+    "inputs": {
+      "workspace": "landing-pages",
+      "offer_slug": "offer-proof",
+      "output_path": ".temp/offer-reservation-proof/project",
+      "form_intake_path": "/.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt",
+      "variants": [
+        "a",
+        "b"
+      ]
+    },
+    "verified_inputs": [
+      "workspace",
+      "offer_slug",
+      "output_path",
+      "form_intake_path",
+      "variants"
+    ],
+    "outputs": {
+      "log_path": ".temp/offer-reservation-proof/run-log.md"
+    },
+    "user_confirmation": {
+      "proceed": true
+    }
+  },
+  "expected": {
+    "slug": "offer-proof",
+    "forms_key_env": "FORM_ACCESS_KEY_OFFER_PROOF",
+    "forms_source_ref": "/.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt",
+    "routes": [
+      "/offer-proof",
+      "/offer-proof/v/a",
+      "/offer-proof/v/b",
+      "/offer-proof/disclaimer",
+      "/offer-proof/thank-you"
+    ]
+  },
+  "verification": {
+    "pass": true,
+    "failures": []
+  },
+  "offers_yaml_entry": {
+    "slug": "offer-proof",
+    "reserved_at": "2026-10-07T15:22:28.704Z",
+    "folders": [
+      "src/offers/offer-proof/",
+      "public/offers/offer-proof/"
+    ],
+    "routes": [
+      "/offer-proof",
+      "/offer-proof/v/a",
+      "/offer-proof/v/b",
+      "/offer-proof/disclaimer",
+      "/offer-proof/thank-you"
+    ],
+    "optional_routes": [
+      "/offer-proof/privacy"
+    ],
+    "sitemap_urls": [
+      "/offer-proof",
+      "/offer-proof/v/a",
+      "/offer-proof/v/b",
+      "/offer-proof/disclaimer",
+      "/offer-proof/privacy"
+    ],
+    "form_entries": [
+      "offer-proof-lead"
+    ],
+    "forms_key_env": "FORM_ACCESS_KEY_OFFER_PROOF",
+    "forms_source_ref": "/.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt"
+  }
+}

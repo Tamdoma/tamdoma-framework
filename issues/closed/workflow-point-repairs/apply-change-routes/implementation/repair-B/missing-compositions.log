@@ -1,0 +1,28 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/apply-change-routes.test.ts:
+259 |   }
+260 |   const cases = fs.readdirSync(recordingsRoot, { withFileTypes: true })
+261 |     .filter((entry) => entry.isDirectory())
+262 |     .map((entry) => entry.name)
+263 |     .sort();
+264 |   expect(cases).toEqual(['compositions', 'write-content']);
+                      ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "compositions",
+    "write-content",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (/tmp/akrogon-1000/apply-change-routes-94b710978a84/apply-change-repair-svfgcrmg/.claude/hooks/tests/apply-change-routes.test.ts:264:17)
+(fail) recorded apply-change runs replay: handoff validates and diff touches only the target [0.46ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [54.00ms]

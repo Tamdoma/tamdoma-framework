@@ -1,0 +1,19 @@
+opened: '2026-10-07T10:31:22Z'
+restatements: 9
+seats:
+  - seat: A
+    pane: wA:pCB
+    harness: claude
+    session: b689b695-5ee7-422b-bbeb-ff7594f7056d
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: null
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: 01a115eb-24a6-7953-b211-45a76f5a55b5
+  - seat: C
+    pane: wA:pMT
+    harness: claude
+    session: 9e792a8a-5ec0-472b-87e0-98524cd5f9f5

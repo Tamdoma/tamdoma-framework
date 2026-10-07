@@ -1,0 +1,53 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".temp/log-facts-proof/handoffs/proof-1.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "claude_version": "2.1.292",
+  "session_id": "7965b933-7c1c-49ec-b1df-ef48599609be",
+  "started_at": "2026-10-07T19:14:56.750Z",
+  "finished_at": "2026-10-07T19:15:12.166Z",
+  "wall_seconds": 15.42,
+  "dispatch": {
+    "session_id": "7965b933-7c1c-49ec-b1df-ef48599609be",
+    "skill": "meta-batch-slot-6",
+    "handoff_path": ".temp/log-facts-proof/handoffs/proof-1.json",
+    "tool_use_id": "toolu_01BYPxWQMSVqxtXMe8jgYfPg",
+    "agent_id": "a405dd4af3a49eec4",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/7965b933-7c1c-49ec-b1df-ef48599609be/subagents/agent-a405dd4af3a49eec4.jsonl",
+    "dispatched_at": "2026-10-07T19:15:01.435Z",
+    "stopped_at": "2026-10-07T19:15:09.557Z"
+  },
+  "log_path": ".temp/log-facts-proof/logs/2026-10-07-batch.md",
+  "log_sha256": "a997f66aa67c1544f7a2bedeccb49c11205ce9f50c10eec5e8bcd9e93ee3afd1",
+  "facts": {
+    "skill": "test-context-probe-batch-sonnet",
+    "outcome": "DONE",
+    "coverage": {
+      "kind": "complete"
+    },
+    "units": [
+      {
+        "unit_id": "unit-1",
+        "result": "done",
+        "outputs": [],
+        "findings": []
+      }
+    ],
+    "inventory": [],
+    "local_plans": []
+  },
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "date": "2026-10-07"
+}

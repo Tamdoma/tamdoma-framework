@@ -1,0 +1,38 @@
+ 1:  0ec4c509c =  1:  747605f59 apply-change-routes: replace targeted route key with apply-change in three skills
+ 2:  42c33f812 =  2:  490c7b305 apply-change-routes: migrate callers to apply-change route name
+ 3:  62e59db61 =  3:  fc2932039 apply-change-routes: proof fixtures for compositions and write-content apply-change
+ 4:  c92fc019b =  4:  d9b974e86 apply-change-routes: live-proof runner, checker and diff helper
+ 5:  f8c876de0 =  5:  14f486642 apply-change-routes: blocking route/repair/replay tests
+ 6:  2e71c3ceb =  6:  0adb1efec apply-change-routes: re-stage fixtures inside runCase when a sibling consumer rebuild wiped them
+ 7:  30aca8dfe =  7:  cc2907550 apply-change-routes: pass repo-relative handoff arg to launched skill (hook resolves leading-slash paths under repo root)
+ 8:  0e57b0bfa =  8:  49b080f59 apply-change-routes: deliverable_dir in proof handoffs + release consumer lease per case
+ 9:  b62e4aafb =  9:  131d3915c apply-change-routes: record live apply-change proofs; mount staged fixtures for handoff-path replay validation
+10:  49e50c335 = 10:  314db075d test: reproduce missing apply-change worker logs
+11:  140ccad0b = 11:  2c40aef28 fix: retain actual apply-change worker logs in recordings
+12:  ccc384058 = 12:  4441ab774 test: reproduce incomplete apply-change proof acceptance
+13:  efeeb6ba5 = 13:  16561a462 fix: require both apply-change proof recordings
+14:  ccc358212 <  -:  --------- fix: refresh checksum entries for apply-change hook tests
+ -:  --------- > 14:  0f9a98446 fix: refresh checksum entries for apply-change hook tests
+15:  ca9a9e477 = 15:  349996bf6 apply-change-routes: pin proof worker model, archive child transcript, verify child models
+16:  708f89fa9 = 16:  84529c2dc apply-change-routes: regenerate recordings with pinned child model and archived child transcripts
+17:  d7d7f72a9 <  -:  --------- apply-change-routes: refresh checksums for child-model evidence test edits
+ -:  --------- > 17:  c406562b9 apply-change-routes: refresh checksums for child-model evidence test edits
+18:  ba61df71d ! 18:  52efcb8ae test: supply extraction repair context required by current main
+    @@ Commit message
+     
+      ## .claude/hooks/checksums.json ##
+     @@
+    - {
+    --  "_generated": "2026-10-07T13:38:02.000Z",
+    -+  "_generated": "2026-10-07T14:22:55.611Z",
+    -   "_version": "1.0.0",
+    -   "files": {
+    -     "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
+    -@@
+    -     "tests/batch-size-fit.test.ts": "a5141c52f7043b1711ede2dd3a9ab856b7ef8d46f2671f5d98fb56ea8b8c1a7a",
+    -     "tests/batch-assignment-staging.test.ts": "989e2ba1a33239c6d8d5c0a95772475db370e7ab40a325ccb6cd12b0f0ac6271",
+    +     "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+    +     "validation/business-write-gate.ts": "e652ee459a9f0572cca30101dd0dfd7fe6890ca7c6ddf0d9829cd268a32c09f6",
+          "tests/apply-change-proof.test.ts": "f9f481a92445346f92cac13613c00087b23cc88ce8ec8d36aded8a27bd479824",
+     -    "tests/apply-change-routes.test.ts": "0c252b314ed32cdf11c4ff11f8cb77064548d971d98fd4829578404b937528c8"
+     +    "tests/apply-change-routes.test.ts": "a4d1a9c53e52559adf1494d5e178cbb9d22aeeab6b611e964550f99309d0576e"

@@ -1,0 +1,34 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/selection-fields.test.ts:
+(pass) guard: workspace state.md write adding selected_artifact_path is blocked as selection-fields [25.41ms]
+(pass) guard: root state.md write touching a selection field is blocked [22.89ms]
+(pass) guard: write changing only other fields is allowed [31.02ms]
+(pass) guard: Edit appending a selection_log row is blocked for a forked caller too [29.55ms]
+[tamdoma][BLOCK][selection-fields] Selection record fields may only change through select-mockup.ts path=.spec/workspaces/website/orchestrator/state.md changed=selected_artifact_hash
+(pass) guard: write to a new orchestrator/state.md is allowed; hash change is blocked [2.05ms]
+(pass) pretool: select-mockup.ts bash call is blocked when agent_id is present [81.67ms]
+(pass) pretool: the same command without agent_id passes the fork check [78.11ms]
+(pass) writer: select records path, hash and a planned log row; second select appends [68.91ms]
+(pass) writer: refusals - missing words, outside path, missing artifact, import skeleton [102.25ms]
+(pass) writer: operator admission refuses a missing transitive asset without changing the selection [18.28ms]
+(pass) coverage: a real admitted operator filename pairs with the real writer content [52.83ms]
+323 |   const hash: string = createHash('sha256').update(fs.readFileSync(artifact)).digest('hex');
+324 |   fs.writeFileSync(summary, JSON.stringify({ accepted: true, variants: [{ files: [{ path: 'operator.html', sha256: hash }] }] }));
+325 |   expect(runScript(SELECT_CLI, ['select', 'operator.html', '--words', 'this one', '--variants-dir', MOCKUPS_DIR]).status).toBe(0);
+326 |   expect(runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts'), ['--variants-dir', MOCKUPS_DIR, '--round', '1', '--out', published, '--state', WS_STATE]).status).toBe(0);
+327 |   const result: ReturnType<typeof spawnSync> = runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), ['--variants-dir', MOCKUPS_DIR, '--publish-dir', published, '--summary', summary, '--round', '1', '--state', WS_STATE]);
+328 |   expect(result.status).toBe(0);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/hooks/tests/selection-fields.test.ts:328:25)
+(fail) publication: evidence accepts the real selection writer path and unchanged staged bytes [52.12ms]
+
+ 11 pass
+ 1 fail
+ 50 expect() calls
+Ran 12 tests across 1 file. [577.00ms]

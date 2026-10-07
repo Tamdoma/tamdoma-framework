@@ -1,0 +1,33 @@
+slug: placeholder-binding-scope
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#131"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tAS
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/placeholder-binding-scope
+pane: 
+  A: wA:pMK
+  B: wA:pMM
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T16:45:04.592Z

@@ -1,0 +1,23 @@
+inputs:
+  - kind: env
+    name: LENS_MOCKUP_TYPES_REVISION
+    holder: framework
+    purpose: Lens commit deployed to production whose MOCKUP_CONTENT_TYPES, 25 MiB per-file limit and /v1/schema type map and limits passed the Lens leaf's production proof; the framework type copy pins it and dispatch waits for it (operator answer O1a, 2026-10-06) (A,B)
+    consumers: [mockup-type-authority, video-intake-optimizer, mockup-video-delivery, site-media-publisher]
+    steps: after Lens leaf mockup-limits-and-types merges, deploys and records its passing production proof (its criterion 5, a ~20 MiB MP4 and a .vtt), add LENS_MOCKUP_TYPES_REVISION=<deployed commit sha named in its implementation report> to the framework root .env (A,B)
+    source: Lens leaf mockup-limits-and-types implementation report, which names the deployed commit and its passing production proof record (A,B)
+    done: akrogon status shows no Missing line for LENS_MOCKUP_TYPES_REVISION; the sha equals the deployed commit in the Lens implementation report and that report's production proof passed; and production /v1/schema read with LENS_PROJECT_API_KEY_PROD returns a type map equal to the sha's packages/shared/src/mockupPath.ts and a per-file limit of 26214400. Any disagreement leaves the input unresolved (A,B)
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: project-local ffmpeg and ffprobe install and one encode in a scratch project (A,B)
+    command: bun add ffmpeg-static ffprobe-static with trustedDependencies ["ffmpeg-static"] in a scratch project, then the node_modules ffmpeg encoded a 20-second 1280x720 h264+aac mp4 with +faststart and the node_modules ffprobe read its streams and duration; no system binary was used
+    identity: npm registry, no account
+    target: scratch project on the operator machine (linux x64)
+    version: ffmpeg-static 5.3.0 (ffmpeg 7.0.2-static) and ffprobe-static 3.1.0 (ffprobe 4.0.2-static)
+    date: '2026-10-06'
+    result: passed 2026-10-06. Output 7,733,885 bytes (sha256 3f9bdeb8...), ffprobe reported the h264 and aac streams and a duration of 20.0 seconds
+    cleanup: the scratch project was deleted
+    limits: linux x64 only; ffprobe-static ships ffprobe 4.0.2, so the leaf picks and pins the package pair and records both versions
+    record: issues/chart/mockup-delivery/forks/video.md

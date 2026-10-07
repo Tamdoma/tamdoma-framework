@@ -1,0 +1,81 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/dispatch-outcome.test.ts:
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-outcome-worker/outcome-failed-facts.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/outcome-failed-facts.json:1791400125011 no declared outputs, skipping
+261 |         argsPath: dispatch.handoff_path,
+262 |         handoff: handoffFor(dispatch.log_path),
+263 |         toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+264 |       });
+265 | 
+266 |       expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/FAILED/);
+                                                                      ^
+error: Received value must be a string: undefined
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/log-facts-reader/.claude/hooks/tests/dispatch-outcome.test.ts:266:65)
+(fail) completeDispatch outcome evaluator > FAILED facts block completion with no status [5.10ms]
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-outcome-worker/outcome-failed-facts.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/outcome-failed-facts.json:1791400125015 no declared outputs, skipping
+261 |         argsPath: dispatch.handoff_path,
+262 |         handoff: handoffFor(dispatch.log_path),
+263 |         toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+264 |       });
+265 | 
+266 |       expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/FAILED/);
+                                                                      ^
+error: Received value must be a string: undefined
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/log-facts-reader/.claude/hooks/tests/dispatch-outcome.test.ts:266:65)
+(fail) completeDispatch outcome evaluator > FAILED facts block completion with failed status [0.58ms]
+
+.claude/hooks/tests/gate-repairs-adapter.test.ts:
+353 |     const env = writeJson('repairs-env', {
+354 |       blueprint: 'bp', output_dir: rootRef('repair-out'), gate_handoff_id: id, repairs: []
+355 |     });
+356 |     const dir = path.join(fixtureRoot, 'handoffs-failed-' + format);
+357 |     const r = runRepair(env, handoff, dir);
+358 |     expect(r.code).toBe(1);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/log-facts-reader/.claude/hooks/tests/gate-repairs-adapter.test.ts:358:20)
+(fail) repair refuses FAILED outcome in facts gate log [18.43ms]
+353 |     const env = writeJson('repairs-env', {
+354 |       blueprint: 'bp', output_dir: rootRef('repair-out'), gate_handoff_id: id, repairs: []
+355 |     });
+356 |     const dir = path.join(fixtureRoot, 'handoffs-failed-' + format);
+357 |     const r = runRepair(env, handoff, dir);
+358 |     expect(r.code).toBe(1);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/log-facts-reader/.claude/hooks/tests/gate-repairs-adapter.test.ts:358:20)
+(fail) repair refuses FAILED outcome in json gate log [16.28ms]
+
+.claude/skills/write-satellite-content/test/verify-network.test.ts:
+1879 |   writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }, { slug: 'page-02', kind: 'article' }]);
+1880 |   const r = runVerify(repo, writeGateHandoff(repo));
+1881 |   expect(r.code, r.stderr).toBe(0);
+1882 |   expect(readRepairs(repo).repairs).toHaveLength(1);
+1883 |   const log = fs.readFileSync(path.join(repo.control, 'verify/verify.log'), 'utf8');
+1884 |   expect(parseLogFacts(log, null).outcome).toBe('DONE');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "DONE"
+Received: "FAILED"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/log-facts-reader/.claude/skills/write-satellite-content/test/verify-network.test.ts:1884:44)
+(fail) completed verification with content findings reports DONE execution [181.52ms]
+
+ 0 pass
+ 70 filtered out
+ 5 fail
+ 7 expect() calls
+Ran 5 tests across 3 files. [333.00ms]

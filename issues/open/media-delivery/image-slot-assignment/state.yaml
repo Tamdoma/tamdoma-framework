@@ -1,0 +1,13 @@
+slug: image-slot-assignment
+phase: plan.synthesis
+created: '2026-10-06'
+repo: framework
+debate: 'no'
+blocked-by:
+  - photo-intake-optimizer
+  - residue-triage
+  - family-membership-resolver
+sources:
+  - 'Tamdoma/tamdoma-framework#151'
+  - 'Tamdoma/tamdoma-framework#161'
+  - 'Tamdoma/tamdoma-framework#162'

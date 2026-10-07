@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/selection-fields.test.ts:
+(pass) guard: workspace state.md write adding selected_artifact_path is blocked as selection-fields [26.93ms]
+(pass) guard: root state.md write touching a selection field is blocked [25.22ms]
+(pass) guard: write changing only other fields is allowed [27.37ms]
+(pass) guard: Edit appending a selection_log row is blocked for a forked caller too [24.27ms]
+[tamdoma][BLOCK][selection-fields] Selection record fields may only change through select-mockup.ts path=.spec/workspaces/website/orchestrator/state.md changed=selected_artifact_hash
+(pass) guard: write to a new orchestrator/state.md is allowed; hash change is blocked [1.78ms]
+(pass) pretool: select-mockup.ts bash call is blocked when agent_id is present [71.24ms]
+(pass) pretool: the same command without agent_id passes the fork check [80.18ms]
+(pass) writer: select records path, hash and a planned log row; second select appends [68.29ms]
+(pass) writer: refusals - missing words, outside path, missing artifact, import skeleton [100.76ms]
+(pass) writer: operator admission refuses a missing transitive asset without changing the selection [16.28ms]
+(pass) coverage: a real admitted operator filename pairs with the real writer content [51.59ms]
+
+ 11 pass
+ 0 fail
+ 47 expect() calls
+Ran 11 tests across 1 file. [503.00ms]

@@ -1,0 +1,31 @@
+{
+  "runDir": ".spec/runs/proof-20261007",
+  "consumerWasLeafAtEnd": true,
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "haiku",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"proof-bash-removal\" and no args. Then reply with the exact report the skill returned.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "9c9fd6f1-aba5-4a67-abfe-1035138a4464",
+  "dispatches": [
+    {
+      "session_id": "9c9fd6f1-aba5-4a67-abfe-1035138a4464",
+      "skill": "proof-bash-removal",
+      "handoff_path": "",
+      "tool_use_id": "toolu_01XxokjDuTMEbYg9pdhXCCcB",
+      "agent_id": "ae4c623a40371cd6d",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/9c9fd6f1-aba5-4a67-abfe-1035138a4464/subagents/agent-ae4c623a40371cd6d.jsonl",
+      "dispatched_at": "2026-10-07T12:24:42.873Z",
+      "stopped_at": "2026-10-07T12:25:41.764Z"
+    }
+  ]
+}

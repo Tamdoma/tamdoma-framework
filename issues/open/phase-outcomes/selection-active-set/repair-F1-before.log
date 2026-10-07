@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+30 |     write(join(variants, '_variant-assignments.yaml'), 'variants:\n  - {id: variant-01, path: variant-01-a.html}\n  - {id: variant-02, path: variant-02-b.html}\n  - {id: variant-03, path: variant-03-c.html}\n');
+31 |     write(join(variants, 'variant-01-a.html'), '<html>one</html>');
+32 |     write(join(variants, 'variant-03-c.html'), '<html>three</html>');
+33 |     write(join(variants, 'variant-99-stray.html'), '<html>stray</html>');
+34 |     const expected: string[] = readActiveSet({ variantsDir: variants, statePath: state }).artifacts.map((artifact) => artifact.path);
+35 |     expect(galleryVariantFiles(variants, state)).toEqual(expected);
+                                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    "variant-01-a.html",
+-   "variant-02-b.html",
+    "variant-03-c.html",
++   "variant-99-stray.html",
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:35:50)
+      at withFixture (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:20:5)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:27:3)
+(fail) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [2.18ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

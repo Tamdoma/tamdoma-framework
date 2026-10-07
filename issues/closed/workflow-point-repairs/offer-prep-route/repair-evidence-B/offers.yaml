@@ -1,0 +1,25 @@
+$schema: offers-v1
+offers:
+  - slug: offer-proof
+    reserved_at: '2026-10-07T15:22:28.704Z'
+    folders:
+      - src/offers/offer-proof/
+      - public/offers/offer-proof/
+    routes:
+      - /offer-proof
+      - /offer-proof/v/a
+      - /offer-proof/v/b
+      - /offer-proof/disclaimer
+      - /offer-proof/thank-you
+    optional_routes:
+      - /offer-proof/privacy
+    sitemap_urls:
+      - /offer-proof
+      - /offer-proof/v/a
+      - /offer-proof/v/b
+      - /offer-proof/disclaimer
+      - /offer-proof/privacy
+    form_entries:
+      - offer-proof-lead
+    forms_key_env: FORM_ACCESS_KEY_OFFER_PROOF
+    forms_source_ref: /.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt

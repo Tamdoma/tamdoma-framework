@@ -1,0 +1,27 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/pretool-bash-lease.test.ts:
+(pass) matching session_id refreshes last_seen past the refresh throttle [17.37ms]
+(pass) foreign session_id leaves the lease untouched [16.76ms]
+(pass) malformed stdin exits 0 (fail-open observer) [18.11ms]
+104 |     const now: number = Date.now();
+105 |     writeLease(root, 'sess-a', now - 2 * MIN);
+106 |     const before: string = fs.readFileSync(leasePathAt(root), 'utf8');
+107 |     fs.mkdirSync(leasePathAt(root) + '.tmp');
+108 |     const result: ReturnType<typeof spawnSync> = spawnObserver(root, bashPayload('sess-a', 'echo hi'), now);
+109 |     expect(result.status, 'failed refresh allows Bash: ' + result.stderr).toBe(0);
+                                                                                ^
+error: failed refresh allows Bash: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/bash-guard-removal/.claude/hooks/tests/pretool-bash-lease.test.ts:109:75)
+(fail) lease write failure exits 0 without a block decision or changing the lease [19.54ms]
+(pass) no lease file and no .spec exits 0 without creating a lease [16.84ms]
+(pass) prescribed Bash command forms all exit 0 [106.50ms]
+
+ 5 pass
+ 1 fail
+ 16 expect() calls
+Ran 6 tests across 1 file. [203.00ms]

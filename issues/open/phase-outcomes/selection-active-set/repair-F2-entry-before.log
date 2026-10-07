@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+(pass) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [15.28ms]
+(pass) imported CSS and module dependencies are hashed and staged transitively [43.83ms]
+(pass) import maps root-absolute HTML, CSS and module references into the isolated snapshot [14.36ms]
+(pass) loop-round gallery retains final.html as the canonical artifact [13.06ms]
+(pass) dependency closure includes a copied module static src assignment [0.47ms]
+142 |     const variants: string = join(root, 'mockups');
+143 |     mkdirSync(variants);
+144 |     write(join(source, 'design.html'), '<html>operator design</html>');
+145 |     symlinkSync('design.html', join(source, 'index.html'));
+146 |     const imported: ImportResult = stageImport(join(source, 'index.html'), source, variants);
+147 |     expect(readFileSync(imported.artifactAbs, 'utf8')).toBe('<html>operator design</html>');
+                 ^
+error: ENOENT: no such file or directory, open '/tmp/akrogon-1000/selection-active-set-7ea54c9e1d4d/selection-publish-HPMTbJ/mockups/imported/index-3e80b032/design.html'
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:147:12)
+      at withFixture (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:23:5)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:140:3)
+(fail) dependency snapshot preserves a supported entry symlink path [0.29ms]
+
+ 5 pass
+ 1 fail
+ 25 expect() calls
+Ran 6 tests across 1 file. [100.00ms]

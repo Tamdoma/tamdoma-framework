@@ -1,0 +1,29 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+(pass) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [18.65ms]
+75 |     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(0);
+76 |     write(join(published, prefix, 'js/dep.js'), 'export const x=2;');
+77 |     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
+78 |     write(join(published, prefix, 'js/dep.js'), readFileSync(join(variants, prefix, 'js/dep.js'), 'utf8'));
+79 |     rmSync(join(variants, prefix, 'img/bg.svg'));
+80 |     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
+                                                                     ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:80:65)
+      at withFixture (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:23:5)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:50:3)
+(fail) imported CSS and module dependencies are hashed and staged transitively [61.31ms]
+(pass) import maps root-absolute HTML, CSS and module references into the isolated snapshot [16.58ms]
+(pass) loop-round gallery retains final.html as the canonical artifact [14.68ms]
+(pass) dependency closure includes a copied module static src assignment [0.80ms]
+(pass) dependency snapshot preserves a supported entry symlink path [0.25ms]
+
+ 5 pass
+ 1 fail
+ 27 expect() calls
+Ran 6 tests across 1 file. [124.00ms]

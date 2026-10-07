@@ -1,0 +1,69 @@
+{
+  "file": "variant-01-keep.html",
+  "files": [
+    {
+      "path": "variant-01-keep.html",
+      "sha256": "bae93a243a791f3228957b97a72112cba1c016a94fec3f778b99e0ff75f01cf2"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:42891"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "body",
+      "id": null,
+      "text": "kept variant"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "kept variant",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 21
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 12,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "section_ids": [
+    "hero",
+    "services",
+    "contact"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

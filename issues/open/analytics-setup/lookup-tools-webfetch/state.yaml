@@ -1,0 +1,34 @@
+slug: lookup-tools-webfetch
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#148"
+  - "Tamdoma/tamdoma-framework#150"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tAH
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/lookup-tools-webfetch
+pane: 
+  A: wA:pM3
+  B: wA:pM4
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T13:45:31.177Z

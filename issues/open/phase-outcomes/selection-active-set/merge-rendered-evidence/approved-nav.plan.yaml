@@ -1,0 +1,23 @@
+meta:
+  project: variant-review-fixtures
+  total_variants: 1
+  landing: true
+landing:
+  audience: local homeowners
+  offer: free plumbing quote
+  conversion_action: request a quote
+  approved_copy_path: >-
+    .claude/skills/test-audit-design-impeccable/test/variant-review-fixtures/_variant-assignments-landing.yaml
+  form_intent: quote request
+industry_frame: local-business
+hard_requirements:
+  - hero section present
+  - contact info visible
+variants:
+  - variant_number: 1
+    unit_id: variant-01
+    section_ids:
+      - hero
+      - features
+      - signup
+    path: variant-01.html

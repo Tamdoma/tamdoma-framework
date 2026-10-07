@@ -1,0 +1,26 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+(pass) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [15.68ms]
+(pass) imported CSS and module dependencies are hashed and staged transitively [41.02ms]
+87 |     write(join(source, 'css/main.css'), 'body{background:url(/assets/logo.svg?v=3#bg)}');
+88 |     write(join(source, 'js/app.js'), 'import "/js/dep.js?v=4#module";');
+89 |     write(join(source, 'js/dep.js'), 'export const x=1;');
+90 |     write(join(source, 'assets/logo.svg'), '<svg/>');
+91 |     const imported: ImportResult = stageImport(join(source, 'pages/index.html'), source, variants);
+92 |     expect(readFileSync(imported.artifactAbs, 'utf8')).toContain('../css/main.css?v=2#theme');
+                                                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "../css/main.css?v=2#theme"
+Received: "<link href=\"/css/main.css?v=2#theme\"><img srcset=\"/assets/logo.svg?size=1#x 1x, /assets/logo.svg?size=2 2x\"><script type=\"module\" src=\"/js/app.js\"></script>"
+
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:92:56)
+      at withFixture (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:23:5)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:82:3)
+(fail) import maps root-absolute HTML, CSS and module references into the isolated snapshot [0.58ms]
+
+ 2 pass
+ 1 fail
+ 14 expect() calls
+Ran 3 tests across 1 file. [70.00ms]

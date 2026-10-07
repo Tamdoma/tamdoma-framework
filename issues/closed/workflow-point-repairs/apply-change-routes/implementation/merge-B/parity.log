@@ -1,0 +1,26 @@
+$ bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/enforcement-parity.test.ts:
+(pass) posttool-skill-baseline: skill_completion_sets_pending_log [54.79ms]
+(pass) posttool-skill-baseline: skill_halt_sets_pending_halt [53.76ms]
+(pass) posttool-skill-baseline: non_skill_tool_passthrough [22.72ms]
+(pass) pretool-skill-baseline: blocked_missing_handoff [104.60ms]
+(pass) pretool-skill-baseline: blocked_invalid_handoff_path [126.55ms]
+(pass) pretool-skill-baseline: allowed_valid_handoff [107.80ms]
+(pass) pretool-skill-baseline: non_skill_tool_passthrough [24.76ms]
+(pass) pretool-skill-baseline: non_framework_skill_passthrough [51.17ms]
+(pass) pretool-skill-baseline: allowed_positional_no_args [103.94ms]
+(pass) pretool-skill-baseline: allowed_slot_dispatch_writes_record [112.42ms]
+(pass) pretool-skill-baseline: blocked_occupied_slot [53.57ms]
+(pass) pretool-skill-baseline: blocked_unmapped_slot [105.81ms]
+(pass) write-edit-baseline: write_to_temp_directory_allowed [27.01ms]
+(pass) write-edit-baseline: write_to_unmatched_spec_path_allowed [25.75ms]
+(pass) write-edit-baseline: write_to_protected_spec_path_blocked [25.05ms]
+(pass) write-edit-baseline: write_to_protected_spec_core_blocked [23.74ms]
+(pass) write-edit-baseline: read_tool_passthrough [25.68ms]
+
+ 17 pass
+ 0 fail
+ 17 expect() calls
+Ran 17 tests across 1 file. [1059.00ms]

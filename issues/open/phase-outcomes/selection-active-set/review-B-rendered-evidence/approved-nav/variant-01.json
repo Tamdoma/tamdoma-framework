@@ -1,0 +1,281 @@
+{
+  "file": "variant-01.html",
+  "files": [
+    {
+      "path": "variant-01.html",
+      "sha256": "c69bcc85e9ff38db00e2822cd2ebf4bd336e75bd4c03cd16f907fcaaa6180c77"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:33469"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Features"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "FAQ"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Get my quote"
+    },
+    {
+      "tag": "input",
+      "id": null,
+      "text": ""
+    },
+    {
+      "tag": "button",
+      "id": null,
+      "text": "Get my quote"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Jump to form"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Flow Plumbing\nFeaturesFAQ\nFree plumbing quote for local home"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Flow Plumbing",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Features",
+      "fg": "rgba(0,0,238,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 9.4
+    },
+    {
+      "text": "FAQ",
+      "fg": "rgba(0,0,238,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 9.4
+    },
+    {
+      "text": "Free plumbing quote for local homeowners",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Same-day repairs for homeowners in the m",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Get my quote",
+      "fg": "rgba(0,0,238,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 9.4
+    },
+    {
+      "text": "Licensed, insured, upfront pricing.",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Request your quote",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Get my quote",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(239,239,239,1)",
+      "ratio": 18.26
+    },
+    {
+      "text": "Jump to form",
+      "fg": "rgba(0,0,238,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 9.4
+    },
+    {
+      "text": "Questions? Call 555-0100.",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 243,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "features",
+      "signup",
+      "faq"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "features",
+        "layout_shape": "block"
+      },
+      {
+        "section": "signup",
+        "layout_shape": "block"
+      },
+      {
+        "section": "faq",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "first_screen": {
+    "360": {
+      "text": [
+        "Flow Plumbing",
+        "Features",
+        "FAQ",
+        "Free plumbing quote for local homeowners",
+        "Same-day repairs for homeowners in the m",
+        "Get my quote",
+        "Licensed, insured, upfront pricing.",
+        "Request your quote",
+        "Email",
+        "Get my quote",
+        "Jump to form",
+        "Questions? Call 555-0100."
+      ],
+      "controls": [
+        {
+          "tag": "a",
+          "text": "Features",
+          "href": "#features"
+        },
+        {
+          "tag": "a",
+          "text": "FAQ",
+          "href": "#faq"
+        },
+        {
+          "tag": "a",
+          "text": "Get my quote",
+          "href": "#signup"
+        },
+        {
+          "tag": "input",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "text": "Get my quote"
+        },
+        {
+          "tag": "a",
+          "text": "Jump to form",
+          "href": "#signup"
+        }
+      ]
+    },
+    "1440": {
+      "text": [
+        "Flow Plumbing",
+        "Features",
+        "FAQ",
+        "Free plumbing quote for local homeowners",
+        "Same-day repairs for homeowners in the m",
+        "Get my quote",
+        "Licensed, insured, upfront pricing.",
+        "Request your quote",
+        "Email",
+        "Get my quote",
+        "Jump to form",
+        "Questions? Call 555-0100."
+      ],
+      "controls": [
+        {
+          "tag": "a",
+          "text": "Features",
+          "href": "#features"
+        },
+        {
+          "tag": "a",
+          "text": "FAQ",
+          "href": "#faq"
+        },
+        {
+          "tag": "a",
+          "text": "Get my quote",
+          "href": "#signup"
+        },
+        {
+          "tag": "input",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "text": "Get my quote"
+        },
+        {
+          "tag": "a",
+          "text": "Jump to form",
+          "href": "#signup"
+        }
+      ]
+    }
+  },
+  "conversion_actions": [
+    {
+      "destination": "#signup",
+      "elements": 4
+    }
+  ],
+  "section_ids": [
+    "hero",
+    "features",
+    "signup"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

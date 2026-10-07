@@ -1,0 +1,126 @@
+{
+  "file": "variant-01-pass.html",
+  "files": [
+    {
+      "path": "variant-01-pass.html",
+      "sha256": "ef8a54470e557759ce8607195476f3bed192f68d9796b347b6f7c4a1dab0b73a"
+    },
+    {
+      "path": "assets/icon.svg",
+      "sha256": "4c53deff31f0f22d398c19cd3b811fa880a7c25177bef828c4167a89e20583af"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:43425"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "button",
+      "id": null,
+      "text": "Call"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Fixture Pass\nContact\n\nServices text\n\ncontact@example.com\n\nCa"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Fixture Pass",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(0,0,238,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 9.4
+    },
+    {
+      "text": "Services text",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "contact@example.com",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Call",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(239,239,239,1)",
+      "ratio": 18.26
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 59,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [
+    "animation:fadein"
+  ],
+  "root_absolute_refs": [],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "services",
+      "contact"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "services",
+        "layout_shape": "grid-2"
+      },
+      {
+        "section": "contact",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "section_ids": [
+    "hero",
+    "services",
+    "contact"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

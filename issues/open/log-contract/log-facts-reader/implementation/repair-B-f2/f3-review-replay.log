@@ -1,0 +1,12 @@
+bun test v1.4.2 (744846f84)
+
+.claude/workflow/scripts/check-log-facts-proof.test.ts:
+(pass) log-facts-proof evidence replay: /home/ivan/Work/infra/tamdoma/framework/issues/open/log-contract/log-facts-reader/proof-evidence > evidence.json carries the full schema [0.04ms]
+(pass) log-facts-proof evidence replay: /home/ivan/Work/infra/tamdoma/framework/issues/open/log-contract/log-facts-reader/proof-evidence > child tier and identity replay against the transcript copy [0.08ms]
+(pass) log-facts-proof evidence replay: /home/ivan/Work/infra/tamdoma/framework/issues/open/log-contract/log-facts-reader/proof-evidence > recorded log bytes hash to log_sha256 [0.07ms]
+(pass) log-facts-proof evidence replay: /home/ivan/Work/infra/tamdoma/framework/issues/open/log-contract/log-facts-reader/proof-evidence > parseLogFacts re-derives the recorded facts from handoff context [1.30ms]
+
+ 4 pass
+ 0 fail
+ 27 expect() calls
+Ran 4 tests across 1 file. [14.00ms]

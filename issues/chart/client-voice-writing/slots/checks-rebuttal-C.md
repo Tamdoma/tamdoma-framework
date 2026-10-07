@@ -1,0 +1,8 @@
+# Rebuttal: checks merged, slot C (2026-10-07)
+
+- R1 Position change, meta 160: I drop the "carry one line until the SEO framework" option. A display fact with no fixed limit (Google Search Central, cited by A and B) is not a copy rule and has no consumer that breaks. Remove the hard failure with the phase.
+- R2 Position kept, title keyword: the check already lives in test-verify (`content-writing-coverage.md:51,58`), so keeping it costs nothing and removing it is a separate edit with a pinned failure code. Leave it until the SEO framework replaces it. If the operator wants one rule for both, remove both now.
+- R3 Position kept, render-ready: the five prefixes (`render-ready-prohibitions.json:3-9`) are literal authoring labels. A script finds them in one pass, and a reader judging "section purpose" (B F11) is a model call for a string match. Keep the script, drop nothing else.
+- R4 Q3 3a vs 3b: 3a's "one automatic fix and one recheck" inside the gate is the L3 loop with a model sensor and a round cap. It still blocks advance through `advance-phase.ts:385-388` and still spawns write-batch repairs. 3b keeps the gate deterministic and gives the operator the verdict (scope 3a rewrite round). I hold 3b. I accept one element of 3a: a finding must name the passage and the conflicting source or brief line, or it is an observation.
+- R5 Fact check, agreed 2: `rule-loader.ts:11` loads every rule only when `selectedRuleIds` is empty; a non-empty list filters. "Never pass rules=[]" is correct as written, the reason is the empty set, not unconditional loading.
+- R6 Fact check: `copyhackers.com/edit-believability-sweeps-3-4` resolves (checked 2026-10-07).

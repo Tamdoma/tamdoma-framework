@@ -1,0 +1,27 @@
+bun test v1.4.2 (744846f84)
+[tamdoma][NOTICE][pending-log] Read execution log before invoking next Skill path=.spec/testing/logs/test-outcome-worker/outcome-failed-facts.md
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (2 checks)
+[step-commit] dispatch:.spec/orchestrator/handoffs/outcome-failed-facts.json:1791399906784 no declared outputs, skipping
+Observed failure_evidence: undefined
+Observed step commits: ["dispatch:.spec/orchestrator/handoffs/outcome-failed-facts.json:1791399906784"]
+
+../../../../../../../../../tmp/akrogon-1000/log-facts-reader-bad899d728d1/log-facts-failed-completion-0k9midcx.test.ts:
+443 |     handoff: handoffFor(dispatch.log_path),
+444 |     toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+445 |   });
+446 |   console.log('Observed failure_evidence:', dispatchOf(dispatch.window_key)?.failure_evidence);
+447 |   console.log('Observed step commits:', JSON.stringify(stepCommits()));
+448 |   expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeDefined();
+                                                                  ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/tmp/akrogon-1000/log-facts-reader-bad899d728d1/log-facts-failed-completion-0k9midcx.test.ts:448:61)
+(fail) FAILED facts must record failure and skip progression [4.95ms]
+
+ 0 pass
+ 17 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [22.00ms]

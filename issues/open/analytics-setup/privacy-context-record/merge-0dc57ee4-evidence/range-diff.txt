@@ -1,0 +1,10 @@
+ 1:  a58d9cbf2 =  1:  6f4657fed privacy-context-record: declare record in blueprints and discovery doc (U1)
+ 2:  7a9debac2 =  2:  700feac06 privacy-context-record U2: arch-create-analytics-config record contract + subroutine rewrite
+ 3:  7db0eb2a8 =  3:  b52c57d32 write-content: inject privacy-context record into legal-page specs (D8)
+ 4:  3f55fdb70 =  4:  af7c319db privacy-context-record U4: record-based consent-jurisdiction suite + blueprint input assertions (D9-D11)
+ 5:  75e48318e =  5:  d184df02a privacy-context-record: test-change citations for U4 suite rewrite
+ 6:  c76051cd6 =  6:  6ee1d5295 privacy-context-record: cite rename-source fixture (U4)
+ 7:  4cbc88629 =  7:  6c3e5dc73 fix: preserve privacy context without legal jurisdiction
+ 8:  cad5d4231 =  8:  e75303c6d test: reproduce privacy plan handoff rejection
+ 9:  41ba71af4 =  9:  62d5a147f fix: keep parsed privacy context out of handoff requirements
+10:  ab983a528 = 10:  3e9545c2c fix: catalogue the approved analytics requirements overlay

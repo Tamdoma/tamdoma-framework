@@ -1,0 +1,182 @@
+{
+  "file": "variant-01.html",
+  "files": [
+    {
+      "path": "variant-01.html",
+      "sha256": "0c059776d50e0cd57d81a760b1ffae86c997265d4fb2ba13512cfe34f032fee8"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:42545"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Get my quote"
+    },
+    {
+      "tag": "input",
+      "id": null,
+      "text": ""
+    },
+    {
+      "tag": "button",
+      "id": null,
+      "text": "Book a demo"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Free plumbing quote for local homeowners\n\nSame-day repairs f"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Free plumbing quote for local homeowners",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Same-day repairs for homeowners in the m",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Get my quote",
+      "fg": "rgba(0,0,238,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 9.4
+    },
+    {
+      "text": "Request your quote",
+      "fg": "rgba(26,26,26,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 17.4
+    },
+    {
+      "text": "Book a demo",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(239,239,239,1)",
+      "ratio": 18.26
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 141,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "signup"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "signup",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "first_screen": {
+    "360": {
+      "text": [
+        "Free plumbing quote for local homeowners",
+        "Same-day repairs for homeowners in the m",
+        "Get my quote",
+        "Request your quote",
+        "Email",
+        "Book a demo"
+      ],
+      "controls": [
+        {
+          "tag": "a",
+          "text": "Get my quote",
+          "href": "#signup"
+        },
+        {
+          "tag": "input",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "text": "Book a demo"
+        }
+      ]
+    },
+    "1440": {
+      "text": [
+        "Free plumbing quote for local homeowners",
+        "Same-day repairs for homeowners in the m",
+        "Get my quote",
+        "Request your quote",
+        "Email",
+        "Book a demo"
+      ],
+      "controls": [
+        {
+          "tag": "a",
+          "text": "Get my quote",
+          "href": "#signup"
+        },
+        {
+          "tag": "input",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "text": "Book a demo"
+        }
+      ]
+    }
+  },
+  "conversion_actions": [
+    {
+      "destination": "#signup",
+      "elements": 1
+    },
+    {
+      "destination": "#demo",
+      "elements": 2
+    }
+  ],
+  "section_ids": [
+    "hero",
+    "features",
+    "signup"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

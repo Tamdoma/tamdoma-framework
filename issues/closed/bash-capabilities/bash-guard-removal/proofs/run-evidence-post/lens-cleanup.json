@@ -1,0 +1,1 @@
+{"ok":true,"deletes":[{"path":"index.html","status":200},{"path":"shot.png","status":200}],"remoteList":[],"remaining":[],"served404":[{"path":"index.html","status":404},{"path":"shot.png","status":404}]}

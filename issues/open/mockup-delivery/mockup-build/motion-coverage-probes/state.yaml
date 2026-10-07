@@ -1,0 +1,13 @@
+slug: motion-coverage-probes
+phase: plan.synthesis
+created: '2026-10-06'
+repo: framework
+debate: 'no'
+blocked-by:
+  - selection-active-set
+sources:
+  - 'Tamdoma/tamdoma-framework#123'
+  - 'Tamdoma/tamdoma-framework#126'
+  - 'Tamdoma/tamdoma-framework#127'
+  - 'Tamdoma/tamdoma-framework#129'
+  - 'Tamdoma/tamdoma-framework#145'

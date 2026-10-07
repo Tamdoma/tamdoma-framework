@@ -1,0 +1,132 @@
+ 1:  8a1b50816 =  1:  333b78978 selection-active-set U1: active-set reader + pairing/review consumers
+ 2:  b75cd4ebc !  2:  e7ce92df1 selection-active-set U2: selection writer, field guard, fork refusal
+    @@ .claude/hooks/index.ts: function preWriteValidation(filePath: string, content: s
+        if (!orchestratorResult.allowed) {
+          results.push({ hook: 'orchestrator-work', ...orchestratorResult });
+     
+    - ## .claude/hooks/pretool/pretool-bash-astro-init.ts ##
+    -@@ .claude/hooks/pretool/pretool-bash-astro-init.ts: async function main(): Promise<void> {
+    -       exitBlock();
+    -     }
+    + ## .claude/hooks/pretool/pretool-bash-lease.ts ##
+    +@@
+    +  *
+    +  * PreToolUse hook for Bash tool.
+    +  *
+    +- * No Bash enforcement. Refreshes the session lease and allows.
+    ++ * Refreshes the session lease and refuses forked selection-writer calls.
+    +  */
+      
+    -+    // Selection writer is orchestrator-lane only: a forked caller (agent_id
+    -+    // present) invoking select-mockup.ts is refused here.
+    -+    if (stdinResult.data.agentId && /select-mockup\.ts/.test(command)) {
+    -+      exitBlock('[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)');
+    -+    }
+    +-import { readHookStdinJson, exitAllow } from '../infrastructure/hook-logger';
+    ++import { readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+    + import { leaseNow, refreshLease } from '../infrastructure/session-lease';
+    + 
+    + async function main(): Promise<void> {
+    +@@ .claude/hooks/pretool/pretool-bash-lease.ts: async function main(): Promise<void> {
+    +     try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+    +   }
+    + 
+    ++  if (hookData.agentId && /select-mockup\.ts/.test(hookData.toolInput.command as string)) {
+    ++    exitBlock('[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)');
+    ++  }
+     +
+    -     // Check if this is a blocked scaffolding command
+    -     if (!isBlockedCommand(command)) {
+    -       exitAllow();
+    +   exitAllow();
+    + }
+    + 
+     
+      ## .claude/hooks/tests/selection-fields.test.ts (new) ##
+     @@
+    @@ .claude/hooks/tests/selection-fields.test.ts (new)
+     +delete process.env.CLAUDE_CODE_MODEL;
+     +
+     +const INDEX_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/index.ts');
+    -+const PRETOOL_BASH = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-bash-astro-init.ts');
+    ++const PRETOOL_BASH = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-bash-lease.ts');
+     +const SELECT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/select-mockup.ts');
+     +
+     +const ROOT_STATE = path.join(TEST_SPEC_ROOT, 'orchestrator', 'state.md');
+ 3:  dd24d4fdd =  3:  2a7f74b44 U3: free variant count and single-candidate not_applicable verdicts
+ 4:  eb9e386a3 =  4:  94eaf365e U4: outside-path import with dependency-closure snapshot
+ 5:  08585ab79 =  5:  d775187c2 selection-active-set U5: evidence freshness + finalize/repair consumers
+ 6:  6a7afd751 !  6:  91f4913c8 U6: selection-aware publish set and chosen_variant_path resolution
+    @@ Commit message
+         selected artifact fails, null-selection glob behavior). No existing
+         expectation changed.
+     
+    - ## .claude/hooks/checksums.json ##
+    -@@
+    -     "infrastructure/gates.ts": "a785dde5c1924fc60e8df4adac0ae2bfb809800f0623b183610130eb09ff5fb7",
+    -     "infrastructure/git-config.ts": "44f325a1cf271e85462411730ba809f2a41c4c4105ad48b1c5072460f93aab80",
+    -     "infrastructure/git-ops.ts": "509104e13f87d67d844df2031b72bc34904a4db6c28367124c94a5b4bbeac107",
+    --    "infrastructure/handoff-resolver.ts": "0f2512f0e03cd50690f521e758ce92cf6122e239070c33a8b715f943d8330a1a",
+    -+    "infrastructure/handoff-resolver.ts": "9105a1a02acc7704cf6926d01524b4d844d20ddc14c0fb2d08577035aac8fa7a",
+    -     "infrastructure/handoff-route.ts": "78df3f05cec98c28b405977ae26bb5331050dce3efb77fef7f27636d779b9c64",
+    -     "infrastructure/handoff.ts": "9ffe415ea54a099d509d9d7b78049ffdb38c890d0976d403c66a6a6aeb4e1b0b",
+    -     "infrastructure/hash-canonical.ts": "129ab297c4bd4771f01aca4be3cc5f2bc97b953464703ca380162e43b204be91",
+    -@@
+    -     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
+    -     "tests/git-ops.test.ts": "e70461384e8b889ccb10901e658547ad0e026626a3a109829ae34b5d9e34f650",
+    -     "tests/handoff-fit.test.ts": "02ae010402d3944adfe0dc84ab5e2b90e4b7898966b6ce0034cf083eb6b30a9f",
+    --    "tests/handoff-resolver.test.ts": "88e35e5b733ee1166b1d4a2069a4b73af2124d226a1b81f54913b4323e2fb8f7",
+    -+    "tests/handoff-resolver.test.ts": "2c071204c09d771c6092888267d8456d17b4b28e2905caf751f0a0f4933bf690",
+    -     "tests/handoff-route.test.ts": "b46e69627fe13b2a9a3bdc08686ef82b6964fb4cf29cd27747b339eeea5d27be",
+    -     "tests/handoff.test.ts": "ca6c2cd65326f687c9b0c9be45293f0249c8a7bed393291dcfc3c376921b6726",
+    -     "tests/harness/index.ts": "fc6281ddc75e7304516e52e3a27f8a10c356415779e08698d68e2ce4da935edc",
+    -@@
+    -     "tests/batch-size-fit.test.ts": "a5141c52f7043b1711ede2dd3a9ab856b7ef8d46f2671f5d98fb56ea8b8c1a7a",
+    -     "tests/batch-assignment-staging.test.ts": "989e2ba1a33239c6d8d5c0a95772475db370e7ab40a325ccb6cd12b0f0ac6271"
+    -   }
+    --}
+    -+}
+    - \ No newline at end of file
+    -
+      ## .claude/hooks/infrastructure/handoff-resolver.ts ##
+     @@ .claude/hooks/infrastructure/handoff-resolver.ts: import * as path from 'path';
+      import { randomUUID } from 'crypto';
+ 7:  2312eac53 =  7:  e9f87d43e selection-active-set lane: nested-artifact staging paths, non-variant staged HTML evidence, manifest vocabulary declarations
+ 8:  ef180b571 <  -:  --------- selection-active-set: regenerate hook checksums
+ 9:  c175f7bd1 =  8:  e6d91b9a0 selection-active-set lane: dedupe writeSelectionState helper shadowing publish fixture cases
+10:  e3d3463c1 =  9:  549c8e1e9 selection-active-set U7: clear selection on blueprint re-entry, document selection machine
+11:  8d602c195 <  -:  --------- selection-active-set: regenerate hook checksums
+12:  5706d077f = 10:  1d0d9fcc9 selection-active-set: Test-Change citations for wave test edits
+13:  737e48077 = 11:  3086a60f2 test(selection): reproduce F1 declared publication set divergence
+14:  c52e494df = 12:  d28076e4e fix(selection): publish the declared active set without a selection
+15:  f39c9c714 = 13:  a02cdfcbe test(selection): reproduce F2 transitive dependency loss
+16:  084ad42fe = 14:  d8306653b fix(selection): share the complete local dependency closure for F2
+17:  232757ac2 = 15:  6aa3bd575 test(selection): reproduce F3 imported root URL breakage
+18:  dc51cd615 = 16:  2c5dd29c9 fix(selection): map imported root URLs into the isolated snapshot for F3
+19:  b257cc630 = 17:  6377eb38f test(selection): reproduce F4 admission of missing operator assets
+20:  38dd55792 = 18:  2a6a6038c fix(selection): validate the full local closure before operator admission for F4
+21:  f4aaea9d5 = 19:  6248cd7e5 test(selection): reproduce F7 imported provenance misclassification
+22:  769e6201f = 20:  489116a15 fix(selection): report operator provenance for imported designs in F7
+23:  f0bf83901 = 21:  fd3b1e4d7 test(selection): reproduce F5 operator filename coverage refusal
+24:  cfc1e6ed2 = 22:  0519a64cf fix(selection): pair admitted operator artifacts with writer requirements for F5
+25:  d02bed4f1 = 23:  720ad4919 test(selection): reproduce F6 source selection path rejection at publication
+26:  a9919123d = 24:  744a3eadc fix(selection): resolve source selection paths before checking staged evidence for F6
+27:  1ad998fb3 = 25:  c6c9a93dd test(selection): align F1 publication fixtures with the declared plan
+28:  df24e0f86 <  -:  --------- chore(selection): refresh hook checksums after B repairs
+29:  f6cdd0157 = 26:  3472ad182 test(selection): reproduce F3 nested artifact URL failure in rendered review
+30:  86a7a4e85 = 27:  34ce6efda test(selection): guard F1 loop-round final artifact behavior
+31:  c55e17ce8 = 28:  4617756e8 fix(selection): retain the final canon in loop-round galleries for F1
+32:  370efe010 = 29:  bbaabe415 fix(selection): preserve nested paths in rendered review URLs for F3
+33:  49316b4cf = 30:  504301af5 test(selection): keep the F1 variant gallery fixture in round one
+34:  26ad3d5aa = 31:  ca5f6dc79 test(selection): reproduce F2 static module src dependency loss
+35:  571850285 = 32:  51380fd12 fix(selection): retain static module src dependencies in the F2 closure
+36:  33038d65c = 33:  18200329a test(selection): catch F2 entry-path regression for imported symlinks
+37:  24fa99ad4 = 34:  a224ddbe9 fix(selection): return the snapshotted entry path after F2 closure extraction
+38:  3b95b6468 = 35:  32cfd93e2 test(selection): refuse missing live F2 dependencies despite intact staged bytes
+39:  03356d3e9 = 36:  d8f388a9d fix(selection): retain P1 dependency diagnostics while enforcing F2 admission and freshness
+40:  fe59fb31b = 37:  cf1763064 test(selection): preserve F2 imports through a linked source root
+41:  deb37c7e7 = 38:  8e9d3a695 fix(selection): normalize imported entry and source root together for F2
+42:  deca67296 = 39:  d1c6b3e9e fix(selection): gate refine dispatch on fresh review evidence (F8)
+43:  69d3e2207 = 40:  35c2272da test(selection): reproduce canonical refine admission failure (F9)
+44:  607844830 = 41:  b59ff27ef fix(selection): resolve canonical refine paths through shared helper (F9)
+ -:  --------- > 42:  85f6f9711 chore(selection): refresh checksums after rebase hook migration

@@ -1,0 +1,26 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+(pass) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [16.85ms]
+(pass) imported CSS and module dependencies are hashed and staged transitively [61.16ms]
+(pass) import maps root-absolute HTML, CSS and module references into the isolated snapshot [15.74ms]
+(pass) loop-round gallery retains final.html as the canonical artifact [12.03ms]
+(pass) dependency closure includes a copied module static src assignment [0.51ms]
+102 |     rmSync(snapshotDir, { recursive: true, force: true });
+103 |     renameSync(stageDir, snapshotDir);
+104 |     return { artifactAbs: join(snapshotDir, relative(sourceRoot, entryAbs)), snapshotDir };
+105 |   } catch (error) {
+106 |     if (error instanceof MockupDependencyError) {
+107 |       throw new ImportRefusal('SELECT_MOCKUP_IMPORT_' + error.code, error.message);
+                                                                                       ^
+ImportRefusal: /tmp/akrogon-1000/selection-active-set-7ea54c9e1d4d/selection-publish-Bk7I7S/linked-outside/index.html is outside under /tmp/akrogon-1000/selection-active-set-7ea54c9e1d4d/selection-publish-Bk7I7S/outside
+      at stageImport (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/workflow/scripts/lib/mockup-import.ts:107:82)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:153:34)
+      at withFixture (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:23:5)
+      at <anonymous> (/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.claude/skills/dev-lens-connector/test/selection-publish.test.ts:143:3)
+(fail) dependency snapshot preserves a supported entry symlink path [0.35ms]
+
+ 5 pass
+ 1 fail
+ 27 expect() calls
+Ran 6 tests across 1 file. [118.00ms]

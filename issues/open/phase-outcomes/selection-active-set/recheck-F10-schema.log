@@ -1,0 +1,47 @@
+$ bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts
+{
+  "baseline": {
+    "main_ref": "09f8b8047c826a5cc98d1d02b925427b3afcc062",
+    "head_ref": "4f0aaba1402addbf7c78234956a31dd35b2b6c8c",
+    "merge_base": "09f8b8047c826a5cc98d1d02b925427b3afcc062"
+  },
+  "snapshots": {
+    "index": {
+      "evidence": [
+        {
+          "kind": "modified",
+          "path": ".claude/schemas/state-workspace.schema.yaml",
+          "preVersion": "1.1.1",
+          "postVersion": "1.1.2",
+          "bytesChanged": true
+        }
+      ],
+      "unbumped_paths": [],
+      "confirmation_required": false
+    },
+    "worktree": {
+      "evidence": [
+        {
+          "kind": "modified",
+          "path": ".claude/schemas/state-workspace.schema.yaml",
+          "preVersion": "1.1.1",
+          "postVersion": "1.1.2",
+          "bytesChanged": true
+        }
+      ],
+      "unbumped_paths": [],
+      "confirmation_required": false
+    }
+  },
+  "evidence": [
+    {
+      "kind": "modified",
+      "path": ".claude/schemas/state-workspace.schema.yaml",
+      "preVersion": "1.1.1",
+      "postVersion": "1.1.2",
+      "bytesChanged": true
+    }
+  ],
+  "unbumped_paths": [],
+  "confirmation_required": false
+}

@@ -1,0 +1,8 @@
+MODEL claude-sonnet-5-5
+Read /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/offer-reservation-proof/handoff.json
+MODEL claude-sonnet-5-5
+Read /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.claude/skills/dev-build-astro/subroutines/prep/offer-reservation.md
+MODEL claude-sonnet-5-5
+Bash REPO_ROOT="$(git rev-parse --show-toplevel)" && echo $REPO_ROOT && bun "$REPO_ROOT/.claude/skills/dev-build-astro/scripts/reserve-offer.ts" --workspace-root "$REPO_ROOT/.spec/workspaces/landing-pages" --slug offer-proof --variants a,b --intake /.spec/shared/business/integrations/offers/offer-proof/form-access-key.txt --project-root "$REPO_ROOT/.temp/offer-reservation-proof/project"
+MODEL claude-sonnet-5-5
+MODEL claude-sonnet-5-5

@@ -1,0 +1,55 @@
+slug: section-content-authority
+phase: merge
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#139"
+  - "Tamdoma/tamdoma-framework#140"
+  - "Tamdoma/tamdoma-framework#141"
+  - "Tamdoma/tamdoma-framework#153"
+  - "Tamdoma/tamdoma-framework#154"
+  - "Tamdoma/tamdoma-framework#155"
+  - "Tamdoma/tamdoma-framework#157"
+  - "Tamdoma/tamdoma-framework#163"
+  - "Tamdoma/tamdoma-framework#165"
+  - "Tamdoma/tamdoma-framework#171"
+busy_since: 
+  B: 2026-10-07T20:56:26.475Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tAM
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/section-content-authority
+pane: 
+  A: wA:pM9
+  B: wA:pMA
+prompted: 
+  B: 01a116b3-3e31-77e2-848f-4c45d5ca51f7
+prompted_at: 
+  B: 2026-10-07T20:56:26.475Z
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T18:01:22.972Z
+batch: 
+  attempt: 9e863d94-ac05-4bc4-a0e8-8c97c7815cf9
+  built_on: a8b3e0516ff54bf92b8ffb85cce59c618f2714fa
+  holder: 
+    base: 10aedf84ce91d1162fa8ce99663f217f79c4ccd1
+    head: 711cd9ca321dcddc048c4e6a61cb93e09f99e15c
+  members: 
+    - slug: dist-root-binding
+      base: 10aedf84ce91d1162fa8ce99663f217f79c4ccd1
+      head: c4dad3ab75025fc47a9f6742416b77e911927341
+      tip: b159c9b020826cdab4b00d5b5b660796dab2defa
+  top: 0b6da9fc31c4da716589f08cfe307b772f8e9b1c
+  applied: true

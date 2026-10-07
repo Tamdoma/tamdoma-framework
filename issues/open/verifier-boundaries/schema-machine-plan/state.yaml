@@ -1,0 +1,7 @@
+slug: schema-machine-plan
+phase: plan.synthesis
+created: '2026-10-06'
+repo: framework
+debate: 'no'
+blocked-by: [dist-root-binding]
+sources: ["Tamdoma/tamdoma-framework#166", "Tamdoma/tamdoma-framework#169", "Tamdoma/tamdoma-framework#170", "Tamdoma/tamdoma-framework#174"]

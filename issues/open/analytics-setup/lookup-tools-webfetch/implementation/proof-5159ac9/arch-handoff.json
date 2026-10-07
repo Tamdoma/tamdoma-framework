@@ -1,0 +1,27 @@
+{
+  "$schema": "handoff-v1",
+  "id": "proof-arch-lookup",
+  "mode": "direct",
+  "skill": "arch-create-analytics-config",
+  "route": "preflight",
+  "session_run": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "objective": "WebSearch for the GA4 Admin API dataStreams REST reference (\"GA4 Admin API dataStreams REST reference\"), then WebFetch its documentation page (https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties.dataStreams); record the served API revision. Then run the preflight route.",
+  "inputs": {
+    "project_slug": "proof-lookup",
+    "mode": "plan"
+  },
+  "verified_inputs": [
+    "project_slug",
+    "mode"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/analytics-config/proof-lookup",
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/2026-10-07-proof-arch.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

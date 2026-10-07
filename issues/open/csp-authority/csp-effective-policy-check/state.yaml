@@ -1,0 +1,9 @@
+slug: csp-effective-policy-check
+phase: plan.synthesis
+created: '2026-10-06'
+repo: framework
+debate: 'no'
+blocked-by:
+  - csp-contribution-compiler
+sources:
+  - "Tamdoma/tamdoma-framework#175"

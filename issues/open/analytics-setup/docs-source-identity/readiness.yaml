@@ -1,0 +1,21 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: anonymous Context7 library search and context fetch
+    command: >-
+      curl -sS "https://context7.com/api/v2/libs/search?libraryName=astro&query=content%20collections" returned 200
+      application/json, first result `/withastro/docs` (state finalized, versions []). Then curl -sS
+      "https://context7.com/api/v2/context?libraryId=/withastro/docs&query=content%20collections%20schema&type=txt"
+      returned 200 text/plain, 5,437 bytes, with snippets carrying `Source:` URLs.
+    identity: anonymous, with no key (O3a)
+    target: context7.com public API v2
+    version: Context7 API v2, library /withastro/docs unversioned (versions [])
+    date: '2026-10-06'
+    result: passed 2026-10-06
+    cleanup: none, both calls were reads
+    limits: >-
+      Anonymous rate limits were not measured. Versioned-library labels were not exercised because versions was [].
+      Picking a version for the consumer's installed Astro stays done-criterion 8.
+    record: issues/chart/analytics-setup/forks/docs-identity.md

@@ -1,0 +1,13 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/selection-import.test.ts:
+(pass) import: copies the full dependency closure into imported/<slug>-<hash8>/ and selects it [25.29ms]
+(pass) import: unresolved local ref aborts with state and mockups dir byte-identical [24.10ms]
+(pass) import: non-local refs never fail admission; escapes and in-dir paths refuse [84.51ms]
+(pass) import: re-running the same source reuses the identical snapshot dir [22.78ms]
+(pass) import: the active-set reader reports operator provenance for actual writer output [35.64ms]
+
+ 5 pass
+ 0 fail
+ 38 expect() calls
+Ran 5 tests across 1 file. [206.00ms]

@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+(pass) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [15.56ms]
+(pass) imported CSS and module dependencies are hashed and staged transitively [42.50ms]
+(pass) import maps root-absolute HTML, CSS and module references into the isolated snapshot [14.73ms]
+(pass) loop-round gallery retains final.html as the canonical artifact [12.28ms]
+(pass) dependency closure includes a copied module static src assignment [0.64ms]
+(pass) dependency snapshot preserves a supported entry symlink path [0.26ms]
+
+ 6 pass
+ 0 fail
+ 26 expect() calls
+Ran 6 tests across 1 file. [96.00ms]

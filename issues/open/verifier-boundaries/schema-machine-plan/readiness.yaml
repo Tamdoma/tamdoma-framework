@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a framework skill run headless through launchSkillSession in a trusted scratch consumer, used here to record one real producer run and one real assembly worker run
+    command: claude -p --output-format json --model <m> --effort low "<probe prompt>" --allowedTools Skill (launchSkillSession with skipPermissions false, cwd trusted consumer .temp/proof-34b/consumer, settings.json identical to the framework's)
+    identity: operator's local Claude Code login, no API key
+    target: Claude Code host, trusted consumer workspace
+    version: Claude Code 2.1.292, framework 09f8b8047, Bun 1.4.2
+    date: '2026-10-06'
+    result: passed 2026-10-06. Sonnet 5.5 child at effort low exited 0 in 6.2 s with one dispatch and checkChildTier passed (session fbbabdbb-0cc2-4c17-b561-a62d6c706bec). A Haiku 4.5 child ran but failed checkChildTier with effort-missing, so captures use an effort-writing child
+    cleanup: probe skill and hook captures removed and absence read back. The consumer's .spec hook-state file was rewritten by framework hooks and left in place
+    limits: positional probe only, not test-audit-technical-seo or dev-assemble-batch (handoff validation, slot claim, completion gates and batch lanes not run); print mode only; consumer hooks from its 2026-10-05 build, not HEAD; no ! page lines exercised. Proves launcher capability only, not schema chain correctness
+    record: issues/chart/verifier-boundaries/slots/launcher-proof-2.1.292.md (summary in issues/chart/verifier-boundaries/forks/schema-format.md Door proofs)

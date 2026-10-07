@@ -1,0 +1,4 @@
+check-apply-change-proof evidence-dir=/tmp/akrogon-1000/apply-change-routes-94b710978a84/apply-change-model-evidence-665p7klq/evidence
+FAIL(child-model-mismatch)	compositions	child transcript assistant model claude-opus-5-5 != pinned claude-sonnet-5-5
+PASS	write-content
+{"pass":false,"failure":"child-model-mismatch","case":"compositions","detail":"child transcript assistant model claude-opus-5-5 != pinned claude-sonnet-5-5"}

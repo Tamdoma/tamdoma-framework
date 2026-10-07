@@ -1,0 +1,95 @@
+{
+  "file": "variant-01-rm.html",
+  "files": [
+    {
+      "path": "variant-01-rm.html",
+      "sha256": "132bd3791a75abb83b7be47e11749dd6e2658b4cf5be85a5c6846e0b69c46dd1"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:41053"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "body",
+      "id": null,
+      "text": "RM fixture\nPanel hidden under reduced motion.\n\ncontact@examp"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "RM fixture",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    },
+    {
+      "text": "Panel hidden under reduced motion.",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    },
+    {
+      "text": "contact@example.com",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 1,
+    "newly_hidden": [
+      "div.motion-panel"
+    ]
+  },
+  "js_off_visibility": {
+    "text_chars": 65,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "contact"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "contact",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "section_ids": [
+    "hero",
+    "services",
+    "contact"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

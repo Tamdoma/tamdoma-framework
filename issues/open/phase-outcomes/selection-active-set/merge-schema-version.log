@@ -1,0 +1,14 @@
+$ bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts
+{
+  "error": "SchemaVersionBumpRequired",
+  "message": "Schema content changed without a top-level version bump.",
+  "context": {
+    "unbumped_paths": [
+      ".claude/schemas/state-workspace.schema.yaml"
+    ],
+    "repairs": [
+      "Bump the top-level version: field in .claude/schemas/state-workspace.schema.yaml."
+    ]
+  }
+}
+error: script "test:schema-version-bumps" exited with code 1

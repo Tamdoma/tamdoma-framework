@@ -1,0 +1,12 @@
+meta:
+  project: variant-review-fixtures
+  total_variants: 1
+industry_frame: local-business
+hard_requirements:
+  - hero section present
+  - contact info visible
+variants:
+  - id: variant-02
+    path: variant-02-gone.html
+    section_ids:
+      - hero

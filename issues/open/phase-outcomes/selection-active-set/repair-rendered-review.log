@@ -1,0 +1,23 @@
+$ bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test
+PASS pass
+PASS overflow-360
+PASS js-off-hidden
+PASS reduced-motion-hidden
+PASS console-error
+FAIL root-absolute: exit 1: 47 |   const visit = (file: string): void => {
+48 |     if (!(file === absoluteRoot || file.startsWith(absoluteRoot + sep))) {
+49 |       throw new MockupDependencyError('ESCAPE', file + ' resolves ou
+PASS otf-asset
+PASS low-contrast
+PASS no-motion
+PASS approved-nav
+PASS two-actions
+FAIL two-variants: exit 1: 47 |   const visit = (file: string): void => {
+48 |     if (!(file === absoluteRoot || file.startsWith(absoluteRoot + sep))) {
+49 |       throw new MockupDependencyError('ESCAPE', file + ' resolves ou
+PASS stray-html-skipped
+PASS missing-output
+PASS single-no-requirements
+PASS missing-browser
+self-test failures: 2
+error: script "test:variant-review" exited with code 1

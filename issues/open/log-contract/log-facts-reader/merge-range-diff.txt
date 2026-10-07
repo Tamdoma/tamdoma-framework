@@ -1,0 +1,236 @@
+ 1:  6fd4e48d2 =  1:  7a4341ece log-facts-reader U1: shared log-facts reader, context resolver, conversion boundary, contract renderer
+ 2:  09ba5b450 =  2:  6b0484266 log-facts-reader U2: log-route gate reads facts from pending bytes
+ 3:  0e474a08a !  3:  05a5fc142 log-facts-reader U3: completion and phase-sequence read facts through the shared reader
+    @@ .claude/hooks/tests/batch-lane-fixtures.test.ts: function firstItems(handoffDirA
+     
+      ## .claude/hooks/tests/batch-scripts.test.ts ##
+     @@ .claude/hooks/tests/batch-scripts.test.ts: repairs:
+    -   - rule: section-order
+    +     line: 12
+      `);
+      
+     -writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+ 4:  74dfa9995 =  4:  404502202 log-facts-reader U3 fixup: warnings-first allowed carries a dispatched context
+ 5:  be05d3ff5 !  5:  e715be64a log-facts-reader U4: inject log-facts contract, templates stop restating the format
+    @@ .claude/skills/dev-assemble-batch/SKILL.md: Never read or write the manifest, ba
+     -- Failed: N (unit_id: reason, one per line)
+     -- Written units: unit_id -> output_path, one per line
+     -- Unrendered keys: <key> -> <component prop needed>, one per line, or "none"
+    +-
+    +-## Summary
+    +-
+    +-<Wrote N of M units.>
+    +-
+    +-Coverage: complete | residue: <unit_id: reason>[; ...]
+     -```
+     -
+    --`Turns:` is 2 without a lookup and 3 with the one lookup turn; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts.
+    -+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. Lookup metadata in the log stays at `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never excerpts.
+    +-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+    ++Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. `Turns:` records 2 plus the number of lookup rounds. Lookup metadata in the log stays at `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never excerpts.
+      
+      Reply with exactly:
+      
+    +@@ .claude/skills/dev-assemble-batch/SKILL.md: Log: [outputs.log_path]
+    + Coverage: <complete | residue: <obligation>[; <obligation>]>
+    + ```
+    + 
+    +-The reply `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
+    ++The reply `Coverage:` line reports the log's frontmatter coverage and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
+     
+      ## .claude/skills/dev-extract-batch/SKILL.md ##
+     @@ .claude/skills/dev-extract-batch/SKILL.md: Everything you need is above. The injected context carries the parent's quickref
+    @@ .claude/skills/test-check-batch/SKILL.md: Everything you need is above. The inje
+      
+     
+      ## .claude/skills/test-meta-tag-batch/SKILL.md ##
+    -@@ .claude/skills/test-meta-tag-batch/SKILL.md: Everything you need is above. The injected context carries the parent's quickref
+    +@@ .claude/skills/test-meta-tag-batch/SKILL.md: Use the handoff's `subject_identity` facts for lookups. Facts listed in `unavail
+      
+      Never read or write the manifest, batch assignments, business folder, IA, directives or library files. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+      
+     -Log format:
+    --
+    ++Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+    + 
+     -```markdown
+     -# Batch [batch_id] Execution Log
+     -Route: whole-skill
+    @@ .claude/skills/test-meta-tag-batch/SKILL.md: Everything you need is above. The i
+     -- Written: N
+     -- Failed: N (unit_id: reason, one per line)
+     -- Written units: unit_id -> output_path, one per line
+    +-
+    +-## Summary
+    +-
+    +-<Wrote N of M units.>
+    +-
+    +-Coverage: complete | residue: <unit_id: reason>[; ...]
+     -```
+    -+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
+    +-
+    +-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+    ++`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (`{library, source_id, requested_version, evidence_version, fetched_at}` per lookup), never excerpts.
+      
+      Reply with exactly:
+      
+    +@@ .claude/skills/test-meta-tag-batch/SKILL.md: Log: [outputs.log_path]
+    + Coverage: <complete | residue: <obligation>[; <obligation>]>
+    + ```
+    + 
+    +-The reply `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
+    ++The reply `Coverage:` line reports the log's frontmatter coverage and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
+     
+      ## .claude/skills/test-rendered-satellite-batch/SKILL.md ##
+     @@ .claude/skills/test-rendered-satellite-batch/SKILL.md: Everything you need is above. The injected context carries the parent's quickref
+ 6:  1ed3fad70 =  6:  d0235ff63 log-facts-reader U4 fixup: fixture roots carry the committed contract doc
+ 7:  5878686dd =  7:  51bf9aa13 log-facts-reader U5: live-proof driver and evidence replay check
+ 8:  c99a9f1b8 =  8:  6971aa95b log-facts-reader U5 fixup: evidence dir override via LOG_FACTS_PROOF_DIR env
+ 9:  1f4caecae !  9:  815502f71 log-facts-reader U6: regenerate hook checksums after all lane writes
+    @@ Commit message
+      ## .claude/hooks/checksums.json ##
+     @@
+      {
+    --  "_generated": "2026-10-05T04:06:18.164Z",
+    -+  "_generated": "2026-10-07T13:36:10.205Z",
+    +-  "_generated": "2026-10-07T12:15:00.000Z",
+    ++  "_generated": "2026-10-07T15:40:38.869Z",
+        "_version": "1.0.0",
+        "files": {
+          "index.ts": "ff265d1d0ff28d6b637cacea81e8a0eda2d851226ef2fd4feb9951d14afd527c",
+    @@ .claude/hooks/checksums.json
+          "infrastructure/browser-policy.ts": "6ba3add3a3e2897b7ea97e605453d07277fd179394b70627d12e83447e232768",
+          "infrastructure/check-skill-deps-sync.ts": "036fd9bd2eab9aa5088a6434861b9907e27eda4b9f57ebee87427918a2ab6c8a",
+          "infrastructure/checksum-utils.ts": "f0c1a0ddf9ce7d99590978b023e5ea7dfb4296ad2276d2d8a978f6f245832017",
+    +-    "infrastructure/default-browser-policy.ts": "067beb4d7370db2d1d02baafe77b1675ca36c6d6e65eeaa9fa48a1818f3be205",
+     +    "infrastructure/context-delivery.ts": "174700c4d3cd5855c7a5c5b4f788b82a076c7337f3f2e36480bdfffffe0bbdf6",
+    -     "infrastructure/default-browser-policy.ts": "dc25f587b3f3a925cea1862742b4b8c21a09d42b16a03a00f16be5a696b94a66",
+          "infrastructure/deliverable-verification.ts": "b4d868b03d9eb229bc9f18069947e2f937f63d3b9900a852041c525fdb16da03",
+          "infrastructure/effort-evidence.ts": "7c4063c4deb69f2b8ad284275a14f2e4d9d384807c3e653c35338633e573a7e6",
+    +     "infrastructure/effort-guard.ts": "e7372ad468f09cbd64361839155e7c180cc28eedeb4350fd55900eeb46662a02",
+     @@
+          "infrastructure/git-config.ts": "44f325a1cf271e85462411730ba809f2a41c4c4105ad48b1c5072460f93aab80",
+          "infrastructure/git-ops.ts": "509104e13f87d67d844df2031b72bc34904a4db6c28367124c94a5b4bbeac107",
+    @@ .claude/hooks/checksums.json
+          "infrastructure/verify-deliverables.ts": "961ec15609de43732d4f3e3c815bb4e506c9af0b9060d007e68c545a61647420",
+          "infrastructure/walk-receipt.ts": "c8ed4d294652844076e8a743f1ed8212251644f4037b3ec6538cb4d2c8fc2863",
+     -    "infrastructure/context-delivery.ts": "a52877870a21f3b72f88fe326182a8f361fe53d70b163e6f1b6290120c4ca300",
+    ++    "infrastructure/default-browser-policy.ts": "067beb4d7370db2d1d02baafe77b1675ca36c6d6e65eeaa9fa48a1818f3be205",
+     +    "infrastructure/log-facts.ts": "10dc7a11ecf11fcc519b0734c24da59b747609feffc35bcd216be0a56317ac6d",
+          "posttool/dispatch-costs.ts": "e34b8d27193f3d0329be726afc6c0572cbf2ebd4cb4bc3605bdfb76028609595",
+          "posttool/posttool-core.ts": "e5aa47bdf10513da61b9fe9b32410772cb28e812eacf4915311bbb516fb90c15",
+    @@ .claude/hooks/checksums.json
+     -    "tests/analytics-config-contracts.test.ts": "e7d8ef785ee0550b9170cbb2e1be355073ad9d66ba33fe9ba3d1ea60eb0415f4",
+     -    "tests/audit-routes.test.ts": "90c3020b81ccb2db0ad2100473810fde1a78356a26576267d5011a3806e6665f",
+     -    "tests/batch-lane-fixtures.test.ts": "5b098b2695bd5ae91d4dc037fca12b9781d2d2f319993c98ab45e7b5693438c5",
+    --    "tests/batch-scripts.test.ts": "2679390b39a809699b15180e7ce886c154203a744962e6aa1e13a20c62fc32cc",
+    -+    "tests/analytics-config-contracts.test.ts": "4fff56cac39b6c3ee4fd5f27a20bd64eb59a914d342e1d35e3f7c8dcddb73d76",
+    +-    "tests/batch-scripts.test.ts": "735b2cf65b1e6ec63127b7a0b295af022f2baa0d32065553218a6f3b1cc7c5a4",
+     +    "tests/audit-routes.test.ts": "06f6e8acc2ffcfb0924e8698052b3a428f888579a669c0310492df65ec62669b",
+    -+    "tests/batch-assignment-staging.test.ts": "989e2ba1a33239c6d8d5c0a95772475db370e7ab40a325ccb6cd12b0f0ac6271",
+          "tests/blueprint-call-refs.test.ts": "6da3a786b9ab9ed7f36099bc54d6e0367ff32afdf7591976792ed6ba98f3e423",
+          "tests/blueprint-checkpoint-cadence.test.ts": "ea93c798a5717248311f66dc95b4e3f75042311b86174e0cc9d1ad123afe94c2",
+          "tests/blueprint-pack-refs.test.ts": "aba521eb789c4a375b8c2b2c9470fbf66ea2271374648217028d810053bed435",
+    @@ .claude/hooks/checksums.json
+          "tests/context-paging-walk.test.ts": "22324ad8ea325fca9d340522c171fcdebf94abdd330264b516bfa3eb057b371e",
+          "tests/context7-connector.test.ts": "8b0da6e1001513921a9020d80a1f8b3ddb219d955215eed2166383ea7b210fde",
+     -    "tests/contracts-verify.test.ts": "32fad6b26abb7bfd44bfa902494ab16b391599d9402b1e39639eb52122d0bcfa",
+    -+    "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+          "tests/declared-output-window.test.ts": "5390b5acbc264a631165d1f4086b9bcd8f59d4444d44d3060ed526d938d8def9",
+    -     "tests/default-browser-policy.test.ts": "34bc2a538930bb294477c1c16e0b29af279c51fbe58b7801605b480c132ea722",
+    +-    "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+          "tests/deliverable-verification.test.ts": "2f9d0b70ff2019a184d5811d9133bbe16c0801ae75a67f53bc44e66b3bae635e",
+          "tests/direct-variant-route.test.ts": "44f888bdc7243e224e01fbaf8594d346538ca023e56ae54bd0e1e39b230f431f",
+     +    "tests/effort-evidence-reconcile.test.ts": "d21aac0142559cb0765116a3e6571ae890c602f965146666d8d91d94ab95c6ea",
+    @@ .claude/hooks/checksums.json
+          "tests/hook-syntax.test.ts": "63fecb9835b930beef010cb6df992e7edc6058d5b376c3bb5153ed42bb916a9d",
+          "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
+          "tests/hooks-verify-chain.test.ts": "1dcc8d2a3a7f30380546263e693899691ee4c355dd956dc2f9c06e96f446dce3",
+    --    "tests/inject-context.test.ts": "8707a4dd8accacbe4f64067e333f9c83db4338ae46c4c32e4ae5b56ecdc90910",
+    +-    "tests/inject-context.test.ts": "30c0d477b1f8ccca5d933324a8df685f790ede7b767cade6e9a9361951dd741d",
+     -    "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
+    -+    "tests/inject-context.test.ts": "ffc2198d799b22b5ed1f6ae8fb519b5b462943291942c79fc9b222ae6ba5559c",
+     +    "tests/integration-write-non-canonical.test.ts": "6132b86f82e4685115f0a20c66b67b9320babb7d1c1edf01c6ee024a75d26d65",
+          "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
+          "tests/manual-gate-entry.test.ts": "06b5268728ade1e962bb3804622792538c8b0e05d13a0d977a8c5c02dc1c07d9",
+    @@ .claude/hooks/checksums.json
+     -    "tests/shared-promotion.test.ts": "98febc53c44aafaaf9c3fa33ec9a1ac20325fb369e01026f77f36888b37c892b",
+     +    "tests/shared-promotion.test.ts": "a515ad83334927f46cc80c63056d304e94c3d2c5e3e42cd04647dc61a0cccf5b",
+          "tests/site-state.test.ts": "f0ebf69d2429235fef1bdfd660c213ca04fa757a0ffecd4d14a1b6dbcccca4b4",
+    -     "tests/skill-effort-pins.test.ts": "c258ea490d9d35c2d100cdde27fe65f368960ddef2489c1b559d3e65f1646d09",
+    +-    "tests/skill-effort-pins.test.ts": "144de32c6da0a3af98d76372170721aa2fc38459bf7c5800dd5d9af3257fd60d",
+     -    "tests/skill-invocation-guard.test.ts": "7ae5bccc4d3e72183b4a983b2bedfd3873882338638884e116560893210cb33a",
+     +    "tests/skill-invocation-guard.test.ts": "7f8cab8910ce97c8ed0bdf27a452994c106ca7ce7c2fc56ff09743b5daf562d1",
+          "tests/skill-registry.test.ts": "b0e9ceeb1969b32f97c542194d011e8f42501cfa393ca8e43a152ed33da26236",
+    @@ .claude/hooks/checksums.json
+          "tests/validate-handoff-schema-landing.test.ts": "f07274dbea17f7a8c3481b9ba812d1d53801b9e7de94905e42d6736a195a248f",
+     -    "tests/validate-handoff-schema.test.ts": "a2957f567cc0271bcf73cf93b415a2af9de1b48f448bcce58c3d3e1253e6a9ef",
+     -    "tests/validate-log-route.test.ts": "c816093c818f464fee38c9069c21bcdd0754ae7b913a81ff492c595a3b229174",
+    -+    "tests/validate-handoff-schema.test.ts": "fbd21a26dd7034bd7ff03d70142229d106e9313fcd6a7f1b2c17ad8c78308d27",
+          "tests/validate-orchestrator-work.test.ts": "9d6daa990520b03c7622757017fc6d8682ad30cc8af15ce7ff1ec51b2c1cb2fd",
+          "tests/validate-paragraph-rhythm.test.ts": "32fdfb14654e7734c524878d4ce276c7f5a3dbbc050ff08615dc5a1faf1f401e",
+          "tests/validate-parallel-execution.test.ts": "e044d865b226ca354cd7804d8396a322ed56c39303967e1a888cf5d9363a5e06",
+    @@ .claude/hooks/checksums.json
+     -    "tests/validate-yaml-frontmatter.test.ts": "09ac2c4f0533c87c8270c8332170b1bb8cf514bceb07d6adc6a9db6b38ab2025",
+     -    "tests/validation-profile.test.ts": "9456b3f84bffae8f2819032bc54a5c78ead9e241ecc0ae24d793cbecc9b89b40",
+     +    "tests/validate-yaml-frontmatter.test.ts": "bbf3c36f28903ce10250578f3b9149c584cba7d4da9c78966258861711455c95",
+    -+    "tests/validation-profile.test.ts": "bc9a4e5e441d763c2a612a42ec0f111b028fba8bea0692ae488d1a394748541e",
+          "tests/variant-builder-no-browser.test.ts": "9130c0e29225e039ff0f09acd3122ac934f929cbcad39f34fbf83ebd1a20d960",
+          "tests/verification-gates.test.ts": "cfd255f04e7ff4445e53f1ca004d03a1f313ae97113b4cc7b40dae43082026d0",
+          "tests/verify-aliases.test.ts": "93e67847223c41fb8b3db4452810fd9b8ce8d1337a68569ccd277722d3fc0a57",
+    @@ .claude/hooks/checksums.json
+     -    "tests/dispatch-outcome.test.ts": "53ef714edd9ff858862634f08796c6f5eb09638552f925589299746e3a939c38",
+     -    "tests/effort-failures.test.ts": "146a20b26ce119da4baa32fc7645651fa44106ce6bcfdd71c6b49fd5c7c1cff0",
+     -    "tests/subagent-stop-completion.test.ts": "7af2dadb258be062bddf1047e50d2aa108a6ec838d186de66939c2ae297e0c76",
+    ++    "tests/analytics-config-contracts.test.ts": "158cf30c079545b510c05995884c88a3bf218d92cb40edc7b08fa7ca7b7115c5",
+    ++    "tests/batch-assignment-staging.test.ts": "44a710a12896993a18d8c7c65811c7135b453717c733f852b5cc50a70d9a5ced",
+    ++    "tests/context-acceptance-consumer-lock.test.ts": "41303c149c59a502f7593a5bdbea475697f0c99be99c2c4f04e2885205fd2bc2",
+    ++    "tests/default-browser-policy.test.ts": "7dd4e6cc9a10cac88a1e0cbf81713311b3ec7a079a798e6d10e11acc201e64c3",
+    ++    "tests/extract-worker-reads-proof.test.ts": "86268810c3731242023d3edbb720818c5658ce268784554ba33885eebd3cfc8d",
+    ++    "tests/inject-context.test.ts": "30c0d477b1f8ccca5d933324a8df685f790ede7b767cade6e9a9361951dd741d",
+    ++    "tests/skill-effort-pins.test.ts": "144de32c6da0a3af98d76372170721aa2fc38459bf7c5800dd5d9af3257fd60d",
+    ++    "tests/validate-handoff-schema.test.ts": "feb7d5e07da34d362849ffd00486c42db6955d63d73274f903f998d700d1f6b6",
+     +    "tests/log-facts.test.ts": "525df0e9130873778093ebfff255f7233cfa0e8e9c42379ba3e200c7e85ee2b2",
+     +    "tests/validate-log-route.test.ts": "dd7d781c6fab7a18d7299352bb14e2b1a74e5a974b94408d6c461c03fcc8579c",
+    -+    "tests/batch-lane-fixtures.test.ts": "9d9539a53673954babb33664537bf463d2308fd078bdd3db548cb25538df9a18",
+    -+    "tests/batch-scripts.test.ts": "1bef64a5b71ac6f9e81ff0e8af13dac0ac241515456bc28bc671bbd85efe2253",
+    -+    "tests/batch-size-fit.test.ts": "dd38e0d39d244c4406c7dcefa581ffb1c845af8be06dea854763766384450e0a",
+    ++    "tests/batch-lane-fixtures.test.ts": "ba1191804f5ad9e7ffcc458f4e8e13b887b58e24f0b78f58a1b6b335eee87f2a",
+    ++    "tests/batch-scripts.test.ts": "8ad40cea22744169010cfec72ba659d96783d19156572590fb467d39fb04f448",
+    ++    "tests/batch-size-fit.test.ts": "9367286361e0897a21afc299d0f477ec65dd2a62eb5b6275878a58d5ec118c71",
+     +    "tests/dispatch-outcome.test.ts": "08f3a38bd6fa650acafa0dadcde880bc5266e8514f5888892d0031b0fdc7910c",
+     +    "tests/gate-repairs-adapter.test.ts": "6d7c322ebf67b2eb83d77836cf5bdab0fda3266cb3361f7d908f6b6cdc96a78f",
+     +    "tests/hook-state.test.ts": "2a7808ee91686aacabb121657305d9fdc44a1ed319b7650e0fbcdc9bb6852588",
+    @@ .claude/hooks/checksums.json
+     +    "tests/posttool-read.test.ts": "2b70723ef1f6b55cc130dbc6ed5b3498883496c970841819c10144b90624e5c2",
+     +    "tests/session-lease-replay.test.ts": "eb74dd064e18d6da1b5206dc79215faa01e02fc905b4a9333317c97cdb65c38a",
+     +    "tests/validate-phase-sequence.test.ts": "d35c6ef72d719b6a4b62a84b408cd3743805d9f9ee9385fcb125867b1858b2a3",
+    ++    "tests/validation-profile.test.ts": "bc9a4e5e441d763c2a612a42ec0f111b028fba8bea0692ae488d1a394748541e",
+     +    "tests/log-facts-contract.test.ts": "bacc46966066f25715ec48fdc1a235c033359c8006d9f7a933d5361e735149fe",
+    ++    "tests/contracts-verify.test.ts": "ec14217fb4ca42bc35f2f07fa0c5236d764900d57243bdcde55316ca94cf13a7",
+          "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
+          "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
+          "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
+    @@ .claude/hooks/checksums.json
+          "validation/validate-placeholders.ts": "136aa2b3ed787103d881114d686a4faf98dc76911bd90debbfdbee3c35265865",
+          "validation/validate-producer-consumer-bindings.ts": "d36a17d8a15b56ca2ea40cd24d6b63c1e53eea4987a53f5e4733e0d92fc366b4",
+          "validation/validate-progression-tuple.ts": "e7e6f0efdb2dbea48efbfe9a2522637a38f549c078a60d452a37eccec51e12af",
+    -@@
+    +     "validation/validate-section-contract.ts": "f9b7aad8be23b40b75e11e76d6178c9cbc8ce048c1b1608861773e6c052141d5",
+    +     "validation/validate-skill-deps.ts": "7272a6d5705495ddd1a014cc5d89932f3cfd029d393e1ff43121656b52306422",
+    +-    "validation/validate-spec-path.ts": "2a1248ed3e28c31e3b075c078d8fc1904502e6f5772f06f0fc0e9aa96d8244b0",
+    +     "validation/validate-state-transition.ts": "71e32a327c50c777e9e7e5b02233754525cc495366ca23d080eea0d781c20234",
+          "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
+          "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
+          "validation/validate-yaml-frontmatter.ts": "5081accf5d2a3468006004cfb154308e154aa0f1d0cf8651a710688b5d3991c3",
+    --    "validation/validate-handoff-schema.ts": "40eec8cb1521e6bdfc075e6a5150769093afc596dd32b0adc8ad77687a9e7d9b",
+     -    "tests/batch-size-fit.test.ts": "a5141c52f7043b1711ede2dd3a9ab856b7ef8d46f2671f5d98fb56ea8b8c1a7a",
+     -    "tests/batch-assignment-staging.test.ts": "989e2ba1a33239c6d8d5c0a95772475db370e7ab40a325ccb6cd12b0f0ac6271"
+    ++    "validation/validate-spec-path.ts": "3749c8b7005497e91427107f1d1ad3ef7b602d20ebafb8a6493a7013d262facb",
+     +    "validation/validate-log-route.ts": "3d82280ceba73a3d6d58f5c4883460097fd9d1e585368fff7f4bc690673e1261",
+     +    "validation/validate-phase-sequence.ts": "3634a090be570a41a98bbc254897185facab0dc64b292032e8d6c4013421cb17"
+        }
+10:  44adb6f66 = 10:  48e4d10dc log-facts-reader: test-change citations for the leaf
+11:  010df697c = 11:  af4759ebf log-facts-reader check.fix: Sonnet 5.5 proof worker through meta-batch-slot-6
+12:  0cf2dbd27 <  -:  --------- log-facts-reader check.fix: regenerate checksums after sonnet proof worker change
+ -:  --------- > 12:  50846cb10 log-facts-reader check.fix: regenerate checksums after sonnet proof worker change

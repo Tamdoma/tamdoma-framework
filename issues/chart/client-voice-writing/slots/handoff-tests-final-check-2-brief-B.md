@@ -1,0 +1,1 @@
+Slot B. Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/client-voice-writing/slots/handoff-tests-final-shape-2.md and do its Task. Write your return to /home/ivan/Work/infra/tamdoma/framework/issues/chart/client-voice-writing/slots/handoff-tests-final-check-2-B.md. Disagreements only, with evidence.

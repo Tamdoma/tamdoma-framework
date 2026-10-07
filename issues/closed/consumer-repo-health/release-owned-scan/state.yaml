@@ -1,0 +1,33 @@
+slug: release-owned-scan
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#132"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tAQ
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/release-owned-scan
+pane: 
+  A: wA:pMF
+  B: wA:pMG
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T11:21:07.028Z

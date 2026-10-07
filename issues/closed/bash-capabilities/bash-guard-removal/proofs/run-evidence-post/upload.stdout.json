@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "action": "upload",
+  "projectId": "012e1556-e25e-45c8-8630-233b30214988",
+  "sourceDir": ".spec/runs/proof-20261007/deliverable/_lens-publish/round-001",
+  "written": [
+    {
+      "path": "index.html",
+      "bytes": 161
+    },
+    {
+      "path": "shot.png",
+      "bytes": 22901
+    }
+  ],
+  "deleted": [],
+  "remoteBefore": [],
+  "remoteAfter": [
+    "index.html",
+    "shot.png"
+  ],
+  "batches": 1,
+  "totalBytes": 23062,
+  "artifact": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.temp/integrations/lens/012e1556-e25e-45c8-8630-233b30214988/upload.latest.json"
+}

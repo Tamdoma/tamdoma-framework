@@ -1,0 +1,49 @@
+inputs:
+  - kind: env
+    name: LENS_MOCKUP_TYPES_REVISION
+    holder: framework
+    purpose: Lens commit deployed to production whose MOCKUP_CONTENT_TYPES, 25 MiB per-file limit and /v1/schema type map and limits passed the Lens leaf's production proof; the framework type copy pins it and dispatch waits for it (operator answer O1a, 2026-10-06) (A,B)
+    consumers: [mockup-type-authority, video-intake-optimizer, mockup-video-delivery, site-media-publisher]
+    steps: after Lens leaf mockup-limits-and-types merges, deploys and records its passing production proof (its criterion 5, a ~20 MiB MP4 and a .vtt), add LENS_MOCKUP_TYPES_REVISION=<deployed commit sha named in its implementation report> to the framework root .env (A,B)
+    source: Lens leaf mockup-limits-and-types implementation report, which names the deployed commit and its passing production proof record (A,B)
+    done: akrogon status shows no Missing line for LENS_MOCKUP_TYPES_REVISION; the sha equals the deployed commit in the Lens implementation report and that report's production proof passed; and production /v1/schema read with LENS_PROJECT_API_KEY_PROD returns a type map equal to the sha's packages/shared/src/mockupPath.ts and a per-file limit of 26214400. Any disagreement leaves the input unresolved (A,B)
+  - kind: env
+    name: LENS_PROJECT_API_KEY_PROD
+    holder: framework
+    purpose: Lens project key of the retained Lens Upload Verification project (slug lens-upload-verification, id 012e1556-e25e-45c8-8630-233b30214988) for doctor, uploads, lists and exact-path deletes (operator decision 2026-10-07) (A,B)
+    consumers: [lens-review-hub-publish, mockup-type-authority, mockup-video-delivery, mockup-limits-and-types]
+    steps: none; the key is present in the framework root .env and passed bun run integration lens doctor and the Lens write proofs on 2026-10-07
+    source: framework root .env (operator decision 2026-10-07)
+    done: akrogon status shows no Missing line for LENS_PROJECT_API_KEY_PROD, bun run integration lens doctor passes its session step, and GET /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups with this key answers 200
+  - kind: env
+    name: LENS_PROJECT_ID_PROD
+    holder: framework
+    purpose: Lens project id the integration targets, which is the retained Lens Upload Verification project 012e1556-e25e-45c8-8630-233b30214988 (operator decision 2026-10-07) (A,B)
+    consumers: [lens-review-hub-publish, mockup-type-authority, mockup-video-delivery, mockup-limits-and-types]
+    steps: none; the id is present in the framework root .env
+    source: framework root .env (operator decision 2026-10-07)
+    done: akrogon status shows no Missing line for LENS_PROJECT_ID_PROD, and its value equals 012e1556-e25e-45c8-8630-233b30214988
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: live /v1/schema discovery through bun run integration lens doctor with the consumer project identity (A,B)
+    command: bun run integration lens doctor from the framework root
+    identity: LENS_PROJECT_API_KEY_PROD (project Lens Upload Verification) from the framework .env, name only, no value read
+    target: production Lens API https://tamdoma-lens-api-production.withered-silence-050f.workers.dev
+    version: Lens 84f6433 production
+    date: '2026-10-06'
+    result: passed 2026-10-06. Config, env, schema and session steps passed; schema reported "GET /v1/schema responded with apiVersion v1 (OpenAPI at /v1/openapi.json)"; the session granted annotations.read, projects.read, annotations.resolve, mockups.read and mockups.write. The earlier 403 came from an unauthenticated call
+    cleanup: none, read-only
+    limits: today's /v1/schema has no type map or limits, which mockup-limits-and-types adds; the partner key is not covered
+    record: issues/chart/mockup-delivery/forks/extension-authority.md
+  - operation: fetch of the Lens type source at a pinned commit through the GitHub API (A,B)
+    command: 'gh api -H "Accept: application/vnd.github.raw" "repos/Tamdoma/tamdoma-lens/contents/packages/shared/src/mockupPath.ts?ref=84f6433a340a557e61ada0d64b2e24cbc06568f7"'
+    identity: operator gh CLI login (ivanjuras)
+    target: GitHub repository Tamdoma/tamdoma-lens
+    version: gh 2.102.0
+    date: '2026-10-06'
+    result: passed 2026-10-06. Exit 0; MOCKUP_CONTENT_TYPES is exported at line 5 and the file is byte-identical to git show 84f6433a3:packages/shared/src/mockupPath.ts
+    cleanup: the scratch copy was deleted
+    limits: proves the operator gh identity only; a CI identity needs its own contents:read token for Tamdoma/tamdoma-lens
+    record: issues/chart/mockup-delivery/forks/extension-authority.md

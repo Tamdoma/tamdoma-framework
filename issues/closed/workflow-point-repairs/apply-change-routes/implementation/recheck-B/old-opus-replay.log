@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/apply-change-routes.test.ts:
+299 |       .filter((entry) => entry.type === 'assistant')
+300 |       .map((entry) => entry.message?.model)
+301 |       .filter((model): model is string => typeof model === 'string');
+302 |     expect(assistantModels.length > 0, `${caseName} child transcript has no assistant models`).toBeTruthy();
+303 |     for (const model of assistantModels) {
+304 |       expect(model, `${caseName} child ran on ${model}, expected ${String(meta.model)}`).toBe(meta.model as string);
+                                                                                               ^
+error: compositions child ran on claude-opus-5-5, expected claude-sonnet-5-5
+
+Expected: "claude-sonnet-5-5"
+Received: "claude-opus-5-5"
+
+      at <anonymous> (/tmp/akrogon-1000/apply-change-routes-94b710978a84/apply-change-model-replay-9ybx23yc/.claude/hooks/tests/apply-change-routes.test.ts:304:90)
+(fail) recorded apply-change runs replay: handoff validates and diff touches only the target [23.88ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [73.00ms]

@@ -1,0 +1,38 @@
+{
+  "runDir": ".spec/runs/proof-20261007-r2",
+  "leafCommit": "c1ce433ade8d9aefba6c6ce21b670749a8864c34",
+  "consumerWasLeafAtStart": true,
+  "consumerWasLeafAtEnd": true,
+  "tierCheck": {
+    "pass": true,
+    "assistantCount": 15,
+    "blockMarkers": 0
+  },
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "haiku",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"proof-bash-removal\" and no args. Then reply with the exact report the skill returned.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "session_id": "f33393c1-2c71-4fb0-8268-c0f03693853c",
+  "dispatches": [
+    {
+      "session_id": "f33393c1-2c71-4fb0-8268-c0f03693853c",
+      "skill": "proof-bash-removal",
+      "handoff_path": "",
+      "tool_use_id": "toolu_01L9mVse4Z81HTgy75ZHP4a6",
+      "agent_id": "a20bdd5a2f59f4fb8",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/f33393c1-2c71-4fb0-8268-c0f03693853c/subagents/agent-a20bdd5a2f59f4fb8.jsonl",
+      "dispatched_at": "2026-10-07T14:18:43.427Z",
+      "stopped_at": "2026-10-07T14:19:47.435Z"
+    }
+  ]
+}

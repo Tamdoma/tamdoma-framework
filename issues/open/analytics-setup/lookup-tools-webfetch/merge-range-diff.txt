@@ -1,0 +1,69 @@
+ 1:  fde05c44a !  1:  8c0a40e41 policy: unban WebFetch as agent-chosen document-fetch lane
+    @@ .claude/docs/browser-default.md: quietly become a second standard.
+        and `pack.md` files, framework docs, `.claude/mcp-tools.json`, and root
+     -  `.mcp.json` for new bypass patterns. Its instruction-only lane also rejects
+     -  literal `WebFetch` declarations and prescriptions while ignoring prohibition
+    --  and historical-example context.
+    +-  and historical-example context. On consumer checkouts the blocking
+    +-  verdict covers only release-owned files and every other hit is reported as a
+    +-  migration finding, not a failure.
+     +  `.mcp.json` for new bypass patterns and browser-shaped MCP registrations.
+     +  `WebFetch` declarations and prescriptions are allowed document-fetch
+     +  choices; prohibition and historical-example context stay unscanned for
+    -+  mechanism patterns.
+    ++  mechanism patterns. On consumer checkouts the blocking verdict covers only
+    ++  release-owned files and every other hit is reported as a migration finding,
+    ++  not a failure.
+      - `browser-default-chain` statically proves both a `landing-pages` blueprint
+        flow and a shared development-check flow resolve to the `blepsis` CLI through
+        the shared connector path. These are representative chain proofs, not the
+    @@ .claude/hooks/tests/default-browser-policy.test.ts: test('synthetic root discove
+     -test('literal WebFetch declarations and prescriptions stay bounded to instruction surfaces', () => {
+     +test('literal WebFetch declarations and prescriptions are allowed', () => {
+        withScannerFixture('scanner-positive', rootDir => {
+    -     const result = scanDefaultBrowserPolicy(rootDir);
+    +     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
+          const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
+     -    expect(hits.length === 2, `expected declaration and prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
+     +    expect(hits.length === 0, `expected no WebFetch prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
+        });
+        withScannerFixture('scanner-negative', rootDir => {
+    -     const result = scanDefaultBrowserPolicy(rootDir);
+    +     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
+     
+      ## .claude/hooks/tests/fixtures/browser-policy/scan-snapshot.json ##
+     @@
+ 2:  e6a7d2caf =  2:  ebb380fb0 U2: declare WebSearch and WebFetch in doc-lookup agent tool surfaces
+ 3:  b5f98357f =  3:  d60762264 Worker turn shape: read stage, lookup rounds, one write stage; render handoff subject_identity
+ 4:  83c0fa269 =  4:  b1a92b8a5 batch-lane: carry subject_identity from manifest/repairs envelope into emitted handoffs
+ 5:  8bac6fdc1 =  5:  1c3d606ea Add lookup-tools criterion-3 live proof driver
+ 6:  5159ac9a9 =  6:  7326e4609 dev-assemble-batch: add Summary/Coverage block required by log-route hook; surgical checksums for leaf-touched hook files
+ 7:  b50c426ea =  7:  2eeffb246 test: reproduce unavailable subject version rendering
+ 8:  0f2973c02 =  8:  b8fe63657 fix: preserve unavailable subject facts and return unresolved questions
+ 9:  a728e1f15 =  9:  10b9e8972 check.fix: F1 sonnet-child proof surfaces
+10:  283c16798 = 10:  40fac9e53 proof driver: declare consumer-local phase for test-meta-tag-batch
+11:  b1cc8fe49 ! 11:  81686ec8e Update effort-pin table for sonnet arch-create-analytics-config; refresh its checksum
+    @@ .claude/hooks/checksums.json
+          "tests/slot-dispatch.test.ts": "bd153f4bc03f561f3b6928568877cd8673a654936fb635a11390a7c47a9b712a",
+     
+      ## .claude/hooks/tests/skill-effort-pins.test.ts ##
+    -@@ .claude/hooks/tests/skill-effort-pins.test.ts: import { afterAll, expect, test } from 'bun:test';
+    - type Effort = 'high' | 'low' | 'medium';
+    +@@ .claude/hooks/tests/skill-effort-pins.test.ts: type Effort = 'high' | 'low' | 'medium';
+      
+      const SONNET_HIGH: ReadonlySet<string> = new Set([
+    +   'dev-extract-batch',
+     +  'arch-create-analytics-config',
+        'test-meta-tag-batch',
+        'write-batch',
+        'write-content',
+    -@@ .claude/hooks/tests/skill-effort-pins.test.ts: test('live pins match the design table', () => {
+    -   for (const pin of pins) {
+    -     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
+    -   }
+    --  expect(counts).toEqual({ high: 19, low: 4, medium: 61 });
+    -+  expect(counts).toEqual({ high: 20, low: 4, medium: 60 });
+    -   const sonnetHigh = pins
+    -     .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
+    -     .map((pin) => pin.name)
+ -:  --------- > 12:  ba896a2fe merge: reconcile effort counts and rebased hook checksums

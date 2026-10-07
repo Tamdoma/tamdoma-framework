@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: stop of a disposable background worker by its task id through the local harness (A,B)
+    command: dispatch a disposable Claude Code background agent that appends a timestamp to a scratch file on each Bash call at a 4-second cadence, call TaskStop with its task id after 3 ticks, then watch the tick count and the process list
+    identity: operator local Claude Code session, no outside account
+    target: local Claude Code harness and a scratch file
+    version: Claude Code background agent on Haiku 4.5
+    date: '2026-10-06'
+    result: passed 2026-10-06. TaskStop returned "Successfully stopped task" with status killed. The tick count stayed at 3 for 26 seconds after the stop, and no worker process was left
+    cleanup: the scratch file was deleted
+    limits: covers a Claude Code subagent stopped by TaskStop only. It does not cover the framework's recorded-task lookup, a worker in another harness, or a Bash call in flight at stop time; criterion 2 covers the first and the last
+    record: issues/chart/phase-outcomes/forks/close-rule.md

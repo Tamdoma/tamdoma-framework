@@ -1,0 +1,8 @@
+meta:
+  project: variant-review-fixtures
+  total_variants: 1
+industry_frame: local-business
+variants:
+  - variant_number: 1
+    unit_id: variant-01
+    path: variant-01.html

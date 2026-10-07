@@ -1,0 +1,36 @@
+slug: dist-root-binding
+phase: merge
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#166"
+  - "Tamdoma/tamdoma-framework#169"
+  - "Tamdoma/tamdoma-framework#170"
+  - "Tamdoma/tamdoma-framework#174"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tB2
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/dist-root-binding
+pane: 
+  A: wA:pN7
+  B: wA:pN8
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T19:38:30.116Z

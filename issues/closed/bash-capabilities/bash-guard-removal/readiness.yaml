@@ -1,0 +1,103 @@
+inputs:
+  - kind: env
+    name: LENS_PARTNER_API_KEY_PROD
+    holder: framework
+    purpose: Lens partner principal for the read-only lookup of the retained Lens Upload Verification project and the mockup_host read in done-criterion 6 (A,B)
+    consumers: [bash-guard-removal]
+    steps: none; the operator replaced the key in the framework root .env on 2026-10-07 and it passed the Lens write proofs that day
+    source: framework root .env (operator decision 2026-10-07)
+    done: bun run integration lens partner, run from the framework root, returns ok true. A non-empty value is not enough.
+  - kind: env
+    name: LENS_PROJECT_ID_PROD
+    holder: framework
+    purpose: id of the retained Lens Upload Verification project (012e1556-e25e-45c8-8630-233b30214988), bound for the lookup check, upload, list and delete in done-criterion 6 (operator decision 2026-10-07) (A,B)
+    consumers: [bash-guard-removal]
+    steps: none; the id is present in the framework root .env
+    source: framework root .env (operator decision 2026-10-07)
+    done: partner GET /v1/projects lists a project with this id, named Lens Upload Verification, and the value equals 012e1556-e25e-45c8-8630-233b30214988
+  - kind: env
+    name: LENS_PROJECT_API_KEY_PROD
+    holder: framework
+    purpose: Lens Upload Verification project key for upload, mockup list and per-path delete in done-criterion 6 (operator decision 2026-10-07) (A,B)
+    consumers: [bash-guard-removal]
+    steps: none; the key is present in the framework root .env and passed bun run integration lens doctor and the Lens write proofs on 2026-10-07
+    source: framework root .env (operator decision 2026-10-07)
+    done: bun run integration lens project, run from the framework root, returns name Lens Upload Verification, and GET /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups with this key answers 200
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-06'
+      answer: '"ok G1-G4"; the operator decision of 2026-10-07 made Lens Upload Verification the proof project (A,B)'
+    principal: bash-guard-removal implementer (slot A or B agent in the leaf worktree)
+    account: Lens production, partner principal
+    credential:
+      name: LENS_PARTNER_API_KEY_PROD
+      holder: framework
+    targets: [Lens production partner project list, partner mockup_host]
+    fixtures: []
+    operations: [partner GET /v1/projects matched by id against LENS_PROJECT_ID_PROD (read only), bun run integration lens partner (read only)]
+    effects: None. Reads only.
+    bounds: Read-only partner calls, one lookup per done-criterion 6 run
+    stop_line: Never run ensure-project, never POST /v1/projects, never mint or rotate a key, never read or touch any other project
+  - approved:
+      by: operator
+      date: '2026-10-06'
+      answer: '"ok G1-G4" (G3: Lens proof project uploads and deletes only); the operator decision of 2026-10-07 made Lens Upload Verification the proof project (A,B)'
+    principal: bash-guard-removal implementer (slot A or B agent in the leaf worktree)
+    account: Lens production, project Lens Upload Verification (012e1556-e25e-45c8-8630-233b30214988)
+    credential:
+      name: LENS_PROJECT_API_KEY_PROD
+      holder: framework
+    targets: [Lens production API project Lens Upload Verification (012e1556-e25e-45c8-8630-233b30214988)]
+    fixtures:
+      - account: Lens project Lens Upload Verification (012e1556-e25e-45c8-8630-233b30214988)
+        purpose: mockup paths written by the done-criterion 6 publish round
+        marker: the upload result's written path list, recorded before cleanup; the run starts only after the project lists 0 files, so every listed path belongs to the run
+        naming: the staged round-001 serving set paths, as upload writes them at the project root
+        count: 1
+        cleanup:
+          - step: DELETE /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups?path=<exact path> once per recorded written path, on success and on failure
+            identity: bash-guard-removal implementer with LENS_PROJECT_API_KEY_PROD
+        absence_check: authenticated GET /v1/projects/012e1556-e25e-45c8-8630-233b30214988/mockups lists 0 files, and each recorded path's served URL under https://mockups.tamdoma.ai/lens-upload-verification/ returns 404
+    operations:
+      - GET /v1/projects/{id}/mockups before upload
+      - bun run integration lens upload with the framework .env project id and key
+      - GET /v1/projects/{id}/mockups read-back
+      - fetch served URL
+      - DELETE /v1/projects/{id}/mockups?path=<exact path>
+    effects: Writes and then deletes one round of mockup files in the Lens Upload Verification project
+    bounds: Only the Lens Upload Verification project, one publish round per run, and only when the pre-upload list is empty
+    stop_line: Stop before upload if the pre-upload list shows any path, because upload mirrors and prunes the whole project root (integrations/lens/commands/upload.ts:64-75). Never delete a path the run did not record. Never use any other project key.
+retained:
+  - resources: [Lens production project Lens Upload Verification (slug lens-upload-verification, id 012e1556-e25e-45c8-8630-233b30214988)]
+    purpose: Shared home for framework Lens proofs, because Lens cannot delete projects
+    owner: operator
+    remove_by: '2027-01-31'
+    cost: none
+    exposure: private project
+    cleanup:
+      identity: operator
+      route: Lens admin
+    reason: Lens has no DELETE /v1/projects/:projectId (lens workers/api/src/v1Routes.ts:209-223) (operator answer O2a, 2026-10-06; project chosen by operator decision 2026-10-07)
+proofs:
+  - operation: blepsis screenshot and html capture into a .spec run directory from an agent turn with no Claude Code Bash hook
+    command: "In scratchpad/blepsisproof: BLEPSIS_RUNTIME_DIR=$PWD/runtime CDP_PROFILE_DIR=$PWD/runtime/browser-profile CDP_PORT_FILE=$PWD/runtime/DevToolsActivePort blepsis launch (exit 0 after mkdir -p runtime, port 40183); blepsis open_tab file://<scratch>/blepsisproof/site/index.html (target A60BB0CE); BLEPSIS_RUNTIME_DIR=/proc/self/cwd/runtime CDP_PROFILE_DIR=$PWD/runtime/browser-profile CDP_PORT_FILE=/proc/self/cwd/runtime/DevToolsActivePort blepsis screenshot A60BB0CE .spec/runs/proof-20261006/shot.png (exit 0); same env blepsis html A60BB0CE > .spec/runs/proof-20261006/page.html (exit 0)"
+    identity: B (Codex), operator local machine, no account. Run by B because A's Claude turn was blocked by the current guard (user-phase-write).
+    target: local static page scratchpad/blepsisproof/site/index.html
+    version: blepsis 0.1.0 (/home/ivan/.local/bin/blepsis -> /home/ivan/Work/infra/blepsis/blepsis), /usr/bin/google-chrome-stable, isolated runtime in scratch, framework settings unchanged
+    date: '2026-10-06'
+    result: "Passed. shot.png 24,843 bytes, PNG 2544x1445, sha256 d23941bc6e27b18a79ce767ac1543aa46dd2bcbcd96ea3eb1fc7d3b64b066f98. page.html 124 bytes, sha256 71039898b913c0babb41609b25b17c0aaf601329c19594c9e675aaf19d0a6a3d. Observed failures: launch into an absent isolated dir exited 1 with legacy-runtime-unmigrated (legacy entries at /home/ivan/.tamdoma/browser-core/runtime). Screenshot with the long scratch BLEPSIS_RUNTIME_DIR exited 1 with daemon_start_failed, and the short /proc/self/cwd/runtime path worked."
+    cleanup: blepsis stop exited 0. The proof tab stayed open, so only target A60BB0CE was closed through CDP /json/close, with a bounded absence read-back that also showed the two other tabs kept. rm -rf .spec, then ls -la showed .spec absent. A stopped the proof Chrome on the scratch profile and read back absence.
+    limits: Not a Claude Code turn. Does not exercise the framework hooks, the leaf's observer or the shipped settings. The default runtime path and blepsis migrate were not exercised. Done-criterion 6 covers the shipped settings on the leaf commit.
+    record: issues/chart/bash-capabilities/forks/operation-capability.md (Door proofs P1), scratchpad blepsisproof/B-result.md
+  - operation: Lens runner upload, ensure-domain and ensure-review-link on Lens Upload Verification from an agent turn with no Claude Code Bash hook (A,B)
+    command: bun run integration lens upload --dir <set> --agent-acknowledged-write true --connector-handoff <file>, run twice (set1 then set2); bun run integration lens ensure-domain --agent-acknowledged-write true --connector-handoff <file>; ensure-review-link --start-url <served index.html> --label proof-20261007, run twice
+    identity: B (Codex) from the framework root. LENS_PROJECT_API_KEY_PROD for upload, list and delete and LENS_PARTNER_API_KEY_PROD for ensure-domain and ensure-review-link, both from the framework .env, names only. Run by B because A's Bash guard blocks Lens runner writes (integration-write-non-canonical), the defect this leaf removes.
+    target: production Lens API and mockups workers, project Lens Upload Verification (012e1556-e25e-45c8-8630-233b30214988)
+    version: Lens 84f6433 production
+    date: '2026-10-07'
+    result: "passed 2026-10-07. Pre-check list 200 with 0 files. Upload 1 exit 0, written a.html and index.html. Upload 2 exit 0, written index.html, deleted [a.html], remoteAfter [index.html]. Served index.html 200 text/html, equal to the local file after removing the one injected widget script tag; a.html 404. ensure-domain exit 0, created true. ensure-review-link created true on the first run and created false with the same id on the second."
+    cleanup: DELETE review link 200, remaining []. DELETE domain 200, remaining no domains. DELETE ?path=index.html 200. Read-back list 200 with 0 files and served index.html 404.
+    limits: Proves the runner commands work outside the guard. It does not prove the guard's removal, a Claude Code turn or the shipped settings, which done-criterion 6 covers on the leaf commit. Review-link expiry, rotation and cache propagation were not tested.
+    record: issues/chart/mockup-delivery/forks/lens-review-set.md (Lens write proofs 2026-10-07), issues/chart/bash-capabilities/forks/operation-capability.md (Door proofs P2)

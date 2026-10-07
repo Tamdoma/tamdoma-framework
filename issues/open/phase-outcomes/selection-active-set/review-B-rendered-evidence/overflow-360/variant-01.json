@@ -1,0 +1,93 @@
+{
+  "file": "variant-01-overflow.html",
+  "files": [
+    {
+      "path": "variant-01-overflow.html",
+      "sha256": "c568b2dec9c2bececa50eacdeacdf8b3b217a5bf8fb263cd97ebea49638d563d"
+    }
+  ],
+  "browser": "google-chrome-stable",
+  "viewports": {
+    "360": {
+      "overflow_x_px": 240,
+      "screenshot": "variant-01-360.png"
+    },
+    "1440": {
+      "overflow_x_px": 0,
+      "screenshot": "variant-01-1440.png"
+    }
+  },
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:43051"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Overflow\nThis block is 600px wide and overflows a 360px view"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Overflow",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    },
+    {
+      "text": "This block is 600px wide and overflows a",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    },
+    {
+      "text": "contact@example.com",
+      "fg": "rgba(17,17,17,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 18.88
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 85,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [],
+  "disallowed_files": [],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "contact"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "contact",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "section_ids": [
+    "hero",
+    "services",
+    "contact"
+  ],
+  "hard_requirements": [
+    "hero section present",
+    "contact info visible"
+  ],
+  "industry_frame": "local-business"
+}

@@ -1,0 +1,29 @@
+$ bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test
+PASS pass
+PASS overflow-360
+PASS js-off-hidden
+PASS reduced-motion-hidden
+PASS console-error
+PASS root-absolute
+PASS otf-asset
+PASS low-contrast
+PASS no-motion
+PASS approved-nav
+PASS two-actions
+PASS two-variants
+PASS stray-html-skipped
+PASS missing-output
+PASS single-no-requirements
+PASS missing-browser
+self-test ok: 16 cases, artifacts in /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selection-active-set/.temp/homepage-variant-process/rendered-variant-review
+PASS all-3-present-accepted
+PASS shared-hard-requirement-section-accepted
+PASS isolated-repair-recheck
+PASS repaired-then-converged-halted
+PASS single-variant-not-applicable-accepted
+PASS single-variant-distinct-rejected
+PASS two-variant-not-applicable-rejected
+PASS zero-variants
+PASS accepted-mismatch
+PASS second-repair-per-variant
+PASS repaired-then-converged-not-halted

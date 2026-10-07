@@ -1,0 +1,28 @@
+bun test v1.4.2 (744846f84)
+
+.claude/hooks/tests/selection-fields.test.ts:
+(pass) guard: workspace state.md write adding selected_artifact_path is blocked as selection-fields [25.60ms]
+(pass) guard: root state.md write touching a selection field is blocked [26.28ms]
+(pass) guard: write changing only other fields is allowed [37.53ms]
+(pass) guard: Edit appending a selection_log row is blocked for a forked caller too [31.69ms]
+[tamdoma][BLOCK][selection-fields] Selection record fields may only change through select-mockup.ts path=.spec/workspaces/website/orchestrator/state.md changed=selected_artifact_hash
+(pass) guard: write to a new orchestrator/state.md is allowed; hash change is blocked [1.91ms]
+(pass) pretool: select-mockup.ts bash call is blocked when agent_id is present [81.51ms]
+(pass) pretool: the same command without agent_id passes the fork check [89.12ms]
+(pass) writer: select records path, hash and a planned log row; second select appends [70.96ms]
+(pass) writer: refusals - missing words, outside path, missing artifact, import skeleton [138.28ms]
+(pass) writer: operator admission refuses a missing transitive asset without changing the selection [22.21ms]
+(pass) coverage: a real admitted operator filename pairs with the real writer content [69.58ms]
+(pass) publication: evidence accepts the real selection writer path and unchanged staged bytes [75.02ms]
+
+.claude/hooks/tests/selection-import.test.ts:
+(pass) import: copies the full dependency closure into imported/<slug>-<hash8>/ and selects it [25.53ms]
+(pass) import: unresolved local ref aborts with state and mockups dir byte-identical [22.95ms]
+(pass) import: non-local refs never fail admission; escapes and in-dir paths refuse [80.35ms]
+(pass) import: re-running the same source reuses the identical snapshot dir [21.20ms]
+(pass) import: the active-set reader reports operator provenance for actual writer output [37.55ms]
+
+ 17 pass
+ 0 fail
+ 88 expect() calls
+Ran 17 tests across 2 files. [880.00ms]

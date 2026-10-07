@@ -1,0 +1,34 @@
+slug: gate-run-receipts
+phase: merge
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#164"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:tAZ
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/gate-run-receipts
+pane: 
+  A: wA:pN1
+  B: wA:pN2
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T18:13:25.015Z
+solo: true

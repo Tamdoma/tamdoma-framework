@@ -1,0 +1,26 @@
+PASS prep-session-dispatch - dispatches=[{"skill":"dev-build-astro","handoff":"/.temp/extract-worker-reads-proof/handoffs/extract-worker-reads-prep.json"}]
+PASS manifest-unit-home-custom - context_paths=[".temp/extract-worker-reads-proof/composition-maps/custom/home.json","website/extract-proof-site/src/data/shared/meta-lookup.json"]
+PASS manifest-unit-service-family - unit=services-plumbing context_paths=[".temp/extract-worker-reads-proof/composition-maps/templates/services.json","website/extract-proof-site/src/data/shared/meta-lookup.json"]
+PASS manifest-unit-secondary - context_paths=["website/extract-proof-site/src/data/shared/meta-lookup.json"]
+PASS manifest-meta-lookup:home - context_paths=[".temp/extract-worker-reads-proof/composition-maps/custom/home.json","website/extract-proof-site/src/data/shared/meta-lookup.json"]
+PASS manifest-meta-lookup:privacy - context_paths=["website/extract-proof-site/src/data/shared/meta-lookup.json"]
+PASS manifest-meta-lookup:services-plumbing - context_paths=[".temp/extract-worker-reads-proof/composition-maps/templates/services.json","website/extract-proof-site/src/data/shared/meta-lookup.json"]
+PASS meta-lookup-root-entry - meta-lookup[/]={"title":"Proofline Services | Facility Maintenance","description":"Proofline Services fixture meta description for the home page."}
+PASS assignments-published - .spec/workspaces/website/context/development/extract-proof/_content-batch-assignments.yaml
+PASS extract-template-family-services - exit=0 stderr=WARN: META_PLAN_OVERRIDE:/services/drain
+WARN: META_PLAN_OVERRIDE:/services/drain
+WARN: META_PLAN_OVERRIDE:/services/plumbing
+WARN: META_PLAN_OVERRIDE:/services/plumbing
+COMPOSITION_OVERRIDE: Section hero on drain - 1 prop overrides, 0 image slots preserved.
+COMPOSITION_OVERRIDE: Section cta on drain - 1 prop overrides, 0 image slots preserved.
+INFO: conditional section faq absent on drain - skipp
+PASS batch-lane-create - exit=0 files=["/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/website/orchestrator/handoffs/extract-worker-reads-r1-b1.json"]
+PASS emitted-items-context-paths - every work.items context_paths equals its manifest unit
+PASS emitted-home-item - spec_path=.temp/extract-worker-reads-proof/writer-content/core-pages/home.md
+PASS worker-session-dispatch - dispatches=[{"skill":"meta-batch-slot-6","handoff":"/.spec/workspaces/website/orchestrator/handoffs/extract-worker-reads-r1-b1.json"}]
+PASS home-data-file-written - output_path=website/extract-proof-site/src/data/pages/home.json
+PASS home-sections-keys - expected=["hero","intro"] actual=["hero","intro"]
+PASS home-sections-components - components={"hero":"comp-hero","intro":"comp-section-intro"}
+PASS home-meta-title - title="Proofline Services | Facility Maintenance"
+PASS home-meta-description - description="Proofline Services fixture meta description for the home page."
+extract-worker-reads-proof: all checks passed; evidence at /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/extract-worker-reads/.temp/extract-worker-reads-proof/evidence.json

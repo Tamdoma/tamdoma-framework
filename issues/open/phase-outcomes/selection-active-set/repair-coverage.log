@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts:
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/defects/markdown-stripped [7.90ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/defects/pages-filter [0.63ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/defects/section-comment [0.43ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/defects/sentence-split [0.43ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/defects/table-blockquote-units [3.64ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/apply-change-residue [0.41ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/fenced-code [0.41ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/heavy-markup [0.38ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/list-paragraphs [0.47ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/markup-agnostic [0.33ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/metadata-boundary [0.27ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/no-duplicate-text [0.41ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/per-page-mockup-pair [0.35ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/setext-heading [0.32ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/short-prose-skipped [0.27ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/unmatched-file [0.25ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/unmatched-variant-html [0.18ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/variant-fan-out [0.37ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/known-fail/dropped-paragraph [0.37ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/known-pass/basic [0.30ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/safe-skip/blank-line-before-target [0.42ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/safe-skip/empty-reason [0.18ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/safe-skip/no-following-paragraph [0.14ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/safe-skip/valid-skip [0.30ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/safe-skip/whitespace-only-reason [0.15ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/active-set/declared-missing-stray [0.20ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/active-set/selected-missing [0.41ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/active-set/selected-only [0.37ms]
+(pass) .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/active-set/variant-100 [0.29ms]
+(pass) cli prints one-line coverage summary and writes report under deliverable dir [35.49ms]
+
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [80.00ms]

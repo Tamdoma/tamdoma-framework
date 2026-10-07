@@ -1,0 +1,7 @@
+slug: foundation-check-split
+phase: plan.synthesis
+created: '2026-10-06'
+repo: framework
+debate: 'no'
+blocked-by: [gate-run-receipts]
+sources: ["Tamdoma/tamdoma-framework#164"]

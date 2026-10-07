@@ -1,0 +1,15 @@
+slug: excluded-worker-stop
+phase: plan.synthesis
+created: '2026-10-06'
+repo: framework
+debate: 'no'
+blocked-by:
+  - selection-active-set
+  - unit-outcome-evaluator
+sources:
+  - 'Tamdoma/tamdoma-framework#124'
+  - 'Tamdoma/tamdoma-framework#125'
+  - 'Tamdoma/tamdoma-framework#128'
+  - 'Tamdoma/tamdoma-framework#152'
+  - 'Tamdoma/tamdoma-framework#158'
+  - 'Tamdoma/tamdoma-framework#159'

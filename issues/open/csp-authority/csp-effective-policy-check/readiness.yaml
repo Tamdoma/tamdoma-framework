@@ -1,0 +1,62 @@
+inputs:
+  - kind: file
+    name: default.toml
+    holder: /home/ivan/.config/.wrangler/config
+    purpose: the wrangler OAuth login for Cloudflare account 09568a6a845f2c11de5c8160ac5d83b8, which lets wrangler deploy, read and delete the throwaway proof Worker (operator decision 2026-10-07) (A,B)
+    consumers: [csp-effective-policy-check]
+    steps: the operator runs wrangler login if the file is absent or expired
+    source: operator wrangler OAuth login on the operator machine (operator decision 2026-10-07)
+    done: the file is present and wrangler whoami shows account 09568a6a845f2c11de5c8160ac5d83b8
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-06'
+      answer: '"ok G1-G4" (G2: throwaway Cloudflare Worker deploy, read headers, delete); the operator decision of 2026-10-07 made the wrangler OAuth login the identity (A,B)'
+    principal: csp-effective-policy-check leaf agent running wrangler
+    account: operator Cloudflare account 09568a6a845f2c11de5c8160ac5d83b8
+    credential:
+      name: the wrangler OAuth login for account 09568a6a845f2c11de5c8160ac5d83b8 (A,B)
+      holder: /home/ivan/.config/.wrangler/config
+    targets: [Cloudflare Workers]
+    fixtures:
+      - account: operator Cloudflare account 09568a6a845f2c11de5c8160ac5d83b8
+        purpose: serve one built fixture site with its headers so the served effective policy can be read
+        marker: tamdoma-csp-proof name prefix
+        naming: tamdoma-csp-proof-<YYYYMMDD>-<short id>
+        count: 1
+        cleanup:
+          - step: wrangler delete --name <worker name> --force
+            identity: csp-effective-policy-check leaf agent with the wrangler OAuth login for account 09568a6a845f2c11de5c8160ac5d83b8 (A,B)
+        absence_check: wrangler deployments list --name <worker name> fails with not found and the account Worker list read-back no longer shows the name
+    operations:
+      - wrangler deploy of a Workers static-assets Worker on the workers.dev subdomain
+      - GET of served pages and one Worker-generated response
+      - wrangler delete of that Worker
+    effects: creates one Worker with static assets on workers.dev for the proof run, then removes it
+    bounds: one Worker at a time, only names with the tamdoma-csp-proof prefix, deleted in the same run
+    stop_line: never touch a custom domain, DNS, routes, zones or any Worker without the tamdoma-csp-proof prefix
+retained: []
+proofs:
+  - operation: deploy a throwaway Worker with static assets plus a Worker main, read served CSP headers, delete it
+    command: >-
+      wrangler deploy of a static assets directory (index.html plus a compiled `_headers` file with `/*` CSP and
+      `X-Proof-Marker`) and a Worker main with `run_worker_first = ["/dyn"]` that sets its own CSP. Observed: GET / returned
+      200 with the `_headers` CSP and marker. /index.html returned 307 and also carried the `_headers` CSP. /dyn returned
+      200 with the Worker-set CSP `default-src 'none'`. Then `wrangler delete --name tamdoma-cspproof-20261006 --force`
+      returned "Successfully deleted".
+    identity: the operator wrangler OAuth login for account 09568a6a845f2c11de5c8160ac5d83b8; the framework .env holds no Cloudflare token (A,B)
+    target: throwaway Worker tamdoma-cspproof-20261006 on the account's workers.dev subdomain withered-silence-050f
+    version: wrangler 4.148.0 installed in a scratch project
+    date: '2026-10-06'
+    result: passed 2026-10-06
+    cleanup: >-
+      `wrangler delete --name tamdoma-cspproof-20261006 --force` returned "Successfully deleted". The authenticated
+      read-back `wrangler deployments list --name tamdoma-cspproof-20261006` returned code 10007, "This Worker does not
+      exist on your account". The public URL still returned 200 right after the delete because of edge lag, and returned
+      404 on recheck. The account Worker list was not read.
+    limits: >-
+      workers.dev only, with no custom domain and no EmDash. The Worker was hand-written, so the dev-cf-workers-deploy
+      emit path was not exercised. The /dyn response carried the Worker's own CSP, not the built policy. These stay
+      done-criteria 6-8.
+    record: issues/chart/csp-authority/forks/csp-owner.md

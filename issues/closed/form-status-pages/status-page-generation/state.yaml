@@ -1,0 +1,33 @@
+slug: status-page-generation
+phase: merged
+created: 2026-10-06
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#167"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tAN
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/status-page-generation
+pane: 
+  A: wA:pMB
+  B: wA:pMC
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
+merge_stamp: 2026-10-07T12:03:34.117Z

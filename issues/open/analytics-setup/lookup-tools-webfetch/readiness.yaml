@@ -1,0 +1,24 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: WebSearch and WebFetch documentation lookup from a main session and a background subagent
+    command: >-
+      Main session: WebSearch "GA4 Admin API v1beta properties dataStreams reference" (domain developers.google.com)
+      returned 10 results including the v1beta REST resource. WebFetch of
+      https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties.dataStreams returned the
+      title "REST Resource: properties.dataStreams", version v1beta, and the methods create, delete, get, list and patch.
+      Background subagent: WebSearch "Astro content collections defineCollection docs" returned
+      docs.astro.build/en/guides/content-collections/ as its top result. WebFetch of that page returned the title
+      "Content Collections" and the first heading "What are Content Collections?".
+    identity: operator's Claude Code session on the local machine, no account credential
+    target: public web search, developers.google.com and docs.astro.build
+    version: Claude Code 2.1.292, main session Opus 5.5, background subagent Haiku 4.5
+    date: '2026-10-06'
+    result: passed 2026-10-06
+    cleanup: none
+    limits: >-
+      The subagent is not a framework batch slot launched through the batch lane with its skill allowed-tools, and
+      neither context was an arch-create-analytics-config session. Both stay done-criterion 3.
+    record: issues/chart/analytics-setup/forks/docs-identity.md

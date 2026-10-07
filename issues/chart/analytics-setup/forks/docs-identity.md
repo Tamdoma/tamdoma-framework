@@ -1,0 +1,46 @@
+# Documentation library identity
+
+## Question
+Q1: How does a docs lookup get the right library for the exact installed package (or the official source for non-package products like GTM and GA4) without a hardcoded ID table, and what happens to a wrong match?
+
+### Carries
+- Standing lens (operator 2026-10-06, issues/chart/composition-contract/forks/shape-acceptance.md Taken 3a): scripts check function only, the agent judges form, a form problem is a finding not a HALT, removing a form gate keeps the function it protected.
+
+## Findings
+- A and B: identity check first; real Context7 resolution proof needed before handoff.
+- Round 20 exchange (2026-10-06): A view slots/docs-identity-A.md, B blind round slots/docs-identity-B.md, merged slots/docs-identity-merged.md (B rebuttal B1-B2 applied), rebuttal slots/docs-identity-rebuttal-B.md. A's owner-match script gate dropped on B evidence. Recommend 1a agent picks with recorded rationale, 2a exact version or honest version label, 3a rejected goes to diagnostics and DOCS_UNAVAILABLE, work continues (A,B).
+- Operator 2026-10-06 verbatim (Round 20): "1a | 2 - label honestly  then do a normal web search instead | 3a |"
+- Q2 adds a mechanism (web search when the exact version is missing). The callers declare no web tools today: arch-create-analytics-config SKILL.md:15,20, dev-build-astro SKILL.md:9, dev-cf-workers-deploy SKILL.md:12, dev-assemble-batch SKILL.md:9 (Read/Write/Bash only). WebSearch is already declared by design-create-mockup SKILL.md:9,12 and write-content SKILL.md:8,12. Shape slots/docs-identity-final-shape.md sent to B for check.
+- Final-shape check slots/docs-identity-final-check-B.md F1-F4: F3 (search also on unversioned content) and F4 (whole-build uses consumer's installed Astro) accepted (A,B). One web-search step serves both Q2 and Q3 cases (A,B). WebSearch added only to arch-create-analytics-config, dev-build-astro, dev-cf-workers-deploy.
+- Open for operator (Round 20b): Q1 how web results are read given the WebFetch ban (F1). Q2 how an assembly worker's mid-run question reaches web search (F2).
+- Round 20b operator 2026-10-06 verbatim: "1a - unban WebFetch, there's no point in having it banned. Use that one too | 2 - the helpers should have access to everything necessary |"
+- 20b adds two mechanisms: WebFetch unbanned framework-wide, and workers get the tools they need for lookups. Shape slots/docs-identity-final-shape-r2.md sent to B for check.
+- B check r2 slots/docs-identity-final-check-r2-B.md F1-F4 accepted (A,B): positive routing text also changes, scanner keeps engine/MCP/UA coverage, slot generator make-batch-slots.sh:24 changes too, identity facts travel in the batch handoff, lookup is an open research stage with logged round count.
+
+## Taken
+Operator 2026-10-06: Round 20 "1a | 2 - label honestly  then do a normal web search instead | 3a |", Round 20b "1a - unban WebFetch, there's no point in having it banned. Use that one too | 2 - the helpers should have access to everything necessary |".
+
+Reason (operator): the agent judges which docs are right, versions stay honest, a missing version triggers a normal web search, and every agent doing lookups has the tools it needs.
+
+- Identity (1a): the calling agent builds subject identity from the consuming project (package name, exact installed or planned version, repository + directory, homepage) or, for GTM/GA4/Clarity, publisher + product + API revision. It picks among Context7 candidates and records a one-line identity and topic reason. Scripts check function only: subject facts present or explicitly unavailable, fetched = picked, nonempty content, provenance, version label not contradicting the source. No ID table. Remove context7.md:53 first-result rule, :59 nearest-lower fallback and :342 first-20-lines sign-in heuristic. whole-skill-default.md:225,228 resolves the consumer's installed Astro, planned baseline only when not installed.
+- Version (2): content for another release keeps its real label and is marked not proof for the requested version. Unversioned content keeps an unversioned label. Whenever the requested version or API revision is not established, the agent runs a normal web search (versioned docs, release notes, changelog, API reference for the revision actually called, e.g. GA4 Admin v1beta at ga4-admin-api.md:90). Web results pass the same identity judgment, record final URL and served version. Nothing exact leaves the honest label, and version questions go to installed code or a functional proof.
+- Wrong match (3a): rejected candidates go to lookup diagnostics with a reason, never evidence. The same web-search step runs (replaces context7.md:60,215 primary-URL-only-when-unversioned path). Nothing acceptable gives DOCS_UNAVAILABLE with cause. Work continues under the nonblocking docs contract, and unresolved functional questions return to their owner.
+- Evidence tables (all callers: fetch-docs.md:85,124, environment-check.md:50, plugin-dependency-setup.md:93, component-build.md:148, whole-skill-default.md:225, dev-cf-workers-deploy SKILL.md:238, dev-assemble-batch SKILL.md:84): accepted, consulted content only, with subject, source identity, final URL, requested vs served version, fetch time, reason. Excerpts stay out of deliverables and logs (fetch-docs.md:115).
+- WebFetch unbanned (20b 1a): orchestrator.md:67-73 and browser-default.md:19,20,36,98-100 state the document-fetch choice (WebFetch, honest plain HTTP or connectors/browser-automation, agent picks), DOM interaction, screenshots and rendered-state checks stay on the connector. default-browser-policy.ts drops the WebFetch-only instruction check (:248,263) and keeps scanTextFile (:240), negation/historical handling (:233,236) and MCP registry checks (:407). Tests: default-browser-policy.test.ts:53,65 (WebFetch now clean, other assertions kept), fixtures webfetch-prescription.md becomes an allowed case, webfetch-guidance.md:1 stale prohibition removed, scan-snapshot.json:26,32 records removed. browser-path-policy.test.ts:84 and browser-policy-hooks.test.ts unchanged. Personal-browser MCP, UA spoofing and direct engine bans stay.
+- Tools (20b 2): WebSearch and WebFetch declared in arch-create-analytics-config, dev-build-astro, dev-cf-workers-deploy, dev-assemble-batch, meta-batch-slot-1..10 and the generator make-batch-slots.sh:24. _template/SKILL.md:141 and orchestrator/parallel.md:306 updated.
+- Worker identity: resolved subject facts (installed vs planned, exact version or API revision, package/publisher links, unavailable metadata) travel in the batch handoff (batch-size-fit.ts:35,67,75, batch-lane.ts:158 for creation and repair) and are rendered by context-build.ts:240,248. Missing facts return the question to the owner.
+- Worker turns: one parallel read stage, only the lookup rounds the question needs, one write stage, no verification reread. Research ends at sufficient accepted evidence or a reported failure. Log records 2 + lookup rounds. Edits dev-assemble-batch SKILL.md:55,59,61,84 and orchestrator/parallel.md:82,308.
+- Pending pre-handoff proof: real Context7 search plus context retrieval with the leaf's auth mode, one WebSearch and one WebFetch of a docs page from a lookup skill and from a batch slot. If authenticated Context7 is chosen, the operator names the CONTEXT7_API_KEY holder.
+
+Foreclosed: pinned library ID table (1b); script-only identity rules; first-result and nearest-lower selection; compatibility claims from another release (2b); blocking work on missing docs (3b); keeping WebFetch banned; workers without lookup tools; fixed lookup-turn cap.
+
+## Door proofs (2026-10-06)
+- context7: passed.
+  - Calls: anonymous `curl -sS "https://context7.com/api/v2/libs/search?libraryName=astro&query=content%20collections"` returned 200 application/json. The first result was `/withastro/docs` (state finalized, versions []). Then `curl -sS "https://context7.com/api/v2/context?libraryId=/withastro/docs&query=content%20collections%20schema&type=txt"` returned 200 text/plain, 5,437 bytes, with snippets carrying `Source:` URLs.
+  - Identity: anonymous, with no key (O3a). Cleanup: none, both calls were reads.
+  - Limits: anonymous rate limits were not measured. Versioned-library labels were not exercised because versions was [].
+- webtools: passed.
+  - Main session (Claude Code 2.1.292, Opus 5.5): WebSearch "GA4 Admin API v1beta properties dataStreams reference" (domain developers.google.com) returned 10 results, including the v1beta REST resource. WebFetch of `https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties.dataStreams` returned the title "REST Resource: properties.dataStreams", version v1beta, and the methods create, delete, get, list and patch.
+  - Background subagent (Haiku 4.5): WebSearch "Astro content collections defineCollection docs" returned docs.astro.build/en/guides/content-collections/ as its top result. WebFetch of that page returned the title "Content Collections" and the first heading "What are Content Collections?".
+  - Cleanup: none.
+  - Limits: the subagent is not a framework batch slot launched through the batch lane with its skill `allowed-tools`. The leaf's own done-criterion covers the slot's declared tools.

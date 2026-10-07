@@ -1,0 +1,9 @@
+PASS clean
+PASS edited-html
+PASS edited-dep
+PASS deleted-dep
+PASS final-exempt
+PASS summary-not-accepted
+PASS no-summary
+PASS fresh-review
+check-refine-freshness self-test: 8 cases pass

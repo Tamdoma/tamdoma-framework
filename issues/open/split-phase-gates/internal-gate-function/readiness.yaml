@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a framework skill run headless through launchSkillSession in a trusted scratch consumer, used here to record the real gate runs
+    command: claude -p --output-format json --model <m> --effort low "<probe prompt>" --allowedTools Skill (launchSkillSession with skipPermissions false, cwd trusted consumer .temp/proof-34b/consumer)
+    identity: operator's local Claude Code login, no API key
+    target: Claude Code host, trusted consumer workspace
+    version: Claude Code 2.1.292, framework 09f8b8047
+    date: '2026-10-06'
+    result: passed 2026-10-06. Sonnet 5.5 child at effort low exited 0 and checkChildTier passed. A Haiku 4.5 child fails checkChildTier with effort-missing
+    cleanup: probe skill and hook captures removed and absence read back. The consumer's .spec hook-state file was left in place
+    limits: positional probe only (handoff validation, slot claim, completion gates and batch lanes not run); print mode only; consumer hooks from its 2026-10-05 build. Proves launcher capability only
+    record: issues/chart/verifier-boundaries/slots/launcher-proof-2.1.292.md
