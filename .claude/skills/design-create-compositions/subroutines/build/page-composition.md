@@ -115,7 +115,7 @@ For image-variant sections:
 
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
 
-Enrich each section payload with visual prop decisions from the approved mockup before the final JSON write. Skip this step entirely when `mockup_path` is absent (direct) or `work.items[].mockup_path` is null (batch).
+Enrich each section payload with visual prop decisions from the approved mockup before the final JSON write. Skip the mockup read when `mockup_path` is absent (direct) or `work.items[].mockup_path` is null (batch); `binding` emission below still applies.
 
 1. Read the approved mockup HTML file from `work.items[].mockup_path` (batch, when non-null) or `mockup_path` input (direct)
 2. For each section being composed:
@@ -135,10 +135,14 @@ Enrich each section payload with visual prop decisions from the approved mockup 
        Example: a specific quote and attribution shown in the mockup -> `props.quoteText`, `props.quoteAttribution`
      - Stat value overrides
        Example: `MD / Physician-Performed` -> `props.stats = [{ "value": "MD", "label": "Physician-Performed" }]`
+     - Rendered prop surface
+       Example: mockup hero renders heading, body, and a CTA button -> `binding.shown = ["heading", "body", "ctaText", "ctaHref"]`. A prop the mockup renders becomes `binding.shown` on that page; a legal prop the mockup does not render stays out of `shown`.
    - Attach extracted values as `props` and `images` on the section object
 3. If a section cannot be matched to a mockup section, leave it unenriched. Downstream content extraction falls back to content-derived values.
 
 **Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot.
+
+**Binding emission:** Every section emits a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`) even when `mockup_path` is absent — the `sources`/`props` mapping is still required and `shown` may be minimal then.
 
 #### Step 6c: Canonical Section Framing Binding
 
@@ -183,6 +187,17 @@ Write to `output_path/custom/[slug].json`:
         "headingLine1": "About",
         "headingLine2": "Us"
       },
+      "binding": {
+        "consumer_id": "hero",
+        "sources": ["hero"],
+        "component": "comp-hero-about",
+        "props": {
+          "headingLine1": { "ref": "hero" },
+          "headingLine2": { "ref": "hero" },
+          "body": { "ref": "hero" }
+        },
+        "shown": ["headingLine1", "headingLine2", "body"]
+      },
       "background": "bg-surface-base",
       "decorations": []
     }
@@ -209,5 +224,7 @@ One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
 - [ ] When `mockup_path` is provided: enriched sections use `props` only for component-facing visual decisions
 - [ ] When `mockup_path` is provided: multi-image sections use `images` with one entry per distinct slot
 - [ ] When `mockup_path` is absent: enrichment is skipped cleanly and no `props` or `images` fields are added
+- [ ] Every section carries a `binding` object keyed by its consumer ID, with every `props` ref resolving to a source declared in `binding.sources`
+- [ ] `binding.shown` lists the props the approved mockup renders (minimal when `mockup_path` is absent)
 - [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
 - [ ] The highest-`order` section is a non-conditional CTA and at most one geo surface is declared

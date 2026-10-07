@@ -114,6 +114,7 @@ Map the common content sections to components (batch: from `work.items[].compone
 For each section:
 - `content_mapping` describes how written content maps to the component (generic, not page-specific). Accepted forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`.
 - Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
+- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Sample-page reading still informs shape detection.
 - `variant` defaults based on whether the template type typically has images (in batch, media checks are skipped; image sections keep `suggestion` text only)
 - `rationale` explains why this component serves this template type
 
@@ -205,13 +206,34 @@ Write to `output_path/templates/[type].json`:
         "order": 1,
         "component": "comp-hero",
         "variant": "image",
-        "content_mapping": "hero"
+        "content_mapping": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero",
+          "props": {
+            "heading": { "ref": "hero" },
+            "body": { "ref": "hero" },
+            "ctaText": { "ref": "hero" },
+            "ctaHref": { "ref": "hero" }
+          },
+          "shown": ["heading", "body", "ctaText", "ctaHref"]
+        }
       },
       {
         "order": 2,
         "component": "comp-section-specialty-body",
         "variant": "base",
         "content_mapping": "specialty-body",
+        "binding": {
+          "consumer_id": "specialty-body",
+          "sources": ["specialty-body"],
+          "component": "comp-section-specialty-body",
+          "props": {
+            "body": { "ref": "specialty-body" }
+          },
+          "shown": ["body"]
+        },
         "content_atoms": [
           { "role": "section-intro", "atom": "comp-block-section-label", "condition": "always" },
           { "role": "body-prose", "atom": "comp-section-content-body", "condition": "always" },
@@ -224,6 +246,8 @@ Write to `output_path/templates/[type].json`:
 ```
 
 `pages` is the authoritative family membership: every member's writer `units[].unit_id`, copied from the unit's `members` list (batch) or `template_types[].members` (direct). `content_files` remains the 2-3 shape samples only and never lists the family. `pageCount` equals `pages.length`.
+
+Each emitted `binding` applies to every `pages[]` member; the finalize validator runs the candidate-binding check against the binding on every member page.
 
 ## Output
 
@@ -238,6 +262,8 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Section ordering is sequential
 - [ ] Variable sections marked as `conditional: true`
 - [ ] Content mappings are generic (template-level, not page-specific) and each section declares exactly one content authority (`content_mapping` ID or ordered ID list, `content_mapping: "props"`, or `dataSource`)
+- [ ] Every content-area section carries a `binding` object keyed by its consumer ID, with every `props` ref resolving to a source declared in `binding.sources`
+- [ ] `binding.shown` is learned from the approved component evidence and the family's approved design and applies to every `pages[]` member
 - [ ] Content atoms reference valid components from `_component-map.json`
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest
 - [ ] Sections already mapped to specific components (hero, faq, cta) do not get redundant `content_atoms`
