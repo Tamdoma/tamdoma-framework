@@ -4,7 +4,7 @@ parent_skill: design-create-mockup
 version: "1.0.0"
 description: |
   Execute shared preparation work (handoff validation, token loading, industry-frame
-  research, brief writing) once before parallel variant builds. Writes 3 variant
+  research, brief writing) once before parallel variant builds. Writes N variant
   briefs, _variant-assignments.yaml, manifest.yaml, and _batch-assignments.yaml
   for downstream build agents.
 inputs:
@@ -68,7 +68,7 @@ The prep agent reads expensive shared context once. Each build agent reads only 
 |----------|------------------------|-------------------------------|
 | `tokens.yaml` | ~8 KB | ~8 KB (must inject into Tailwind) |
 | WebSearch results (industry frame + gaps) | ~15 KB/query | 0 (frame and findings in briefs) |
-| Variant briefs | Writes 3 | ~1-2 KB (reads own brief only) |
+| Variant briefs | Writes N | ~1-2 KB (reads own brief only) |
 | `_variant-assignments.yaml` | Writes | ~1-2 KB (reads own entry only) |
 | **Total shared context saved per build agent** | | **~30-45 KB** |
 
@@ -158,9 +158,9 @@ Split the direction into:
 - Reference provided without `reskin: true`: inspiration only; the manifest `reference_path` is `null`
 - No reference and no reskin: `reference_path` is `null`
 
-### Step 8: Write the 3 Variant Briefs
+### Step 8: Write the N Variant Briefs
 
-Write exactly 3 briefs, one per variant, at:
+The variant count N comes from the operator's ask (default 3). Write exactly N briefs, one per variant, at:
 
 `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-NN-brief.md`
 
@@ -179,19 +179,19 @@ Each brief is free Markdown (no fixed headings) covering all of:
 
 Every brief keeps the hard requirements and the avoids, follows the industry frame, and reads the softer direction its own way.
 
-When `landing` is true, each brief also covers the five landing facts (audience, offer, conversion action, approved copy path, form intent) in free prose with no fixed headings. All 3 variants use the same approved primary copy and CTA wording from `approved_copy_path`; copy is never rewritten per variant. The copy-prep recommended section order may be used for one variant; the other two commit to different orders.
+When `landing` is true, each brief also covers the five landing facts (audience, offer, conversion action, approved copy path, form intent) in free prose with no fixed headings. All N variants use the same approved primary copy and CTA wording from `approved_copy_path`; copy is never rewritten per variant. The copy-prep recommended section order may be used for one variant; the other variants commit to different orders.
 
 ### Step 9: Self-Check the Briefs
 
-Before writing the assignments, compare the 3 briefs:
+Before writing the assignments, compare the N briefs:
 
 - **Same structure in new words must change.** If two briefs describe the same structure in different words, that is a repeat: rewrite one brief so its structure genuinely differs.
-- **Shared structure required by a hard requirement is allowed.** When a hard requirement forces the same structure across all three, sharing it is not a repeat that needs repair. The same applies to conventions the industry frame shares.
+- **Shared structure required by a hard requirement is allowed.** When a hard requirement forces the same structure across all N variants, sharing it is not a repeat that needs repair. The same applies to conventions the industry frame shares.
 
 Also verify:
 
 - [ ] Each brief covers structure, type, colour, imagery, motion (what moves, why, driver, distinctness), fonts, avoids, hard requirements, and industry frame
-- [ ] Landing jobs: each brief covers the five landing facts and all 3 variants use the same approved primary copy and CTA wording
+- [ ] Landing jobs: each brief covers the five landing facts and all N variants use the same approved primary copy and CTA wording
 - [ ] Every declared requirement id appears in every variant's `requirement_ids[]`
 - [ ] Each variant's `section_ids[]` is non-empty and in page order
 
@@ -217,7 +217,7 @@ meta:
   project: "[project_name]"
   business_type: "[extracted business_type]"
   created: "[YYYY-MM-DD]"
-  total_variants: 3
+  total_variants: [N]
   landing: [true|false]
 
 client_direction: "[verbatim client direction text]"
@@ -257,12 +257,7 @@ variants:
     path: "variant-02-[slug].html"
     section_ids: ["[section id]", "[section id]"]
     requirement_ids: ["req-1"]
-  - id: variant-03
-    slug: "[kebab-case-name]"
-    brief_path: ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-03-brief.md"
-    path: "variant-03-[slug].html"
-    section_ids: ["[section id]", "[section id]"]
-    requirement_ids: ["req-1"]
+  # ... one entry per variant, N total
 ```
 
 **Landing jobs:** copy the handoff `landing` input into `meta.landing` (`false` when absent). When true, resolve the five landing facts from the approved copy package: `approved_copy_path` is the one repo-relative `landing-page.md` every variant shares; `audience`, `offer`, `conversion_action`, and `form_intent` come from the approved copy and its prep packet (awareness-and-offer mode, section sequence, field mapping). All five values must be non-empty; if any cannot be resolved: `HALT: MISSING_INPUT: [landing.<key>]`. Write the top-level `landing` block only when `meta.landing` is true.
@@ -289,7 +284,7 @@ units:
     asset_paths: [copies under output_path/assets/]
     reference_path: [reference path or URL when reskin: true, else null]
     status: pending
-  # ... one unit per variant, all 10 keys each
+  # ... one unit per variant, N total, all 10 keys each
 ```
 
 `unit_type` must equal `design-variant-batch`'s `batch.units` key: `variant`. `path` is the variant HTML file relative to `output_dir` (`variant-NN-[slug].html`) and is the only key the generator rebases. All other paths are repo-relative. `reference_path` is `null` unless `reskin: true`.
@@ -299,16 +294,15 @@ units:
 Stage `_batch-assignments.candidate.yaml` at `output_path` in the standard batch contract format consumed by `design-variant-batch` workers:
 
 ```yaml
-total_units: 3
-total_batches: 3
+total_units: [N]
+total_batches: [N]
 units_per_batch: 1
 batches:
   - batch_id: 1
     unit_ids: ["variant-01"]
   - batch_id: 2
     unit_ids: ["variant-02"]
-  - batch_id: 3
-    unit_ids: ["variant-03"]
+  # ... one batch per variant, N total
 ```
 
 `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. One variant per batch: each variant builds in its own worker.
@@ -334,7 +328,7 @@ Write prep execution log to `outputs.log_path` with:
 
 | File | Location | Description |
 |------|----------|-------------|
-| `variant-NN-brief.md` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | One design brief per variant (3 total) |
+| `variant-NN-brief.md` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | One design brief per variant (N total) |
 | `_variant-assignments.yaml` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | Brief assignments for all variants |
 | `manifest.yaml` | `output_path` | Unit manifest for `batch-lane.ts create` |
 | `_batch-assignments.yaml` | `output_path` | Standard batch contract for `design-variant-batch`, published after the fit check passes |
@@ -383,7 +377,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] Hard requirements extracted with ids; conflicting requirements halted naming both
 - [ ] Industry frame researched this job with sources recorded
 - [ ] Named-gap research recorded under `research[]` when a gap was named
-- [ ] 3 briefs written, each covering structure, type, colour, imagery, motion, fonts, avoids, hard requirements, industry frame
+- [ ] N briefs written, each covering structure, type, colour, imagery, motion, fonts, avoids, hard requirements, industry frame
 - [ ] Each variant has a different section order; layouts to avoid named
 - [ ] Self-check passed (no same-structure-in-new-words repeats; hard-requirement sharing allowed)
 - [ ] Logo and client fonts copied to `[output_path]/assets/`; `.otf` halted for a `.woff2`/`.ttf` build
@@ -391,7 +385,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] `landing` copied to `meta.landing`; when true, the `landing` block carries all five non-empty keys and one shared repo-relative `approved_copy_path`
 - [ ] `_variant-assignments.yaml` written to unit-specs path
 - [ ] `manifest.yaml` written with all 10 unit keys and `reference_path` per reskin rule
-- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` with `units_per_batch: 1` and 3 one-unit batches
+- [ ] `_batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_batch-assignments.yaml` with `units_per_batch: 1` and N one-unit batches
 - [ ] Execution log includes assignments path for orchestrator
 
 ## Return

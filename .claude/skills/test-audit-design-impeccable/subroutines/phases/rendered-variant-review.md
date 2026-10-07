@@ -29,7 +29,7 @@ outputs:
 
 ## Purpose
 
-Review the rendered homepage variants instead of source greps. The kit script measures each variant at 360px and 1440px in a real browser; this phase judges the measured evidence, compares the three variants for distinctness, and writes the verdict artifacts. It blocks only on P1 functional failures and P2 convergence; taste rules are advisory.
+Review the rendered homepage variants instead of source greps. The kit script measures each variant at 360px and 1440px in a real browser; this phase judges the measured evidence, compares the active set for distinctness, and writes the verdict artifacts. It blocks only on P1 functional failures and P2 convergence; taste rules are advisory.
 
 ## Startup Contract
 
@@ -94,9 +94,9 @@ When the loaded plan has `meta.landing: true`, each `variant-NN.json` also carri
 
 Any landing failure becomes a `functional` repair entry in Step 7.
 
-### Step 3: Judge P2 (distinctness across the 3 variants)
+### Step 3: Judge P2 (distinctness across the active set)
 
-Compare the three rendered pages and their briefs on structure, type, color use, imagery, and motion. Name concrete overlaps (for example: identical `section_order`, same hero layout shape, same type pairing, same motion pattern).
+Compare the rendered pages in the active set and their briefs on structure, type, color use, imagery, and motion. Name concrete overlaps (for example: identical `section_order`, same hero layout shape, same type pairing, same motion pattern). When the active set holds one artifact, record `p2: not_applicable` and skip the cross-variant comparison; `accepted` still requires `p1: pass`.
 
 Never a repair target: shared `hard_requirements`, `industry_frame` conventions, client colors, client fonts, and re-skin structure. A variant is `p2: converged` only when an overlap outside that shared set is concrete enough to name in `items`.
 
@@ -106,7 +106,7 @@ Report the contract's five hard-fail rules (`side-tab`, `gradient-text`, `ai-col
 
 ### Step 5: Recheck after repair
 
-When the phase handoff follows a repair round, rerun the Step 1 script over the variants directory (it rewrites evidence for every variant), judge P1 only on the repaired variant, and re-judge P2 across all 3 variants. Record both in `summary.recheck`: `repaired` names the repaired variant id, `p1` holds its new P1 verdict, `p2` holds the cross-variant verdicts. Set the variant's `repair: repaired` before Step 6 writes the summary.
+When the phase handoff follows a repair round, rerun the Step 1 script over the variants directory (it rewrites evidence for every variant), judge P1 only on the repaired variant, and re-judge P2 across the active set. Record both in `summary.recheck`: `repaired` names the repaired variant id, `p1` holds its new P1 verdict, `p2` holds the cross-variant verdicts. Set the variant's `repair: repaired` before Step 6 writes the summary.
 
 A variant that still converges after `repair: repaired` ends `HALT: VARIANTS_CONVERGED` for the operator: write and validate the summary first in Step 6 with its `repair: halted`, then stop. No findings.json, no emit, and no repairs file on this outcome; a second repair is never run.
 
@@ -124,7 +124,7 @@ Write `[output_path]/_variant-review/summary.json`:
       "file": "variant-NN-<slug>.html",
       "files": [{ "path": "...", "sha256": "..." }],
       "p1": "pass|fail",
-      "p2": "distinct|converged",
+      "p2": "distinct|converged|not_applicable",
       "repair": "none|pending|repaired|halted",
       "evidence": "[output_path]/_variant-review/variant-NN.json"
     }
@@ -133,7 +133,7 @@ Write `[output_path]/_variant-review/summary.json`:
 }
 ```
 
-`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `accepted` is true only when every variant has `p1: pass` and `p2: distinct`. A variant awaiting repair is `repair: pending`.
+`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `accepted` is true only when every variant has `p1: pass` and `p2` is not `converged` (`distinct` on a multi-artifact set, `not_applicable` on a single-artifact set). A variant awaiting repair is `repair: pending`.
 
 Validate the written summary with `bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --summary [output_path]/_variant-review/summary.json`; a non-zero exit means the summary violates the state rules and must be corrected before the verdict stands.
 

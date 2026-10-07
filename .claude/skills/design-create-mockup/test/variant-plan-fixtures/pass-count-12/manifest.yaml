@@ -1,0 +1,125 @@
+blueprint: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/blueprint.yaml
+output_dir: /.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/mockups
+skill: design-create-mockup
+status: in_progress
+units:
+  - unit_id: variant-01
+    unit_type: variant
+    path: variant-01-warm-grid.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-01-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-02
+    unit_type: variant
+    path: variant-02-photo-led.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-02-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-03
+    unit_type: variant
+    path: variant-03-minimal-type.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-03-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-04
+    unit_type: variant
+    path: variant-04-editorial.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-04-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-05
+    unit_type: variant
+    path: variant-05-brutalist.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-05-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-06
+    unit_type: variant
+    path: variant-06-soft-pastel.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-06-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-07
+    unit_type: variant
+    path: variant-07-dark-mode.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-07-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-08
+    unit_type: variant
+    path: variant-08-card-stack.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-08-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-09
+    unit_type: variant
+    path: variant-09-split-screen.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-09-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-10
+    unit_type: variant
+    path: variant-10-type-first.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-10-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-11
+    unit_type: variant
+    path: variant-11-image-wall.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-11-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending
+  - unit_id: variant-12
+    unit_type: variant
+    path: variant-12-compact-list.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/briefs/variant-12-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/pass-count-12/content.md]
+    ia_path: null
+    asset_paths: []
+    reference_path: null
+    status: pending

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const SCHEMA = 'variant-review-summary-v1';
 const P1_VALUES = new Set(['pass', 'fail']);
-const P2_VALUES = new Set(['distinct', 'converged']);
+const P2_VALUES = new Set(['distinct', 'converged', 'not_applicable']);
 const REPAIR_VALUES = new Set(['none', 'pending', 'repaired', 'halted']);
 
 interface SummaryVariant {
@@ -14,7 +14,7 @@ interface SummaryVariant {
   file: string;
   files: Array<{ path: string; sha256: string }>;
   p1: 'pass' | 'fail';
-  p2: 'distinct' | 'converged';
+  p2: 'distinct' | 'converged' | 'not_applicable';
   repair: 'none' | 'pending' | 'repaired' | 'halted';
   evidence: string;
 }
@@ -66,16 +66,24 @@ function checkSummary(raw: unknown): string[] {
       violations.push(`${label}: files must be an array of {path, sha256}`);
     }
     if (typeof entry.p1 !== 'string' || !P1_VALUES.has(entry.p1)) violations.push(`${label}: p1 must be pass|fail`);
-    if (typeof entry.p2 !== 'string' || !P2_VALUES.has(entry.p2)) violations.push(`${label}: p2 must be distinct|converged`);
+    if (typeof entry.p2 !== 'string' || !P2_VALUES.has(entry.p2)) violations.push(`${label}: p2 must be distinct|converged|not_applicable`);
     if (typeof entry.repair !== 'string' || !REPAIR_VALUES.has(entry.repair)) violations.push(`${label}: repair must be none|pending|repaired|halted`);
     if (!isNonEmptyString(entry.evidence)) violations.push(`${label}: evidence must be a non-empty string`);
   }
   if (violations.length > 0) return violations;
 
   const list = variants as SummaryVariant[];
-  if (list.length !== 3) violations.push(`expected 3 variants, found ${list.length}`);
+  if (list.length < 1) violations.push(`variants must contain at least 1 entry, found ${list.length}`);
+  for (const v of list) {
+    if (list.length === 1 && v.p2 !== 'not_applicable') {
+      violations.push(`${v.id}: p2 must be not_applicable for a single-artifact review`);
+    }
+    if (list.length > 1 && v.p2 === 'not_applicable') {
+      violations.push(`${v.id}: p2 not_applicable requires a single-artifact set`);
+    }
+  }
 
-  const acceptedExpected = list.every((v) => v.p1 === 'pass' && v.p2 === 'distinct');
+  const acceptedExpected = list.every((v) => v.p1 === 'pass' && v.p2 !== 'converged');
   if (raw.accepted !== acceptedExpected) {
     violations.push(`accepted is ${String(raw.accepted)} but verdicts imply ${acceptedExpected}`);
   }
@@ -99,7 +107,7 @@ function checkSummary(raw: unknown): string[] {
   return violations;
 }
 
-const variant = (id: string, p1: 'pass' | 'fail', p2: 'distinct' | 'converged', repair: SummaryVariant['repair']): SummaryVariant => ({
+const variant = (id: string, p1: 'pass' | 'fail', p2: SummaryVariant['p2'], repair: SummaryVariant['repair']): SummaryVariant => ({
   id,
   file: `${id}-fixture.html`,
   files: [{ path: `${id}-fixture.html`, sha256: '0'.repeat(64) }],
@@ -140,8 +148,23 @@ const SELF_TEST_CASES: Array<{ name: string; summary: ReviewSummary; expectValid
     expectValid: true
   },
   {
-    name: 'missing-variant',
-    summary: summary(true, [variant('variant-01', 'pass', 'distinct', 'none'), variant('variant-02', 'pass', 'distinct', 'none')], { repaired: null, p1: [], p2: [] }),
+    name: 'single-variant-not-applicable-accepted',
+    summary: summary(true, [variant('variant-01', 'pass', 'not_applicable', 'none')], { repaired: null, p1: [], p2: [] }),
+    expectValid: true
+  },
+  {
+    name: 'single-variant-distinct-rejected',
+    summary: summary(true, [variant('variant-01', 'pass', 'distinct', 'none')], { repaired: null, p1: [], p2: [] }),
+    expectValid: false
+  },
+  {
+    name: 'two-variant-not-applicable-rejected',
+    summary: summary(true, [variant('variant-01', 'pass', 'distinct', 'none'), variant('variant-02', 'pass', 'not_applicable', 'none')], { repaired: null, p1: [], p2: [] }),
+    expectValid: false
+  },
+  {
+    name: 'zero-variants',
+    summary: summary(true, [], { repaired: null, p1: [], p2: [] }),
     expectValid: false
   },
   {
