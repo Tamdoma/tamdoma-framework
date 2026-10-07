@@ -1,0 +1,22 @@
+{
+  "$schema": "handoff-v1",
+  "id": "log-facts-proof-1",
+  "skill": "test-context-probe-batch",
+  "mode": "direct",
+  "inputs": {},
+  "outputs": {
+    "log_path": ".temp/log-facts-proof/logs/2026-10-07-batch.md",
+    "deliverable_dir": ".temp/log-facts-proof/deliverables"
+  },
+  "work": {
+    "items": [
+      {
+        "unit_id": "unit-1",
+        "unit_type": "probe_unit"
+      }
+    ]
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
