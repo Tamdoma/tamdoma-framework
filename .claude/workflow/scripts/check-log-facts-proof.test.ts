@@ -1,8 +1,8 @@
 /**
  * CHECK LOG FACTS PROOF - replays recorded log-facts proof evidence without
  * rerunning Claude Code. Default evidence dir is the committed fixture at
- * .claude/workflow/scripts/fixtures/log-facts-proof/; pass --evidence-dir to
- * replay a live run's <consumer>/.temp/log-facts-proof/evidence/.
+ * .claude/workflow/scripts/fixtures/log-facts-proof/; set LOG_FACTS_PROOF_DIR
+ * to replay a live run's <consumer>/.temp/log-facts-proof/evidence/.
  *
  * The evidence dir carries evidence.json (the driver's record), handoff.json
  * (the dispatched handoff), log.md (the worker log bytes), and the child
@@ -13,7 +13,7 @@
  * contextFromHandoff(recordedHandoff, 'test-context-probe-batch').
  *
  *   bun test ./.claude/workflow/scripts/check-log-facts-proof.test.ts
- *   bun test ./.claude/workflow/scripts/check-log-facts-proof.test.ts --evidence-dir <dir>
+ *   LOG_FACTS_PROOF_DIR=<dir> bun test ./.claude/workflow/scripts/check-log-facts-proof.test.ts
  */
 
 import * as crypto from 'crypto';
@@ -30,8 +30,8 @@ const WORKER_SKILL = 'test-context-probe-batch';
 const DEFAULT_DIR = path.resolve(import.meta.dir, 'fixtures', 'log-facts-proof');
 
 function evidenceDir(): string {
-  const index = process.argv.indexOf('--evidence-dir');
-  return index === -1 ? DEFAULT_DIR : path.resolve(process.argv[index + 1]);
+  const override = process.env.LOG_FACTS_PROOF_DIR;
+  return override === undefined ? DEFAULT_DIR : path.resolve(override);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
