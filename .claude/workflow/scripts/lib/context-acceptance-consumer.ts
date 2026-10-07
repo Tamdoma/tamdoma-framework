@@ -35,7 +35,7 @@ const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_T
 
 // Skill folders materialized under the consumer's .claude/skills plus the
 // scratch-hook script landing under .temp/context-acceptance/.
-const SCRATCH_SKILLS = ['test-context-probe', 'test-context-probe-batch'];
+const SCRATCH_SKILLS = ['test-context-probe', 'test-context-probe-batch', 'test-context-probe-batch-sonnet'];
 const SCRATCH_HOOK_REL = path.join('.temp', 'context-acceptance', 'scratch-hook.ts');
 
 export class DirtyWorktreeError extends Error {

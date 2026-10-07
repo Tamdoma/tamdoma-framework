@@ -8,7 +8,7 @@
     "claude-sonnet-5-5",
     "--effort",
     "low",
-    "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \".temp/log-facts-proof/handoffs/proof-1.json\". Then stop.",
+    "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".temp/log-facts-proof/handoffs/proof-1.json\". Then stop.",
     "--allowedTools",
     "Skill"
   ],
@@ -20,7 +20,7 @@
   "wall_seconds": 42.31,
   "dispatch": {
     "session_id": "d1e2f3a4-b5c6-7890-abcd-ef1234567890",
-    "skill": "meta-batch-slot-1",
+    "skill": "meta-batch-slot-6",
     "handoff_path": ".temp/log-facts-proof/handoffs/proof-1.json",
     "tool_use_id": "toolu_01AbcDefGhIjKlMnOpQrStUv",
     "agent_id": "a1b2c3d4e5f60718",
@@ -29,9 +29,9 @@
     "stopped_at": "2026-10-07T09:00:41.900Z"
   },
   "log_path": ".temp/log-facts-proof/logs/2026-10-07-batch.md",
-  "log_sha256": "b5a5c58689ff731a6c640ba655f59520ecfa0a8efedb40bdf5f49901ee1328d3",
+  "log_sha256": "5a93194966fc925519303b8a8fe72b2e482ef68a1abcf32cf9fea09d63c1491a",
   "facts": {
-    "skill": "test-context-probe-batch",
+    "skill": "test-context-probe-batch-sonnet",
     "outcome": "DONE",
     "coverage": {
       "kind": "complete"
@@ -49,7 +49,7 @@
     "inventory": [],
     "local_plans": []
   },
-  "model": "claude-opus-5-5",
-  "effort": "medium",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
   "date": "2026-10-07"
 }

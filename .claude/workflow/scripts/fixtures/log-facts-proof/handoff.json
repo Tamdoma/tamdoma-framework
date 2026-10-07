@@ -1,7 +1,7 @@
 {
   "$schema": "handoff-v1",
   "id": "log-facts-proof-1",
-  "skill": "test-context-probe-batch",
+  "skill": "test-context-probe-batch-sonnet",
   "mode": "direct",
   "inputs": {},
   "outputs": {

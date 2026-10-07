@@ -49,12 +49,13 @@ import type { ParsedHandoff } from '../../hooks/types';
 const PROOF_REL = '.temp/log-facts-proof';
 const HANDOFF_REL = PROOF_REL + '/handoffs/proof-1.json';
 const EVIDENCE_REL = PROOF_REL + '/evidence';
-const WORKER_SKILL = 'test-context-probe-batch';
-// Opus-group slot: batch-slot-pool pins meta-batch-slot-1..5 to
-// claude-opus-5-5/medium, matching the worker frontmatter pin. The sonnet
-// group (slots 6-10, effort high) would fail the slot-worker pin check.
-const SLOT_SKILL = 'meta-batch-slot-1';
-const EXPECTED_TIER = { model: 'claude-opus-5-5', effort: 'medium' };
+const WORKER_SKILL = 'test-context-probe-batch-sonnet';
+// Sonnet-group slot: batch-slot-pool pins meta-batch-slot-6..10 to
+// claude-sonnet-5-5/high, matching the worker frontmatter pin. The opus
+// group (slots 1-5) would fail the slot-worker pin check for this worker;
+// the brief requires the proof child on Sonnet 5.5.
+const SLOT_SKILL = 'meta-batch-slot-6';
+const EXPECTED_TIER = { model: 'claude-sonnet-5-5', effort: 'high' };
 const PROMPT =
   'Invoke the Skill tool with skill "' + SLOT_SKILL + '" and args "'
   + HANDOFF_REL + '". Then stop.';
@@ -65,7 +66,8 @@ const USAGE = [
   '       run-log-facts-proof.ts --help',
   '',
   'Rebuilds the trusted consumer at ' + CONSUMER_ROOT + ' from the committed',
-  'HEAD, dispatches ' + WORKER_SKILL + ' through ' + SLOT_SKILL + ', reads the',
+  'HEAD, dispatches ' + WORKER_SKILL + ' through ' + SLOT_SKILL + ' (Sonnet',
+  '5.5 child per brief criterion 7), reads the',
   'worker log facts, and writes evidence to ' + PROOF_REL + '/evidence/.',
   '--dry-run prints the handoff and argv without launching.',
 ].join('\n');

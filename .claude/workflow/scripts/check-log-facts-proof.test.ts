@@ -7,10 +7,10 @@
  * The evidence dir carries evidence.json (the driver's record), handoff.json
  * (the dispatched handoff), log.md (the worker log bytes), and the child
  * transcript copy named by its recorded basename. The check verifies the
- * schema, replays checkChildTier against {claude-opus-5-5, medium} (the
- * meta-batch-slot-1 pin the worker shares), hashes log.md against
+ * schema, replays checkChildTier against {claude-sonnet-5-5, high} (the
+ * meta-batch-slot-6 pin the worker shares), hashes log.md against
  * log_sha256, and re-derives facts with parseLogFacts +
- * contextFromHandoff(recordedHandoff, 'test-context-probe-batch').
+ * contextFromHandoff(recordedHandoff, 'test-context-probe-batch-sonnet').
  *
  *   bun test ./.claude/workflow/scripts/check-log-facts-proof.test.ts
  *   LOG_FACTS_PROOF_DIR=<dir> bun test ./.claude/workflow/scripts/check-log-facts-proof.test.ts
@@ -24,9 +24,9 @@ import { checkChildTier, type SkillDispatchRecord, type TranscriptEntry } from '
 import { contextFromHandoff, parseLogFacts } from '../../hooks/infrastructure/log-facts';
 import type { ParsedHandoff } from '../../hooks/types';
 
-const EXPECTED_TIER = { model: 'claude-opus-5-5', effort: 'medium' };
-const SLOT_SKILL = 'meta-batch-slot-1';
-const WORKER_SKILL = 'test-context-probe-batch';
+const EXPECTED_TIER = { model: 'claude-sonnet-5-5', effort: 'high' };
+const SLOT_SKILL = 'meta-batch-slot-6';
+const WORKER_SKILL = 'test-context-probe-batch-sonnet';
 const DEFAULT_DIR = path.resolve(import.meta.dir, 'fixtures', 'log-facts-proof');
 
 function evidenceDir(): string {
