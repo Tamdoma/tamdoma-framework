@@ -4,7 +4,7 @@ version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
   Validates skill deliverables against their specifications before handoff or phase transition. It checks completeness, quality criteria, category rules, and domain principles with parameterized rule packs, then writes structured QA reports with severity counts, concrete findings, and the existing pass, fail, or needs-revision verdict contract.
-model: claude-opus-5-5
+model: claude-sonnet-5-5
 effort: medium
 tools: Read, Write, Glob, Grep
 output-type: artifact
