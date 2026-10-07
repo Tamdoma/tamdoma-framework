@@ -293,10 +293,26 @@ function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
 }
 
 
-function writeLogFor(handoff: Record<string, { log_path: string }>): void {
-  const abs = path.join(TEST_SPEC_ROOT, handoff.outputs.log_path.slice('/.spec/'.length));
+function writeLogFor(handoff: Record<string, unknown>): void {
+  const outputs = handoff.outputs as { log_path: string };
+  const abs = path.join(TEST_SPEC_ROOT, outputs.log_path.slice('/.spec/'.length));
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, '# log\nworked\n');
+  const items = (handoff.work as { items?: Array<{ unit_id: string }> } | undefined)?.items ?? [];
+  const unitLines = items.map((item) =>
+    '  - unit_id: ' + item.unit_id + '\n    result: done\n    outputs: []\n    findings: []'
+  ).join('\n');
+  fs.writeFileSync(abs, [
+    '---',
+    'skill: ' + handoff.skill,
+    'result: DONE',
+    'coverage: complete',
+    'units:' + (items.length > 0 ? '\n' + unitLines : ' []'),
+    '---',
+    '',
+    '# log',
+    'worked',
+    ''
+  ].join('\n'));
 }
 
 function completeDispatch(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}) {
@@ -305,7 +321,7 @@ function completeDispatch(skill: string, phase: string, blueprintName: string, o
   const toolUseId = nextId('tu');
   const agentId = nextId('agent');
   admit(skill, abs, toolUseId);
-  writeLogFor(handoff as Record<string, { log_path: string }>);
+  writeLogFor(handoff);
   const rec = forkedReceipt(agentId, skill, abs, toolUseId);
   if (rec.status !== 0) throw new Error('receipt failed: ' + rec.stderr);
   const stop = stopAgent(agentId, { agent_transcript_path: forkTranscript(agentId) });

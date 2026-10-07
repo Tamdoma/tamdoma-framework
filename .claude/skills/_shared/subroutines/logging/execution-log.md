@@ -36,47 +36,11 @@ completed: [ISO8601 timestamp]
 ---
 ```
 
-## Required Route Line
+## Log Facts
 
-Exactly one `Route:` line in the body before `## Summary`:
+Machine-readable facts live in the log frontmatter: `skill`, `result` (`DONE|PARTIAL|FAILED`), `coverage` (`complete` or `{ residue: [...] }`), plus `units`, `inventory`, and `local_plans` for dispatched units. The log body is free prose; `Route:` and `Coverage:` lines carry no contract meaning. A residue log is not DONE evidence and does not advance the phase.
 
-- `Route: <route-name>` — a key in the skill's `routes:` frontmatter map
-- `Route: local-plan: <partition>/<name>[, <partition>/<name>...]` — every id must resolve to a subroutine file
-- `Route: whole-skill` — only when the skill has no `subroutines/` directory or the route resolves empty
-
-See: `/.claude/workflow/skill-shape-contract.md#execution-log-route-line`
-
-## Required Coverage Line
-
-Exactly one `Coverage:` line as the last non-empty line of `## Summary`:
-
-- `Coverage: complete` — the route executed every objective obligation
-- `Coverage: residue: <obligation>[; <obligation>]` — names each objective obligation the route did not execute; the log carries `status: partial` and `result: PARTIAL`, is not DONE evidence, and does not advance the phase
-
-The returned summary ends with the same `Coverage:` line. Enforced at write time by `/.claude/hooks/validation/validate-log-route.ts`.
-
-See: `/.claude/workflow/skill-shape-contract.md#execution-log-coverage-line`
-
-## Required Sections
-
-### Summary
-1-3 sentences describing what was accomplished. The section ends with the Coverage line (see Required Coverage Line above).
-
-### Deliverables
-List of output file paths:
-- `/.spec/[workspace]/deliverables/[skill]/[file1].md`
-- `/.spec/[workspace]/deliverables/[skill]/[file2].md`
-
-### Decisions
-Key choices made during execution and rationale:
-- Decision 1: [what was decided] - [why]
-- Decision 2: [what was decided] - [why]
-
-### Handoff Notes
-What the next phase/skill needs to know:
-- Completed: [what was done]
-- Pending: [what remains]
-- Dependencies: [what this depends on]
+See: `/.claude/skills/_shared/log-facts-contract.md`
 
 ## Agent Output
 

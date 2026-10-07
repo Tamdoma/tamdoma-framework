@@ -29,7 +29,7 @@ import * as yaml from 'js-yaml';
 import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/validation/validate-spec-path';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
-import { logHasResidueCoverage } from '../../../hooks/infrastructure/log-coverage';
+import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { validateBatchReads } from './check-batch-reads';
 import { parseRepairsEnvelope, resolveUnitsPerBatch } from './repairs-envelope';
 import {
@@ -369,8 +369,13 @@ const repair = (args: string[]): void => {
   const gateLogAbs = typeof logField === 'string' && logField !== '' ? absPath(logField) : '';
   if (gateLogAbs === '' || !fileExists(gateLogAbs)) fail('GATE_LOG_MISSING:' + jqRender(logField));
   // Same outcome rule as skill-completion.ts: residue coverage, HALT or failed.
+  // HALT/failed regexes run first: a halted log may carry no parseable facts.
   const gateLog = readFileSync(gateLogAbs, 'utf8');
-  if (logHasResidueCoverage(gateLog) || /HALT:/i.test(gateLog) || /status:\s*failed/i.test(gateLog)) {
+  if (/HALT:/i.test(gateLog) || /status:\s*failed/i.test(gateLog)) {
+    fail('GATE_LOG_HALTED:' + logField);
+  }
+  const gateFacts = parseLogFacts(gateLog, null);
+  if (gateFacts.outcome === 'FAILED' || gateFacts.coverage.kind === 'residue') {
     fail('GATE_LOG_HALTED:' + logField);
   }
 

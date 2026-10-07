@@ -70,26 +70,9 @@ Never read or write the manifest, batch assignments, business folder, IA, direct
 
 Joins and unrendered keys: page-data entries join by consumer ID — `data.sections[<consumerId>]` on dedicated pages, `data[<consumerId>]` on template pages — where the consumer ID is the composition section's explicit `consumer` field or, for a single-source section, its bare writer section ID. Joins to other shared datasets (manifest units, content collections, composition maps) still key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
 
-Log format:
+Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
 
-```markdown
-# Batch [batch_id] Execution Log
-Route: whole-skill
-Turns: <n>
-- Units assigned: N
-- Written: N
-- Failed: N (unit_id: reason, one per line)
-- Written units: unit_id -> output_path, one per line
-- Unrendered keys: <key> -> <component prop needed>, one per line, or "none"
-
-## Summary
-
-<Wrote N of M units.>
-
-Coverage: complete | residue: <unit_id: reason>[; ...]
-```
-
-`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts. The `## Summary` region ends with exactly one `Coverage:` line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]`.
+`Turns:` records 2 plus the number of lookup rounds; it records lookup metadata only (the canonical evidence row `{subject, source_identity, final_url, requested_version, served_version, fetched_at, reason, proof}` per lookup), never excerpts.
 
 Reply with exactly:
 
@@ -99,4 +82,4 @@ Log: [outputs.log_path]
 Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
 
-The reply `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.
+The reply `Coverage:` line reports the log's frontmatter coverage and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.

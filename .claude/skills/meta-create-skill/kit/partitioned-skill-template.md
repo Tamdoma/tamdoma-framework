@@ -237,11 +237,7 @@ If skill requires cross-unit coupling (dedupe, consistency checks, link validati
 
 Write log to: `/.spec/[workspace]/logs/[skill]/[YYYY-MM-DD]-[project].md`
 
-Log must include:
-- **Summary**: Units processed, status
-- **Deliverables Created**: Paths to output files
-- **Manifest Status**: Updated manifest path
-- **Handoff Notes**: Any issues or follow-up needed
+Log facts live in the frontmatter per `/.claude/skills/_shared/log-facts-contract.md`; the body is free prose (summarize units processed, deliverable paths, manifest status, and follow-ups).
 
 Return log path in Agent output: `Log: [path]`
 
@@ -285,7 +281,7 @@ units:
 
 ### Execution Log
 - [ ] Log exists at correct path
-- [ ] Log includes Summary, Deliverables, Manifest Status, Handoff Notes
+- [ ] Log frontmatter carries the facts per `/.claude/skills/_shared/log-facts-contract.md`
 - [ ] Agent output includes `Log: [path]`
 
 ### Input Validation

@@ -1,22 +1,37 @@
 /**
- * Log Route Validation Tests
+ * Log Route Validation Tests (log-facts-reader)
  *
- * Validates the Route: line contract in validate-log-route.ts.
+ * The gate judges the proposed log bytes, not the disk revision. Pending-write
+ * semantics are proven by spawning `bun .claude/hooks/index.ts` with real
+ * PreToolUse Write/Edit payloads after opening a declared-output window and
+ * writing the handoff JSON in the temp project root. Pure-function cases keep
+ * path classification and the whole-skill rule.
  */
 
+import { spawnSync } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 
+const SOURCE_ROOT = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('log-route-');
 const tempRoot = project.root;
+
+// index.ts ensureSpecExists seeds .spec/ from .claude/workflow/.spec-template.
+for (const subtree of ['workflow', 'schemas']) {
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', subtree),
+    path.join(tempRoot, '.claude', subtree),
+    { recursive: true }
+  );
+}
 
 function writeSkill(name: string, frontmatter: string, subroutines: Record<string, string>): void {
   const skillDir = path.join(tempRoot, '.claude', 'skills', name);
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(path.join(skillDir, 'SKILL.md'), frontmatter, 'utf8');
-  for (const [id, rel] of Object.entries(subroutines)) {
+  for (const [rel] of Object.entries(subroutines)) {
     const file = path.join(skillDir, 'subroutines', rel);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, '# stub\n', 'utf8');
@@ -27,6 +42,7 @@ function writeSkill(name: string, frontmatter: string, subroutines: Record<strin
 writeSkill('dev-test-skill', `---
 name: dev-test-skill
 argument-kind: handoff
+output-type: log
 routes:
   default:
     - phases/one
@@ -36,187 +52,323 @@ routes:
 ---
 # stub
 `, {
-  'phases/one': 'phases/one.md',
-  'phases/two': 'phases/two/SKILL.md'
+  'phases/one.md': 'phases/one.md',
+  'phases/two/SKILL.md': 'phases/two/SKILL.md'
 });
 
-// dev-ws-skill: declares a non-empty whole-skill route with subroutines -> whole-skill valid
+// dev-ws-skill: declares a non-empty whole-skill route with subroutines -> whole-skill invalid
 writeSkill('dev-ws-skill', `---
 name: dev-ws-skill
 argument-kind: handoff
+output-type: log
 routes:
   whole-skill:
     - phases/one
 ---
 # stub
 `, {
-  'phases/one': 'phases/one.md'
+  'phases/one.md': 'phases/one.md'
 });
 
 // dev-nosub-skill: no subroutines dir, no routes -> whole-skill valid
 writeSkill('dev-nosub-skill', `---
 name: dev-nosub-skill
 argument-kind: handoff
+output-type: log
 ---
 # stub
 `, {});
 
-const registry = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
-registry.invalidateCache();
+// dev-bad-route-skill: declares a route entry with no subroutine file
+writeSkill('dev-bad-route-skill', `---
+name: dev-bad-route-skill
+argument-kind: handoff
+output-type: log
+routes:
+  default:
+    - phases/ghost
+---
+# stub
+`, {});
+
+const skillRegistry = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+skillRegistry.invalidateCache();
 
 const { validateLogRoute } = require('../validation/validate-log-route') as typeof import('../validation/validate-log-route');
-
-function logPath(skill: string): string {
-  return path.join(tempRoot, '.spec', 'development', 'logs', skill, '2026-01-01-task.md');
-}
-
-function workspaceLogPath(skill: string): string {
-  return path.join(tempRoot, '.spec', 'workspaces', 'ws-1', 'logs', 'development', skill, '2026-01-01-task.md');
-}
-
-function logContent(routeLine: string | null, coverage: string | null = 'Coverage: complete'): string {
-  const route = routeLine === null ? '' : `${routeLine}\n\n`;
-  const coverageLine = coverage === null ? '' : `${coverage}\n`;
-  return `---
-skill: dev-test-skill
-status: success
----
-
-# Execution Log: Run
-
-${route}## Summary
-
-Did the thing.
-
-${coverageLine}
-## Deliverables
-
-- /.spec/development/deliverables/dev-test-skill/out.md
-`;
-}
+const { openDeclaredOutputWindow } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { TEST_SPEC_ROOT_ENV, normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
 afterAll(() => {
   project.cleanup();
 });
 
-  test('1. Non-log path no-ops', () => {
-    const result = validateLogRoute(path.join(tempRoot, 'src', 'file.ts'), 'Route: bogus');
-    expect(result.allowed, 'Non-log path should be allowed').toBe(true);
+function hookEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' };
+  env[TEST_SPEC_ROOT_ENV] = path.join(tempRoot, '.spec');
+  return env;
+}
+
+function runHook(toolInput: Record<string, unknown>, toolName: 'Write' | 'Edit' = 'Write'): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts')], {
+    cwd: SOURCE_ROOT,
+    input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
+    encoding: 'utf8',
+    timeout: 60000,
+    env: hookEnv()
+  });
+}
+
+function runWrite(logPath: string, content: string): ReturnType<typeof spawnSync> {
+  return runHook({ file_path: logPath, content });
+}
+
+function runEdit(logPath: string, oldString: string, newString: string): ReturnType<typeof spawnSync> {
+  return runHook({ file_path: logPath, old_string: oldString, new_string: newString }, 'Edit');
+}
+
+function hookOutput(result: ReturnType<typeof spawnSync>): string {
+  return `${result.stdout || ''}${result.stderr || ''}`;
+}
+
+function logRelPath(skill: string, name: string): string {
+  return `.spec/development/logs/${skill}/2026-10-07-${name}.md`;
+}
+
+interface DispatchOptions {
+  route?: string;
+  unitIds?: string[];
+}
+
+// Writes the handoff JSON and opens the declared-output window plus a
+// skill_dispatches record so logFactsContextForLogPath resolves the log path.
+function dispatchLog(skill: string, id: string, opts: DispatchOptions = {}): { logPath: string; handoffPath: string } {
+  const logPath = logRelPath(skill, id);
+  const handoffRel = `.spec/orchestrator/handoffs/${id}.json`;
+  const handoff: Record<string, unknown> = {
+    skill,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: `/${logPath}` }
+  };
+  if (opts.route !== undefined) handoff.route = opts.route;
+  if (opts.unitIds !== undefined) {
+    handoff.work = { items: opts.unitIds.map((unit_id) => ({ unit_id })) };
+  }
+  const handoffAbs = path.join(tempRoot, handoffRel);
+  fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+  fs.writeFileSync(handoffAbs, JSON.stringify(handoff, null, 2), 'utf8');
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), {
+    handoff_path: handoffRel,
+    exact_paths: [logPath],
+    directory_roots: []
+  }, Date.now(), { session_id: 't', skill, log_path: logPath });
+  return { logPath, handoffPath: handoffRel };
+}
+
+function writeDiskLog(rel: string, content: string): void {
+  const abs = path.join(tempRoot, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+}
+
+function factsFrontmatter(extra = ''): string {
+  return `---
+skill: dev-test-skill
+result: DONE
+status: success
+coverage: complete${extra ? `\n${extra}` : ''}
+---
+
+# Log
+`;
+}
+
+function readFixture(name: string): string {
+  return fs.readFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'log-facts', name),
+    'utf8'
+  );
+}
+
+describe('pending-bytes gate through index.ts', () => {
+  test('criterion 1: first Write of a valid-facts log is allowed while no file exists on disk', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'first-write', { route: 'default' });
+    expect(fs.existsSync(path.join(tempRoot, logPath)), 'precondition: no log on disk').toBe(false);
+    const result = runWrite(logPath, factsFrontmatter());
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
   });
 
-  test('2. Valid named route is allowed', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default'));
-    expect(result.allowed, 'Declared route name should be allowed').toBe(true);
+  test('criterion 2: Edit degrading valid facts is blocked although the disk revision is valid', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'corrupt-edit');
+    writeDiskLog(logPath, factsFrontmatter());
+    const result = runEdit(logPath, 'coverage: complete', 'coverage:\n  residue: []');
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('log-facts-unresolved');
+    expect(out).toContain('coverage');
   });
 
-  test('3. Valid local-plan is allowed (flat + nested resolution)', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: local-plan: phases/one, phases/two'));
-    expect(result.allowed, 'local-plan with resolvable ids should be allowed').toBe(true);
+  test('criterion 3: Edit repairing an invalid disk log is allowed', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'repair-edit');
+    writeDiskLog(logPath, `---
+skill: dev-test-skill
+result: DONE
+status: success
+---
+
+# Log
+`);
+    const result = runEdit(logPath, 'status: success', 'status: success\ncoverage: complete');
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
   });
 
-  test('4. whole-skill allowed when skill has no subroutines dir', () => {
-    const result = validateLogRoute(logPath('dev-nosub-skill'), logContent('Route: whole-skill'));
-    expect(result.allowed, 'whole-skill should be allowed without subroutines dir').toBe(true);
+  test('criterion 4: Write missing a dispatched unit id is blocked naming the id', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'missing-unit', { unitIds: ['u1', 'u2'] });
+    const content = factsFrontmatter('units:\n  - { unit_id: u1, result: done }');
+    const result = runWrite(logPath, content);
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('log-facts-unresolved');
+    expect(out).toContain('u2');
   });
 
-  test('5. Missing Route line blocks with log-route-missing', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent(null));
-    expect(result.allowed, 'Missing Route line should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-missing').toContain('log-route-missing');
+  test('criterion 4: Write adding an undispatched unit id is blocked naming the id', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'extra-unit', { unitIds: ['u1'] });
+    const content = factsFrontmatter('units:\n  - { unit_id: u1, result: done }\n  - { unit_id: u9, result: done }');
+    const result = runWrite(logPath, content);
+    expect(result.status, 'expected block').toBe(2);
+    expect(hookOutput(result)).toContain('u9');
   });
 
-  test('6. Unknown route blocks with log-route-unknown and lists declared routes', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: bogus'));
-    expect(result.allowed, 'Unknown route should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
-    expect(result.message ?? '', 'Message should list declared route names').toContain('default');
-    expect(result.message ?? '', 'Message should list declared route names').toContain('quick');
+  test('criterion 5: a units[].result outside done|failed|not_run is blocked naming the value', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'bad-unit-result', { unitIds: ['u1'] });
+    const content = factsFrontmatter('units:\n  - { unit_id: u1, result: partial }');
+    const result = runWrite(logPath, content);
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('partial');
+    expect(out).toContain('u1');
   });
 
-  test('7. Missing subroutine file blocks with log-route-file-missing naming the id', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: local-plan: phases/one, phases/missing'));
-    expect(result.allowed, 'Missing subroutine file should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-file-missing').toContain('log-route-file-missing');
-    expect(result.message ?? '', 'Message should name the missing id').toContain('phases/missing');
+  test('criterion 6: #136 compact batch body with valid facts is allowed', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'batch-136', { route: 'whole-skill', unitIds: ['u1', 'u2', 'u3'] });
+    const result = runWrite(logPath, readFixture('batch-136.md'));
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
   });
 
-  test('8. Unknown skill blocks with log-route-skill-unknown', () => {
-    const result = validateLogRoute(logPath('dev-ghost-skill'), logContent('Route: default'));
-    expect(result.allowed, 'Unknown skill should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-skill-unknown').toContain('log-route-skill-unknown');
+  test('criterion 6: #142-style free-prose body with valid facts is allowed', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'slot-audit-142', { route: 'default' });
+    const result = runWrite(logPath, readFixture('slot-audit-142.md'));
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
   });
 
-  test('9. whole-skill resolves only the whole-skill route, never default', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: whole-skill'));
-    expect(result.allowed, 'whole-skill should resolve empty and be allowed when undeclared').toBe(true);
+  test('criterion 6: old-format body is allowed through the conversion boundary', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'old-format');
+    const result = runWrite(logPath, readFixture('old-format.md'));
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
   });
 
-  test('9b. whole-skill blocked when declared and resolving non-empty', () => {
-    const result = validateLogRoute(logPath('dev-ws-skill'), logContent('Route: whole-skill'));
-    expect(result.allowed, 'whole-skill should block when the declared route resolves non-empty').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
+  test('criterion 6: a log in neither format is blocked', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'neither-format');
+    const result = runWrite(logPath, readFixture('neither-format.md'));
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('log-facts-unresolved');
+    expect(out).toContain('neither');
   });
 
-  test('10. Workspace log path without Route blocks with log-route-missing', () => {
-    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent(null));
-    expect(result.allowed, 'Workspace log without Route line should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-missing').toContain('log-route-missing');
+  test('contradictory facts are blocked naming the fact', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'contradictory');
+    const result = runWrite(logPath, readFixture('contradictory.md'));
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('result');
+    expect(out).toContain('status');
+    expect(out).toContain('partial');
   });
 
-  test('11. Workspace log path with valid Route is allowed', () => {
-    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent('Route: default'));
-    expect(result.allowed, 'Workspace log with declared route should be allowed').toBe(true);
+  test('log path with no dispatched handoff context is blocked', () => {
+    const result = runWrite(logRelPath('dev-test-skill', 'no-context'), factsFrontmatter());
+    expect(result.status, 'expected block').toBe(2);
+    expect(hookOutput(result)).toContain('log-facts-context-missing');
   });
 
-  test('12. Workspace log path with unknown route blocks with log-route-unknown', () => {
-    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent('Route: bogus'));
-    expect(result.allowed, 'Workspace log with unknown route should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
-    expect(result.message ?? '', 'Message should list declared routes for the named skill').toContain('default');
+  test('criterion 7: context route naming an unresolvable subroutine id blocks with log-route-file-missing', () => {
+    const { logPath } = dispatchLog('dev-bad-route-skill', 'ghost-entry', { route: 'default' });
+    const content = `---
+skill: dev-bad-route-skill
+result: DONE
+status: success
+coverage: complete
+---
+
+# Log
+`;
+    const result = runWrite(logPath, content);
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('log-route-file-missing');
+    expect(out).toContain('phases/ghost');
   });
 
-  test('13. Missing Coverage line blocks with log-coverage-missing', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', null));
-    expect(result.allowed, 'Missing Coverage line should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-coverage-missing').toContain('log-coverage-missing');
+  test('criterion 7: local_plans id with no subroutine file blocks with log-route-file-missing', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'ghost-plan');
+    const content = factsFrontmatter('local_plans:\n  - phases/ghost');
+    const result = runWrite(logPath, content);
+    expect(result.status, 'expected block').toBe(2);
+    const out = hookOutput(result);
+    expect(out).toContain('log-route-file-missing');
+    expect(out).toContain('phases/ghost');
+  });
+});
+
+describe('kept function checks', () => {
+  test('non-log path no-ops', () => {
+    const result = validateLogRoute(path.join(tempRoot, 'src', 'file.ts'), factsFrontmatter());
+    expect(result.allowed, 'non-log path should be allowed').toBe(true);
   });
 
-  test('14. Coverage: complete is allowed', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: complete'));
-    expect(result.allowed, 'Coverage: complete should be allowed').toBe(true);
+  test('empty content no-ops (unreconstructable Edit)', () => {
+    const result = validateLogRoute('/' + logRelPath('dev-test-skill', 'empty'), '');
+    expect(result.allowed, 'empty content should be allowed').toBe(true);
   });
 
-  test('15. Empty Coverage value blocks with log-coverage-shape', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage:'));
-    expect(result.allowed, 'Empty Coverage value should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-coverage-shape').toContain('log-coverage-shape');
+  test('criterion 7: unknown skill blocks with log-route-skill-unknown before context lookup', () => {
+    const result = validateLogRoute('/' + logRelPath('dev-ghost-skill', 'x'), factsFrontmatter());
+    expect(result.allowed, 'unknown skill should block').toBe(false);
+    expect(result.message ?? '', 'block should name log-route-skill-unknown').toContain('log-route-skill-unknown');
   });
 
-  test('16. Two Coverage lines block with log-coverage-shape', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: complete\nCoverage: complete'));
-    expect(result.allowed, 'Two Coverage lines should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-coverage-shape').toContain('log-coverage-shape');
+  test('criterion 7: whole-skill is blocked when the declared route resolves non-empty', () => {
+    const { logPath } = dispatchLog('dev-ws-skill', 'ws-nonempty', { route: 'whole-skill' });
+    const result = validateLogRoute(logPath, `---
+skill: dev-ws-skill
+result: DONE
+status: success
+coverage: complete
+---
+
+# Log
+`);
+    expect(result.allowed, 'whole-skill with non-empty route should block').toBe(false);
+    expect(result.message ?? '', 'block should name log-route-unknown').toContain('log-route-unknown');
   });
 
-  test('17. Unknown Coverage value blocks with log-coverage-shape', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: bogus'));
-    expect(result.allowed, 'Unknown Coverage value should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-coverage-shape').toContain('log-coverage-shape');
-  });
+  test('whole-skill is allowed when the dispatch resolves empty or the skill has no subroutines', () => {
+    const undersized = dispatchLog('dev-test-skill', 'ws-empty', { route: 'whole-skill' });
+    const allowed = validateLogRoute(undersized.logPath, factsFrontmatter());
+    expect(allowed.allowed, 'whole-skill resolving empty should be allowed').toBe(true);
 
-  test('18. Non-empty line after Coverage inside Summary blocks with log-coverage-not-last', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: complete\nTrailing line'));
-    expect(result.allowed, 'Coverage not last inside Summary should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-coverage-not-last').toContain('log-coverage-not-last');
-  });
+    const noSub = dispatchLog('dev-nosub-skill', 'ws-nosub', { route: 'whole-skill' });
+    const allowedNoSub = validateLogRoute(noSub.logPath, `---
+skill: dev-nosub-skill
+result: DONE
+status: success
+coverage: complete
+---
 
-  test('19. Coverage: residue with an obligation is allowed', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: residue: header checks'));
-    expect(result.allowed, 'Coverage: residue with an obligation should be allowed').toBe(true);
+# Log
+`);
+    expect(allowedNoSub.allowed, 'whole-skill without subroutines dir should be allowed').toBe(true);
   });
-
-  test('20. Coverage line outside the Summary region blocks with log-coverage-missing', () => {
-    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default\n\nCoverage: complete', null));
-    expect(result.allowed, 'Coverage before ## Summary should block').toBe(false);
-    expect(result.message ?? '', 'Block should name log-coverage-missing').toContain('log-coverage-missing');
-  });
+});

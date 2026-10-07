@@ -162,7 +162,7 @@ repairs:
     line: 12
 `);
 
-writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+writeFixture('gate-log.md', '---\nskill: test-batch-skill\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: { log_path: '/.temp/batch-scripts-test/gate-log.md' } }, null, 2) + '\n');
 
 const rel = (p: string): string => path.relative(repoRoot, p);

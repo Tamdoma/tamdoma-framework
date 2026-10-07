@@ -310,17 +310,17 @@ See: `/.claude/skills/_shared/common-boilerplate.md#log-requirements`
 
 Write exactly to `handoff.outputs.log_path`
 Conventional path examples below are examples only, not authoritative.
+Log facts live in the frontmatter per `/.claude/skills/_shared/log-facts-contract.md`.
 
 ### Return Format (CC2.x Uniform)
 
 **CRITICAL: Return ONLY this format:**
 ```
-DONE
+DONE | PARTIAL
 Log: [handoff.outputs.log_path]
-Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
 
-The `Coverage:` line is the final line of the returned summary and matches the log's `## Summary` Coverage line. A residue run returns `PARTIAL` instead of `DONE`.
+A coverage residue run returns `PARTIAL` instead of `DONE`.
 
 Do NOT include:
 - Content samples or excerpts

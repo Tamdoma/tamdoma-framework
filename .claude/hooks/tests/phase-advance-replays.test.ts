@@ -535,7 +535,7 @@ function specRel(logPath: string): string {
 function writeLogFor(handoff: Record<string, any>): void {
   const abs = specRel(handoff.outputs.log_path);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, '# log\nworked\n');
+  fs.writeFileSync(abs, '---\nskill: ' + handoff.skill + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
 }
 
 /** Full admitted lifecycle: pretool -> write log -> forked receipt -> stop -> complete. */
@@ -1459,7 +1459,7 @@ test('gate: verification gate failure blocks progression and the recovery dispat
   admit('test-pa-gated', h2.abs, tu2);
   const logAbs = specRel((h2.handoff.outputs as any).log_path);
   fs.mkdirSync(path.dirname(logAbs), { recursive: true });
-  fs.writeFileSync(logAbs, '# log\nVERIFIED-OK\n');
+  fs.writeFileSync(logAbs, '---\nskill: test-pa-gated\nstatus: success\n---\n\n# log\nVERIFIED-OK\n\n## Summary\n\nworked\n\nCoverage: complete\n');
   forkedReceipt(a2, 'test-pa-gated', h2.abs, tu2);
   expect(stopAgent(a2).status).toBe(0);
 

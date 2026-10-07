@@ -14,6 +14,7 @@ import {
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
 import { aboutSentences, normalizeSentence } from '../scripts/verify-network';
+import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
 
@@ -1861,4 +1862,24 @@ describe('verify-network', () => {
     const items = repairs[0].items as string[];
     expect(items.some((item) => item.startsWith('unknown_proper_noun:') && item.includes('Alpha Plumbing Services'))).toBe(true);
   });
+});
+
+test('completed verification with content findings reports DONE execution', () => {
+  const repo = makeRepo();
+  writeConfig(repo, ['site-1']);
+  writeLedger(repo, ['site-1'], null);
+  writeProviders(repo);
+  writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
+  writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+  writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nthis realm matters.\n');
+  writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+  writeBrief(repo, 'site-1', 'page-02', 'article');
+  writeEvidence(repo, 'site-1', 'page-01');
+  writeEvidence(repo, 'site-1', 'page-02');
+  writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }, { slug: 'page-02', kind: 'article' }]);
+  const r = runVerify(repo, writeGateHandoff(repo));
+  expect(r.code, r.stderr).toBe(0);
+  expect(readRepairs(repo).repairs).toHaveLength(1);
+  const log = fs.readFileSync(path.join(repo.control, 'verify/verify.log'), 'utf8');
+  expect(parseLogFacts(log, null).outcome).toBe('DONE');
 });

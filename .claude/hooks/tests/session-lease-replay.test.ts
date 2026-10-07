@@ -456,7 +456,7 @@ function blueprintHandoff(name: string, blueprint: string, phase: string, extra:
 
 function writeLogFor(argsPath: string): void {
   const key = argsPath.replace('/.spec/orchestrator/handoffs/', '').replace(/\.json$/, '');
-  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, key + '.md'), '# log\nworked\n');
+  writeFile(path.join(TEST_SPEC_ROOT, 'testing', 'logs', LIVE_SKILL, key + '.md'), '---\nskill: ' + LIVE_SKILL + '\nstatus: success\n---\n\n# log\n\n## Summary\n\nworked\n\nCoverage: complete\n');
 }
 
 function writeManifest(name: string, units: Array<{ unit_id: string; path: string }>): string {

@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind, type Effort, type ExpectedAssignment, type ExpectedModel } from '../../workflow/scripts/contracts-verify';
+import { renderLogFactsContract } from '../infrastructure/log-facts';
 import { afterAll, expect, test } from 'bun:test';
 
 interface FixtureTree {
@@ -24,6 +25,13 @@ function setupFixture(tree: FixtureTree): { root: string } {
     const filePath = path.join(root, relativePath);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(filePath, content);
+  }
+  // The freshness check runs on every fixture root; give each one the
+  // renderer's current bytes so only the tree under test decides staleness.
+  const contractPath = path.join(root, '.claude', 'skills', '_shared', 'log-facts-contract.md');
+  if (!fs.existsSync(contractPath)) {
+    fs.mkdirSync(path.dirname(contractPath), { recursive: true });
+    fs.writeFileSync(contractPath, renderLogFactsContract());
   }
   return { root };
 }

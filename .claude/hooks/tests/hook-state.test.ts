@@ -1350,7 +1350,7 @@ blocked: false`);
     }), 'utf8');
     const logPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writing', 'write-content', '2026-03-12-project.md');
     fs.mkdirSync(path.dirname(logPath), { recursive: true });
-    fs.writeFileSync(logPath, '# Execution Log\n', 'utf8');
+    fs.writeFileSync(logPath, '---\nskill: write-content\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n', 'utf8');
     const handoffPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'skill-run.json');
     fs.mkdirSync(path.dirname(handoffPath), { recursive: true });
     fs.writeFileSync(handoffPath, `${JSON.stringify({

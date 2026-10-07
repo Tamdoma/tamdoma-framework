@@ -179,7 +179,7 @@ Exit 0 prints `WRITTEN <path> <unit-count>` and writes the repairs envelope (`re
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` when the script cannot launch a browser.
 - `HALT: VARIANTS_CONVERGED` on a second convergence.
 
-Write the execution log at `handoff.outputs.log_path` with `Route: rendered-variants`, a `Run directory: <path>` line, the P1/P2 verdicts per variant, the advisory taste findings, and the paths of `findings.json`, `repairs.json`, revised briefs, and `summary.json`.
+Write the execution log at `handoff.outputs.log_path` with frontmatter facts per `/.claude/skills/_shared/log-facts-contract.md`; the body records a `Run directory: <path>` line, the P1/P2 verdicts per variant, the advisory taste findings, and the paths of `findings.json`, `repairs.json`, revised briefs, and `summary.json`.
 
 Return only:
 

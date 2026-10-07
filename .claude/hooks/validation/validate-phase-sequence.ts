@@ -10,7 +10,7 @@ import * as path from 'path';
 import { resolveInRepo, specPath } from '../infrastructure/paths';
 import { emit, emitFrontmatterParseWarning } from '../infrastructure/hook-logger';
 import { extractFrontmatter as extractSharedFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { logHasResidueCoverage } from '../infrastructure/log-coverage';
+import { contextFromHandoff, readLogFacts } from '../infrastructure/log-facts';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -318,13 +318,12 @@ function blueprintNamesEquivalent(requested: string, active: string): boolean {
     || (!active.includes('/') && requested.endsWith(`/${active}`));
 }
 
-const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
-
 /**
  * Scan orchestrator handoffs for one whose log proves the current phase DONE.
  * DONE means the handoff's outputs.log_path resolves, exists, is non-empty,
- * and its frontmatter status is success or partial. Existential: the first
- * qualifying handoff wins; unparseable files are skipped.
+ * and its facts outcome is DONE or PARTIAL with no residue coverage.
+ * Existential: the first qualifying handoff wins; unparseable files are
+ * skipped.
  */
 function currentPhaseDoneLogPath(state: StateFrontmatter, phases: ParsedPhase[]): string | null {
   const currentIndex = getCurrentPhaseIndex(state, phases);
@@ -367,9 +366,8 @@ function currentPhaseDoneLogPath(state: StateFrontmatter, phases: ParsedPhase[])
       if (fs.statSync(logPath).size === 0) {
         continue;
       }
-      const content = fs.readFileSync(logPath, 'utf8');
-      const frontmatter = extractSharedFrontmatter(content);
-      if (frontmatter && !isFrontmatterError(frontmatter) && DONE_LOG_STATUSES.has(String(frontmatter.status)) && !logHasResidueCoverage(content)) {
+      const facts = readLogFacts(logPath, contextFromHandoff(handoff, handoff.skill));
+      if (facts.outcome !== 'FAILED' && facts.coverage.kind !== 'residue') {
         return logPath;
       }
     } catch {

@@ -166,12 +166,12 @@ function handoffFor(logPath: string): ParsedHandoff {
   };
 }
 
-function writeLog(logPath: string, coverage: string): void {
+function writeLog(logPath: string, coverage: string, skill: string = SKILL): void {
   const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
   fs.writeFileSync(
     absolute,
-    '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: ' + coverage + '\n'
+    '---\nskill: ' + skill + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: ' + coverage + '\n'
   );
 }
 
@@ -238,7 +238,7 @@ describe('completeDispatch outcome evaluator', () => {
 
   test('failed verification gate records failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('gated', { skill: GATED_SKILL });
-    writeLog(dispatch.log_path, 'complete');
+    writeLog(dispatch.log_path, 'complete', GATED_SKILL);
 
     completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
 
@@ -247,6 +247,26 @@ describe('completeDispatch outcome evaluator', () => {
     expect(readHookState(true).pending_verification_gate?.gateId).toBe('always-fail');
     expect(stepCommits()).toEqual([]);
   });
+
+  for (const status of ['', 'status: failed\n']) {
+    test('FAILED facts block completion with ' + (status === '' ? 'no status' : 'failed status'), () => {
+      const dispatch = seedDispatch('failed-facts', { expected_pin: undefined });
+      delete dispatch.expected_pin;
+      const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      fs.writeFileSync(absolute, '---\nskill: ' + SKILL + '\nresult: FAILED\ncoverage: complete\n' + status + '---\nThe run failed.\n');
+
+      completeDispatch(dispatch, {
+        skillName: SKILL,
+        argsPath: dispatch.handoff_path,
+        handoff: handoffFor(dispatch.log_path),
+        toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+      });
+
+      expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/FAILED/);
+      expect(stepCommits()).toEqual([]);
+    });
+  }
 
   test('clean run records no failure_evidence and progresses', () => {
     const dispatch = seedDispatch('clean', { expected_pin: undefined });
