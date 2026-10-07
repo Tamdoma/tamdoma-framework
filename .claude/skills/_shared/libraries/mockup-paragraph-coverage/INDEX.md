@@ -17,6 +17,8 @@ bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-cover
 
 `--pages` is a comma-separated page-id filter. When omitted, the runner falls back to `inputs.pages` on the producer handoff, then to all manifest units. In `per-page-mockup` mode the filter scopes both sides: HTML files outside the filter are skipped, and only in-filter writers must have a matching `<page-id>.html`. In `variant-fan-out` mode it filters writers only.
 
+The producer handoff may also carry `inputs.assignments_path` and `inputs.state_path`; when present they override the default assignments/state resolution described below.
+
 The runner writes the JSON report to `<deliverable_dir>/_coverage-report.json` and prints exactly one stdout line:
 
 ```
@@ -33,7 +35,7 @@ The runner never writes `outputs.log_path`; the skill run owns the log.
 4. Split body copy into blocks on blank-line boundaries. Headings, fenced code blocks, and single-line `<!-- ... -->` comments are excluded. Each table row is one unit (header and separator rows skipped). A blockquote is split into parts at blank `>` lines; each part is one unit. List items are individual units.
 5. Split each block into sentences on `(?<=[.!?])\s+`. Sentences are the comparison unit on both sides.
 6. Normalize writer sentences and mockup HTML text by stripping markdown (`[text](url)` → `text`, `![alt](src)` → `alt`, inline `` ` ``/`*`/`_` removed, leading `>` and table `|` removed), collapsing whitespace, lowercasing, and trimming outer punctuation.
-7. For `variant-fan-out` mode, compare the full writer sentence set against every `variant-NN-*.html`.
+7. For `variant-fan-out` mode, compare the full writer sentence set against the active set — the artifacts declared in `_variant-assignments.yaml` (`variants[].path`, plan order), resolved through `_shared/scripts/active-set.ts`. The directory is never censused: stray `.html` files are ignored, a declared artifact with no output file halts with `PAIRING_UNMATCHED_FILE`, and a recorded selection (`selected_artifact_path` in the workspace `state.md`) narrows the set to the selected artifact. Artifact names must match `variant-\d+-*.html`. An absent assignments file halts with `MISSING_INPUT`.
 8. For `per-page-mockup` mode, pair each `<page-id>.html` file with the matching manifest unit. An HTML file or writer unit without a counterpart halts with `PAIRING_UNMATCHED_FILE`.
 9. PASS only when every non-skipped writer sentence is contained in every paired mockup corpus.
 

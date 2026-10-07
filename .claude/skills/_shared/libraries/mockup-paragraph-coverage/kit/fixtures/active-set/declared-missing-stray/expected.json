@@ -1,0 +1,6 @@
+{
+  "status": "halt",
+  "mode": "variant-fan-out",
+  "halt_code": "PAIRING_UNMATCHED_FILE",
+  "halt_contains": "variant-02-beta.html"
+}

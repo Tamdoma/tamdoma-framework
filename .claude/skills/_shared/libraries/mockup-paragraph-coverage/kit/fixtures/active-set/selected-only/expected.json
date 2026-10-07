@@ -1,0 +1,10 @@
+{
+  "status": "pass",
+  "mode": "variant-fan-out",
+  "checked_files": [
+    "variant-02-beta.html"
+  ],
+  "selection": {
+    "file": "variant-02-beta.html"
+  }
+}

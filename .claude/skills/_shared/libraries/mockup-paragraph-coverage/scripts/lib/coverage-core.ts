@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readActiveSet } from '../../../../scripts/active-set';
 import { writeJsonReport } from '../../../report-emitter';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractMockupCorpus } from './mockup-extractor';
@@ -25,7 +26,17 @@ export function runCoverage(handoffPath: string, pages?: string[]): CoverageRepo
   const effectivePages = pages ?? producerHandoff.inputs.pages;
   const writers = extractWriterFiles(contentPath, effectivePages);
   assertNoUnmatchedWriters(deliverableDir, writers, mode, effectivePages);
-  const pairs = pairMockups(deliverableDir, writers, mode, effectivePages);
+  const activeSet = mode === 'variant-fan-out'
+    ? readActiveSet({
+      variantsDir: deliverableDir,
+      assignmentsPath: producerHandoff.inputs.assignments_path,
+      statePath: producerHandoff.inputs.state_path,
+    }).artifacts
+    : undefined;
+  if (activeSet !== undefined && activeSet.length === 0) {
+    throw new CoverageHalt('MISSING_INPUT', `no declared active set: no _variant-assignments.yaml resolved for ${deliverableDir}`);
+  }
+  const pairs = pairMockups(deliverableDir, writers, mode, effectivePages, activeSet);
   const reports: MockupFileReport[] = pairs.map((pair) => {
     const corpus = extractMockupCorpus(pair.mockup_file);
     const sentences = pair.writer_files.flatMap((writer) =>
@@ -83,6 +94,8 @@ function isDesignMockupHandoff(value: unknown): value is DesignMockupHandoff {
   return hasOptionalStringArrayField(candidate, 'subroutines')
     && hasOptionalStringField(candidate.inputs, 'chosen_variant_path')
     && hasOptionalStringField(candidate.inputs, 'composition_maps_path')
+    && hasOptionalStringField(candidate.inputs, 'assignments_path')
+    && hasOptionalStringField(candidate.inputs, 'state_path')
     && hasOptionalStringArrayField(candidate.inputs, 'pages')
     && hasOptionalStringField(candidate.outputs, 'log_path');
 }

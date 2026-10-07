@@ -1,6 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import type { ActiveArtifact } from '../../../../scripts/active-set';
 import { CoverageHalt, type CoveragePair, type DesignMockupHandoff, type MockupMode, type WriterFile } from './types';
+
+const VARIANT_FILE = /^variant-\d+-.*\.html$/;
 
 export function detectMockupMode(handoff: DesignMockupHandoff): MockupMode {
   const subroutines = handoff.subroutines ?? [];
@@ -9,7 +12,21 @@ export function detectMockupMode(handoff: DesignMockupHandoff): MockupMode {
   return 'variant-fan-out';
 }
 
-export function pairMockups(deliverableDir: string, writers: WriterFile[], mode: MockupMode, pages?: string[]): CoveragePair[] {
+export function pairMockups(deliverableDir: string, writers: WriterFile[], mode: MockupMode, pages?: string[], artifacts?: ActiveArtifact[]): CoveragePair[] {
+  if (mode === 'variant-fan-out' && artifacts !== undefined) {
+    return artifacts.map((artifact) => {
+      const file = join(deliverableDir, artifact.path);
+      const name = basename(file);
+      if (artifact.missing) {
+        throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${name} is a declared active-set artifact with no output file`);
+      }
+      if (!VARIANT_FILE.test(name)) {
+        throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${name} has no writer counterpart for variant fan-out mode`);
+      }
+      return { mockup_file: file, writer_files: writers };
+    });
+  }
+
   const htmlFiles = readdirSync(deliverableDir)
     .filter((file) => file.endsWith('.html'))
     .map((file) => join(deliverableDir, file))
@@ -17,7 +34,7 @@ export function pairMockups(deliverableDir: string, writers: WriterFile[], mode:
 
   if (mode === 'variant-fan-out') {
     for (const file of htmlFiles) {
-      if (!/^variant-\d{2}-.*\.html$/.test(basename(file))) {
+      if (!VARIANT_FILE.test(basename(file))) {
         throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${basename(file)} has no writer counterpart for variant fan-out mode`);
       }
     }

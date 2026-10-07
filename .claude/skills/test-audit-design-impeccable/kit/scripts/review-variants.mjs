@@ -25,12 +25,14 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load as loadYaml } from 'js-yaml';
+import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
+import { readActiveSet, selectedArtifactDeps } from '../../../_shared/scripts/active-set.ts';
+import { specPath } from '../../../../hooks/infrastructure/paths.ts';
 import { serveStatic } from '../../../_shared/libraries/static-http.mjs';
 import {
   capturePage, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
@@ -61,6 +63,7 @@ function parseArgs(argv) {
     if (a === '--self-test') args.selfTest = true;
     else if (a === '--variants-dir') args.variantsDir = argv[++i];
     else if (a === '--plan') args.plan = argv[++i];
+    else if (a === '--state') args.state = argv[++i];
     else if (a === '--out') args.out = argv[++i];
     else fail('Unknown argument: ' + a, 2);
   }
@@ -71,31 +74,7 @@ function sha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-/** Local referenced files (relative or root-absolute) that exist under variantsDir. */
-function localFiles(variantsDir, htmlPath) {
-  const root = resolve(variantsDir);
-  const html = readFileSync(htmlPath, 'utf8');
-  const refs = new Set();
-  for (const m of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(m[1]);
-  for (const m of html.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
-    for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
-  }
-  for (const m of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(m[1]);
-  const files = [];
-  const seen = new Set();
-  for (const ref of refs) {
-    if (!ref || /^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref)) continue;
-    const clean = ref.split(/[?#]/)[0];
-    if (!clean) continue;
-    const abs = clean.startsWith('/') ? resolve(root, '.' + clean) : resolve(dirname(htmlPath), clean);
-    if (!(abs === root || abs.startsWith(root + sep))) continue;
-    if (!existsSync(abs) || !statSync(abs).isFile() || seen.has(abs)) continue;
-    seen.add(abs);
-    files.push({ path: abs.slice(root.length + 1), sha256: sha256(abs) });
-  }
-  files.sort((a, b) => a.path.localeCompare(b.path));
-  return files;
-}
+
 
 function disallowedFiles(variantsDir) {
   const assetsDir = join(variantsDir, 'assets');
@@ -113,11 +92,13 @@ function disallowedFiles(variantsDir) {
   return out.sort();
 }
 
-function planFields(plan, variantNum) {
+function planFields(plan, stem, file) {
   const variants = Array.isArray(plan?.variants) ? plan.variants : [];
-  const nn = String(variantNum).padStart(2, '0');
+  const num = stem.match(/^variant-(\d+)$/) ? Number(stem.slice(8)) : null;
+  const nn = num === null ? null : String(num).padStart(2, '0');
   const entry = variants.find((v) => v && (
-    v.variant_number === variantNum || v.unit_id === 'variant-' + nn || v.id === 'variant-' + nn));
+    (num !== null && (v.variant_number === num || v.unit_id === 'variant-' + nn || v.id === 'variant-' + nn))
+    || v.id === stem || v.path === file));
   return {
     section_ids: entry?.section_ids ?? plan?.section_ids ?? [],
     hard_requirements: plan?.hard_requirements ?? [],
@@ -125,9 +106,13 @@ function planFields(plan, variantNum) {
   };
 }
 
+function stemOf(file) {
+  const m = basename(file).match(/^variant-(\d+)/);
+  return m ? m[0] : basename(file).replace(/\.html$/i, '');
+}
+
 async function reviewVariant(browser, serverPort, requests, variantsDir, file, outDir, plan) {
-  const num = file.match(/^variant-(\d+)/)[1];
-  const stem = 'variant-' + num;
+  const stem = stemOf(file);
   const url = 'http://127.0.0.1:' + serverPort + '/' + encodeURIComponent(file);
   const requestBase = requests.length;
   const captures = {};
@@ -159,7 +144,7 @@ async function reviewVariant(browser, serverPort, requests, variantsDir, file, o
   const failedRequests = [...new Set([...measured.failed_requests, ...serverFailed])];
 
   const htmlPath = join(variantsDir, file);
-  const files = [{ path: file, sha256: sha256(htmlPath) }, ...localFiles(variantsDir, htmlPath)];
+  const files = [{ path: file, sha256: sha256(htmlPath) }, ...selectedArtifactDeps(variantsDir, file)];
 
   const viewports = {};
   for (const width of VIEWPORTS) {
@@ -187,35 +172,52 @@ async function reviewVariant(browser, serverPort, requests, variantsDir, file, o
     disallowed_files: disallowedFiles(variantsDir),
     structure_signature: measured.structure_signature,
     ...(landing ? { first_screen: firstScreen, conversion_actions: conversionActions } : {}),
-    ...planFields(plan, Number(num)),
+    ...planFields(plan, stem, file),
   };
 }
 
-async function run(variantsDir, planPath, outDir) {
+async function run(variantsDir, planPath, outDir, statePath) {
   if (!existsSync(variantsDir)) fail('MISSING_INPUT: --variants-dir ' + variantsDir, 2);
   if (!existsSync(planPath)) fail('MISSING_INPUT: --plan ' + planPath, 2);
   const plan = loadYaml(readFileSync(planPath, 'utf8')) || {};
 
-  const browser = await launchIsolatedBrowser();
+  const { artifacts } = readActiveSet({ variantsDir, assignmentsPath: planPath, statePath });
+  if (artifacts.length === 0) {
+    fail('MISSING_INPUT: --plan ' + planPath + ' declares no variants', 2);
+  }
+  if (artifacts.length === 1) {
+    const fields = planFields(plan, stemOf(artifacts[0].path), artifacts[0].path);
+    if (fields.section_ids.length === 0 && fields.hard_requirements.length === 0) {
+      fail('PLAN_REQUIREMENTS_MISSING: ' + artifacts[0].path
+        + ' — single-artifact review requires section_ids or hard_requirements in the plan', 1);
+    }
+  }
+
+  let browser = null;
+  if (artifacts.some((a) => !a.missing)) {
+    browser = await launchIsolatedBrowser();
+  }
   let server = null;
   try {
     mkdirSync(outDir, { recursive: true });
     const started = await serveStatic(variantsDir, probeTransform);
     server = started;
 
-    const files = readdirSync(variantsDir)
-      .filter((f) => /^variant-\d+.*\.html$/i.test(f) && statSync(join(variantsDir, f)).isFile())
-      .sort();
-    for (const file of files) {
+    for (const artifact of artifacts) {
+      const stem = stemOf(artifact.path);
+      if (artifact.missing) {
+        writeFileSync(join(outDir, stem + '.json'),
+          JSON.stringify({ file: artifact.path, missing_output: true, files: [] }, null, 2) + '\n');
+        continue;
+      }
       const result = await reviewVariant(
-        browser, started.port, started.requests, variantsDir, file, outDir, plan);
-      const stem = file.match(/^variant-(\d+)/)[0];
+        browser, started.port, started.requests, variantsDir, artifact.path, outDir, plan);
       writeFileSync(join(outDir, stem + '.json'), JSON.stringify(result, null, 2) + '\n');
     }
-    process.stdout.write('reviewed ' + files.length + ' variant(s) -> ' + outDir + '\n');
+    process.stdout.write('reviewed ' + artifacts.length + ' variant(s) -> ' + outDir + '\n');
   } finally {
     if (server) await server.close();
-    await closeBrowser(browser);
+    if (browser) await closeBrowser(browser);
   }
 }
 
@@ -290,10 +292,86 @@ const SELF_TEST_CASES = [
       return errs;
     },
   },
+  {
+    name: 'stray-html-skipped',
+    setup() {
+      const dir = mkdtempSync(join(tmpdir(), 'rv-stray-'));
+      writeFileSync(join(dir, 'variant-01-keep.html'),
+        '<!doctype html><html><head><title>v1</title></head><body><p>kept variant</p></body></html>');
+      writeFileSync(join(dir, 'extra-scratch.html'),
+        '<!doctype html><html><head><title>stray</title></head><body><p>stray page</p></body></html>');
+      return dir;
+    },
+    check(json, outDir) {
+      const errs = [];
+      if (!existsSync(join(outDir, 'variant-01-360.png'))) errs.push('missing 360 png');
+      if (readdirSync(outDir).some((f) => f.startsWith('extra-scratch'))) errs.push('stray html was reviewed');
+      return errs;
+    },
+  },
+  {
+    name: 'missing-output',
+    setup() {
+      const dir = mkdtempSync(join(tmpdir(), 'rv-missing-'));
+      writeFileSync(join(dir, 'extra-scratch.html'),
+        '<!doctype html><html><head><title>stray</title></head><body><p>stray</p></body></html>');
+      return dir;
+    },
+    extraVariants: [{ id: 'variant-02', path: 'variant-02-gone.html', section_ids: ['hero'] }],
+    json: 'variant-02',
+    check(json, outDir) {
+      const errs = [];
+      if (json.missing_output !== true) errs.push('missing_output not set');
+      if (json.file !== 'variant-02-gone.html') errs.push('file=' + json.file);
+      if (!Array.isArray(json.files) || json.files.length !== 0) errs.push('files not empty');
+      if (readdirSync(outDir).some((f) => f.startsWith('extra-scratch'))) errs.push('stray html was reviewed');
+      return errs;
+    },
+  },
+  {
+    name: 'single-no-requirements',
+    setup() {
+      const dir = mkdtempSync(join(tmpdir(), 'rv-noreq-'));
+      writeFileSync(join(dir, 'variant-01.html'),
+        '<!doctype html><html><head><title>v1</title></head><body><p>lone variant</p></body></html>');
+      return dir;
+    },
+    dropRequirements: true,
+    expectFail: 'PLAN_REQUIREMENTS_MISSING',
+  },
 ];
 
+// The fixture plans declare variants without a path key; each case resolves the
+// declared entry against the variant-*.html files in its own dir and stamps the
+// concrete path, then writes the merged plan to SELF_TEST_OUT.
+function casePlanPath(c, caseDir) {
+  const base = loadYaml(readFileSync(c.plan ?? join(FIXTURES_DIR, '_variant-assignments.yaml'), 'utf8')) || {};
+  const variants = readdirSync(caseDir)
+    .filter((f) => /^variant-\d+.*\.html$/i.test(f))
+    .sort()
+    .map((file) => {
+      const stem = file.match(/^variant-\d+/)[0];
+      const num = Number(stem.slice('variant-'.length));
+      const declared = (Array.isArray(base.variants) ? base.variants : [])
+        .find((v) => v && (v.variant_number === num || v.unit_id === stem || v.id === stem || v.path === file));
+      return { ...(declared ?? { variant_number: num, unit_id: stem }), path: file };
+    });
+  for (const extra of c.extraVariants ?? []) variants.push(extra);
+  const plan = { ...base, variants };
+  if (c.dropRequirements) {
+    delete plan.hard_requirements;
+    delete plan.section_ids;
+    for (const v of variants) delete v.section_ids;
+  }
+  const planPath = join(SELF_TEST_OUT, c.name + '.plan.yaml');
+  writeFileSync(planPath, dumpYaml(plan));
+  return planPath;
+}
+
 async function selfTest() {
-  const plan = join(FIXTURES_DIR, '_variant-assignments.yaml');
+  // Pin --state to a nonexistent file so a live workspace selection record can
+  // never contaminate the self-test.
+  const noState = join(SELF_TEST_OUT, 'no-state.md');
   const log = [];
   const results = [];
   mkdirSync(SELF_TEST_OUT, { recursive: true });
@@ -304,14 +382,23 @@ async function selfTest() {
     rmSync(outDir, { recursive: true, force: true });
     try {
       const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
-        '--variants-dir', caseDir, '--plan', c.plan ?? plan, '--out', outDir], { encoding: 'utf8', timeout: 120000 });
+        '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],
+        { encoding: 'utf8', timeout: 120000 });
       const errs = [];
-      if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
-      const jsonPath = join(outDir, 'variant-01.json');
-      if (errs.length === 0 && !existsSync(jsonPath)) errs.push('variant-01.json missing');
-      if (errs.length === 0) {
-        const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
-        errs.push(...c.check(json, outDir));
+      if (c.expectFail !== undefined) {
+        if (r.status === 0) errs.push('exit 0, expected non-zero');
+        else if (!(r.stderr || '').includes(c.expectFail)) {
+          errs.push('stderr missing ' + c.expectFail + ': ' + (r.stderr || '').trim().slice(0, 200));
+        }
+      } else {
+        if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
+        const stem = c.json ?? 'variant-01';
+        const jsonPath = join(outDir, stem + '.json');
+        if (errs.length === 0 && !existsSync(jsonPath)) errs.push(stem + '.json missing');
+        if (errs.length === 0) {
+          const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
+          errs.push(...c.check(json, outDir));
+        }
       }
       results.push({ name: c.name, errs });
       log.push('=== ' + c.name + ' ===\n' + (r.stderr || '').trim() + '\n' + errs.join('\n'));
@@ -324,7 +411,9 @@ async function selfTest() {
   const mbOut = join(SELF_TEST_OUT, 'missing-browser');
   rmSync(mbOut, { recursive: true, force: true });
   const mb = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
-    '--variants-dir', join(FIXTURES_DIR, 'pass'), '--plan', plan, '--out', mbOut], {
+    '--variants-dir', join(FIXTURES_DIR, 'pass'),
+    '--plan', casePlanPath({ name: 'missing-browser' }, join(FIXTURES_DIR, 'pass')),
+    '--state', noState, '--out', mbOut], {
     encoding: 'utf8', timeout: 60000,
     env: { ...process.env, CDP_BROWSER_BINARY: '/nonexistent/browser/binary' },
   });
@@ -352,7 +441,7 @@ if (args.selfTest) {
   await selfTest();
 } else {
   if (!args.variantsDir || !args.plan || !args.out) {
-    fail('Usage: review-variants.mjs --variants-dir <dir> --plan <_variant-assignments.yaml> --out <dir> | --self-test', 2);
+    fail('Usage: review-variants.mjs --variants-dir <dir> --plan <_variant-assignments.yaml> --out <dir> [--state <state.md>] | --self-test', 2);
   }
-  await run(args.variantsDir, args.plan, args.out);
+  await run(args.variantsDir, args.plan, args.out, args.state ?? specPath('orchestrator', 'state.md'));
 }
