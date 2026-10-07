@@ -19,7 +19,6 @@ chosen_plan:
   - phases/tailwind-setup
   - phases/font-setup
   - phases/content-collections
-  - prep/offer-reservation
   - prep/shared-data-prepass
   - prep/compute-content-batch-assignments
 rationale: "handoff phase development-data-extraction-prep resolves to the data-extraction-prep route; entries run in array order with no substitution"
