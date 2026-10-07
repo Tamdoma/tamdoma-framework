@@ -24,6 +24,12 @@
         "component": "comp-body-prose",
         "shape": "body-prose",
         "content_mapping": "body"
+      },
+      {
+        "order": 3,
+        "component": "comp-section-cta",
+        "shape": "cta",
+        "dataSource": { "kind": "canonical", "source": "navigation-spec-v1", "projection": "site-cta" }
       }
     ]
   }

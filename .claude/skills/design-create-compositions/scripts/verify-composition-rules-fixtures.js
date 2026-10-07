@@ -289,3 +289,5 @@ if (failures > 0) {
 }
 
 console.log('[PASS] composition rules fixtures verified');
+
+module.exports = { validateCompositionRules };

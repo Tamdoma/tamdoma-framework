@@ -3,5 +3,18 @@
   "slug": "about",
   "page": "/about/",
   "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
-  "sections": []
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "shape": "hero",
+      "content_source": "hero"
+    },
+    {
+      "order": 2,
+      "component": "comp-section-cta",
+      "shape": "cta",
+      "content_source": "cta"
+    }
+  ]
 }

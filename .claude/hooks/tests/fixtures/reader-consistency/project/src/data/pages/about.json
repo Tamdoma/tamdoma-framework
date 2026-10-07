@@ -1,3 +1,23 @@
 {
-  "meta": { "title": "About" }
+  "meta": { "title": "About" },
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "blocks": [],
+      "heading": "About this plumbing crew",
+      "subheadline": "Licensed local plumbers serving the metro area.",
+      "body": "",
+      "eyebrow": "Our team"
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "blocks": [],
+      "ctaText": "Book a visit",
+      "ctaHref": "/contact/"
+    }
+  }
 }

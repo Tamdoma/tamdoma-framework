@@ -1,4 +1,17 @@
 ---
+import HeroMain from '../../components/hero-main.astro';
+import BodyProse from '../../components/body-prose.astro';
+import SectionCta from '../../components/section-cta.astro';
+import { listServiceSlugs, loadServiceBySlug } from '../../data/service/_registry';
+
+export function getStaticPaths() {
+  return listServiceSlugs().map((slug) => ({ params: { slug } }));
+}
+
 const { slug } = Astro.params;
+const data = await loadServiceBySlug(slug) as {
+  hero: Record<string, unknown>;
+  body: Record<string, unknown>;
+};
 ---
-<html><body><h1>{slug}</h1></body></html>
+<html><body><HeroMain {...data.hero} /><BodyProse {...data.body} /><SectionCta /></body></html>

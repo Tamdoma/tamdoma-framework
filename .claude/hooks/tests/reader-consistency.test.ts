@@ -1,38 +1,50 @@
 /**
- * reader-consistency proof (brief-7, check.fix F3)
+ * reader-consistency proof (brief-8, check.fix F3 round 2)
  *
  * Brief criterion 8: extraction batching, extraction, composition validation,
  * coverage, page assembly and architecture checks must consume the same member
- * set for the same compositions. This test drives the code readers at their
- * real boundaries on one committed fixture and shows a deliberate divergence
- * turning it red.
+ * set for the same compositions. Every reader is driven at its real machine
+ * boundary against ONE committed fixture; mutations run on mkdtemp copies, so
+ * committed fixtures stay immutable.
  *
- * Chain proven here:
- *   1. family-membership.ts check resolves the writer census -> families.service = M.
- *   2. extract-template-family.ts consumes M verbatim via --members and writes
- *      exactly M data files (decoy custom 'about' absent, byte-equal to the
- *      committed project data files).
- *   3. verify-composition-coverage.js consumes the composition pages[] against
- *      src/data/service/: the stale leftover moved-away.json fails strict mode
- *      by name; with it removed the member set passes with zero violations.
- *   4. verify-composition-rules-fixtures.js already proves composition
- *      validation reads pages[] (validatePagesRequired); this file reruns the
- *      fixture binary so the PAGES_REQUIRED halt on the committed pages-less
- *      negative fixture is exercised at its real boundary.
- *   5. Batching (batch-lane), page assembly and the whole-skill docs are
- *      instruction-driven readers: the artifact they consume is the
- *      composition file itself, asserted below as pages[] == M. The
- *      planner -> composer transport of this member list is already replayed
- *      by composition-spine.test.ts stage 1/4.
- *
- * Pure spawn-based proof: fixtures are copied to a tmp dir before any
- * mutation; committed fixtures are never written. No network, no claude.
+ * Boundaries proven on the same fixture:
+ *   1. Resolver: family-membership.ts check resolves families.service = M
+ *      (decoy custom 'about' and secondary 'privacy' stay out of the family).
+ *   2. Extraction batching: the documented transform resolver families ->
+ *      _content-batch-assignments.yaml script_families work list ->
+ *      extract-template-family.ts --members is replayed as data: the test
+ *      writes the assignments YAML, reads back script_families, and feeds that
+ *      member list to the extractor, which writes exactly M data files.
+ *   3. Page assembly: project/src/data/service/_registry.ts is the MEMBERS-bound
+ *      module whole-skill-default.md prescribes (listServiceSlugs bound to the
+ *      resolved list, loadServiceBySlug on the import.meta.glob path). The test
+ *      imports the committed module and asserts listServiceSlugs() == M.
+ *   4. Coverage: verify-composition-coverage.js strict consumes pages[] — the
+ *      stale moved-away.json fails by name; with it removed, M passes clean.
+ *   5. Architecture checks: checkCompositionParity + checkCustomPageFileStrategy
+ *      (composition-checks.js, CJS) pass on the emitted page set; renaming
+ *      src/pages/services/ in a tmp copy breaks the template dynamic-route
+ *      finder and parity fails — the boundary reads the emitted route.
+ *   6. Composition validation: validateCompositionRules (the same function the
+ *      rules-fixture binary runs) is invoked on THIS fixture's parsed
+ *      compositions: written sections keyed to a slug the composition never
+ *      declared are ignored (validator scope is declared pages), while a
+ *      declared stale page with an unmapped written section halts
+ *      ORPHAN_SECTION.
+ *   7. Deliberate divergences: a folder-scan registry (the old glob-enumeration
+ *      pattern) returns M plus moved-away — the reader-consistency failure
+ *      this proof exists to catch — and a member dropped from pages[] splits
+ *      resolver/coverage as asserted.
  */
 
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { createRequire } from 'module';
 import { afterEach, expect, test } from 'bun:test';
+import yaml from 'js-yaml';
+
+const require = createRequire(import.meta.url);
 
 const repoRoot = path.resolve(import.meta.dir, '../../..');
 const fixtureRoot = path.join(repoRoot, '.claude/hooks/tests/fixtures/reader-consistency');
@@ -40,6 +52,8 @@ const resolverScript = path.join(repoRoot, '.claude/skills/_shared/scripts/famil
 const extractorScript = path.join(repoRoot, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts');
 const coverageScript = path.join(repoRoot, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js');
 const rulesFixturesScript = path.join(repoRoot, '.claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js');
+const archChecksPath = path.join(repoRoot, '.claude/skills/dev-build-astro/scripts/lib/architecture/composition-checks.js');
+const registryModule = path.join(fixtureRoot, 'project/src/data/service/_registry.ts');
 
 const MEMBERS = [
   'drain-cleaning',
@@ -48,9 +62,36 @@ const MEMBERS = [
   'sewer-repair',
   'water-heaters',
 ];
+const STALE_MEMBER = 'moved-away';
 const STALE_FILE = 'moved-away.json';
 
 interface RunResult { code: number; stdout: string; stderr: string }
+
+interface ResolverOutput {
+  families: Record<string, string[]>;
+  custom: string[];
+  secondary: string[];
+}
+
+interface ArchCheckResult { ok: boolean; message: string; files: string[] }
+
+interface RulesFixture {
+  compositions: Record<string, Record<string, unknown>>;
+  writtenSections?: Record<string, string[]>;
+}
+
+interface ServiceRegistry { listServiceSlugs(): string[] }
+
+const { checkCompositionParity, checkCustomPageFileStrategy } = require(archChecksPath) as {
+  checkCompositionParity: (projectPath: string, compositionMapsPath: string, strict: boolean) => ArchCheckResult;
+  checkCustomPageFileStrategy: (projectPath: string, compositionMapsPath: string) => ArchCheckResult;
+};
+
+// Requiring the module runs its fixture assertions once (its bottom runner is
+// kept intact per the repair contract); the export is the same function.
+const { validateCompositionRules } = require(rulesFixturesScript) as {
+  validateCompositionRules: (fixture: RulesFixture) => string | null;
+};
 
 function run(cmd: string[]): RunResult {
   const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
@@ -62,7 +103,7 @@ afterEach(() => {
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
 
-// Committed fixtures are immutable: every reader runs against a tmp copy.
+// Committed fixtures are immutable: every mutation runs against a tmp copy.
 function fixtureCopy(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reader-consistency-'));
   tmpDirs.push(dir);
@@ -77,26 +118,53 @@ function check(compositionsDir: string): RunResult {
     '--secondary', path.join(fixtureRoot, 'secondary.txt')]);
 }
 
+function resolveMembers(compositionsDir: string): ResolverOutput {
+  const r = check(compositionsDir);
+  if (r.code !== 0) throw new Error('resolver check failed: ' + r.stdout + r.stderr);
+  return JSON.parse(r.stdout) as ResolverOutput;
+}
+
 function coverage(projectDir: string, compositionsDir: string): RunResult {
   return run(['node', coverageScript,
     '--project-path', projectDir,
     '--composition-maps-path', compositionsDir]);
 }
 
+function readComposition(rel: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'compositions', rel), 'utf8')) as Record<string, unknown>;
+}
+
 test('resolver boundary: check resolves families.service to the exact member set', () => {
-  const r = check(path.join(fixtureRoot, 'compositions'));
-  expect(r.code === 0, 'check exited ' + r.code + ': ' + r.stdout + r.stderr).toBe(true);
-  const out = JSON.parse(r.stdout) as { families: Record<string, string[]>; custom: string[]; secondary: string[] };
+  const out = resolveMembers(path.join(fixtureRoot, 'compositions'));
   expect(out.families.service).toEqual(MEMBERS);
   // The decoy: writer page_type 'service' does not pull 'about' into the family.
   expect(out.custom).toEqual(['about']);
   expect(out.secondary).toEqual(['privacy']);
 });
 
-test('extraction boundary: --members <resolver set> writes exactly those data files', () => {
+test('batching boundary: resolver families -> _content-batch-assignments.yaml script_families -> extractor --members', () => {
   const tmp = fixtureCopy();
+  const resolved = resolveMembers(path.join(tmp, 'compositions'));
+
+  // compute-content-batch-assignments.md: script_families maps each family
+  // name to its resolved member unit_ids — the work list
+  // extract-template-family.ts consumes, one run per family.
+  const assignments = {
+    config: { parallel_max: 5, units_per_agent_per_round: 8, total_pages: 7, total_agent_units: 3, total_batches: 1, phase: 'content-extraction' },
+    script_families: resolved.families,
+    batches: [{ batch_id: 1, unit_ids: ['about', 'privacy', 'drain-cleaning'], page_ids: ['about', 'privacy', 'drain-cleaning'], page_count: 3 }],
+    rounds: [{ round_number: 1, batch_ids: [1], units_in_round: 3 }],
+  };
+  const assignmentsFile = path.join(tmp, '_content-batch-assignments.yaml');
+  fs.writeFileSync(assignmentsFile, yaml.dump(assignments));
+
+  const published = yaml.load(fs.readFileSync(assignmentsFile, 'utf8')) as {
+    script_families: Record<string, string[]>;
+  };
+  expect(published.script_families.service).toEqual(MEMBERS);
+
   const membersFile = path.join(tmp, 'members.json');
-  fs.writeFileSync(membersFile, JSON.stringify(MEMBERS));
+  fs.writeFileSync(membersFile, JSON.stringify(published.script_families.service));
   const outDir = path.join(tmp, 'extracted');
 
   const r = run(['bun', extractorScript,
@@ -113,13 +181,49 @@ test('extraction boundary: --members <resolver set> writes exactly those data fi
   // Exactly M: the decoy custom 'about' and every non-member are absent.
   expect(written).toEqual(MEMBERS.map((m) => m + '.json'));
   // The committed project data files ARE this extractor output (byte-equal),
-  // so the coverage run below validates the same artifacts the extractor emits.
+  // so the coverage and assembly runs below consume the same artifacts.
   for (const member of MEMBERS) {
     const extracted = fs.readFileSync(path.join(dataDir, member + '.json'), 'utf8');
     const committed = fs.readFileSync(
       path.join(fixtureRoot, 'project', 'src', 'data', 'service', member + '.json'), 'utf8');
     expect(extracted, member + ' extractor output drifted from committed fixture').toBe(committed);
   }
+});
+
+test('assembly boundary: committed _registry.ts listServiceSlugs enumerates exactly the resolver set', async () => {
+  const resolved = resolveMembers(path.join(fixtureRoot, 'compositions'));
+  // The registry is a plain TS module — Bun imports it directly, the same
+  // module the emitted [...slug].astro getStaticPaths calls.
+  const registry = await import(registryModule) as ServiceRegistry;
+  expect(registry.listServiceSlugs()).toEqual(resolved.families.service);
+  // The emitted route consumes the registry the documented way.
+  const route = fs.readFileSync(
+    path.join(fixtureRoot, 'project/src/pages/services/[...slug].astro'), 'utf8');
+  expect(route).toContain("from '../../data/service/_registry'");
+  expect(route).toContain('getStaticPaths');
+});
+
+test('architecture boundary: composition checks pass on the emitted page set and fail when the route moves', () => {
+  const tmp = fixtureCopy();
+  const project = path.join(tmp, 'project');
+  const compositions = path.join(tmp, 'compositions');
+
+  const parity = checkCompositionParity(project, compositions, true);
+  expect(parity.ok, 'composition parity rejected the good fixture: ' + JSON.stringify(parity.files)).toBe(true);
+  const strategy = checkCustomPageFileStrategy(project, compositions);
+  expect(strategy.ok, 'custom page file strategy rejected the good fixture: ' + JSON.stringify(strategy.files)).toBe(true);
+
+  // Divergence on a second tmp copy: walkFilesCached memoizes per directory
+  // path, so the moved-route check needs a distinct tree. Renaming the family
+  // dir takes the emitted route out of the finder's type-named scope — parity
+  // must fail, proving the check consumes the emitted page set.
+  const tmp2 = fixtureCopy();
+  fs.renameSync(
+    path.join(tmp2, 'project', 'src', 'pages', 'services'),
+    path.join(tmp2, 'project', 'src', 'pages', 'service2'));
+  const broken = checkCompositionParity(path.join(tmp2, 'project'), path.join(tmp2, 'compositions'), true);
+  expect(broken.ok, 'parity passed with the family route moved: ' + JSON.stringify(broken.files)).toBe(false);
+  expect(broken.files.join('\n')).toContain('No dynamic route found');
 });
 
 test('coverage boundary: pages[] scope rejects the stale member file, then passes on exactly M', () => {
@@ -141,26 +245,100 @@ test('coverage boundary: pages[] scope rejects the stale member file, then passe
   const pass = coverage(project, compositions);
   expect(pass.code === 0, 'coverage failed after stale removal: ' + pass.stdout + pass.stderr).toBe(true);
   expect(pass.stdout).not.toContain('stale member data file');
-  expect(fs.readdirSync(serviceDir).sort()).toEqual(MEMBERS.map((m) => m + '.json'));
+  expect(fs.readdirSync(serviceDir).filter((f) => !f.startsWith('_')).sort())
+    .toEqual(MEMBERS.map((m) => m + '.json'));
 });
 
-test('composition validation boundary: PAGES_REQUIRED halts a pages-less template', () => {
-  // verify-composition-rules-fixtures.js validatePagesRequired reads
-  // composition.pages[] directly; its committed pages-required-negative
-  // fixture is a template composition with no pages[] and must halt.
+test('composition validation boundary: validateCompositionRules consumes this fixture', () => {
+  const service = readComposition('templates/service.json');
+  const about = readComposition('custom/about.json');
+
+  // Clean run: member sections mapped, custom sources mapped -> no halt.
+  const clean: RulesFixture = {
+    compositions: { 'templates/service.json': service, 'custom/about.json': about },
+    writtenSections: {
+      'drain-cleaning': ['hero', 'body'],
+      'plumbing-repair': ['hero'],
+      'sewer-repair': ['body'],
+      'about': ['hero', 'cta'],
+    },
+  };
+  expect(validateCompositionRules(clean)).toBeNull();
+
+  // The validator's scope is declared pages: a written section keyed to the
+  // stale slug — present on disk but absent from pages[] — is not consumed.
+  const staleKeyedOnly: RulesFixture = {
+    compositions: { 'templates/service.json': service, 'custom/about.json': about },
+    writtenSections: { [STALE_MEMBER]: ['hero'] },
+  };
+  expect(validateCompositionRules(staleKeyedOnly)).toBeNull();
+
+  // Members writing unmapped sections are still caught for declared pages.
+  const unmappedMemberWrite: RulesFixture = {
+    compositions: { 'templates/service.json': service, 'custom/about.json': about },
+    writtenSections: { 'drain-cleaning': ['hero', 'moved-away'] },
+  };
+  expect(validateCompositionRules(unmappedMemberWrite))
+    .toBe('ORPHAN_SECTION: drain-cleaning, moved-away');
+
+  // The same writtenSections entry halts once the composition declares the
+  // stale page: a custom composition claims page /moved-away/ (this fixture's
+  // about.json shape re-pointed at the stale route), so its written 'hero'
+  // — not among that composition's content_source values — is an orphan.
+  const declaredStale: RulesFixture = {
+    compositions: {
+      'templates/service.json': service,
+      'custom/about.json': about,
+      'custom/moved-away.json': {
+        ...about,
+        page: '/moved-away/',
+        sections: [
+          { order: 1, component: 'comp-section-cta', shape: 'cta', content_source: 'cta' },
+        ],
+      },
+    },
+    writtenSections: { [STALE_MEMBER]: ['hero'] },
+  };
+  expect(validateCompositionRules(declaredStale)).toBe('ORPHAN_SECTION: moved-away, hero');
+});
+
+test('composition validation binary: committed fixture runner stays green', () => {
   const r = run(['node', rulesFixturesScript]);
   expect(r.code === 0, 'rules fixture binary failed: ' + r.stdout + r.stderr).toBe(true);
   expect(r.stdout).toContain('PASS pages-required-negative');
 });
 
-test('instruction-driven readers consume the composition pages[] artifact itself', () => {
-  // Batching, assembly and whole-skill docs consume this file verbatim; the
-  // composition-spine.test.ts stage 1/4 replay already proves the planner ->
-  // composer transport of the member list.
-  const composition = JSON.parse(
-    fs.readFileSync(path.join(fixtureRoot, 'compositions/templates/service.json'), 'utf8')
-  ) as { pages: string[] };
-  expect([...composition.pages].sort()).toEqual(MEMBERS);
+test('reader divergence: a folder-scan registry adds the stale member and splits from the resolver set', async () => {
+  const tmp = fixtureCopy();
+  const resolved = resolveMembers(path.join(tmp, 'compositions'));
+
+  // The pre-contract enumeration pattern (folder glob), written beside the
+  // committed registry in the tmp copy: it counts moved-away.json because it
+  // derives membership from the data folder instead of the resolved list.
+  const divergedRegistry = path.join(tmp, 'project/src/data/service/_registry-folder-scan.ts');
+  fs.writeFileSync(divergedRegistry, [
+    "import { readdirSync } from 'node:fs';",
+    "import { join } from 'node:path';",
+    '',
+    'export function listServiceSlugs(): string[] {',
+    '  return readdirSync(import.meta.dir)',
+    "    .filter((f) => f.endsWith('.json'))",
+    '    .map((f) => f.replace(/\.json$/, \'\'))',
+    '    .sort();',
+    '}',
+    '',
+  ].join('\n'));
+
+  const diverged = await import(divergedRegistry) as ServiceRegistry;
+  const folderSlugs = diverged.listServiceSlugs();
+  // The consistency failure the reader contract must catch: the folder-derived
+  // set contains the stale member the resolver set excludes.
+  expect(folderSlugs).toEqual([...MEMBERS.slice(0, 2), STALE_MEMBER, ...MEMBERS.slice(2)]);
+  expect(folderSlugs).not.toEqual(resolved.families.service);
+
+  // The committed MEMBERS-bound registry does match the resolver set.
+  const committed = await import(registryModule) as ServiceRegistry;
+  expect(committed.listServiceSlugs()).toEqual(resolved.families.service);
 });
 
 test('deliberate divergence: dropping a member from pages[] splits the reader sets', () => {
