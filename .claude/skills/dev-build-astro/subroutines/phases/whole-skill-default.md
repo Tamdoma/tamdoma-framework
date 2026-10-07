@@ -767,8 +767,8 @@ const { headline, subheadline, cta } = Astro.props;
 ### Phase 7B: Mockup Fidelity Check (REQUIRED)
 
 For each component derived from the mockup:
-- Compare the mockup section HTML to the `.astro` file and confirm no markup/class drift.
-- If a shared component changes markup/classes vs the mockup snippet, inline the snippet instead.
+- Compare the mockup section to the `.astro` file and confirm its section, content and bindings are present.
+- Keep shared components that preserve those functions. Record markup/class differences as review findings.
 
 **Verification checklist (blocking):**
 - [ ] Every mockup `data-section` exists as a component (`data-section` required for automated verification)
