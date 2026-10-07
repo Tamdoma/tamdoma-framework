@@ -131,12 +131,19 @@ function normalizeRequiredFieldValue(value) {
   return String(value).trim();
 }
 
+function shownFieldErrors(section, entry) {
+  const shown = section.binding && Array.isArray(section.binding.shown) ? section.binding.shown : [];
+  return shown
+    .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
+    .map((field) => ({ role: 'shown', field }));
+}
+
 function requiredSectionFieldErrors(section, entry) {
   return declaredSectionRoles(section).flatMap((role) =>
     (SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [])
       .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
       .map((field) => ({ role, field }))
-  );
+  ).concat(shownFieldErrors(section, entry));
 }
 
 function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {

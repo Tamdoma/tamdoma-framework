@@ -112,6 +112,7 @@ interface CompositionSection {
   images?: unknown[];
   dataSource?: unknown;
   content_atoms?: Array<{ role?: string }>;
+  binding?: { shown?: string[] };
 }
 
 interface TemplateComposition {
@@ -503,6 +504,7 @@ function applyCompositionExtras(
 
 function checkRequiredFields(
   roles: string[],
+  shown: string[],
   entry: Record<string, unknown>,
   cid: string,
   slug: string
@@ -512,6 +514,11 @@ function checkRequiredFields(
       if (normalizeFieldValue(entry[field]).length === 0) {
         halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:${role}:${field}`);
       }
+    }
+  }
+  for (const field of shown) {
+    if (normalizeFieldValue(entry[field]).length === 0) {
+      halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:shown:${field}`);
     }
   }
 }
@@ -686,7 +693,7 @@ function extractPage(
     }
 
     applyCompositionExtras(section, entry, cid, page.slug);
-    checkRequiredFields(roles, entry, cid, page.slug);
+    checkRequiredFields(roles, section.binding?.shown ?? [], entry, cid, page.slug);
     entries[cid] = entry;
     structuredCount++;
   }
