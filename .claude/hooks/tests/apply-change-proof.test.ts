@@ -10,6 +10,7 @@ const cases: readonly string[] = ['compositions', 'write-content'];
 
 interface RecordingMeta {
   model: string;
+  child_models: string[];
   argv: string[];
   captured_at: string;
   session_id: string;
@@ -25,6 +26,7 @@ function stageEvidence(root: string, caseName: string): void {
     fs.copyFileSync(path.join(source, file), path.join(dest, file));
   }
   fs.copyFileSync(path.join(source, 'worker.log.md'), path.join(dest, caseName + '.log.md'));
+  fs.copyFileSync(path.join(source, 'child-transcript.jsonl'), path.join(dest, 'child-transcript.jsonl'));
   fs.writeFileSync(path.join(dest, 'evidence.json'), JSON.stringify({
     case: caseName,
     session_id: meta.session_id,
@@ -34,6 +36,8 @@ function stageEvidence(root: string, caseName: string): void {
     finished_at: meta.captured_at,
     wall_seconds: 0,
     model: meta.model,
+    child_models: meta.child_models,
+    child_transcript_path: '.claude/transcripts/child.jsonl',
     leaf_revision: meta.leaf_revision,
     consumer_revision: meta.leaf_revision,
   }));

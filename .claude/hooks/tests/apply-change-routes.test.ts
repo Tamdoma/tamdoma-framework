@@ -279,12 +279,33 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
     const dir = path.join(recordingsRoot, caseName);
     const handoff = JSON.parse(fs.readFileSync(path.join(dir, 'handoff.json'), 'utf8')) as Record<string, unknown>;
     const changedFiles = JSON.parse(fs.readFileSync(path.join(dir, 'changed-files.json'), 'utf8')) as Record<string, { before: string; after: string }>;
-    const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')) as { model?: unknown; argv?: unknown; captured_at?: unknown };
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')) as {
+      model?: unknown; child_models?: unknown; argv?: unknown; captured_at?: unknown;
+    };
     const result = validateHandoffSchema(handoff, typeof handoff.skill === 'string' ? handoff.skill : undefined, createHandoffValidationContext());
     expect(result.valid, `recorded handoff ${caseName} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
     assertDiffTouchesOnlyTarget(caseName as 'compositions' | 'write-content', changedFiles);
     expect(typeof meta.model === 'string' && (meta.model as string).trim() !== '', `${caseName} meta.model`).toBe(true);
     expect(Array.isArray(meta.argv) && meta.argv.length > 0, `${caseName} meta.argv`).toBe(true);
     expect(typeof meta.captured_at === 'string' && (meta.captured_at as string).trim() !== '', `${caseName} meta.captured_at`).toBe(true);
+    // The model claim is the child worker's, not the parent argv's: the
+    // archived child transcript must carry assistant entries and every one
+    // must report the pinned model.
+    const childTranscript = fs.readFileSync(path.join(dir, 'child-transcript.jsonl'), 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line) as { type?: string; message?: { model?: string } });
+    const assistantModels = childTranscript
+      .filter((entry) => entry.type === 'assistant')
+      .map((entry) => entry.message?.model)
+      .filter((model): model is string => typeof model === 'string');
+    expect(assistantModels.length > 0, `${caseName} child transcript has no assistant models`).toBeTruthy();
+    for (const model of assistantModels) {
+      expect(model, `${caseName} child ran on ${model}, expected ${String(meta.model)}`).toBe(meta.model as string);
+    }
+    expect(
+      Array.isArray(meta.child_models) && meta.child_models.every((model) => model === meta.model),
+      `${caseName} meta.child_models must all equal meta.model`
+    ).toBe(true);
   }
 });

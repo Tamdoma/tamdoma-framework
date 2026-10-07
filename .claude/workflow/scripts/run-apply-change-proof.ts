@@ -155,7 +155,36 @@ interface CaseEvidence {
   model: string;
   leaf_revision: string;
   consumer_revision: string;
+  child_models?: string[];
+  child_transcript_path?: string;
   launch_error?: string;
+}
+
+// The Skill-tool worker model comes from the skill's frontmatter `model:`
+// (opus for design-create-compositions), not the parent --model pin. Rewrite
+// it inside the disposable consumer copy so the recorded child model equals
+// the proof pin; the leaf checkout's skill frontmatter is untouched.
+function pinWorkerModel(skill: string): void {
+  const skillFile = path.join(CONSUMER, '.claude', 'skills', skill, 'SKILL.md');
+  const text = fs.readFileSync(skillFile, 'utf8');
+  const match = /^model: (.+)$/m.exec(text);
+  if (match === null) throw new Error('run-apply-change-proof: no model: line in ' + skillFile);
+  if (match[1] !== PROOF_PIN.model) {
+    fs.writeFileSync(skillFile, text.replace(/^model: .+$/m, 'model: ' + PROOF_PIN.model));
+  }
+}
+
+// Assistant message models recorded in a child transcript (.jsonl), deduped.
+function childTranscriptModels(transcriptAbs: string): string[] {
+  const models = new Set<string>();
+  for (const line of fs.readFileSync(transcriptAbs, 'utf8').split('\n')) {
+    if (line.trim() === '') continue;
+    const entry = JSON.parse(line) as { type?: string; message?: { model?: unknown } };
+    if (entry.type === 'assistant' && typeof entry.message?.model === 'string') {
+      models.add(entry.message.model);
+    }
+  }
+  return [...models].sort();
 }
 
 function releaseConsumerLease(): void {
@@ -178,6 +207,7 @@ async function runCase(name: CaseName, revision: string, evidenceDir: string): P
   const handoff = handoffFor(name);
   const handoffAbs = path.join(stagingAbs, 'handoff-' + name + '.json');
   writeJson(handoffAbs, handoff);
+  pinWorkerModel(String(handoff.skill));
 
   // Handoff args resolve through resolveRepoPath, which treats a leading '/'
   // as repo-root-relative; pass the repo-relative form so the pretool hook
@@ -207,6 +237,16 @@ async function runCase(name: CaseName, revision: string, evidenceDir: string): P
   fs.mkdirSync(caseDir, { recursive: true });
   fs.copyFileSync(handoffAbs, path.join(caseDir, 'handoff.json'));
   writeJson(path.join(caseDir, 'changed-files.json'), changed);
+
+  // Archive the child transcript and record the worker's actual assistant
+  // models; the checker fails a case whose child ran on any other model.
+  const dispatch = record !== null ? record.dispatches[0] : undefined;
+  if (dispatch !== undefined && fs.existsSync(dispatch.child_transcript_path)) {
+    fs.copyFileSync(dispatch.child_transcript_path, path.join(caseDir, 'child-transcript.jsonl'));
+  }
+  const childTranscriptRel = path.join(caseDir, 'child-transcript.jsonl');
+  const childModels = fs.existsSync(childTranscriptRel) ? childTranscriptModels(childTranscriptRel) : [];
+
   const evidence: CaseEvidence = {
     case: name,
     session_id: record !== null ? record.session_id : (launchError !== null ? sessionIdFromError(new Error(launchError)) : null),
@@ -219,6 +259,10 @@ async function runCase(name: CaseName, revision: string, evidenceDir: string): P
     leaf_revision: revision,
     consumer_revision: revision,
   };
+  if (dispatch !== undefined) {
+    evidence.child_models = childModels;
+    evidence.child_transcript_path = path.relative(CONSUMER, dispatch.child_transcript_path);
+  }
   if (launchError !== null) evidence.launch_error = launchError;
   writeJson(path.join(caseDir, 'evidence.json'), evidence);
   const logRel = (handoff.outputs as { log_path: string }).log_path;

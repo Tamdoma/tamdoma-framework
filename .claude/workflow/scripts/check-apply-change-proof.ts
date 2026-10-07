@@ -11,8 +11,9 @@
  * validateHandoffSchema.
  *
  * With --record and every case passing, each case's handoff.json and
- * changed-files.json, worker.log.md and a meta.json ({model, argv, captured_at:
- * finished_at, session_id, leaf_revision}) are copied to
+ * changed-files.json, worker.log.md, child-transcript.jsonl and a meta.json
+ * ({model, child_models, argv, captured_at: finished_at, session_id,
+ * leaf_revision}) are copied to
  * .claude/hooks/tests/fixtures/apply-change-routes/recordings/<case>/ under
  * the current checkout. --record refuses when any case fails.
  *
@@ -62,6 +63,8 @@ interface CaseEvidence {
   model: string;
   leaf_revision: string;
   consumer_revision: string;
+  child_models?: string[];
+  child_transcript_path?: string;
   launch_error?: string;
 }
 
@@ -159,6 +162,30 @@ function checkCase(caseDir: string): CaseOutcome {
     return done({ failure: 'launch-error', detail: evidence.launch_error.slice(0, 300) }, evidence);
   }
 
+  // The proof's model claim means the child worker ran it: the archived
+  // child transcript must exist and every assistant message must name the
+  // pinned model (the worker model comes from skill frontmatter, not argv).
+  const transcriptPath = path.join(caseDir, 'child-transcript.jsonl');
+  if (!fs.existsSync(transcriptPath)) {
+    return done({ failure: 'child-transcript-missing', detail: transcriptPath }, evidence);
+  }
+  if (evidence.child_models === undefined || evidence.child_models.length === 0) {
+    return done({ failure: 'child-models-missing', detail: 'evidence.child_models is absent or empty' }, evidence);
+  }
+  const transcriptModels = new Set<string>();
+  for (const line of fs.readFileSync(transcriptPath, 'utf8').split('\n')) {
+    if (line.trim() === '') continue;
+    const entry = JSON.parse(line) as { type?: string; message?: { model?: unknown } };
+    if (entry.type === 'assistant' && typeof entry.message?.model === 'string') {
+      transcriptModels.add(entry.message.model);
+    }
+  }
+  for (const model of [...transcriptModels]) {
+    if (model !== evidence.model) {
+      return done({ failure: 'child-model-mismatch', detail: 'child transcript assistant model ' + model + ' != pinned ' + evidence.model }, evidence);
+    }
+  }
+
   const logPath: string = path.join(caseDir, name + '.log.md');
   if (!fs.existsSync(logPath)) {
     return done({ failure: 'worker-log-missing', detail: logPath }, evidence);
@@ -209,8 +236,10 @@ function writeRecordings(outcomes: CaseOutcome[]): void {
       fs.copyFileSync(path.join(result.dir, file), path.join(destDir, file));
     }
     fs.copyFileSync(path.join(result.dir, result.name + '.log.md'), path.join(destDir, 'worker.log.md'));
+    fs.copyFileSync(path.join(result.dir, 'child-transcript.jsonl'), path.join(destDir, 'child-transcript.jsonl'));
     const meta = {
       model: evidence.model,
+      child_models: evidence.child_models,
       argv: evidence.argv,
       captured_at: evidence.finished_at,
       session_id: evidence.session_id,
