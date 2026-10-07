@@ -75,6 +75,9 @@ test('imported CSS and module dependencies are hashed and staged transitively', 
     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(0);
     write(join(published, prefix, 'js/dep.js'), 'export const x=2;');
     expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
+    write(join(published, prefix, 'js/dep.js'), readFileSync(join(variants, prefix, 'js/dep.js'), 'utf8'));
+    rmSync(join(variants, prefix, 'img/bg.svg'));
+    expect(spawnSync('bun', args, { encoding: 'utf8' }).status).toBe(1);
   });
 });
 
