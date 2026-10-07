@@ -4319,6 +4319,21 @@ test('route output parity accepts containment for directory-shaped authority', (
   expect(coveringResult.valid, `Expected covering directory-shaped handoff to validate. Errors: ${JSON.stringify(coveringResult.errors)}`).toBe(true);
 });
 
+test('route output parity accepts a repo-relative deliverable_dir covering leading-slash outputs_written', () => {
+  writeParitySubroutine('report/parity-directory-test', '/.spec/workspaces/website/deliverables/development/[client_slug]/report.md');
+  const handoff = makeRouteFixtureParityHandoff('parity-directory', {
+    deliverable_dir: '.spec/workspaces/website/deliverables/development/'
+  });
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-directory')));
+  assertNotContains(result.errors, 'output-parity-mismatch', 'Repo-relative deliverable_dir should satisfy leading-slash declared outputs');
+  expect(result.valid, `Expected repo-relative deliverable_dir handoff to validate. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  const outside = makeRouteFixtureParityHandoff('parity-directory', {
+    deliverable_dir: '.spec/workspaces/website/deliverables/design/'
+  });
+  const outsideResult = validateHandoffSchema(outside, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('parity-directory')));
+  assertContains(outsideResult.errors, 'output-parity-mismatch', 'A repo-relative deliverable_dir not covering the declared outputs must still mismatch');
+});
+
 test('route output parity rejects unresolved outputs_written placeholders', () => {
   writeParitySubroutine('report/parity-placeholder-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[missing_key]/report.md');
   const handoff = makeRouteFixtureParityHandoff('parity-placeholder', {
