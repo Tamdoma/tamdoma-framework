@@ -563,6 +563,10 @@ function extractPage(
     try {
       const normalized = authorityOf(section);
       if (normalized.kind === 'writer') {
+        const absent: string[] = normalized.sources.filter((source) => !parsed.has(source));
+        if (absent.length > 0 && !(section.conditional && absent.length === normalized.sources.length)) {
+          halt('UNRESOLVED_CONTENT_SOURCE', `${page.slug}: composition section order=${section.order} absent content source(s): ${absent.join(', ')}`);
+        }
         for (const source of normalized.sources) {
           referenced.add(source);
           if (normalized.sources.length > 1) combinedSources.add(source);
@@ -599,35 +603,17 @@ function extractPage(
     }
     if (authority.kind === 'canonical') continue;
 
-    if (authority.kind === 'writer') {
-      const absent = authority.sources.filter((source) => !parsed.has(source));
-      if (absent.length === authority.sources.length) {
-        if (section.conditional) {
-          console.log(
-            `INFO: conditional section ${authority.sources.join(', ')} absent on ${page.slug} - skipped`
-          );
-          continue;
-        }
-        halt(
-          'UNRESOLVED_CONTENT_SOURCE',
-          `${page.slug}: composition section order=${section.order} unresolved content source(s): ${absent.join(', ')}`
-        );
-      }
-      if (absent.length > 0) {
-        halt(
-          'UNRESOLVED_CONTENT_SOURCE',
-          `${page.slug}: composition section order=${section.order} partially resolved; absent content source(s): ${absent.join(', ')}`
-        );
-      }
+    if (authority.kind === 'writer' && section.conditional && authority.sources.every((source) => !parsed.has(source))) {
+      console.log(`INFO: conditional section ${authority.sources.join(', ')} absent on ${page.slug} - skipped`);
+      continue;
     }
 
     let cid: string;
     try {
-      const slice: ContentUnit | undefined = authority.kind === 'writer' && authority.sources.length === 1
-        ? sliceBindings.get(section)?.get(authority.sources[0]) : undefined;
-      cid = consumerId(section.consumer === undefined && slice !== undefined
-        ? { ...section, consumer: `${authority.kind === 'writer' ? authority.sources[0] : ''}--${slugifyN1Heading(slice.heading)}` }
-        : section, authority);
+      const slicedConsumer: string | undefined = authority.kind === 'writer' && authority.sources.length === 1 && sliceBindings.get(section)?.has(authority.sources[0])
+        ? `${authority.sources[0]}--${slugifyN1Heading(sliceBindings.get(section)!.get(authority.sources[0])!.heading)}` : undefined;
+      cid = consumerId(section.consumer === undefined && slicedConsumer !== undefined
+        ? { ...section, consumer: slicedConsumer } : section, authority);
     } catch (error) {
       const cause = error as Error & { code?: string };
       halt(cause.code ?? 'CONSUMER_ID_INVALID', `${page.slug}: ${cause.message}`);
