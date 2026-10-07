@@ -127,6 +127,7 @@ function runFixtureBody(path: string): FixtureResult {
   writeJson(testVerifyHandoffPath, {
     inputs: {
       phase_handoff_path: producerHandoffPath,
+      dist_root: fixture.no_project === true ? undefined : distPath,
       previous_phase_handoff_path: fixture.previous_project === undefined ? undefined : previousProducerHandoffPath,
       known_external_allowlist: fixture.allowlist ?? [],
       approved_image_sources: fixture.approved_image_sources ?? [],

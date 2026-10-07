@@ -98,6 +98,7 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
   writeFileSync(testVerifyHandoffPath, JSON.stringify({
     inputs: {
       phase_handoff_path: producerHandoffPath,
+      dist_root: join(tmpProject, 'dist'),
     },
     outputs: {
       log_path: logPath,

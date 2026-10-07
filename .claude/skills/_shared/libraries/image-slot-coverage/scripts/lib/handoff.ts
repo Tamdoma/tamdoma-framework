@@ -83,7 +83,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     ? emptyProducerHandoff
     : readProducerHandoff(previousProducerHandoffPath);
   const projectPath = resolveProjectPath(testVerifyHandoff, producerHandoff, previousProducerHandoff);
-  const distPath = resolveDistPath(testVerifyHandoff, producerHandoff, previousProducerHandoff, projectPath);
+  const distPath = resolveDistPath(testVerifyHandoff, projectPath);
 
   return {
     test_verify_handoff_path: handoffPath,
@@ -193,26 +193,16 @@ function resolveProjectPath(testVerifyHandoff: TestVerifyHandoff, producerHandof
   return '';
 }
 
-function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, previousProducerHandoff: ProducerHandoff, projectPath: string): string {
-  const candidates = [
-    testVerifyHandoff.inputs.dist_root,
-    producerHandoff.inputs.dist_root,
-    producerHandoff.outputs.dist_root,
-    previousProducerHandoff.inputs.dist_root,
-    previousProducerHandoff.outputs.dist_root,
-  ].filter((candidate) => candidate.length > 0);
-
-  for (const candidate of candidates) {
-    const absolute = resolveRepoPathField(candidate);
-    if (!existsSync(absolute)) continue;
-    const result = assertDistRoot(projectPath, absolute) as { distRoot?: string; error?: { code: string; message: string } };
-    if (result.error !== undefined) {
-      throw new ImageCoverageError('MISSING_INPUT', `${result.error.code}: ${result.error.message}`);
-    }
-    return result.distRoot ?? absolute;
+function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, projectPath: string): string {
+  const received = testVerifyHandoff.inputs.dist_root;
+  if (received.length === 0) {
+    throw new ImageCoverageError('MISSING_INPUT', 'DIST_ROOT_MISSING: no inputs.dist_root supplied');
   }
-
-  throw new ImageCoverageError('MISSING_INPUT', 'no dist_root resolved from test-verify or producer handoff');
+  const result = assertDistRoot(projectPath, resolveRepoPathField(received)) as { distRoot: string; error?: { code: string; message: string } };
+  if (result.error !== undefined) {
+    throw new ImageCoverageError('MISSING_INPUT', `${result.error.code}: ${result.error.message}`);
+  }
+  return result.distRoot;
 }
 
 function componentMapCandidates(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, previousProducerHandoff: ProducerHandoff, projectPath: string): string[] {

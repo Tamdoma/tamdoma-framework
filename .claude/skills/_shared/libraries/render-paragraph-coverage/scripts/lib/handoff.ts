@@ -35,7 +35,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
   if (projectPath.length === 0) {
     throw new RenderCoverageHalt('MISSING_INPUT', 'no project_path resolved from test-verify or producer handoff');
   }
-  const distPath = resolveDistPath(testVerifyHandoff, producerHandoff, projectPath);
+  const distPath = resolveDistPath(testVerifyHandoff, projectPath);
   return {
     test_verify_handoff_path: handoffPath,
     phase_handoff_path: producerHandoffPath,
@@ -45,20 +45,16 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
   };
 }
 
-function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: ProducerHandoff, projectPath: string): string {
-  const explicit = firstExistingPath([
-    stringField(testVerifyHandoff.inputs, 'dist_root'),
-    stringField(producerHandoff.inputs, 'dist_root'),
-    stringField(producerHandoff.outputs, 'dist_root'),
-  ]);
-  if (explicit.length === 0) {
-    throw new RenderCoverageHalt('MISSING_DIST', 'no dist_root resolved from test-verify or producer handoff');
+function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, projectPath: string): string {
+  const received = stringField(testVerifyHandoff.inputs, 'dist_root');
+  if (received.length === 0) {
+    throw new RenderCoverageHalt('MISSING_DIST', 'DIST_ROOT_MISSING: no inputs.dist_root supplied');
   }
-  const result = assertDistRoot(projectPath, explicit) as { distRoot?: string; error?: { code: string; message: string } };
+  const result = assertDistRoot(projectPath, resolveRepoPathField(received)) as { distRoot: string; error?: { code: string; message: string } };
   if (result.error !== undefined) {
     throw new RenderCoverageHalt('MISSING_DIST', `${result.error.code}: ${result.error.message}`);
   }
-  return result.distRoot ?? explicit;
+  return result.distRoot;
 }
 
 function readHandoff(path: string): TestVerifyHandoff {
