@@ -1256,12 +1256,12 @@ async function main(): Promise<void> {
     const logAbs = resolveRepoPathField(logPath);
     mkdirSync(dirname(logAbs), { recursive: true });
     // Facts frontmatter per the log-facts contract: the gate ran its whole
-    // check set, so coverage is complete; verdict pass is DONE, fail and
-    // halt are FAILED.
+    // check set, so coverage is complete. Content findings still finish
+    // execution; only an operational halt is FAILED.
     writeFileSync(logAbs, [
       '---',
       'skill: ' + SKILL_NAME,
-      'result: ' + (verdict === 'pass' ? 'DONE' : 'FAILED'),
+      'result: ' + (verdict === 'halt' ? 'FAILED' : 'DONE'),
       'coverage: complete',
       '---',
       '',

@@ -153,33 +153,32 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   // route; an unresolved-facts read, a HALT, or a status: failed signal means
   // the same. Verification gates run only when neither veto fired, then a
   // failed gate records the third failure class.
-  let hasResidueCoverage = false;
-  let unresolvedFactsEvidence: string | null = null;
+  let logFailureEvidence: string | null = null;
   if (logPath !== null) {
     try {
-      hasResidueCoverage = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null).coverage.kind === 'residue';
+      const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
+      logFailureEvidence = facts.outcome === 'FAILED'
+        ? 'FAILED result in log: ' + logPath
+        : facts.coverage.kind === 'residue'
+          ? 'residue coverage in log: ' + logPath
+          : null;
     } catch (e) {
       if (!(e instanceof UnresolvedLogFacts)) {
         throw e;
       }
-      hasResidueCoverage = true;
-      unresolvedFactsEvidence = 'log-facts unresolved: ' + e.repair;
+      logFailureEvidence = 'log-facts unresolved: ' + e.repair;
     }
   }
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
-  const verificationGatesFailed = !hasResidueCoverage && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
+  const verificationGatesFailed = logFailureEvidence === null && haltOrFailedMatch === null && deliveryEvidence === null && ctx.skillFailure === undefined && skill
     ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
     : false;
   const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (unresolvedFactsEvidence !== null
-    ? unresolvedFactsEvidence
-    : hasResidueCoverage
-      ? 'residue coverage in log: ' + logPath
-      : haltOrFailedMatch !== null
-        ? haltOrFailedMatch[0]
-        : failedGateId !== null
-        ? 'verification gate failed: ' + failedGateId
-        : null);
+  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
+    ? haltOrFailedMatch[0]
+    : failedGateId !== null
+      ? 'verification gate failed: ' + failedGateId
+      : null);
   recordDispatchSkillFailure(dispatch, failureEvidence);
 
   if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {

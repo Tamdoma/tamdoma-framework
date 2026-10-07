@@ -371,7 +371,11 @@ const repair = (args: string[]): void => {
   // Same outcome rule as skill-completion.ts: residue coverage, HALT or failed.
   // HALT/failed regexes run first: a halted log may carry no parseable facts.
   const gateLog = readFileSync(gateLogAbs, 'utf8');
-  if (/HALT:/i.test(gateLog) || /status:\s*failed/i.test(gateLog) || parseLogFacts(gateLog, null).coverage.kind === 'residue') {
+  if (/HALT:/i.test(gateLog) || /status:\s*failed/i.test(gateLog)) {
+    fail('GATE_LOG_HALTED:' + logField);
+  }
+  const gateFacts = parseLogFacts(gateLog, null);
+  if (gateFacts.outcome === 'FAILED' || gateFacts.coverage.kind === 'residue') {
     fail('GATE_LOG_HALTED:' + logField);
   }
 
