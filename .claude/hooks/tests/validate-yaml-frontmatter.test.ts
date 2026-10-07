@@ -168,7 +168,7 @@ function validateConfig(content: string): ReturnType<typeof validateYamlFrontmat
 
 test('config mode blueprint without blueprint is blocked naming blueprint', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: blueprint
 started: 2026-01-15
 validation_profile: balanced
@@ -183,7 +183,7 @@ validation_profile: balanced
 
 test('config mode blueprint with bracket token blueprint is blocked naming blueprint', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: blueprint
 blueprint: "[blueprint-name]"
 started: 2026-01-15
@@ -199,7 +199,7 @@ validation_profile: balanced
 
 test('config required field holding a bracket token is blocked naming the field', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: direct
 started: "[start-date]"
 validation_profile: balanced
@@ -214,7 +214,7 @@ validation_profile: balanced
 
 test('config started holding an empty string is blocked naming started', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: direct
 started: ""
 validation_profile: balanced
@@ -229,7 +229,7 @@ validation_profile: balanced
 
 test('config started null pre-start template state is allowed', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: direct
 started: null
 validation_profile: balanced
@@ -243,7 +243,7 @@ validation_profile: balanced
 
 test('config mode blueprint with real blueprint value is allowed', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: blueprint
 blueprint: website/local-business-website
 started: 2026-01-15
@@ -258,7 +258,7 @@ validation_profile: balanced
 
 test('config mode direct without blueprint is allowed', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: direct
 started: 2026-01-15
 validation_profile: balanced
@@ -272,7 +272,7 @@ validation_profile: balanced
 
 test('config body containing quoted wording is still allowed', () => {
   const result = validateConfig(`---
-_schema_version: "1.0.0"
+_schema_version: "1.1.0"
 mode: direct
 started: 2026-01-15
 validation_profile: balanced
