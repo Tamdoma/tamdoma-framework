@@ -218,6 +218,7 @@ const blueprintOf = (envelope: Unit, who: string): string => {
 const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?: string): {
   blueprint: string;
   outdirRel: string;
+  subject_identity: unknown;
   emitted: { batch_id: unknown; items: Unit[] }[];
 } => {
   const manifest = loadYaml(mAbs);
@@ -241,7 +242,7 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
     .filter((b) => batchType === undefined || b.batch_type === batchType)
     .map((b) => ({ batch_id: b.batch_id, items: createBatchItems(b, units, outdirAbs, outdirRel) }))
     .filter((b) => b.items.length > 0);
-  return { blueprint, outdirRel, emitted };
+  return { blueprint, outdirRel, subject_identity: manifest.subject_identity, emitted };
 };
 
 const create = (args: string[]): void => {
@@ -263,7 +264,7 @@ const create = (args: string[]): void => {
   mkdirSync(hAbs, { recursive: true });
 
   const objective = readFileSync(absPath(obj), 'utf8');
-  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'create', batchType);
+  const { blueprint, outdirRel, subject_identity, emitted } = loadDeclaredBatches(mAbs, aAbs, 'create', batchType);
 
   emitHandoffs({
     batches: emitted,
@@ -279,6 +280,7 @@ const create = (args: string[]): void => {
     assignmentsRel: relPath(aAbs),
     outdirRel,
     pool: workerPoolCapacity(skill),
+    subject_identity,
   });
 };
 
@@ -305,7 +307,7 @@ const fit = (args: string[]): void => {
   const [m, a, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
-  const { blueprint, outdirRel, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit', flags.get('--batch-type'));
+  const { blueprint, outdirRel, subject_identity, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit', flags.get('--batch-type'));
   const fields: HandoffFields = {
     idPrefix: flags.get('--id-prefix') ?? 'fit',
     round: flags.get('--round') ?? '1',
@@ -318,6 +320,7 @@ const fit = (args: string[]): void => {
     assignmentsRel: relPath(aAbs),
     outdirRel,
     pool: workerPoolCapacity(skill),
+    subject_identity,
   };
   if (emitted.length > 0) {
     const probe = probeFit(fields);
@@ -416,6 +419,7 @@ const repair = (args: string[]): void => {
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
     pool: workerPoolCapacity(skill),
+    subject_identity: raw.subject_identity,
   };
   if (units.length > 0) {
     const probe = probeFit(fitFields);
@@ -472,6 +476,7 @@ const repair = (args: string[]): void => {
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
     pool: workerPoolCapacity(skill),
+    subject_identity: raw.subject_identity,
     afterStage: () => {
       const lines = ['batches:', ...batches.map((b) => '- batch_id: ' + jqRender(b.batch_id))];
       writeFileSync(batchesAbs, lines.join('\n') + '\n');
