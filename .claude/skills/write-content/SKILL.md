@@ -200,7 +200,7 @@ routes:
   default: [research/page-section-intelligence, prep/extract-unit-specs, prep/init-manifest, research/competitor-analysis, research/entity-extraction, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
   prep: [prep/extract-unit-specs, prep/init-manifest]
   finalize: [finalize/sync-manifest]
-  targeted: [targeted/apply-change, targeted/missing-sections, targeted/violations]
+  apply-change: [targeted/apply-change]
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-content "$ARGUMENTS" --page 1`
