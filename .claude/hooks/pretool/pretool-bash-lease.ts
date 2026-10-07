@@ -4,10 +4,10 @@
  *
  * PreToolUse hook for Bash tool.
  *
- * No Bash enforcement. Refreshes the session lease and allows.
+ * Refreshes the session lease and refuses forked selection-writer calls.
  */
 
-import { readHookStdinJson, exitAllow } from '../infrastructure/hook-logger';
+import { readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 async function main(): Promise<void> {
@@ -16,6 +16,10 @@ async function main(): Promise<void> {
 
   if (hookData.sessionId !== null) {
     try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+  }
+
+  if (hookData.agentId && /select-mockup\.ts/.test(hookData.toolInput.command as string)) {
+    exitBlock('[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)');
   }
 
   exitAllow();

@@ -1,0 +1,326 @@
+#!/usr/bin/env bun
+/**
+ * select-mockup.ts - checked selection writer. The single writer of the
+ * selection-record frontmatter fields on the workspace orchestrator/state.md:
+ *
+ *   selected_artifact_path, selected_artifact_hash, selection_log
+ *
+ *   select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]
+ *   select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]
+ *
+ * select records the pick inside withProgression so the state.md rewrite is a
+ * single locked write; source defaults to planned when the artifact names a
+ * _variant-assignments.yaml entry, operator otherwise.
+ *
+ * import is a skeleton: argument parsing is real but the dependency-closure
+ * copy is owned by the sibling unit and exits 1 SELECT_MOCKUP_IMPORT_UNIMPLEMENTED.
+ *
+ * Exit 0 after the selection write; exit 1 with a SELECT_MOCKUP_* refusal;
+ * exit 2 on usage.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { createHash } from 'crypto';
+import { load as loadYaml } from 'js-yaml';
+import { withProgression } from '../../hooks/infrastructure/hook-state';
+import type { ProgressionOutcome } from '../../hooks/infrastructure/hook-state';
+import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
+import { activeWorkspace, normalizeRepoRelative, specPath } from '../../hooks/infrastructure/paths';
+import { extractFrontmatter, isFrontmatterError, rewriteFrontmatter, splitFrontmatter } from '../../hooks/infrastructure/frontmatter-utils';
+
+const USAGE =
+  'usage: select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]\n' +
+  '       select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]';
+
+type SelectionSource = 'planned' | 'operator';
+
+interface SelectArgs {
+  artifact: string;
+  words: string | null;
+  source: SelectionSource | null;
+  variantsDir: string | null;
+}
+
+interface ImportArgs {
+  outsidePath: string;
+  sourceRoot: string | null;
+  words: string | null;
+  variantsDir: string | null;
+}
+
+interface SelectResult {
+  status: 'selected' | 'refused';
+  path?: string;
+  hash?: string;
+  source?: SelectionSource;
+  message?: string;
+}
+
+function refuse(code: string, detail: string): never {
+  process.stderr.write(code + ': ' + detail + '\n');
+  process.exit(1);
+}
+
+function takeValue(argv: string[], index: number, flag: string): string {
+  const value = argv[index + 1];
+  if (value === undefined) {
+    throw new Error(USAGE + '\n' + flag + ' takes a value');
+  }
+  return value;
+}
+
+function parseSelectArgs(argv: string[]): SelectArgs {
+  let artifact: string | null = null;
+  let words: string | null = null;
+  let source: SelectionSource | null = null;
+  let variantsDir: string | null = null;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--words') {
+      words = takeValue(argv, i++, '--words');
+    } else if (arg === '--source') {
+      const value = takeValue(argv, i++, '--source');
+      if (value !== 'planned' && value !== 'operator') {
+        throw new Error(USAGE + '\n--source is planned|operator');
+      }
+      source = value;
+    } else if (arg === '--variants-dir') {
+      variantsDir = takeValue(argv, i++, '--variants-dir');
+    } else if (!arg.startsWith('-') && artifact === null) {
+      artifact = arg;
+    } else {
+      throw new Error(USAGE);
+    }
+  }
+  if (artifact === null) {
+    throw new Error(USAGE);
+  }
+  return { artifact, words, source, variantsDir };
+}
+
+function parseImportArgs(argv: string[]): ImportArgs {
+  let outsidePath: string | null = null;
+  let sourceRoot: string | null = null;
+  let words: string | null = null;
+  let variantsDir: string | null = null;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--source-root') {
+      sourceRoot = takeValue(argv, i++, '--source-root');
+    } else if (arg === '--words') {
+      words = takeValue(argv, i++, '--words');
+    } else if (arg === '--variants-dir') {
+      variantsDir = takeValue(argv, i++, '--variants-dir');
+    } else if (!arg.startsWith('-') && outsidePath === null) {
+      outsidePath = arg;
+    } else {
+      throw new Error(USAGE);
+    }
+  }
+  if (outsidePath === null || sourceRoot === null) {
+    throw new Error(USAGE);
+  }
+  return { outsidePath, sourceRoot, words, variantsDir };
+}
+
+function resolveVariantsDir(given: string | null): string {
+  if (given !== null) {
+    const resolved = path.resolve(given);
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+      refuse('SELECT_MOCKUP_VARIANTS_DIR', '--variants-dir is not a directory: ' + given);
+    }
+    return resolved;
+  }
+  const derived = specPath('deliverables', 'design', 'mockups');
+  if (!fs.existsSync(derived) || !fs.statSync(derived).isDirectory()) {
+    refuse('SELECT_MOCKUP_VARIANTS_DIR', 'no derivable mockups dir at ' + derived + '; pass --variants-dir');
+  }
+  return derived;
+}
+
+function isUnder(target: string, dir: string): boolean {
+  return target === dir || target.startsWith(dir + path.sep);
+}
+
+/**
+ * True when the artifact names an entry of the declared plan. The plan file
+ * is the in-dir _variant-assignments.yaml when present, else the
+ * workspace-derived unit-specs copy for a mockups/<project> artifact dir.
+ * variant path values are relative names resolved against the mockups dir,
+ * so basename equality is the naming test.
+ */
+function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boolean {
+  const candidates = [path.join(path.dirname(artifactAbs), '_variant-assignments.yaml')];
+  const workspace = activeWorkspace();
+  const mockupsRoot = specPath('deliverables', 'design', 'mockups');
+  if (workspace !== null) {
+    const relToMockups = path.relative(mockupsRoot, path.dirname(artifactAbs));
+    const depth = relToMockups === '' ? 0 : relToMockups.split(path.sep).length;
+    if (relToMockups !== '..' && !relToMockups.startsWith('..' + path.sep) && depth === 1) {
+      candidates.push(specPath('context', 'design', relToMockups, 'unit-specs', '_variant-assignments.yaml'));
+    }
+  }
+  const planPath = candidates.find((candidate) => fs.existsSync(candidate));
+  if (planPath === undefined) {
+    return false;
+  }
+  let parsed: unknown;
+  try {
+    parsed = loadYaml(fs.readFileSync(planPath, 'utf8'));
+  } catch (error) {
+    refuse('SELECT_MOCKUP_PLAN_INVALID', planPath + ': ' + (error instanceof Error ? error.message : String(error)));
+  }
+  const variants = parsed !== null && typeof parsed === 'object'
+    ? (parsed as Record<string, unknown>).variants
+    : undefined;
+  if (!Array.isArray(variants)) {
+    return false;
+  }
+  const names = variants
+    .map((variant) => (variant !== null && typeof variant === 'object'
+      ? (variant as Record<string, unknown>).path
+      : undefined))
+    .filter((value): value is string => typeof value === 'string' && value !== '');
+  const artifactRel = path.relative(variantsDir, artifactAbs).split(path.sep).join('/');
+  const artifactBase = path.basename(artifactAbs);
+  return names.some((name) => {
+    const entry = name.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+    return entry === artifactRel || (!entry.includes('/') && entry === artifactBase);
+  });
+}
+
+function renderSelectionLog(rows: Array<Record<string, unknown>>): string {
+  return '\n' + rows.map((row) => '  - ' + JSON.stringify(row)).join('\n');
+}
+
+function renderField(key: string, renderedValue: string): string {
+  if (renderedValue === '') return key + ':';
+  return renderedValue.startsWith('\n') ? key + ':' + renderedValue : key + ': ' + renderedValue;
+}
+
+/** Replace the value of one top-level frontmatter field, or append it. */
+function upsertField(frontmatter: string, key: string, renderedValue: string): string {
+  const lines = frontmatter.split('\n');
+  const topLevelKey = /^[A-Za-z_][A-Za-z0-9_]*:/;
+  const out: string[] = [];
+  let replaced = false;
+  let skipContinuation = false;
+  for (const line of lines) {
+    if (!topLevelKey.test(line)) {
+      if (!skipContinuation) {
+        out.push(line);
+      }
+      continue;
+    }
+    skipContinuation = false;
+    if (line.startsWith(key + ':')) {
+      out.push(renderField(key, renderedValue));
+      replaced = true;
+      skipContinuation = true;
+    } else {
+      out.push(line);
+    }
+  }
+  if (!replaced) {
+    while (out.length > 0 && out[out.length - 1].trim() === '') {
+      out.pop();
+    }
+    out.push(renderField(key, renderedValue));
+  }
+  return out.join('\n');
+}
+
+function runSelect(args: SelectArgs): SelectResult {
+  if (args.words === null || args.words === '') {
+    refuse('SELECT_MOCKUP_WORDS_REQUIRED', '--words "<verbatim>" is required');
+  }
+  const variantsDir = resolveVariantsDir(args.variantsDir);
+  const artifactAbs = path.isAbsolute(args.artifact)
+    ? path.resolve(args.artifact)
+    : path.resolve(variantsDir, args.artifact);
+  if (!isUnder(artifactAbs, variantsDir)) {
+    refuse('SELECT_MOCKUP_ARTIFACT_OUTSIDE', args.artifact + ' resolves outside the mockups dir ' + variantsDir);
+  }
+  if (!fs.existsSync(artifactAbs) || !fs.statSync(artifactAbs).isFile()) {
+    refuse('SELECT_MOCKUP_ARTIFACT_MISSING', 'artifact not found: ' + artifactAbs);
+  }
+  const source = args.source ?? (artifactNamesPlanEntry(artifactAbs, variantsDir) ? 'planned' : 'operator');
+  const hash = createHash('sha256').update(fs.readFileSync(artifactAbs)).digest('hex');
+  const artifactRepoRelative = normalizeRepoRelative(artifactAbs);
+  const stateMdPath = specPath('orchestrator', 'state.md');
+  if (activeWorkspace() === null || !fs.existsSync(stateMdPath)) {
+    refuse('SELECT_MOCKUP_NO_WORKSPACE', 'no workspace runtime state at ' + stateMdPath);
+  }
+  const row: Record<string, unknown> = { words: args.words, date: new Date().toISOString(), source };
+  return withLeaseLock(null, () => withProgression<SelectResult>((state, snapshot, content): ProgressionOutcome<SelectResult> => {
+    if (splitFrontmatter(content) === null) {
+      return {
+        result: { status: 'refused', message: 'SELECT_MOCKUP_NO_WORKSPACE: ' + stateMdPath + ' has no frontmatter' },
+        write: null
+      };
+    }
+    const frontmatter = extractFrontmatter(content);
+    const prior = frontmatter !== null && !isFrontmatterError(frontmatter) && Array.isArray(frontmatter.selection_log)
+      ? frontmatter.selection_log.filter((entry): entry is Record<string, unknown> =>
+          entry !== null && typeof entry === 'object' && !Array.isArray(entry))
+      : [];
+    const rows = [...prior, row];
+    return {
+      result: { status: 'selected', path: artifactRepoRelative, hash, source },
+      write: (c: string) => {
+        const rewritten = rewriteFrontmatter(c, (fm) => {
+          let next = upsertField(fm, 'selected_artifact_path', JSON.stringify(artifactRepoRelative));
+          next = upsertField(next, 'selected_artifact_hash', JSON.stringify(hash));
+          next = upsertField(next, 'selection_log', renderSelectionLog(rows));
+          return next;
+        });
+        return rewritten ?? c;
+      }
+    };
+  }));
+}
+
+function main(): void {
+  const argv = process.argv.slice(2);
+  const subcommand = argv[0];
+  if (subcommand === 'select') {
+    let args: SelectArgs;
+    try {
+      args = parseSelectArgs(argv.slice(1));
+    } catch (error) {
+      process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+      process.exit(2);
+    }
+    let result: SelectResult;
+    try {
+      result = runSelect(args);
+    } catch (error) {
+      process.stderr.write('select-mockup: ' + (error instanceof Error ? error.message : String(error)) + '\n');
+      process.exit(1);
+    }
+    if (result.status === 'selected') {
+      process.stdout.write(
+        'select-mockup: selected ' + result.path + ' (sha256 ' + result.hash + ', source ' + result.source + ')\n'
+      );
+      process.exit(0);
+    }
+    process.stderr.write('select-mockup: refused: ' + result.message + '\n');
+    process.exit(1);
+  }
+  if (subcommand === 'import') {
+    try {
+      parseImportArgs(argv.slice(1));
+    } catch (error) {
+      process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+      process.exit(2);
+    }
+    refuse('SELECT_MOCKUP_IMPORT_UNIMPLEMENTED', 'import dependency closure lands with the sibling unit');
+  }
+  process.stderr.write(USAGE + '\n');
+  process.exit(2);
+}
+
+if (import.meta.main) {
+  main();
+}

@@ -7,7 +7,8 @@
  * Validation order:
  * 0a. Orchestrator work detection and gating prerequisites
  * 0b. Orchestrator work detection
- * 0c. Progression tuple guard (orchestrator/state.md)
+ * 0c. Selection fields guard (orchestrator/state.md; before the orchestrator-owned allowance)
+ * 0d. Progression tuple guard (orchestrator/state.md)
  * 1. YAML frontmatter validation
  * 2. .spec/ path validation
  * 3. State transition validation
@@ -33,6 +34,7 @@ import { validateToolBudget } from './validation/validate-tool-budget';
 import { verifyDeliverables, generateExpectedPaths } from './infrastructure/verify-deliverables';
 import { validateOrchestratorWork, type WriteCaller } from './validation/validate-orchestrator-work';
 import { validateProgressionTuple } from './validation/validate-progression-tuple';
+import { validateSelectionFields } from './validation/validate-selection-fields';
 import { validateForkScratch } from './validation/validate-fork-scratch';
 import { validateLogSize } from './validation/validate-log-size';
 import { validateLogRoute } from './validation/validate-log-route';
@@ -147,6 +149,11 @@ function preWriteValidation(filePath: string, content: string, context: { previo
     return { allowed: false, results };
   }
   const operation = context.operation ?? 'Write';
+  const selectionResult = validateSelectionFields(filePath, content);
+  if (!selectionResult.allowed) {
+    results.push({ hook: 'selection-fields', allowed: false, message: selectionResult.reason });
+    return { allowed: false, results };
+  }
   const orchestratorResult = validateOrchestratorWork(operation, { file_path: filePath, content: content, target_exists: context.targetExists }, context.caller);
   if (!orchestratorResult.allowed) {
     results.push({ hook: 'orchestrator-work', ...orchestratorResult });
