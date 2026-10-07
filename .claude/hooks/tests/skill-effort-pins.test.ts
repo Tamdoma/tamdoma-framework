@@ -145,7 +145,7 @@ test('live pins match the design table', () => {
   for (const pin of pins) {
     if (pin.effort !== null) counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 20, low: 4, medium: 60 });
+  expect(counts).toEqual({ high: 21, low: 4, medium: 59 });
   const sonnetHigh = pins
     .filter((pin) => pin.model === EXPECTED_SONNET_MODEL)
     .map((pin) => pin.name)
