@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-10-07T19:44:40.050Z",
+  "_generated": "2026-10-07T19:45:01.458Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
@@ -243,8 +243,8 @@
     "tests/validate-handoff-schema.test.ts": "9375d86979b6d9f9a12d5a4ac10d065460bb477ab43f784c9c3358f0370b29fe",
     "tests/hook-syntax.test.ts": "9a25bb664eb19a3b3ba732a53df15987ec797ecaf8f4b8861b9023fc9063c062",
     "tests/validate-partner-identity.test.ts": "a438c3e23f5854709c79cbaa61c0edf07d7ec725699813399234e172720ddd93",
-    "tests/validate-yaml-frontmatter.test.ts": "9760e30c68d742b54c40407bca56c1e3e9533b7ec269c92bfd9c7e1389810268",
     "tests/skill-effort-pins.test.ts": "761abaa9e888b93cfb0b0f589625e9aa5423fd453b033a275ee54b989e1c5f72",
+    "tests/validate-yaml-frontmatter.test.ts": "5d2aa3e1dccca4d4e98ecc07e2b4f7676ce6839ba0b814140eecc0eb69323eab",
     "types/contracts.ts": "7e8c8dcced70ebaf4185c11ce3b3c2123356abe0bdbfe01e670165ea203dfe61",
     "types/index.ts": "9ce1081d43e62bcbccfebf75083064cc275b544939a67df76483df9f3f07af50",
     "userprompt/userprompt-controls.ts": "8757172cf2353d065d719ee70685712eb90f4ecc85d84d45236862183b9a1a74",
