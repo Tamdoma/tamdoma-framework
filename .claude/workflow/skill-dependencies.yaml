@@ -59,7 +59,8 @@ input_producers:
     fallback_option: null
     note: >-
       Client picks one variant from design-create-mockup output. The chosen variant is the input for
-      design-create-components which extracts the component library from it.
+      design-create-components which extracts the component library from it. The workspace selection record
+      (selected_artifact_path) is consulted before the glob candidates below and overrides them when present.
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/variant-*-*.html
     producer_skill: design-create-mockup
   citations_path:

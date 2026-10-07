@@ -9,7 +9,8 @@
  * Identical inputs produce byte-identical output (no timestamps, no randomness).
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { readActiveSet } from '../../_shared/scripts/active-set';
 
 export function listVariantFiles(variantsDir: string): string[] {
   return readdirSync(variantsDir)
@@ -315,13 +316,23 @@ function parseArgs(argv: string[]): Record<string, string> {
   return args;
 }
 
+/**
+ * Round-1 variant list for the gallery: when the workspace selection record
+ * carries a selection, the gallery links only that artifact's basename;
+ * otherwise every variant HTML file in the directory.
+ */
+export function galleryVariantFiles(variantsDir: string, statePath?: string): string[] {
+  const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
+  return selection === null ? listVariantFiles(variantsDir) : artifacts.map((artifact) => basename(artifact.path));
+}
+
 if (import.meta.main) {
   let args: Record<string, string>;
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>]');
+    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>] [--state <state.md>]');
     process.exit(2);
   }
   const variantsDir = args['variants-dir'];
@@ -329,10 +340,10 @@ if (import.meta.main) {
   const roundText = args.round ?? '';
   const round = /^\d+$/.test(roundText) ? Number.parseInt(roundText, 10) : NaN;
   if (!variantsDir || !title || !Number.isInteger(round) || round < 1) {
-    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>]');
+    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>] [--state <state.md>]');
     process.exit(2);
   }
-  const variantFiles = listVariantFiles(variantsDir);
+  const variantFiles = galleryVariantFiles(variantsDir, args.state);
   if (variantFiles.length === 0) {
     console.error(`No variant HTML files found in ${variantsDir}`);
     process.exit(1);

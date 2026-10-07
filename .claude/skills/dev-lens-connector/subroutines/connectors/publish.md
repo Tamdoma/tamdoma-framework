@@ -58,7 +58,7 @@ The generator is fixture-tested and deterministic: it links every variant HTML f
 bun .claude/skills/dev-lens-connector/scripts/stage-publish-set.ts --variants-dir "<variants_dir>" --round "<round>" --out "<deliverable_dir>/_lens-publish/round-NNN/"
 ```
 
-The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the audited `variant-*.html`; loop rounds: `final.html`), and only the local assets that HTML references. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
+The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the audited `variant-*.html`; loop rounds: `final.html`), and only the local assets that HTML references. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full `variant-*` set otherwise. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
 
 ### Step 2.6: Check Review Evidence
 

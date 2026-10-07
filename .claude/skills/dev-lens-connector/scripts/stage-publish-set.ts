@@ -9,14 +9,20 @@
  * never staged. The staged directory is the Step 3 <publish_dir>.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { listVariantFiles } from './generate-gallery';
+import { readActiveSet } from '../../_shared/scripts/active-set';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
 
-export function intendedHtmlFiles(variantsDir: string, round: number): string[] {
+// Round 1 stages the recorded selection when the workspace carries one
+// (basename of the selected artifact, which need not match variant-*);
+// otherwise every variant-*.html. Loop rounds stage final.html.
+export function intendedHtmlFiles(variantsDir: string, round: number, statePath?: string): string[] {
   if (round === 1) {
+    const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
+    if (selection !== null) return artifacts.map((artifact) => basename(artifact.path));
     return listVariantFiles(variantsDir).filter((name) => name.startsWith('variant-'));
   }
   return existsSync(join(variantsDir, 'final.html')) ? ['final.html'] : [];
@@ -75,7 +81,7 @@ function parseArgs(argv: string[]): Record<string, string> {
   return args;
 }
 
-const USAGE = 'Usage: bun stage-publish-set.ts --variants-dir <dir> --round <n> --out <deliverable_dir>/_lens-publish/round-NNN/';
+const USAGE = 'Usage: bun stage-publish-set.ts --variants-dir <dir> --round <n> --out <deliverable_dir>/_lens-publish/round-NNN/ [--state <state.md>]';
 
 if (import.meta.main) {
   let args: Record<string, string>;
@@ -94,7 +100,7 @@ if (import.meta.main) {
     console.error(USAGE);
     process.exit(2);
   }
-  const htmlFiles = intendedHtmlFiles(variantsDir, round);
+  const htmlFiles = intendedHtmlFiles(variantsDir, round, args.state);
   if (htmlFiles.length === 0) {
     console.error(round === 1 ? `No variant-*.html files found in ${variantsDir}` : `final.html not found in ${variantsDir}`);
     process.exit(1);

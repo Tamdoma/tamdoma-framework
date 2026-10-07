@@ -5,7 +5,8 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
-import { activeWorkspace, repoRoot, resolveRepoPathField } from './paths';
+import { activeWorkspace, repoRoot, resolveRepoPathField, specPath } from './paths';
+import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
 import { formatInvalidSelection, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
@@ -389,10 +390,24 @@ function confirmedChosenVariantPath(input: ResolverInput, draftHandoff: HandoffO
   return typeof handoffValue === 'string' && handoffValue.trim() !== '' ? interpolatePattern(handoffValue, input) : undefined;
 }
 
+function recordedSelectedArtifactPath(): string | undefined {
+  const statePath = specPath('orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) {
+    return undefined;
+  }
+  const frontmatter = extractFrontmatter(fs.readFileSync(statePath, 'utf8'));
+  if (frontmatter === null || isFrontmatterError(frontmatter)) {
+    return undefined;
+  }
+  const value = frontmatter.selected_artifact_path;
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
 function resolveChosenVariant(input: ResolverInput, draftHandoff: HandoffObject, dependencies: Record<string, DependencyEntry>, fileExists: (repoRelativePath: string) => boolean): ChosenVariantResolution {
   const dependency = dependencies[CHOSEN_VARIANT_KEY];
   const confirmedPath = confirmedChosenVariantPath(input, draftHandoff);
-  const candidates = confirmedPath ? [confirmedPath] : candidatePaths(dependency, input);
+  const recordedPath = confirmedPath === undefined ? recordedSelectedArtifactPath() : undefined;
+  const candidates = confirmedPath ? [confirmedPath] : recordedPath ? [recordedPath] : candidatePaths(dependency, input);
   return {
     candidates,
     existingCandidates: existingCandidatePaths(candidates, input, fileExists),
