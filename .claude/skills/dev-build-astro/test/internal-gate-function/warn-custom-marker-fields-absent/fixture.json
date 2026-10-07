@@ -1,0 +1,44 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "expectIncludes": [
+    "missing required parseStatus"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "shape": "hero",
+        "content_source": "hero"
+      },
+      {
+        "order": 2,
+        "component": "comp-services",
+        "shape": "child-listing",
+        "content_source": "services"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "hero": {
+        "eyebrow": "Plumbing Contractor",
+        "heading": "Acme Plumbing",
+        "subheadline": "Drain cleaning and repiping across the valley"
+      },
+      "services": {
+        "items": [
+          { "title": "Drain Cleaning", "href": "/services/drain-cleaning/", "description": "Clog removal and drain maintenance." }
+        ]
+      }
+    }
+  }
+}

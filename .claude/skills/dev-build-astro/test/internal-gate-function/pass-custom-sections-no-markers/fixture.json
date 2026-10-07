@@ -1,0 +1,41 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "shape": "hero",
+        "content_source": "hero"
+      },
+      {
+        "order": 2,
+        "component": "comp-services",
+        "shape": "child-listing",
+        "content_source": "services"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "hero": {
+        "eyebrow": "Roofing Contractor",
+        "heading": "Acme Roofing",
+        "subheadline": "Roof repair and replacement for the metro area"
+      },
+      "services": {
+        "items": [
+          { "title": "Roof Repair", "href": "/services/roof-repair/", "description": "Leak repair and shingle replacement." }
+        ]
+      }
+    }
+  }
+}

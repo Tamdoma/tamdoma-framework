@@ -66,7 +66,7 @@ Runs before page assembly.
 | 5 | No inline HTML planned | Review Phase 7 output | All sections are components |
 | 6 | Page composition alignment (when `composition_maps_path` present) | Compare data files against composition spec | Section order matches template composition |
 | 7 | Astro scripts in package.json | Check package.json scripts block | dev, build, preview all present |
-| 8 | Composition consumption proof (when `composition_maps_path` provided) | For each page with a composition JSON: inspect data file for structured entries with `sectionId` + `parseStatus: "structured"` + `component` + `blocks[]`. CUSTOM pages must have a `sections` wrapper object. | **HALT** if any composition-driven page has zero structured sections. Report: "N structured per page." |
+| 8 | Composition consumption proof (when `composition_maps_path` provided) | For each page with a composition JSON: inspect the data file for an entry per composition-declared section carrying content. CUSTOM pages must have a `sections` wrapper object (blocking). | **HALT** if a composition-declared section or its content is absent, naming the page and section. Absent `sectionId`/`parseStatus`/`component`/`blocks[]` markers are review findings, not HALT. Report: "N sections present per page, M marker findings." |
 
 **If ANY check fails:**
 1. STOP - Do not proceed to Phase 10
