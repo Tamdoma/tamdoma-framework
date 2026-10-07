@@ -538,7 +538,7 @@ function consumerStageValid(outDir: string, revision: string): AcceptanceConsume
   return { root: manifest.consumer_root, revision: manifest.revision, env: {} };
 }
 
-function runStageValid(outDir: string, stage: RunStage): StageManifest | null {
+export function runStageValid(outDir: string, stage: RunStage): StageManifest | null {
   const manifest = readManifest(outDir, 'run-' + stage.name);
   if (manifest === null || manifest.verdict === undefined) return null;
   const evidenceDir = path.join(outDir, 'stages', 'run-' + stage.name, 'evidence');
@@ -853,9 +853,11 @@ async function main(): Promise<number> {
   return 0;
 }
 
-main()
-  .then((code) => process.exit(code))
-  .catch((error: unknown) => {
-    console.error('[internal-gate-function-proof] fatal: ' + ((error as Error).message ?? String(error)));
-    process.exit(1);
-  });
+if (import.meta.main) {
+  main()
+    .then((code) => process.exit(code))
+    .catch((error: unknown) => {
+      console.error('[internal-gate-function-proof] fatal: ' + ((error as Error).message ?? String(error)));
+      process.exit(1);
+    });
+}
