@@ -653,6 +653,7 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
   try {
     const variantsSource = join(fixtureRoot, 'gallery/variants');
     for (const file of variantFiles) copyFileSync(join(variantsSource, file), join(publishTemp, file));
+    writeFileSync(join(publishTemp, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
     const presentationPath = join(presentationTemp, 'gallery-presentation.json');
     copyFileSync(join(fixtureRoot, 'gallery/presentation.json'), presentationPath);
     const generated = spawnSync(process.execPath, [
@@ -914,9 +915,9 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
   try {
     for (const file of emptyGlob.variantFiles) rmSync(join(emptyGlob.dir, file));
     const staged = stage(emptyGlob, 1);
-    record('publish-staging-empty-glob', [
+    record('publish-staging-missing-planned-output', [
       ...failureIf(staged.status === 0 || staged.status === null, 'expected non-zero exit, got ' + String(staged.status)),
-      ...failureIf(!staged.stderr.includes('variant-*.html'), 'stderr missing variant-*.html: ' + staged.stderr)
+      ...failureIf(!staged.stderr.includes('variant-01-alpha.html'), 'stderr missing the missing planned artifact: ' + staged.stderr)
     ]);
   } finally {
     rmSync(emptyGlob.dir, { recursive: true, force: true });
