@@ -221,9 +221,9 @@ test('import: copies the full dependency closure into imported/<slug>-<hash8>/ a
   const actual = treeManifest(snapshot).split('\n').map((row) => row.split(':')[0]);
   expect(actual).toEqual(expected.sort());
 
-  // Bytes copied verbatim: ?v=2#frag stays inside the html, never rewritten.
+  // Source-root URLs map into the snapshot; query and fragment suffixes stay intact.
   const copiedHtml = fs.readFileSync(path.join(snapshot, 'index.html'), 'utf8');
-  expect(copiedHtml).toBe(fs.readFileSync(path.join(OUTSIDE_ROOT, 'index.html'), 'utf8'));
+  expect(copiedHtml).toBe(fs.readFileSync(path.join(OUTSIDE_ROOT, 'index.html'), 'utf8').replace('url(/assets/bg.png)', 'url(./assets/bg.png)'));
   expect(copiedHtml).toContain('css/main.css?v=2#frag');
 
   const fm = stateFrontmatter();

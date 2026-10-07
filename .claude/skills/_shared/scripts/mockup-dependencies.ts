@@ -10,27 +10,32 @@ export class MockupDependencyError extends Error {
 
 const NON_LOCAL: RegExp = /^(https?:|data:|mailto:|tel:|#|\/\/)/i;
 
+export function mapMockupReferences(content: string, extension: string, map: (ref: string) => string): string {
+  const replace = (text: string, pattern: RegExp): string => text.replace(pattern,
+    (_match: string, prefix: string, ref: string, suffix: string): string => prefix + map(ref) + suffix);
+  if (extension === '.js' || extension === '.mjs') {
+    return replace(content, /(\b(?:from\s*|import\s*(?:\(\s*)?)["'])([^"']+)(["'])/g);
+  }
+  if (!['.html', '.htm', '.css'].includes(extension)) return content;
+  const urls: string = replace(content, /(url\(\s*["']?)([^"')]+)(["']?\s*\))/gi);
+  if (extension === '.css') return replace(urls, /(@import\s*["'])([^"']+)(["'])/gi);
+  const attributes: string = replace(urls, /((?:src|href|poster|action)\s*=\s*["'])([^"']+)(["'])/gi);
+  return attributes.replace(/(srcset\s*=\s*["'])([^"']+)(["'])/gi,
+    (_match: string, prefix: string, candidates: string, suffix: string): string =>
+      prefix + candidates.replace(/(^|,\s*)(\S+)/g,
+        (_candidate: string, separator: string, ref: string): string => separator + map(ref)) + suffix);
+}
+
 function references(file: string): string[] {
   const extension: string = extname(file).toLowerCase();
   if (!['.html', '.htm', '.css', '.js', '.mjs'].includes(extension)) return [];
-  const content: string = readFileSync(file, 'utf8');
   const refs: Set<string> = new Set<string>();
-  if (extension === '.js' || extension === '.mjs') {
-    for (const match of content.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)["']([^"']+)["']/g)) {
-      if (match[1].startsWith('.') || match[1].startsWith('/')) refs.add(match[1]);
-    }
-  } else {
-    for (const match of content.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(match[1]);
-    if (extension === '.css') {
-      for (const match of content.matchAll(/@import\s*["']([^"']+)["']/gi)) refs.add(match[1]);
-    } else {
-      for (const match of content.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(match[1]);
-      for (const match of content.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
-        for (const candidate of match[1].split(',')) refs.add(candidate.trim().split(/\s+/)[0]);
-      }
-    }
-  }
-  return [...refs].filter((ref: string): boolean => ref !== '' && !NON_LOCAL.test(ref));
+  mapMockupReferences(readFileSync(file, 'utf8'), extension, (ref: string): string => {
+    const local: boolean = (extension !== '.js' && extension !== '.mjs') || ref.startsWith('.') || ref.startsWith('/');
+    if (local && ref !== '' && !NON_LOCAL.test(ref)) refs.add(ref);
+    return ref;
+  });
+  return [...refs];
 }
 
 export function mockupDependencyFiles(entry: string, root: string): string[] {

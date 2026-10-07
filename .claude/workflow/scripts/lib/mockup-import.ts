@@ -6,7 +6,7 @@
 // .js/.mjs — recursively), copies the closure into a staging dir under the
 // mockups dir preserving the source-root-relative layout, then atomically
 // renames it into <variantsDir>/imported/<slug>-<hash8>/. Copied bytes are
-// never rewritten. Unresolvable local refs, escapes above sourceRoot, and
+// mapped to snapshot-relative URLs with query/fragment suffixes retained. Unresolvable local refs, escapes above sourceRoot, and
 // missing files refuse; the caller decides the exit.
 import {
   copyFileSync,
@@ -18,10 +18,11 @@ import {
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
-import { MockupDependencyError, mockupDependencyFiles } from '../../../skills/_shared/scripts/mockup-dependencies';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { MockupDependencyError, mapMockupReferences, mockupDependencyFiles } from '../../../skills/_shared/scripts/mockup-dependencies';
 
 /** A refused import; .code carries the SELECT_MOCKUP_* refusal for the caller. */
 export class ImportRefusal extends Error {
@@ -47,8 +48,19 @@ function copyClosure(entryAbs: string, sourceRoot: string, stageDir: string): st
     const stageRel: string = relative(sourceRoot, file);
     const target: string = join(stageDir, stageRel);
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(file, target);
-    return stageRel + ':' + createHash('sha256').update(readFileSync(file)).digest('hex');
+    const extension: string = extname(file).toLowerCase();
+    if (['.html', '.htm', '.css', '.js', '.mjs'].includes(extension)) {
+      const mapped: string = mapMockupReferences(readFileSync(file, 'utf8'), extension, (ref: string): string => {
+        if (!ref.startsWith('/') || ref.startsWith('//')) return ref;
+        const clean: string = ref.split(/[?#]/)[0];
+        const relativePath: string = relative(dirname(file), resolve(sourceRoot, '.' + clean)).split(sep).join('/');
+        return (relativePath.startsWith('.') ? relativePath : './' + relativePath) + ref.slice(clean.length);
+      });
+      writeFileSync(target, mapped);
+    } else {
+      copyFileSync(file, target);
+    }
+    return stageRel + ':' + createHash('sha256').update(readFileSync(target)).digest('hex');
   }).sort();
 }
 
