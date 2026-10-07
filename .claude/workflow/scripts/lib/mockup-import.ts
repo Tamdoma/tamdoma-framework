@@ -101,7 +101,7 @@ export function stageImport(entryArg: string, sourceRootArg: string, variantsDir
     const snapshotDir = join(parent, slug + '-' + hash8);
     rmSync(snapshotDir, { recursive: true, force: true });
     renameSync(stageDir, snapshotDir);
-    return { artifactAbs: join(snapshotDir, relative(sourceRoot, realpathSync(entryAbs))), snapshotDir };
+    return { artifactAbs: join(snapshotDir, relative(sourceRoot, entryAbs)), snapshotDir };
   } catch (error) {
     if (error instanceof MockupDependencyError) {
       throw new ImportRefusal('SELECT_MOCKUP_IMPORT_' + error.code, error.message);
