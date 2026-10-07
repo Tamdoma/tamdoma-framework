@@ -498,7 +498,7 @@ const sync = (args: string[]): void => {
   const updated = 'updated: ' + "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   const lines = readFileSync(mAbs, 'utf8').split('\n');
   // Item-local binding like the awk at any list indent: '- unit_id:' opens a
-  // record at its own indent, deeper-nested path:/status: members bind to it,
+  // record at its own indent, direct path:/status: members bind to it,
   // and a non-member line at or shallower than the item indent closes it.
   // status: outside a record passes through untouched.
   let unitpath: string | null = null;
@@ -511,8 +511,8 @@ const sync = (args: string[]): void => {
       unitpath = '';
     } else if (unitpath !== null) {
       const indent = line.length - line.trimStart().length;
-      const member = indent > itemIndent;
-      if (!member && line.trim() !== '' && !line.trimStart().startsWith('#')) unitpath = null;
+      const member = indent === itemIndent + 2;
+      if (indent <= itemIndent && line.trim() !== '' && !line.trimStart().startsWith('#')) unitpath = null;
       if (member && /^\s*path:/.test(line)) unitpath = line.replace(/^\s*path:\s*/, '').split(/\s+/)[0];
       if (member && /^\s*status:/.test(line)) {
         const status = unitpath !== '' && fileExists(outdirAbs + '/' + unitpath) ? 'complete' : 'pending';
