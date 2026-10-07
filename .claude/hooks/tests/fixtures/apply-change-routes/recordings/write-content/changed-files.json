@@ -1,0 +1,6 @@
+{
+  ".temp/apply-change-proof/writing/pages/drain-cleaning.md": {
+    "before": "---\ntitle: Drain Cleaning in Springfield\nslug: drain-cleaning\n---\n\n# Drain Cleaning in Springfield\n\nOur licensed plumbers clear drains fast. Call today for same-day service.\n\n## What's included\n\n- Camera inspection of the drain line\n- Full blockage removal and cleanup\n",
+    "after": "---\ntitle: Drain Cleaning in Springfield\nslug: drain-cleaning\n---\n\n# Drain Cleaning in Springfield\n\nOur licensed plumbers clear drains same-day. Call today for same-day service.\n\n## What's included\n\n- Camera inspection of the drain line\n- Full blockage removal and cleanup\n"
+  }
+}

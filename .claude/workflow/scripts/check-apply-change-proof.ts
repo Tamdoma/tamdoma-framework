@@ -113,6 +113,26 @@ function readJson(file: string): unknown {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
+// The recorded handoffs name consumer-relative paths under
+// .temp/apply-change-proof/; validateHandoffSchema resolves path inputs
+// against THIS checkout's repo root, so the fixture artifacts must exist at
+// the same relative location here. Mount them idempotently.
+function mountStagedFixtures(root: string): void {
+  const fixtures = path.join(
+    root,
+    '.claude',
+    'hooks',
+    'tests',
+    'fixtures',
+    'apply-change-routes',
+  );
+  const staging = path.join(root, '.temp', 'apply-change-proof');
+  for (const dir of ['compositions', 'writing']) {
+    const dest = path.join(staging, dir);
+    if (!fs.existsSync(dest)) fs.cpSync(path.join(fixtures, dir), dest, { recursive: true });
+  }
+}
+
 function checkCase(caseDir: string): CaseOutcome {
   const name = path.basename(caseDir);
   const done = (partial: Partial<CaseResult>, evidence: CaseEvidence | null = null): CaseOutcome => ({
@@ -158,6 +178,7 @@ function checkCase(caseDir: string): CaseOutcome {
   } catch (error) {
     return done({ failure: 'handoff-unreadable', detail: (error as Error).message }, evidence);
   }
+  mountStagedFixtures(defaultRoot());
   const skill = isRecord(handoff) && typeof handoff.skill === 'string' ? handoff.skill : undefined;
   const validation = validateHandoffSchema(handoff, skill, createHandoffValidationContext());
   if (!validation.valid) {

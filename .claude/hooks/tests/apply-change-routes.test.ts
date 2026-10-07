@@ -263,6 +263,13 @@ test('recorded apply-change runs replay: handoff validates and diff touches only
       changed: Record<string, { before: string; after: string }>
     ) => void;
   };
+  // Recorded handoffs name consumer-relative .temp/apply-change-proof paths;
+  // the validator resolves path inputs against this checkout, so mount the
+  // committed fixtures at that relative location when absent.
+  for (const dir of ['compositions', 'writing']) {
+    const dest = path.join(repoRoot, '.temp', 'apply-change-proof', dir);
+    if (!fs.existsSync(dest)) fs.cpSync(path.join(fixtureRoot, dir), dest, { recursive: true });
+  }
   for (const caseName of cases) {
     const dir = path.join(recordingsRoot, caseName);
     const handoff = JSON.parse(fs.readFileSync(path.join(dir, 'handoff.json'), 'utf8')) as Record<string, unknown>;

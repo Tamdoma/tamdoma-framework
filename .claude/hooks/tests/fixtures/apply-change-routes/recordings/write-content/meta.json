@@ -1,0 +1,19 @@
+{
+  "model": "claude-sonnet-5-5",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"write-content\" and args \".temp/apply-change-proof/handoff-write-content.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "captured_at": "2026-10-07T12:35:42.123Z",
+  "session_id": "97b70eda-bbad-4e71-8fb1-08902ccc54de",
+  "leaf_revision": "6fad8aa58a346dc24e41077cfea10302d897fdc7"
+}
