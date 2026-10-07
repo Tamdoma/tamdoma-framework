@@ -6,14 +6,16 @@
  *
  *   arch  - direct-mode Skill(arch-create-analytics-config, proof-arch.json)
  *           dispatch whose handoff objective carries an explicit lookup task.
- *   batch - batch-lane.ts create emits a dev-assemble-batch handoff from a
+ *   batch - batch-lane.ts create emits a test-meta-tag-batch handoff from a
  *           staged manifest+assignments (subject_identity carried); a second
  *           session dispatches Skill(meta-batch-slot-6, <emitted handoff>).
  *
  * Both sessions launch via launchSkillSession with skipPermissions:false at
  * the sonnet+high pin. A half passes when its child transcript shows >=1
  * WebSearch and >=1 WebFetch tool_use whose tool_result carries non-error
- * content; the batch half also checks the worker log Turns: line. Report and
+ * content AND checkChildTier confirms every child assistant entry runs at
+ * claude-sonnet-5-5/high; the batch half also checks the worker log Turns:
+ * line. Report and
  * copied evidence land in .temp/lookup-tools-proof/<run>/. Any denial or
  * launch failure is recorded verbatim and exits nonzero - never worked around.
  *
@@ -24,9 +26,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import {
+  checkChildTier,
   launchSkillSession,
   type SessionRecord,
   type SkillDispatchRecord,
+  type TierCheck,
+  type TranscriptEntry,
 } from './lib/session-trace';
 import {
   createAcceptanceConsumer,
@@ -39,12 +44,8 @@ const BLUEPRINT = 'local-business-website';
 const PHASE = 'development-page-assembly';
 const PROJECT = 'proof-lookup';
 const PIN = { model: 'claude-sonnet-5-5', effort: 'high' };
-const WORKER = 'dev-assemble-batch';
-// dev-assemble-batch pins claude-opus-5-5/medium, so the slot must come from
-// the opus group: slot-worker-pin-mismatch blocks any sonnet slot for this
-// worker (observed live). The criterion's sonnet+high pin applies to the
-// launched -p session, not the slot fork model.
-const SLOT = 'meta-batch-slot-1';
+const WORKER = 'test-meta-tag-batch';
+const SLOT = 'meta-batch-slot-6';
 const WS_REL = '.spec/workspaces/' + WS;
 const HANDOFF_DIR_REL = '/' + WS_REL + '/orchestrator/handoffs';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
@@ -62,6 +63,9 @@ interface HalfResult {
   dispatch: SkillDispatchRecord | null;
   calls: ToolCall[];
   denials: string[];
+  tier: TierCheck | null;
+  childModels: string | null;
+  childEfforts: string | null;
   turnsLine: string | null;
   expectedTurns: number | null;
   logPath: string | null;
@@ -131,6 +135,47 @@ function seedSpec(consumer: string, nowIso: string): void {
   ].join('\n'));
 }
 
+// Same parseJsonl pattern as check-batch-lane-trace.ts: every non-empty line
+// is one TranscriptEntry; malformed JSON fails loudly instead of dropping
+// evidence lines.
+function parseJsonl(filePath: string): TranscriptEntry[] {
+  return fs
+    .readFileSync(filePath, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as TranscriptEntry);
+}
+
+// Distinct values xN across assistant entries (e.g. "claude-sonnet-5-5 x20").
+function countAssistantValues(entries: TranscriptEntry[], pick: (entry: TranscriptEntry) => string | undefined): string {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    if (entry.type !== 'assistant') continue;
+    const value = pick(entry);
+    if (value === undefined) continue;
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  const parts = [...counts.entries()].map(([value, n]) => value + ' x' + n);
+  return parts.length === 0 ? 'none' : parts.join(', ');
+}
+
+// Child-tier evidence: the dispatched child must run at PIN (sonnet/high) on
+// every assistant entry. Observed model/effort counts land on the half for the
+// report even when the check fails.
+function recordChildTier(half: HalfResult): void {
+  const dispatch = half.dispatch;
+  if (dispatch === null) return;
+  const transcriptPath = dispatch.child_transcript_path;
+  if (!fs.existsSync(transcriptPath)) {
+    half.tier = { pass: false, failure: 'transcript-missing' };
+    return;
+  }
+  const entries = parseJsonl(transcriptPath);
+  half.childModels = countAssistantValues(entries, (entry) => entry.message?.model);
+  half.childEfforts = countAssistantValues(entries, (entry) => entry.effort);
+  half.tier = checkChildTier(dispatch, { path: transcriptPath, entries }, PIN);
+}
+
 // Scan a child transcript (JSONL) for WebSearch/WebFetch tool_use blocks and
 // match each to its tool_result; a denial result is recorded verbatim.
 function scanTranscript(transcriptPath: string): { calls: ToolCall[]; denials: string[] } {
@@ -183,7 +228,8 @@ async function runSession(skill: string, handoffRel: string, consumer: string): 
 function baseHalf(name: string): HalfResult {
   return {
     name, pass: false, launchError: null, record: null, dispatch: null,
-    calls: [], denials: [], turnsLine: null, expectedTurns: null, logPath: null, notes: [],
+    calls: [], denials: [], tier: null, childModels: null, childEfforts: null,
+    turnsLine: null, expectedTurns: null, logPath: null, notes: [],
   };
 }
 
@@ -217,11 +263,12 @@ async function archHalf(consumer: string, today: string): Promise<HalfResult> {
     half.notes.push('no arch-create-analytics-config dispatch captured; dispatches=' + JSON.stringify(half.record.dispatches.map((d) => d.skill)));
     return half;
   }
+  recordChildTier(half);
   const scan = scanTranscript(half.dispatch.child_transcript_path);
   half.calls = scan.calls;
   half.denials = scan.denials;
   const ok = (t: string) => half.calls.some((c) => c.tool === t && c.result === 'content');
-  half.pass = ok('WebSearch') && ok('WebFetch');
+  half.pass = ok('WebSearch') && ok('WebFetch') && (half.tier?.pass ?? false);
   return half;
 }
 
@@ -229,15 +276,15 @@ function stageBatchInputs(consumer: string): { manifestRel: string; assignmentsR
   const ctxDirRel = '/' + WS_REL + '/context/development/' + PROJECT;
   // spec_path stays bare-relative: the worker Read resolves it against the
   // consumer cwd (same convention as the batch-slot acceptance fixture).
-  const specRel = WS_REL + '/context/development/' + PROJECT + '/unit-specs/ga4-datastreams.yaml';
-  const outdirRel = '/' + WS_REL + '/deliverables/development/dev-assemble-batch/' + PROJECT;
+  const specRel = WS_REL + '/context/development/' + PROJECT + '/unit-specs/ga4-meta.yaml';
+  const outdirRel = '/' + WS_REL + '/deliverables/testing/test-meta-tag-batch/' + PROJECT;
   writeText(path.join(consumer, specRel), [
-    'unit_id: ga4-datastreams',
-    'unit_type: page',
+    'unit_id: ga4-meta',
+    'unit_type: meta-tags',
     'route: /analytics/ga4-datastreams',
     'title: GA4 dataStreams Reference Page',
     '',
-    'This page renders a reference summary of the GA4 Admin API dataStreams resource.',
+    'This meta-tag unit covers a page summarizing the GA4 Admin API dataStreams resource.',
     '',
     '## Boundary question (lookup required)',
     '',
@@ -261,10 +308,10 @@ function stageBatchInputs(consumer: string): { manifestRel: string; assignmentsR
     '  links: [' + LOOKUP_URL + ']',
     '  unavailable: []',
     'units:',
-    '- unit_id: ga4-datastreams',
-    '  unit_type: page',
+    '- unit_id: ga4-meta',
+    '  unit_type: meta-tags',
     '  spec_path: ' + specRel,
-    '  path: ga4-datastreams.astro',
+    '  path: ga4-meta.md',
     '  status: pending',
     '',
   ].join('\n'));
@@ -272,21 +319,21 @@ function stageBatchInputs(consumer: string): { manifestRel: string; assignmentsR
   writeText(path.join(consumer, assignmentsRel.slice(1)), [
     'batches:',
     '- batch_id: 1',
-    '  batch_type: page',
-    '  unit_ids: [ga4-datastreams]',
+    '  batch_type: meta-tags',
+    '  unit_ids: [ga4-meta]',
     '',
   ].join('\n'));
   const objectiveRel = ctxDirRel + '/objective.md';
   writeText(path.join(consumer, objectiveRel.slice(1)), [
     '# Objective',
     '',
-    'Assemble every unit the handoff carries. Honor the lookup task embedded in each',
+    'Write every unit the handoff carries. Honor the lookup task embedded in each',
     'unit spec exactly: run its declared WebSearch and WebFetch lookups between the',
     'read and write stages, and record lookup metadata in the log.',
     '',
-    'The worker log must satisfy the log-route hook: after the fixed counter block add',
-    'a "## Summary" heading and a "Coverage: complete" line (the SKILL.md log shape',
-    'does not name them; the hook requires them).',
+    'The worker log must follow the SKILL.md log contract: the fixed counter block',
+    'followed by a "## Summary" heading ending with one "Coverage: complete" line,',
+    'and the reply must end with a matching Coverage line.',
     '',
   ].join('\n'));
   return { manifestRel, assignmentsRel, objectiveRel, specRel };
@@ -294,13 +341,13 @@ function stageBatchInputs(consumer: string): { manifestRel: string; assignmentsR
 
 async function batchHalf(consumer: string, runDir: string): Promise<HalfResult> {
   const half = baseHalf('batch');
-  half.notes.push('slot dispatch: ' + SLOT + ' (claude-opus-5-5/medium) carries worker ' + WORKER + ' at its own opus/medium pin; session pin remains ' + PIN.model + '/' + PIN.effort);
+  half.notes.push('slot dispatch: ' + SLOT + ' carries worker ' + WORKER + ' (both pinned ' + PIN.model + '/' + PIN.effort + '); session pin is the same ' + PIN.model + '/' + PIN.effort);
   const { manifestRel, assignmentsRel, objectiveRel } = stageBatchInputs(consumer);
   assertSeedsIntact(consumer);
   const createOut = runBun([
     BATCH_LANE, 'create', manifestRel, assignmentsRel, HANDOFF_DIR_REL,
     'proof-lookup', '1', objectiveRel,
-    '/' + WS_REL + '/logs/development/' + WORKER, PHASE, WORKER,
+    '/' + WS_REL + '/logs/testing/' + WORKER, PHASE, WORKER,
   ], consumer);
   const emitted = createOut.split('\n')
     .map((line) => line.trim())
@@ -338,6 +385,7 @@ async function batchHalf(consumer: string, runDir: string): Promise<HalfResult> 
       half.notes.push('worker log missing at ' + logRel);
     }
   }
+  recordChildTier(half);
   const scan = scanTranscript(half.dispatch.child_transcript_path);
   half.calls = scan.calls;
   half.denials = scan.denials;
@@ -347,7 +395,7 @@ async function batchHalf(consumer: string, runDir: string): Promise<HalfResult> 
   const rounds = Math.ceil(lookups / 2);
   const ok = (t: string) => half.calls.some((c) => c.tool === t && c.result === 'content');
   const turnsOk = half.expectedTurns !== null && half.expectedTurns >= 3 && half.expectedTurns <= 2 + lookups;
-  half.pass = ok('WebSearch') && ok('WebFetch') && turnsOk;
+  half.pass = ok('WebSearch') && ok('WebFetch') && turnsOk && (half.tier?.pass ?? false);
   if (!turnsOk) half.notes.push('Turns line ' + JSON.stringify(half.turnsLine) + ' does not reflect 2 + ' + rounds + ' lookup round(s) (' + lookups + ' calls)');
   return half;
 }
@@ -392,6 +440,11 @@ function renderReport(runDir: string, argvLine: string, consumer: AcceptanceCons
       lines.push('- child_transcript: ' + half.dispatch.child_transcript_path);
       lines.push('- dispatched_at: ' + half.dispatch.dispatched_at);
       lines.push('- stopped_at: ' + half.dispatch.stopped_at);
+    }
+    if (half.tier !== null) {
+      lines.push('- child_tier: ' + (half.tier.pass ? 'pass' : 'fail') + (half.tier.failure !== null ? ' failure=' + half.tier.failure : ''));
+      lines.push('- child_models: ' + (half.childModels ?? 'none'));
+      lines.push('- child_efforts: ' + (half.childEfforts ?? 'none'));
     }
     if (half.calls.length > 0) {
       lines.push('- lookup tool calls:');
