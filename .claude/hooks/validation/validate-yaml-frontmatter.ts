@@ -33,6 +33,7 @@ interface SchemaFieldRules {
   nullable?: boolean;
   min_length?: number;
   required_unless?: SchemaFieldCondition;
+  required_when?: string;
   forbidden_when?: SchemaFieldCondition;
   item_fields?: Record<string, SchemaItemFieldRules>;
   [key: string]: unknown;
@@ -68,6 +69,9 @@ interface YamlFrontmatterResult {
 const WORKSPACE_STATE_PATH_PATTERN = /(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/state\.md$/;
 const ROOT_STATE_PATH_PATTERN = /(^|\/)\.spec\/orchestrator\/state\.md$/;
 const RESUME_STATE_PATH_PATTERN = /(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/resume-state\.md$/;
+
+/** Unresolved binding token: trimmed value shaped like [some-placeholder] */
+const UNRESOLVED_TOKEN_PATTERN = /^\s*\[.*\]\s*$/i;
 
 /**
  * Get schema file for a given file path
@@ -201,6 +205,11 @@ function validateFrontmatter(
     if (!exemptPreRegisterResumeField && frontmatter[field] === undefined) {
       errors.push(`Missing required field: ${field}`);
     }
+
+    const requiredValue = frontmatter[field];
+    if (typeof requiredValue === 'string' && UNRESOLVED_TOKEN_PATTERN.test(requiredValue)) {
+      errors.push(`${field}: unresolved binding token ${JSON.stringify(requiredValue)}`);
+    }
   }
 
   for (const [field, rules] of Object.entries(schema.fields || {})) {
@@ -217,6 +226,23 @@ function validateFrontmatter(
       if (!requiredUnless.in.includes(refValue as string)) {
         const refDisplay = refValue === undefined || refValue === null ? 'absent' : String(refValue);
         errors.push(`Missing required field: ${field} (${requiredUnless.field}: "${refDisplay}")`);
+      }
+    }
+
+    const requiredWhen = rules.required_when;
+    if (typeof requiredWhen === 'string') {
+      const pair = requiredWhen.split('==');
+      if (pair.length === 2) {
+        const conditionField = pair[0].trim();
+        const conditionValue = pair[1].trim();
+        if (
+          conditionField !== '' &&
+          conditionValue !== '' &&
+          String(frontmatter[conditionField]) === conditionValue &&
+          (typeof value !== 'string' || value.trim() === '' || UNRESOLVED_TOKEN_PATTERN.test(value))
+        ) {
+          errors.push(`${field}: required when ${conditionField} is "${conditionValue}", got ${JSON.stringify(value)}`);
+        }
       }
     }
 
