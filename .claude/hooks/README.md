@@ -36,7 +36,7 @@ hooks/
 │   └── ...
 ├── pretool/                 # PreToolUse hooks
 │   ├── pretool-read.ts      # Read validation
-│   ├── pretool-bash-astro-init.ts  # Scaffolding command guard
+│   ├── pretool-bash-lease.ts  # Session lease refresh (non-blocking)
 │   └── ...
 ├── posttool/                # PostToolUse hooks
 ├── scripts/                 # Utility scripts

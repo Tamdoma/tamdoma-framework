@@ -33,7 +33,7 @@ User intent
 7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`. `posttool-skill` records the log, runs blocking verification gates, sets the checkpoint gate, and advances non-parallelizable phases.
 8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state. `parallelizable` and `repairs_with` phases close by running `bun .claude/workflow/scripts/advance-phase.ts --from <phase>` with its artifact (`--manifest`, or `--gate-handoff` for `repairs_with`); other phases auto-advance from the completion hook or the checkpoint approval path. `current_phase_index`, `phase`, and `phase_entered_at` are never hand-edited — the tuple guard refuses direct state.md edits to them.
 
-Skill output trees (`deliverables/`, `logs/`, `qa/`, `browser-automation/` under `.spec/`) accept only the listed read-only commands and trusted `.claude/` runners through Bash; all other writes go through Write or a Skill.
+Skill output trees (`deliverables/`, `logs/`, `qa/`, `browser-automation/` under `.spec/`) are written through Write or a Skill.
 
 Read [invoke-contract.md](./orchestrator/invoke-contract.md) for the step-by-step invoke procedure. Read [handoff-schema.md](./orchestrator/handoff-schema.md) for handoff field definitions and examples. Read [skill-shape-contract.md](./skill-shape-contract.md) for the durable shape contract governing `SKILL.md` and route semantics.
 
