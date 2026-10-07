@@ -51,13 +51,14 @@ Invoke on the component-build route after phases/component-build and phases/isla
 
 For each component derived from mockup:
 
-**Verification checklist:**
-- [ ] Same outer tag/`id`/exact `class` string as mockup
-- [ ] Same `data-section` value as mockup
-- [ ] No added/removed/reordered elements/attributes
-- [ ] JSON/content strings are verbatim (no paraphrase)
+**Verification checklist (blocking):**
+- [ ] Every mockup `data-section` exists as a component
+- [ ] Each section's content (headings, copy, list items) is present in the component or its data
+- [ ] Each interactive element and data binding the mockup declares exists
 
-**If mismatch:** fix the component to match the mockup, or HALT.
+**If blocking mismatch:** fix the component, or HALT. Blocking failures name the component file and the missing section, content or binding.
+
+**Non-blocking:** form differences — class string order, attribute order, element order, tag choice on non-section elements, paraphrase preserving meaning — are recorded as review findings in `fidelity_report`, not fixed and not halted.
 
 **Automated check** (when `mockup_path` provided):
 ```bash

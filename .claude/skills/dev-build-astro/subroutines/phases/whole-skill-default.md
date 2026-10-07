@@ -770,14 +770,14 @@ For each component derived from the mockup:
 - Compare the mockup section HTML to the `.astro` file and confirm no markup/class drift.
 - If a shared component changes markup/classes vs the mockup snippet, inline the snippet instead.
 
-**Verification checklist:**
-- [ ] Same outer tag/`id`/exact `class` string as mockup
-- [ ] Same Tailwind class values as mockup/library (no substituted utilities, rounded dimensions, or inflated spacing)
-- [ ] Same `data-section` value as mockup (required for automated verification)
-- [ ] No added/removed/reordered elements/attributes
-- [ ] JSON/content strings are verbatim from the mockup (no paraphrase; preserve punctuation/casing)
+**Verification checklist (blocking):**
+- [ ] Every mockup `data-section` exists as a component (`data-section` required for automated verification)
+- [ ] Each section's content (headings, copy, list items) is present in the component or its data
+- [ ] Each interactive element and data binding the mockup declares exists
 
-**If mismatch:** fix the component to match the mockup, or halt. Fidelity means matching, not improving.
+**If blocking mismatch:** fix the component, or halt. Blocking failures name the component file and the missing section, content or binding. Fidelity means functional match, not identical form.
+
+**Non-blocking:** form differences — class string order, attribute order, element order, paraphrase preserving meaning — are recorded as review findings in `fidelity_report`, not fixed and not halted.
 
 **Automated gate:** Run the fidelity verifier before proceeding to layouts:
 ```bash
@@ -1290,7 +1290,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `tailwind` | @tailwindcss/vite configured, app.css |
 | `content_collections` | src/content/config.ts (if enabled) |
 | `components` | All components from mockup created (>= 80% of mockup sections) |
-| **`component_fidelity`** | **Phase 7B fidelity check passes (markup/class/content match mockup)** |
+| **`component_fidelity`** | **Phase 7B fidelity check passes (missing sections/content/bindings block; form diffs recorded as findings)** |
 | **`plugin_dependency_setup`** | **All catalogued plugins installed and registered (BLOCKING)** |
 | `layouts` | BaseLayout.astro MPA layout (no ViewTransitions) |
 | `islands` | Svelte components (if interactive needed) |

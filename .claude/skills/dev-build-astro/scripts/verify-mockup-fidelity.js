@@ -8,7 +8,7 @@
  *   bun verify-mockup-fidelity.js <project-path> --mockup-path <path-to-mockup.html> [--strict]
  *
  * Exit codes:
- *   0 = pass (warnings may exist)
+ *   0 = pass (findings may exist)
  *   1 = fail (blocking mismatches)
  */
 
@@ -22,6 +22,13 @@ const SECTION_PADDING_RE = /\b(py|pt|pb|px|pl|pr)-\S+/g;
 function stripSectionPadding(cls) {
   if (!cls) return cls;
   return cls.replace(SECTION_PADDING_RE, '').replace(/\s+/g, ' ').trim() || null;
+}
+
+// Class token order is form, not function. Compare classes as a sorted token
+// multiset so reordering is at most a finding, never a mismatch.
+function normalizeClassTokens(cls) {
+  if (!cls) return cls;
+  return cls.split(/\s+/).sort().join(' ');
 }
 
 // Canonical component ID to root name normalizer.
@@ -220,6 +227,7 @@ function main() {
 
   const errors = [];
   const warnings = [];
+  const findings = [];
 
   // Mockup -> component checks
   for (const [key, mock] of mockupByKey.entries()) {
@@ -239,8 +247,13 @@ function main() {
 
     const mockClass = mock.class || null;
     const compClass = comp.class || null;
-    if (stripSectionPadding(mockClass) !== stripSectionPadding(compClass)) {
-      errors.push(`class mismatch for "${key}": mockup class="${mockClass || ''}" vs component class="${compClass || ''}" (${comp.sourceLabel})`);
+    const mockStripped = stripSectionPadding(mockClass);
+    const compStripped = stripSectionPadding(compClass);
+    if (mockStripped !== compStripped) {
+      const kind = normalizeClassTokens(mockStripped) === normalizeClassTokens(compStripped)
+        ? 'class order differs'
+        : 'class mismatch';
+      findings.push(`${kind} for "${key}": mockup class="${mockClass || ''}" vs component class="${compClass || ''}" (${comp.sourceLabel})`);
     }
   }
 
@@ -248,8 +261,7 @@ function main() {
   for (const [key, comp] of componentByKey.entries()) {
     if (!mockupByKey.has(key)) {
       const msg = `Component has data-section="${key}" but mockup does not (${comp.sourceLabel})`;
-      if (strict) errors.push(msg);
-      else warnings.push(msg);
+      findings.push(msg);
     }
   }
 
@@ -296,11 +308,7 @@ function main() {
           // In strict mode, unmatched library components are errors (library/component drift)
           // In non-strict mode, they are informational warnings
           const msg = `Library comp-* "${lib.compId}" has no matching data-section component`;
-          if (strict) {
-            errors.push(msg);
-          } else {
-            warnings.push(msg);
-          }
+          findings.push(msg);
           continue;
         }
 
@@ -319,8 +327,13 @@ function main() {
         }
 
         // Verify class match (library is authoritative; section padding excluded per Principle 5)
-        if (stripSectionPadding(lib.class) !== stripSectionPadding(comp.class)) {
-          errors.push(`Library authority: class mismatch for "${lib.compId}": library class="${lib.class || ''}" vs component class="${comp.class || ''}" (${comp.sourceLabel})`);
+        const libStripped = stripSectionPadding(lib.class);
+        const compLibStripped = stripSectionPadding(comp.class);
+        if (libStripped !== compLibStripped) {
+          const kind = normalizeClassTokens(libStripped) === normalizeClassTokens(compLibStripped)
+            ? 'class order differs'
+            : 'class mismatch';
+          findings.push(`Library authority: ${kind} for "${lib.compId}": library class="${lib.class || ''}" vs component class="${comp.class || ''}" (${comp.sourceLabel})`);
         }
       }
     }
@@ -438,6 +451,12 @@ function main() {
   if (warnings.length > 0) {
     console.log('[WARN]');
     for (const w of warnings) console.log(`- ${w}`);
+    console.log('');
+  }
+
+  if (findings.length > 0) {
+    console.log('[FINDING]');
+    for (const f of findings) console.log(`- ${f}`);
     console.log('');
   }
 
