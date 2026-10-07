@@ -1,0 +1,19 @@
+{
+  "service-body": {
+    "sectionId": "service-body",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "blocks": [
+      {
+        "heading": "Repairs",
+        "content": "Detail paragraph for repairs.",
+        "shape": "body-prose"
+      },
+      {
+        "heading": "Welcome",
+        "content": "Intro paragraph for service body.",
+        "shape": "body-prose"
+      }
+    ]
+  }
+}

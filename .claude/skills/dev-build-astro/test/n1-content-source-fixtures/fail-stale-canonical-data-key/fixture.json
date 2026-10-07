@@ -1,0 +1,28 @@
+{
+  "slug": "landing",
+  "expectStatus": "fail",
+  "expectIncludes": ["expected key \"intro-old\" not found"],
+  "composition": {
+    "$schema": "composition-v1",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-section-intro", "content_source": "intro" }
+    ]
+  },
+  "manifest": {
+    "version": "1",
+    "sections": {
+      "intro": { "canonicalDataKey": "intro-old" }
+    }
+  },
+  "data": {
+    "sections": {
+      "intro": {
+        "sectionId": "intro",
+        "parseStatus": "structured",
+        "component": "comp-section-intro",
+        "blocks": [{ "content": "Intro body.", "shape": "body-prose" }]
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "slug": "landing",
+  "expectStatus": "fail",
+  "expectIncludes": ["CONSUMER_ID_REQUIRED"],
+  "composition": {
+    "$schema": "composition-v1",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-section-intro", "content_source": "intro" },
+      { "order": 2, "component": "comp-section-stats", "shape": "stats", "content_source": "props", "props": { "stats": [{ "value": "25+", "label": "Years" }] } }
+    ]
+  },
+  "data": {
+    "sections": {
+      "intro": {
+        "sectionId": "intro",
+        "parseStatus": "structured",
+        "component": "comp-section-intro",
+        "blocks": [{ "content": "Intro body.", "shape": "body-prose" }]
+      }
+    }
+  }
+}

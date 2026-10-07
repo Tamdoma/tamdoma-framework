@@ -73,7 +73,7 @@ For each `pages[]` entry in the manifest with `status: complete`:
    - `src/data/<page_type>s/<slug>.json`
    - `src/data/<page_type>/<slug>.json`
 3. If the located file is unreadable or fails JSON parsing: `HALT: HERO_DATA_UNREADABLE: <file path>`
-4. Find the hero entry: `data.sections.hero`, `data.hero`, or any `hero--<derived>` key under either level.
+4. Find the hero entry — the entry whose resolved consumer ID is `hero`: `data.sections.hero`, `data.hero`, or any `hero--<derived>` slice key under either level. A hero declared with `consumer: "<id>"` resolves to that key instead.
 5. If the table row marks hero presence `required` and no data file was found or no hero entry exists: `HALT: HERO_REQUIRED_ABSENT:<slug>`
 6. If a hero entry exists, check each required field in the table row (for `optional` rows, the baseline fields `eyebrow`, `heading`, `subheadline`). For each field missing or empty after normalization (missing, `""`, whitespace-only, or `[]`): `HALT: SECTION_FIELD_EMPTY:<slug>/hero:hero:<field>`
 

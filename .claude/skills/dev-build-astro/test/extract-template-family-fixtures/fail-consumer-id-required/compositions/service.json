@@ -1,0 +1,16 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "contentArea": {
+    "sections": [
+      {
+            "order": 1,
+            "component": "comp-section-content",
+            "content_mapping": [
+                  "intro",
+                  "detail"
+            ]
+      }
+]
+  }
+}

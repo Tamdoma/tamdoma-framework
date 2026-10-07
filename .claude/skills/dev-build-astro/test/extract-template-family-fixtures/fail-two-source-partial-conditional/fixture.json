@@ -1,0 +1,16 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["UNRESOLVED_CONTENT_SOURCE", "detail"]
+    },
+    {
+      "family": "service-pages",
+      "composition": "service-noncond.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["UNRESOLVED_CONTENT_SOURCE", "detail"]
+    }
+  ]
+}

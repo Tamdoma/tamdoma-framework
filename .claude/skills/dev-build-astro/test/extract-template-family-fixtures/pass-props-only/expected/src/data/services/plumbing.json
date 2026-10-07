@@ -1,0 +1,27 @@
+{
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-intro",
+    "blocks": [
+      {
+        "heading": "Welcome",
+        "content": "Intro paragraph for the service.",
+        "shape": "body-prose"
+      }
+    ]
+  },
+  "trust-stats": {
+    "sectionId": "trust-stats",
+    "parseStatus": "structured",
+    "component": "comp-section-stats",
+    "blocks": [],
+    "heading": "By the numbers",
+    "stats": [
+      {
+        "value": "25+",
+        "label": "Years serving Harrison"
+      }
+    ]
+  }
+}

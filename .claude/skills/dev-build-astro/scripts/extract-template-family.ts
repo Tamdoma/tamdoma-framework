@@ -22,6 +22,31 @@ import {
   type SectionShapeEntry,
   type ShapeKind,
 } from '../../_shared/schemas/section-shape-contract';
+import contentAuthority from './lib/composition/content-authority.js';
+
+type ContentAuthority =
+  | { kind: 'writer'; sources: string[] }
+  | { kind: 'props-only' }
+  | { kind: 'canonical'; dataset: Record<string, unknown> };
+
+const { normalizeContentAuthority, consumerId } = contentAuthority as {
+  normalizeContentAuthority: (section: CompositionSection) => ContentAuthority;
+  consumerId: (section: CompositionSection, normalized: ContentAuthority) => string;
+};
+
+interface ParsedGroup {
+  markdown: string;
+  units: ContentUnit[];
+  blocks: Record<string, unknown>[];
+  projected: Record<string, unknown>;
+}
+
+const PROJECTION_COLLECTION_FIELDS = new Set([
+  'items',
+  'stats',
+  'steps',
+  'links',
+]);
 
 const SCRIPT_DIR = import.meta.dir;
 const MARKERS = JSON.parse(
@@ -61,7 +86,9 @@ interface CompositionSection {
   order?: number;
   component?: string;
   shape?: string;
-  content_mapping?: string;
+  content_mapping?: string | string[];
+  content_source?: string | string[];
+  consumer?: string;
   conditional?: boolean;
   props?: Record<string, unknown>;
   images?: unknown[];
@@ -399,6 +426,77 @@ function normalizeRoute(route: string): string {
   return normalized.length === 0 ? '/' : normalized;
 }
 
+function unitBlocks(units: ContentUnit[], kind: ShapeKind): Record<string, unknown>[] {
+  return units.map((u) => ({
+    ...(u.heading.length > 0 ? { heading: u.heading } : {}),
+    content: u.body,
+    shape: BLOCK_SHAPE_BY_KIND[kind],
+  }));
+}
+
+function mergeProjectedGroup(
+  entry: Record<string, unknown>,
+  group: ParsedGroup,
+  cid: string,
+  slug: string
+): void {
+  for (const [field, value] of Object.entries(group.projected)) {
+    if (field === 'blocks') continue;
+    if (PROJECTION_COLLECTION_FIELDS.has(field)) {
+      if (!Array.isArray(value)) continue;
+      const existing = entry[field];
+      if (!Array.isArray(existing)) {
+        entry[field] = value;
+      } else {
+        existing.push(...value);
+      }
+      continue;
+    }
+    if (!Object.prototype.hasOwnProperty.call(entry, field)) {
+      entry[field] = value;
+      continue;
+    }
+    const existingNorm = normalizeFieldValue(entry[field]);
+    const valueNorm = normalizeFieldValue(value);
+    if (existingNorm.length === 0 || valueNorm.length === 0 || existingNorm === valueNorm) continue;
+    console.warn(`WARN: CONTENT_GROUP_CONFLICT:${slug}/${cid}:${field}`);
+  }
+}
+
+function applyCompositionExtras(
+  section: CompositionSection,
+  entry: Record<string, unknown>,
+  cid: string,
+  slug: string
+): void {
+  const propCount = section.props ? Object.keys(section.props).length : 0;
+  const imageCount = Array.isArray(section.images) ? section.images.length : 0;
+  if (section.props) {
+    for (const [key, value] of Object.entries(section.props)) entry[key] = value;
+  }
+  if (Array.isArray(section.images)) entry.images = section.images;
+  if (propCount > 0 || imageCount > 0) {
+    console.log(
+      `COMPOSITION_OVERRIDE: Section ${cid} on ${slug} - ${propCount} prop overrides, ${imageCount} image slots preserved.`
+    );
+  }
+}
+
+function checkRequiredFields(
+  roles: string[],
+  entry: Record<string, unknown>,
+  cid: string,
+  slug: string
+): void {
+  for (const role of roles) {
+    for (const field of shapeEntry(role)!.required_fields) {
+      if (normalizeFieldValue(entry[field]).length === 0) {
+        halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:${role}:${field}`);
+      }
+    }
+  }
+}
+
 function extractPage(
   page: WriterPage,
   sections: CompositionSection[],
@@ -406,81 +504,139 @@ function extractPage(
 ): Record<string, unknown> {
   const parsed = parseSections(page.body, page.slug);
   const heroHeading = page.body.match(/^#\s+(.+)$/m)?.[1].trim() ?? '';
-  const referenced = new Set(
-    sections.map((s) => s.content_mapping).filter((m): m is string => typeof m === 'string')
-  );
+  const referenced = new Set<string>();
+  const authorityCache = new Map<CompositionSection, ContentAuthority>();
+  const authorityOf = (section: CompositionSection): ContentAuthority => {
+    let normalized = authorityCache.get(section);
+    if (!normalized) {
+      normalized = normalizeContentAuthority(section);
+      authorityCache.set(section, normalized);
+    }
+    return normalized;
+  };
+  for (const section of sections) {
+    try {
+      const normalized = authorityOf(section);
+      if (normalized.kind === 'writer') {
+        for (const source of normalized.sources) referenced.add(source);
+      }
+    } catch (error) {
+      const cause = error as Error & { code?: string };
+      if (cause.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional) continue;
+      halt(cause.code ?? 'CONTENT_AUTHORITY_INVALID', `${page.slug}: ${cause.message}`);
+    }
+  }
   for (const id of parsed.keys()) {
     if (!referenced.has(id)) console.warn(`WARN: ORPHAN_CONTENT:${page.slug}:${id}`);
   }
 
   const entries: Record<string, unknown> = {};
+  const claimedConsumers = new Set<string>();
   let structuredCount = 0;
   for (const section of sections) {
-    if (section.dataSource !== undefined) continue;
-    const mapping = section.content_mapping;
-    const sectionMarkdown = typeof mapping === 'string' ? parsed.get(mapping) : undefined;
-    if (sectionMarkdown === undefined) {
-      if (section.conditional) {
-        console.log(
-          `INFO: conditional section ${mapping ?? '(unmapped)'} absent on ${page.slug} - skipped`
-        );
+    let authority: ContentAuthority;
+    try {
+      authority = authorityOf(section);
+    } catch (error) {
+      const cause = error as Error & { code?: string };
+      if (cause.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional) {
+        console.log(`INFO: conditional section (unmapped) absent on ${page.slug} - skipped`);
         continue;
       }
-      halt(
-        'UNRESOLVED_CONTENT_SOURCE',
-        `${page.slug}: composition section order=${section.order} content_mapping "${mapping ?? ''}" not found in writer sections`
-      );
+      halt(cause.code ?? 'CONTENT_AUTHORITY_INVALID', `${page.slug}: ${cause.message}`);
+    }
+    if (authority.kind === 'canonical') continue;
+
+    if (authority.kind === 'writer') {
+      const absent = authority.sources.filter((source) => !parsed.has(source));
+      if (absent.length === authority.sources.length) {
+        if (section.conditional) {
+          console.log(
+            `INFO: conditional section ${authority.sources.join(', ')} absent on ${page.slug} - skipped`
+          );
+          continue;
+        }
+        halt(
+          'UNRESOLVED_CONTENT_SOURCE',
+          `${page.slug}: composition section order=${section.order} unresolved content source(s): ${absent.join(', ')}`
+        );
+      }
+      if (absent.length > 0) {
+        halt(
+          'UNRESOLVED_CONTENT_SOURCE',
+          `${page.slug}: composition section order=${section.order} partially resolved; absent content source(s): ${absent.join(', ')}`
+        );
+      }
     }
 
+    let cid: string;
+    try {
+      cid = consumerId(section, authority);
+    } catch (error) {
+      const cause = error as Error & { code?: string };
+      halt(cause.code ?? 'CONSUMER_ID_INVALID', `${page.slug}: ${cause.message}`);
+    }
+    if (claimedConsumers.has(cid)) {
+      halt(
+        'CONSUMER_ID_COLLISION',
+        `${page.slug}: consumer ID "${cid}" resolves from more than one composition section`
+      );
+    }
+    claimedConsumers.add(cid);
     if (typeof section.component !== 'string' || section.component.length === 0) {
       halt('INVALID_INPUT', `composition section order=${section.order} missing component ID`);
     }
-    const { sectionHeading, units } = splitUnits(sectionMarkdown);
-    const kind = detectShapeKind(sectionMarkdown, units);
     const roles = declaredRoles(section).filter((role) => shapeEntry(role) !== null);
+
+    if (authority.kind === 'props-only') {
+      const entry: Record<string, unknown> = {
+        sectionId: cid,
+        parseStatus: 'structured',
+        component: section.component,
+        blocks: [],
+      };
+      applyCompositionExtras(section, entry, cid, page.slug);
+      checkRequiredFields(roles, entry, cid, page.slug);
+      entries[cid] = entry;
+      structuredCount++;
+      continue;
+    }
+
+    const groups: ParsedGroup[] = authority.sources.map((source) => {
+      const markdown = parsed.get(source)!;
+      const { sectionHeading, units } = splitUnits(markdown);
+      const kind = detectShapeKind(markdown, units);
+      const projected: Record<string, unknown> = {};
+      if (roles.length > 0) {
+        applyRoleProjection(projected, roles[0] as SectionRole, markdown, units, sectionHeading, heroHeading);
+      }
+      return { markdown, units, blocks: unitBlocks(units, kind), projected };
+    });
+
+    const mergedMarkdown = groups.map((g) => g.markdown).join('\n');
+    const mergedUnits = groups.flatMap((g) => g.units);
+    const mergedKind = detectShapeKind(mergedMarkdown, mergedUnits);
     const allowedKinds = new Set(roles.map((role) => shapeEntry(role)!.shape_kind));
-    if (roles.length > 0 && !allowedKinds.has(kind)) {
+    if (roles.length > 0 && !allowedKinds.has(mergedKind)) {
       halt(
         'SECTION_SHAPE_MISMATCH',
-        `${page.slug}/${mapping} declared=${roles.join(',')} detected=${kind} writer_pattern_hint=${shapeEntry(roles[0])!.writer_pattern}`
+        `${page.slug}/${cid} declared=${roles.join(',')} detected=${mergedKind} writer_pattern_hint=${shapeEntry(roles[0])!.writer_pattern}`
       );
     }
 
-    const entry: Record<string, unknown> = {
-      sectionId: mapping,
-      parseStatus: 'structured',
-      component: section.component,
-      blocks: units.map((u) => ({
-        ...(u.heading.length > 0 ? { heading: u.heading } : {}),
-        content: u.body,
-        shape: BLOCK_SHAPE_BY_KIND[kind],
-      })),
-    };
-    if (roles.length > 0) {
-      applyRoleProjection(entry, roles[0] as SectionRole, sectionMarkdown, units, sectionHeading, heroHeading);
+    const entry: Record<string, unknown> = { sectionId: cid, parseStatus: 'structured', component: section.component };
+    const mergedBlocks: Record<string, unknown>[] = [];
+    for (const group of groups) {
+      mergedBlocks.push(...(Array.isArray(group.projected.blocks) ? group.projected.blocks : group.blocks));
+    }
+    entry.blocks = mergedBlocks;
+    for (const group of groups) {
+      mergeProjectedGroup(entry, group, cid, page.slug);
     }
 
-    const propCount = section.props ? Object.keys(section.props).length : 0;
-    const imageCount = Array.isArray(section.images) ? section.images.length : 0;
-    if (section.props) {
-      for (const [key, value] of Object.entries(section.props)) entry[key] = value;
-    }
-    if (Array.isArray(section.images)) entry.images = section.images;
-    if (propCount > 0 || imageCount > 0) {
-      console.log(
-        `COMPOSITION_OVERRIDE: Section ${mapping} on ${page.slug} - ${propCount} prop overrides, ${imageCount} image slots preserved.`
-      );
-    }
-
-    for (const role of roles) {
-      for (const field of shapeEntry(role)!.required_fields) {
-        if (normalizeFieldValue(entry[field]).length === 0) {
-          halt('SECTION_FIELD_EMPTY', `${page.slug}/${mapping}:${role}:${field}`);
-        }
-      }
-    }
-
-    entries[mapping!] = entry;
+    applyCompositionExtras(section, entry, cid, page.slug);
+    checkRequiredFields(roles, entry, cid, page.slug);
+    entries[cid] = entry;
     structuredCount++;
   }
 

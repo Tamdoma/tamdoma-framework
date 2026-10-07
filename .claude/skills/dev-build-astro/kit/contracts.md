@@ -14,7 +14,7 @@ Every composition section produces a data entry with these required fields:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `sectionId` | string | The exact storage key for this entry. For N=1 CUSTOM and all TEMPLATE entries this is the metadata section identifier; for N>1 CUSTOM writer-source slices this is the derived `<content_source>--<slug>` key. |
+| `sectionId` | string | The resolved consumer ID — the exact storage key for this entry. For N=1 CUSTOM and TEMPLATE writer bindings this is the metadata section identifier; for N>1 CUSTOM writer-source slices it is the derived `<content_source>--<slug>` key; a section's `consumer` field overrides both. A multi-source section (ordered `content_source`/`content_mapping` list) produces one entry whose blocks concatenate the listed sources' content units in declared order. A props-only section (`content_source`/`content_mapping`: `"props"`) produces a normal entry whose `blocks[]` may be empty; its content lives entirely in resolved composition props. Multi-source and props-only sections must declare `consumer`. |
 | `parseStatus` | `"structured"` | All entries are structured with `blocks[]` — unrecognized shapes produce canonical `shape: "body-prose"` blocks |
 | `component` | string | The `comp-*` ID from the composition section (e.g., `"comp-section-faq"`) |
 
@@ -68,6 +68,10 @@ For N>1 CUSTOM writer-source groups, the manifest is cardinality metadata only. 
 
 For TEMPLATE sections and CUSTOM `content_source` values with exactly one consumer on the page, the data key is the metadata section identifier directly. The `content_source`/`content_mapping` value in composition JSON is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`).
 
+### Consumer ID resolution
+
+Every composition section resolves to one consumer ID that is the entry's data key (`sectionId`). An explicit `consumer` field (kebab-case) wins when present and is required for multi-source and props-only sections. Otherwise the consumer ID is the bare writer section ID for a single listed source, the derived `<content_source>--<slug>` key for an unlabeled N:1 slice, or the canonical dataset stem for a `dataSource` section. Two sections resolving to the same consumer ID on one page are a collision — HALT `CONSUMER_ID_COLLISION`.
+
 For CUSTOM pages where one `content_source` is consumed by multiple composition sections, each consumer's data key is derived as:
 
 ```text
@@ -80,7 +84,7 @@ For CUSTOM pages where one `content_source` is consumed by multiple composition 
 2. Match normalization: lowercase, trim, and collapse internal whitespace runs to one space. Do not strip trailing punctuation, and do not use punctuation-insensitive matching.
 3. Slugification: lowercase, trim, collapse whitespace, remove combining marks, replace every run of non-`[a-z0-9]` characters with one hyphen, collapse repeated hyphens, and trim leading/trailing hyphens. The result must be a kebab-case metadata-style key segment.
 
-Two consumers that derive the same key are ambiguous. HALT with `N1_SOURCE_UNRESOLVED`; never choose by position and never overwrite a prior slice.
+Two consumers that derive the same key are ambiguous. HALT with `N1_SOURCE_UNRESOLVED`; never choose by position and never overwrite a prior slice. The derivation applies within a single listed source: a multi-source consumer listing a shared source still needs a resolved slice binding for that source, even though its entry stores under its `consumer` ID.
 
 **Examples:**
 
