@@ -44,6 +44,7 @@ export interface HandoffFields {
   assignmentsRel: string;
   outdirRel: string;
   pool: number;
+  subject_identity?: unknown;
 }
 
 // The one constructor for the handoff object emitHandoffs serializes. Returns
@@ -73,6 +74,7 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
     verified_inputs: ['manifest_path', 'batch_assignments_path', 'output_path'],
     outputs: { deliverable_dir: f.outdirRel + '/', log_path: log },
     work: { batchId: 'b' + String(bidJson), parallel_max: f.pool, items: f.items },
+    ...(f.subject_identity !== undefined ? { subject_identity: f.subject_identity } : {}),
   };
   return { id, log, handoff };
 };

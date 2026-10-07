@@ -142,6 +142,8 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
+When the phase resolved lookup subjects, prep writes `subject_identity` top-level in the manifest (one entry per subject: `name`, `resolution: installed|planned`, `version` or `api_revision`, `links`, `unavailable`); `batch-lane.ts create` carries it into every emitted handoff verbatim.
+
 ### Step 4.6: Check Batch Fit
 
 Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [candidate_assignments_path] dev-assemble-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).

@@ -139,6 +139,7 @@ libraries:
 # Batch allowed-tools rule (for batch skill frontmatter):
 #   writer and composition batch skills:   allowed-tools: [Read, Write]
 #   extraction and assembly batch skills:  allowed-tools: [Read, Write, Bash]
+#   batch workers that do documentation lookups: add WebSearch, WebFetch to the lists above
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 1`

@@ -371,7 +371,8 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
   'admin-satellite-help': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
   'test-content-quality': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } }
+  'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
+  'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } }
 };
 
 export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {

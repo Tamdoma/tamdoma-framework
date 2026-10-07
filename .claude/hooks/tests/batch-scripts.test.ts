@@ -98,6 +98,13 @@ units:
 `;
 writeFixture('manifest.yaml', MANIFEST);
 writeFixture('manifest-sync.yaml', MANIFEST);
+writeFixture('manifest-subject.yaml', MANIFEST.replace('units:', `subject_identity:
+- name: astro
+  resolution: installed
+  version: '4.16.0'
+  links: [https://docs.astro.build]
+  unavailable: []
+units:`));
 // u1 output pre-exists on disk: the batch script must exclude it and sync must mark it complete.
 writeFixture('out/index.md', '# Home\n');
 
@@ -132,6 +139,27 @@ repairs:
   kind: violations
   items:
   - rule: section-order
+`);
+
+writeFixture('repairs-subject.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+gate_handoff_id: gate-test-1
+subject_identity:
+- name: astro
+  resolution: planned
+  api_revision: '2024-11'
+  links: [https://docs.astro.build]
+  unavailable: [changelog]
+repairs:
+- unit_id: u2
+  path: services.md
+  unit_type: service-page
+  spec_path: /.temp/batch-scripts-test/specs/u2.md
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
 `);
 
 writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
@@ -297,6 +325,8 @@ test('batch handoff units carry pass-through keys, output_path, and exclude disk
   expect(b1.outputs.log_path === `/.spec/testing/logs/test-batch-skill/${today}-testpfx-r1-b1.md`, `log_path: ${b1.outputs.log_path}`).toBe(true);
   expect(JSON.stringify(b1.verified_inputs) === JSON.stringify(['manifest_path', 'batch_assignments_path', 'output_path']), `verified_inputs: ${JSON.stringify(b1.verified_inputs)}`).toBe(true);
   expect(b1.mode === 'blueprint' && b1.blueprint === 'test-blueprint' && b1.phase === PHASE && b1.skill === SKILL, `envelope: ${JSON.stringify({ mode: b1.mode, blueprint: b1.blueprint, phase: b1.phase, skill: b1.skill })}`).toBe(true);
+
+  expect('subject_identity' in b1, 'subject_identity key must be absent when the manifest lacks it').toBe(false);
 });
 
 test('objective with newline and quote survives intact', () => {
@@ -337,6 +367,36 @@ test('repair emits repair units with extra keys passed through', () => {
   expect(/batch_id:\s*1/.test(batchesContent), `batches file missing batch_id line: ${batchesContent}`).toBe(true);
   expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/repairs.yaml.batches.yaml', `batch_assignments_path: ${h.inputs.batch_assignments_path}`).toBe(true);
   expect(h.inputs.manifest_path === '/.temp/batch-scripts-test/repairs.yaml', `manifest_path: ${h.inputs.manifest_path}`).toBe(true);
+  expect('subject_identity' in h, 'subject_identity key must be absent when the envelope lacks it').toBe(false);
+});
+
+test('subject_identity rides manifest (create) and repairs envelope (repair) into emitted handoffs', () => {
+  const createDir = path.join(fixtureRoot, 'handoffs-subject-create');
+  const rc = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-subject.yaml')),
+    rel(path.join(fixtureRoot, 'assignments.yaml')),
+    rel(createDir),
+    'subpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(rc.code === 0, `create exited ${rc.code}: ${rc.stderr}`).toBe(true);
+  const c = JSON.parse(fs.readFileSync(path.join(createDir, 'subpfx-r1-b1.json'), 'utf8'));
+  const createExpected = [{ name: 'astro', resolution: 'installed', version: '4.16.0', links: ['https://docs.astro.build'], unavailable: [] }];
+  expect(JSON.stringify(c.subject_identity) === JSON.stringify(createExpected), `create subject_identity: ${JSON.stringify(c.subject_identity)}`).toBe(true);
+  const vc = validateHandoff(path.join(createDir, 'subpfx-r1-b1.json'));
+  expect(vc.code === 0 && vc.stdout.trim() === 'VALID', `subject handoff not VALID: ${vc.stdout} ${vc.stderr}`).toBe(true);
+
+  const repairDir = path.join(fixtureRoot, 'handoffs-subject-repair');
+  const rr = run(['bun', batchLane, 'repair',
+    rel(path.join(fixtureRoot, 'repairs-subject.yaml')),
+    rel(repairDir),
+    'subrep', '3',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL, gateFixture]);
+  expect(rr.code === 0, `repair exited ${rr.code}: ${rr.stderr}`).toBe(true);
+  const h = JSON.parse(fs.readFileSync(path.join(repairDir, 'subrep-r3-b1.json'), 'utf8'));
+  const repairExpected = [{ name: 'astro', resolution: 'planned', api_revision: '2024-11', links: ['https://docs.astro.build'], unavailable: ['changelog'] }];
+  expect(JSON.stringify(h.subject_identity) === JSON.stringify(repairExpected), `repair subject_identity: ${JSON.stringify(h.subject_identity)}`).toBe(true);
 });
 
 test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch)', () => {

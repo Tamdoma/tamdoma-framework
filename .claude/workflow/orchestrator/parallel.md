@@ -79,7 +79,7 @@ Every parallelizable blueprint phase is three phases:
 | `<phase>-finalize` | parent skill | route naming the finalize subroutine | once, after all batches |
 
 - **Prep** produces the unit inventory: unit specs, `manifest.yaml`, and `_batch-assignments.yaml` partitioning units into contiguous batches of `units_per_agent_per_round`.
-- **Execution** runs forked batch skills. Each batch skill is `context: fork`, `background: true`, with minimal `allowed-tools`, and works a two-turn task: read all inputs in one message, write all outputs plus the log in one message. Workers never write the manifest.
+- **Execution** runs forked batch skills. Each batch skill is `context: fork`, `background: true`, with minimal `allowed-tools` (workers doing lookups declare WebSearch/WebFetch), and works one fixed shape: read all inputs in one message, run zero or more lookup rounds as the question needs, then write all outputs plus the log in one message. Workers never write the manifest.
 - **Finalize** derives per-unit status from files on disk (`bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>`), aggregates outputs, and writes shared artifacts in single-writer context. Three signals, three sources: file presence is coverage, the worker log is outcome, the gate verdict is acceptance — `complete` in the manifest means the file exists, not that the work is accepted.
 
 ### Batch Size vs Concurrency
@@ -303,9 +303,9 @@ When invoking multiple skills:
    - Include phase gates if batch execution depends on prior phases completing
 
 3. **Create the batch skill** — `.claude/skills/<prefix>-<verb>-batch/SKILL.md`
-   - `context: fork`, `background: true`, pinned model and effort, minimal `allowed-tools` (Read, Write; extraction and assembly add Bash)
+   - `context: fork`, `background: true`, pinned model and effort, minimal `allowed-tools` (Read, Write; extraction and assembly add Bash; workers doing lookups declare WebSearch/WebFetch)
    - `!` lines inject principles, libraries, quickref, and one unit subroutine per unit type present in the batch, plus one conditional line per repair kind
-   - Two-turn task: read all inputs in one message, write all outputs plus the log in one message
+   - One fixed shape: read all inputs in one message, run zero or more lookup rounds as the question needs, then write all outputs plus the log in one message
    - No manifest writes; the log carries `Route:` and `Turns:` lines
 
 4. **Create the finalize subroutine** — `subroutines/finalize/<name>.md`

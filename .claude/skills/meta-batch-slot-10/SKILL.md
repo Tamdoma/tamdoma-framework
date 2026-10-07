@@ -6,7 +6,7 @@ agent: general-purpose
 background: true
 model: claude-sonnet-5-5
 effort: high
-allowed-tools: [Read, Write, Bash]
+allowed-tools: [Read, Write, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 output-type: log

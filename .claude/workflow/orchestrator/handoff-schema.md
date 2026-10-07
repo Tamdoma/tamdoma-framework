@@ -75,6 +75,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `skipped_phases` | string[] | Blueprint mode only. Names of prior blueprint phases this handoff intentionally skips. See Phase Skip Records below. |
 | `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface, page_id}]` are also supported; see Page-Assembly Authority Convention. For component-build scope, the existing `string[]\|null` form continues unchanged. |
+| `subject_identity` | object[] | Top-level, optional, per-lookup-subject. Entries carry `name`, `resolution` (`installed` \| `planned`), `version` or `api_revision`, `links[]`, and `unavailable[]`. Batch context injection renders the array as a `Subject identity` section after `Docs declarations`; absent renders nothing. |
 
 ### Operator Invariants
 

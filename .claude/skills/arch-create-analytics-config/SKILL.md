@@ -10,14 +10,14 @@ description: |
   Supports Microsoft Clarity for heatmaps/session recording.
   Outputs analytics config artifacts and committed public-ID sink wiring for development skills.
   Plan mode previews; apply mode creates resources.
-model: claude-opus-5-5
-effort: medium
-tools: Read, Write, Glob, Grep, Bash
+model: claude-sonnet-5-5
+effort: high
+tools: Read, Write, Glob, Grep, Bash, WebSearch, WebFetch
 output-type: artifact
 workspace: architecture
 
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash]
+allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 

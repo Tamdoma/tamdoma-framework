@@ -21,7 +21,7 @@ agent: general-purpose
 background: true
 model: $model
 effort: $effort
-allowed-tools: [Read, Write, Bash]
+allowed-tools: [Read, Write, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 output-type: log

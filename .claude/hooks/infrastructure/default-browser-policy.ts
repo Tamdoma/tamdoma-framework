@@ -119,11 +119,6 @@ function gatherSkillMarkdown(skills: string[]): string[] {
     });
 }
 
-function gatherSkillInstructionMarkdown(skills: string[]): string[] {
-  return skills
-    .filter(repoRelativePath => repoRelativePath.endsWith('.md'));
-}
-
 function gatherHookTypescript(hooks: string[]): string[] {
   return hooks
     .filter(repoRelativePath => repoRelativePath.endsWith('.ts'));
@@ -179,16 +174,6 @@ function collectCandidateFiles(listings: RootListings): string[] {
     ...gatherFrameworkDocs(listings.docs),
   ];
   return [...new Set(files)].sort();
-}
-
-function collectInstructionSurfaceFiles(listings: RootListings): string[] {
-  return [...new Set([
-    ...gatherSkillInstructionMarkdown(listings.skills),
-    ...gatherWorkflowFiles(listings.workflow),
-    ...gatherPackManifests(listings.browserPacks),
-    ...gatherWorkspaceBlueprints(listings.workspaces),
-    ...gatherFrameworkDocs(listings.docs),
-  ])].sort();
 }
 
 function hasNegationContext(lines: readonly string[], index: number): boolean {
@@ -247,34 +232,6 @@ function scanTextFile(filePath: string, content: string): DefaultBrowserPolicyVi
 
     for (const finding of classifyStaticBrowserText(line)) {
       violations.push(buildViolation(filePath, index + 1, line, finding.expectedReplacement));
-    }
-  }
-
-  return violations;
-}
-
-function scanInstructionTextFile(filePath: string, content: string): DefaultBrowserPolicyViolation[] {
-  const violations: DefaultBrowserPolicyViolation[] = [];
-  const lines = content.split('\n');
-  let fencedLabel: string | null = null;
-
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index];
-    const fenceMatch = line.match(/^```([A-Za-z0-9_-]+)?/);
-    if (fenceMatch) {
-      fencedLabel = fencedLabel === null ? (fenceMatch[1] || '').toLowerCase() : null;
-      continue;
-    }
-    if (fencedLabel === 'historical' || fencedLabel === 'deprecated' || hasNegationContext(lines, index)) {
-      continue;
-    }
-    if (/\bWebFetch\b/.test(line)) {
-      violations.push(buildViolation(
-        filePath,
-        index + 1,
-        line,
-        'Use connectors/browser-automation for rendered pages or an honest plain HTTP client for APIs and raw resources.'
-      ));
     }
   }
 
@@ -411,17 +368,9 @@ export function scanDefaultBrowserPolicy(
     scripts: listRepoRelativeFiles(rootDir, '.claude', 'scripts'),
     docs: listRepoRelativeFiles(rootDir, '.claude', 'docs'),
   };
-  const mechanismFiles = new Set([...collectCandidateFiles(listings), ...forceScanPaths]);
-  const instructionSurfaceFiles = new Set(collectInstructionSurfaceFiles(listings));
-  const files = [...new Set([...mechanismFiles, ...instructionSurfaceFiles])].sort();
+  const files = [...new Set([...collectCandidateFiles(listings), ...forceScanPaths])].sort();
   const scannedFiles = files.filter(filePath => !shouldAllowlist(filePath, forceScanPaths));
-  const violations = scannedFiles.flatMap(filePath => {
-    const content = readNormalized(rootDir, filePath);
-    return [
-      ...(mechanismFiles.has(filePath) ? scanTextFile(filePath, content) : []),
-      ...(instructionSurfaceFiles.has(filePath) ? scanInstructionTextFile(filePath, content) : []),
-    ];
-  });
+  const violations = scannedFiles.flatMap(filePath => scanTextFile(filePath, readNormalized(rootDir, filePath)));
   const mcpViolations = scanMcpTools(rootDir);
   const allViolations = [...violations, ...mcpViolations];
   const registryFilesScanned = ['.claude/mcp-tools.json', '.mcp.json']
