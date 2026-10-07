@@ -18,6 +18,7 @@ batch:
     template: build/template-composition
   repairs:
     missing_slots: targeted/missing-slots
+    rendered_review: targeted/rendered-review
   reads:
     create: [content_files, members, component_map_path, tokens_path, wireframe_path, mockup_path]
     review: [path, content_files, component_map_path, tokens_path, wireframe_path]

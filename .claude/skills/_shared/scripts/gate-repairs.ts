@@ -25,7 +25,7 @@ const ROUTE_KINDS: Record<string, readonly string[]> = {
   'development-foundation-verify': ['missing_fields'],
   'development-foundation-data-verify': ['missing_fields'],
   'development-foundation-component-verify': ['component'],
-  'development-render-verify': ['failing_checks'],
+  'development-render-verify': ['failing_checks', 'rendered_review'],
   'mockups-impeccable-audit': ['functional', 'distinctness'],
   'composition-maps-impeccable-audit': ['missing_slots'],
 };

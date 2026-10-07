@@ -112,7 +112,7 @@ const ROUTES: { route: string; kinds: string[] }[] = [
   { route: 'development-foundation-verify', kinds: ['missing_fields'] },
   { route: 'development-foundation-data-verify', kinds: ['missing_fields'] },
   { route: 'development-foundation-component-verify', kinds: ['component'] },
-  { route: 'development-render-verify', kinds: ['failing_checks'] },
+  { route: 'development-render-verify', kinds: ['failing_checks', 'rendered_review'] },
   { route: 'mockups-impeccable-audit', kinds: ['functional', 'distinctness'] },
   { route: 'composition-maps-impeccable-audit', kinds: ['missing_slots'] },
 ];

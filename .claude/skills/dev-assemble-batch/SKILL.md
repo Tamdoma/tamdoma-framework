@@ -25,6 +25,7 @@ batch:
     page: phases/page-assembly
   repairs:
     failing_checks: targeted/failing-checks
+    rendered_review: targeted/rendered-review
     site_annotations: targeted/apply-site-annotations
 ---
 

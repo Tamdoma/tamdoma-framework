@@ -34,6 +34,7 @@ batch:
     solution-page: units/solution-page
   repairs:
     missing_sections: targeted/missing-sections
+    rendered_review: targeted/rendered-review
     violations: targeted/violations
   reads:
     create: [spec_path]

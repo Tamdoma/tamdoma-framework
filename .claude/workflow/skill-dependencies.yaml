@@ -211,6 +211,11 @@ input_producers:
     description: JSON record of all created/updated analytics resources and API outputs
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json
     producer_skill: arch-create-analytics-config
+  page_mockups_path:
+    description: Per-page mockup HTML deliverables from design-create-mockup (page-mockups mode)
+    format: directory
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
+    producer_skill: design-create-mockup
   page-entry-map.json:
     description: Page to entry ID map linking routes, data files, collections, and block keys.
     format: json
