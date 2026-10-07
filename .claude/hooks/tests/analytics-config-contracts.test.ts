@@ -11,6 +11,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
+import { rootSpecPath } from '../infrastructure/paths';
+import { validateHandoffSchema } from '../validation/validate-handoff-schema';
+import type { HandoffObject } from '../types/contracts';
 const yaml = require('js-yaml');
 const { resolveRouteEntries } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { hasRequiredClarityConsent } = require('../../skills/arch-create-analytics-config/scripts/gtm-import-rules.js') as {
@@ -416,4 +419,34 @@ function run(): void {
 
 test('analytics config contracts hold', () => {
   run();
+});
+
+
+test('analytics plan accepts the declared privacy record path without parsed internal state', () => {
+  const recordPath: string = rootSpecPath('shared/business/legal/privacy-context.yaml');
+  fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+  fs.copyFileSync(path.join(process.cwd(), '.claude/skills/arch-create-analytics-config/test/fixtures/consent-jurisdiction/record-us-opt-out/record.yaml'), recordPath);
+  const handoff: HandoffObject = {
+    $schema: 'handoff-v1',
+    id: 'privacy-plan-path-only',
+    mode: 'direct',
+    skill: 'arch-create-analytics-config',
+    route: 'plan',
+    inputs: {
+      project_slug: 'privacy-plan',
+      privacy_context_path: PRIVACY_CONTEXT_PATH
+    },
+    verified_inputs: ['privacy_context_path'],
+    outputs: {
+      log_path: '/.spec/workspaces/architecture/logs/analytics-config/privacy-plan.md',
+      deliverable_dir: '/.spec/workspaces/architecture/deliverables/analytics-config/privacy-plan'
+    }
+  };
+  try {
+    const result: ReturnType<typeof validateHandoffSchema> = validateHandoffSchema(handoff);
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+  } finally {
+    fs.unlinkSync(recordPath);
+  }
 });
