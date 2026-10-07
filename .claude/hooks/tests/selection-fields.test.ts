@@ -284,3 +284,15 @@ test('writer: refusals - missing words, outside path, missing artifact, import s
   // state.md untouched by the refusals
   expect(stateFrontmatter().selection_log.length).toBe(3);
 });
+
+test('writer: operator admission refuses a missing transitive asset without changing the selection', (): void => {
+  const artifact: string = path.join(MOCKUPS_DIR, 'operator.html');
+  const css: string = path.join(MOCKUPS_DIR, 'operator.css');
+  fs.writeFileSync(artifact, '<html><link href="operator.css"><body>operator design</body></html>');
+  fs.writeFileSync(css, 'body{background:url(missing-operator.svg)}');
+  const before: string = fs.readFileSync(WS_STATE, 'utf8');
+  const result: ReturnType<typeof spawnSync> = runScript(SELECT_CLI, ['select', 'operator.html', '--words', 'this one', '--variants-dir', MOCKUPS_DIR]);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('missing-operator.svg');
+  expect(fs.readFileSync(WS_STATE, 'utf8')).toBe(before);
+});
