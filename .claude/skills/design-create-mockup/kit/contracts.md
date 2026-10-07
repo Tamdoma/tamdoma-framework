@@ -26,14 +26,14 @@ Every agent that loads `tokens.yaml` (prep for analysis, build for injection) mu
 | Brand colors | primary, secondary, accent — full 50-950 scales |
 | Neutral scale | full 50-950 |
 | Semantic colors | success, warning, error, info — light/DEFAULT/dark |
-| Surface colors | base, card, elevated |
+| Surface colors | Every name declared under `semantic.colors.<scheme>.surface`, with its own `surface_foreground` roles |
 | Typography colors | primary, secondary, muted, inverse |
 | Border colors | default, subtle |
 | Font families | heading, body, mono |
 | Client fonts | `primitive.typography.client_fonts` — supplied families, roles, and delivery details |
 | Accessibility | contrast, focus, touch target, reduced motion |
 
-Inject every received token into the Tailwind config. Do not hardcode a subset.
+Inject every received token into the Tailwind config. Do not hardcode a subset. Emit one `bg-surface-<name>` utility for each declared background, binding its five foreground roles from `surface_foreground`; `text-role-*` reads the nearest background's role variables. Choose the body background from the approved design's declared names. Conventional base/card/elevated names are accepted only when declared.
 
 ## Variant HTML Requirements
 
