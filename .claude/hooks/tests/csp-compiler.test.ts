@@ -1,0 +1,442 @@
+/**
+ * csp-compiler test (csp-contribution-compiler brief-1)
+ *
+ * Covers the shared directive model, the pure compileCsp function and the
+ * write-policy CLI end to end:
+ *
+ * - Formspark + Botpoison forms.yaml compiles a policy allowing
+ *   submit-form.com form-action and unpkg.com script/connect
+ * - analytics-on contributions yield the GA4/GTM/Clarity sources
+ * - analytics-off (no --analytics input) still compiles forms/fonts/embeds
+ * - review-applicability contributions never reach the output
+ * - byte-equal output across two runs with differently ordered inputs
+ * - malformed input exits 1 naming the file
+ *
+ * Pure replay: no network; CLI runs write fixture inputs under os.tmpdir.
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+import { describe, expect, test } from 'bun:test';
+import {
+  CSP_DIRECTIVES,
+  REQUEST_KINDS,
+  directiveFallback,
+  requestKindToDirective,
+  type CspDirective,
+} from '../../skills/_shared/libraries/csp/directive-model';
+import {
+  compileCsp,
+  type CspContribution,
+} from '../../skills/_shared/libraries/csp/compile';
+
+const ROOT = path.resolve(import.meta.dir, '..', '..');
+const WRITE_POLICY = path.join(
+  ROOT,
+  'skills',
+  '_shared',
+  'libraries',
+  'csp',
+  'scripts',
+  'write-policy.ts',
+);
+
+const POSTURE = { script_src_inline: true, style_src_inline: true };
+
+function contribution(overrides: Partial<CspContribution>): CspContribution {
+  return {
+    producer: 'test-producer',
+    origin: 'analytics-config',
+    directive: 'connect-src',
+    source: 'https://example.com',
+    request_kind: 'fetch',
+    applicability: 'production',
+    ...overrides,
+  };
+}
+
+describe('directive-model', () => {
+  test('requestKindToDirective maps every request kind', () => {
+    expect(requestKindToDirective('script')).toBe('script-src');
+    expect(requestKindToDirective('stylesheet')).toBe('style-src');
+    expect(requestKindToDirective('image')).toBe('img-src');
+    expect(requestKindToDirective('font')).toBe('font-src');
+    expect(requestKindToDirective('fetch')).toBe('connect-src');
+    expect(requestKindToDirective('iframe')).toBe('frame-src');
+    expect(requestKindToDirective('form')).toBe('form-action');
+    expect(REQUEST_KINDS).toHaveLength(7);
+  });
+
+  test('fetch directives fall back to default-src', () => {
+    for (const directive of [
+      'script-src',
+      'style-src',
+      'img-src',
+      'font-src',
+      'connect-src',
+      'frame-src',
+      'object-src',
+    ] as CspDirective[]) {
+      expect(directiveFallback(directive)).toEqual([directive, 'default-src']);
+    }
+    expect(directiveFallback('default-src')).toEqual(['default-src']);
+  });
+
+  test('CSP_DIRECTIVES orders emitted directives', () => {
+    expect(CSP_DIRECTIVES).toEqual([
+      'default-src',
+      'script-src',
+      'style-src',
+      'img-src',
+      'font-src',
+      'connect-src',
+      'frame-src',
+      'form-action',
+      'frame-ancestors',
+      'object-src',
+      'base-uri',
+    ]);
+  });
+});
+
+describe('compileCsp', () => {
+  test('orders directives per CSP_DIRECTIVES and dedupes sources', () => {
+    const { header } = compileCsp(
+      [
+        contribution({ directive: 'connect-src', source: 'https://b.example' }),
+        contribution({ directive: 'default-src', source: 'self' }),
+        contribution({ directive: 'connect-src', source: 'https://a.example' }),
+        contribution({ directive: 'connect-src', source: 'https://b.example' }),
+      ],
+      { script_src_inline: false, style_src_inline: false },
+    );
+    expect(header).toBe(
+      "default-src 'self'; connect-src https://a.example https://b.example",
+    );
+  });
+
+  test('renders bare self and none as quoted keywords', () => {
+    const { header } = compileCsp(
+      [
+        contribution({ directive: 'default-src', source: 'self' }),
+        contribution({ directive: 'object-src', source: 'none' }),
+      ],
+      { script_src_inline: false, style_src_inline: false },
+    );
+    expect(header).toBe("default-src 'self'; object-src 'none'");
+  });
+
+  test('appends unsafe-inline per posture flags', () => {
+    const { header } = compileCsp(
+      [
+        contribution({ directive: 'script-src', source: 'https://unpkg.com', request_kind: 'script' }),
+        contribution({ directive: 'style-src', source: 'https://fonts.googleapis.com', request_kind: 'stylesheet' }),
+      ],
+      POSTURE,
+    );
+    expect(header).toBe(
+      "script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    );
+  });
+
+  test('drops review-applicability contributions', () => {
+    const { header, meta } = compileCsp(
+      [
+        contribution({ directive: 'default-src', source: 'self' }),
+        contribution({
+          directive: 'script-src',
+          source: 'https://lens.tamdoma.ai',
+          request_kind: 'script',
+          applicability: 'review',
+        }),
+      ],
+      { script_src_inline: false, style_src_inline: false },
+    );
+    expect(header).toBe("default-src 'self'");
+    expect(meta).toBe("default-src 'self'");
+  });
+
+  test('meta omits frame-ancestors', () => {
+    const { header, meta } = compileCsp(
+      [
+        contribution({ directive: 'default-src', source: 'self' }),
+        contribution({ directive: 'frame-ancestors', source: 'none', request_kind: 'none' }),
+      ],
+      { script_src_inline: false, style_src_inline: false },
+    );
+    expect(header).toBe("default-src 'self'; frame-ancestors 'none'");
+    expect(meta).toBe("default-src 'self'");
+  });
+});
+
+interface PolicyFile {
+  contributions: CspContribution[];
+  contributions_sha256: string;
+  header: string;
+}
+
+interface RunResult {
+  status: number;
+  stdout: string;
+  stderr: string;
+  headersText: string;
+  policy: PolicyFile;
+}
+
+function tmpdir(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'csp-compiler-'));
+}
+
+function runWritePolicy(dir: string, inputs: Record<string, string[]>, files: Record<string, string>): RunResult {
+  for (const [name, content] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, name), content);
+  }
+  const args = [WRITE_POLICY, '--project', dir];
+  for (const [flag, values] of Object.entries(inputs)) {
+    for (const value of values) args.push(flag, value);
+  }
+  args.push('--out-headers', 'public/_headers', '--out-policy', 'csp-policy.json');
+  const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
+  const headersPath = path.join(dir, 'public', '_headers');
+  const policyPath = path.join(dir, 'csp-policy.json');
+  return {
+    status: run.status ?? -1,
+    stdout: run.stdout,
+    stderr: run.stderr,
+    headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
+    policy: fs.existsSync(policyPath)
+      ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as PolicyFile)
+      : { contributions: [], contributions_sha256: '', header: '' },
+  };
+}
+
+const FORMS_YAML = [
+  '$schema: forms-config-v1',
+  'generated: "2026-10-07"',
+  'forms:',
+  '  - provider: formspark',
+  '    form_id: "AbCdEfGh"',
+  '    name: "Lead capture"',
+  '    owner: "acme-dental"',
+  '    action: "https://submit-form.com/AbCdEfGh"',
+  '    source: "/"',
+  '    source_ref: "/.spec/shared/business/integrations/form-access-key.txt"',
+  '    spam_protection: botpoison',
+  '',
+].join('\n');
+
+const FONT_DELIVERY = JSON.stringify({
+  assets_root: 'public/fonts',
+  fonts: [
+    {
+      family: 'Kit Serif',
+      source: 'provider-embed',
+      files: [],
+      embed_url: 'https://use.typekit.net/abc1def.css',
+      license_evidence: 'kit license',
+      access: { status: 'granted', owner: 'client' },
+    },
+    {
+      family: 'Inter',
+      source: 'google',
+      files: [],
+      embed_url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap',
+      license_evidence: '',
+      access: { status: 'granted', owner: 'operator' },
+    },
+    {
+      family: 'System Sans',
+      source: 'system',
+      files: [],
+      embed_url: null,
+      license_evidence: '',
+      access: { status: 'not-needed', owner: 'operator' },
+    },
+  ],
+});
+
+const EMBED_NOTE = JSON.stringify({ source: 'https://www.youtube.com', kind: 'iframe' });
+
+const ANALYTICS_YAML = [
+  'security:',
+  '  csp_contributions:',
+  '    - {producer: gtm, origin: analytics-config, directive: script-src, source: "https://www.googletagmanager.com", request_kind: script, applicability: production}',
+  '    - {producer: gtm, origin: analytics-config, directive: frame-src, source: "https://www.googletagmanager.com", request_kind: iframe, applicability: production}',
+  '    - {producer: ga4, origin: analytics-config, directive: connect-src, source: "https://www.google-analytics.com", request_kind: fetch, applicability: production}',
+  '    - {producer: clarity, origin: analytics-config, directive: script-src, source: "https://www.clarity.ms", request_kind: script, applicability: production}',
+  '    - {producer: clarity, origin: analytics-config, directive: connect-src, source: "https://c.bing.com", request_kind: fetch, applicability: production}',
+  '',
+].join('\n');
+
+function cspLine(headersText: string): string {
+  const match = /Content-Security-Policy:\s*(.+)/.exec(headersText);
+  if (match === null) throw new Error('no CSP line in _headers:\n' + headersText);
+  return match[1].trim();
+}
+
+describe('write-policy CLI', () => {
+  test('formspark + botpoison forms.yaml compiles form-action and unpkg grants', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(
+      dir,
+      { '--forms': ['forms.yaml'] },
+      { 'forms.yaml': FORMS_YAML },
+    );
+    expect(result.status).toBe(0);
+    const csp = cspLine(result.headersText);
+    expect(csp).toContain("form-action https://submit-form.com");
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://unpkg.com");
+    expect(csp).toContain("connect-src https://unpkg.com");
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("base-uri 'self'");
+    expect(result.headersText.startsWith('/*\n')).toBe(true);
+    expect(result.policy.header).toBe(csp);
+    expect(result.policy.contributions_sha256).toMatch(/^[0-9a-f]{64}$/);
+    const botpoison = result.policy.contributions.filter(
+      (c) => c.producer === 'botpoison',
+    );
+    expect(botpoison.map((c) => c.directive).sort()).toEqual([
+      'connect-src',
+      'script-src',
+    ]);
+    const baseline = result.policy.contributions.filter(
+      (c) => c.origin === 'baseline',
+    );
+    expect(baseline.map((c) => c.directive).sort()).toEqual([
+      'base-uri',
+      'default-src',
+      'frame-ancestors',
+      'object-src',
+    ]);
+  });
+
+  test('analytics-on contributions yield GA4/GTM/Clarity sources', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(
+      dir,
+      { '--analytics': ['analytics.yaml'], '--forms': ['forms.yaml'] },
+      { 'analytics.yaml': ANALYTICS_YAML, 'forms.yaml': FORMS_YAML },
+    );
+    expect(result.status).toBe(0);
+    const csp = cspLine(result.headersText);
+    expect(csp).toContain('https://www.googletagmanager.com');
+    expect(csp).toContain('https://www.google-analytics.com');
+    expect(csp).toContain('https://www.clarity.ms');
+    expect(csp).toContain('https://c.bing.com');
+    expect(csp).toContain('frame-src https://www.googletagmanager.com');
+  });
+
+  test('analytics-off still compiles forms, fonts and embeds', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(
+      dir,
+      {
+        '--forms': ['forms.yaml'],
+        '--font-delivery': ['_font-delivery.json'],
+        '--embed': ['embed-youtube.json'],
+      },
+      {
+        'forms.yaml': FORMS_YAML,
+        '_font-delivery.json': FONT_DELIVERY,
+        'embed-youtube.json': EMBED_NOTE,
+      },
+    );
+    expect(result.status).toBe(0);
+    const csp = cspLine(result.headersText);
+    expect(csp).toContain('form-action https://submit-form.com');
+    expect(csp).toContain('https://use.typekit.net');
+    expect(csp).toContain('https://fonts.googleapis.com');
+    expect(csp).toContain('frame-src https://www.youtube.com');
+    expect(csp).toContain('https://fonts.gstatic.com');
+    expect(csp).not.toContain('googletagmanager');
+  });
+
+  test('review contribution never appears in output', () => {
+    const dir = tmpdir();
+    const analytics = ANALYTICS_YAML + '    - {producer: lens, origin: analytics-config, directive: script-src, source: "https://lens.tamdoma.ai", request_kind: script, applicability: review}\n';
+    const result = runWritePolicy(
+      dir,
+      { '--analytics': ['analytics.yaml'] },
+      { 'analytics.yaml': analytics },
+    );
+    expect(result.status).toBe(0);
+    expect(result.headersText).not.toContain('lens.tamdoma.ai');
+    expect(cspLine(result.headersText)).toBe(
+      "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; connect-src https://c.bing.com https://www.google-analytics.com; frame-src https://www.googletagmanager.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    );
+  });
+
+  test('byte-equal output across differently ordered inputs', () => {
+    const files = {
+      'forms.yaml': FORMS_YAML,
+      '_font-delivery.json': FONT_DELIVERY,
+      'embed-youtube.json': EMBED_NOTE,
+      'embed-vimeo.json': JSON.stringify({ source: 'https://player.vimeo.com', kind: 'iframe' }),
+      'analytics.yaml': ANALYTICS_YAML,
+    };
+    const dirA = tmpdir();
+    const a = runWritePolicy(
+      dirA,
+      {
+        '--analytics': ['analytics.yaml'],
+        '--forms': ['forms.yaml'],
+        '--font-delivery': ['_font-delivery.json'],
+        '--embed': ['embed-youtube.json', 'embed-vimeo.json'],
+      },
+      files,
+    );
+    const dirB = tmpdir();
+    const b = runWritePolicy(
+      dirB,
+      {
+        '--embed': ['embed-vimeo.json', 'embed-youtube.json'],
+        '--font-delivery': ['_font-delivery.json'],
+        '--forms': ['forms.yaml'],
+        '--analytics': ['analytics.yaml'],
+      },
+      files,
+    );
+    expect(a.status).toBe(0);
+    expect(b.status).toBe(0);
+    expect(a.headersText).toBe(b.headersText);
+    expect(fs.readFileSync(path.join(dirA, 'csp-policy.json'), 'utf8')).toBe(
+      fs.readFileSync(path.join(dirB, 'csp-policy.json'), 'utf8'),
+    );
+    expect(a.policy.contributions_sha256).toBe(b.policy.contributions_sha256);
+  });
+
+  test('malformed YAML exits 1 naming the file', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(
+      dir,
+      { '--forms': ['forms.yaml'] },
+      { 'forms.yaml': 'forms: [not: valid: yaml\n  - broken' },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('forms.yaml');
+  });
+
+  test('forms entry with a csp field exits 1 as schema violation', () => {
+    const dir = tmpdir();
+    const forms = FORMS_YAML.replace(
+      'spam_protection: botpoison',
+      'spam_protection: botpoison\n    csp:\n      - directive: script-src',
+    );
+    const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('forms.yaml');
+  });
+
+  test('zero inputs compiles the baseline only', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(dir, {}, {});
+    expect(result.status).toBe(0);
+    expect(cspLine(result.headersText)).toBe(
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    );
+  });
+});
