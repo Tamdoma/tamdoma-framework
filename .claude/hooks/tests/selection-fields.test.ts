@@ -1,5 +1,6 @@
 import { test, expect, beforeAll, afterAll } from 'bun:test';
 import { spawnSync } from 'child_process';
+import { createHash } from 'node:crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
@@ -310,4 +311,19 @@ test('coverage: a real admitted operator filename pairs with the real writer con
   const result: ReturnType<typeof spawnSync> = runScript(path.join(SOURCE_ROOT, '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts'), ['--handoff', handoff]);
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('COVERAGE pass matched=1 missing=0');
+});
+
+test('publication: evidence accepts the real selection writer path and unchanged staged bytes', (): void => {
+  const artifact: string = path.join(MOCKUPS_DIR, 'operator.html');
+  const summary: string = path.join(MOCKUPS_DIR, '_variant-review', 'summary.json');
+  const published: string = path.join(TEMP_ROOT, 'published');
+  fs.writeFileSync(artifact, '<html><body>operator design</body></html>');
+  fs.writeFileSync(path.join(MOCKUPS_DIR, 'index.html'), '<html>gallery</html>');
+  fs.mkdirSync(path.dirname(summary), { recursive: true });
+  const hash: string = createHash('sha256').update(fs.readFileSync(artifact)).digest('hex');
+  fs.writeFileSync(summary, JSON.stringify({ accepted: true, variants: [{ files: [{ path: 'operator.html', sha256: hash }] }] }));
+  expect(runScript(SELECT_CLI, ['select', 'operator.html', '--words', 'this one', '--variants-dir', MOCKUPS_DIR]).status).toBe(0);
+  expect(runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts'), ['--variants-dir', MOCKUPS_DIR, '--round', '1', '--out', published, '--state', WS_STATE]).status).toBe(0);
+  const result: ReturnType<typeof spawnSync> = runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), ['--variants-dir', MOCKUPS_DIR, '--publish-dir', published, '--summary', summary, '--round', '1', '--state', WS_STATE]);
+  expect(result.status).toBe(0);
 });
